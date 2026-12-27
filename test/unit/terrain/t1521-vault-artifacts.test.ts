@@ -6,10 +6,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { roundTrip } from '@app/game-save';
 import { FLAT_TEST_SPEC } from '@app/headless';
 import { contentRegistry } from '@content/loader';
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import { TileKind } from '@core/map3d';
 import { RngStream } from '@core/rng';
-import type { EntityId } from '@core/types';
 import { artifactFacts, type ItemsReader } from '@systems/items';
 import { vaultState, type TerrainSystem } from '@systems/terrain';
 import { ARTIFACT_RELIC_BUDGET, ARTIFACT_VAULT_DEEP_Z, ARTIFACT_VAULT_MID_Z } from '@systems/terrain/constants';
@@ -114,7 +113,7 @@ describe('T-1521 in the world', () => {
     return log.announce(w.events(type)[0]!, w.readers, w.tick)?.line.text ?? '';
   };
 
-  it('the carving names it, the opening lays it for the hall, and a save keeps it on both sides of the opening', () => {
+  it('the carving names it, the opening lays it for whoever takes it up (T-1809), and a save keeps it on both sides of the opening', () => {
     const { w, contents } = vaultWorld('t1521-open', 'treasure');
     const art = contents.find((c) => c.art !== undefined)!;
     w.spawnDwarf({ at: w.index(49, 43, Z), skills: { engraving: 3 } });
@@ -128,9 +127,12 @@ describe('T-1521 in the world', () => {
     expect(seen).toMatchObject({ artClass, artCut: 3 });
     open(w);
     expect(w.events('VaultOpened')[0]!['artifact']).toBe(art.name);
-    const gained = w.events('ArtifactGained');
-    expect(gained.map((e) => [e['name'], e['how']])).toEqual([[art.name, 'vault']]);
-    const id = gained[0]!['itemId'] as EntityId;
+    const id = w.readers.of<ItemsReader>('13').artifacts()[0]!.itemId;
+    expect(w.game.world.entities.get(id, C.Item)!.flags).toBe(ItemFlag.Foreign);
+    const taker = w.spawnDwarf({ at: w.index(49, 43, Z) });
+    w.game.world.services.items!.attachToCarrier(id, taker);
+    w.step(1);
+    expect(w.events('ArtifactGained').map((e) => [e['name'], e['how'], e['byId']])).toEqual([[art.name, 'vault', taker]]);
     const it = w.game.world.entities.get(id, C.Item)!;
     expect(it).toMatchObject({ name: art.name, quality: art.quality, count: 1, flags: 0, art: { road: 'vault' } });
     expect(w.readers.of<ItemsReader>('13').artifacts()).toEqual([{ name: art.name, itemId: id, held: true, had: true }]);
@@ -146,7 +148,7 @@ describe('T-1521 in the world', () => {
       expect(laid.map((it) => it.name).sort()).toEqual(named.map((c) => c.name).sort());
       expect(laid.filter((it) => it.art !== undefined).length).toBe(old ? 0 : 1);
       expect(w.events('VaultOpened')[0]!['relic']).toBe(named[0]!.name);
-      expect(w.events('ArtifactGained').length).toBe(old ? 0 : 1);
+      expect(w.events('ArtifactGained')).toEqual([]);
     }
   });
 });

@@ -128,6 +128,16 @@ export interface ThreatsReader {
   monstersInCavern(n: number): number;
   /** The living, uncaged monsters of cavern `n`, ascending (the Threats panel reads which can reach the halls). */
   cavernMonsters(n: number): EntityId[];
+  /** Those of cavern `n`'s monsters who are about: awake, with a walk to the halls (§ Cavern monsters, Keep out). */
+  aboutInCavern(n: number): EntityId[];
+  /** The caverns nobody goes to until what is about there is gone, ascending (§ Cavern monsters, Keep out). */
+  keptOutOf(): readonly number[];
+  /** Whether a tile lies in, or beyond, a cavern that nobody goes to now. */
+  keptOut(tile: TileIndex): boolean;
+  /** The tiles that keeping out of cavern `n` shuts off: as they were last looked at while it is kept out of, else as the map stands. */
+  shutOff(n: number): ReadonlySet<TileIndex>;
+  /** The tile to walk to next from a tile that is shut off: a leg of a way up that no beast stands by; -1 while there is none. */
+  wayUp(from: TileIndex): TileIndex;
   /** The warned parties still to come, soonest first. */
   coming(): readonly ComingParty[];
   /** 18 § The answer: the raids that will come for what the hall did abroad, and the quiet it has won. */
@@ -164,6 +174,17 @@ export interface ThreatsReader {
   hallWay(): HallWay | 'shut' | null;
 }
 
+const NO_TILES: ReadonlySet<TileIndex> = new Set();
+
+/** What the system answers of the caverns that are kept out of (`keep-out.ts`). */
+export interface KeepOutLook {
+  about(n: number): EntityId[];
+  caverns(): readonly number[];
+  has(tile: TileIndex): boolean;
+  shutOff(n: number): ReadonlySet<TileIndex>;
+  wayUp(from: TileIndex): TileIndex;
+}
+
 export function makeThreatsReader(
   entities: EntityStore,
   getRenown: () => number,
@@ -192,6 +213,7 @@ export function makeThreatsReader(
   getBeastAfterHerd?: () => boolean,
   getHallWay?: () => HallWay | 'shut' | null,
   getAnswer?: () => GoblinsAnswer,
+  keepOut?: KeepOutLook,
 ): ThreatsReader {
   return {
     dueWithin: (days) => getDue?.(days) ?? [],
@@ -203,6 +225,11 @@ export function makeThreatsReader(
     openHall: (now = false) => getOpenHall?.(now) ?? null,
     hallWay: () => getHallWay?.() ?? null,
     answer: () => getAnswer?.() ?? { owed: [], ifTaken: () => null },
+    aboutInCavern: (n) => keepOut?.about(n) ?? [],
+    keptOutOf: () => keepOut?.caverns() ?? [],
+    keptOut: (tile) => keepOut?.has(tile) ?? false,
+    shutOff: (n) => keepOut?.shutOff(n) ?? NO_TILES,
+    wayUp: (from) => keepOut?.wayUp(from) ?? -1,
     activeParties: () => {
       const parties: EntityId[] = [];
       for (const id of entities.with(C.Party)) {

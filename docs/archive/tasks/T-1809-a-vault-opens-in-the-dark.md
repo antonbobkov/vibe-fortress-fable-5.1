@@ -1,6 +1,8 @@
 # T-1809 — A vault opens in the dark
 
-**Source:** [play-test 59](../../reports/audits/2026-12-27-playtest-59.md), finding 4 · **Kind:** fault · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-27.
+
+**Source:** [play-test 59](../../../reports/audits/2026-12-27-playtest-59.md), finding 4 · **Kind:** fault · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

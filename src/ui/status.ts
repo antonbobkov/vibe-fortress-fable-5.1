@@ -31,11 +31,13 @@ import type { MoraleReader } from '@systems/morale';
 import { moodTierName } from './panels/mood';
 import { C } from '@core/components';
 import { TileFlag, TileKind } from '@core/map3d';
+import type { CombatReader } from '@systems/combat';
 import type { HealthReader } from '@systems/health';
 import type { ThreatsReader } from '@systems/threats';
 import type { TradeReader } from '@systems/trade';
 import { UI_NORMAL_SPACING, UI_COMPACT_SPACING } from './constants';
 import { fortressLabels, reachesFortress } from './cavern-reach';
+import { nobodyRaids } from './raid-lines';
 
 export type Speed = 0 | 1 | 2 | 4;
 
@@ -121,6 +123,8 @@ function statusFieldsBare(readers: ReaderSet, strings: Strings, z: number, speed
   if (readers.has('18')) {
     const n = visibleHostiles(readers);
     if (n > 0) fields.push(`!${n}`);
+    // 18 § Player-facing behavior: the hall sits in its shelter and nobody is coming.
+    else if (hearthForNothing(readers)) fields.push(strings.get('ui.status.hearth_up'));
   }
   if (readers.has('20') && readers.of<TradeReader>('20').activeCaravan() !== null) fields.push('$');
   fields.push(strings.get('ui.status.z', { z }));
@@ -135,6 +139,12 @@ function statusFieldsBare(readers: ReaderSet, strings: Strings, z: number, speed
  */
 export function visibleHostiles(readers: ReaderSet): number {
   return visibleHostileIds(readers).length;
+}
+
+/** 18 § Player-facing behavior, "The alert can come down": the alert is Hearth, no foe is in view, no party but a thief's is on the map and none is announced. */
+export function hearthForNothing(readers: ReaderSet): boolean {
+  if (!readers.has('16') || !readers.has('18') || readers.of<CombatReader>('16').alert?.() !== 'hearth') return false;
+  return (readers.of<ThreatsReader>('18').coming?.() ?? []).length === 0 && nobodyRaids(readers) && visibleHostiles(readers) === 0;
 }
 
 /** The hostiles {@link visibleHostiles} counts, in entity order. */

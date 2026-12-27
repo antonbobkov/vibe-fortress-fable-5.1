@@ -195,12 +195,14 @@ export class TerrainCore implements TerrainApi {
   readonly groveSeen = new Map<EntityId, Tick>();
   /** `03` § State `brinks`: the caverns a dwarf has given its word on, ascending. */
   readonly brinks: number[] = [];
-  /** `03` § State `farShores`: the far shores a dwarf has named, and when. */
-  readonly farShores: (FarShore & { readonly tick: Tick })[] = [];
+  /** `03` § State `farShores`: the far shores a dwarf has named, when, and whether anybody has stood there (unknown in an older save until the next hour). */
+  readonly farShores: (FarShore & { readonly tick: Tick; readonly reached?: boolean })[] = [];
   /** `03` § State `oreSigns`: the veins a miner has told of, in the order they were first. */
   readonly oreSigns: OreSign[] = [];
   /** `03` § State `paleWord`: a dwarf has said where the deepsilver lies, or there was none to tell of. */
   paleWord = false;
+  /** The reader's last answer to `paleVein`, undefined before the first. Derived; not saved. */
+  paleShown: TileIndex | undefined;
   /** The material index of the grove's wood; -1 with content that has none. Installed by the system. */
   lanternwood = -1;
   /** The fuse zones: tile → the key of the charge whose zone holds it (its tile + 1). */
@@ -1001,16 +1003,20 @@ export class TerrainCore implements TerrainApi {
    * tiles (on the first floor below one a blast opened), except what is not metal on a tile a blast
    * cleared while it was shut: the cube destroyed it; a relic takes its name. Emits `VaultOpened`,
    * with the chamber's middle floor tile (`centre`), a king's tomb's guardian (`species`) and its
-   * relic (`relic`, `relicType`, `relicMaterial`), and the name of its artifact (`artifact`), which is
-   * the hall's from then on.
+   * relic (`relic`, `relicType`, `relicMaterial`), and the name of its artifact (`artifact`). The chamber
+   * and its shell are seen whole. Nothing in it is the hall's yet: it is all `foreign` until somebody
+   * stands in the chamber ({@link enterVault}) or takes it up.
    */
   openVault(index: number, tile: TileIndex): void {
     const v = this.vaults[index];
     if (v === undefined || v.opened) return;
     v.opened = true;
+    const laid: EntityId[] = [];
+    v.unentered = laid;
     const map = this.map;
     const materials = this.host.facts;
     if (v.kind === 'drowned') this.floodChamber(v);
+    this.seeVault(v);
     let relic: VaultContent | null = null;
     let artifact: { id: EntityId; name: string } | null = null;
     for (const c of v.contents) {
@@ -1020,11 +1026,22 @@ export class TerrainCore implements TerrainApi {
       if (c.name !== undefined && relic === null && v.kind === 'tomb') relic = c;
       if (c.art !== undefined && c.name !== undefined) {
         const id = this.host.services.items?.layArtifact?.({ type: c.type, material: c.material, name: c.name, ...c.art }, c.quality, at,
-          { road: 'vault', ...(c.stone === undefined ? {} : { stone: c.stone }) }) ?? 0;
-        if (id !== 0) artifact = { id, name: c.name };
+          { road: 'vault', flags: ItemFlag.Foreign, ...(c.stone === undefined ? {} : { stone: c.stone }) }) ?? 0;
+        if (id !== 0) {
+          artifact = { id, name: c.name };
+          laid.push(id);
+        }
         continue;
       }
-      const id = this.drop(c.type, c.material, c.count, at, 'vault', c.quality);
+      // A stack at a time, so that each is marked and told of (13 splits what is over one stack).
+      const stack = Math.max(1, materials.registry.table<{ id: string; stack?: number }>('items').byId(c.type)?.stack ?? 1);
+      let id: EntityId = 0;
+      for (let n = c.count; n > 0; n -= stack) {
+        id = this.drop(c.type, c.material, Math.min(stack, n), at, 'vault', c.quality);
+        if (id === 0) continue;
+        this.host.services.items?.setFlag(id, ItemFlag.Foreign, true);
+        laid.push(id);
+      }
       if (c.name === undefined) continue;
       const item = id === 0 ? undefined : this.host.entities.get(id, C.Item);
       if (item !== undefined) this.host.services.items?.setName?.(id, c.name);
@@ -1038,8 +1055,45 @@ export class TerrainCore implements TerrainApi {
       ...(relic === null || relic.name === undefined ? {} : { relic: relic.name, relicType: relic.type, relicMaterial: relic.material }),
       ...(artifact === null ? {} : { artifact: artifact.name }),
     });
-    // After the opening's own line, so that the log tells the vault first and then what it held.
-    if (artifact !== null) this.host.services.items?.gainArtifact?.(artifact.id, 'vault');
+  }
+
+  /** `03` § Sealed vaults: the chamber of an open vault is seen whole, with the wardstone round it. */
+  seeVault(v: VaultState): void {
+    for (let z = v.z0; z <= v.z1; z += 1) for (let y = v.y0; y <= v.y1; y += 1) for (let x = v.x0; x <= v.x1; x += 1) this.discoverOne(this.map.index(x, y, z), 0);
+  }
+
+  /** `03` § Sealed vaults: a step on the tile is a step into the open vault: in its chamber, or onto what fell out of it through a floor blown away. */
+  stepsIntoVault(v: VaultState, i: TileIndex): boolean {
+    return this.inChamber(v, i) || v.unentered?.some((id) => {
+      const p = this.host.entities.get(id, C.Position);
+      return p !== undefined && this.map.index(p.x, p.y, p.z) === i;
+    }) === true;
+  }
+
+  /**
+   * `03` § Sealed vaults: a dwarf of the hall stands in an open vault for the first time. What lay in
+   * it is the hall's from then on, but for the artifact, arms, tools and armor, which a squad's look at kit
+   * would hand out from afar: each of those is the hall's when it is taken up (13).
+   */
+  enterVault(index: number, dwarfId: EntityId, tile: TileIndex): void {
+    const v = this.vaults[index];
+    if (v?.unentered === undefined) return;
+    const laid = v.unentered;
+    delete v.unentered;
+    const { entities, services, facts } = this.host;
+    const ours: EntityId[] = [];
+    const left: EntityId[] = [];
+    for (const id of laid) {
+      const item = entities.alive(id) ? entities.get(id, C.Item) : undefined;
+      if (item === undefined || (item.flags & ItemFlag.Foreign) === 0) continue;
+      const category = facts.registry.table<{ id: string; category: string }>('items').byIndex(item.type)?.category ?? '';
+      if (item.art !== undefined || /^(weapon|armor|tool)\//.test(category)) left.push(id);
+      else {
+        services.items?.setFlag(id, ItemFlag.Foreign, false);
+        ours.push(id);
+      }
+    }
+    this.host.emit({ type: 'VaultEntered', vault: index, kind: v.kind, dwarfId, tile, ours, left });
   }
 
   /** `03` § Sealed vaults, the drowned vault: every open tile of the chamber holds water at `VAULT_WATER_LEVEL`; 04 is told by `TilesChanged`. */

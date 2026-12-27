@@ -48,6 +48,8 @@ export interface WorkshopsReader {
    * waits, and for a `once` order.
    */
   oneMaterialWait(order: WorkOrder): number;
+  /** The materials the hall's orders wait for, too few of them in stock, with the ores a metal among them could be had from (03 § Discovery, Ore signs). */
+  waitedMaterials(): ReadonlySet<number>;
   /**
    * The edible units the fortress keeps from its `maintain` orders that turn food into what is not
    * food (12 § Food kept for eating): a season's eating, or 0 while it has fewer drinks than dwarves or less drink than food by the days each lasts.
@@ -122,6 +124,7 @@ export function makeReader(op: WorkshopOperator): WorkshopsReader {
       const recipe = op.recipe(order.recipe);
       return recipe === undefined || order.mode !== 'maintain' ? 0 : op.oneMaterialWait(recipe, order.threshold, outputFilter(registry, recipe, order));
     },
+    waitedMaterials: () => op.waitedMaterials(),
     keptFood: () => op.keptFood(),
     foodInputs: (id) => {
       const recipe = op.recipe(id);
