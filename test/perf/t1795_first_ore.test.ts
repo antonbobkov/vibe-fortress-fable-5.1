@@ -70,6 +70,8 @@ describe.runIf(process.env['T1795'] === '1')('T-1795 the first ore', () => {
     const sizes: number[] = [];
     const rows: string[] = [];
     let noRight = 0;
+    /** What each look of a miner at the rock round a cut took, in ms. */
+    const looks: number[] = [];
 
     const facts = new TerrainFacts(registry);
     const trails: Record<string, Record<string, Trail[]>> = { first: {}, other: {} };
@@ -97,7 +99,10 @@ describe.runIf(process.env['T1795'] === '1')('T-1795 the first ore', () => {
           }
           if (deaf || facts.classOf(map.materialAt(t)) === 'soil') return null;
           // Two miners at some 80 ticks a tile.
+          const before = performance.now();
           const sign = noticeOre(core, t, start + Math.floor(xp / 450), trail.dug * 80);
+          const took = performance.now() - before;
+          looks.push(took);
           if (sign !== null) {
             trail.words += 1;
             if (facts.oreRank(map.materialAt(sign.to)) === 1 && trail.word === NEVER) trail.word = trail.dug;
@@ -252,6 +257,8 @@ describe.runIf(process.env['T1795'] === '1')('T-1795 the first ore', () => {
       for (const [id, list] of Object.entries(trails[kind]!)) out.push(`| ${id} | ${list.length} | ${share(list.map((t) => t.word), 60)} | ${quant(list.map((t) => t.word), 0.5)} | ${[60, 90, 120, 240].map((n) => share(list.map((t) => t.ore), n)).join(' | ')} | ${quant(list.map((t) => t.ore), 0.5)} | ${quant(list.map((t) => t.words), 0.5)}, ${Math.max(...list.map((t) => t.words))} | ${list.filter((t) => t.cavern < Math.min(t.ore, t.dug)).length} |`);
     }
     out.push('', `veins of iron and copper: ${sizes.length} on ${rows.length} maps, half of ${quant(sizes, 0.5)} tiles or more, nine of ten of ${quant(sizes, 0.1)}; no right rock over the first cavern: ${noRight}`);
+    looks.sort((a, b) => a - b);
+    out.push('', `a miner's look at the rock round a cut: ${looks.length} looks, half within ${(looks[looks.length >> 1] ?? 0).toFixed(3)} ms, ninety-nine of a hundred ${(looks[Math.floor(looks.length * 0.99)] ?? 0).toFixed(3)} ms, the longest ${(looks.at(-1) ?? 0).toFixed(1)} ms`);
     out.push('', '| place | surface | right rock, levels down | iron | copper | tin | coal | iron or copper |', '|---|---|---|---|---|---|---|---|', ...rows);
     writeFileSync('out/scratch/first-ore.md', out.join('\n'));
     console.log(out.slice(0, 60).join('\n'));

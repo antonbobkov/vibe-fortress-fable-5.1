@@ -115,7 +115,7 @@ describe('T-1795 ore signs', () => {
     const log = new AnnouncementLog(strings, w.game.registry);
     log.register(w.game.world.registrations.announcements);
     const line = lineText(log.announce(event, w.readers, w.tick)!.line, strings);
-    expect(line).toMatch(/^"There is rust in the cracks," says .+\. "Hematite, an ore of iron, somewhere to the east, 4 levels further down, where the caverns are\." The spot is marked\.$/);
+    expect(line).toMatch(/^.+: "Hematite, an ore of iron, somewhere to the east, 4 levels down, as deep as the caverns\. There is rust in the cracks\." The spot is marked\.$/);
     const reader = w.readers.of<TerrainReader>('03');
     expect(reader.oreSigns()).toMatchObject([{ tile: at, dx: 4, dz: -4, plain: false }]);
     const glyph = (): number => {
@@ -124,7 +124,7 @@ describe('T-1795 ore signs', () => {
       return c.scene.oreSign(at);
     };
     expect(glyph()).toBe(registry.table('materials').index('hematite'));
-    expect(GLYPH_ORE_SIGN).toBe(248);
+    expect(GLYPH_ORE_SIGN).toBe(156);
     const saved = terrain.serialize();
     terrain.deserialize({ ...saved, oreSigns: undefined } as never, undefined as never);
     expect(reader.oreSigns()).toEqual([]);
@@ -144,8 +144,8 @@ describe('T-1795 ore signs', () => {
     };
     expect(say('hematite', 0, 0, -7, false)).toBe('There is rust in the cracks. Hematite, an ore of iron, right under this spot, 7 levels down.');
     expect(say('malachite', 3, -2, 0, true)).toBe('The rock is green all over here. Malachite, an ore of copper, 3 tiles to the north-east, on this level.');
-    expect(say('malachite', -1, 0, -9, true)).toBe('There is a green crust on the rock. Malachite, an ore of copper, 1 tile to the west, 9 levels further down, where the caverns are.');
-    expect(say('ruby', 0, 6, 1, true)).toMatch(/^Something glitters in the rubble\. .+, 6 tiles to the south, 1 level further up\.$/);
+    expect(say('malachite', -1, 0, -9, true)).toBe('There is a green crust on the rock. Malachite, an ore of copper, 1 tile to the west, 9 levels down, as deep as the caverns.');
+    expect(say('ruby', 0, 6, 1, true)).toMatch(/^Something glitters in the rubble\. .+, 6 tiles to the south, 1 level up\.$/);
   });
 
   it('the hints of a first search: how to look, for a hall that has dug and has none; and how to follow the first word', () => {

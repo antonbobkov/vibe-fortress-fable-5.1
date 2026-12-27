@@ -14,7 +14,7 @@
 
 import { TileKind } from '@core/map3d';
 import type { TileIndex } from '@core/types';
-import { EYES_BLINK_MS, EYES_BLINK_PERIOD_MS, ISO_DAM_DOWN_PX, ISO_NEST_UP_PX } from '../../constants';
+import { EYES_BLINK_MS, EYES_BLINK_PERIOD_MS, ISO_DAM_DOWN_PX, ISO_NEST_UP_PX, ISO_ORE_SIGN_UP_PX } from '../../constants';
 import { viewDelta } from '../projection';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 
@@ -49,10 +49,10 @@ export function oreSignTiles(ctx: LayerContext): ReadonlySet<TileIndex> {
   return new Set(ctx.scene.oreSignTiles());
 }
 
-/** The stain of it on the ground, in the ore's colour, under what lies and stands there. */
+/** The stain of it at the back of the tile, where a tunnel's near wall does not hide it, in the ore's colour, under what lies and stands there. */
 export function drawOreSign(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
   const ore = pass === 'moving' && ctx.scene.discovered(tile.i) ? ctx.scene.oreSign(tile.i) : 0;
-  if (ore !== 0) ctx.sprite(tile, 'mark:ore_sign', tile.sx, tile.sy, { tint: ctx.materialColor(ore) });
+  if (ore !== 0) ctx.sprite(tile, 'mark:ore_sign', tile.sx, tile.sy - ISO_ORE_SIGN_UP_PX, { tint: ctx.materialColor(ore) });
 }
 
 /** Where a beast's marks may be drawn this frame. */

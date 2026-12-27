@@ -58,8 +58,8 @@ import { ThingLayers, EMBER_GLOW_HEX } from './things';
 import { SurfaceKind, SurfaceMemo, SurfaceVariety } from './surface';
 import { EnvironmentLayers } from './environment';
 import { DebugOverlayLayers } from './debug-overlays';
-import { blend, brighten, parseHex } from './palette';
-import { DESIGNATION_PULSE_FACTOR, EYES_BLINK_PERIOD_MS, FIRE_LINE_TINT_ALPHA, FLUID_ANIM_MS, ZONE_TINT_ALPHA } from './constants';
+import { blend, brighten, parseHex, relativeLuminance } from './palette';
+import { DESIGNATION_PULSE_FACTOR, EYES_BLINK_PERIOD_MS, FIRE_LINE_TINT_ALPHA, FLUID_ANIM_MS, ORE_SIGN_PALE, ZONE_TINT_ALPHA } from './constants';
 import { WORLD_CURSOR_COLOR } from './world-map';
 import { SceneLayers, type Mutable } from './scene/scene';
 import {
@@ -708,9 +708,10 @@ export class Compositor {
     return { glyph, fg, bg };
   }
 
-  /** Step 2 (T-1795): where a miner noticed ore, `°` on a floor in the ore's colour; stairs and a ramp keep their glyph. */
+  /** Step 2 (T-1795): where a miner noticed ore, `£` on the ore's colour, white on a dark one and black on a pale one; stairs and a ramp keep their glyph. */
   private oreSignOver(cell: Cell, floor: boolean, ore: number): Cell {
-    return { ...cell, glyph: floor ? GLYPH_ORE_SIGN : cell.glyph, fg: this.materialColor(ore) };
+    const bg = this.materialColor(ore);
+    return { glyph: floor ? GLYPH_ORE_SIGN : cell.glyph, fg: relativeLuminance(bg) >= ORE_SIGN_PALE ? this.black : this.palette.color('white'), bg };
   }
 
   private materialColor(index: number): Rgb {

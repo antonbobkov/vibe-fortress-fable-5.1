@@ -18,3 +18,16 @@ The hint (`hint_ore`, T-1642 item 2) says which of the rocks seen so far may hol
 ## Done when
 
 A beginner who digs a corridor of 60 tiles on a level of the right rock has a line about ore in nine of ten halls, and the ore itself with 30 more.
+
+## Decision
+
+Measured in [2026-12-27-the-first-ore.md](../../reports/audits/2026-12-27-the-first-ore.md): no place lacks iron or copper, so nothing is said on the world map, and no world changes. Built as proposed in item 2 (03 § Discovery, *Ore signs*):
+
+- A miner notices ore at 8 tiles without skill, 10 with the first seven's mining, 14 at the most, only at a cut in rock. No random number, no cost between cuts.
+- Two words at the most on a vein: the side and the levels, and within three tiles the tiles counted. A proficient miner counts at once.
+- Everybody notices iron and copper. The other ores and gems are for a proficient miner, from half as far. Deepsilver nobody notices: it keeps its own word (T-1739).
+- What tells of ore already keeps its worth: a vein marked by a traveller, an artifact or an open cavern is seen, and is not told again.
+- Against a flood: half a day from a word to the first on another vein, three days for gems and other ores; veins under five tiles are silent, and so are those behind water, magma or open air.
+- The words: `hint_ore` says how deep and how long, and also comes in summer to a hall that has dug and knows of no ore; `hint_ore_sign` says how to follow; the tutorial's end, Help › Start step 8 and Help › Later › Metal.
+
+"Done when": at the place offered first, a miner of the first seven has a word within 60 tiles in 87% of the halls and ore within 90 in 90%. A reach of 9 would give a little more and take from the search; let be.

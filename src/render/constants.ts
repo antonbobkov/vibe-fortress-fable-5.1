@@ -403,6 +403,10 @@ export const ISO_GREAT_RING: readonly [number, number] = [40, 22];
 export const ISO_NEST_UP_PX = 20;
 /** 23 › Creatures: how far under its floor's own place a dam's heap of logs is drawn, px, so that it stands a little over the banks. */
 export const ISO_DAM_DOWN_PX = 4;
+/** The relative luminance from which an ore's colour takes a black sign on it, and not a white one. */
+export const ORE_SIGN_PALE = 0.25;
+/** How far over its floor's middle the mark of noticed ore is drawn, so that a tunnel's near wall does not hide it. */
+export const ISO_ORE_SIGN_UP_PX = 6;
 /** 23 › Creatures: the hidden beast's eyes shut for `EYES_BLINK_MS` every `EYES_BLINK_PERIOD_MS`; on the glyph map for one frame of its clock. */
 export const EYES_BLINK_PERIOD_MS = 4000;
 export const EYES_BLINK_MS = 200;

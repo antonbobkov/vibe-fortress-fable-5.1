@@ -609,6 +609,8 @@ function overlayPictureRows(strings: Strings, overlays: string): HelpRow[] {
   row(strings.get('ui.help.legend.zone_tint'), LEGEND_TINT, 'zone_stockpile');
   row(strings.get('ui.help.legend.ghost_ok'), LEGEND_TINT, 'ghost_ok');
   row(strings.get('ui.help.legend.ghost_bad'), LEGEND_TINT, 'ghost_bad');
+  // Where a miner noticed ore (03 § Discovery, ore signs).
+  row(strings.get('ui.help.legend.mark.ore_sign'), 'mark:ore_sign', 'malachite_green');
   row(strings.get('ui.help.legend.hostile_ring'), 'icon:legend/ring', 'hostile');
   // A raider (24 › The alert moment): the red ring round its hostile ring, and the tag naming it.
   out.push({ category: overlays, text: `∙  ${strings.get('ui.help.legend.raider_ring')}`, pictures: [{ at: 0, sprite: 'icon:legend/ring', tint: 'hostile' }, { at: 1, sprite: 'icon:legend/ring', tint: 'danger' }] });
