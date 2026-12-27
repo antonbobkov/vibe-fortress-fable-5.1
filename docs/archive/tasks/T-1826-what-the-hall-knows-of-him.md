@@ -1,6 +1,8 @@
 # T-1826 — The card does not know what the log told
 
-**Source:** [play-test 60](../../reports/audits/2026-12-27-playtest-60.md), finding 7 · **Kind:** idea · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-27, in 613efa9a4, 2cba9ba66.
+
+**Source:** [play-test 60](../../../reports/audits/2026-12-27-playtest-60.md), finding 7 · **Kind:** idea · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -30,3 +32,13 @@ A player who opens a card after two years reads there what he remembers of that 
 ## How to reproduce
 
 `s32-sp1-y4-end` (Leif, Frida, the tomb), `log-all.txt` in the main checkout's `out/t-playtest-60-saves/`.
+
+## Decision
+
+Done as described, with these choices:
+
+- The card's lines come from a memory of deeds in the UI's state, begun with the hall (24 § Inspection, What the hall tells of him). It costs 135 to 285 bytes a dwarf, 27 to 56 compressed. A hall older than it knows only who came with the wagon, the day the others came, the hall's moments and the kills.
+- The section stands above the mood, not under it: the thoughts of a long life would push it out of sight.
+- The heaviest deed comes first and the newest among equals, not strictly the newest.
+- A new Thane may wish what one before him got when nothing else is left to wish.
+- The quiet weeks have 79 lines (24 § Announcements and the log, Quiet weeks), none twice in three years. Lines about a day's work rest on what the hours showed, which is not saved: after a load they wait a few days.
