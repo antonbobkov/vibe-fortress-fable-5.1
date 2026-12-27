@@ -979,6 +979,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `ui.threats.cavern_no_monsters` | "no monsters" |
 | `ui.threats.far_shore` | "Goes on: {price} at ({x},{y},z{z})." |
 | `ui.threats.far_shore_lives` | "Across the water: {monsters}." |
+| `ui.threats.far_shore_lives_rock` | "Behind the rock: {monsters}." |
 | `ui.threats.reach_none` | "none" |
 | `ui.rot.fresh` | "fresh" |
 | `ui.rot.stale` | "stale" |
