@@ -68,6 +68,8 @@ A new script, `test/unit/seasons/wider-fuzz.ts`, plays a small hall dug by hand,
 | 52043741009 | 32 of 168, 6 of 336, 2 of 560, 3 of 336 left to themselves | 881e5e35c, with the switches | With Haul Refuse off, refuse was still carried when its turn at a full stockpile came, and a load changed what lay by. Work given back stayed on the list. All of it was in the new mend, and is mended. |
 | 52049600993 | 32 of 168, 9 of 336, 2 of 560 | f43f356e8 | No fault, with the halls that had failed among them. |
 
+**Real halls.** One late save each of play-tests 41, 45, 48, 53 and 56 was loaded and played on for two days beside a copy that was saved and loaded, with both switches off for a day and on for a day. None parted, and none showed a fault. One of play-test 51 was played so for one day only: it is too slow (below).
+
 ## What was decided
 
 - **Who is caught in a cage trap drops what he has stolen** on the trap's tile. The other way was to keep it in the cage with him and give it back when he is sold or let go. What is his own does go into the cage.
@@ -81,12 +83,12 @@ A new script, `test/unit/seasons/wider-fuzz.ts`, plays a small hall dug by hand,
 - **Goslings hatch whether or not the pastures can feed them.** A cow's calf waits for room; a goose's egg does not. It is a matter of balance, so it was left.
 - **A pale hart that had left an old hall** does not come back, and what caught thieves kept in old halls stays with them until they are let out.
 - **A dwarf behind a shut door hides from a wild beast for as long as it is there.** One hid from a sleeping bear for three days, but for meals and sleep. The spec wants it so (10). A beast that sleeps could be let be; that is for the owner to say.
+- **A hall that shelters plays slowly.** The save of play-test 51 takes over a tenth of a second a tick, before this review as after it. Nearly all of that is one question, asked for every dwarf on every tick: is there work for him indoors? [T-NEW](../../docs/work/T-NEW-a-sheltering-hall-is-slow.md).
 - **`came_of_age` reaches nobody.** The spec says so and why (T-1418).
 
 ## What was not checked
 
 - **The workshops' own work** (brewing, cooking) was read only from the kitchen's side: the review of daily life read the benches.
 - **Raids sent out, and the news they bring,** belong to the review of raids.
-- **Saves of real play-tests** were not played on.
 - **How it looks.** The words were read in the tests, not in the running game.
 - **There is no justice to read.** The game has quarrels, grudges and sulks; it has no crimes, no guards and no punishment, and the specs promise none.
