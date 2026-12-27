@@ -402,6 +402,10 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     });
     equipStartingClothes(ctx.world as World, id, member.tile);
     this.equipTool(ctx, id, member);
+    // § Arrival: who never shot a bow does not hunt until the player says so.
+    const levels = ctx.world.entities.get(id, C.Skills)?.level;
+    const shoots = ['crossbow', 'bow'].some((skill) => (levels?.[ctx.registry.table('skills').index(skill)] ?? 0) > 0);
+    if (member.profession !== 'hunter' && !shoots) ctx.jobs.setLabor?.(id, 'hunting', false);
     wave.ids.push(id);
     if (member.spouseIndex >= 0 && member.spouseIndex < wave.ids.length) {
       const spouse = wave.ids[member.spouseIndex] as EntityId;

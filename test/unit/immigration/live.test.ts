@@ -4,6 +4,7 @@ import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { RngStream, seedFor } from '@core/rng';
 import { contentRegistry } from '@content/loader';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
+import type { JobsReader } from '@systems/jobs';
 import type { MoraleSystem } from '@systems/morale';
 import type { ImmigrationReader } from '@systems/immigration/reader';
 import { guaranteedSize, planWave } from '@systems/immigration/waves';
@@ -40,6 +41,27 @@ describe('T-M7-04 live immigrant arrival', () => {
       expect(equipment?.clothing.feet).toBeGreaterThan(0);
     }
     expect(w.tick).toBeGreaterThanOrEqual(28 * TICKS_PER_DAY + (ids.length - 1) * 20);
+  });
+
+  it('play-test 61: a newcomer who never shot a bow arrives with Hunting off, one who has with it on', () => {
+    let on = 0; let off = 0;
+    for (let n = 0; n < 12 && (on === 0 || off === 0); n += 1) {
+      const w = new TestWorld({ seed: `im-hunting-${n}`, world: 'flat-test', embark: 'none', startTick: 28 * TICKS_PER_DAY - 2 });
+      for (let k = 0; k < 7; k += 1) w.spawnDwarf();
+      w.until((world) => world.events('ImmigrantsArrived').length > 0, 200);
+      const skills = w.game.registry.table('skills');
+      const jobs = w.readers.of<JobsReader>('11');
+      for (const id of w.events('ImmigrantsArrived')[0]?.['ids'] as number[]) {
+        if ((w.game.world.entities.get(id, C.Creature)?.ageTicks ?? 0) < ADULT_AGE_YEARS * TICKS_PER_YEAR) continue;
+        const level = w.game.world.entities.get(id, C.Skills)?.level;
+        const shoots = ['crossbow', 'bow'].some((skill) => (level?.[skills.index(skill)] ?? 0) > 0);
+        if (shoots) expect(jobs.laborEnabled(id, 'hunting')).toBe(true);
+        expect(jobs.laborEnabled(id, 'mining')).toBe(true);
+        if (jobs.laborEnabled(id, 'hunting')) on += 1; else off += 1;
+      }
+    }
+    expect(off).toBeGreaterThan(0);
+    expect(on).toBeGreaterThan(0);
   });
 });
 

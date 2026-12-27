@@ -18,7 +18,7 @@ import type { PlantsReader } from '@systems/plants';
 import { butcherParts, butcherYields, fieldYields } from './butcher';
 import { cardinal, waterOfBank, floodBodies, type WaterBody } from './fishing';
 import { AUTO_BUTCHER, BUTCHER_ROT_LIMIT, BUTCHER_TICKS, FIELD_BUTCHER_PERCENT, FISH_BASE_PERMILLE, FISH_PER_SKILL, FISH_PER_TILE, FISH_REGEN_PERCENT,
-  FISH_RETRY_TICKS, FISH_TICKS, HUNT_MIN_SIZE, MIN_FISHING_TILES, NETTLE_STING_PERMILLE, FISH_ITEM, FISH_MATERIAL } from './constants';
+  FISH_RETRY_TICKS, FISH_TICKS, HUNT_MIN_SIZE, HUNT_SPARED_TICKS, MIN_FISHING_TILES, NETTLE_STING_PERMILLE, FISH_ITEM, FISH_MATERIAL } from './constants';
 
 /** `09` § Gathering: the stream of the nettle's sting, its own so no other draw moves. */
 export const STINGS_STREAM = '09.stings';
@@ -46,6 +46,8 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
   readonly bodies: WaterBody[] = [];
   readonly bodyOfTile = new Map<TileIndex, number>();
   readonly nextFishTick = new Map<EntityId, number>();
+  /** § Hunting: animals whose hunt the player cancelled in Jobs, each with the tick until which it is left alone. */
+  readonly spared = new Map<EntityId, number>();
   bodiesStale = true;
   version = 0;
   nextBodyId = 1;
@@ -60,6 +62,11 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     id: 'foraging',
     produce: (ctx, sink) => this.produce(ctx, sink),
     onComplete: (job, ctx) => this.onComplete(job, ctx),
+    onJobEvent: (event) => {
+      if (event.type !== 'JobCancelled' || event['jobType'] !== 'hunt' || event['reason'] !== 'player') return;
+      const quarry = event['target'] as EntityId;
+      if (this.animals.wildList().includes(quarry)) this.spared.set(quarry, this.ctx.readers.calendar.tick + HUNT_SPARED_TICKS);
+    },
     workCentiTicks: (job) => this.workCentiTicks(job),
     // 11 § Standing orders: with the butchering off, the bodies nobody has begun on are left.
     onStandingOrder: (name, on) => { if (name === AUTO_BUTCHER && !on) this.leaveBodies(); },
@@ -245,8 +252,11 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     // 09 § Hunting: every species with wild members may be hunted, a domestic kind that lives wild in
     // herds too (a wild yak, a reindeer); its tame members are never quarry (`huntTargets` lists the wild).
     if (on && !this.canBeWild(idx, row)) return reject('precondition_failed');
-    if (on) this.huntable.add(idx);
-    else {
+    if (on) {
+      this.huntable.add(idx);
+      // Turned on anew, it is said of each of them.
+      for (const id of [...this.spared.keys()]) if (this.world?.entities.get(id, C.Creature)?.species === idx) this.spared.delete(id);
+    } else {
       this.huntable.delete(idx);
       this.callOffDue = true;
       this.callOffHunts();
@@ -348,8 +358,9 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     const armed = this.armed();
     if (!armed) this.dropHunts(ctx);
     if (this.callOffDue) this.callOffHunts();
+    for (const [id, until] of this.spared) if (ctx.tick >= until || !ctx.world.entities.alive(id)) this.spared.delete(id);
     for (const animalId of armed ? this.readerRef?.huntTargets() ?? [] : []) {
-      if (!ctx.world.entities.alive(animalId)) continue;
+      if (!ctx.world.entities.alive(animalId) || this.spared.has(animalId)) continue;
       const key = `hunt:${animalId}`;
       if (sink.exists(key)) continue;
       const pos = ctx.world.entities.get(animalId, C.Position);
@@ -490,7 +501,7 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
       waterBodies: this.bodies.map((b)=>({...b})), bodyOfTile: Array.from(this.bodyOfTile).sort((a,b)=>a[0]-b[0]),
       bodiesStale: this.bodiesStale, version: this.version, nextBodyId: this.nextBodyId,
       nextFishTick: Array.from(this.nextFishTick).sort((a,b)=>a[0]-b[0]),
-      dailyDue: this.dailyDue, rng: (this.rng as RngStream).state() };
+      dailyDue: this.dailyDue, ...(this.spared.size === 0 ? {} : { spared: Array.from(this.spared).sort((a, b) => a[0] - b[0]) }), rng: (this.rng as RngStream).state() };
   }
   deserialize(state: ForagingStateV1, ctx: InitContext): void {
     if (this.world === null) this.init(ctx);
@@ -501,6 +512,7 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     this.bodyOfTile.clear(); for (const [tile,id] of state.bodyOfTile) this.bodyOfTile.set(tile,id);
     this.bodiesStale = state.bodiesStale; this.version = state.version; this.nextBodyId = state.nextBodyId;
     this.nextFishTick.clear(); for (const [id,tick] of state.nextFishTick) this.nextFishTick.set(id,tick);
+    this.spared.clear(); for (const [id, until] of state.spared ?? []) this.spared.set(id, until);
     this.dailyDue = state.dailyDue; (this.rng as RngStream).setState(state.rng);
   }
 }
