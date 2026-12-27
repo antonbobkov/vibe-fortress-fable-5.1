@@ -142,7 +142,7 @@ describe('T-1170 the Jobs panel\'s key rows', () => {
 
       game.fortress.openPanel('jobs');
       renderSettled(game);
-      click(game, '([l]', '[l]');
+      click(game, '([Esc] [l]', '[l]');
       expect(game.screen).toBe('labor_manager');
     }, 180_000);
   }

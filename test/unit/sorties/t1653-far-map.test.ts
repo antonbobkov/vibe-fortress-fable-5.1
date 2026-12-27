@@ -72,6 +72,23 @@ describe('T-1653 the far map', () => {
     }
   });
 
+  it('among places side by side leaves a name out rather than write it over another', () => {
+    const { system } = heard();
+    const [first] = system.reader().seen();
+    const frame = farMapFrame(new FarLand(world, hall), strings, registry, [first as NonNullable<typeof first>], undefined);
+    const near = [1, 2, 3, world.size - 1, world.size, world.size + 1, world.size + 3, 2 * world.size, 2 * world.size + 1];
+    const places = near.map((d, k) => ({ ...(frame.places[0] as (typeof frame.places)[number]), key: `p${k}`, region: hall + d, name: `A field of mounds ${k}` }));
+    for (const units of [farCells(96, 67), farPixels(96, 77, 14)]) {
+      const { spots } = farMapPlan({ ...frame, places, chosen: 'p4', road: [] }, units);
+      const hit = (a: { x: number; y: number; w: number; h: number }, b: typeof a): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+      const named = spots.filter((s) => s.lines.length > 0);
+      expect(spots).toHaveLength(near.length + 1);
+      expect(named.map((s) => s.place?.key)).toContain('p4');
+      expect(named.length).toBeGreaterThan(4);
+      for (const a of named) for (const b of spots) if (a !== b) expect(hit(a.words, b.mark) || (b.lines.length > 0 && hit(a.words, b.words))).toBe(false);
+    }
+  });
+
   it('chooses by key and by click, sends, sends scouts and goes back', () => {
     const { far, sent, back } = screen();
     const s = surface(137, 67);

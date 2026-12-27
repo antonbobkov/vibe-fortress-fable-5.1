@@ -110,7 +110,10 @@ interface Walk {
   ahead?: { request: number; goal: TileIndex; from: TileIndex };
 }
 
-/** A walk after a target that moved, saved: where the path in hand leads (the target itself, when it has stepped back there), and the request, goal and start of the next. */
+/**
+ * A walk after a target that moved, saved: where the path in hand leads, and the request, goal and start of the next.
+ * The first is the walk's own target when that has stepped back to where the path leads, with the next still asked for.
+ */
 type SavedChase = [TileIndex] | [TileIndex, number, TileIndex, TileIndex];
 
 /** One entry of the tick's `EntitiesMoved` batch. */
@@ -152,7 +155,8 @@ export class MovementHelper implements MovementApi {
     this.walks.forEach((w, id) => {
       const goal = w.goal ?? w.target;
       if (w.ahead !== undefined) walks.push([id, w.target, w.request, w.following, w.attempts, [goal, w.ahead.request, w.ahead.goal, w.ahead.from]]);
-      else walks.push(w.goal === undefined ? [id, w.target, w.request, w.following, w.attempts] : [id, w.target, w.request, w.following, w.attempts, [goal]]);
+      else if (w.goal !== undefined) walks.push([id, w.target, w.request, w.following, w.attempts, [goal]]);
+      else walks.push([id, w.target, w.request, w.following, w.attempts]);
     });
     return { walks, moves: this.moves.map((m) => [m[0], m[1], m[2]] as MoveRecord) };
   }

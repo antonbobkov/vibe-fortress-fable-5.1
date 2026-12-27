@@ -26,7 +26,7 @@ Lines are those of the finished branch.
 | 2 | A beast spared from the butcher was slaughtered all the same if it stood by his bench. If it did not, he went and waited for it, again and again, for as long as it lived. One sold with the mark on took it along. | `src/systems/animals/index.ts:1135` | The mark off, the job is off. |
 | 3 | A goblin, a bandit or a wolf sold in its cage and bought back, or left by a caravan that was lost, was one of the hall's from then on: no soldier touched it, and let out it walked about among the dwarves. So was a yak of the wild herds. | `src/systems/trade/index.ts:1260` | It is what it was, wild or an enemy. A tame beast is the hall's. |
 | 4 | Two of the six standing orders in the Orders panel, Butcher and Haul Refuse, did nothing. On or off, every body was cut up and every bone carried. | `src/systems/foraging/index.ts:336`, `items/hauling.ts:1078` | Off is off. On again, what lies is seen to. |
-| 5 | A thief, a raider or a hyena caught in a cage trap kept what it was carrying off, for ever. A dead dwarf it was dragging away could never be buried. | `src/systems/threats/index.ts:1086`, `animals/index.ts:1889` | It lies on the trap. |
+| 5 | A thief, a raider or a hyena caught in a cage trap kept what it was carrying off, for ever. A dead dwarf it was dragging away could never be buried. | `src/systems/threats/index.ts:1104`, `animals/index.ts:1889` | It lies on the trap. |
 | 6 | A creature whose cage burnt was gone with it: a goblin, a war dog in its crate, a cow bought that morning. | `src/systems/items/api.ts:1240` | It is let out where the cage lay. |
 | 7 | The pale hart left the map for good, untold, when it was frightened with the edge in sight. | `src/systems/animals/brain.ts:984` | It runs, and stays. One saved on its way out turns back. |
 | 8 | A Hillfolk caravan that took caught bandits home did so without a word, tore down a cage the hall had built to do it, and offered them for sale on its way. | `src/systems/trade/index.ts:959` | The log says it, the built cage stays, and they are not for sale. |
@@ -45,10 +45,10 @@ Lines are those of the finished branch.
 | 21 | A ripe crop with a statue put down on it stood under it for ever, and its harvest was listed as out of reach. | `src/systems/plants/index.ts:375` | The crop is gone, and its harvest with it. |
 | 22 | The weekly line about the dead read "Alva Boarhelm stands near  these nights, and waits." The dwarf she had stood by had died that night. | `src/systems/dwarves/second-act.ts:88` | She is told of as still here. Her page says the same. |
 | 23 | The geese's alarm read "they have seen {target}" when the beast was killed in the moment they saw it. | `src/ui/habits.ts:45`, `animals/signal.ts:95` | It is named. |
-| 24 | A plot under ash said its tiles were "empty", and nothing was sown on them. | `src/ui/panels/zones.ts:884` | They are counted apart, with the days the ash lies. |
+| 24 | A plot under ash said its tiles were "empty", and nothing was sown on them. | `src/ui/panels/zones.ts:892` | They are counted apart, with the days the ash lies. |
 | 25 | Mead made nobody happy. Wine and bellwine did. | `src/systems/morale/thoughts.ts:140` | It is a fine drink. |
 | 26 | The rules took the hall's orders for merchants' beasts: slaughter, pasture, a name. | `src/systems/animals/index.ts:2158` | Refused. The panels never offered it. |
-| 27 | After a load, a creature in chase could take another path than it would have without. Its quarry had stepped away and back, and the save forgot the path asked for meanwhile. | `src/core/movement.ts:154` | The save keeps it. |
+| 27 | After a load, a creature in chase could take another path than it would have without. Its quarry had stepped away and back, and the save forgot the path asked for meanwhile. | `src/core/movement.ts:157` | The save keeps it. The review of the screens found the same on the same day; the mend in the branch is that one. |
 
 The specs 06, 07, 08, 09, 10, 11, 15, 18, 19, 20 and 22 now say what was mended, where they had been silent. One event is new, `BanditsHandedOver`.
 
@@ -67,6 +67,7 @@ A new script, `test/unit/seasons/wider-fuzz.ts`, plays a small hall dug by hand,
 | 52040292027 | 32 of 168, 9 of 336, 2 of 560 | 7dc05dc1f, the mends but for the switches | No fault. |
 | 52043741009 | 32 of 168, 6 of 336, 2 of 560, 3 of 336 left to themselves | 881e5e35c, with the switches | With Haul Refuse off, refuse was still carried when its turn at a full stockpile came, and a load changed what lay by. Work given back stayed on the list. All of it was in the new mend, and is mended. |
 | 52049600993 | 32 of 168, 9 of 336, 2 of 560 | f43f356e8 | No fault, with the halls that had failed among them. |
+| 52055963102 | 16 of 168, 6 of 336 | ba260b0aa, with the guests and the far shore | No fault. 52 guests came, and 52 went. |
 
 **Real halls.** One late save each of play-tests 41, 45, 48, 53 and 56 was loaded and played on for two days beside a copy that was saved and loaded, with both switches off for a day and on for a day. None parted, and none showed a fault. One of play-test 51 was played so for one day only: it is too slow (below).
 

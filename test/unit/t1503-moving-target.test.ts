@@ -131,24 +131,31 @@ describe('T-1503 a walk after a target that moves', () => {
     expect(c.motion.pathId).toBe(0);
   });
 
-  it('a quarry that steps on and back again: the save keeps the path asked for meanwhile', () => {
-    const c = new Chase(0.09, [1, 5]);
-    for (let t = 0; t < 4; t += 1) c.step(20, 5);
-    c.step(21, 5, false);
-    c.step(20, 5, false);
-    const [walks, paths] = [c.movement.saveState(), c.pathing.pathfinder.saveState()];
-    expect(paths.requests).toHaveLength(2);
-    const play = (): unknown[] => {
-      c.step(21, 5);
-      return [c.movement.saveState(), c.pathing.pathfinder.saveState().nextId, c.motion];
+  it('a quarry that steps away and back: saved in between, the hunter goes the same way as one that was not', () => {
+    const c = new Chase(0.2, [1, 5]);
+    for (let t = 0; t < 6; t += 1) c.step(20, 5);
+    c.step(20, 6);
+    c.step(20, 5);
+    const state = c.movement.saveState();
+    // Nothing the helper goes by is left out: the path asked for toward the step it took back is in the save.
+    const ahead = state.walks[0]![5]!;
+    expect(ahead).toEqual([c.map.index(20, 5, 0), expect.any(Number), c.map.index(20, 6, 0), expect.any(Number)]);
+    expect(c.pathing.pathfinder.pathResult(ahead[1]!).state).toBe('ready');
+    const pathfinder = c.pathing.pathfinder.saveState();
+    const went = (): unknown[] => {
+      const out: unknown[] = [];
+      for (let t = 0; t < 40; t += 1) { c.step(20, 6); out.push([c.x, c.motion.pathId, c.motion.stepIndex, c.motion.progress]); }
+      return out;
     };
-    const motion = c.motion;
-    const on = play();
+    const at = c.movement.tileOf(c.id);
+    const motion = { ...c.motion };
+    const first = went();
+    c.movement.teleport(c.id, at);
     c.entities.add<Motion>(c.id, C.Motion, motion);
-    c.pathing.pathfinder.loadState(paths);
-    c.movement.loadState(walks);
-    expect(c.movement.saveState()).toEqual(walks);
-    expect(play()).toEqual(on);
+    c.pathing.pathfinder.loadState(pathfinder);
+    c.movement.loadState(state);
+    expect(c.movement.saveState().walks).toEqual(state.walks);
+    expect(went()).toEqual(first);
   });
 
   it('leaves no path request behind', () => {

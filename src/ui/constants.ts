@@ -251,7 +251,7 @@ export const LOOK_BACK_MAX = 8;
 export const STATUS_HINT_SECONDS = 4;
 
 /** Rows the depot panel gives its warning that caravans cannot reach the depot (`panels.md` § Depot). */
-export const DEPOT_WARNING_ROWS = 6;
+export const DEPOT_WARNING_ROWS = 9;
 /** The kinds of goods the depot panel offers to send, a digit key each (`panels.md` § Depot). */
 export const DEPOT_OFFERS = 9;
 /** The goods it offers: what a hall makes to sell, by category. */
@@ -309,10 +309,14 @@ export const BUILD_MAGMA_NAMED = 3;
 /** The quality tier (12's common, the ordinary make) that a Stocks row does not name (`panels.md` § Stocks). */
 export const STOCKS_PLAIN_QUALITY = 1;
 
+/** The most rows the Civilizations panel gives the goods a caravan last brought. */
+export const CIV_BROUGHT_ROWS = 6;
 /** The Mood panel's summary: how many of the thoughts held by most dwarves it lists (`panels.md` § Mood). */
 export const MOOD_SUMMARY_THOUGHTS = 5;
 /** The fewest cells the Units list leaves its activity column when it widens the name column (`fortress-screen.md` § Sidebar open). */
 export const UNITS_ACTIVITY_MIN_COLS = 10;
+/** The cells it leaves while an activity shown needs them: "Unconscious" is read whole. */
+export const UNITS_ACTIVITY_WHOLE_COLS = 11;
 /** The most of the Units panel's rows the section of ideas takes, percent (`panels.md` § Units, Inspirations). */
 export const IDEAS_PANEL_PERCENT = 45;
 /** The least rows it may take when it needs them, so that one idea shows whole. */

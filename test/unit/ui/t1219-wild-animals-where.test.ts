@@ -68,6 +68,18 @@ describe('T-1219 the Wild tab says where each animal is and goes to it', () => {
     expect(rows.join('\n')).toContain('[h] hunt toggle  [Enter] go to it');
   });
 
+  it('a name has the room Where and Doing leave: which of the cave beasts it is can be read', async () => {
+    const { g, at } = await withBear(-20, 20);
+    const map = g.host.readers.map;
+    for (const [k, id] of ['cave_crab', 'wild_horse', 'mountain_goat'].entries()) {
+      g.host.world.services.spawn.creature(registry.table('creatures').index(id), map.index(at.x + k, at.y + 2, map.columnSurfaceZ(at.x + k, at.y + 2)), 'wild');
+    }
+    const rows = wildRows(g).join('\n');
+    expect(rows).toMatch(/cave crab x\d/);
+    expect(rows).toMatch(/wild horse x\d/);
+    expect(rows).toMatch(/mountain » x\d/);
+  });
+
   it('the compass points: north up the map, east to its right', async () => {
     const { g, bear } = await withBear(0, -12);
     expect(wildWhere(g.fortress.ctx, bear)).toMatch(/^12 N( [↑↓]\d+)?$/u);

@@ -359,9 +359,17 @@ export class ZoneTool {
     return buildings(ctx)?.zone(this.selected)?.type === 'stockpile' && this.stockpile.takesLetters();
   }
 
+  /**
+   * Whether a key is the map's, for a box is being drawn there. While a resize waits for its box the zone's settings still
+   * stand in the panel: their letters work, and the arrows are the map cursor's.
+   */
+  private drawing(key: KeyPress): boolean {
+    return this.active && !(this.resizing && /^[a-z]$/i.test(key.key));
+  }
+
   /** Only presentation state changes until an existing setting command is submitted. */
   editorKey(ctx: PanelContext, key: KeyPress): boolean {
-    if (this.active || key.ctrl || key.alt || key.meta) return false;
+    if (this.drawing(key) || key.ctrl || key.alt || key.meta) return false;
     const zone = buildings(ctx)?.zone(this.selected);
     if (zone === undefined) return false;
     if (this.ownerOpen) {
@@ -447,7 +455,7 @@ export class ZoneTool {
    */
   farmKey(ctx: PanelContext, key: KeyPress): boolean {
     const zone = buildings(ctx)?.zone(this.selected);
-    if (zone?.type !== 'farm_plot' || this.active) return false;
+    if (zone?.type !== 'farm_plot' || this.drawing(key)) return false;
     const season = this.farmRow(ctx);
     const menu = this.farmMenus[season] as DropdownState;
     if (menu.open) {
@@ -1427,7 +1435,7 @@ export function hospitalPatientLines(ctx: PanelContext, zone: ZoneView): string[
   return ordered.map((id) => {
     const p = entities.get(id, C.Patient);
     const name = entities.get(id, C.Creature)?.name ?? s.get('ui.zone.hospital.a_patient');
-    const needs = p !== undefined && p.needs.length > 0 ? p.needs.join(', ') : s.get('ui.zone.hospital.resting');
+    const needs = p !== undefined && p.needs.length > 0 ? p.needs.map((need) => (s.has(`ui.look.care.job.${need}`) ? s.get(`ui.look.care.job.${need}`) : need.replaceAll('_', ' '))).join(', ') : s.get('ui.zone.hospital.resting');
     if (here(id)) return s.get('ui.zone.hospital.patient', { name, needs });
     const pos = entities.get(id, C.Position);
     const coords = pos === undefined ? { x: 0, y: 0, z: 0 } : { x: pos.x, y: pos.y, z: pos.z };
