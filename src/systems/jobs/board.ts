@@ -29,6 +29,10 @@ import {
   DIG_ON_TICKS,
   FACE_STAY_TILES,
   FAR_FACE_STEPS,
+  HAND_NEAR_TILES,
+  HAND_SECOND_TICKS,
+  HAND_WAIT_LONG_TICKS,
+  HAND_WAIT_TICKS,
   BLOCKED_RETRIES_PER_TICK,
   BLOCKED_RETRY_TICKS,
   FAILED_WALK_RETRY_TICKS,
@@ -44,6 +48,7 @@ import {
   TURN_BACK_WAIT_MAX_TICKS,
   TURN_BACK_WAIT_TICKS,
 } from './constants';
+import { BENCH_WORK, inTurn, type Comer } from './hands';
 import { nearestTo } from './lever-way';
 import { NO_ITEMS, type ItemSource, type JobSink, type JobSpec } from './producers';
 import type { ItemFilter, Job, JobInput, JobsStateV1, Tool } from './state';
@@ -113,6 +118,10 @@ export class JobBoard implements JobsApi, JobSink {
    * every job each tick. Derived from the jobs; rebuilt on load, never saved.
    */
   private readonly mayCall: number[] = [];
+  /** The ids of the jobs at a bench (12's `craft`), ascending, so that keeping them for their hands reads no other job. Derived; never saved. */
+  private readonly bench: number[] = [];
+  /** The skills the recipes are worked by, as skill indices: what a dwarf's best craft is looked for among. */
+  private readonly benchSkills: number[] = [];
   /**
    * T-1467: a count of the board's writes that move what `hasUrgent` passes over by a job's anchor alone: a
    * job made, a job's anchor moved (`moveAnchor`), the board loaded. Derived; not saved.
@@ -234,6 +243,11 @@ export class JobBoard implements JobsApi, JobSink {
     }
     const skills = registry.table('skills');
     for (let s = 1; s <= skills.size; s += 1) this.skillIndex.set(skills.idOf(s), s);
+    const recipes = registry.hasTable('recipes') ? registry.table<{ id: string; skill?: string }>('recipes').where('jobs:bench-skills', (r) => r.skill !== undefined) : [];
+    for (const { skill } of recipes) {
+      const s = this.skillIndexOf(skill ?? null);
+      if (s !== 0 && !this.benchSkills.includes(s)) this.benchSkills.push(s);
+    }
     for (const name of STANDING_ORDERS) this.standingOrders[name] = true;
   }
 
@@ -801,6 +815,7 @@ export class JobBoard implements JobsApi, JobSink {
     this.ids.push(id);
     this.anchorWrites += 1;
     if (this.mayCallOf(job)) this.mayCall.push(id);
+    if (row.id === BENCH_WORK) this.bench.push(id);
     this.byKeyMap.set(key, id);
     this.notify(job, { type: 'JobCreated', jobId: id, jobType: row.id, target: job.target.ref });
     const reason = this.openProblem(job);
@@ -844,6 +859,8 @@ export class JobBoard implements JobsApi, JobSink {
     if (at >= 0) this.ids.splice(at, 1);
     const call = ascendingIndex(this.mayCall, job.id);
     if (call >= 0) this.mayCall.splice(call, 1);
+    const bench = ascendingIndex(this.bench, job.id);
+    if (bench >= 0) this.bench.splice(bench, 1);
   }
 
   /** Whether a job may ever call a worker (`summons`): its producer and its `summon` mark are set when it is made. */
@@ -1439,6 +1456,78 @@ export class JobBoard implements JobsApi, JobSink {
     });
   }
 
+  // ---------- a bench keeps its hand (11 § Assignment, T-1814) ----------
+
+  /** Who an open bench job is kept for just now, or 0: anybody may take it. */
+  handOf(job: Job): EntityId {
+    const hand = job.data['hand'];
+    return job.state === 'open' && typeof hand === 'number' && this.now < Number(job.data['handUntil']) ? hand : 0;
+  }
+
+  /**
+   * Before the queue is answered: each open job at a bench that is nobody's by order is kept for the best hand who could
+   * come, for a while from the tick it opened, and then for the next best for a shorter one. Who can come no longer gives
+   * his place to the next. A job that is in no hurry (12) waits longer, for one who sleeps too.
+   */
+  private keepForHands(): void {
+    let taken: Set<EntityId> | null = null;
+    for (const id of this.bench) {
+      const job = this.jobs.get(id) as Job;
+      if (job.state !== 'open') {
+        if (job.state === 'blocked') forgetHand(job);
+        continue;
+      }
+      const assigned = job.data['assignedWorker'];
+      const had = job.data['hand'];
+      if (had === 0 || (typeof assigned === 'number' && assigned !== 0)) continue;
+      const patient = job.data['noHurry'] === true;
+      const over = this.now >= Number(job.data['handUntil'] ?? Infinity);
+      taken ??= new Set();
+      if (!over && typeof had === 'number' && this.mayCome(had, patient) && !taken.has(had)) {
+        taken.add(had);
+        continue;
+      }
+      const second = over && job.data['handSecond'] !== true;
+      const hand = over && !second ? 0 : this.bestHand(job, taken, second ? Number(had) : 0, patient && !second);
+      if (hand !== 0) taken.add(hand);
+      job.data['hand'] = hand;
+      if (second) job.data['handSecond'] = true;
+      if (second) job.data['handUntil'] = this.now + HAND_SECOND_TICKS;
+      else job.data['handUntil'] ??= this.now + (patient ? HAND_WAIT_LONG_TICKS : HAND_WAIT_TICKS);
+      this.invalidateWorkAvailability();
+    }
+  }
+
+  /** Whether a worker may soon be free for a bench: on his feet and off duty, at some other work, idle, or at a want; asleep only for a job that waits so long. One at a bench already stays there. */
+  private mayCome(workerId: EntityId, asleep: boolean): boolean {
+    if (!this.world.entities.alive(workerId) || this.isDown(workerId)) return false;
+    const brain = this.world.entities.get(workerId, C.Brain);
+    if (brain !== undefined && (!HAND_COMES.includes(brain.behavior) || (!asleep && brain.behavior === 'need' && brain.activity === 'sleep'))) return false;
+    if (this.readers.has('16') && this.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(workerId)) return false;
+    const at = this.jobs.get(this.workerOf(workerId).jobId);
+    return at === undefined || (this.typeId(at) !== BENCH_WORK && at.data['assignedWorker'] !== workerId);
+  }
+
+  /** The best hand for a bench job among those who may come, are near enough and could take it, and are not asked for another; not `but`, who was asked before; 0 for none. */
+  private bestHand(job: Job, taken: ReadonlySet<EntityId>, but: EntityId, asleep: boolean): EntityId {
+    const override = job.data['skill'];
+    const skill = this.skillIndexOf(typeof override === 'string' ? override : this.typeRow(job).skill);
+    if (skill === 0) return 0;
+    const map = this.world.map;
+    const at = map.unpack(this.anchorTile(job));
+    const labor = this.jobLabor(job);
+    const comers: Comer[] = [];
+    for (const id of this.workers()) {
+      const xp = this.world.entities.get(id, C.Skills)?.xp;
+      const mine = xp?.[skill] ?? 0;
+      if (mine === 0 || id === but || taken.has(id) || !this.laborEnabled(id, labor) || !this.mayCome(id, asleep)) continue;
+      const distance = estDistance(map.unpack(this.workerTile(id)), at);
+      if (distance <= HAND_NEAR_TILES) comers.push({ id, xp: mine, best: this.benchSkills.every((s) => (xp?.[s] ?? 0) <= mine), distance });
+    }
+    delete job.data['hand'];
+    return inTurn(comers).find((c) => this.eligible(job, c.id))?.id ?? 0;
+  }
+
   // ---------- the worker side ----------
 
   assign(workerId: EntityId): void {
@@ -1723,7 +1812,7 @@ export class JobBoard implements JobsApi, JobSink {
           availability = { plain: false, tools: [], restricted: [] };
           byLabor.set(labor, availability);
         }
-        if (this.typeId(job) === CARRY_PATIENT || job.data['assignedWorker'] !== undefined || job.data['minSkill'] !== undefined || job.data['toolMaterial'] !== undefined) {
+        if (this.typeId(job) === CARRY_PATIENT || job.data['assignedWorker'] !== undefined || job.data['minSkill'] !== undefined || job.data['toolMaterial'] !== undefined || this.handOf(job) !== 0) {
           availability.restricted.push(job);
         } else if (job.tool === null) {
           availability.plain = true;
@@ -2153,6 +2242,8 @@ export class JobBoard implements JobsApi, JobSink {
   private eligible(job: Job, workerId: EntityId): boolean {
     if (this.keptOut(job) || this.careCutOff(job, workerId)) return false;
     if (this.keptForDigger(job.id, workerId)) return false;
+    const hand = this.handOf(job);
+    if (hand !== 0 && hand !== workerId) return false;
     if (this.shelteredFrom(job, workerId)) return false;
     const threat = this.avoidedThreatTile(workerId);
     if (threat >= 0 && this.avoidsThreat(job, threat, this.avoidedThreat(workerId))) return false;
@@ -2553,7 +2644,7 @@ export class JobBoard implements JobsApi, JobSink {
         eff: effectivePriority(job.priority, this.laborPriorities[labor] ?? PRIORITY_DEFAULT),
         distance: estDistance(at, map.unpack(this.anchorTile(job))),
         skill: this.skillFor(workerId, job),
-        workshopWorker: job.data['workshopWorker'] === workerId,
+        workshopWorker: job.data['workshopWorker'] === workerId || job.data['hand'] === workerId,
       });
     }
     const pool = candidates;
@@ -2625,6 +2716,7 @@ export class JobBoard implements JobsApi, JobSink {
       this.items.reserve(tool, job.id);
       job.data['toolToFetch'] = tool;
     }
+    forgetHand(job);
     this.notify(job, { type: 'JobClaimed', jobId: job.id, jobType: this.typeId(job), workerId, target: job.target.ref });
     return true;
   }
@@ -2878,6 +2970,7 @@ export class JobBoard implements JobsApi, JobSink {
         this.stepFaces();
         if (ctx.tick % TICKS_PER_HOUR === 0) this.setDownBelow();
         this.retryBlocked();
+        this.keepForHands();
         this.summonForPatients();
         this.assignQueue.sort((a, b) => a - b);
         let served = 0;
@@ -2924,6 +3017,7 @@ export class JobBoard implements JobsApi, JobSink {
     this.triggered.clear();
     this.ids.length = 0;
     this.mayCall.length = 0;
+    this.bench.length = 0;
     this.goneOnLoad.length = 0;
     for (const j of state.jobs) {
       const job = structuredCopy(j);
@@ -2932,12 +3026,14 @@ export class JobBoard implements JobsApi, JobSink {
       this.indexTarget(job);
       this.ids.push(job.id);
       if (this.mayCallOf(job)) this.mayCall.push(job.id);
+      if (this.typeId(job) === BENCH_WORK) this.bench.push(job.id);
       if ((job.target.kind === 'entity' || job.target.kind === 'building' || job.target.kind === 'zone') &&
         !this.world.entities.alive(job.target.ref)) this.goneOnLoad.push(job.id);
       this.byKeyMap.set(job.key, job.id);
     }
     this.ids.sort((a, b) => a - b);
     this.mayCall.sort((a, b) => a - b);
+    this.bench.sort((a, b) => a - b);
     this.anchorWrites += 1;
     this.shelterCandidates.clear();
     this.nextJobId = state.nextJobId;
@@ -2957,6 +3053,16 @@ export class JobBoard implements JobsApi, JobSink {
 
 /** What drives workers off a job (`11` § Job steps, *Turned back*). */
 export type TurnDanger = 'water' | 'fire' | 'foe';
+
+/** What (10's behaviors) a worker is at who may come to a bench when he is done. */
+const HAND_COMES: readonly string[] = ['work', 'idle', 'social', 'need'];
+
+/** A bench job that is taken or blocked is asked for anew when it opens again. */
+function forgetHand(job: Job): void {
+  delete job.data['hand'];
+  delete job.data['handUntil'];
+  delete job.data['handSecond'];
+}
 
 /** The errands (10's activities) a far digger comes back to his face from. */
 const STAY_NEEDS: readonly string[] = ['sleep', 'thirst', 'hunger'];

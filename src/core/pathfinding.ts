@@ -105,6 +105,7 @@ const STEP_COST = PC.STEP_COST;
 const WADE_COST_MULTIPLIER = PC.WADE_COST_MULTIPLIER;
 const WADE_LARGE_SIZE = PC.WADE_LARGE_SIZE;
 const WEB_COST_MULTIPLIER = PC.WEB_COST_MULTIPLIER;
+const WEB_STEP_COST = PC.WEB_STEP_COST;
 const Z_HEURISTIC_COST = PC.Z_HEURISTIC_COST;
 const FLIGHT_CLIMB_EXTRA = PC.FLIGHT_CLIMB_EXTRA;
 const FLIGHT_NODE_LIMIT = PC.FLIGHT_NODE_LIMIT;
@@ -1162,10 +1163,12 @@ export class Pathfinder {
     const hooks = this.graph.hooks;
     const fire = this.avoidsFire(r);
     const beasts = this.shunnedGround(r);
+    // A web holds whoever steps into it far longer than the step takes: the hall's own go round where they can.
+    const webs = r.mover.faction === FORTRESS;
     const guide = r.far ? this.labels?.guideTo?.(target, r.cls) : undefined;
     const limit = r.cls === FLIER ? FLIGHT_NODE_LIMIT : r.far ? FAR_NODE_LIMIT : PATH_NODE_LIMIT;
     const sink: EdgeSink = (to, stepCost, sx, sy) => {
-      const ng = (fire && hooks.underFire(to)) || beasts?.has(to) === true ? g + stepCost + FIRE_LINE_STEP_COST : g + stepCost;
+      const ng = g + stepCost + ((fire && hooks.underFire(to)) || beasts?.has(to) === true ? FIRE_LINE_STEP_COST : 0) + (webs && map.hasFlag(to, F_WEB) ? WEB_STEP_COST : 0);
       if (sstamp[to] === gen && ng >= (sg[to] as number)) return;
       sstamp[to] = gen;
       sg[to] = ng;

@@ -40,10 +40,11 @@ assign(w):
     t = workTileOf(job); if t == null: continue
     if pathing.label(t, 'walker') != wLabel: continue           // 'adjacent' jobs: any walkable 8-neighbor with the label (cached per job)
     cands.push(job)
-  cands.sort(effectivePriority, distance, skill descending, job id); cands = first CANDIDATE_LIMIT
+  cands.sort(effectivePriority, own bench first, distance, skill descending, job id); cands = first CANDIDATE_LIMIT
   if cands empty: return 'none'
   best = argmin over cands of score(w, job) with ties by job.id
-  score(w, job) = effPriority(job) * 1000 + estDistance(position(w), workTileOf(job)) * 10 - skill(w, job.type.skill) * 15 - (job.workshopWorker == w ? 500 : 0)
+  score(w, job) = effPriority(job) * 1000 + estDistance(position(w), workTileOf(job)) * 10 - skill(w, job.type.skill) * 15 - (ownBench(w, job) ? 500 : 0)
+  ownBench(w, job) = job.workshopWorker == w or handOf(job) == w     // a job kept for another hand is no candidate (11 § Assignment, A bench keeps its hand)
   effPriority(job) = job.priority + laborPriority[job.type.labor] - PRIORITY_DEFAULT
   estDistance = max(|dx|,|dy|) + |dz| * Z_DISTANCE_WEIGHT
   while cands non-empty: best = argmin over cands of score(w, job) with ties by job.id

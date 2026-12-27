@@ -288,8 +288,8 @@ export function precondition(map: Map3D, i: TileIndex, kind: Designation, facts:
     case Designation.Chop:
       return k === TileKind.Tree || k === TileKind.Sapling;
     case Designation.Gather:
-      // A shrub, or a web on a floor (09 § Gathering webs).
-      return k === TileKind.Shrub || (k === TileKind.Floor && map.hasFlag(i, TileFlag.Web));
+      // A shrub, or a web, on a floor or a stair (09 § Gathering webs).
+      return k === TileKind.Shrub || map.hasFlag(i, TileFlag.Web);
     case Designation.HarvestIce:
       return frozenOutdoorWater(map, i, facts);
     case Designation.Ignite:
@@ -464,8 +464,8 @@ export function transition(
       break;
     }
     case Designation.Gather: {
-      // 09 § Gathering webs: a web yields one `thread` of `silk_web` and is gone; no draw.
-      if (k === TileKind.Floor) {
+      // 09 § Gathering webs: a web yields one `thread` of `silk_web` and is gone, on a stair or a ramp too; no draw. Before the shrub it hangs in.
+      if (map.hasFlag(i, TileFlag.Web)) {
         drops.push({ type: WEB_ITEM, material: WEB_MATERIAL, count: 1, tile: i });
         changes.push({ tile: i, clear: TileFlag.Web });
         break;

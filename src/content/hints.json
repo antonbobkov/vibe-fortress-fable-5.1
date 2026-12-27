@@ -192,7 +192,7 @@
   {
     "id": "hint_web",
     "trigger": "first spider's web discovered (TilesDiscovered of a tile with the web flag)",
-    "text": "Webs are silk: draw a Gather zone [z] over them. She who spun them may be near."
+    "text": "Webs are silk. Those on our own ways are gathered by themselves; over those in a cavern draw a Gather zone [z]. She who spun them may be near."
   },
   {
     "id": "hint_runeforge",
@@ -393,6 +393,11 @@
     "id": "hint_anvil",
     "trigger": "from day 20 of winter until the Mountainhome's caravan is due (spring, before CARAVAN_DAY_MIN, from year 2), in a hall with no forge, no anvil and none asked for",
     "text": "A forge wants an anvil, and an anvil is made only at a forge. The hall has none. The Mountainhome's caravan comes early in spring, and no other brings one: [c] asks for it before they set out."
+  },
+  {
+    "id": "hint_master",
+    "trigger": "from the autumn of Year 2 on, in a hall of 12 dwarves or more in which nobody has level 5 in a making skill (10 § Inspiration), hourly",
+    "text": "Nobody here is on the way to master a craft, and only a dwarf who knows one well has ideas for great works. Work makes a master: a standing order at a workshop, the same craft day after day. [w] on the workshop gives it one worker."
   },
   {
     "id": "hint_ore_sign",

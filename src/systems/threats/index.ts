@@ -142,6 +142,7 @@ import { markedAway, markedHour, markedOut } from './beast-marked';
 import { beastsAtDusk, beastsAtSunrise } from './beast-nights';
 import { pointMade } from './beast-ground';
 import { beastArrives, beastDayOver, beastKilled, dropSack, engageBeast } from './beasts';
+import { gatherWebs, heldInWeb, type WebsHeld } from './web-chore';
 import { graveRobbed, gravesHour, graveStruck, graveWalkerDied, graveWalks, type GraveDebt } from './grave-walk';
 import { handleRevenantHour, meetRevenant, prowl, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
 import { buryBody, copyMist, loseBody, mistDawn, mistDusk, mistRises, mistSeen, startMist, type MistState } from './mist';
@@ -297,6 +298,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   private registry!: Registry;
   private monsterInfo = new Map<EntityId, CavernMonsterInfo>();
   private webs = new Map<TileIndex, EntityId>();
+  /** § Cavern monsters, *Webs in the hall*: who was held today, and when the hall was last told. */
+  private webHeld: WebsHeld | null = null;
   /** The map, to keep only the webs still spun when saving. */
   private webMap: Map3D | null = null;
   private wasDaylight = true;
@@ -413,6 +416,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     ctx.register.announcement('ReprisalOwed', { severity: 'alert', stringKey: 'announce.reprisal.owed' });
     ctx.register.announcement('GoblinsQuiet', { severity: 'note', stringKey: 'announce.reprisal.quiet', keyField: 'how' });
     // 18 § What a grave wants back; § Great beasts, A lair robbed.
+    ctx.register.announcement('WebsHold', { severity: 'alert', stringKey: 'announce.webs_hold', keyField: 'of' });
     ctx.register.announcement('GraveRobbed', { severity: 'alert', stringKey: 'announce.grave.robbed' });
     ctx.register.announcement('GraveWalkerCame', { severity: 'alert', stringKey: 'announce.grave.came' });
     ctx.register.announcement('GraveWalkerGone', { severity: 'note', stringKey: 'announce.grave.gone', keyField: 'how' });
@@ -963,6 +967,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       this.processArrivalsAndSpawns(ctx);
       dailyCavernRespawn(ctx, this.rng, this.traits, this.monsterInfo, this.webs);
       spinSpiderWebs(ctx, this.monsterInfo, this.webs);
+      if (this.webs.size > 0) gatherWebs(ctx, this.webs, this.monsterInfo);
     } else if (event.type === 'RaidersShutIn') {
       if (event['what'] !== 'kept') return;
       this.renownEarned += RENOWN_WORD_KEPT;
@@ -1045,7 +1050,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (marks > 0) this.trades.push([Math.floor(ctx.tick / TICKS_PER_DAY), marks]);
     } else if (event.type === 'EntitiesMoved') {
       const moves = event['moves'] as [EntityId, TileIndex, TileIndex][];
-      handleWebEntangle(ctx, moves);
+      for (const [id, tile] of handleWebEntangle(ctx, moves)) this.webHeld = heldInWeb(ctx, id, tile, this.webHeld, this.monsterInfo);
     } else if (event.type === 'CreatureDied' || event.type === 'CreatureUnconscious') {
       const cId = event['id'] as EntityId;
       if (event.type === 'CreatureDied') {
@@ -1448,6 +1453,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       ...(this.deepState.hollowWaveIndex > 0 ? { hollowWaveIndex: this.deepState.hollowWaveIndex } : {}),
       ...(this.revenant === null ? {} : { revenant: { ...this.revenant } }),
       ...(this.graves.length === 0 ? {} : { graves: structuredClone(this.graves) }),
+      ...(this.webHeld === null ? {} : { webHeld: structuredClone(this.webHeld) }),
       ...(this.mist !== null ? { mist: copyMist(this.mist) } : {}),
       ...(this.beasts !== null ? { beasts: structuredClone(this.beasts) } : {}),
       ...(Object.keys(this.aims).length === 0 ? {} : { aims: structuredClone(this.aims) }),
@@ -1468,6 +1474,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.wasDaylight = state.night !== true;
     this.revenant = state.revenant === undefined ? null : { ...state.revenant };
     this.graves = structuredClone(state.graves ?? []);
+    this.webHeld = structuredClone(state.webHeld ?? null);
     this.skullSold = false;
     this.mist = state.mist === undefined ? null : copyMist(state.mist);
     this.beasts = state.beasts === undefined ? null : structuredClone(state.beasts);
