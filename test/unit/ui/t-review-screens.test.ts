@@ -110,6 +110,7 @@ describe('what a panel says is whole, and in words', () => {
   it('a letter that means another panel says Esc first where the open panel binds it itself', () => {
     expect(elsewhere('Turn it on in Labors [l].', 'los')).toBe('Turn it on in Labors [Esc] [l].');
     expect(elsewhere('order one ([Esc] then [o]) or build [b]', 'o')).toBe('order one ([Esc] then [o]) or build [b]');
+    expect(elsewhere('No hospital: [z] [o] makes one.', 'o')).toBe('No hospital: [z] [o] makes one.');
   });
 
   it('the caps of the keys in a chosen row are drawn over its brass, not under it', () => {
@@ -235,6 +236,16 @@ describe('the cursor stays on its row when the list changes under it', () => {
 });
 
 describe('nothing is written past the foot of its place', () => {
+  it('Build in graphics: its last line stands over the frame\'s lower edge, not on it', async () => {
+    const { game } = await hall('played-halls', 'graphics');
+    keys(game, 'b', 'w');
+    game.render();
+    const bar = game.compositor.layout.sidebar!;
+    const lines = side(game);
+    expect(lines.slice(bar.row, bar.row + bar.rows).some((l) => l.includes('building to place'))).toBe(true);
+    expect(lines[bar.row + bar.rows - 1]).toBe('');
+  });
+
   it('Build keeps the rows for what it says of a magma workshop\'s material', async () => {
     const { game } = await hall('played-halls', 'graphics');
     keys(game, 'b', 'w');
@@ -244,8 +255,9 @@ describe('nothing is written past the foot of its place', () => {
     const bar = game.compositor.layout.sidebar!;
     const lines = side(game);
     expect(lines.join(' ')).toContain('not magma-safe');
-    // Its last line is the panel's last row, and under the panel stands what stood there before.
-    expect(lines[bar.row + bar.rows - 1]).not.toBe('');
+    // Its last line stands over the row of the frame's lower edge, and under the panel stands what stood there before.
+    expect(lines[bar.row + bar.rows - 2]).not.toBe('');
+    expect(lines[bar.row + bar.rows - 1]).toBe('');
     expect(lines.slice(bar.row + bar.rows).join(' ')).not.toMatch(/Enter|choose|place/);
     expect(lines.slice(0, bar.row + bar.rows).join(' ')).toMatch(/Enter/);
   });

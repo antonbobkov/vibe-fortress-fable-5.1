@@ -77,8 +77,8 @@ function batchKey(ctx: PanelContext, panel: JobsPanel, p: Placed): string | null
   return `${j.type}|${j.priority}|${j.state}|${reason}|${j.target.kind}|${target}`;
 }
 
-/** The letters this panel binds that are panels' letters too: a text that means the panel says `[Esc]` first. */
-const OWN_LETTERS = 'los';
+/** The letters this panel binds that are panels' letters too: a text that means the panel says `[Esc]` first (its `[o]` is Orders itself). */
+const OWN_LETTERS = 'ls';
 
 export class JobsPanel {
   readonly list: ListState = { selected: 0, scroll: 0 };

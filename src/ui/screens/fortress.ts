@@ -1446,7 +1446,7 @@ export class FortressScreen implements Screen {
     const panel = this.panels().find((p) => p.id === this.ui.panel) ?? (this.ui.panel === 'workshop' || this.ui.panel === 'depot' ? { id: this.ui.panel, title: this.strings.get(`ui.panel.${this.ui.panel}.title`), hotkey: '' }
         : this.ui.panel === 'building' ? { id: 'building', title: this.strings.get('ui.panel.building.title'), hotkey: '' } : undefined);
     if (panel === undefined) return;
-    const inner = { col: rect.col + 1, row: rect.row, cols: rect.cols - 1, rows: rect.rows - (cut !== null ? 1 : 0) };
+    const inner = { col: rect.col + 1, row: rect.row, cols: rect.cols - 1, rows: rect.rows - (over ? 1 : 0) };
     this.landmarks.set(`panel:${panel.id}`, { col: inner.col, row: inner.row, cols: inner.cols, rows: 1 });
     // The title row ends with `[x]`, a button that closes the panel as `Esc` does with no tool armed.
     const key = this.strings.get('ui.panel.close');

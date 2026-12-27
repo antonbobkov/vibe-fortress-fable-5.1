@@ -80,10 +80,10 @@ const ESC_KEY = 'Esc';
 
 /**
  * A text that names another panel's letter, shown in a panel that binds the letter itself (`own`): "Labors [l]" in Jobs, where `l`
- * turns the labor filter, is "Labors [Esc] [l]" there (24 § Key bindings: the open panel's own letters come first).
+ * turns the labor filter, is "Labors [Esc] [l]" there. A key that follows another ("[z] [o]") is meant in the panel the first one opens (24 § Key bindings: the open panel's own letters come first).
  */
 export function elsewhere(text: string, own: string): string {
-  return text.replace(/(?<!\[Esc\] (?:then )?)\[([a-z])\]/g, (key, letter: string) => (own.includes(letter) ? `[${ESC_KEY}] ${key}` : key));
+  return text.replace(/(?<!\] (?:then )?)\[([a-z])\]/g, (key, letter: string) => (own.includes(letter) ? `[${ESC_KEY}] ${key}` : key));
 }
 
 /** The text of a label with its `[k]` keys named as the live keymap binds them. */

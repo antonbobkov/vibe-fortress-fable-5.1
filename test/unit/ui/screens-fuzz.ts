@@ -448,8 +448,11 @@ async function play(options: ScreensOptions): Promise<ScreensRun> {
       if (game.screen === 'fortress' && game.ui.panel === null && !game.fortress.toolActive && game.fortress.selection === null) return;
       trail.push(where());
       const before = fingerprint();
+      const f = game.fortress;
+      // What Esc may have had to undo, for the one who reads the fault.
+      const held = JSON.stringify({ z: game.ui.z, selection: f.selection, cursor: game.ui.cursor, tool: [f.tool.active, f.tool.anchor], build: [f.build.listing, f.build.active, f.build.anchor], zones: [f.zones.chosen, f.zones.resizing, f.zones.anchor], notice: f.currentNotice });
       await safely('key Esc', () => { game.handleKey(press('Esc')); });
-      if (fingerprint() === before) fault('still', `Esc in ${where()} changes nothing`);
+      if (fingerprint() === before) fault('still', `Esc in ${where()} changes nothing, with ${held}`);
     }
     fault('esc', `nine Esc from ${from} do not lead to the map: ${trail.join(' > ')}`);
     game.fortress.openPanel(null);
