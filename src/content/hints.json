@@ -321,23 +321,23 @@
   },
   {
     "id": "hint_study",
-    "trigger": "Build › Workshops is shown in a fortress that studies (12 § Studies) while some workshop type is not known: listed under To work out, or counted by its last line",
-    "text": "A workshop the hall does not know is worked out at one it has. The list ends with them, headed To work out: Enter on one orders its trials once that workshop stands. A dwarf with a workshop's craft at level 5 brings it outright."
+    "trigger": "Build › Workshops is shown in a fortress that studies (12 § Studies) while some workshop type is not known: listed under Research, or counted by its last line",
+    "text": "A workshop the hall does not know is researched at one it has. The list ends with them, headed Research: Enter on one orders its trials once that workshop stands. A dwarf with a workshop's craft at level 5 brings it outright."
   },
   {
     "id": "hint_study_done",
     "trigger": "the fortress's first StudyCompleted (12 § Studies), after its line",
-    "text": "Trials go faster for a dwarf with more of the study's craft, and a dwarf with a workshop's craft at level 5 brings that workshop outright. A workshop's panel lists what can be worked out there."
+    "text": "Trials go faster for a dwarf with more of the craft they take, and a dwarf with a workshop's craft at level 5 brings that workshop outright. A workshop's panel lists what can be researched there."
   },
   {
     "id": "hint_brought",
     "trigger": "the fortress's first WorkshopBrought (12 § Studies), after its line",
-    "text": "A dwarf with a workshop's craft at level 5 brings that workshop: the hall can build it without working it out. Migrants bring theirs when they come, and a dwarf brings one on reaching level 5."
+    "text": "A dwarf with a workshop's craft at level 5 brings that workshop: the hall can build it without research. Migrants bring theirs when they come, and a dwarf brings one on reaching level 5."
   },
   {
     "id": "hint_butcher_unknown",
     "trigger": "a fortress that studies does not know the butcher's shop, and a corpse of a butcherable species fresh enough to butcher lies on the map, hourly",
-    "text": "A kill lies unbutchered: the hall has not worked out the butcher's shop. It is worked out at the kitchen, a trial at a time, from meat, fish or a meal; Build [b] lists it under To work out."
+    "text": "A kill lies unbutchered: the hall has not researched the butcher's shop. That is done at the kitchen, a trial at a time, from meat, fish or a meal; Build [b] lists it under Research."
   },
   {
     "id": "hint_thane",

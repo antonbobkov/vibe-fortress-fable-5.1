@@ -183,7 +183,7 @@ describe('T-M1-14 mouse model', () => {
     const game = await fortressGame();
     game.pointerMove(cell(game, 5, 6));
     expect(game.fortress.hoverLine()).toBe('Loam floor');
-    expect(game.fortress.statusRow2()).toMatch(/^\[d\] dig/);
+    expect(game.fortress.statusRow2()).toMatch(/^\[d\] designate/);
   });
 });
 

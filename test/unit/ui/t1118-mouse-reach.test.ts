@@ -16,7 +16,7 @@ import type { Game } from '@app/game';
 import { loadContent } from '@content/loader';
 import { computeLayout } from '@render/cellbuffer';
 import type { IsoMapView } from '@render/iso/map-view-iso';
-import type { Speed } from '@ui/status';
+import { statusPanelStrip, type Speed } from '@ui/status';
 import { FortressScreen, PANEL_LIST, type FortressHost } from '@ui/screens/fortress';
 import { defaultUiState } from '@ui/ui-state';
 import { TestWorld } from '../../scenarios/test-world';
@@ -54,16 +54,22 @@ describe('T-1118 every panel by the mouse alone', () => {
   it('at 80 columns the strip ends with [≡] more, whole entries before it', () => {
     const f = setup('t1118-strip');
     const row = f.stripRow().trim();
-    const entries = row.split('  ');
+    const entries = row.split(/ +(?=\[)/);
     expect(entries[entries.length - 1]).toBe('[≡] more');
-    expect(entries.slice(0, -1)).toEqual(['[d] dig', '[b] build', '[z] zones', '[o] orders', '[m] military', '[l] labors', '[u] units', '[j] jobs', '[s] stocks', '[k] look'].slice(0, entries.length - 1));
+    expect(entries.slice(0, -1)).toEqual(['[d] designate', '[b] build', '[z] zones', '[o] orders', '[m] military', '[l] labors', '[u] units', '[j] jobs', '[s] stocks', '[k] look'].slice(0, entries.length - 1));
+  });
+
+  it('the entries stand two cells apart, or one where that shows an entry more', () => {
+    expect(statusPanelStrip(strings, 126)).toBe('[d] designate  [b] build  [z] zones  [o] orders  [m] military  [l] labors  [u] units  [j] jobs  [s] stocks  [k] look  [≡] more');
+    expect(statusPanelStrip(strings, 125)).toBe('[d] designate [b] build [z] zones [o] orders [m] military [l] labors [u] units [j] jobs [s] stocks [k] look [≡] more');
+    expect(statusPanelStrip(strings, 80)).toBe('[d] designate [b] build [z] zones [o] orders [m] military [l] labors [≡] more');
   });
 
   it('a click on the strip last entry, then on a row of its list, opens each panel the strip leaves out', () => {
     const f = setup('t1118-more');
     const strip = f.stripRow();
     // The strip's entries by panel; a panel whose entry the row does not show is dropped.
-    const entries: Record<string, string> = { designate: '[d] dig', build: '[b] build', zones: '[z] zones', orders: '[o] orders', military: '[m] military', labors: '[l] labors', units: '[u] units', jobs: '[j] jobs', stocks: '[s] stocks', look: '[k] look' };
+    const entries: Record<string, string> = { designate: '[d] designate', build: '[b] build', zones: '[z] zones', orders: '[o] orders', military: '[m] military', labors: '[l] labors', units: '[u] units', jobs: '[j] jobs', stocks: '[s] stocks', look: '[k] look' };
     const dropped = PANEL_LIST.filter((id) => entries[id] === undefined || !strip.includes(entries[id] as string));
     // Jobs, Stocks and Look are dropped at 80 columns; the rest were never on the strip.
     for (const id of ['jobs', 'stocks', 'look', 'animals', 'civilizations', 'population', 'log', 'overlays', 'mood', 'threats', 'calendar', 'help']) expect(dropped).toContain(id);

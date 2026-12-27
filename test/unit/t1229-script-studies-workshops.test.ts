@@ -4,7 +4,7 @@
  * list's studies says `not_known` for such a workshop; a site check that took that for a bad site
  * never tried the placement, so the study was never ordered and the fortress, which digs a workshop
  * hall below ground, went three years without a wood furnace or a smelter. The placement is now
- * tried, as a player who finds the workshop under "To work out" orders its study.
+ * tried, as a player who finds the workshop under "Research" orders its study.
  */
 import { describe, expect, it } from 'vitest';
 import type { WorkshopsReader } from '@systems/workshops';
