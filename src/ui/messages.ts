@@ -949,7 +949,7 @@ function whimSkill(registry: Registry, whimId: string, readers: ReaderSet): { qu
 /**
  * "a carpenter's workshop", "a carpenter's workshop or a forge"; empty for none or more than three.
  * With `readers`, a workshop the fortress has not worked out says where it is worked out (12 § Studies):
- * "a farmer's workshop (worked out at the kitchen)".
+ * "a farmer's workshop (researched at the kitchen)".
  */
 function workshopList(registry: Registry, types: readonly string[], strings: Strings, readers?: ReaderSet, itemIds: readonly string[] = []): string {
   if (types.length === 0 || types.length > 3) return '';

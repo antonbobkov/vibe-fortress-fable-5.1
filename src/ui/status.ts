@@ -214,21 +214,26 @@ export function statusFieldSpacing(fields: readonly string[], strings: Strings, 
 }
 
 /**
- * The hotkey strip: its entries, then `[≡] more` (the list of every panel). A narrow strip drops
- * complete trailing entries before it, rather than clipping an accelerator; with no room even for
- * `[≡] more` it is empty, so no caller runs past its columns.
+ * The hotkey strip: its entries, then `[≡] more` (the list of every panel), two cells apart, or one
+ * where that shows an entry more. A narrow strip drops complete trailing entries before `[≡] more`,
+ * rather than clipping an accelerator; with no room even for `[≡] more` it is empty, so no caller
+ * runs past its columns.
  */
 export function statusPanelStrip(strings: Strings, cols: number): string {
   const more = strings.get('ui.status.strip_more');
-  if (Array.from(more).length > cols) return '';
-  const room = cols - Array.from(more).length - 2;
-  let strip = '';
-  for (const entry of strings.get('ui.status.strip').split('  ')) {
-    const candidate = strip.length === 0 ? entry : `${strip}  ${entry}`;
-    if (Array.from(candidate).length > room) break;
-    strip = candidate;
-  }
-  return strip.length === 0 ? more : `${strip}  ${more}`;
+  const cells = (text: string): number => Array.from(text).length;
+  if (cells(more) > cols) return '';
+  const entries = strings.get('ui.status.strip').split('  ');
+  const fitting = (gap: string): string[] => {
+    const shown: string[] = [];
+    for (const entry of entries) {
+      if (cells([...shown, entry, more].join(gap)) > cols) break;
+      shown.push(entry);
+    }
+    return shown;
+  };
+  const [wide, close] = [fitting('  '), fitting(' ')];
+  return close.length > wide.length ? [...close, more].join(' ') : [...wide, more].join('  ');
 }
 
 // ---------- graphics mode ----------

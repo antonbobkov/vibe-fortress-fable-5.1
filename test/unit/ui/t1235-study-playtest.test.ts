@@ -59,7 +59,7 @@ describe('T-1235 [t] in a workshop panel goes to the studies', () => {
     const first = studies.find((s) => s.runnable);
     expect(first).toBeDefined();
     expect(list.selected).toBe(recipes + studies.indexOf(first as never));
-    expect(f.screen.statusRow2()).toBe(`[t] again works out ${studyName(f.screen.ctx, first?.row as StudyRow)}.`);
+    expect(f.screen.statusRow2()).toBe(`[t] again researches ${studyName(f.screen.ctx, first?.row as StudyRow)}.`);
     // Nothing is ordered yet, and the list has scrolled the study into view, its rows under the orders.
     f.w.step(1);
     expect(f.reader().study(first?.row.id ?? '')?.orderedAt).toBeNull();
@@ -76,12 +76,12 @@ describe('T-1235 [t] in a workshop panel goes to the studies', () => {
     let text = f.draw();
     f.workshop();
     text = f.draw();
-    expect(text).toContain('[t] work it out');
+    expect(text).toContain('[t] research');
     const table = registry.table<StudyRow>('studies');
     for (const id of table.ids()) if (table.byId(id)?.at === 'carpenter') f.w.completeStudy(id);
     f.w.step(1);
     text = f.draw();
-    expect(text).not.toContain('[t] work it out');
+    expect(text).not.toContain('[t] research');
     f.screen.key(press('t'));
     expect(f.screen.statusRow2()).toBe(strings.get('ui.workshop.no_studies'));
   });
@@ -107,7 +107,7 @@ describe('T-1236 a study is counted in points, its trials named as trials', () =
     f.w.submit({ type: 'AddWorkOrder', workshopId: f.carpenter, order: { studyId: 'ws_bowyer', priority: 4 } });
     f.w.step(1);
     const ordered = f.screen.build.studies(f.screen.ctx).listed.find((s) => s.row.id === 'ws_bowyer');
-    expect(buildStudyLines(f.screen.ctx, f.screen.build, ordered as never, 200, 0).join(' ')).toMatch(/being worked out · \d+\/60 points/);
+    expect(buildStudyLines(f.screen.ctx, f.screen.build, ordered as never, 200, 0).join(' ')).toMatch(/being researched · \d+\/60 points/);
   });
 
   it('the Workshop panel row, its foot and the Orders row say points, and the foot counts trials', () => {
@@ -122,7 +122,7 @@ describe('T-1236 a study is counted in points, its trials named as trials', () =
     f.w.submit({ type: 'AddWorkOrder', workshopId: f.carpenter, order: { studyId: 'ws_bowyer', priority: 4 } });
     f.w.step(1);
     f.screen.openPanel('orders');
-    expect(flat(f.draw())).toMatch(/Study: Bowyer's workshop \d+\/60 points/);
+    expect(flat(f.draw())).toMatch(/Research: Bowyer's workshop \d+\/60 points/);
   });
 });
 
@@ -140,7 +140,7 @@ describe('T-1237 a workshop not worked out is named with where it is worked out'
   it('hint_containers says where the clothier\'s shop is worked out', () => {
     const f = setup('t1237-hint');
     containers(f);
-    expect(f.log()).toContain(`${plain} The hall works out the clothier's shop at the carpenter's workshop before it can build one.`);
+    expect(f.log()).toContain(`${plain} The hall researches the clothier's shop at the carpenter's workshop before it can build one.`);
   });
 
   it('with the clothier\'s shop known, or no studies, the hint is as before', () => {
@@ -148,11 +148,11 @@ describe('T-1237 a workshop not worked out is named with where it is worked out'
     f.w.completeStudy('ws_clothier');
     containers(f);
     expect(f.log()).toContain(plain);
-    expect(f.log()).not.toContain('The hall works out');
+    expect(f.log()).not.toContain('The hall researches');
     const g = setup('t1237-hint-off', { studies: false });
     containers(g);
     expect(g.log()).toContain(plain);
-    expect(g.log()).not.toContain('The hall works out');
+    expect(g.log()).not.toContain('The hall researches');
   });
 
   // T-1229: a straw bed's fiber is processed at the kitchen, known from the start, so the cloth bed's
@@ -161,10 +161,10 @@ describe('T-1237 a workshop not worked out is named with where it is worked out'
     const f = setup('t1237-bed');
     const recipe = f.reader().recipe('make_bed') as RecipeRow;
     const note = (): string => chainNote(f.screen.ctx, recipe, f.reader().isRunnable(recipe.id, f.carpenter).reason);
-    expect(note()).toContain("weave cloth at a loom (worked out at the carpenter's workshop)");
+    expect(note()).toContain("weave cloth at a loom (researched at the carpenter's workshop)");
     f.w.completeStudy('ws_loom');
     f.w.step(1);
     expect(note()).toContain('weave cloth at a loom');
-    expect(note()).not.toContain('worked out at');
+    expect(note()).not.toContain('researched at');
   });
 });
