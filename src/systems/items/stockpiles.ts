@@ -884,10 +884,10 @@ export class StockpileStore {
   /**
    * 13 § Stockpiles, One empty container: the containers of a class that stand empty on a stockpile's tiles, with
    * nothing on its way into them, in tile order. One that a job has reserved (a brew's barrel) stands there until it
-   * is taken.
+   * is taken; one that another stockpile is fetching is none of its own any more.
    */
   emptiesIn(spId: EntityId, cls: string): EntityId[] {
-    return this.containersIn(spId, cls).filter((c) => this.core.container(c)?.contents.length === 0 && (this.reservations.promisedTo(c)?.size ?? 0) === 0);
+    return this.containersIn(spId, cls).filter((c) => this.core.container(c)?.contents.length === 0 && (this.reservations.promisedTo(c)?.size ?? 0) === 0 && !this.incomingContainers.has(c));
   }
 
   mayLieLoose(itemId: EntityId): boolean {
@@ -982,7 +982,8 @@ export class StockpileStore {
     const rooms: { container: EntityId; room: number; tile: TileIndex }[] = [];
     const lying = this.containersIn(spId, cls);
     for (const c of lying) {
-      if (((this.core.get(c)?.flags ?? 0) & ItemFlag.Reserved) !== 0) continue;
+      // (One that another stockpile is fetching takes no more here.)
+      if (((this.core.get(c)?.flags ?? 0) & ItemFlag.Reserved) !== 0 || this.incomingContainers.has(c)) continue;
       rooms.push({ container: c, room: this.core.room(c) - this.pendingIn(c, cls), tile: this.core.tileOf(c) });
     }
     return { rooms, lying: lying.length, present: lying.length + this.incomingCount(spId, cls) };

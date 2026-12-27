@@ -217,7 +217,7 @@ export class Hauling {
   private readonly beyond = new Set<EntityId>();
   private roomCache: { readonly key: number; readonly rooms: Map<string, number> } | null = null;
   private passCache: PassCache | null = null;
-  /** `fetchRoom` by stockpile and class, kept within a tick while nothing it reads changes. */
+  /** By stockpile and class, the most room a container `canFetch` could bring has; kept within a tick while nothing it reads changes. */
   private fetchKept: { readonly tick: number; readonly key: number; readonly rooms: Map<string, number> } | null = null;
   /** Each item's haul and dump job keys, made once (a pass asks thousands of items whether they have a job). */
   private readonly jobKeys = new Map<EntityId, readonly [string, string]>();
@@ -1715,8 +1715,8 @@ export class Hauling {
     const ground = tiles.find((t) => store.host.standable(t)) ?? -1;
     if (ground < 0) return;
     const centre = this.centroid(tiles);
-    /** By stockpile that keeps an empty container: whether it has one to spare. */
-    const spares = new Map<EntityId, boolean>();
+    /** By stockpile that keeps an empty container: those it has to spare. */
+    const spares = new Map<EntityId, readonly EntityId[]>();
     for (const id of this.core.host.entities.with(C.Container)) {
       const c = this.core.container(id);
       if (c === undefined || c.classId !== cls || c.contents.length > 0) continue;
@@ -1730,10 +1730,10 @@ export class Hauling {
       if (here !== 0 && (store.stockpile(here)?.containersWanted[cls] ?? 0) > 0) {
         let spare = spares.get(here);
         if (spare === undefined) {
-          spare = this.sparesOn(here, cls).length > 0;
+          spare = this.sparesOn(here, cls);
           spares.set(here, spare);
         }
-        if (!spare) continue;
+        if (!spare.includes(id)) continue;
       }
       if (this.reaches(t, ground)) found(id, this.distanceTo(t, tiles, centre));
     }
