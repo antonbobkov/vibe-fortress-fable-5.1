@@ -31,7 +31,7 @@
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
-import { ISO_AHEAD_CANVAS_SHARE, ISO_AHEAD_DRAW_MS, ISO_FLASH_GAIN, ISO_HELD_DRAW_MS, ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_MIN, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_READY_DRAW_MS, ISO_READY_STEPS_MAX, ISO_READY_STEPS_MIN, ISO_READY_STEPS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
+import { ISO_AHEAD_CANVAS_SHARE, ISO_AHEAD_DRAW_MS, ISO_FLASH_GAIN, ISO_HELD_DRAW_MS, ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_MIN, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_PASSING_CANVAS_SHARE, ISO_READY_DRAW_MS, ISO_READY_STEPS_MAX, ISO_READY_STEPS_MIN, ISO_READY_STEPS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
 import type { Palette, Rgb } from '../palette';
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { TINT_CANVAS_LEFT, TintCache } from '../sprites/tint';
@@ -157,11 +157,15 @@ export class CanvasBackend {
    * `level`'s op `op`); then its base, and with `frame` a frame of it ahead.
    */
   private readying: Readying | null = null;
+  /** Whether what is made ready is only the light the view is about to pass to (`DrawList.toward`): nobody waits for it. */
+  private atEase = false;
   /** What a step of making a held-back view ready has taken on the clock, ms, over the frames before (null before the first). */
   private readyMsPerStep: number | null = null;
   /** The bytes of the kept layers' canvases, and the most they may come to. */
   private keptBytes = 0;
-  private readonly keptCap: number;
+  private readonly cap: number;
+  /** The cap now: ISO_PASSING_CANVAS_SHARE times it while a view is drawn in two lights, so neither's layers push out the other's. */
+  private keptCap: number;
   private readonly hex = new Map<Rgb, string>();
   /**
    * Silhouettes' pixels on shared page canvases, by what they are drawn from and their colour (a
@@ -217,7 +221,8 @@ export class CanvasBackend {
     this.stackPages = new CanvasPages(factory, STACK_PAGE_PX, STACK_PAGES);
     this.joins = new RunJoins(atlas);
     this.clock = options.clock ?? null;
-    this.keptCap = options.keptBytes ?? ISO_LAYER_CANVAS_BYTES;
+    this.cap = options.keptBytes ?? ISO_LAYER_CANVAS_BYTES;
+    this.keptCap = this.cap;
     this.composer = options.compose === false ? null : this.newComposer();
   }
 
@@ -250,7 +255,7 @@ export class CanvasBackend {
     }
     this.composerLight = list.light;
     // Its canvases let go once no light is passed to.
-    if (list.over === undefined && list.next === undefined && this.readying === null) this.overComposer = null;
+    if (list.over === undefined && list.toward === undefined && list.next === undefined && this.readying === null) this.overComposer = null;
     return main;
   }
 
@@ -297,6 +302,12 @@ export class CanvasBackend {
     if (list.over !== undefined) this.warmRuns(list.over.list);
     this.sheet.flush();
     // The tinted frames of the layers being built, made in the frames they are built over.
+    this.atEase = list.toward !== undefined;
+    const cap = list.over === undefined && list.toward === undefined ? this.cap : this.cap * ISO_PASSING_CANVAS_SHARE;
+    if (cap !== this.keptCap) {
+      this.keptCap = cap;
+      this.trim(null);
+    }
     const warm = list.warm;
     if (warm !== undefined) for (let n = 0; n < warm.length; n += 1) this.warm(warm[n] as DrawOp);
     this.tintSheet.flush();
@@ -339,7 +350,7 @@ export class CanvasBackend {
         }
       }
     }
-    else if (this.drawing.size > 0) this.drawHeld();
+    else if (this.drawing.size > 0) this.drawQueued(this.drawing, this.atEase ? ISO_AHEAD_DRAW_MS : ISO_HELD_DRAW_MS, false);
     else if (this.readying !== null) this.readyNext();
     else if (ahead !== undefined && this.aheadDrawing.size > 0) this.drawAhead();
     const over = list.over;
@@ -508,7 +519,7 @@ export class CanvasBackend {
 
   /**
    * Keep a layer's canvas, the least recently used ones out while the kept canvases' bytes pass
-   * `ISO_LAYER_CANVAS_BYTES` (never the one just kept). A layer let go is drawn again when it is next
+   * the cap (`ISO_LAYER_CANVAS_BYTES`; never the one just kept). A layer let go is drawn again when it is next
    * in view.
    */
   private store(key: string, kept: KeptLayer): void {
@@ -519,36 +530,27 @@ export class CanvasBackend {
     }
     this.kept.set(key, kept);
     this.keptBytes += bytesOf(kept.canvas);
+    this.trim(key);
+  }
+
+  /** The least recently used layers let go until the kept ones are within the cap, but for `keep`. */
+  private trim(keep: string | null): void {
     // Most calls keep a layer already kept: within the cap, nothing to let go (and no iterator made).
     if (this.keptBytes <= this.keptCap) return;
     for (const [k, old] of this.kept) {
-      if (this.keptBytes <= this.keptCap || k === key) break;
+      if (this.keptBytes <= this.keptCap || k === keep) break;
       this.kept.delete(k);
       this.keptBytes -= bytesOf(old.canvas);
     }
   }
 
   /**
-   * The held view's layers drawn into their canvases, the first handed over first, until the frame's
+   * A queue's layers drawn into their canvases, a held view's or those built ahead, the first handed over first, until the frame's
    * ops are drawn (ISO_LAYER_DRAW_OPS_PER_FRAME, or with a clock as many as the frames before drew in
-   * ISO_HELD_DRAW_MS); each canvas drawn into is finished there (drawn from into a
+   * `ms`: ISO_HELD_DRAW_MS, or ISO_AHEAD_DRAW_MS for the light a view is about to pass to); each canvas drawn into is finished there (drawn from into a
    * pixel, `finish`): a canvas records what is drawn on it and draws it when first used, which would put the work
    * of every layer of a held view into the frame that shows it. A layer drawn whole is kept.
    */
-  private drawHeld(): void {
-    this.drawQueued(this.drawing, ISO_HELD_DRAW_MS, false);
-  }
-
-  /**
-   * The layers built ahead drawn into their canvases as a held view's are, within ISO_AHEAD_DRAW_MS
-   * of ops: a layer whose canvas would take the kept canvases past ISO_AHEAD_CANVAS_SHARE of their
-   * cap is left (drawn when its view is handed over, or when it is first drawn).
-   */
-  private drawAhead(): void {
-    this.drawQueued(this.aheadDrawing, ISO_AHEAD_DRAW_MS, true);
-  }
-
-  /** {@link drawHeld} and {@link drawAhead}: a queue's layers drawn within `ms` of ops (as the frames before drew them). */
   private drawQueued(queue: Map<string, Drawing>, ms: number, ahead: boolean): void {
     // Each tinted frame made counts as ISO_TINT_MADE_OPS ops more. With a clock, as many as the frames before drew in `ms`.
     const clock = this.clock;
@@ -559,6 +561,15 @@ export class CanvasBackend {
     if (clock === null || budget - left <= 0) return;
     const now = (clock() - t0) / (budget - left);
     this.msPerOp = rate === null ? now : (rate + now) / 2;
+  }
+
+  /**
+   * The layers built ahead drawn into their canvases as a held view's are, within ISO_AHEAD_DRAW_MS
+   * of ops: a layer whose canvas would take the kept canvases past ISO_AHEAD_CANVAS_SHARE of their
+   * cap is left (drawn when its view is handed over, or when it is first drawn).
+   */
+  private drawAhead(): void {
+    this.drawQueued(this.aheadDrawing, ISO_AHEAD_DRAW_MS, true);
   }
 
   /** {@link drawQueued}'s drawing, `budget` ops at most: what is left of them. */
@@ -632,7 +643,7 @@ export class CanvasBackend {
     if (r.frame && !this.readyRuns(r)) return;
     const clock = this.clock;
     const rate = this.readyMsPerStep;
-    const steps = clock === null || rate === null || rate <= 0 ? ISO_READY_STEPS_PER_FRAME : Math.max(ISO_READY_STEPS_MIN, Math.min(ISO_READY_STEPS_MAX, Math.floor(ISO_READY_DRAW_MS / rate)));
+    const steps = clock === null || rate === null || rate <= 0 ? ISO_READY_STEPS_PER_FRAME : Math.max(ISO_READY_STEPS_MIN, Math.min(ISO_READY_STEPS_MAX, Math.floor((this.atEase ? ISO_AHEAD_DRAW_MS : ISO_READY_DRAW_MS) / rate)));
     const t0 = clock === null ? 0 : clock();
     const done = composer.prepare(r.list, steps, r.frame);
     const used = composer.readySteps;

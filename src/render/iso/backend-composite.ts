@@ -787,7 +787,8 @@ export class FrameComposer {
   /**
    * Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. With `over`, the same view
    * in the light being passed to (`DrawList.over`), drawn by a composer of its own, is laid over this
-   * one's frame at its share, both at zoom 1 (a quarter of the pixels at zoom 2), and the blend blitted.
+   * one's frame at its share: past zoom 1 on a canvas of the frame's size, whose blend is blitted (a
+   * quarter of the pixels at zoom 2), at zoom 1 (with no flash, which is cut from the blend) on the view itself.
    */
   draw(ctx: IsoCtx, list: DrawList, x: number, y: number, over: { readonly composer: FrameComposer; readonly list: DrawList; readonly share: number } | null = null): void {
     const g = this.compose(list);
@@ -797,6 +798,11 @@ export class FrameComposer {
       return;
     }
     const o = over.composer.compose(over.list);
+    if (list.zoom === 1 && list.flash === undefined) {
+      this.mixed = null;
+      this.show(ctx, list, g, x, y, { frame: o.frame, share: over.share });
+      return;
+    }
     const mixed = this.surface(g.fw, g.fh, this.mixed);
     this.mixed = mixed;
     const m = mixed.ctx;
@@ -887,7 +893,7 @@ export class FrameComposer {
   }
 
   /** A frame at zoom 1 blitted into the view's rect, with its flash. */
-  private show(ctx: IsoCtx, list: DrawList, { frame, fx0, fy0, fw, fh }: Composed, x: number, y: number): void {
+  private show(ctx: IsoCtx, list: DrawList, { frame, fx0, fy0, fw, fh }: Composed, x: number, y: number, over: { readonly frame: Surface; readonly share: number } | null = null): void {
     const z = list.zoom;
     const ox = x + list.originX;
     const oy = y + list.originY;
@@ -904,6 +910,11 @@ export class FrameComposer {
       ctx.fillRect(x, y, list.viewW, list.viewH);
     }
     this.blit(ctx, frame, fw, fh, ox + fx0 * z, oy + fy0 * z, z);
+    if (over !== null) {
+      ctx.globalAlpha = over.share;
+      this.blit(ctx, over.frame, fw, fh, ox + fx0 * z, oy + fy0 * z, z);
+      ctx.globalAlpha = 1;
+    }
     if (list.flash !== undefined && list.flash.length > 0) this.flash(ctx, list.flash, frame, fx0, fy0, fw, fh, ox, oy, z);
     ctx.restore?.();
   }

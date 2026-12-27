@@ -1125,40 +1125,65 @@ export class IsoRenderer {
       }
       list = this.listed(drawn, over, frame);
     }
-    // The light the view is about to pass to: its layers built and drawn out of sight, within the frame's budget, and only then does
-    // the light move, so none of it changes before the rest can.
-    let ready = passing;
-    if (!passing && wantOver !== null && drawn === want && frozen === null) {
-      const todo = this.partialFirst(wantOver.missing);
-      for (const slot of todo) {
-        const built = this.budgetLeft(spent) ? this.buildPaced(slot, spent) : null;
-        if (built === null) break;
-        pending.push(built.flat, built.layer);
-      }
-      const name = `${wanted},${wantOver.light}`;
-      if (wantOver.missing.every((s) => s.layer !== undefined)) {
-        if (this.readied === name) ready = frame.behind !== true && pending.length === 0;
-        else {
-          this.readied = name;
-          for (const level of wantOver.slots) for (const s of level) pending.push((s.layer as BuiltLayer).flat, (s.layer as BuiltLayer).layer);
-        }
-      }
-    }
-    sun.advance(sky, frame.animMs, ready);
     // A build begun for a layer no longer wanted is dropped.
     if (this.partial === going && going !== null && !spent.resumed) this.partial = null;
     this.shown = { turn: drawn.turn, z: drawn.z };
-    this.isSettled = settled && sun.settled(sky);
     this.last = { list, turn: drawn.turn, z: drawn.z, lights: lightsOf(drawn, over) };
     const warm = this.firstTinted;
     if (warm.length > 0) this.firstTinted = [];
+    // The light the view is about to pass to: its layers built and its frame drawn out of sight, a little a frame, and only then does
+    // the light move, so none of it changes before the rest can.
+    let ready = passing;
+    if (!passing && wantOver !== null && drawn === want && frozen === null) {
+      const name = `${wanted},${wantOver.light}`;
+      if (this.readied === name) ready = frame.behind !== true;
+      else if (this.buildOut(wantOver, spent, pending) && pending.length === 0) {
+        this.readied = name;
+        for (const level of wantOver.slots) for (const slot of level) pending.push((slot.layer as BuiltLayer).flat, (slot.layer as BuiltLayer).layer);
+        next = this.listOf(wantOver, frame);
+        nextShows = true;
+      }
+    }
+    sun.advance(sky, frame.animMs, ready);
+    this.isSettled = settled && sun.settled(sky);
     // A settled frame's spare time, from the second in a row: the views a level up and down built ahead, and listed for the backend to draw.
     const quiet = this.ahead && settled && drawn === want && frozen === null && spent.builds === 0 && pending.length === 0 && next === undefined && warm.length === 0 && frame.behind !== true && this.partial === null;
     this.quiet = quiet ? this.quiet + 1 : 0;
+    if (!passing && toward !== null) list = { ...list, toward };
     if (this.quiet > 1) return { ...list, ahead: this.buildAhead(frame, camera, toward ?? light, sky.coming) };
     return pending.length === 0 && next === undefined && warm.length === 0
       ? list
       : { ...list, ...(pending.length > 0 ? { pending } : {}), ...(next === undefined ? {} : nextShows ? { next, nextShows } : { next }), ...(warm.length > 0 ? { warm } : {}) };
+  }
+
+  /**
+   * The layers a view lacks built out of sight, within a frame's spare time (ISO_AHEAD_BUILD_MS) but
+   * for what the frame has built already, and put in `out`: whether it has them all, an older one
+   * standing in where there is one.
+   */
+  private buildOut(view: View, frame: Spent, out: DrawLayer[]): boolean {
+    const todo = view.missing.filter((s) => s.older === undefined);
+    for (const slot of view.missing) slot.layer ??= slot.older;
+    if (todo.length === 0) return true;
+    if (frame.builds > 0) return false;
+    const spent: Spent = this.clock === null ? { builds: 0, ops: 0, held: true, ahead: true } : { builds: 0, ops: 0, held: true, ahead: true, t0: this.clock() };
+    this.buildAheadOf(view, todo, spent, out);
+    return todo.every((s) => s.layer !== undefined);
+  }
+
+  /** Layers of a view not shown built within what is `spent` of a frame, going on with the one last begun so. */
+  private buildAheadOf(view: View, todo: readonly Slot[], spent: Spent, out: DrawLayer[]): void {
+    const partial = this.partial;
+    this.use(view);
+    this.partial = this.aheadPartial;
+    for (const slot of this.partialFirst(todo)) {
+      if (!this.budgetLeft(spent)) break;
+      const built = this.buildPaced(slot, spent);
+      if (built === null) break;
+      out.push(built.flat, built.layer);
+    }
+    this.aheadPartial = this.partial;
+    this.partial = partial;
   }
 
   /**
@@ -1189,16 +1214,7 @@ export class IsoRenderer {
       if (todo.length === 0) continue;
       left = true;
       if (!this.budgetLeft(spent)) break;
-      this.use(view);
-      this.partial = this.aheadPartial;
-      for (const slot of this.partialFirst(todo)) {
-        if (!this.budgetLeft(spent)) break;
-        const built = this.buildPaced(slot, spent);
-        if (built === null) break;
-        out.push(built.flat, built.layer);
-      }
-      this.aheadPartial = this.partial;
-      this.partial = null;
+      this.buildAheadOf(view, todo, spent, out);
     }
     if (!left) this.aheadDone = done;
     return out;

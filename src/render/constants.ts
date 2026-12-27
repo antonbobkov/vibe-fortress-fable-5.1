@@ -325,6 +325,8 @@ export const ISO_READY_STEPS_MAX = 400;
  * presentation's 100 MB.
  */
 export const ISO_LAYER_CANVAS_BYTES = 60 * 1024 * 1024;
+/** What ISO_LAYER_CANVAS_BYTES is multiplied by while the light passes and the view is drawn in both (dusk, dawn, a change of the weather). */
+export const ISO_PASSING_CANVAS_SHARE = 2;
 
 // Graphical mode: creatures
 
@@ -446,11 +448,11 @@ export const ISO_VEIL_ALPHA = 0.7;
 export const ISO_LIGHT_PARTS = 4;
 
 /** The game hours dusk and dawn take on the graphical map, and the share of them after sunset (dawn, its mirror: before sunrise). */
-export const ISO_TWILIGHT_HOURS = 4;
+export const ISO_TWILIGHT_HOURS = 3;
 export const ISO_TWILIGHT_AFTER = 0.25;
 
 /** The game hours before dusk or dawn begins in which the view is built ahead in the light it goes to. */
-export const ISO_TWILIGHT_AHEAD_HOURS = 2;
+export const ISO_TWILIGHT_AHEAD_HOURS = 4;
 
 /** The least time, ms, the graphical map takes from one light to another: a change of the weather's light takes it, dusk at a high speed no less. */
 export const ISO_LIGHT_SHIFT_MS = 1500;

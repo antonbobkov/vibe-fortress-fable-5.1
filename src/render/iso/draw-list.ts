@@ -241,6 +241,11 @@ export interface DrawList {
    * so every pixel of the frame is as far along.
    */
   readonly over?: { readonly list: DrawList; readonly share: number };
+  /**
+   * The light the view is about to pass to, while its layers (`pending`) and its frame (`next`) are made
+   * ready out of sight: at ease, in the frames' spare time, and kept until the passage begins.
+   */
+  readonly toward?: number;
 }
 
 /**

@@ -7,3 +7,7 @@ The outdoors' light is part of the key of every kept layer (`outdoorSteps`, `src
 ## Done when
 
 A level opened at night is dark in its first frame, and dusk and dawn change the whole view together, in steps too small to see, over a longer time.
+
+## Decision
+
+The map is drawn in steady lights only, and passes from one to another by laying the whole view in the new light over the view in the old one at a growing share. Taking the light out of the layers altogether and darkening by one value would be cheaper, but one value is wrong where fires light the dark, on glows, marks and tiles beside the outdoors; the blend is exact there, and day and night stay the pictures they were. Dusk takes three game hours, a quarter of them after sunset.
