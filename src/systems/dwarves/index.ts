@@ -696,10 +696,10 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     for (const grade of ['great', 'fair', 'poor']) ctx.register.announcement('MidwinterFeast', { severity: 'alert', stringKey: `announce.midwinter.${grade}`, oneOf: { field: 'grade', values: [grade] } });
     // `10` § The harvest evening: the offer and the evening are alerts, the rest notes.
     ctx.register.announcement('HarvestOffered', { severity: 'alert', stringKey: 'announce.harvest.offered' });
-    ctx.register.announcement('HarvestBrought', { severity: 'note', stringKey: 'announce.harvest.brought', keyField: 'want' });
+    ctx.register.announcement('HarvestBrought', { severity: 'note', stringKey: 'announce.harvest.brought', keyField: 'want', oneOf: { field: 'want', values: ['crop', 'brew', 'roast', 'fish', 'yard', 'wood'] } });
     ctx.register.announcement('HarvestPassed', { severity: 'note', stringKey: 'announce.harvest.passed' });
-    ctx.register.announcement('HarvestEvening', { severity: 'alert', stringKey: 'announce.harvest.evening', keyField: 'grade' });
-    ctx.register.announcement('HarvestLine', { severity: 'note', stringKey: 'announce.harvest.line', keyField: 'line' });
+    ctx.register.announcement('HarvestEvening', { severity: 'alert', stringKey: 'announce.harvest.evening', keyField: 'grade', oneOf: { field: 'grade', values: ['full', 'some', 'bare'] } });
+    ctx.register.announcement('HarvestLine', { severity: 'note', stringKey: 'announce.harvest.line', keyField: 'line', oneOf: { field: 'line', values: ['tale', 'scene', 'morning'] } });
     // `10` § Mourning: the wake and the Night of Names are notes.
     ctx.register.announcement('WakeHeld', { severity: 'note', stringKey: 'announce.wake' });
     // `14` § Carry the hearth: the embers lifted, and laid.
