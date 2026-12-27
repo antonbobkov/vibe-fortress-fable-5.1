@@ -28,5 +28,10 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1779 | [A bedroom in one order](work/T-1779-a-bedroom-in-one-order.md) | [play-test 56](../reports/audits/2026-12-26-playtest-56.md) | — | open |
 | T-1780 | [A magpie takes gems day after day, and nothing says that they lie loose](work/T-1780-three-things-in-a-nest.md) | [play-test 56](../reports/audits/2026-12-26-playtest-56.md) | — | open |
 | T-1781 | [Nine small lines from two ordinary years](work/T-1781-small-lines-56.md) | [play-test 56](../reports/audits/2026-12-26-playtest-56.md) | — | open |
+| T-1782 | [What lives in a cavern lives across the water, and still cannot come](work/T-1782-nobody-can-cross-the-lake.md) | [play-test 55](../reports/audits/2026-12-26-playtest-55.md) | — | open |
+| T-1783 | [Four lines about the caverns that are not so](work/T-1783-what-the-cavern-lines-say.md) | [play-test 55](../reports/audits/2026-12-26-playtest-55.md) | — | open |
+| T-1784 | [Guards who drill beside a fight, and wait before a beast that lies senseless](work/T-1784-guards-beside-the-fight.md) | [play-test 55](../reports/audits/2026-12-26-playtest-55.md) | — | open |
+| T-1785 | [The far shore is an aim, and nobody says so](work/T-1785-the-far-shore-is-an-aim.md) | [play-test 55](../reports/audits/2026-12-26-playtest-55.md) | — | open |
+| T-1786 | [Small lines from play-test 55](work/T-1786-small-lines-55.md) | [play-test 55](../reports/audits/2026-12-26-playtest-55.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
