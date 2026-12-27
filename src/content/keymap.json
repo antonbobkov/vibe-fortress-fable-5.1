@@ -146,6 +146,11 @@
   },
   {
     "context": "map",
+    "key": "v",
+    "action": "the tale of a party that is home, while its line stands"
+  },
+  {
+    "context": "map",
     "key": "Ctrl+↑",
     "action": "zoom in / out"
   },
@@ -678,6 +683,11 @@
     "context": "units_panel",
     "key": "[p]",
     "action": "build with the piece in stock that the Thane's wish waits for"
+  },
+  {
+    "context": "units_panel",
+    "key": "[o]",
+    "action": "order what the Thane wishes for from the best craftsman"
   },
   {
     "context": "units_panel",

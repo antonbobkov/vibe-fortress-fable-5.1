@@ -256,5 +256,14 @@ export const FEAST_SEATS_MAX = 40;
 export const FEAST_FAIR_PERCENT = 50;
 /** `10` § The midwinter feast: ticks an adult who came is tipsy, half a day (*unmeasured*). */
 export const FEAST_TIPSY_TICKS = 600;
+/** `10` § The midwinter feast: how many hours it lasts from its sunset, past midnight: a dwarf walks some seven tiles an hour, and sleepers come late. */
+export const FEAST_HOURS = 8;
+/** `10` § The midwinter feast: how it went is told once everyone who can come sits at the tables, so many hours after sunset at the soonest and at the latest. */
+export const FEAST_TOLD_HOURS = 2;
+export const FEAST_TOLD_LAST_HOURS = 6;
+/** `10` § The midwinter feast: every so many ticks of the evening, whoever has not come and is free now is called again. */
+export const FEAST_CALL_TICKS = 10;
+/** `10` § The midwinter feast: a barrel of a drink that last winter's table did not have makes the next winter's great again (*unmeasured*). */
+export const FEAST_NEW_DRINKS = 20;
 /** `10` § The midwinter feast: days back a burial still has the hall drink to its dead first. */
 export const FEAST_MOURN_DAYS = 28;

@@ -112,6 +112,29 @@ describe('08 § Habits, forage', () => {
     expect(w.game.world.entities.get(ring, C.Item)!.flags & ItemFlag.Forbidden).toBe(0);
   });
 
+  it('a magpie with three things in its nest is content, and says so (T-1780)', () => {
+    const w = arena('t1780-full');
+    noon(w);
+    const log = logOf(w);
+    const tree = w.index(30, 20, Z);
+    w.carve(tree, TileKind.Tree, materials.index('oak'));
+    const rings = [20, 21, 22, 23].map((x) => item(w, 'ring', 'silver', w.index(x, 22, Z)));
+    const magpie = w.spawnCreature('magpie', w.index(20, 20, Z), 'wild');
+    const there = (): number => rings.filter((id) => tileOf(w, id) === tree).length;
+    // Its day's rest after each is waived: the bird would be on its way before the third.
+    const steals = (ticks: number, done: () => boolean): void => {
+      for (let t = 0; t < ticks && !done(); t += 10) { wildOf(w, magpie).forageAt = 0; w.step(10); }
+    };
+    steals(TICKS_PER_DAY, () => there() === 3);
+    expect(said(log)).toContain('note: A magpie has taken a silver ring to its nest. It has three things there and is content.');
+    steals(150, () => false);
+    expect(there()).toBe(3);
+    w.carve(tree, TileKind.Floor, materials.index('oak'));
+    w.animals.handle({ type: 'TilesChanged', tiles: [tree] } as never, health(w));
+    w.step(3);
+    expect(rings.every((id) => (w.game.world.entities.get(id, C.Item)!.flags & ItemFlag.Forbidden) === 0)).toBe(true);
+  });
+
   it('a wolverine drags the elk off the map and is still there; killed on the way, it leaves the body', () => {
     const w = arena('t1566-wolverine');
     noon(w);

@@ -1,6 +1,8 @@
 # T-1773 — Seven dwarves come to the midwinter feast, of fifteen and of twenty-two
 
-**Source:** [play-test 56](../../reports/audits/2026-12-26-playtest-56.md), finding 2 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 56](../../../reports/audits/2026-12-26-playtest-56.md), finding 2 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -21,3 +23,7 @@ Two feasts, each with drink, meals and a seat for everyone. Year 1: "7 came, and
 ## Done when
 
 In a hall of twenty with one squad that drills, under a Calm alert, at least three quarters come, and they can be seen at the tables when the view goes there.
+
+## Decision
+
+The evening lasts eight hours, not four, and the line comes when everyone who can come sits there, two to six hours after sunset: a dwarf walks some seven tiles an hour, and in a hall of 22 the last sat down at the fifth hour. Whoever sits stays to the end. The squads come but for one at each post, and only while nothing at all is warned of; no feast begins with a party due within a day, and an alarm ends it on the spot. Food and drink are set out at sunset as before. Sleepers are called when they wake, and work of the first and second priority is left too, but never a patient or a burial.

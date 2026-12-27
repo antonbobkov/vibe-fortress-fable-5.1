@@ -30,13 +30,31 @@ const partText = (strings: Strings, part: string, n: number): string => strings.
 /** "Short of 35 drinks and 4 good meals.", or that all of it is there. */
 export function midwinterLacks(strings: Strings, feast: MidwinterView): string {
   const short = feast.parts.filter((p) => p.have < p.need).map((p) => partText(strings, p.part, p.need - p.have));
-  return short.length === 0 ? strings.get('ui.midwinter.has_all') : strings.get('ui.midwinter.short_of', { list: listText(strings, short, 'and') });
+  const text = short.length === 0 ? strings.get('ui.midwinter.has_all') : strings.get('ui.midwinter.short_of', { list: listText(strings, short, 'and') });
+  return feast.more === null || feast.more.met ? text : `${text} ${strings.get('ui.midwinter.short_of_new')}`;
 }
 
 /** Its line in the panel: what is asked, or what was answered, and how long there is. */
 export function midwinterLine(ctx: Ctx, feast: MidwinterView): string {
   const text = ctx.strings.get(`ui.units.midwinter.${feast.state}`, { n: feast.days });
   return feast.state === 'declined' ? text : `${text} ${midwinterLacks(ctx.strings, feast)}`;
+}
+
+/** What makes a great one of the winter after a great one (10 § The midwinter feast, The winter after): either of two things, and how near the hall is to each. */
+function moreRows(ctx: Ctx, more: NonNullable<MidwinterView['more']>, guests: number): IdeaRow[] {
+  const s = ctx.strings;
+  const materials = ctx.registry.table<{ id: string; name: string }>('materials');
+  const last = listText(s, more.drink.last.map((m) => (materials.byIndex(m)?.name ?? '').toLowerCase()).filter((name) => name !== ''), 'and');
+  const rows: IdeaRow[] = [{ text: s.get('ui.midwinter.more'), tone: 'text', right: s.get(more.met ? 'ui.inspiration.all_here' : 'ui.midwinter.more_missing'), rightTone: more.met ? 'good' : 'bad' }];
+  const line = (text: string, { have, need }: { readonly have: number; readonly need: number }, how: string): void => {
+    if (have >= need) { rows.push({ text: s.get('ui.inspiration.has', { text }), tone: 'text', hang: 2, right: s.get('ui.inspiration.have', { have }), rightTone: 'good' }); return; }
+    // The one will do: what the other lacks is no fault.
+    rows.push({ text: s.get('ui.inspiration.lacks', { text }), tone: more.met ? 'dim' : 'bad', hang: 2, right: s.get('ui.inspiration.have_short', { have, short: need - have }), rightTone: more.met ? 'dim' : 'bad' });
+    if (!more.met) rows.push({ text: how, tone: 'dim', indent: 2 });
+  };
+  line(s.get('ui.midwinter.more_dishes', { n: guests }), more.dishes, s.get('ui.midwinter.more_dishes_how'));
+  line(s.get(last === '' ? 'ui.midwinter.more_drink_any' : 'ui.midwinter.more_drink', { n: more.drink.need, last }), more.drink, s.get('ui.midwinter.more_drink_how'));
+  return rows;
 }
 
 /** The page's rows in their groups: when it is; what it takes; how it would go. */
@@ -59,7 +77,8 @@ export function midwinterRows(ctx: Ctx, feast: MidwinterView): IdeaRow[][] {
   // What the hall would have to live on after.
   const left = (part: string): number => feast.parts.reduce((n, p) => n + (p.part === part ? Math.max(0, p.have - p.need) : 0), 0);
   takes.push({ text: s.get('ui.midwinter.leaves', { ale: partText(s, 'ale', left('ale')), meals: partText(s, 'meals', left('meals')) }), tone: 'text' }, { text: s.get('ui.midwinter.good_meal'), tone: 'dim' });
-  const great = feast.grade === 'great';
+  const same = feast.grade === 'great' && feast.more?.met === false;
+  const great = feast.grade === 'great' && !same;
   return [
     [
       { text: s.get('ui.midwinter.title'), tone: 'key' },
@@ -67,9 +86,10 @@ export function midwinterRows(ctx: Ctx, feast: MidwinterView): IdeaRow[][] {
       { text: s.get(`ui.midwinter.state.${feast.state}`), tone: 'text' },
     ],
     takes,
+    ...(feast.more === null ? [] : [moreRows(ctx, feast.more, feast.guests)]),
     [
-      { text: s.get(`ui.midwinter.grade.${feast.grade}`), tone: great ? 'good' : feast.grade === 'poor' ? 'bad' : 'value' },
-      { text: s.get(feast.again ? 'ui.midwinter.again' : 'ui.midwinter.pays'), tone: 'text' },
+      { text: s.get(`ui.midwinter.grade.${same ? 'same' : feast.grade}`), tone: great ? 'good' : feast.grade === 'poor' ? 'bad' : 'value' },
+      { text: s.get(feast.more === null || feast.more.met ? 'ui.midwinter.pays' : 'ui.midwinter.again'), tone: 'text' },
       { text: s.get('ui.midwinter.morning'), tone: 'dim' },
     ],
   ];

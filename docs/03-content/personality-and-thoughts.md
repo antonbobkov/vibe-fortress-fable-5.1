@@ -177,8 +177,8 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `smelled_smokehouse` | "Smells of smoked {meat}. Hungry now." | +1 | 12 | linear | 1 | comfort | `ItemCrafted` of `smoke_meat` or `smoke_fish` within `SMOKE_RADIUS` of the smokehouse, not its worker; `{meat}` is the meat's species |
 | `held_a_feast` | "We held a feast." | +3 | 72 | linear | 1 | social | `ItemCrafted` of a feast (everyone) |
 | `thane_pleased` | "The Thane got what the Thane wanted." | +3 | 72 | linear | 1 | social | `WhimJudged` met (everyone) |
-| `midwinter_great` | "A midwinter feast to remember." | +6 | 504 | linear | 1 | social | `MidwinterFeast` great, and none the winter before (everyone) |
-| `midwinter_kept` | "We kept midwinter together." | +3 | 168 | linear | 1 | social | `MidwinterFeast` fair, or great again (everyone) |
+| `midwinter_great` | "A midwinter feast to remember." | +6 | 504 | linear | 1 | social | `MidwinterFeast` great, and not `again` (everyone) |
+| `midwinter_kept` | "We kept midwinter together." | +3 | 168 | linear | 1 | social | `MidwinterFeast` fair, or great and `again` (everyone) |
 | `midwinter_poor` | "A midwinter feast, and not enough of it." | −4 | 120 | linear | 1 | comfort | `MidwinterFeast` poor (everyone) |
 | `traveller_tale` | "A tale from the road, and a true one." | +4 | 336 | linear | 1 | social | `TravellerPaid` with a tale (everyone) |
 | `traveller_same_tale` | "The tale of the goose again." | −1 | 72 | linear | 1 | comfort | `TravellerFlaw` of the same tale (everyone) |

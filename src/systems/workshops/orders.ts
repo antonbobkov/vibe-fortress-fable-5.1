@@ -56,12 +56,13 @@ export function applyOrderCommand(op: WorkshopOperator, cmd: Command): CommandRe
     // 12 § Studies: a study's order changes only its priority; no order becomes one of a recipe not worked out.
     if (recipe === undefined || (!global && recipe.workshop !== op.typeOf(id))) return reject('precondition_failed');
     if ((recipe.study !== undefined) !== (before.recipe < 0) || (recipe.study === undefined && !op.studies.knowsRecipe(recipe.id))) return reject('precondition_failed');
-    const order = recipe.study !== undefined ? studyPriority(before, patch) : parseOrder(op, { ...before, ...patch }, recipe.id, before.memorialDwarfId);
+    const order = recipe.study !== undefined ? studyPriority(before, patch) : parseOrder(op, { ...before, ...patch, forWish: undefined }, recipe.id, before.memorialDwarfId);
     if (order === 'bad_setting') return reject('bad_setting');
     if (order === null) return reject('precondition_failed');
     if (global) { op.ensureGlobalSerials(); order.serial = before.serial as number; }
     // A tomb's standing coffin order stays the tomb's when the player edits it.
     if (before.forZoneId !== undefined) order.forZoneId = before.forZoneId;
+    if (before.forWish !== undefined && order.recipe === before.recipe && order.mode === 'once') order.forWish = { ...before.forWish };
     // Another count or priority does not begin its wait again (12 § Work orders, Turns).
     if (before.waitingSince !== undefined) order.waitingSince = before.waitingSince;
     cancelCurrent();
@@ -153,8 +154,11 @@ function parseOrder(op: WorkshopOperator, raw: Record<string, unknown>, recipeId
   if (transform && mode !== 'once') return null;
   const target = targetTypeOf(op, raw['targetType'], transform ? recipe?.inputs[0]?.match ?? '' : null);
   if (target === 'bad_setting') return 'bad_setting';
+  const wish = raw['forWish'] as WorkOrder['forWish'];
+  if (wish !== undefined && !wishOrderOk(op, wish, recipeId, mode)) return null;
   return { recipe: op.recipeIndex(recipeId), remaining: remaining as number, mode, threshold: threshold as number,
     priority: priority as WorkOrder['priority'], materialFilter: filter as WorkOrder['materialFilter'],
+    ...(wish === undefined ? {} : { forWish: { by: wish.by, quality: wish.quality } }),
     ...(named === undefined ? {} : { memorialDwarfId: named as EntityId }),
     ...(target === undefined ? {} : { targetType: target }),
     ...(raw['takesKept'] === true ? { takesKept: true as const } : {}) };
@@ -174,9 +178,28 @@ function targetTypeOf(op: WorkshopOperator, raw: unknown, match: string | null):
   return index;
 }
 
+/** `12` § Work orders, For the Thane's wish: a `once` order of a recipe whose work has a quality, for a living dwarf of the fortress. */
+function wishOrderOk(op: WorkshopOperator, wish: unknown, recipeId: string, mode: unknown): boolean {
+  if (wish === null || typeof wish !== 'object' || mode !== 'once' || op.recipe(recipeId)?.quality !== true) return false;
+  const { by, quality } = wish as { by?: unknown; quality?: unknown };
+  if (typeof by !== 'number' || !Number.isInteger(quality) || (quality as number) < 1 || (quality as number) > 5) return false;
+  const entities = op.ctx.world.entities;
+  return entities.alive(by) && entities.get(by, C.Creature)?.faction === 'fortress';
+}
+
+/** `12` § Work orders, For the Thane's wish: the orders for it go, the one being worked at too; those of one dwarf (`by`) or all. */
+export function dropWishOrders(op: WorkshopOperator, by?: EntityId): void {
+  dropOrders(op, (order) => order.forWish !== undefined && (by === undefined || order.forWish.by === by));
+}
+
 /** 14 § Burial, A name on a slab: the dwarf is at rest, so the orders for a slab in its name go, the one being worked at too. */
 export function dropMemorialOrders(op: WorkshopOperator, dwarfId: EntityId): void {
-  const at = (orders: readonly WorkOrder[]): number => orders.findIndex((order) => order.memorialDwarfId === dwarfId);
+  dropOrders(op, (order) => order.memorialDwarfId === dwarfId);
+}
+
+/** Every order that answers goes, global and at the workshops. */
+function dropOrders(op: WorkshopOperator, gone: (order: WorkOrder) => boolean): void {
+  const at = (orders: readonly WorkOrder[]): number => orders.findIndex(gone);
   for (const id of [0, ...op.ctx.world.entities.with(C.Workshop)]) {
     for (let index = at(id === 0 ? op.globalOrders : op.workshop(id)?.orders ?? []); index >= 0; index = at(id === 0 ? op.globalOrders : op.workshop(id)?.orders ?? [])) {
       if (!applyOrderCommand(op, { type: 'RemoveWorkOrder', workshopId: id, index }).ok) break;

@@ -99,6 +99,7 @@ The music key and the mute key act on every screen, not only the fortress: a scr
 | `>` `.` | z-level up |
 | `Home` | center on the hearth (or wagon) |
 | `End` | go to the newest danger (the raiders while their banner shows) |
+| `v` | the tale of a party that is home, while its line stands |
 | `Ctrl+↑` / `Ctrl+↓` | zoom in / out |
 | `Ctrl+←` | turn the camera a quarter left |
 | `Ctrl+→` | turn the camera a quarter right |
@@ -270,6 +271,7 @@ An action applies to every marked dwarf when the cursor's row is marked, otherwi
 | `1` `2` | dwarves / all creatures tab |
 | `[v]` | the cursor to the ideas of the inspired, and back |
 | `[p]` | build with the piece in stock that the Thane's wish waits for |
+| `[o]` | order what the Thane wishes for from the best craftsman |
 | `[f]` | the midwinter feast, while it is offered |
 | `[h]` | the traveller at the door or by the hearth |
 | `[g]` | all creatures: show one kind / all |
@@ -850,12 +852,14 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.thane_whim` | "{dwarf}, Thane, wishes for {whim} by the end of the season: {progress}.{how}" |
 | `announce.thane_whim_met` | "The Thane's wish was met: {whim}." |
 | `announce.thane_whim_missed` | "The Thane wished for {whim}, and did not get it." |
+| `announce.thane_whim_none` | "The Thane has no wish this season: {whim} is no nearer than last time.{how}" |
 | `announce.thane_whim_waiting` | "The Thane still waits for {whim}: {progress}, {n\|day\|days} left.{how}" |
 | `announce.midwinter.offered` | "Midwinter is {n\|day\|days} off. Shall the hall keep a feast? [u] [f] answers. {lacks}" |
 | `announce.midwinter.waits` | "No feast with the enemy so near: it waits for a calm evening." |
 | `announce.midwinter.over` | "Midwinter has gone by with no feast. The hall had other things to see to." |
 | `announce.midwinter.great` | "The midwinter feast: {ale} drinks, {meals} good meals, and a seat for everyone. {who}They will talk of it till spring." |
 | `announce.midwinter.great_again` | "The midwinter feast: {ale} drinks, {meals} good meals, and a seat for everyone. {who}As good as last winter's, they say, and no better." |
+| `announce.midwinter.great_more` | "The midwinter feast: {ale} drinks, {meals} good meals, and a seat for everyone. {who}Better than last winter's, they say. They will talk of it till spring." |
 | `announce.midwinter.fair` | "The midwinter feast: {ale} drinks and {meals} good meals. {who}A good evening. {short}" |
 | `announce.midwinter.poor` | "The midwinter feast: {ale} drinks and {meals} good meals. {who}{short} It was a short evening." |
 | `announce.traveller.offered` | "A stranger stands at the door in the snow: {name}, {who}. Shall they come in?" |
@@ -899,6 +903,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.herald_gathered` | "{animals_cap} gather at {edge}." |
 | `announce.animal_habit.eat` | "{a_species_cap} has eaten {thing} in {place}." |
 | `announce.animal_habit.nest` | "{a_species_cap} has taken {thing} to its nest." |
+| `announce.animal_habit.nest_full` | "{a_species_cap} has taken {thing} to its nest. It has {there} things there and is content." |
 | `announce.animal_habit.carry_off` | "{a_species_cap} is dragging off {thing}." |
 | `announce.animal_habit.strip` | "{animals_cap} have picked {thing} clean." |
 | `announce.animal_habit.body_taken` | "{a_species_cap} is dragging off the body of {name}!" |

@@ -313,7 +313,23 @@ are slow the morning after.
 
 - Under a part the hall is short of, dim, how to come by it, in the words of an order's step back (§ Add order).
 - What the feast would leave of the drinks and of the good meals is said, for the winter goes on after it.
-- How it would go is in the good colour for one to remember, in the bad one for a poor one. The winter after a great one says that another so soon is only a good evening.
+- How it would go is in the good colour for one to remember, in the bad one for a poor one.
+- The winter after a great one the page has a part more, between what it takes and how things stand, of which either will do; what the other lacks is then dim:
+
+```
+Last winter had one to remember. To
+outdo it, one of these besides:
+                             1 missing
+x 22 meals of fine quality or better
+                    have 14, 8 short
+  A practised cook makes them.
+x 20 drinks other than last winter's
+  ale               have 0, 20 short
+  Brew another crop, or ask a caravan
+  for it.
+```
+
+  With neither, how it would go reads "As things stand: as good as last winter's, and no better." and "With nothing new on the table it is only a good evening, and brings nobody."; the Dwarves tab's line then ends "Last winter had one to remember: this one wants something new."
 - After `[y]` the page stays, goes on counting, and offers `[x] Call it off`. After `[x]` the list comes back; the line still opens the page, and `[y]` still calls it.
 
 ### The traveller

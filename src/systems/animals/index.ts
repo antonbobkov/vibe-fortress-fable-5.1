@@ -336,6 +336,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     this.foragingRef = new Foraging({
       registry: ctx.registry,
       isEgg: (item) => this.eggs.has(item),
+      hoarded: (tree) => this.nests().get(tree) ?? 0,
       hoard: (tree, item) => void this.hoards.set(tree, [...(this.hoards.get(tree) ?? []), item]),
       newNest: (c, tree, oneIn) => this.newNest(c, tree, oneIn),
       firstToday: (species, tick) => this.firstToday(species, tick),
@@ -379,7 +380,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     ctx.register.announcement('HabitActed', { severity: 'alert', stringKey: 'announce.animal_habit.body_eaten', oneOf: { field: 'told', values: ['eaten'] } });
     ctx.register.announcement('HabitActed', { severity: 'alert', stringKey: 'announce.animal_habit.smell', oneOf: { field: 'told', values: ['smell'] } });
     ctx.register.announcement('HabitActed', { severity: 'alert', stringKey: 'announce.animal_habit.danger', oneOf: { field: 'told', values: ['danger'] } });
-    ctx.register.announcement('HabitActed', { severity: 'note', stringKey: 'announce.animal_habit', keyField: 'told', oneOf: { field: 'told', values: ['eat', 'nest', 'carry_off', 'strip', 'pilfer', 'dam', 'smell_again'] } });
+    ctx.register.announcement('HabitActed', { severity: 'note', stringKey: 'announce.animal_habit', keyField: 'told', oneOf: { field: 'told', values: ['eat', 'nest', 'nest_full', 'carry_off', 'strip', 'pilfer', 'dam', 'smell_again'] } });
     ctx.register.announcement('HerdMoved', { severity: 'alert', stringKey: 'announce.herd_moved', keyField: 'told', oneOf: { field: 'told', values: ['run', 'ring'] } });
     ctx.register.announcement('HerdPassage', { severity: 'note', stringKey: 'announce.herd_passage', keyField: 'when', oneOf: { field: 'when', values: ['due', 'begun'] } });
     ctx.register.announcement('VerminSeen', { severity: 'note', stringKey: 'announce.vermin_seen' });

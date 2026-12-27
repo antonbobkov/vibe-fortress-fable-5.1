@@ -87,6 +87,8 @@ export interface DwarvesStateV1 extends InspirationState {
   whimDue?: { id?: string; missed?: true };
   /** `10` § The Thane's whim: the wishes of the last two years, oldest first: the row id and the tick it was set. Absent: none yet, and in older saves. */
   wished?: [string, number][];
+  /** `10` § The Thane's whim, A missed wish: the wishes missed and not met since: the row id, the tick it was missed and how near the fortress was (`whimNear`). Absent: none, and in older saves. */
+  missedWishes?: [string, number, number][];
   /** `10` § The midwinter feast: this winter's, or the last. Absent: none was ever offered. */
   midwinter?: MidwinterState;
   /** `10` § The lingering: the dead not laid to rest and not lingering yet, oldest first. Absent: none; a save from before the lingering keeps none of its old dead. */

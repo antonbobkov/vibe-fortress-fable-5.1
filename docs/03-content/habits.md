@@ -15,7 +15,7 @@ What an animal does that no other does: one thing a player can see, and a line t
 | `raids_stores` | infest, forage | stock loose_food; perHead 120; max 8; target loose_food; act eat; rest 4800; shy 3 | "Eats food left out of barrels. Where there is one there are more." |
 | `sentry` | signal | trigger hidden; radius 8; tells tame; strangers yes | "Honks at strangers. All strangers." |
 | `herald` | signal | trigger war_party; days 1; tells wild, tame | "Gathers where a war party will come from, a day ahead." |
-| `steals_shiny` | forage | target shiny; act nest; worth 20; rest 1200; trinket 10 | "Takes small bright things to its nest. Fell the tree." |
+| `steals_shiny` | forage | target shiny; act nest; worth 20; rest 1200; trinket 10; fill 3 | "Takes small bright things to its nest. Fell the tree." |
 | `plunders` | forage | target meat, body, refuse; act carry_off; rest 1200 | "Takes meat and bodies left outdoors. Never flees." |
 | `drags_off` | forage | target body; act carry_off; rest 600; drawnBy 3; drawnTimes 4 | "Comes for bodies left in the open, and takes them." |
 | `picks_clean` | forage | target body; act strip; work 1200; rest 600 | "Picks a body clean in a day. Circles where something died." |
@@ -37,6 +37,7 @@ The parameters:
 - `act`: `eat` (one unit), `nest` (carries it to its nest tree), `carry_off` (carries it off the map and comes back in), `strip` (the body becomes its bones, and what it wore lies on the tile), `pilfer` (food it eats, anything else it carries off and drops outdoors, at most `scatters` tiles away).
 - `work`, the ticks the act takes at the target (none when absent), and `rest`, the ticks from the end of one act to the start of the next.
 - `shy`, the tiles within which a dwarf or a big animal frightens it, in place of its perception.
+- `fill`, the things in its nest at which it takes no more, until the tree is felled or they are gone.
 - `trinket`, one nest in how many holds a trinket that was never the hall's.
 - `keeps`, of how many units eaten it keeps one whole in its belly, which its corpse gives back.
 - `drawnBy` and `drawnTimes`: while so many bodies or more lie in the open, its spawn weight is so many times greater.

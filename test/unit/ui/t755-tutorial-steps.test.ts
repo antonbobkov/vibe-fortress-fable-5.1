@@ -168,7 +168,7 @@ describe('T-755 the tutorial: the keys work from where the player is', () => {
 
   it('a rebound [p] (the stockpile\'s preset) and [b] show as rebound; the pasture\'s [p] is not the preset; Esc is fixed', () => {
     const keys = new Keymap(keymap.bindings);
-    expect(keys.rebind(bindingIndex(keys, 'zones_panel', 'pasture'), spec('v'))).toBeNull();
+    expect(keys.rebind(bindingIndex(keys, 'zones_panel', 'pasture'), spec('F8'))).toBeNull();
     const t = new Tutorial(steps, strings, keys);
     t.index = steps.findIndex((s) => s.id === 'stockpile');
     // Only the pasture moved: after [z] and [s] the [p] is the zone inspector's, which is not rebound.

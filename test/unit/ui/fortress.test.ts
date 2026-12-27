@@ -549,6 +549,7 @@ describe('T-M1-14 announcements', () => {
       WhimSet: 'note',
       WhimJudged: 'note',
       WhimWaiting: 'note',
+      WhimNone: 'note',
       MidwinterOffered: 'alert',
       MidwinterPutOff: 'note',
       MidwinterFeast: 'alert',
