@@ -266,10 +266,10 @@ Only close friends feel `friend_died` (15 § Grief and burial): a death grieves 
 Once in a while a master of a craft has an idea for one great work: a named artifact ([artifacts.md](../03-content/artifacts.md)), what it will do, and a list of what it needs. The player says yes, not now, or no; after a yes the hall gathers the list and the master makes it. A player who never answers loses the idea and gets a small sulk, nothing else.
 
 - **The making skills** are weaponsmithing, armorsmithing, carpentry, leatherworking, clothesmaking, crafting, runesmithing and masonry. A dwarf's *inspired skill* is the highest of them, the first in that order on a tie, and every level below is its level.
-- **Who.** A living adult whose level is `INSPIRE_MIN_LEVEL` or more, who has a free place and is not resting. A dwarf has one place from level 12, two from 16 and three at 20, for its ideas offered and held together.
-- **When.** Once a season, on a day of its own: on each `SeasonChanged` in a fortress with a dwarf of level `INSPIRE_MIN_LEVEL`, the day is drawn, `int(INSPIRE_FIRST_DAY, INSPIRE_LAST_DAY)`, and saved (`inspireDay`). On that day's `DayPassed`, with `INSPIRE_UNANSWERED_MAX` offers unanswered in the fortress, or with no dwarf of the rule above, nothing is drawn. Otherwise each such dwarf in id order draws once on `10.inspiration` (the stream the day was drawn on, which a fortress without a master never opens) and is inspired at `INSPIRE_BASE_PERMILLE` + `INSPIRE_LEVEL_PERMILLE` × (level − 12) per mille; of several, one more draw picks one. The hall takes at most one new idea a season.
+- **Who.** A living adult whose level is `INSPIRE_MIN_LEVEL` or more, who has a free place and is not resting; below `INSPIRE_MASTER_LEVEL` only from Year `INSPIRE_FROM_YEAR` on, for the first two years are bread and walls. A bench that keeps its hand (11 § Assignment) brings one there in a hall played with no thought of it. A dwarf has one place, two from level 16 and three at 20, for its ideas offered and held together.
+- **When.** Once a season, on a day of its own: on each `SeasonChanged` in a fortress with a dwarf who may have an idea by his level and the year, the day is drawn, `int(INSPIRE_FIRST_DAY, INSPIRE_LAST_DAY)`, and saved (`inspireDay`). On that day's `DayPassed`, with `INSPIRE_UNANSWERED_MAX` offers unanswered in the fortress, or with no dwarf of the rule above, nothing is drawn. Otherwise each such dwarf in id order draws once on `10.inspiration` (the stream the day was drawn on, which a fortress without a master never opens) and is inspired at `INSPIRE_BASE_PERMILLE` + `INSPIRE_LEVEL_PERMILLE` × (level − `INSPIRE_MIN_LEVEL`) per mille; of several, one more draw picks one. The hall takes at most one new idea a season.
 - **The design**, on the same stream, by the row `inspired_<skill>` of the sources table:
-  - The budget is 1 + ⌊(level − 12) / 2⌋ + `int(0, 2)`, at most `INSPIRE_BUDGET_MAX`. All of it buys traits.
+  - The budget is 1 + ⌊max(0, level − 12) / 2⌋ + `int(0, 2)`, at most `INSPIRE_BUDGET_MAX`. All of it buys traits.
   - The type is one of the row's types that a trait fits within the budget and that a recipe of the skill makes of something that can come (below); of those only the ones that can take all of the budget but one point, while there are such, as in 13's draw. A type the dwarf likes (15 § Likes) is taken at `INSPIRE_LIKE_PERMILLE`.
   - The material is one the type's recipe takes and that can come (below), whether the hall has it or not, drawn from the row's list, or one the dwarf likes at `INSPIRE_LIKE_PERMILLE`, on the list or not. A poor metal is made up for by nothing: the offer shows it. This and the type are the only rules of work that read a like.
   - **A statue is of somebody.** While the hall remembers any of its dead (14 § Burial, The remembered: a coffin or a slab with the name stands), a statue's design has one more draw, last, among them in the order they were buried, and is made in the likeness of the one drawn (`ArtifactDesign.of`, the name). The offer, the page and the log say whose: "a granite statue of Gorm Copperfoot". A hall with none to remember gets a statue of nobody.
@@ -289,7 +289,7 @@ Once in a while a master of a craft has an idea for one great work: a named arti
 
   What cannot come is left out before the dice, so a draw with nothing left out is the draw it would be without the rule. A type none of whose materials can come is left out too; bars, oak and pine logs, cloth, leather and cut gems are always sold, so every making skill keeps something to draw. Should a skill have nothing left, nobody is inspired that season and the dwarf does not rest. The offer does not say what was left out, nor where anything lies.
 - **The offer** stands `INSPIRE_OFFER_DAYS` days (`InspirationOffered`, an alert that does not pause). `AnswerInspiration { inspirationId, answer }` answers it:
-  - `yes`: the idea is *held* for `INSPIRE_HOLD_DAYS` + `INSPIRE_HOLD_PER_LEVEL` × (level − 12) + `INSPIRE_HOLD_PER_BUDGET` × budget days, by the level it came at.
+  - `yes`: the idea is *held* for `INSPIRE_HOLD_DAYS` + `INSPIRE_HOLD_PER_LEVEL` × max(0, level − 12) + `INSPIRE_HOLD_PER_BUDGET` × budget days, by the level it came at.
   - `later`: the days to answer start again, once for each idea.
   - `no`: it is gone, with any work begun on it; the dwarf thinks `told_no` and rests `INSPIRE_REST_SHORT_DAYS`. A held idea may be answered no until it is made.
 - **An offer nobody answers** lapses (`InspirationLapsed`, `unanswered`): the dwarf thinks `inspiration_faded` and rests `INSPIRE_REST_SHORT_DAYS`. `INSPIRE_WAIT_ANSWER_DAYS` days before, `InspirationWaiting` says so.
@@ -514,12 +514,14 @@ Panel `units`; inspector section `creature › lingerer`; announcements of § Th
 | `RATTLE_RADIUS` | 8 | Tiles from the door its rattling is heard (§ The lingering) (*unmeasured*) |
 | `COMPANY_RELIEF` | 40 | Social relief of an hour in its company, a talk's (§ The lingering) (*unmeasured*) |
 | `WISH_SKILL_LEVEL` | 10 | Level of a craft from which a dwarf may wish for a masterwork of it (§ The lingering) (*unmeasured*) |
-| `INSPIRE_MIN_LEVEL` | 12 | The level of a making skill inspiration needs |
+| `INSPIRE_MIN_LEVEL` | 7 | The level of a making skill inspiration needs (measured, T-1814: the best maker of a played hall gets there in Year 3 or 4 with a bench that keeps its hand) |
+| `INSPIRE_MASTER_LEVEL` | 12 | The level from which an idea may come before Year `INSPIRE_FROM_YEAR`, and from which places, budget and days held grow |
+| `INSPIRE_FROM_YEAR` | 3 | The first year of ideas below that level |
 | `INSPIRE_BUDGET_MAX` | 6 | The most an inspired design's budget can be: the relic's (*unmeasured*) |
-| `INSPIRE_BASE_PERMILLE` / `INSPIRE_LEVEL_PERMILLE` | 400 / 20 | A master's chance of inspiration a season, permille, and what each level over `INSPIRE_MIN_LEVEL` adds |
+| `INSPIRE_BASE_PERMILLE` / `INSPIRE_LEVEL_PERMILLE` | 250 / 30 | The chance of inspiration a season, permille, and what each level over `INSPIRE_MIN_LEVEL` adds: 400 at level 12 |
 | `INSPIRE_UNANSWERED_MAX` | 3 | Offers the hall may have unanswered |
 | `INSPIRE_OFFER_DAYS` | 28 | Days to answer an offer; "not now" starts them again, once |
-| `INSPIRE_HOLD_DAYS` / `INSPIRE_HOLD_PER_LEVEL` / `INSPIRE_HOLD_PER_BUDGET` | 168 / 14 / 7 | Days an accepted inspiration is held, what each level over `INSPIRE_MIN_LEVEL` adds and what each point of its budget does |
+| `INSPIRE_HOLD_DAYS` / `INSPIRE_HOLD_PER_LEVEL` / `INSPIRE_HOLD_PER_BUDGET` | 168 / 14 / 7 | Days an accepted inspiration is held, what each level over `INSPIRE_MASTER_LEVEL` adds and what each point of its budget does |
 | `INSPIRE_REST_DAYS` / `INSPIRE_REST_SHORT_DAYS` | 56 / 28 | Days a master has no new inspiration after a work, and after a lapse or a no |
 | `INSPIRE_WORK_TICKS` | 10000 | Bench time of an inspired work: some ten to fifteen days of the master's time |
 | `INSPIRE_QUALITY_BONUS` | 20 | Added to the maker's quality roll for an inspired work |

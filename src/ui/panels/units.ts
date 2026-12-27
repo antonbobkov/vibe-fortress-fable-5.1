@@ -46,7 +46,7 @@ import { roomRaiseLines } from './zones';
 import type { BuildingsReader } from '@systems/buildings';
 import { markPortrait } from '../graphical/portraits';
 import { isCutOff, shutInNeed } from '../shut-in';
-import { INSPIRE_MIN_LEVEL, LINGERERS_MAX } from '@systems/dwarves/constants';
+import { INSPIRE_FROM_YEAR, INSPIRE_MIN_LEVEL, LINGERERS_MAX } from '@systems/dwarves/constants';
 import { ideaOf, inspiredJobText } from '../inspiration';
 import { drawIdeaPage, ideasInOrder, layoutSection } from './units-ideas';
 import { drawHarvestPage, harvestLine, harvestOf } from './units-harvest';
@@ -724,7 +724,7 @@ export class UnitsPanel {
   /** `[v]`, or a click on the section's head: the cursor goes to the ideas and back; with none the status row says who may have one. */
   goToIdeas(ctx: PanelContext): void {
     if (this.ideas !== null) { this.ideas = null; return; }
-    if (this.ideaRows(ctx).length === 0) { ctx.notice?.(ctx.strings.get('ui.units.ideas_none', { level: INSPIRE_MIN_LEVEL })); return; }
+    if (this.ideaRows(ctx).length === 0) { ctx.notice?.(ctx.strings.get('ui.units.ideas_none', { level: INSPIRE_MIN_LEVEL, year: INSPIRE_FROM_YEAR })); return; }
     this.setTab(0);
     this.ideas = { selected: 0 };
   }

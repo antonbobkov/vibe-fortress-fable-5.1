@@ -8,6 +8,7 @@
 import type { ArtifactDesign } from '@core/artifacts';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import { C, ItemFlag, type Building, type Item, type WorkOrder } from '@core/components';
+import { yearOf } from '@core/calendar';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import type { Registry } from '@core/registry';
@@ -25,7 +26,7 @@ import { qualityForRoll } from '@systems/workshops/quality';
 import type { WorkshopsReader } from '@systems/workshops/reader';
 import {
   INSPIRE_BASE_PERMILLE, INSPIRE_BUDGET_MAX, INSPIRE_HOLD_DAYS, INSPIRE_HOLD_PER_BUDGET, INSPIRE_HOLD_PER_LEVEL, INSPIRE_LEVEL_PERMILLE, INSPIRE_LIKE_PERMILLE,
-  INSPIRE_FIRST_DAY, INSPIRE_LAST_DAY, INSPIRE_MIN_LEVEL, INSPIRE_MISSING_MAX, INSPIRE_OFFER_DAYS, INSPIRE_PRIORITY, INSPIRE_QUALITY_BONUS, INSPIRE_REST_DAYS, INSPIRE_REST_SHORT_DAYS,
+  INSPIRE_FIRST_DAY, INSPIRE_FROM_YEAR, INSPIRE_LAST_DAY, INSPIRE_MASTER_LEVEL, INSPIRE_MIN_LEVEL, INSPIRE_MISSING_MAX, INSPIRE_OFFER_DAYS, INSPIRE_PRIORITY, INSPIRE_QUALITY_BONUS, INSPIRE_REST_DAYS, INSPIRE_REST_SHORT_DAYS,
   INSPIRE_UNANSWERED_MAX, INSPIRE_WAIT_ANSWER_DAYS, INSPIRE_WAIT_HOLD_DAYS, INSPIRE_WORK_TICKS,
 } from './constants';
 import type { DwarvesReader } from './reader';
@@ -180,14 +181,14 @@ export class Inspirations {
 
   /** § Inspiration, When: as the season turns, a hall with a master draws the day of the season its idea may come on. */
   season(ctx: TickContext): void {
-    this.seasonDay = this.dwarves.adults().some((id) => this.skillOf(id).level >= INSPIRE_MIN_LEVEL)
+    this.seasonDay = this.dwarves.adults().some((id) => mayHaveIdeas(this.skillOf(id).level, ctx.tick))
       ? ctx.world.rngFor(ARTIFACT_STREAMS.inspired).int(INSPIRE_FIRST_DAY, INSPIRE_LAST_DAY) : 0;
   }
 
   /** § Inspiration, When: on that day each master with a free place draws once; one that landed is inspired. */
   private roll(ctx: TickContext): void {
     if (!ctx.readers.has('13') || this.all.filter((i) => i.state === 'offered').length >= INSPIRE_UNANSWERED_MAX) return;
-    const makers = this.dwarves.adults().map((id) => ({ id, ...this.skillOf(id) })).filter(({ id, level }) => level >= INSPIRE_MIN_LEVEL &&
+    const makers = this.dwarves.adults().map((id) => ({ id, ...this.skillOf(id) })).filter(({ id, level }) => mayHaveIdeas(level, ctx.tick) &&
       this.all.filter((i) => i.dwarfId === id).length < places(level) && (this.rest.get(id) ?? 0) <= ctx.tick);
     if (makers.length === 0) return;
     const rng = ctx.world.rngFor(ARTIFACT_STREAMS.inspired);
@@ -203,7 +204,7 @@ export class Inspirations {
   moved(dwarfId: EntityId, ctx: TickContext): void {
     if (!ctx.readers.has('13') || !this.dwarves.adults().includes(dwarfId) || this.all.some((i) => i.state === 'offered')) return;
     const { skill, level } = this.skillOf(dwarfId);
-    if (level < INSPIRE_MIN_LEVEL || this.all.filter((i) => i.dwarfId === dwarfId).length >= places(level) || (this.rest.get(dwarfId) ?? 0) > ctx.tick) return;
+    if (!mayHaveIdeas(level, ctx.tick) || this.all.filter((i) => i.dwarfId === dwarfId).length >= places(level) || (this.rest.get(dwarfId) ?? 0) > ctx.tick) return;
     const idea = this.idea(dwarfId, skill, level, RngStream.forStream(ctx.world.seed, `28.idea.${ctx.tick}`));
     if (idea !== null) this.offer(idea, ctx);
   }
@@ -224,7 +225,7 @@ export class Inspirations {
   private idea(dwarfId: EntityId, skill: string, level: number, rng: RngStream): Omit<Inspiration, 'id' | 'state' | 'answerBy'> | null {
     const facts = artifactFacts(this.registry);
     const source = facts.source(`inspired_${skill}`);
-    const budget = Math.min(INSPIRE_BUDGET_MAX, source.budget + Math.floor((level - INSPIRE_MIN_LEVEL) / 2) + rng.int(0, source.roll ?? 0));
+    const budget = Math.min(INSPIRE_BUDGET_MAX, source.budget + Math.floor(over(level) / 2) + rng.int(0, source.roll ?? 0));
     const likes = this.likesOf(dwarfId);
     // What can come from nowhere is asked for by no line: the candidates that need it are left out before the draws.
     const reach = new Reach(this.registry, this.ctx.readers, (need) => this.lying(need));
@@ -768,13 +769,21 @@ export class Inspirations {
   }
 }
 
-/** How many inspirations a dwarf of the level may have at once: 1 from 12, 2 from 16, 3 at 20. */
+/** The levels over `INSPIRE_MASTER_LEVEL`, from which an idea grows. */
+const over = (level: number): number => Math.max(0, level - INSPIRE_MASTER_LEVEL);
+
+/** § Inspiration, Who: a master at any time, one of `INSPIRE_MIN_LEVEL` from `INSPIRE_FROM_YEAR` on. */
+function mayHaveIdeas(level: number, tick: Tick): boolean {
+  return level >= INSPIRE_MASTER_LEVEL || (level >= INSPIRE_MIN_LEVEL && yearOf(tick) >= INSPIRE_FROM_YEAR);
+}
+
+/** How many inspirations a dwarf of the level may have at once: 1 from `INSPIRE_MIN_LEVEL`, 2 from 16, 3 at 20. */
 export function places(level: number): number {
-  return level < INSPIRE_MIN_LEVEL ? 0 : 1 + Math.floor((level - INSPIRE_MIN_LEVEL) / 4);
+  return level < INSPIRE_MIN_LEVEL ? 0 : 1 + Math.floor(over(level) / 4);
 }
 
 const holdDays = (i: Pick<Inspiration, 'level' | 'budget'>): number =>
-  INSPIRE_HOLD_DAYS + INSPIRE_HOLD_PER_LEVEL * (i.level - INSPIRE_MIN_LEVEL) + INSPIRE_HOLD_PER_BUDGET * i.budget;
+  INSPIRE_HOLD_DAYS + INSPIRE_HOLD_PER_LEVEL * over(i.level) + INSPIRE_HOLD_PER_BUDGET * i.budget;
 
 const jobKey = (id: number): string => `inspire:${id}`;
 

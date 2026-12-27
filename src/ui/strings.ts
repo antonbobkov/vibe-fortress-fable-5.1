@@ -2571,7 +2571,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.units.ideas_go': '[v] go',
   'ui.units.ideas_read': '[Enter] read',
   'ui.units.ideas_more': '{n} more',
-  'ui.units.ideas_none': 'Nobody is inspired. Once a season a dwarf of level {level} or more in a making skill may be.',
+  'ui.units.ideas_none': 'Nobody is inspired. From Year {year} on, once a season, a dwarf of level {level} or more in a making skill may be.',
   'ui.units.ideas_full': 'With {n} waiting for an answer, no new idea comes.',
   'ui.units.idea.offered': 'your answer?',
   'ui.units.idea.held': 'held',
