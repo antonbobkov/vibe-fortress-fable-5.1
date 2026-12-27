@@ -391,8 +391,9 @@ export class MovementHelper implements MovementApi {
   }
 
   /**
-   * 22 § Far walks: no way was found to this place (or one a step from it) within the limits a while ago. Whoever
-   * asks at every tick, as a soldier sent to a post does, is told so without a search.
+   * 22 § Far walks: no way was found to this very place within the limits a while ago. Whoever asks at every tick,
+   * as a soldier sent to a post does, is told so without a search. The tile beside it is another matter: a raid
+   * that finds no way onto its goal asks for the ground before it.
    */
   private isTooFar(id: EntityId, target: TileIndex, tick: number): boolean {
     const last = this.tooFar.get(id);
@@ -401,7 +402,7 @@ export class MovementHelper implements MovementApi {
       this.tooFar.delete(id);
       return false;
     }
-    return this.beside(last.target, target);
+    return last.target === target;
   }
 
   private giveUp(id: EntityId, target: TileIndex, tick: number): void {

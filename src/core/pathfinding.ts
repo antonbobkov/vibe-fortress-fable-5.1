@@ -1104,9 +1104,13 @@ export class Pathfinder {
     r.bestH = this.heuristic(r.from, r.to);
   }
 
-  /** `22` § Far walks: whether the search that met its limit begins again along the guide of the regions. */
+  /**
+   * `22` § Far walks: whether the search that met its limit begins again along the guide of the regions. Not to a tile
+   * this mover cannot stand on (a door shut to it, which the labels call open): no search ends there.
+   */
   private goFar(r: PathRequest, scratch: Scratch): boolean {
-    if (r.far || r.cls === FLIER || this.labels?.guideTo === undefined || !this.labels.reachable(r.from, r.to, r.cls)) return false;
+    if (r.far || r.opts.nearest === true || r.cls === FLIER || this.labels?.guideTo === undefined || !this.labels.reachable(r.from, r.to, r.cls) ||
+      !this.graph.passable(r.to, r.cls, r.mover)) return false;
     r.far = true;
     this.begin(r, scratch);
     r.bestH = Infinity;

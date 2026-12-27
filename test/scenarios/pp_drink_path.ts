@@ -48,7 +48,8 @@ export function playDrinkPath(options: DrinkPathOptions): void {
   // Drink keeps in a barrel on a stockpile (13 § Stockpiles), where 10's drink search looks first.
   cmd(w, { type: 'SetStockpileContainers', zoneId: stockpile, wants: { barrel: 2 } });
   const { sx, sy, rockZ } = stairToRock(w, cx + 4, cy + 8);
-  cmd(w, { type: 'Designate', kind: 'dig', priority: 4, tiles: rect(w, sx + 1, sy - 1, rockZ, 3, 3) });
+  // The stair ends in coal here, and the still wants a stone: a room of nine tiles gave one or none by the luck of the dig (T-1808).
+  cmd(w, { type: 'Designate', kind: 'dig', priority: 4, tiles: rect(w, sx + 1, sy - 2, rockZ, 5, 5) });
   const avoid = new Set<number>();
   const carpenter = placeNear(w, 'carpenter', cx - 6, cy + 12, avoid);
   const still = placeNear(w, 'still', cx + 2, cy + 14, avoid, options.clearsPlants === true);

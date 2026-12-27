@@ -1,6 +1,6 @@
 /**
  * T-1477: in play-test 31 walls planned over the drop of a slope sat "no path" for days, and the
- * help blamed water, a locked door or undug rock. A job with nothing to stand on beside it on its
+ * help blamed water, undug rock or something shut. A job with nothing to stand on beside it on its
  * level says so; one with ground beside it keeps the water, door and rock line (`panels.md` § Jobs).
  */
 import { describe, expect, it } from 'vitest';
@@ -47,6 +47,6 @@ describe('T-1477 the no-path help of a wall with nothing to stand on beside it',
     expect(jobs.standTiles(onGround.id).length).toBeGreaterThan(0);
     expect(jobBlockText(screen.ctx, { ...overAir, blockedReason: 'unreachable' }).long)
       .toBe('No path: nothing to stand on beside it. Build a floor next to it first, or plan it on the ground.');
-    expect(jobBlockText(screen.ctx, { ...onGround, blockedReason: 'unreachable' }).long).toContain('a locked door or undug rock');
+    expect(jobBlockText(screen.ctx, { ...onGround, blockedReason: 'unreachable' }).long).toContain('undug rock or something shut');
   });
 });

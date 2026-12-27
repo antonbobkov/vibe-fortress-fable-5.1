@@ -89,6 +89,23 @@ describe('T-1806 far walks', () => {
     expect(nodes).toBe(spent);
   });
 
+  it('a tile this walker may not enter gets no second search, and the tile beside it is asked for at once', () => {
+    const { map, from, to } = twoHalls();
+    // The labels ask for no faction, as with a door shut to some: they say the place is joined.
+    const { movement, pathing, id } = walker(map, from, { blocksMovementAt: (i, _cls, faction) => i === to && faction !== undefined });
+    let tick = 0;
+    let nodes = 0;
+    const ask = (target: number): string => {
+      tick += 1;
+      nodes += pathing.pathfinder.tick();
+      return movement.walkTo(id, target, 'combat', { tick, emit: () => {} });
+    };
+    while (ask(to) !== 'unreachable');
+    expect(nodes).toBeLessThanOrEqual(PATH_NODE_LIMIT);
+    expect(ask(to)).toBe('unreachable');
+    expect(ask(to - 1)).toBe('pending');
+  });
+
   it('the guide after digging is that of the map relabelled whole', () => {
     let s = 5;
     const rnd = (n: number): number => {
