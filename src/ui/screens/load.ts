@@ -339,7 +339,7 @@ export class LoadScreen implements Screen, ScreenPictures {
       const selected = rows > 1 || (current !== null && s.id === current.id);
       surface.mark({ kind: 'row', rect: { col: 2, row, cols: Math.max(0, Math.min(Array.from(line).length, surface.cols - 4)) + 2, rows: 1 }, selected, marked: false });
       if (selected) surface.text(2, row, '▶', t.key);
-      const n = surface.text(4, row, line, s.unreadable === undefined ? t.text : t.dim);
+      const n = label(surface, 4, row, line, { fg: s.unreadable === undefined ? t.text : t.dim, width: surface.cols - 5, keys: false });
       surface.hit({ col: 2, row, cols: n + 2, rows: 1 }, () => {
         this.selected = s.id;
       });
@@ -358,7 +358,7 @@ export class LoadScreen implements Screen, ScreenPictures {
       row += rows - 1;
     }
     if (this.message !== null) {
-      surface.text(4, end, this.message, t.alert);
+      label(surface, 4, end, this.message, { fg: t.alert, width: surface.cols - 5, keys: false });
     }
     lines.forEach((line, k) => {
       let c = 2;

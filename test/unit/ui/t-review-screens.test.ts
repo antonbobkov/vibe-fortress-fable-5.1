@@ -277,6 +277,14 @@ function click(game: Game, text: string): void {
   game.render();
 }
 
+it('Load keeps a very long name on the screen', () => {
+  const saves = [{ id: 'm1', kind: 'manual', fortress: 'Hall '.repeat(60), tick: 1200, population: 7, wealth: 100 }] as never[];
+  const screen = new LoadScreen({ saves: () => saves, load: () => {}, remove: () => {}, exportSave: () => {}, importSave: () => {}, back: () => {} } as never, keymap, strings);
+  const s = surface(160, 60);
+  screen.draw(s);
+  expect(s.lines().find((l) => l.includes('Hall Hall'))?.trimEnd().endsWith('»')).toBe(true);
+});
+
 describe('what a panel tells the player to do is said to its end', () => {
   /** The rows of the open panel that end cut. */
   const cut = (game: Game): string[] => side(game).filter((l) => l.trimEnd().endsWith('»'));
