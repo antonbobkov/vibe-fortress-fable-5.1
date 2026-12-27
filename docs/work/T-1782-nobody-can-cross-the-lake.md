@@ -53,3 +53,19 @@ As picked, 1 to 5, in 18 § Cavern monsters, *The hall's own piece*. More than w
 - **Peril 0** has half the harm, as the beasts of its surface.
 
 No world hash moves at worldgen: the beasts are laid at the breach, not at the start. Changed from 4: the least is `CAVE_HOME_LEAST`, 60 tiles, as proposed; nine ways in ten into such a piece have one that can come (978 of 1077).
+
+### The measure
+
+`test/perf/t1782_halls_piece.test.ts`, runs 52040074337 (stopped with one case to go; a visitor's rest was still 14 days) and 52046117305 (28 days, as built). A season beside the first or the second cavern, its way in at a random place of the ground, no longer in the largest piece: 24 new kinds of hall (12, 30 and 60 dwarves, perils 0, 1, 3 and 4, a map of its own for each game) and five played ones, six games each.
+
+| What the hall does | Games | Visitors a season | None / 1 to 3 / more | Dead | Lost half its people | First visit, hours (10th, 50th, 90th of a hundred) |
+|---|---|---|---|---|---|---|
+| Nothing, the whole season | 204 | 1.1 | 27 / 177 / 0 | 427 of 6252 (7 %) | 5 | 49, 83, 126 |
+| The same at peril 0 | 48 | 1.0 | 7 / 41 / 0 | 12 of 1356 (1 %) | 0 | 54, 76, 109 |
+| The Hearth alert and the squads after the first death (*) | 198 | 1.7 | 25 / 157 / 16 | 397 of 5922 (7 %) | 7 | 49, 83, 114 |
+| A door, and the squads behind it (*) | 198 | 0.1 | 185 / 13 / 0 | 19 of 5922 (0.3 %) | 0 | 60, 88, 111 |
+| A door, the squads at the foot of the stair, people at work below | 204 | 2.2 | 20 / 154 / 30 | 392 of 6252 (6 %) | 12 | 4, 9, 98 |
+
+(*) With the rest of 14 days. All the lost halves but one are halls of 11 or 12. With no answer and the rest of 14 days it was 675 dead and 18 halves in 198 games.
+
+It is not a player's hall. Nobody builds a wall, a trap or a hospital, nobody gives an order after the first; hunger and thirst are taken away, and no raid or beast comes. The stair, the tunnel and the door are there at once, so the half day from the alert and the days of sleep are not used for anything. The soldiers have iron and next to no training. A hall that answers loses about as many as one that does not, because it answers only after the first death, and the first visitor has done most of it by then.
