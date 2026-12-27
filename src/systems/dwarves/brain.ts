@@ -19,7 +19,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import { hourOf } from '@core/calendar';
 import { ADULT_AGE_YEARS, CIVILIAN_COMBAT_TIMEOUT_TICKS, CIVILIAN_FLEE_NODE_LIMIT, COLD_WORK_HOURS, HIDE_LOOK_TICKS, IDLE_TICKS, NEED_DEFER_PRIORITY, SLEEP_NEED_MIN, THREAT_RADIUS, WATCH_FOE_TILES, WATCH_HOURS, WAY_UP_LOOK_TICKS } from './constants';
 import { CRITICAL, NEED_NAMES, pastHoldMark, WANT, type NeedName } from './needs';
-import { Activities, leisureMark } from './activities';
+import { Activities, isMiserable, leisureMark } from './activities';
 import { avoidsFire, BLAST_FLEE_ACTIVITY, burnsNear, DREAD_FLEE_ACTIVITY, FIRE_FLEE_ACTIVITY, findFireRefuge, findWaterRefuge, fireDanger, WATER_FLEE_ACTIVITY, waterDanger } from './fire';
 import { PRIORITY_MAX, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
 import { atArmsLength } from '@core/pathfinding';
@@ -973,7 +973,10 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     // this one, a rest past its hold mark too. One that is worn out has gone to bed above (step 4).
     const asks = raidAsks(ctx, id);
     const keptUp = asks === 'up' || (asks === 'turns' && !squadSpares(ctx, id));
-    const wants = n === undefined ? [] : ranked(n, false).filter((want) => want !== 'purpose' &&
+    // T-1806: one on duty far below does not climb home for a talk or a seat: he takes them before he sets out.
+    const farOff = n !== undefined && LEISURE.some((want) => n[want] >= WANT[want]) && !isMiserable(ctx, id) &&
+      host.hasJobs && ctx.readers.of<JobsReader>('11').farFromHall(id);
+    const wants = n === undefined ? [] : ranked(n, false).filter((want) => want !== 'purpose' && !(farOff && LEISURE.includes(want)) &&
       (!keptUp || want === 'hunger' || want === 'thirst' || (asks === 'turns' && pastHoldMark(n, want))));
     const sleepWindow = !keptUp && n !== undefined && schedule !== undefined && hourOf(ctx.tick) === schedule.sleepStartHour && n.rest > SLEEP_NEED_MIN;
     // Under an alert every squad is treated as active (16 § Squads). The sight scan runs only
@@ -1087,7 +1090,9 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
   if (n !== undefined && !urgent) {
     for (const want of ranked(n, false))
       if (!LEISURE.includes(want) && host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), safeTarget)) return;
-    if (LEISURE.some((want) => n[want] >= leisureMark(ctx, id, want)) && host.activities.startHallErrand(ctx, id, b, safeTarget)) return;
+    // 11 § Assignment, *The tile behind*: one who digs far below does not climb home for a talk or a seat with more to dig beside it.
+    const digsOn = !isMiserable(ctx, id) && host.hasJobs && ctx.readers.of<JobsReader>('11').digsOn(id);
+    if (!digsOn && LEISURE.some((want) => n[want] >= leisureMark(ctx, id, want)) && host.activities.startHallErrand(ctx, id, b, safeTarget)) return;
   }
   if (warmUp(host, ctx, id, b)) return;
   const age = ctx.world.entities.get(id, C.Creature)?.ageTicks ?? ADULT_AGE_YEARS * TICKS_PER_YEAR;

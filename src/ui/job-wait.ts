@@ -18,8 +18,9 @@
  */
 
 import { C } from '@core/components';
-import { PRIORITY_DEFAULT, TICKS_PER_DAY } from '@core/constants';
+import { PRIORITY_DEFAULT, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { Designation } from '@core/map3d';
+import type { ReaderSet } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
@@ -27,9 +28,11 @@ import type { HealthReader } from '@systems/health';
 import type { ItemsReader } from '@systems/items';
 import type { Job, JobsReader } from '@systems/jobs';
 import { estDistance } from '@systems/jobs/assign';
+import type { BuildingsReader } from '@systems/buildings';
+import { DIGGING, FACE_STAY_TILES, FAR_FACE_STEPS } from '@systems/jobs/constants';
 import { jobKey } from '@systems/terrain';
 import { JOB_THREAT_FLIGHTS, TOOL_LINE_DAYS, TOOL_LINE_FEW, TOOL_LINE_JOBS } from './constants';
-import { capitalize, freesSoldier, jobBlockText, jobThreatText, nothingToStandOn, noWayText, SURROUND, threatAtText, underWaterText, type MessageEnv } from './messages';
+import { capitalize, freesSoldier, jobBlockText, jobThreatText, listText, nothingToStandOn, noWayText, SURROUND, threatAtText, underWaterText, type MessageEnv } from './messages';
 import { activityLabel } from './panels/units';
 
 /** Why an open job waits, most decisive first. */
@@ -53,14 +56,58 @@ export function jobLabor(env: Omit<MessageEnv, 'strings' | 'readers'>, job: Pick
  * gives it under the list; null for a job someone holds, or an open job with no labor.
  */
 export function jobWaitText(env: MessageEnv, job: Job): string | null {
-  if (job.state === 'open') return jobWait(env, job)?.text ?? null;
+  if (job.state === 'open') {
+    const wait = jobWait(env, job)?.text ?? null;
+    const far = farDigText(env, job);
+    return wait === null || far === '' ? wait : `${wait} ${far}`;
+  }
   if (job.state === 'blocked' && job.blockedReason !== null) return jobBlockText(env, job).long;
   return null;
 }
 
+/** How many tiles a dwarf walks in an hour, on the ways of a hall. */
+const TILES_AN_HOUR = 8;
+
+/** The last answer of {@link farDigText}, kept for its hour: Look asks at every frame. */
+const farKept = new WeakMap<ReaderSet, { readonly key: string; readonly text: string }>();
+
+/**
+ * `panels.md` § Jobs, *Far to dig* (T-1808): of a tile to be dug that has waited more than a day, eight hours' walk
+ * or more from the hall: how far it is, and what near it would keep its diggers below; else ''.
+ */
+export function farDigText(env: MessageEnv, job: Job): string {
+  const { readers, strings: s } = env;
+  if (readers.calendar.tick - job.createdTick < TICKS_PER_DAY || !readers.has('14') || !readers.has('pathing')) return '';
+  if (!DIGGING.includes(env.registry.table<{ id: string }>('jobTypes').byIndex(job.type)?.id ?? '')) return '';
+  const buildings = readers.of<BuildingsReader>('14');
+  const hall = buildings.hearthHallTiles()[0];
+  if (hall === undefined) return '';
+  const key = `${job.id}|${Math.floor(readers.calendar.tick / TICKS_PER_HOUR)}|${readers.pathing.connectivityRevision()}`;
+  const kept = farKept.get(readers);
+  if (kept?.key === key) return kept.text;
+  const say = (text: string): string => { farKept.set(readers, { key, text }); return text; };
+  const stand = readers.of<JobsReader>('11').standTiles(job.id).find((t) => readers.pathing.reachable(t, hall, 'walker'));
+  const steps = stand === undefined ? -1 : readers.pathing.wayLength(stand, hall, 'walker');
+  if (stand === undefined || steps < FAR_FACE_STEPS) return say('');
+  const { map } = readers;
+  const at = map.unpack(jobTile(env, job));
+  const near = (t: TileIndex): boolean => t >= 0 && estDistance(map.unpack(t), at) <= FACE_STAY_TILES;
+  const built = (tag: string): boolean => buildings.byTag(tag).some((id) => { const b = buildings.get(id); return b?.state === 'built' && near(b.origin); });
+  const items = readers.has('13') ? readers.of<ItemsReader>('13') : null;
+  const drink = items?.findItem({ category: 'drink' }, stand) ?? 0;
+  const lacks = [
+    ...(drink !== 0 && near(items?.tileOf(drink) ?? -1) ? [] : ['drink']),
+    ...(built('sleep') ? [] : ['beds']),
+    ...(built('sit') ? [] : ['seats']),
+  ].map((what) => s.get(`ui.far_dig.${what}`));
+  const hours = Math.round(steps / TILES_AN_HOUR);
+  return say(lacks.length === 0 ? s.get('ui.far_dig.far', { hours }) : s.get('ui.far_dig.camp', { hours, list: capitalize(listText(s, lacks, 'and')) }));
+}
+
 /**
  * What Look says under a designation nobody can work on yet (`11` § Player-facing behavior): why its
- * job is blocked, as the Jobs panel says it, or that no free dwarf can reach it; '' for any other.
+ * job is blocked, as the Jobs panel says it, that no free dwarf can reach it, or
+ * how far it is to dig ({@link farDigText}); '' for any other.
  */
 export function designationWait(env: MessageEnv, tile: TileIndex): string {
   const { readers, strings } = env;
@@ -71,10 +118,11 @@ export function designationWait(env: MessageEnv, tile: TileIndex): string {
     const wet = underWaterText(env, job);
     if (wet !== null) return wet.long;
     const own = readers.of<JobsReader>('11').workersWithLabor(jobLabor(env, job));
-    if (own.length === 0 || own.some((id) => canReach(env, id, tile))) return '';
+    if (own.length === 0 || own.some((id) => canReach(env, id, tile))) return farDigText(env, job);
     const wait = jobWait(env, job);
     return wait?.reason === 'unreachable' ? wait.text : '';
   }
+  if (job.state === 'claimed' || job.state === 'fetching' || job.state === 'travelling') return farDigText(env, job);
   if (job.state !== 'blocked' || job.blockedReason === null) return '';
   // A dig among others that are to be dug first, as the rows of a room are.
   if (job.blockedReason === 'unreachable' && nothingToStandOn(env, job)) {

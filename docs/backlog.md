@@ -19,8 +19,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1771 | [Raiders shut in: the days and the weakness, measured](work/T-1771-shut-in-days-measured.md) | [how the log reads](../reports/audits/2026-12-26-how-the-log-reads.md) | — | open |
 | T-1800 | [The empty weeks of summer and autumn](work/T-1800-the-empty-weeks-of-autumn.md) | [play-test 58](../reports/audits/2026-12-27-playtest-58.md) | — | open |
 | T-1802 | [A runner to those abroad](work/T-1802-a-runner-to-those-abroad.md) | [play-test 58](../reports/audits/2026-12-27-playtest-58.md) | — | open |
-| T-1806 | [The far deep is out of the hall's reach](work/T-1806-the-far-deep-is-out-of-reach.md) | [play-test 59](../reports/audits/2026-12-27-playtest-59.md) | — | open |
-| T-1807 | ["No path" blames a bridge that is not there](work/T-1807-no-path-blames-a-bridge.md) | [play-test 59](../reports/audits/2026-12-27-playtest-59.md) | — | open |
 | T-1808 | [A camp below](work/T-1808-a-camp-below.md) | [play-test 59](../reports/audits/2026-12-27-playtest-59.md) | — | open |
 | T-1809 | [A vault opens in the dark](work/T-1809-a-vault-opens-in-the-dark.md) | [play-test 59](../reports/audits/2026-12-27-playtest-59.md) | — | open |
 | T-1810 | [Keep out of the cavern, and the wounded below](work/T-1810-keep-out-of-the-cavern.md) | [play-test 59](../reports/audits/2026-12-27-playtest-59.md) | — | open |

@@ -309,6 +309,7 @@ function complete(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
   job.progress = 1000;
   board.setWorker(workerId, { jobId: 0, phase: 0 });
   board.finish(job);
+  board.dug(job, workerId);
   const event = { type: 'JobCompleted' as const, jobId: job.id, jobType: board.typeId(job), workerId, target: job.target.ref };
   ctx.emit(event);
   producer?.onJobEvent?.(event);

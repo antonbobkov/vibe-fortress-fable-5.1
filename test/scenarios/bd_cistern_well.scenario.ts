@@ -22,7 +22,7 @@
 
 import { expect } from 'vitest';
 import { C } from '@core/components';
-import { TICKS_PER_DAY } from '@core/constants';
+import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
@@ -196,6 +196,8 @@ function play(): void {
   };
   const hallLevel = (): number => [...hall, doorTile].reduce((s, t) => s + map.fluidLevelAt(t), 0);
   // Pulled open and at once shut: the gate stands open a few dozen ticks, and the hall stays dry.
+  // By day: at night all but one sleep, and the second pull waits for morning with the gate open (T-1808).
+  while (w.tick % TICKS_PER_DAY !== 10 * TICKS_PER_HOUR) { w.step(1); look(); }
   const openBefore = work.openTicks;
   pull();
   pull();

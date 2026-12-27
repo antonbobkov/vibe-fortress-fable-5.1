@@ -51,7 +51,7 @@ import { foodFor } from './larder-days';
 import { theBeasts } from './keep-out';
 import type { ThreatsReader } from '@systems/threats';
 import { otherBedsFor } from './other-beds';
-import { bridgeBlocking } from './bridge-landing';
+import { bridgeBlocking, joinedToHall } from './bridge-landing';
 import { type Barrier, barriersTo } from './no-way';
 import { BUILD_MAGMA_NAMED } from './constants';
 import { unheld, wordsOf, wrapHang } from './widgets/label';
@@ -1721,9 +1721,9 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): JobBlockText {
         if (drowned !== null) return drowned;
         if (nothingToStandOn(env, job)) return s.get(rockAllRound(env, job) ? 'ui.jobs.reason_long.unreachable_rock' : 'ui.jobs.reason_long.unreachable_footing');
         const landing = bridgeBlocking(env.registry, env.readers, jobPlace(env, job));
-        if (landing === null) return noWayText(env, job) ?? s.get('ui.jobs.reason_long.unreachable');
-        const { x, y } = env.readers.map.unpack(landing.floor);
-        return s.get('ui.jobs.reason_long.unreachable_tree', { x, y, tree: landing.name === '' ? s.get('ui.kind.8') : landing.name });
+        if (landing === null) return noWayText(env, job) ?? s.get(joinedToHall(env.readers, jobPlace(env, job)) ? 'ui.jobs.reason_long.unreachable_walk' : 'ui.jobs.reason_long.unreachable');
+        const { x, y, z } = env.readers.map.unpack(landing.floor);
+        return s.get('ui.jobs.reason_long.unreachable_tree', { x, y, z, tree: landing.name === '' ? s.get('ui.kind.8') : landing.name });
       },
     };
   }
