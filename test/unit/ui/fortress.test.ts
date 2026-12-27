@@ -555,6 +555,7 @@ describe('T-M1-14 announcements', () => {
       WhimNone: 'note',
       MidwinterOffered: 'alert',
       MidwinterPutOff: 'note',
+      MidwinterCalled: 'alert',
       MidwinterFeast: 'alert',
       TravellerOffered: 'alert',
       TravellerLetIn: 'note',

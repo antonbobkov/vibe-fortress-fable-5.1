@@ -299,6 +299,9 @@ x 17 table seats   have 5, 12 short
   A chair beside a table, in Build [b]
 It uses them up, and would leave 62
 drinks and 116 good meals. …
+Once it is called the hall keeps its good
+meals for it, and eats what else there is
+first.
 ──────────────────────────────────────
 As things stand: a good evening, and
 not enough of everything.

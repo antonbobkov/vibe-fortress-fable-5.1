@@ -44,7 +44,8 @@ function setup(seed: string) {
     }
   };
   const feast = (names: readonly string[] = []): GameEvent => ({ type: 'MidwinterFeast', grade: 'great', again: false, came: 3, ale: 15, meals: 3, short: '', names } as unknown as GameEvent);
-  return { w, ui, state, screen, tile, seen, cave, feast };
+  const called = { type: 'MidwinterCalled', hall: 3 } as unknown as GameEvent;
+  return { w, ui, state, screen, tile, seen, cave, feast, called };
 }
 
 describe('T-1637 the first sight of a cavern', () => {
@@ -96,8 +97,13 @@ describe('T-1637 the midwinter feast', () => {
       const id = f.w.spawnDwarf({ at: f.w.index(30 + k, 30, Z) });
       f.w.game.world.entities.add(id, C.Brain, { ...f.w.game.world.entities.get(id, C.Brain)!, activity: 'feast', targetTile: seat });
     }
-    f.screen.onEvents([f.feast(['Ketil Ironvein', 'Vera Runeshield'])]);
+    f.screen.onEvents([f.called]);
     expect([f.state.speed, f.state.centred]).toEqual([1, [seats[1]]]);
+    expect([f.screen.log.lines.at(-1)!.severity, f.screen.log.lines.at(-1)!.text]).toEqual(['alert', 'The hall is called to the feast.']);
+    // How it went is told hours later, and leaves the game as the player has it by then.
+    f.state.speed = 4;
+    f.screen.onEvents([f.feast(['Ketil Ironvein', 'Vera Runeshield'])]);
+    expect([f.state.speed, f.state.centred.length]).toEqual([4, 1]);
     expect(f.screen.log.lines.slice(-2).map((l) => [l.severity, l.text])).toEqual([
       ['alert', 'The midwinter feast: 15 drinks, 3 good meals, and a seat for everyone. They will talk of it till spring.'],
       ['note', 'They drank first to Vera Runeshield and Ketil Ironvein.'],
@@ -108,7 +114,7 @@ describe('T-1637 the midwinter feast', () => {
     const f = setup('t1637-hearth');
     const hearth = f.w.build('hearth', f.w.index(20, 20, Z), 'granite');
     f.state.speed = 0;
-    f.screen.onEvents([f.feast()]);
+    f.screen.onEvents([f.called]);
     expect(f.state.speed).toBe(0);
     expect(f.state.centred.length).toBe(1);
     expect(f.w.map.unpack(f.state.centred[0]!)).toMatchObject({ x: 20, y: 20 });

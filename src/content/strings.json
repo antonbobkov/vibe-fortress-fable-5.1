@@ -59,6 +59,7 @@
   "announce.thane_whim_none": "The Thane has no wish this season: {whim} is no nearer than last time.{how}",
   "announce.thane_whim_waiting": "The Thane still waits for {whim}: {progress}, {n|day|days} left.{how}",
   "announce.midwinter.offered": "Midwinter is {n|day|days} off. Shall the hall keep a feast? [u] [f] answers. {lacks}",
+  "announce.midwinter.called": "The hall is called to the feast.",
   "announce.midwinter.waits": "No feast with the enemy so near: it waits for a calm evening.",
   "announce.midwinter.over": "Midwinter has gone by with no feast. The hall had other things to see to.",
   "announce.midwinter.great": "The midwinter feast: {ale} drinks, {meals} good meals, and a seat for everyone. {who}They will talk of it till spring.",

@@ -805,8 +805,8 @@ export class FortressScreen implements Screen {
 
   /**
    * 24 § Announcements and the log, The great moments (T-1637): the first sight of a cavern pauses, holds its
-   * line and takes the view there, as does the knock of a stranger in the snow (T-1732); the midwinter feast slows the game to normal speed and takes the view to
-   * the hall. Either pauses or slows while one of the auto-pause settings is on, and the view stays where it is
+   * line and takes the view there, as does the knock of a stranger in the snow (T-1732); the call to the midwinter feast slows the game to normal speed and takes the view to
+   * the hall (T-1804: how it went is told hours later). Either pauses or slows while one of the auto-pause settings is on, and the view stays where it is
    * for a player in the middle of something ({@link occupied}).
    */
   private greatMoment(event: GameEvent, done: Announced): void {
@@ -816,10 +816,10 @@ export class FortressScreen implements Screen {
     if (event.type === 'SortieShort' && (this.settings.autoPauseDanger || this.settings.autoPauseAlert)) this.host.openMuster?.();
     // 27 § The tale: somebody died on a raid. The hall stops for it, with the tale a key away.
     const fell = event.type === 'SortieReturned' && done.line.tale !== undefined && Array.isArray(event['dead']) && event['dead'].length > 0;
-    if (event.type !== 'CavernBreached' && event.type !== 'MidwinterFeast' && event.type !== 'TravellerOffered' && event.type !== 'GuestCame' && event.type !== 'RaidersOffer' && !fell) return;
+    if (event.type !== 'CavernBreached' && event.type !== 'MidwinterCalled' && event.type !== 'TravellerOffered' && event.type !== 'GuestCame' && event.type !== 'RaidersOffer' && !fell) return;
     if (this.settings.autoPauseDanger || this.settings.autoPauseAlert) {
       // 21 § The traveller snowed in; 18 § Party AI, Shut in: a question that only the player can answer, and a life hangs on it.
-      if (event.type !== 'MidwinterFeast') {
+      if (event.type !== 'MidwinterCalled') {
         this.pinned = done.line;
         this.host.setSpeed(0);
       } else if (this.host.speed() > 1) this.host.setSpeed(1);

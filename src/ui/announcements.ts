@@ -1603,7 +1603,7 @@ export class AnnouncementLog {
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
     const pet = event.type === 'PetAdopted' && typeof fields['animalId'] === 'number' ? fields['animalId'] : undefined;
     const focus = (pet === undefined ? undefined : entityTile(readers, pet)) ?? sulkPiece(event, readers)?.tile ?? focusOf(event, readers) ??
-      (event.type === 'StockpileFull' ? zoneFocus(readers, fields['id']) : event.type === 'MidwinterFeast' ? feastTile(readers) : undefined);
+      (event.type === 'StockpileFull' ? zoneFocus(readers, fields['id']) : event.type === 'MidwinterCalled' || event.type === 'MidwinterFeast' ? feastTile(readers) : undefined);
     const category = killTold ? 'combat' : spec.category;
     let severity = spec.severity;
     if (event.type === 'CreatureDied' && typeof creatureId === 'number' && !dwarfDeath) {

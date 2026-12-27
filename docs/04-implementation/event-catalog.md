@@ -115,6 +115,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `WhimNone` | `thaneId, whimId` | 10 (on day `WISH_DAY` of a season with no wish because one missed before is no nearer: the row last missed) | ui |
 | `MidwinterOffered` | `days` | 10 (on `DayPassed`, once a winter: the days to its evening) | ui |
 | `MidwinterPutOff` | `over` | 10 (at sunset, for a feast that was called: the first evening it waits, and the last, `over`) | ui |
+| `MidwinterCalled` | `hall` | 10 (at the sunset of its evening, as the hall goes to the tables: how many dwarves it has) | ui |
 | `MidwinterFeast` | `grade, again, more?, came, hall, ale, meals, short, names, watch?, alarm?` | 10 (on its evening once those who come sit there, or at the alarm that ends it, once a winter at most: `again` a great one after a great one with nothing new, `more` with something new; `watch` those who kept a post; `grade` is `great`, `fair` or `poor`; `short` is `ale`, `meals`, `seats` or empty) | 15, ui |
 | `DwarfOutdoorsIn` | `id, weather` | 10 | 15 |
 | `SawMasterwork` | `id, itemId` | 10 | 15 |

@@ -5952,6 +5952,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.midwinter.takes': 'It takes, for {n}:',
   'ui.midwinter.seats_how': 'a chair beside a table, in Build [b]',
   'ui.midwinter.leaves': 'It uses them up, and would leave {ale} and {meals}.',
+  'ui.midwinter.kept': 'Once it is called the hall keeps its good meals for it, and eats what else there is first.',
   'ui.midwinter.good_meal': 'A good meal is fine or lavish, from a feast, or any of fine quality.',
   'ui.midwinter.grade.great': 'As things stand: a feast to remember.',
   'ui.midwinter.grade.fair': 'As things stand: a good evening, and not enough of everything.',

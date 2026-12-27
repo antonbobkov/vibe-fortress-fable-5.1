@@ -76,7 +76,7 @@ export function midwinterRows(ctx: Ctx, feast: MidwinterView): IdeaRow[][] {
   }
   // What the hall would have to live on after.
   const left = (part: string): number => feast.parts.reduce((n, p) => n + (p.part === part ? Math.max(0, p.have - p.need) : 0), 0);
-  takes.push({ text: s.get('ui.midwinter.leaves', { ale: partText(s, 'ale', left('ale')), meals: partText(s, 'meals', left('meals')) }), tone: 'text' }, { text: s.get('ui.midwinter.good_meal'), tone: 'dim' });
+  takes.push({ text: s.get('ui.midwinter.leaves', { ale: partText(s, 'ale', left('ale')), meals: partText(s, 'meals', left('meals')) }), tone: 'text' }, { text: s.get('ui.midwinter.good_meal'), tone: 'dim' }, { text: s.get('ui.midwinter.kept'), tone: 'dim' });
   const same = feast.grade === 'great' && feast.more?.met === false;
   const great = feast.grade === 'great' && !same;
   return [
