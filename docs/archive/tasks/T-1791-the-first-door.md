@@ -1,6 +1,8 @@
 # T-1791 — The tutorial ends with a door that cannot be hung
 
-**Source:** [play-test 57](../../reports/audits/2026-12-26-playtest-57.md), finding 3 · **Kind:** usability · **Severity:** middle · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 57](../../../reports/audits/2026-12-26-playtest-57.md), finding 3 · **Kind:** usability · **Severity:** middle · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

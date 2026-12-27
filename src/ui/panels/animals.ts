@@ -11,7 +11,7 @@ import type { TradeReader } from '@systems/trade';
 import type { ForagingReader } from '@systems/foraging';
 import type { JobsReader } from '@systems/jobs';
 import type { Surface } from '../surface';
-import { asWritten, button, captionButtons, label, normalizeName, numberField, separator, table, textField, wrapLabel, type ListState, type TextFieldState } from '../widgets';
+import { asWritten, button, captionButtons, CursorHold, label, normalizeName, numberField, separator, table, textField, wrapLabel, type ListState, type TextFieldState } from '../widgets';
 import { buildings, confirmThen, ownKeyRun, type PanelContext } from './context';
 import { dwarvesOf, isDown } from './units';
 import { acceleratorLabel } from '../keymap';
@@ -50,10 +50,15 @@ function wildDoing(ctx: PanelContext, r: AnimalsReader, id: EntityId): string {
 /** How many levels the Fed column's bar shows: 0 starving to 3 fed. */
 const FED_LEVELS = 3;
 
-/** The Wild tab's Species, Hunt and Where columns, in cells: the Doing column takes the rest. */
+/** The Wild tab's Species column at least, and its Hunt column, in cells. */
 const WILD_SPECIES_COLS = 10;
 const WILD_HUNT_COLS = 5;
-const WILD_WHERE_COLS = 10;
+/** Its Where ("66 SE ↑4") and Doing ("wander") at least, so that no column moves with every step of an animal: wider for a longer one, Species having the rest. */
+const WILD_WHERE_COLS = 9;
+const WILD_DOING_COLS = 6;
+
+/** The rows the selected Tame row's words may take under the list. */
+const TAME_DETAIL_ROWS = 4;
 
 /** The compass points, clockwise from north, as `ui.compass.<point>` names them. */
 const COMPASS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const;
@@ -109,6 +114,9 @@ function named(name: string, species: { readonly id: string; readonly name: stri
 
 export class AnimalsPanel {
   readonly list: ListState = { selected: 0, scroll: 0 };
+  /** The cursor stays on its animals, or its wild species, as others come, go or grow hungry. */
+  private readonly hold = new CursorHold<EntityId>();
+  private heldTab = 0;
   /** Tame, Wild and the Bestiary. */
   tab: 0 | 1 | 2 = 0;
   readonly bestiary = new BestiaryTab();
@@ -133,6 +141,7 @@ export class AnimalsPanel {
   groups(ctx: PanelContext): EntityId[][] {
     const r = this.reader(ctx);
     if (r === null || this.tab === 2) return [];
+    if (this.heldTab !== this.tab) { this.heldTab = this.tab; this.hold.release(); }
     if (this.tab === 1) {
       // A row a species, in the order first seen, for the one of them most to be feared: one attacking the
       // fortress, else one hunting it, else the first.
@@ -144,6 +153,7 @@ export class AnimalsPanel {
         const row = rows.get(species);
         if (row === undefined || fear > row.fear) rows.set(species, { id, fear });
       }
+      this.hold.follow(this.list, [...rows.keys()] as EntityId[]);
       return Array.from(rows.values(), (row) => [row.id]);
     }
     const b = buildings(ctx);
@@ -175,7 +185,9 @@ export class AnimalsPanel {
     if (this.follow !== 0) {
       const at = out.findIndex((ids) => ids.includes(this.follow));
       if (at >= 0) { this.list.selected = at; this.followAt = at; } else this.follow = 0;
+      this.hold.release();
     }
+    this.hold.follow(this.list, out.map((ids) => ids[0] as EntityId), (id) => out.findIndex((ids) => ids.includes(id)));
     return out;
   }
   /** Each row's first animal: the one the row's actions name. */
@@ -331,8 +343,13 @@ export class AnimalsPanel {
     this.trainChoice = null;
     // T-1677: one with no name of its own begins empty, not with its species.
     const creature = ctx.readers.entities.get(this.selected(ctx), C.Creature);
-    const def = ctx.readers.of<AnimalsReader>('08').def(creature?.species ?? 0);
-    this.name.value = named(creature?.name ?? '', def) ? creature?.name ?? '' : '';
+    // With no animal in the list no field is drawn, and one nobody sees would take every letter.
+    if (creature === undefined) {
+      ctx.notice?.(rejectionText(ctx, { type: 'SetBreedingCap', species: 0, cap: 0 }, 'unknown_species'));
+      return;
+    }
+    const def = ctx.readers.of<AnimalsReader>('08').def(creature.species);
+    this.name.value = named(creature.name, def) ? creature.name : '';
     this.name.focused = true;
   }
   finishName(ctx: PanelContext): Command | null {
@@ -515,7 +532,7 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
   // The picker is for the selected row's animals: another row chosen closes it.
   if (panel.pastureChoice.animalId !== 0 && !(chosen ?? []).includes(panel.pastureChoice.animalId)) panel.pastureChoice.close();
   const unarmed = panel.tab === 1 && groups.length > 0 && ctx.readers.has('09') && !ctx.readers.of<ForagingReader>('09').armed();
-  const detail = unarmed ? wrapText(str.get('ui.animals.hunt_why'), width, 2) : chosen === undefined ? [] : wrapText(tameDetail(ctx, r, chosen), width, 2);
+  const detail = unarmed ? wrapText(str.get('ui.animals.hunt_why'), width, 2) : chosen === undefined ? [] : wrapText(tameDetail(ctx, r, chosen), width, TAME_DETAIL_ROWS);
   // A bleeding row's words are drawn in the alert colour.
   const detailFg = chosen !== undefined && hurtLevel(ctx.readers, chosen[0] ?? 0) === 2 ? s.theme.alert : s.theme.dim;
   // `[p]`'s picker takes the actions' place, with a row for each choice, its prompt and its keys.
@@ -523,27 +540,32 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
   const below = picking ? Math.max(8, pastureOptions(ctx, panel.pastureChoice.ids).length + 4) : panel.tab === 0 ? 8 : 7;
   const height = Math.max(2, rect.rows - below - detail.length - (TAB_ROWS - 1));
   const top = rect.row + TAB_ROWS;
+  const cells = groups.map((ids) => {
+    const id = ids[0] as EntityId;
+    const creature = ctx.readers.entities.get(id, C.Creature);
+    const tame = ctx.readers.entities.get(id, C.Tame);
+    const def = r.def(creature?.species ?? 0);
+    const species = def?.name ?? '?';
+    if (tame === undefined) {
+      const count = r.bySpecies(creature?.species ?? 0, true).filter((other) => creatureShown(ctx.readers, other)).length;
+      const hunt = ctx.readers.has('09') && ctx.readers.of<ForagingReader>('09').isHuntable(creature?.species ?? 0);
+      return [`${species} ×${count}`, str.get(!hunt ? 'ui.animals.hunt_off' : ctx.readers.of<ForagingReader>('09').armed() ? 'ui.animals.hunt_on' : 'ui.animals.hunt_unarmed'), wildWhere(ctx, id), wildDoing(ctx, r, id)];
+    }
+    // A wounded row starts with the status bar's wounded mark, where no cut reaches it.
+    const mark = hurtLevel(ctx.readers, id) > 0 ? str.get('ui.animals.hurt_mark') : '';
+    const animal = mark + (named(creature?.name ?? '', def) ? `${species} ${creature?.name ?? ''}` : ids.length > 1 ? `${species} ×${ids.length}` : species);
+    return [animal, pastureText(id), fedBar(fedLevel(r, id, creature?.species ?? 0)), trainStatus(ctx, id, tame.trained)];
+  });
+  const longest = (k: number): number => Math.max(0, ...cells.map((row) => Array.from(row[k] ?? '').length));
+  const doingCols = Math.max(WILD_DOING_COLS, longest(3));
+  const whereCols = Math.max(WILD_WHERE_COLS, longest(2) + 1);
+  const speciesCols = Math.max(WILD_SPECIES_COLS, width - WILD_HUNT_COLS - whereCols - doingCols - (groups.length > height - 1 ? 1 : 0));
   table(s, { col, row: top, cols: width, rows: height },
     panel.tab === 0
       ? [{ title: str.get('ui.animals.col.animal'), width: ANIMAL_COLS, mark: true, keepLast: true }, { title: str.get('ui.animals.col.pasture'), width: PASTURE_COLS }, { title: str.get('ui.animals.col.fed'), width: FED_LEVELS + 1 }, { title: str.get('ui.animals.col.trained'), width: 9 }]
-      : [{ title: str.get('ui.animals.col.species'), width: WILD_SPECIES_COLS, mark: true, keepLast: true }, { title: str.get('ui.animals.col.hunt'), width: WILD_HUNT_COLS },
-        { title: str.get('ui.animals.col.where'), width: WILD_WHERE_COLS }, { title: str.get('ui.animals.col.state'), width: 9 }],
-    groups.map((ids) => {
-      const id = ids[0] as EntityId;
-      const creature = ctx.readers.entities.get(id, C.Creature);
-      const tame = ctx.readers.entities.get(id, C.Tame);
-      const def = r.def(creature?.species ?? 0);
-      const species = def?.name ?? '?';
-      if (tame === undefined) {
-        const count = r.bySpecies(creature?.species ?? 0, true).filter((other) => creatureShown(ctx.readers, other)).length;
-        const hunt = ctx.readers.has('09') && ctx.readers.of<ForagingReader>('09').isHuntable(creature?.species ?? 0);
-        return [`${species} ×${count}`, str.get(!hunt ? 'ui.animals.hunt_off' : ctx.readers.of<ForagingReader>('09').armed() ? 'ui.animals.hunt_on' : 'ui.animals.hunt_unarmed'), wildWhere(ctx, id), wildDoing(ctx, r, id)];
-      }
-      // A wounded row starts with the status bar's wounded mark, where no cut reaches it.
-      const mark = hurtLevel(ctx.readers, id) > 0 ? str.get('ui.animals.hurt_mark') : '';
-      const animal = mark + (named(creature?.name ?? '', def) ? `${species} ${creature?.name ?? ''}` : ids.length > 1 ? `${species} ×${ids.length}` : species);
-      return [animal, pastureText(id), fedBar(fedLevel(r, id, creature?.species ?? 0)), trainStatus(ctx, id, tame.trained)];
-    }), panel.list, (i) => {
+      : [{ title: str.get('ui.animals.col.species'), width: speciesCols, mark: true, keepLast: true }, { title: str.get('ui.animals.col.hunt'), width: WILD_HUNT_COLS },
+        { title: str.get('ui.animals.col.where'), width: whereCols }, { title: str.get('ui.animals.col.state'), width: doingCols }],
+    cells, panel.list, (i) => {
       // A Wild row goes to its animal, as a click on a dwarf's row in a list chooses it.
       panel.follow = 0;
       panel.list.selected = i;

@@ -8,12 +8,14 @@ import { roundTrip } from '@app/game-save';
 import { C, type Lingering } from '@core/components';
 import { DAYS_PER_SEASON, TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
 import type { EventType } from '@core/event-types';
+import type { TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { WeatherReader } from '@systems/weather';
 import { AnnouncementLog } from '@ui/announcements';
+import { lineOfTheWeek } from '@systems/dwarves/second-act';
 import { lingererRows } from '@ui/panels/look-lingerer';
 import { Strings } from '@ui/strings';
 import { runBeside } from '../../scenarios/save-shadow';
@@ -140,6 +142,22 @@ describe('T-1619 a ghost left alone', () => {
     expect(beside(w, id, 50, 10)).toBe(true);
     expect(rowOf(w, id, 'haunt')).toBe('by the bed of Signe Deepfist');
   }, 120_000);
+
+  it('one that stood by a dwarf who has died since stands by nobody, in the log and on its page', () => {
+    let friend = 0;
+    const { w, id } = haunted('wider-seek-dead', (world) => { friend = world.spawnDwarf({ at: world.index(14, 14, Z), name: 'Signe Deepfist' }); world.spawnDwarf({ at: world.index(15, 14, Z) }); }, 'patient', TICKS_PER_YEAR);
+    aged(w, id, { wish: 'my_friend', wishDwarf: friend, wishName: 'Signe Deepfist', seek: { kind: 'dwarf', tile: w.index(14, 15, Z), who: friend } });
+    expect(rowOf(w, id, 'haunt')).toBe('near Signe Deepfist');
+    const hp = w.game.world.entities.get(friend, C.Body)!.parts[1]!.maxHp;
+    w.game.world.emit({ type: 'DamageDealt', defenderId: friend, attackerId: 0, part: 'torso', damageType: 'blunt', amount: hp * 3 });
+    w.until(() => w.events('CorpseCreated').length > 1, 60);
+    const ctx = (w.game.world as unknown as { tickContext(s: unknown): TickContext }).tickContext(w.game.world.scheduler.byId('10'));
+    aged(w, id, { seek: { kind: 'dwarf', tile: w.index(14, 15, Z), who: friend } });
+    expect(lineOfTheWeek(ctx, [id], -TICKS_PER_YEAR)).toBe(true);
+    w.step(1);
+    expect(linesOf(w, 'LingererWeek')).toEqual([expect.stringMatching(/^Orm Ashbrow is still here, \d+ nights now\./)]);
+    expect([rowOf(w, id, 'haunt'), rowOf(w, id, 'habit')]).toEqual([expect.not.stringContaining('near'), 'Only stands.']);
+  }, 60_000);
 
   it('a quiet week gives one line for all of them, under a calm alert only, and the next week another ghost', () => {
     const { w, id } = haunted('t1619-week', (world) => { world.spawnDwarf({ at: world.index(12, 12, Z) }); world.spawnDwarf({ at: world.index(13, 12, Z) }); }, 'sensitive', TICKS_PER_YEAR);

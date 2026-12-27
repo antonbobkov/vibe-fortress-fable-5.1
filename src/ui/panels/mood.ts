@@ -18,7 +18,7 @@ import { miasmaSource } from '../messages';
 import { shutInFrom } from '../shut-in';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { captionButtons, label, separator, wrapHang, wrapLabel, type ListState } from '../widgets';
+import { captionButtons, CursorHold, elsewhere, label, separator, wrapHang, wrapLabel, type ListState } from '../widgets';
 import { dwarvesOf, fitName, nameOf } from './units';
 import { ownKeyRun, whileWorldStands, type PanelContext } from './context';
 import { cellIcon, cellPortrait, rowMark, scrollMark } from './gfx';
@@ -152,6 +152,8 @@ export function heldThoughts(morale: MoraleReader, ids: readonly EntityId[], of:
 export class MoodPanel {
   /** `selected` is the cursor over the summary's rows and then the dwarves; `scroll` the first dwarf shown. */
   readonly list: ListState = { selected: 0, scroll: 0 };
+  /** The cursor stays on its thought or its dwarf as moods change. */
+  private readonly hold = new CursorHold<string | EntityId>();
   sorted = false;
   /** The thought whose holders the list shows (`Enter` on a summary row); null lists every dwarf. */
   held: string | null = null;
@@ -181,6 +183,13 @@ export class MoodPanel {
     return ids;
   }
 
+  /** The panel is drawn: the cursor goes where its row went. `scroll` counts the dwarves alone, and is set by the drawing. */
+  follow(summary: readonly HeldThought[], ids: readonly EntityId[]): void {
+    const scroll = this.list.scroll;
+    this.hold.follow(this.list, [...summary.map((thought) => thought.text), ...ids]);
+    this.list.scroll = scroll;
+  }
+
   /** The dwarf under the cursor; 0 while the cursor is on the summary. */
   selected(ctx: PanelContext): EntityId {
     const summary = this.summary(ctx);
@@ -202,6 +211,7 @@ export class MoodPanel {
   /** `[S-s]`: sort by tier or back, the cursor on the first dwarf. */
   toggleSort(ctx: PanelContext): void {
     this.sorted = !this.sorted;
+    this.hold.release();
     this.list.selected = this.summary(ctx).length;
     this.list.scroll = 0;
   }
@@ -215,6 +225,7 @@ export class MoodPanel {
     const thought = this.selectedThought(ctx);
     if (thought === null) return this.selected(ctx);
     this.held = this.held === thought.text ? null : thought.text;
+    this.hold.release();
     this.list.selected = this.summary(ctx).length;
     this.list.scroll = 0;
     return 0;
@@ -224,6 +235,7 @@ export class MoodPanel {
   showAll(ctx: PanelContext): boolean {
     if (this.held === null) return false;
     this.held = null;
+    this.hold.release();
     this.list.selected = this.summary(ctx).length;
     this.list.scroll = 0;
     return true;
@@ -256,7 +268,7 @@ function layoutDwarves(ctx: PanelContext, morale: MoraleReader, ids: readonly En
       lines: shown.flatMap((t) => {
         const own = wrapHang(thoughtText(t), room, THOUGHT_INDENT);
         const helps = t.id === helped ? dwarfHelpsText(ctx.readers, ctx.strings, id, t.id, ctx.registry) : null;
-        return helps === null ? own : [...own, ...wrapHang(helps, room - HELPS_INDENT, THOUGHT_INDENT).map((line) => `${' '.repeat(HELPS_INDENT)}${line}`)];
+        return helps === null ? own : [...own, ...wrapHang(elsewhere(helps, 's'), room - HELPS_INDENT, THOUGHT_INDENT).map((line) => `${' '.repeat(HELPS_INDENT)}${line}`)];
       }),
     };
   });
@@ -275,6 +287,7 @@ export function drawMoodPanel(s: Surface, rect: Rect, panel: MoodPanel, ctx: Pan
   const summary = panel.summary(ctx);
   const ids = panel.rows(ctx, summary);
   const total = summary.length + ids.length;
+  panel.follow(summary, ids);
   panel.list.selected = Math.max(0, Math.min(Math.max(0, total - 1), panel.list.selected));
   label(s, col, rect.row + 1, ctx.strings.get('ui.mood.held'), { fg: t.key, width, keys: false });
   if (summary.length === 0) label(s, col, rect.row + 2, ctx.strings.get('ui.mood.held_none'), { fg: t.dim, width, keys: false });
@@ -290,7 +303,7 @@ export function drawMoodPanel(s: Surface, rect: Rect, panel: MoodPanel, ctx: Pan
     label(s, col, row, mark, { fg: t.value, width: 1, keys: false });
     let rows = wrapLabel(s, col + 1, row, thoughtText(thought), { width: room, indent: 2, keys: false });
     const helps = helped.includes(thought) ? hallHelpsText(ctx.readers, ctx.registry, ctx.strings, thought.id, thought.holders) : null;
-    if (helps !== null) rows += wrapLabel(s, col + 1 + HELPS_INDENT, row + rows, helps, { fg: t.dim, width: room - HELPS_INDENT, indent: 2, keys: false, caps: true });
+    if (helps !== null) rows += wrapLabel(s, col + 1 + HELPS_INDENT, row + rows, elsewhere(helps, 's'), { fg: t.dim, width: room - HELPS_INDENT, indent: 2, keys: false, caps: true });
     label(s, col + width - Array.from(count).length, row, count, { fg: t.value, keys: false });
     const cells = { col, row, cols: width, rows };
     if (k === panel.list.selected) s.invert(cells);

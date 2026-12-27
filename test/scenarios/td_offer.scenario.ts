@@ -43,9 +43,11 @@ const scenario: Scenario = {
     expect(w.events('TradeCompleted')).toHaveLength(1);
     expect(w.game.world.fortress.reputation.hillfolk).toBeGreaterThan(0);
     expect(trade.reputationLog('hillfolk').some((entry) => entry.reason === 'trade')).toBe(true);
-    const acquired = w.game.world.entities.get(depot, C.Container)?.contents.some((id) => {
+    // T-1792: what is bought is the hall's own at once, out of the depot and off its list.
+    const bought = w.game.world.entities.get(merchant as number, C.Item)?.type;
+    const acquired = w.game.world.entities.with(C.Item).some((id) => {
       const it = w.game.world.entities.get(id, C.Item);
-      return it !== undefined && it.type === w.game.world.entities.get(merchant as number, C.Item)?.type && (it.flags & ItemFlag.Merchant) === 0;
+      return it !== undefined && it.type === bought && (it.flags & (ItemFlag.Merchant | ItemFlag.AtDepot)) === 0 && it.containerId !== depot;
     });
     expect(acquired).toBe(true);
     const beforeGift = trade.reputation('hillfolk');

@@ -35,7 +35,7 @@ import { alternativesName, inputWords, trialInput, unitsFor, buildingName, capit
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
-import { asWritten, captionButtons, label, list, numberField, separator, textField, type ListState } from '../widgets';
+import { asWritten, captionButtons, CursorHold, label, list, numberField, separator, textField, type ListState } from '../widgets';
 import { shortDwarfName } from './military';
 import { buildingIcon, creatureIcon, drawIcon, itemIcon, matchIcon, type IconCell } from './building';
 import { accel, buildings, confirmThen, figure, whileWorldStands, type PanelContext } from './context';
@@ -48,6 +48,17 @@ import { sortByWords } from '../words-order';
 import type { DwarvesReader } from '@systems/dwarves';
 import { makerName, workedIdea } from '../inspiration';
 import type { CombatReader } from '@systems/combat';
+
+/** What tells the orders of a list from one another when others come and go: where, what and how, and which of the like. */
+function orderKeys(entries: readonly OrderEntry[]): string[] {
+  const seen = new Map<string, number>();
+  return entries.map(({ workshopId, order }) => {
+    const key = [workshopId, order.recipe, order.mode, order.materialFilter ?? '', order.targetType ?? '', order.memorialDwarfId ?? '', order.forZoneId ?? ''].join(':');
+    const nth = seen.get(key) ?? 0;
+    seen.set(key, nth + 1);
+    return `${key}#${nth}`;
+  });
+}
 
 export interface OrderEntry { workshopId: EntityId; index: number; order: WorkOrder }
 
@@ -242,6 +253,9 @@ function sharedNote(ctx: PanelContext, lacking: readonly { readonly recipe: Reci
   return lacking.every((x, k) => k === 0 || chainNote(ctx, x.recipe, x.reason) === note) ? { note, short } : null;
 }
 
+/** At most this many lines say what the selected order, or a workshop's first waiting one, waits for. */
+const STATUS_ROWS = 5;
+
 /** At most this many lines say a shared note; the last is cut at the list's width. */
 const SHARED_NOTE_LINES = 3;
 
@@ -268,6 +282,10 @@ function unknownText(ctx: PanelContext, row: { readonly unknown: RecipeRow; read
 
 export class OrdersPanel {
   readonly list: ListState = { selected: 0, scroll: 0 };
+  /** The cursor stays on its order as others are done, made or moved. */
+  private readonly hold = new CursorHold<unknown>();
+  /** An order `Shift+↑↓` moved, whose new place the queue shows from the next tick on. */
+  private moved: { readonly key: string; readonly until: number } | null = null;
   readonly picker = new OrderPicker();
   private readonly workshopLists = new Map<EntityId, ListState>();
 
@@ -333,7 +351,12 @@ export class OrdersPanel {
   /** The list's rows: the live orders, then the finished ones. */
   rows(ctx: PanelContext): OrderRow[] {
     const done = this.finished.filter((f) => this.workshopId === 0 || f.workshopId === this.workshopId);
-    return [...this.entries(ctx).map((entry): OrderRow => ({ kind: 'live', entry })), ...done.map((d): OrderRow => ({ kind: 'done', done: d }))];
+    const entries = this.entries(ctx);
+    const keys = orderKeys(entries);
+    if (this.moved !== null && (keys[this.list.selected] === this.moved.key || ctx.readers.calendar.tick > this.moved.until)) this.moved = null;
+    if (this.moved !== null) this.hold.release();
+    else this.hold.follow(this.list, [...keys, ...done]);
+    return [...entries.map((entry): OrderRow => ({ kind: 'live', entry })), ...done.map((d): OrderRow => ({ kind: 'done', done: d }))];
   }
   selectedRow(ctx: PanelContext): OrderRow | undefined { return this.rows(ctx)[this.list.selected]; }
 
@@ -1135,6 +1158,7 @@ export class OrdersPanel {
     const count = entry.workshopId === 0 ? this.reader(ctx)?.globalOrders().length ?? 0 : this.reader(ctx)?.ordersOf(entry.workshopId).length ?? 0;
     const to = entry.index + delta;
     if (to < 0 || to >= count) { ctx.notice?.(ctx.strings.get(delta < 0 ? 'ui.orders.first' : 'ui.orders.last')); return null; }
+    this.moved = { key: orderKeys(this.entries(ctx))[this.list.selected] ?? '', until: ctx.readers.calendar.tick + 1 };
     this.list.selected += delta;
     const cmd: Command = { type: 'ReorderWorkOrder', workshopId: entry.workshopId, from: entry.index, to };
     ctx.submit(cmd);
@@ -1297,12 +1321,14 @@ export class OrdersPanel {
     if (ws === undefined) return;
     if (action === 'new') {
       this.workshopId = id;
+      this.hold.release();
       this.list.selected = 0;
       this.openPicker(ctx, recipeId === undefined ? { workshopId: id } : { workshopId: id, recipeId });
       this.picker.fromWorkshop = true;
       ctx.openPanel('orders');
     } else if (action === 'orders') {
       this.workshopId = id;
+      this.hold.release();
       this.list.selected = 0;
       // The order its rows light (T-1169) is the one the list selects.
       this.selectAdded = this.added?.workshopId === id;
@@ -1312,6 +1338,7 @@ export class OrdersPanel {
     } else if (action === 'material') {
       if (ws.orders.length === 0) { ctx.notice?.(ctx.strings.get('ui.orders.none_here')); return; }
       this.workshopId = id;
+      this.hold.release();
       this.list.selected = 0;
       this.selectAdded = false;
       this.picker.open = false;
@@ -1930,7 +1957,10 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
   const standingRows = gfx && !panel.standingOpen ? 0 : STANDING_ORDERS.length;
   // T-1662: a workshop's study goes on to say what the workshop itself takes: its lines past the first come off the list.
   const about = studyAbout(ctx, panel, width);
-  const height = Math.max(3, rect.rows - 1 - 7 - 1 - standingRows - foot - Math.max(0, about.length - 1));
+  // What the selected order waits for is said in full, its rows past the second off the list too.
+  const chosenRow = rows.length === 0 ? undefined : panel.selectedRow(ctx);
+  const saying = chosenRow === undefined ? [] : wrapText(panel.status(ctx, chosenRow).long, width, STATUS_ROWS);
+  const height = Math.max(3, rect.rows - 1 - 7 - 1 - standingRows - foot - Math.max(0, about.length - 1) - Math.max(0, saying.length - 2));
   if (rows.length === 0) {
     const top = panel.workshopId === 0 ? rect.row + 1 : rect.row + 2;
     if (panel.workshopId !== 0) separator(s, col, rect.row + 1, width, buildingName(ctx, panel.workshopId));
@@ -1984,9 +2014,8 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
   const selected = panel.selectedRow(ctx);
   if (selected !== undefined && row + 6 <= end) {
     const status = panel.status(ctx, selected);
-    const lines = wrapText(status.long, width, 2);
-    label(s, col, row, lines[0] ?? '', { fg: statusColor(s, status.kind), width });
-    label(s, col, row + 1, lines[1] ?? '', { fg: statusColor(s, status.kind), width });
+    saying.forEach((line, k) => label(s, col, row + k, line, { fg: statusColor(s, status.kind), width }));
+    row += Math.max(0, saying.length - 2);
     // 12 § Cloth kept for dressings, Let go: the way out has a row of its own.
     const kept = panel.keptLine(ctx, selected);
     if (kept !== '' && row + 7 <= end) {
@@ -2014,7 +2043,11 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
         const used = numberField(s, col + n, row + 2, maintain ? order.threshold : order.remaining, (delta) => panel.adjust(ctx, delta), { min: ORDER_COUNT_MIN, max: ORDER_COUNT_MAX });
         // `[+/-]` is a button too: its `+` adds one and the rest takes one, ten with a shift-click, as the keys with `Shift`.
         const step = (sign: number) => (): void => panel.adjust(ctx, sign * (ctx.shiftClick() ? ORDER_COUNT_BIG_STEP : 1));
-        captionButtons(s, col + n + used + 1, row + 2, strings.get('ui.orders.count_help'), [[step(1), step(-1)]], { fg: t.dim, width: width - n - used - 1 });
+        const help = strings.get('ui.orders.count_help');
+        const beside = width - n - used - 1;
+        // A count of three figures leaves room for less: its own `[-]` and `[+]` stand there already.
+        if (Array.from(help).length <= beside) captionButtons(s, col + n + used + 1, row + 2, help, [[step(1), step(-1)]], { fg: t.dim, width: beside });
+        else label(s, col + n + used + 1, row + 2, strings.get('ui.orders.count_help_short'), { fg: t.dim, width: beside });
       } else label(s, col, row + 2, strings.get('ui.orders.slab_for', { name: buildings(ctx)?.deadName(dead) ?? '' }), { width, keys: false });
       const mode = strings.get('ui.orders.mode_action', { mode: strings.get(`ui.orders.mode.${order.mode}`) });
       const priority = strings.get(order.priority === PRIORITY_MAX ? 'ui.orders.priority_last' : 'ui.orders.priority', { n: order.priority });
@@ -2186,7 +2219,10 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   const about = chosen === undefined ? [] : wrapText(studyExplain(ctx, chosen), width, WORKSHOP_STUDY_EXPLAIN_MAX);
   const aboutRows = Math.max(WORKSHOP_STUDY_EXPLAIN, about.length);
   // Under it, the row of `[t]`.
-  const foot = rect.row + rect.rows - WORKSHOP_FOOT_ROWS - (studying ? aboutRows + 1 : 0);
+  // What the first waiting order waits for, in full: its rows past the second come off the list too.
+  const waiting = workshopWaitingOrder(reader, id, workshop);
+  const why = wrapText(workshopBlockText(ctx, waiting.reason, waiting.recipe, waiting.order), width, STATUS_ROWS);
+  const foot = rect.row + rect.rows - WORKSHOP_FOOT_ROWS - (studying ? aboutRows + 1 : 0) - Math.max(0, why.length - 2);
   const grouped = panel.workshopGroups(ctx, id);
   const ordered = grouped.flatMap((row) => 'recipe' in row ? [row.recipe] : []);
   const stateList = panel.workshopList(id);
@@ -2284,10 +2320,7 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
     actionRow(s, col, actions + 1, width, [part(strings.get('ui.workshop.material'), 'material'), part(strings.get('ui.workshop.worker_action'), 'worker')]);
   }
   actionRow(s, col, actions + 2, width, [part(strings.get(workshop.suspended ? 'ui.workshop.resume' : 'ui.workshop.suspend'), 'suspend'), part(strings.get('ui.workshop.deconstruct'), 'deconstruct')]);
-  const waiting = workshopWaitingOrder(reader, id, workshop);
-  const why = wrapText(workshopBlockText(ctx, waiting.reason, waiting.recipe, waiting.order), width, 2);
-  label(s, col, actions + 3, why[0] ?? '', { fg: t.alert, width, keys: false });
-  label(s, col, actions + 4, why[1] ?? '', { fg: t.alert, width, keys: false });
+  why.forEach((line, k) => label(s, col, actions + 3 + k, line, { fg: t.alert, width, keys: false }));
 }
 
 /** The rows kept under a workshop's orders for what the chosen study says. */

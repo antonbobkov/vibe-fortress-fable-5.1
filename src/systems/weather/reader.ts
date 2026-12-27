@@ -12,6 +12,8 @@ export interface WeatherReader {
   isDaylight(): boolean;
   /** Percent, season × state (07). */
   growthModifier(): number;
+  /** Percent: how a season grows in this region, whatever its weather (07 § Growth, *ripens in time*). */
+  seasonGrowth(season: number): number;
   /** Percent (10): `heatwave` 150, else 100. */
   thirstModifier(): number;
   /** Percent (18, 09): `fog` 50, else 100. */

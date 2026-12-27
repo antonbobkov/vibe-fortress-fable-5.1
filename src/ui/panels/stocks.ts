@@ -15,7 +15,7 @@ import type { EntityId } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import { CATEGORY_TREE, categoryUnder } from '@systems/items';
 import type { Surface } from '../surface';
-import { buildTree, drawnCols, label, tree, type TreeNode, type TreeState } from '../widgets';
+import { buildTree, captionButtons, CursorHold, drawnCols, label, tree, type TreeNode, type TreeState } from '../widgets';
 import { NOT_FOR_DEPOT } from '../depot-offers';
 import { graveGoodDialog } from '../barrows';
 import { buildings, confirmThen, items, marks, type PanelContext } from './context';
@@ -116,6 +116,8 @@ function lazyNode(id: string, name: string, open: boolean, build: () => TreeNode
 
 export class StocksPanel {
   readonly tree: TreeState = { selected: 0, scroll: 0, expanded: new Set<string>() };
+  /** The cursor stays on its row as stock comes and goes above it. */
+  private readonly hold = new CursorHold<string>();
   readonly filter = new PanelFilter();
   /** The Artifacts tab, there once the fortress has had one (13 § Artifacts). */
   readonly artifacts = new ArtifactTab();
@@ -228,10 +230,10 @@ export class StocksPanel {
           const stacks = itemIds.get(type) ?? [];
           children.push(lazyNode(`type:${type}`, it.def(type)?.name ?? String(type), stacks.length > 0, () => this.stackRows(ctx, type, stacks)));
         }
-        // A category that holds only the one type of its own name (`_` as a space: `bog_body`) is that type's row, under the
+        // A category that holds only the one type of its own name (`nodeWord`: `bog_body`) is that type's row, under the
         // category's id so its opening and its picks carry over: `log`, opening to its stacks.
         const only = children.length === 1 ? children[0] as TreeNode : null;
-        if (only !== null && only.id.startsWith('type:') && only.name === n.name.replace(/_/g, ' ')) {
+        if (only !== null && only.id.startsWith('type:') && only.name === n.name) {
           this.folded.add(n.id);
           return { id: n.id, name: only.name, openable: only.openable ?? true, get children(): readonly TreeNode[] { return only.children; } };
         }
@@ -326,6 +328,7 @@ export class StocksPanel {
       }
     };
     walk(this.visibleForest(ctx));
+    this.hold.follow(this.tree, out);
     return out;
   }
 
@@ -345,6 +348,7 @@ export class StocksPanel {
   /** The panel opens: the cursor and the scroll on the first row, the food; the rows opened before stay open. */
   openAtTop(): void {
     this.artifacts.setTab(0);
+    this.hold.release();
     this.tree.selected = 0;
     this.tree.scroll = 0;
   }
@@ -841,6 +845,9 @@ export function drawStocksPanel(s: Surface, whole: Rect, panel: StocksPanel, ctx
     const pick = panel.depotUnits(ctx);
     const pickKey = pick.kept > 0 ? (pick.left > 0 ? 'ui.stocks.depot_pick_left_kept' : 'ui.stocks.depot_pick_kept') : pick.left > 0 ? 'ui.stocks.depot_pick_left' : 'ui.stocks.depot_pick';
     const pickText = strings.get(pickKey, pick);
+    // `Space` marks what the cursor stands on, `Esc` goes back; the goods go to the depot by `t` alone.
+    captionButtons(s, rect.col + 1, row, strings.get('ui.stocks.depot_pick_keys'), [() => panel.toggleDepot(ctx), () => { panel.cancelDepot(); ctx.openPanel('depot'); }], { fg: t.key, width: rect.cols - 2 });
+    row += 1;
     label(s, rect.col + 1, row, pickText, { fg: t.key, width: rect.cols - 2 });
     // A line cut by the panel's width (`… (12 see»`) is whole in its tooltip.
     if (drawnCols(s, pickText) > rect.cols - 2) s.tooltip({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, pickText);

@@ -72,8 +72,8 @@ describe('T-788 the hospital says what the fortress needs before the wounded com
     const name = (id: EntityId): string => w.game.world.entities.get(id, C.Creature)!.name;
     const at = w.game.world.entities.get(kari, C.Position)!;
     expect(lines).toEqual([
-      `${name(sif)}: suture`,
-      `${name(kari)} · lying in the open (${at.x},${at.y},z${at.z}) · stop_bleeding`,
+      `${name(sif)}: suturing`,
+      `${name(kari)} · lying in the open (${at.x},${at.y},z${at.z}) · bandaging`,
     ]);
   });
 

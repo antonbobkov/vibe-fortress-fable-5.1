@@ -234,12 +234,20 @@ interface Preview {
   readonly key: string;
 }
 
+/** The framed box of a preview whose save's row is just above `row`. */
+function previewBox(thumbnail: NonNullable<SaveListing['thumbnail']>, row: number): Rect {
+  const inner = previewCells(thumbnail.cols, thumbnail.rows);
+  return { col: 4, row, cols: inner.cols + 2, rows: inner.rows + 2 };
+}
+
 export class LoadScreen implements Screen, ScreenPictures {
   readonly id = 'load' as const;
 
   translatedKeys(): readonly KeyContext[] { return ['load']; }
   captionKeys(): readonly KeyContext[] { return ['load', 'panel']; }
   selected: string | null = null;
+  /** The first entry of the list shown, when there are more than rows. */
+  private scroll = 0;
   message: string | null = null;
   private last: Surface | null = null;
   /** Graphics mode: the selected save's preview this frame paints, or null. */
@@ -304,44 +312,53 @@ export class LoadScreen implements Screen, ScreenPictures {
     surface.mark({ kind: 'panel', rect: { col: 1, row: 1, cols: Math.max(1, surface.cols - 2), rows: Math.max(1, surface.rows - 1) }, title });
     label(surface, 2, row, title, { fg: t.key });
     row += 1;
+    // More saves than rows: the list shows a window of them that holds the chosen one.
+    const entries: { readonly save: SaveListing | null; readonly text: string; readonly rows: number }[] = [];
     for (const g of GROUPS) {
       const saves = this.ordered().filter((s) => s.kind === g.kind);
       if (saves.length === 0 && (g.kind === 'snapshot' || g.kind === 'final')) continue;
-      surface.text(2, row, this.strings.get(g.key), t.dim);
+      entries.push({ save: null, text: this.strings.get(g.key), rows: 1 });
+      if (saves.length === 0) entries.push({ save: null, text: `  ${this.strings.get('ui.load.none')}`, rows: 1 });
+      for (const s of saves) entries.push({ save: s, text: this.line(s), rows: 1 + (current !== null && s.id === current.id ? this.previewRows(surface, s, end - row) : 0) });
+    }
+    const room = end - row;
+    const at = Math.max(0, entries.findIndex((e) => current !== null && e.save?.id === current.id));
+    const rowsOf = (from: number, to: number): number => entries.slice(from, to).reduce((n, e) => n + e.rows, 0);
+    if (rowsOf(0, entries.length) <= room) this.scroll = 0;
+    // A group's name comes into view with its first save.
+    this.scroll = Math.min(this.scroll, entries[at - 1]?.save === null ? at - 1 : at);
+    while (this.scroll < at && rowsOf(this.scroll, at + 1) > room) this.scroll += 1;
+    while (this.scroll > 0 && rowsOf(this.scroll - 1, entries.length) <= room) this.scroll -= 1;
+    for (const { save: s, text: line, rows } of entries.slice(this.scroll)) {
+      if (row + rows > end) break;
+      if (s === null) {
+        surface.text(2, row, line, t.dim);
+        row += 1;
+        continue;
+      }
+      const selected = rows > 1 || (current !== null && s.id === current.id);
+      surface.mark({ kind: 'row', rect: { col: 2, row, cols: Math.max(0, Math.min(Array.from(line).length, surface.cols - 4)) + 2, rows: 1 }, selected, marked: false });
+      if (selected) surface.text(2, row, '▶', t.key);
+      const n = label(surface, 4, row, line, { fg: s.unreadable === undefined ? t.text : t.dim, width: surface.cols - 5, keys: false });
+      surface.hit({ col: 2, row, cols: n + 2, rows: 1 }, () => {
+        this.selected = s.id;
+      });
       row += 1;
-      if (saves.length === 0) {
-        surface.text(4, row, this.strings.get('ui.load.none'), t.dim);
-        row += 1;
-      }
-      for (const s of saves) {
-        if (row >= end) break;
-        const selected = current !== null && s.id === current.id;
-        const line = this.line(s);
-        surface.mark({ kind: 'row', rect: { col: 2, row, cols: Math.max(0, Math.min(Array.from(line).length, surface.cols - 4)) + 2, rows: 1 }, selected, marked: false });
-        if (selected) surface.text(2, row, '▶', t.key);
-        const n = surface.text(4, row, line, s.unreadable === undefined ? t.text : t.dim);
-        surface.hit({ col: 2, row, cols: n + 2, rows: 1 }, () => {
-          this.selected = s.id;
-        });
-        row += 1;
-        if (selected && s.thumbnail !== undefined && surface.mode === 'graphics') {
-          row += this.markPreview(surface, row, s.thumbnail, end);
-          continue;
-        }
-        if (selected && s.thumbnail !== undefined && row + s.thumbnail.rows < end) {
-          const cells = decodeThumbnail(s.thumbnail.cells);
-          for (let r = 0; r < s.thumbnail.rows; r += 1) {
-            for (let c = 0; c < s.thumbnail.cols; c += 1) {
-              const cell = cells[r * s.thumbnail.cols + c];
-              if (cell !== undefined) surface.put(4 + c, row + r, cell.glyph, cell.fg, cell.bg);
-            }
+      if (rows === 1 || s.thumbnail === undefined) continue;
+      if (surface.mode === 'graphics') this.markPreview(surface, row, s.thumbnail);
+      else {
+        const cells = decodeThumbnail(s.thumbnail.cells);
+        for (let r = 0; r < s.thumbnail.rows; r += 1) {
+          for (let c = 0; c < s.thumbnail.cols; c += 1) {
+            const cell = cells[r * s.thumbnail.cols + c];
+            if (cell !== undefined) surface.put(4 + c, row + r, cell.glyph, cell.fg, cell.bg);
           }
-          row += s.thumbnail.rows;
         }
       }
+      row += rows - 1;
     }
     if (this.message !== null) {
-      surface.text(4, end, this.message, t.alert);
+      label(surface, 4, end, this.message, { fg: t.alert, width: surface.cols - 5, keys: false });
     }
     lines.forEach((line, k) => {
       let c = 2;
@@ -361,15 +378,22 @@ export class LoadScreen implements Screen, ScreenPictures {
     ];
   }
 
+  /** The rows the chosen save's preview takes under its row: none without one, or when `room` rows do not hold it. */
+  private previewRows(surface: Surface, s: SaveListing, room: number): number {
+    if (s.thumbnail === undefined) return 0;
+    if (surface.mode !== 'graphics') return s.thumbnail.rows + 1 < room ? s.thumbnail.rows : 0;
+    const box = previewBox(s.thumbnail, 0);
+    return box.rows + 1 < room && box.col + box.cols <= surface.cols - 1 ? box.rows : 0;
+  }
+
   /**
    * Graphics mode: the selected save's preview under its row, a picture in a framed box (24 ›
    * Graphical interface › Menus and dialogs): its cells left holes, which {@link paintPictures}
-   * fills. Returns the rows it takes, none when the screen has no room for it.
+   * fills.
    */
-  private markPreview(surface: Surface, row: number, thumbnail: NonNullable<SaveListing['thumbnail']>, end: number): number {
-    const inner = previewCells(thumbnail.cols, thumbnail.rows);
-    const box: Rect = { col: 4, row, cols: inner.cols + 2, rows: inner.rows + 2 };
-    if (row + box.rows >= end || box.col + box.cols > surface.cols - 1) return 0;
+  private markPreview(surface: Surface, row: number, thumbnail: NonNullable<SaveListing['thumbnail']>): void {
+    const box = previewBox(thumbnail, row);
+    const inner = { cols: box.cols - 2, rows: box.rows - 2 };
     const t = surface.theme;
     surface.fill(box, t.panelBg);
     surface.mark({ kind: 'panel', rect: box });
@@ -383,7 +407,6 @@ export class LoadScreen implements Screen, ScreenPictures {
       this.colourCache = cached;
     }
     this.preview = { holes, cols: thumbnail.cols, rows: thumbnail.rows, tiles: cached.tiles, black: t.black, key: thumbnail.cells };
-    return box.rows;
   }
 
   /** Graphics mode: the preview's picture in its holes, three quarters of a cell a tile, centred, on black. */

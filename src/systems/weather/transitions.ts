@@ -99,14 +99,19 @@ export function isDaylightAt(season: number, hour: number, climate: Climate): bo
   return hour >= rise && hour < set;
 }
 
+/** `weather.seasonGrowth(season)`: the growth percent of a season in this region, whatever its weather. */
+export function seasonGrowth(season: number, climate: Climate): number {
+  const s = climateSeason(season, climate);
+  if (s === SUMMER && climate.traits.includes('frostmarrow')) return FROSTMARROW_SUMMER_GROWTH_PERCENT;
+  return SEASON_GROWTH_PERCENT[s] ?? 0;
+}
+
 /**
  * `weather.growthModifier()`: "percent, season × state" (`environment.md`: `seasonGrowth[season] ×
  * stateGrowth[state] / 100`, `stateGrowth` overcast 90, else 100); `frostmarrow`'s summer is 80%.
  */
 export function growthModifier(season: number, state: WeatherStateId, climate: Climate): number {
-  const s = climateSeason(season, climate);
-  let base = SEASON_GROWTH_PERCENT[s] ?? 0;
-  if (s === SUMMER && climate.traits.includes('frostmarrow')) base = FROSTMARROW_SUMMER_GROWTH_PERCENT;
+  const base = seasonGrowth(season, climate);
   const stateGrowth = state === 'overcast' ? OVERCAST_GROWTH_PERCENT : 100;
   return Math.trunc((base * stateGrowth) / 100);
 }

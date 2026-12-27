@@ -1,6 +1,8 @@
 # T-1792 — What is bought lies on the depot until the caravan has gone
 
-**Source:** [play-test 57](../../reports/audits/2026-12-26-playtest-57.md), finding 4 · **Kind:** usability · **Severity:** middle · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 57](../../../reports/audits/2026-12-26-playtest-57.md), finding 4 · **Kind:** usability · **Severity:** middle · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

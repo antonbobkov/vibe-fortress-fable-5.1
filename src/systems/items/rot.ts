@@ -77,6 +77,8 @@ export class RotQueue {
     }
     const temp = this.temperature(tile);
     if (temp < FREEZE_C) return 0;
+    // 08 § Products: an egg left in its nest box keeps until its chick is due, however hot the day.
+    if ((it.flags & ItemFlag.Reserved) !== 0 && it.reservedBy === 0) return temp < ROT_COLD_C ? 0.5 : 1;
     if (temp > ROT_HOT_C) speed *= 2;
     else if (temp < ROT_COLD_C) speed /= 2;
     return speed;

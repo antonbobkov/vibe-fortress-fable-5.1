@@ -92,7 +92,7 @@ export class Signals {
       if (found === undefined) continue;
       told.add(found.id);
       if (found.cause === 'dangerous') this.calledOut.add(found.id);
-      this.call(host, ctx, s, found.cause, found.at, { targetId: found.id });
+      this.call(host, ctx, s, found.cause, found.at, { targetId: found.id, ...(found.cause === 'dangerous' ? { target: host.facts.idOf(host.entities.get(found.id, C.Creature)?.species ?? 0) } : {}) });
     }
   }
 

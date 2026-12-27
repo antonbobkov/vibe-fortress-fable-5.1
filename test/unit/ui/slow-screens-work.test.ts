@@ -177,14 +177,14 @@ describe('the lists\' own work', () => {
   it('a wrapped line is wrapped once, and a caller may change its own copy', () => {
     const text = 'Helps: a coffin [b > Furniture] in a tomb zone [z] for each body';
     const first = wrapHang(text, 21, 2);
-    expect(first).toEqual(['Helps: a coffin [b >', '  Furniture] in a', '  tomb zone [z] for', '  each body']);
+    expect(first).toEqual(['Helps: a coffin', '  [b > Furniture] in', '  a tomb zone [z] for', '  each body']);
     first[0] = 'mine';
     const split = vi.spyOn(String.prototype, 'split');
     const second = wrapHang(text, 21, 2);
     const calls = split.mock.calls.length;
     split.mockRestore();
     expect(calls).toBe(0);
-    expect(second[0]).toBe('Helps: a coffin [b >');
+    expect(second[0]).toBe('Helps: a coffin');
     expect(wrapHang(text, 40, 2)[0]).toBe('Helps: a coffin [b > Furniture] in a');
   });
 

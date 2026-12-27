@@ -9,6 +9,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
 import { GRAVE_WISH, habitOf, heldBack, nightsOf, type DwarvesReader } from '@systems/dwarves';
+import { seekHolds } from '@systems/dwarves/second-act';
 import type { ItemsReader } from '@systems/items';
 import { deathLineKey, killerWords } from '../announcements';
 import { buildingName, withArticle } from '../messages';
@@ -58,7 +59,7 @@ export function seekParams(env: Env, seek: LingerSeek): { dwarf: string; shop: s
 
 /** Its haunt in words: "Mason's workshop #1", or by the kind of place when the workshop is gone. */
 function hauntWords(env: Env, l: Lingering): string {
-  if (l.seek !== undefined) return env.strings.get(`ui.look.lingerer.by.${l.seek.kind}`, seekParams(env, l.seek));
+  if (seekHolds(env.readers.entities, l.seek)) return env.strings.get(`ui.look.lingerer.by.${l.seek.kind}`, seekParams(env, l.seek));
   const place = l.places[l.haunt];
   const shop = place?.buildingId === undefined ? '' : buildingName(env, place.buildingId);
   return shop !== '' ? shop : env.strings.get(`ui.look.lingerer.place.${place?.kind ?? 'death'}`);
@@ -91,7 +92,7 @@ export function deathWords(env: Env, l: Pick<Lingering, 'cause' | 'killerName' |
 /** Its habit, with the nights left of it; what one without a habit does, or one whose habit is over. */
 function habitWords(env: Env, l: Lingering): string {
   const habit = habitOf(env.registry, l, env.readers.calendar.tick);
-  if (l.seek !== undefined && (habit === undefined || habit.left === 0)) return env.strings.get('ui.look.lingerer.waits');
+  if (seekHolds(env.readers.entities, l.seek) && (habit === undefined || habit.left === 0)) return env.strings.get('ui.look.lingerer.waits');
   if (habit === undefined || habit.left === 0) return env.strings.get('ui.look.lingerer.no_habit');
   return env.strings.get('ui.look.lingerer.habit', { habit: habit.row.text, n: habit.left });
 }

@@ -1,6 +1,8 @@
 # T-1794 — Small lines from play-test 57
 
-**Source:** [play-test 57](../../reports/audits/2026-12-26-playtest-57.md), finding 7 · **Kind:** small · **Severity:** low · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 57](../../../reports/audits/2026-12-26-playtest-57.md), finding 7 · **Kind:** small · **Severity:** low · **Size:** M · **Needs:** nothing · **Status:** open
 
 1. **[+] in the dig tool.** The tutorial teaches [+] for speed, then opens Designate, where [+] raises the priority. I pressed it for speed; the priority went from 5 to 6 without my seeing it, and was still 6 in the next game. Pick: a new game begins at 5, and the change is said in the status row.
 2. **Doors of a planned bedroom.** "[o] order 3 (bed)" orders the beds; the doors come only at a second press, later. Four rooms had no door for ten days. The alert "3 doors have waited 19 days" is right and late. Pick: [o] orders whatever the plans lack, both.

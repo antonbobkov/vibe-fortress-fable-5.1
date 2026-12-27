@@ -388,6 +388,8 @@ export interface JobProducer {
    * jobs follow a priority of its own (03's designations) takes the new one there too.
    */
   onPriorityChanged?(job: unknown, priority: number): void;
+  /** After the player turned a standing order on or off (11 § Standing orders): what waits by it is given up, or looked at again. */
+  onStandingOrder?(name: string, on: boolean): void;
 }
 
 export interface RecipeSet {

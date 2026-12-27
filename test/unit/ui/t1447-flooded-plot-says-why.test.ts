@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { TICKS_PER_DAY } from '@core/constants';
+import { TileFlag } from '@core/map3d';
 import { computeLayout } from '@render/cellbuffer';
 import { drawZonesPanel } from '@ui/panels/zones';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
@@ -51,5 +52,17 @@ describe('T-1447 a flooded farm plot says why nothing is sown', () => {
     for (const t of a.tiles.slice(0, 3)) a.w.setFluid(t, 3);
     for (const t of a.tiles.slice(3, 5)) a.w.setFluid(t, 6);
     expect(text(a.f)).toContain('0 growing · 0 ripe · 7 empty · 2 under water');
+  });
+
+  // The wider hall's review: after a fire nothing was sown for weeks, and the panel said "empty".
+  it('tiles a fire left ash on are counted apart, unless the season\'s crop grows on ash', () => {
+    const a = setup();
+    const season = a.w.game.world.calendar.season;
+    const crop = (speciesId: string) => a.w.game.world.applyCommand({ type: 'SetPlotCrop', zoneId: a.f.zones.selected, season, speciesId });
+    for (const t of a.tiles) a.w.map.setFlag(t, TileFlag.Ash, true);
+    expect(crop('turnip').ok).toBe(true);
+    expect(text(a.f)).toContain('0 growing · 0 ripe · 0 empty · 9 under ash (it clears within 28 days)');
+    expect(crop('wyrmtongue').ok).toBe(true);
+    expect(text(a.f)).toContain('9 empty');
   });
 });

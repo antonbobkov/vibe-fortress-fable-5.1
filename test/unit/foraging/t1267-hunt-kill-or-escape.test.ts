@@ -39,6 +39,28 @@ function huntingXp(w: TestWorld, hunter: EntityId): number {
   return (skills.level[i] ?? 0) * 100_000 + (skills.xp[i] ?? 0);
 }
 
+describe('a quarry caught in a cage trap', () => {
+  const cage = (w: TestWorld, quarry: EntityId): void => {
+    const at = w.index(50, 50, Z);
+    w.build('cage_trap', at, 'iron');
+    w.game.world.services.movement?.teleport(quarry, at);
+    w.until(() => w.events('CreatureCaged').length > 0, 10);
+    w.step(20);
+  };
+
+  it('is hunted no more, by whoever was after it or by nobody yet', () => {
+    const begun = huntWorld('wider-caged-quarry', 'deer');
+    begun.w.until((v) => v.events('HuntStarted').length > 0, TICKS_PER_DAY);
+    cage(begun.w, begun.quarry);
+    expect(begun.w.readers.of<JobsReader>('11').byKey(`hunt:${begun.quarry}`)).toBeUndefined();
+    const waiting = huntWorld('wider-caged-quarry-2', 'deer');
+    waiting.w.game.world.entities.destroy(waiting.hunter);
+    waiting.w.until(() => waiting.w.readers.of<JobsReader>('11').byKey(`hunt:${waiting.quarry}`) !== undefined, 200);
+    cage(waiting.w, waiting.quarry);
+    expect(waiting.w.readers.of<JobsReader>('11').byKey(`hunt:${waiting.quarry}`)).toBeUndefined();
+  });
+});
+
 describe('T-1267 a hunt is a kill only when its quarry dies', () => {
   it('a quarry that leaves the map is no kill: no HuntKill, no experience, and the hunt ends saying it got away', () => {
     const { w, hunter, quarry } = huntWorld('t1267-escape', 'deer');

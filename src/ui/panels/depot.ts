@@ -8,7 +8,7 @@ import { brokerOnWay, buildingName, caravanUnreachable, civName, materialItemNam
 import { DEPOT_OFFER_DAYS, DEPOT_WARNING_ROWS } from '../constants';
 import { depotOffers, type DepotOffer } from '../depot-offers';
 import type { Surface } from '../surface';
-import { clampList, cutText, label, type ListState } from '../widgets';
+import { clampList, CursorHold, cutText, elsewhere, label, type ListState } from '../widgets';
 import { drawIcon, itemIcon } from './building';
 import { buildings, marks, type PanelContext } from './context';
 
@@ -28,6 +28,8 @@ const DEPOT_GOODS_ROWS = 6;
 export class DepotPanel {
   depotId: EntityId = 0;
   readonly list: ListState = { selected: 0, scroll: 0 };
+  /** The cursor stays on its goods as others are brought or taken. */
+  private readonly hold = new CursorHold<string>();
 
   select(ctx: PanelContext, id: EntityId): void {
     if (buildings(ctx)?.depots().includes(id)) this.depotId = id;
@@ -65,6 +67,7 @@ export class DepotPanel {
       if (group === undefined) groups.set(key, { ids: [id], type: item.type, material: item.material, quality: item.quality, count: item.count, value });
       else { group.ids.push(id); group.count += item.count; group.value += value; }
     }
+    this.hold.follow(this.list, [...groups.keys()]);
     return [...groups.values()];
   }
 
@@ -180,7 +183,7 @@ export function drawDepotPanel(s: Surface, rect: Rect, panel: DepotPanel, ctx: P
   let top = rect.row + 1;
   if (warning !== '') {
     // Wrapped under the title, at most `DEPOT_WARNING_ROWS` rows; a longer one ends clipped, with its whole text as a tooltip.
-    const lines = wrapHang(warning, width, 0);
+    const lines = wrapHang(elsewhere(warning, 'mr'), width, 0);
     const shown = lines.slice(0, DEPOT_WARNING_ROWS);
     shown.forEach((line, k) => label(s, col, top + k, k === shown.length - 1 && lines.length > shown.length ? `${line}…` : line, { fg: s.theme.alert, width }));
     if (lines.length > shown.length) s.tooltip({ col, row: top, cols: width, rows: shown.length }, warning);
@@ -192,7 +195,7 @@ export function drawDepotPanel(s: Surface, rect: Rect, panel: DepotPanel, ctx: P
   // A waiting trade request says who it waits for and why, wrapped as the warning is.
   const wait = tradeWait(ctx, depotId);
   if (wait !== null) {
-    const lines = wrapHang(wait, width, 0);
+    const lines = wrapHang(elsewhere(wait, 'mr'), width, 0);
     const shown = lines.slice(0, DEPOT_WARNING_ROWS);
     shown.forEach((line, k) => label(s, col, top + k, k === shown.length - 1 && lines.length > shown.length ? `${line}…` : line, { fg: s.theme.key, width }));
     if (lines.length > shown.length) s.tooltip({ col, row: top, cols: width, rows: shown.length }, wait);

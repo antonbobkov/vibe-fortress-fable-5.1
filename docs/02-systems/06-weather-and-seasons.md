@@ -104,7 +104,7 @@ The cached surface temperature, growth modifier and daylight are recomputed each
 ### Reader
 
 - `weather.state()`, `weather.surfaceTempC()`, `weather.isDaylight()`
-- `weather.growthModifier()` (percent, season × state), `weather.thirstModifier()`, `weather.visibilityModifier()`
+- `weather.growthModifier()` (percent, season × state), `weather.seasonGrowth(season)` (percent: how a season grows in this region, whatever its weather, with `frostmarrow` in it), `weather.thirstModifier()`, `weather.visibilityModifier()`
 - `weather.isSnowCovered(i)` (reads the flag), `weather.isWet(i)`
 - `weather.forecast()` — the current state's remaining hours (shown to the player; no true forecast)
 - `weather.daylightHours()` — today's daylight window `[sunrise, sunset)` in hours, for the calendar panel

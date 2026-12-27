@@ -94,3 +94,6 @@ export const CRAFT_CATEGORY = 'craft';
 
 /** The radii `findItem` expands through (`algorithms/jobs-and-hauling.md` § Item search). */
 export const FIND_RADII: readonly number[] = Object.freeze([4, 8, 16, 32, FIND_RADIUS_MAX]);
+
+/** `11` § Standing orders: "`autoHaulRefuse` (13)". */
+export const AUTO_HAUL_REFUSE = 'autoHaulRefuse';

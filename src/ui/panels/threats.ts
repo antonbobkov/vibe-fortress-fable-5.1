@@ -600,7 +600,7 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   if (preview['bandits'] !== undefined && preview['bandits'] !== null && hillfolk < BANDIT_REPUTATION_LIMIT) {
     label(s, col, row, ctx.strings.get('ui.threats.bandits', { when: shortSchedule(ctx.strings, preview['bandits']) }), { width });
     row += 1;
-    beastLine({ text: ctx.strings.get('ui.threats.who.bandits'), indent: 2, tone: 'dim' });
+    if (!active.some((id) => threats?.party(id)?.purpose === 'bandits')) beastLine({ text: ctx.strings.get('ui.threats.who.bandits'), indent: 2, tone: 'dim' });
   }
   label(s, col, row, quiet ? ctx.strings.get('ui.threats.thieves_quiet') : ctx.strings.get('ui.threats.thieves', { when: shortSchedule(ctx.strings, preview['thief']) }), { width });
   row += 1;
@@ -675,10 +675,10 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
     row += 1;
     for (const v of vaults) {
       if (row >= rect.row + rect.rows) break;
-      label(s, col, row, vaultText(ctx, v), { fg: v.kind === null ? t.dim : t.text, width });
+      const used = wrapLabel(s, col, row, vaultText(ctx, v), { fg: v.kind === null ? t.dim : t.text, width, indent: 2, maxRows: rect.row + rect.rows - row });
       const tile = v.tile;
-      s.hit({ col, row, cols: width, rows: 1 }, () => ctx.focusOn(tile));
-      row += 1;
+      s.hit({ col, row, cols: width, rows: used }, () => ctx.focusOn(tile));
+      row += used;
       // What its carving names of the artifact shut in it, while it is shut.
       if (v.artClass === undefined || v.artCut === undefined || row >= rect.row + rect.rows) continue;
       const names = ctx.strings.get('ui.threats.vault_art', { class: ctx.strings.get(`ui.vault.art.${v.artClass}`), cut: ctx.strings.get(`ui.vault.cut.${v.artCut}`) });

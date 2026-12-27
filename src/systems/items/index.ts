@@ -1,4 +1,5 @@
 import { UNBURIED_DAYS } from '@systems/morale/constants';
+import { unmarkSale } from '@systems/trade/depot-goods';
 import { RENOWN_PORTABLE_CAP } from '@systems/threats/constants';
 /**
  * 13 Items & storage: the system. `02-systems/13-items-and-storage.md`, `04-implementation/
@@ -33,7 +34,8 @@ import { StockpileStore } from './stockpiles';
 import { GraveReturns, returnKey } from './grave-returns';
 import { Hauling, type HolderWant, type JobsView } from './hauling';
 import { wieldedItem } from './item-effects';
-import { WEALTH_EVENT_STEP } from './constants';
+import { AUTO_HAUL_REFUSE, WEALTH_EVENT_STEP } from './constants';
+import { removeLeavingEquipment } from './leaving';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { dayIndexOf } from '@core/calendar';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
@@ -167,6 +169,20 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       // The wagon holds the embark supplies in its own container (D-074).
       holderTile: (id) => (ctx.readers.has('14') ? ctx.readers.of<{ holderTile(id: number): TileIndex }>('14').holderTile(id) : -1),
       destroyed: (id) => world.services.jobs.itemDestroyed?.(id),
+      letOut: (creature, tile) => {
+        const c = world.entities.get(creature, C.Creature);
+        if (c === undefined || !world.entities.alive(creature)) return;
+        world.entities.add(creature, C.Creature, { ...c, cagedIn: 0 });
+        const tame = world.entities.get(creature, C.Tame);
+        if (tame?.forSale === false) world.entities.add(creature, C.Tame, unmarkSale(tame));
+        world.services.movement?.teleport(creature, tile);
+      },
+      gone: (creature) => {
+        // One the merchants bought is off the map already (20 § Departure).
+        if (!world.entities.alive(creature)) return;
+        removeLeavingEquipment(world, creature);
+        world.entities.destroy(creature);
+      },
       thoughtOf: (name) => ctx.readers.has('10') && ctx.readers.of<{ hasIdeaNamed?(name: string): boolean }>('10').hasIdeaNamed?.(name) === true,
     });
     this.coreRef = core;
@@ -264,6 +280,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       cadence: this.cadence,
       jobs: () => world.services.jobs,
       jobsView: () => (readers.has('11') ? readers.of<JobsView>('11') : null),
+      haulsRefuse: () => !readers.has('11') || readers.of<{ standingOrder?(name: string): boolean }>('11').standingOrder?.(AUTO_HAUL_REFUSE) !== false,
       zoneTypeAt: (i) => {
         const v = b();
         if (v === null) return '';
@@ -368,6 +385,9 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
         const job = done as Parameters<Hauling['complete']>[0];
         if (job.key === returnKey(job.target.ref)) returns.laid(job.target.ref);
         else hauling.complete(job);
+      },
+      onStandingOrder: (name, on) => {
+        if (name === AUTO_HAUL_REFUSE) hauling.refuseOrder(on);
       },
       onJobEvent: (event) => {
         if (event.type !== 'JobCancelled') return;
@@ -582,6 +602,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     } else if (event.type === 'HourPassed') {
       compostHour(core, this.stockpiles, ctx);
       this.hauling.restockHospitals();
+      this.hauling.sweepRefuse();
       this.hauling.sweepForeign();
       this.hauling.drawArtifacts();
       this.hauling.letGoBeyond();

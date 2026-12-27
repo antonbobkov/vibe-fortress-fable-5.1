@@ -8,7 +8,7 @@
 
 import { C } from '@core/components';
 import type { Command } from '@core/commands';
-import { PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, TICKS_PER_DAY } from '@core/constants';
+import { DAYS_PER_YEAR, PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, TICKS_PER_DAY } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { DwarvesReader } from '@systems/dwarves';
@@ -23,7 +23,7 @@ import { buildingName, buildingNumber, capitalize, jobBlockText, keepCounts, typ
 import { jobWait, toolLines } from '../job-wait';
 import { byTrouble, jobTrouble, siteOf, type JobPart, type JobTrouble } from '../job-trouble';
 import { inspiredJobText } from '../inspiration';
-import { captionButtons, clampList, keyCells, label, separator, table, wrapLabel, type ListState } from '../widgets';
+import { captionButtons, clampList, elsewhere, keyCells, label, separator, table, wrapLabel, type ListState } from '../widgets';
 import { buildings, ownKeyRun, tileXyz, type PanelContext } from './context';
 import { dwarvesOf, isIdle } from './units';
 import { listIcons } from './gfx';
@@ -79,6 +79,9 @@ function batchKey(ctx: PanelContext, panel: JobsPanel, p: Placed): string | null
   const target = j.target.kind === 'tile' ? '' : jobText(ctx, panel, j);
   return `${j.type}|${j.priority}|${j.state}|${reason}|${j.target.kind}|${target}`;
 }
+
+/** The letters this panel binds that are panels' letters too: a text that means the panel says `[Esc]` first (its `[o]` is Orders itself). */
+const OWN_LETTERS = 'ls';
 
 export class JobsPanel {
   readonly list: ListState = { selected: 0, scroll: 0 };
@@ -482,7 +485,7 @@ export function batchDetail(ctx: PanelContext, panel: JobsPanel, row: JobRow): s
   return ctx.strings.get('ui.jobs.batch_detail', { n: row.jobs.length, box, z });
 }
 
-/** Who holds the job, why it is blocked, or how long it has been open when that is more than a day ("open 41 days"). */
+/** Who holds the job, why it is blocked, or how long it has been open when that is more than a day ("open 41 days", "open 2 years"). */
 function whoText(ctx: PanelContext, row: JobRow, placed: Placed | undefined): string {
   const j = row.jobs[0] as JobLike;
   if (j.workerId !== 0) return ctx.readers.entities.get(j.workerId, C.Creature)?.name ?? '';
@@ -493,6 +496,11 @@ function whoText(ctx: PanelContext, row: JobRow, placed: Placed | undefined): st
     const age = ctx.readers.calendar.tick - since;
     if (age > TICKS_PER_DAY) {
       const days = Math.floor(age / TICKS_PER_DAY);
+      // A count of three digits does not fit the column: it is told in years.
+      if (days >= 100) {
+        const years = Math.round(days / DAYS_PER_YEAR);
+        return ctx.strings.get(`ui.jobs.open_years.${years === 1 ? 'one' : 'many'}`, { n: years });
+      }
       return ctx.strings.get(`ui.jobs.open_days.${days === 1 ? 'one' : 'many'}`, { n: days });
     }
   }
@@ -622,7 +630,7 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
     separator(s, rect.col + 1, wantRow, width, strings.get('ui.jobs.wants', { n: wants.length }));
     wantRow += 1;
     for (const want of wants.slice(0, wants.length > WANTS_SHOWN ? WANTS_SHOWN - 1 : WANTS_SHOWN)) {
-      const lines = wrapHang(want.text, width, 2);
+      const lines = wrapHang(elsewhere(want.text, OWN_LETTERS), width, 2);
       lines.forEach((line, k) => label(s, rect.col + 1, wantRow + k, line, { fg: t.alert, width }));
       if (want.focus !== undefined) s.hit({ col: rect.col + 1, row: wantRow, cols: width, rows: lines.length }, () => orders?.wants?.go(want));
       wantRow += lines.length;
@@ -634,7 +642,7 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   const top = wantRow - rect.row;
   const changed = labors.ids().filter(id => reader.laborPriority(id) !== PRIORITY_DEFAULT)
     .map(id => `${labors.byId(id)?.name ?? id} ${reader.laborPriority(id)}`);
-  const priorities = wrapText(changed.length ? changed.join(' \u00b7 ') : strings.get('ui.jobs.priorities_default', { priority: PRIORITY_DEFAULT }), width, rect.rows);
+  const priorities = wrapText(changed.length ? changed.join(' \u00b7 ') : elsewhere(strings.get('ui.jobs.priorities_default', { priority: PRIORITY_DEFAULT }), OWN_LETTERS), width, rect.rows);
   const chosenRow = rows[panel.list.selected];
   const chosen = chosenRow?.fold === true ? undefined : chosenRow?.jobs[0];
   const how = chosen === undefined ? undefined : placed.get(chosen.id);
@@ -650,11 +658,11 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   const list = panel.waitingList;
   if (waiting.length === 0) panel.focusWaiting = false;
   clampList(list, waiting.length, WAITING_ROWS);
-  const waitingShown = waiting.slice(list.scroll, list.scroll + WAITING_ROWS).map((o) => ({ ...o, lines: wrapHang(keepCounts(o.text), width, 2) }));
+  const waitingShown = waiting.slice(list.scroll, list.scroll + WAITING_ROWS).map((o) => ({ ...o, lines: wrapHang(keepCounts(elsewhere(o.text, OWN_LETTERS)), width, 2) }));
   const waitingRows = waiting.length === 0 ? 0 : waitingShown.reduce((n, o) => n + o.lines.length, 0) + 1;
   // The reason wraps over as many rows as it needs, the list giving them up down to its header and one row.
   const keptKey = panel.keptLine(chosen);
-  const detail = detailText === '' && keptKey === '' ? [] : wrapText(detailText, width, Math.max(2, rect.rows - top - 5 - priorities.length - waitingRows - 2));
+  const detail = detailText === '' && keptKey === '' ? [] : wrapText(elsewhere(detailText, OWN_LETTERS), width, Math.max(2, rect.rows - top - 5 - priorities.length - waitingRows - 2));
   if (keptKey !== '') detail.push(strings.get(keptKey));
   const detailColor = waitText !== '' || (chosenRow !== undefined && chosenRow.part !== 'stuck') ? t.value : t.alert;
   const height = Math.max(2, rect.rows - top - 5 - priorities.length - detail.length - waitingRows);
@@ -696,7 +704,7 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
     // What is stuck stands out, as the orders waiting do; what is set aside stands back.
     (index) => (rows[index]?.part === 'stuck' ? t.alert : rows[index]?.part === 'aside' ? t.dim : undefined),
   );
-  if (jobs.length === 0) wrapLabel(s, rect.col + 1, rect.row + top + 1, strings.get('ui.jobs.empty'), { fg: t.dim, width: rect.cols - 2, maxRows: Math.max(1, height - 1) });
+  if (jobs.length === 0) wrapLabel(s, rect.col + 1, rect.row + top + 1, elsewhere(strings.get('ui.jobs.empty'), OWN_LETTERS), { fg: t.dim, width: rect.cols - 2, maxRows: Math.max(1, height - 1) });
   // Graphics mode: each job's labor (or its kind) as a picture in the blank cell before its priority.
   listIcons(s, rect.col + 1, rect.row + top + 1, height - 1, panel.list.scroll, rows.length, (index) => {
     const job = rows[index]?.fold === true ? undefined : rows[index]?.jobs[0];

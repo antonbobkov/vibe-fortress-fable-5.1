@@ -31,7 +31,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import { rollQuality } from '@systems/terrain/rules/engrave';
 import { CROP_DROWN_LEVEL, FERTILIZER_YIELD_BONUS, HARVEST_TICKS, PLANT_TICKS, SEED_EXTRA_PERMILLE, SEEDS_PER_HARVEST } from './constants';
 import type { PlantFacts } from './facts';
-import { harvestCount, isMature, ripensInTime, stageLength } from './growth';
+import { harvestCount, isMature, ripensInTime, seasonGrowthOf, stageLength } from './growth';
 import { FARM_PLOT, cropsOf, fertilizeOf, isAshTile } from './plots';
 
 /** `11` § Standing orders: "`autoHarvest` (07)". */
@@ -86,6 +86,8 @@ export class PlantsProducer implements JobProducer {
   readonly id = 'plants';
   /** Raised by 07's hourly tick; the scan runs on 11's next poll. */
   due = true;
+  /** The crops whose harvest the player has cancelled since the last poll. */
+  private readonly dropped = new Set<EntityId>();
 
   constructor(private readonly host: PlantsProducerHost) {}
 
@@ -111,6 +113,11 @@ export class PlantsProducer implements JobProducer {
     this.due = false;
     const sink = sinkIn as JobSink;
     this.fertilizerLeft.clear();
+    // A harvest the player cancels takes its mark with it, as 03's designations do.
+    for (const [tile, id] of this.host.cropAtTile) {
+      if (this.dropped.has(id) && this.host.map.designationAt(tile) === Designation.Harvest) ctx.terrain.setDesignation(tile, Designation.None, 0);
+    }
+    this.dropped.clear();
     this.cancelStale(sink);
     this.plantJobs(ctx, sink);
     this.harvestJobs(ctx, sink);
@@ -159,7 +166,9 @@ export class PlantsProducer implements JobProducer {
         }
       } else if (job.key.startsWith('harvest:')) {
         const tile = typeof job.data['tile'] === 'number' ? (job.data['tile'] as TileIndex) : -1;
-        if (this.host.cropAtTile.get(tile) !== job.target.ref) sink.cancel(job.id, 'target_invalid');
+        // Neither the standing order nor a mark asks for it any more: the mark was taken off, or the order.
+        const asked = this.autoHarvest() || this.host.map.designationAt(tile) === Designation.Harvest;
+        if (this.host.cropAtTile.get(tile) !== job.target.ref || (!asked && job.workerId === 0)) sink.cancel(job.id, 'target_invalid');
       }
     }
   }
@@ -230,7 +239,7 @@ export class PlantsProducer implements JobProducer {
       const fertilize = fertilizeOf(zone.settings);
       // `07` § Farm plots: a surface crop that cannot ripen before its seasons end, sown today, is not sown (its seed is kept).
       const row = this.facts.row(plant);
-      const late = row?.kind === 'crop' && !ripensInTime(row, season, ctx.readers.calendar.dayOfSeason);
+      const late = row?.kind === 'crop' && !ripensInTime(row, season, ctx.readers.calendar.dayOfSeason, seasonGrowthOf(ctx.readers));
       for (const tile of zone.tiles) {
         if (this.host.cropAtTile.has(tile) || this.unplantable(tile)) continue;
         if (late && !this.host.map.hasFlag(tile, TileFlag.Skylit)) continue;
@@ -272,8 +281,12 @@ export class PlantsProducer implements JobProducer {
     }
   }
 
+  private autoHarvest(): boolean {
+    return this.host.readers.has('11') && this.host.readers.of<JobsReader>('11').standingOrder(AUTO_HARVEST);
+  }
+
   private harvestJobs(ctx: TickContext, sink: JobSink): void {
-    const auto = this.host.readers.has('11') && this.host.readers.of<JobsReader>('11').standingOrder(AUTO_HARVEST);
+    const auto = this.autoHarvest();
     const entities = ctx.world.entities;
     for (const tile of Array.from(this.host.cropAtTile.keys()).sort((a, b) => a - b)) {
       const id = this.host.cropAtTile.get(tile) as EntityId;
@@ -369,7 +382,8 @@ export class PlantsProducer implements JobProducer {
   }
 
   onJobEvent(event: GameEvent): void {
-    // A harvest the player cancels takes its designation with it, as 03's designations do.
-    if (event.type === 'JobCancelled' && event['reason'] === 'player') this.due = true;
+    if (event.type !== 'JobCancelled' || event['reason'] !== 'player') return;
+    this.due = true;
+    if (event['jobType'] === 'harvest') this.dropped.add(event['target'] as EntityId);
   }
 }

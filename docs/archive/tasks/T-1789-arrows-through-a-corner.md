@@ -1,6 +1,8 @@
 # T-1789 — Arrows fly between two walls that touch at a corner
 
-**Source:** [play-test 57](../../reports/audits/2026-12-26-playtest-57.md), finding 1 · **Kind:** bug · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 57](../../../reports/audits/2026-12-26-playtest-57.md), finding 1 · **Kind:** bug · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
