@@ -1103,3 +1103,4 @@ Every new row of every table goes at the end of this table, including generated 
 | buildings | harvest_fire |
 | thoughts | harvest_evening |
 | thoughts | named_at_harvest |
+| sounds | sealed |

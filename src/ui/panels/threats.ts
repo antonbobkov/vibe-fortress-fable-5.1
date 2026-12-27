@@ -14,7 +14,8 @@ import type { TradeReader } from '@systems/trade';
 import type { TerrainReader, VaultSeen } from '@systems/terrain';
 import { CAVERN_BANDS, cavernOver } from '@systems/terrain/api';
 import type { FarShore } from '@systems/terrain/far-shore';
-import { farShorePrice } from '../great-moments';
+import { farShorePrice, paleFrom } from '../great-moments';
+import { keepOutView, onlyBelow } from '../keep-out';
 import type { Surface } from '../surface';
 import { bar, button, label, scrolledBody, scrollKey, scrollView, separator, wrapHang, wrapLabel, type ScrollView } from '../widgets';
 import type { Strings } from '../strings';
@@ -149,6 +150,13 @@ export function cavernMonstersText(ctx: PanelContext, threats: ThreatsReader | n
   return ctx.strings.get('ui.threats.cavern_monsters', { n: ids.length, reach: reach === 0 ? ctx.strings.get('ui.threats.reach_none') : reach });
 }
 
+/** The hearth's tile, or one in the middle of the map without one. */
+function hearthTile(ctx: PanelContext): TileIndex {
+  const { map } = ctx.readers;
+  const buildings = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null;
+  return buildings?.get(buildings.hearth())?.footprint[0] ?? map.index(map.w >> 1, map.h >> 1, 0);
+}
+
 /** The level of the ground over the hearth, or in the middle of the map without one. */
 function surfaceAtHearth(ctx: PanelContext): number {
   const { map } = ctx.readers;
@@ -158,14 +166,43 @@ function surfaceAtHearth(ctx: PanelContext): number {
   return map.columnSurfaceZ(at.x, at.y);
 }
 
-/** The far shore as an aim with its price: "Goes on: 2 floors at (70,24,z17). Across the water: 2 cave crawlers." */
+/** 18 § Cavern monsters, Keep out: the rows of a breached cavern; returns how many it took. */
+function drawKeepOut(s: Surface, ctx: PanelContext, col: number, row: number, width: number, rows: number, cavern: number): number {
+  if (rows <= 0 || !ctx.readers.has('18')) return 0;
+  const view = keepOutView(ctx.readers, cavern);
+  let used = 0;
+  const line = (text: string, fg: number): number => {
+    const n = used >= rows ? 0 : wrapLabel(s, col + 3, row + used, text, { fg, width: width - 3, maxRows: rows - used, keys: false });
+    used += n;
+    return n;
+  };
+  const many = view.beasts.length > 1 ? '_many' : '';
+  if (view.kept) line(ctx.strings.get(`ui.threats.kept_out${many}`), s.theme.alert);
+  if (view.below.length > 0) {
+    const n = line(ctx.strings.get(view.kept ? 'ui.threats.kept_out_below' : 'ui.threats.below', { n: view.below.length }), view.beasts.length > 0 ? s.theme.alert : s.theme.text);
+    const first = tileOf(ctx, view.below[0] as EntityId);
+    if (first !== null && n > 0) s.hit({ col, row: row + used - n, cols: width, rows: n }, () => ctx.focusOn(first));
+  }
+  const able = view.kept || (view.beasts.length > 0 && ctx.readers.of<ThreatsReader>('18').shutOff(cavern).size > 0);
+  if (!able) return used;
+  if (!view.kept) for (const what of onlyBelow(ctx.readers, cavern)) line(ctx.strings.get(`announce.keep_out.no_${what}`), s.theme.bad);
+  if (used < rows) {
+    button(s, col + 3, row + used, 'h', ctx.strings.get(view.kept ? 'ui.threats.let_in' : `ui.threats.keep_out${many}`), () => ctx.submit({ type: 'KeepOutOfCavern', cavern, on: !view.kept }));
+    used += 1;
+  }
+  return used;
+}
+
+/** The far shore as an aim with its price: "Goes on: 2 floors at (70,24,z17). Across the water: 2 cave crawlers.", those of the cavern's who could then walk to the hall. */
 export function farShoreText(ctx: PanelContext, threats: ThreatsReader | null, far: FarShore): string {
   const labels = hallLabels(ctx);
+  const there = new Set([ctx.readers.pathing.labelOf(far.shore, 'walker')]);
   const creatures = ctx.registry.table<{ id: string; name: string; plural?: string }>('creatures');
   const kinds = new Map<number, number>();
   for (const id of threats?.cavernMonsters(far.cavern) ?? []) {
     const species = ctx.readers.entities.get(id, C.Creature)?.species;
-    if (species !== undefined && !reachesFortress(ctx.readers, id, labels)) kinds.set(species, (kinds.get(species) ?? 0) + 1);
+    // One on a shelf up the wall, or on a third shore, could not come over the way either.
+    if (species !== undefined && !reachesFortress(ctx.readers, id, labels) && reachesFortress(ctx.readers, id, there)) kinds.set(species, (kinds.get(species) ?? 0) + 1);
   }
   const monsters = listText(ctx.strings, Array.from(kinds, ([species, n]) => {
     const row = creatures.byIndex(species);
@@ -647,6 +684,9 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
       if (row >= rect.row + rect.rows) break;
       // A fact: it wraps under itself rather than being cut (24 § Input model).
       row += wrapLabel(s, col + 3, row, cavernMonstersText(ctx, threats, c), { width: width - 3, maxRows: rect.row + rect.rows - row }) - 1;
+      // Keep out (T-1810): how many of ours are down there, and the word that nobody goes there while a beast is about.
+      row += 1;
+      row += drawKeepOut(s, ctx, col, row, width, rect.row + rect.rows - row, c) - 1;
       // The far shore a dwarf named, what would reach it, and who lives there (03 § Discovery, T-1785).
       const far = terrain?.farShore(c) ?? null;
       if (far !== null && row + 1 < rect.row + rect.rows) {
@@ -696,9 +736,18 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   // The Deep
   const deepsilverFound = deepFound || (threats !== null && (threats.deepPressure() > 0 || threats.deepLevel() > 0));
 
-  if (deepsilverFound) {
+  // 03 § Discovery, the pale metal: the word a dwarf brought of it stands here until the vein is seen.
+  const pale = terrain?.paleVein?.(hearthTile(ctx)) ?? -1;
+  if (pale >= 0 && row < rect.row + rect.rows) {
     separator(s, col, row, width, ctx.strings.get('ui.threats.deep'));
     row += 1;
+    row += wrapLabel(s, col, row, ctx.strings.get('ui.threats.pale', { way: paleFrom(ctx.readers, ctx.strings, pale) }), { width, maxRows: rect.row + rect.rows - row, keys: false });
+  }
+  if (deepsilverFound) {
+    if (pale < 0) {
+      separator(s, col, row, width, ctx.strings.get('ui.threats.deep'));
+      row += 1;
+    }
     const pressure = threats ? threats.deepPressure() : 0;
     const level = threats ? threats.deepLevel() : 0;
     const nextThresh = threats ? threats.deepNextThreshold() : 50;
@@ -810,7 +859,7 @@ export function vaultText(ctx: PanelContext, v: VaultSeen): string {
   const place = { x: at.x, y: at.y, z: at.z };
   if (v.kind === null) return ctx.strings.get('ui.threats.vault_unread', place);
   const kind = ctx.strings.get(`ui.threats.vault_kind.${v.kind}`);
-  return ctx.strings.get(v.opened ? 'ui.threats.vault_opened' : 'ui.threats.vault_sealed', { ...place, kind });
+  return ctx.strings.get(v.waits !== undefined ? 'ui.threats.vault_waits' : v.opened ? 'ui.threats.vault_opened' : 'ui.threats.vault_sealed', { ...place, kind });
 }
 
 /**

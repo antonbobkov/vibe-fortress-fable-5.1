@@ -96,6 +96,7 @@ Every command, its fields, its owning system, its validation and the events its 
 | `AnswerTraveller` | `answer` | 21 | `answer` is `yes` or `no` (`bad_setting`); a traveller stands at the door or sits by the hearth (`no_traveller`) | `TravellerLetIn`, `TravellerLeft` |
 | `AnswerGuest` | `answer` | 21 | `answer` is `yes`, `no` or `sell` (`bad_setting`); somebody waits at the door or by a rider, is on the road or in the hall, and for `sell` a maker is in the hall and the piece still here (`no_guest`); the piece lies free (`precondition_failed`) | `GuestLetIn`, `GuestGone` |
 | `AnswerRaiders` | `partyId, answer` | 18 | `answer` is `yes` or `no` (`bad_setting`); the party's offer stands (`not_found`): made, somebody of it still shut in, no last rush begun, and no yes older than `SHUT_IN_TRUCE_TICKS` | — |
+| `KeepOutOfCavern` | `cavern, on` | 18 | `on` is a boolean (`bad_setting`); to order it, a monster is about in the cavern, a hearth stands and it is not yet ordered, and to lift it, it is ordered (`not_found`) | `CavernKeptOut`; `CavernFreed` |
 
 App-level (not simulation commands, not logged): `Save`, `Load`, `RetireFortress`, `SetSpeed`, `SetSetting`, and the embark-session commands of 02 (`SetSkill`, `RerollDwarf`, `RenameDwarf`, `SetSupply`, `ApplyPreset`, `SetFortressName`, `ConfirmEmbark`, and testing mode's `SetEmbarkMode`, `AddDwarf`, `RemoveDwarf`, `SetSkillAll`, `AddItem`, `SetItemCount`), which run before the world exists.
 

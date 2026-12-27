@@ -148,7 +148,8 @@
     "name": "a piece finished",
     "plays": [
       "event:ItemCrafted",
-      "moment:ArtifactMade"
+      "moment:ArtifactMade",
+      "moment:ArtifactGained.how=vault"
     ],
     "cadenceMs": 0,
     "gapMs": 300,
@@ -1636,7 +1637,8 @@
       "moment:MonsterSpawned.how=way",
       "moment:MonsterSpawned.how=woke",
       "moment:MonsterSpawned.how=came",
-      "moment:ThreatWarning.kind=beast"
+      "moment:ThreatWarning.kind=beast",
+      "moment:VaultOpened.kind=tomb"
     ],
     "cadenceMs": 0,
     "gapMs": 20000,
@@ -1800,5 +1802,42 @@
     "hitGapMs": 0,
     "varyPercent": 10,
     "attackMs": 650
+  },
+  {
+    "id": "sealed",
+    "name": "old stone gives, and a hall rings behind it",
+    "plays": [
+      "moment:VaultOpened"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 5000,
+    "levelPercent": 54,
+    "toneHz": 98,
+    "partials": [
+      1,
+      1.5,
+      2.01,
+      3.02,
+      4.1
+    ],
+    "tonePercent": 70,
+    "toneDecayMs": 1500,
+    "glidePercent": 0,
+    "thudHz": 52,
+    "thudPercent": 60,
+    "thudDecayMs": 420,
+    "noiseHz": 260,
+    "noiseQ": 0.7,
+    "noisePercent": 45,
+    "noiseDecayMs": 520,
+    "hits": 3,
+    "hitGapMs": 420,
+    "varyPercent": 0,
+    "attackMs": 30,
+    "steps": [
+      1,
+      1,
+      1.5
+    ]
   }
 ]

@@ -40,11 +40,13 @@ import type { EntityId, TileIndex } from '@core/types';
 import { TileKind } from '@core/map3d';
 import { PROJECTILE_SPEED } from '@systems/combat/constants';
 import type { SpellView } from '@systems/magic';
+import type { VaultSeen } from '@systems/terrain/reader';
 import { FIREBLOOM_DELAY_TICKS } from '@systems/magic/constants';
 import { ISO_FRAME_MS, ISO_LEVEL_PX, ISO_OBJECT_PX, ISO_STAIN_DAYS } from '../../constants';
 import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
 import { ammoKey, bloodStainKey, flightFrame, GLANCE_FRAMES, spellKey, swingKey, WARD_GLANCE_KEY } from '../../sprites/art/effects';
+import { INSPIRED_WORK_KEY } from '../../sprites/art/artifact';
 import type { SpriteKey } from '../../sprites/keys';
 import { CUT_BLOCK } from '../cut';
 import { registerEventRule } from '../layer-events';
@@ -237,7 +239,7 @@ function readersOf(ctx: LayerContext): Readers {
 }
 
 /** The events this layer plays: every blast, where a support spell lands, and a hit that did nothing (a ward's glance). */
-const HEARD: ReadonlySet<string> = new Set(['Blasted', 'SpellCast', 'Warded', 'DamageDealt']);
+const HEARD: ReadonlySet<string> = new Set(['Blasted', 'SpellCast', 'Warded', 'DamageDealt', 'VaultOpened']);
 
 registerEventRule((scene, events) => {
   let st: LayerState | undefined;
@@ -650,6 +652,29 @@ function playGlances(st: LayerState, ctx: LayerContext): void {
   }
 }
 
+/** How long a glint waits for each tile between the hole in a vault's wall and the thing it runs over, and between its rounds. */
+const VAULT_GLINT_STEP_MS = 140;
+const VAULT_GLINT_ROUND_MS = 1500;
+const VAULT_GLINT_ROUNDS = 3;
+const INSPIRED_WORK_FRAMES = 4;
+
+/** 03 § Sealed vaults: light falls in on what lies in a vault just opened: a gold glint on each thing, the nearest to the hole first, three times. */
+function playGlints(st: LayerState, ctx: LayerContext, vault: number, hole: TileIndex): void {
+  const map = ctx.readers.map;
+  const laid = ctx.readers.has('03') ? ctx.readers.of<{ vaultsFound?(): readonly VaultSeen[] }>('03').vaultsFound?.().find((v) => v.index === vault)?.waits ?? [] : [];
+  const from = map.unpack(hole);
+  const seen = new Set<TileIndex>();
+  for (const id of laid) {
+    const p = ctx.readers.entities.get(id, C.Position);
+    if (p === undefined || !map.inBounds(p.x, p.y, p.z) || seen.has(map.index(p.x, p.y, p.z))) continue;
+    seen.add(map.index(p.x, p.y, p.z));
+    const far = Math.max(Math.abs(p.x - from.x), Math.abs(p.y - from.y));
+    for (let k = 0; k < VAULT_GLINT_ROUNDS; k += 1) {
+      shot(st, INSPIRED_WORK_KEY, 'idle', INSPIRED_WORK_FRAMES, map.index(p.x, p.y, p.z), { oy: -3, start: st.now + far * VAULT_GLINT_STEP_MS + k * VAULT_GLINT_ROUND_MS, light: true });
+    }
+  }
+}
+
 /** The spells whose impact its `SpellCast` places: at the event's tile, the target's, the patient's or the body's. */
 const IMPACT_AT_TILE: ReadonlySet<string> = new Set(['single', 'dread', 'mend', 'raise']);
 
@@ -672,6 +697,8 @@ function playHeard(st: LayerState, ctx: LayerContext): void {
     if (e.type === 'Blasted') {
       if (typeof tile !== 'number' || tile < 0 || tile >= map.w * map.h * map.d) continue;
       shot(st, e['cause'] === 'rune' ? 'fx:blast/rune' : 'fx:blast', 'burst', BLAST_FRAMES, tile, { light: true });
+    } else if (e.type === 'VaultOpened') {
+      playGlints(st, ctx, Number(e['vault']), Number(tile));
     } else if (e.type === 'SpellCast' && e['burned'] !== true) {
       const id = String(e['spellId']);
       const kind = spells.byId(id)?.kind;

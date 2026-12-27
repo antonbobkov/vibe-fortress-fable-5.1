@@ -462,4 +462,22 @@ describe('T-1014 the effects layer: a stain under what stands on it', () => {
     expect(drawn(dry, key, 'stain')).toEqual([]);
     expect(dry.levels.some((l) => l.layers.some((x) => x.ops.some(isSword)))).toBe(true);
   });
+
+  it('T-1809: an opened vault glints on each thing laid in it, the nearest to the hole first, three times', () => {
+    const s = new Scene();
+    const e = s.world.entities;
+    const lay = (x: number, y: number): EntityId => {
+      const id = e.create('item');
+      e.add(id, C.Item, { type: items.index('ring'), material: materials.index('gold'), quality: 2, wear: 0, count: 1, containerId: 0, ownerId: 0, flags: 0, crafterId: 0, rotStart: 0, rotStage: 0, reservedBy: 0, carriedBy: 0 } as Item);
+      e.add(id, C.Position, { x, y, z: Z });
+      s.spatial.insert(id, s.tile(x, y));
+      return id;
+    };
+    const waits = [lay(3, 3), lay(6, 3)];
+    s.world.readers.register('03', { spec: () => undefined, charges: () => [], fuseZoneAt: () => 0, oreSigns: () => [], vaultsFound: () => [{ index: 0, tile: s.tile(2, 3), kind: 'tomb', opened: true, waits }] });
+    s.build(1000);
+    s.renderer.onEvents([{ type: 'VaultOpened', vault: 0, kind: 'tomb', tile: s.tile(2, 3), centre: s.tile(4, 3) } as never]);
+    const glints = (ms: number): number => drawn(s.build(ms), 'fx:inspired_work', 'idle').length;
+    expect([1100, 1300, 1700, 2500, 2800, 6000].map(glints)).toEqual([0, 1, 2, 0, 1, 0]);
+  });
 });

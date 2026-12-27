@@ -181,6 +181,11 @@ export function isAvailableItem(entities: EntityStore, itemId: EntityId): boolea
   return item.carriedBy === 0 && !inFoesArms(entities, item);
 }
 
+/** § Bearing an artifact, Fetched first: an artifact that lies in a vault as the old folk left it, foreign until a dwarf takes it up. */
+export function inVault(item: Pick<Item, 'art' | 'carriedBy'>): boolean {
+  return item.art?.road === 'vault' && item.carriedBy === 0;
+}
+
 /** Whether somebody who is not of the fortress has it, in his hands or in a bin he makes off with. */
 export function inFoesArms(entities: Pick<EntityStore, 'get'>, item: Pick<Item, 'carriedBy' | 'containerId'>): boolean {
   const carrier = item.carriedBy !== 0 ? item.carriedBy : item.containerId === 0 ? 0 : entities.get(item.containerId, C.Item)?.carriedBy ?? 0;

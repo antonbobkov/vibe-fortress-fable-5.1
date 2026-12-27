@@ -68,12 +68,13 @@ function throughRock(map: Map3D, a: TileIndex, b: TileIndex): boolean {
 /**
  * What a miner of a mining level notices at a tile just cut, recorded in `core.oreSigns`; null for nothing new. The metals a
  * hall needs first before anything else, of those what lies above the caverns before what lies among them, then the
- * nearest; other ores and gems from half as far. A vein is told of once, with its side and its level, and once
+ * nearest; other ores and gems from half as far, but for those an order waits for (`waited`), which are told as the first metals
+ * are. A vein is told of once, with its side and its level, and once
  * more, with its tiles, when a miner comes within `ORE_SIGN_NEAR`; one near at first, or told of by a miner of
  * `ORE_SIGN_EVERY_LEVEL`, has its tiles at once. A new vein waits until `ORE_SIGN_REST`
  * after the last word, one of another ore or a gem `ORE_SIGN_REST_OTHER`.
  */
-export function noticeOre(core: TerrainCore, at: TileIndex, level: number, tick: Tick): OreSign | null {
+export function noticeOre(core: TerrainCore, at: TileIndex, level: number, tick: Tick, waited: () => ReadonlySet<number> = () => new Set()): OreSign | null {
   const { map, facts } = core.host;
   const reach = oreSignReach(level);
   const master = level >= ORE_SIGN_EVERY_LEVEL;
@@ -81,13 +82,18 @@ export function noticeOre(core: TerrainCore, at: TileIndex, level: number, tick:
   const since = core.oreSigns.reduce((n, s) => Math.min(n, tick - s.tick), Infinity);
   const rests = [false, since < ORE_SIGN_REST, since < ORE_SIGN_REST_OTHER];
   const [x, y, z] = [map.xOf(at), map.yOf(at), map.zOf(at)];
+  let asked: ReadonlySet<number> | undefined;
   const found: { readonly t: TileIndex; readonly rank: number; readonly deep: number; readonly far: number; readonly steps: number }[] = [];
   for (let k = Math.max(0, z - reach); k <= Math.min(map.d - 1, z + reach); k += 1) {
     for (let j = Math.max(0, y - reach); j <= Math.min(map.h - 1, y + reach); j += 1) {
       let t = map.index(Math.max(0, x - reach), j, k);
       for (let i = Math.max(0, x - reach); i <= Math.min(map.w - 1, x + reach); i += 1, t += 1) {
-        const rank = facts.oreRank(map.materialAt(t));
-        if (rank === 0 || (rank > 1 && !master) || !isRock(map.kindAt(t)) || map.hasFlag(t, TileFlag.Constructed)) continue;
+        const material = map.materialAt(t);
+        const own = facts.oreRank(material);
+        if (own === 0 || !isRock(map.kindAt(t)) || map.hasFlag(t, TileFlag.Constructed)) continue;
+        // The orders are asked only once there is an ore to ask of.
+        const rank = own > 1 && (asked ??= waited()).has(material) ? 1 : own;
+        if (rank > 1 && !master) continue;
         const [dx, dy, dz] = [Math.abs(i - x), Math.abs(j - y), Math.abs(k - z)];
         const far = Math.max(dx, dy, dz);
         if (rank === 1 || far * 2 <= reach) found.push({ t, rank, deep: z > CAVERN_1_Z_MAX && k <= CAVERN_1_Z_MAX ? 1 : 0, far, steps: dx + dy + dz });

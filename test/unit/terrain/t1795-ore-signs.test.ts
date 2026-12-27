@@ -10,6 +10,8 @@ import type { GameEvent } from '@core/events';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { TileIndex } from '@core/types';
 import type { TerrainReader, TerrainSystem } from '@systems/terrain';
+import type { ItemsReader } from '@systems/items';
+import type { WorkshopsReader } from '@systems/workshops/reader';
 import { ORE_SIGN_REST, ORE_SIGN_REST_OTHER } from '@systems/terrain/constants';
 import { noticeOre, oreSignReach } from '@systems/terrain/ore-signs';
 import { AnnouncementLog, lineText } from '@ui/announcements';
@@ -81,6 +83,28 @@ describe('T-1795 ore signs', () => {
     expect(told(ORE_SIGN_REST)).toBe('hematite');
     expect(told(2 * ORE_SIGN_REST)).toBe('');
     expect(told(ORE_SIGN_REST + ORE_SIGN_REST_OTHER)).toBe('galena');
+  });
+
+  it('T-1811: an ore an order waits for is told of by any miner, as iron is, for as long as it waits', () => {
+    const { w, core, vein, cut } = setup();
+    vein('cassiterite', 47, 40, Z);
+    vein('galena', 40, 43, Z);
+    const at = cut(40, 40, Z);
+    const waited = (): ReadonlySet<number> => w.readers.of<WorkshopsReader>('12').waitedMaterials();
+    const index = (id: string): number => registry.table('materials').index(id);
+    expect(noticeOre(core, at, 0, 0, waited)).toBeNull();
+    const order = { type: 'AddWorkOrder', workshopId: 0, order: { recipeId: 'alloy_bronze', mode: 'maintain', threshold: 4, priority: 5 } };
+    expect(w.game.world.applyCommand(order as never)).toMatchObject({ ok: true });
+    // Bronze takes copper and tin, and tin its ore: the hall has none of them.
+    expect(['tin', 'cassiterite', 'copper', 'galena'].map((id) => waited().has(index(id)))).toEqual([true, true, true, false]);
+    w.spawnItem('ore', 'cassiterite', at, 5);
+    w.step(1);
+    expect(['tin', 'cassiterite'].map((id) => waited().has(index(id)))).toEqual([true, false]);
+    for (const id of w.readers.of<ItemsReader>('13').ofTypes([registry.table('items').index('ore')])) w.items.destroy(id, 'test');
+    expect(waited().has(index('cassiterite'))).toBe(true);
+    expect(noticeOre(core, at, 0, 0, waited)).toMatchObject({ plain: false, to: w.index(47, 40, Z) });
+    const o = oreSignWords(registry, strings, { material: index('cassiterite'), dx: 7, dy: 0, dz: 0, plain: false, z: Z });
+    expect(o.Ore).toBe('Cassiterite, an ore of tin');
   });
 
   it('no word on a vein already seen, on a crumb, or on one behind water or open air', () => {
