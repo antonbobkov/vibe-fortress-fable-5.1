@@ -376,7 +376,7 @@ Panel `military`; inspector section `creature › combat` (weapon, armor per par
 | `RAID_QUIET_TICKS` | 300 | Six hours without a blow after which the soldiers of an active squad rest by turns, and the next blow is an alarm again (§ Squads, Up for a raid; *unmeasured*) |
 | `RAID_UP_TICKS` | 1200 | The longest an alarm keeps them all up: a watch (*unmeasured*) |
 | `COMRADE_TILES` | 30 | How far a member of an active squad on `pursue` goes to one of the hall who is fought, a level counting two (§ Squads, To a comrade); measured against none |
-| `DRILL_COMRADE_TILES` | 10 | Tiles of walk that a soldier leaves the drill for one of the hall who is fought (§ Squads, To a comrade; *unmeasured*) |
+| `DRILL_COMRADE_TILES` | 16 | Tiles of walk, a stair's levels counted (from a guard room down to the foot of its stair), that a soldier leaves the drill for one of the hall who is fought (§ Squads, To a comrade; *unmeasured*) |
 | `COMRADE_ODDS_PERCENT` | 150 | Percent of their own number that the foes may be when they go; measured against 100 |
 | `COMRADE_FOE_SIZE` | 60 | The size of a foe that counts as one of them (*unmeasured*) |
 | `COMRADE_LEASH_TILES` | 4 | How much farther off than he those may be whom one who is ahead counts as with him (*unmeasured*) |
