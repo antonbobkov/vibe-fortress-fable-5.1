@@ -121,7 +121,7 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
     if (api === null || !ctx.readers.has(ITEMS_READER)) return;
     const map = board.world.map;
     board.items = itemSourceOf(api, ctx.readers.of<ItemsReader>(ITEMS_READER), ctx.readers.entities, board.registry,
-      (a, b) => (a < 0 || b < 0 ? 0 : estDistance(map.unpack(a), map.unpack(b))), map);
+      (a, b) => (a < 0 || b < 0 ? 0 : estDistance(map.unpack(a), map.unpack(b))), map, () => board.keptTiles());
   }
 
   override tick(ctx: TickContext): void {

@@ -21,7 +21,7 @@ import { ADULT_AGE_YEARS, CIVILIAN_COMBAT_TIMEOUT_TICKS, CIVILIAN_FLEE_NODE_LIMI
 import { CRITICAL, NEED_NAMES, pastHoldMark, WANT, type NeedName } from './needs';
 import { Activities, isMiserable, leisureMark } from './activities';
 import { avoidsFire, BLAST_FLEE_ACTIVITY, burnsNear, DREAD_FLEE_ACTIVITY, FIRE_FLEE_ACTIVITY, findFireRefuge, findWaterRefuge, fireDanger, WATER_FLEE_ACTIVITY, waterDanger } from './fire';
-import { PRIORITY_MAX, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
+import { PRIORITY_MAX, TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
 import { atArmsLength } from '@core/pathfinding';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { HealthReader } from '@systems/health/reader';
@@ -31,6 +31,7 @@ import { PATIENT_SUMMON_PRIORITY } from '@systems/jobs/constants';
 import type { CombatReader } from '@systems/combat/reader';
 import type { ThreatsReader } from '@systems/threats/reader';
 import type { RaidCall } from '@systems/combat/raid-watch';
+import { cavernOver } from '@systems/terrain/api';
 import { HARMLESS_FIGHT_TICKS, PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { foeAtBay } from '@systems/combat/at-bay';
 import { fleeSource, stepFled } from '@systems/combat/fled';
@@ -194,7 +195,7 @@ function leaveShelterForNeed(host: BrainHost, ctx: TickContext, id: EntityId, b:
   const indoors = (tile: TileIndex): boolean => !ctx.world.map.hasFlag(tile, TileFlag.Outdoor);
   for (const critical of ranked(n, true)) {
     // With a party on the map every search for food and drink looks indoors first, and round the foe (`sourceInRaid`).
-    const indoorsFirst = (critical === 'hunger' || critical === 'thirst') && host.activities.foeGround(ctx) === null;
+    const indoorsFirst = (critical === 'hunger' || critical === 'thirst') && !host.activities.partyAbout(ctx);
     if ((indoorsFirst && host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds(), indoors))
       || host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds())) {
       host.setCombatTarget(id, 0);
@@ -427,9 +428,36 @@ function upCall(ctx: TickContext, id: EntityId, b: Brain): TileIndex {
   const at = ctx.world.services.movement?.tileOf(id) ?? -1;
   const onTheWay = b.behavior === 'march' && b.activity === COMING_UP_ACTIVITY;
   if (at < 0 || !(shut(at) || onTheWay) || ctx.world.entities.has(id, C.Patient)) return -1;
+  // His own cavern is free again, though another is not: he goes back to what he does.
+  const cavern = shut(at) ? 0 : cavernOver(ctx.world.map, at);
+  if (cavern !== 0 && !ctx.readers.of<ThreatsReader>('18').keptOutOf().includes(cavern)) return -1;
   if (b.behavior === 'march' && b.targetTile >= 0 && ctx.tick % WAY_UP_LOOK_TICKS !== 0 && (b.targetTile !== at || b.activity === WAITING_BELOW_ACTIVITY)) return b.targetTile;
+  // A wounded friend beside him first.
+  if (ctx.readers.has('11') && canWorkNow(ctx, id) && ctx.readers.of<JobsReader>('11').careBelow(id)) return -1;
   const leg = ctx.readers.of<ThreatsReader>('18').wayUp(at);
   return leg >= 0 ? leg : shut(at) ? at : -1;
+}
+
+/** 18 § Cavern monsters, Keep out: a dwarf who can wait no longer goes for food or drink past the beast, and the player is told, once a day for each. */
+function tellPast(ctx: TickContext, id: EntityId, b: Brain, need: 'hunger' | 'thirst'): void {
+  if (b.wentPast !== undefined && ctx.tick - b.wentPast < TICKS_PER_DAY) return;
+  b.wentPast = ctx.tick;
+  ctx.emit({ type: 'WentPastBeast', dwarfId: id, need });
+}
+
+/** Whether 17 lets a dwarf work. */
+function canWorkNow(ctx: TickContext, id: EntityId): boolean {
+  return !ctx.readers.has('17') || ctx.readers.of<{ canWork(id: EntityId): boolean }>('17').canWork(id);
+}
+
+/** 18 § Cavern monsters, Keep out: where a patient on its feet goes: its bed, or, while every way up from a cavern that is kept out of leads past a beast, nowhere. Looked at as {@link upCall} is. */
+function patientGoal(ctx: TickContext, id: EntityId, b: Brain): TileIndex {
+  const bed = patientBedTile(ctx, id);
+  const shut = keptOutOf(ctx, id);
+  const at = ctx.world.services.movement?.tileOf(id) ?? -1;
+  if (shut === null || at < 0 || bed < 0 || !shut(at) || shut(bed)) return bed;
+  if (b.behavior === 'patient' && (b.targetTile === at || b.targetTile === bed) && ctx.tick % WAY_UP_LOOK_TICKS !== 0) return b.targetTile;
+  return ctx.readers.of<ThreatsReader>('18').wayClear(at) || ctx.readers.of<ThreatsReader>('18').keptBeastGround()?.has(at) === true ? bed : offDoor(ctx, id, at);
 }
 
 /** Starts or goes on with the way up to `tile`; the dwarf's own tile is a wait. */
@@ -777,6 +805,8 @@ function leavesBelow(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain):
   const level = need === undefined ? 0 : ctx.world.entities.get(id, C.Needs)?.[need] ?? 0;
   if (need !== undefined && CRITICAL[need] !== undefined && level >= (CRITICAL[need] as number)) return false;
   if (at < 0) return false;
+  // Asleep below with no clear way up: he sleeps on, and it is looked for as one who waits looks for it.
+  if (need === 'rest' && shut(at) && b.targetTile >= 0 && shut(b.targetTile)) return ctx.tick % WAY_UP_LOOK_TICKS === 0 && ctx.readers.of<ThreatsReader>('18').wayUp(at) >= 0;
   // An errand for a want to a place up here goes on, wherever it leads through.
   if (shut(at)) return b.behavior === 'idle' || ((b.targetTile < 0 || shut(b.targetTile)) && need !== 'hunger' && need !== 'thirst');
   return b.targetTile >= 0 && shut(b.targetTile);
@@ -915,8 +945,8 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     patientFighting = conscious && !civ && hasHostileInSight(ctx, id);
     if (conscious && !patientFighting) {
       if (patientServesNeed(host, ctx, id, b)) return;
+      b.targetTile = patientGoal(ctx, id, b);
       b.behavior = 'patient';
-      b.targetTile = patientBedTile(ctx, id);
       b.activity = patientActivity(ctx, id, b.targetTile);
       return;
     }
@@ -932,10 +962,14 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
       const from = waits ? ctx.world.services.movement?.tileOf(id) ?? -1 : -1;
       // 18 § Cavern monsters, Keep out: what lies below is gone for only when there is none elsewhere.
       const shut = waits ? null : keptOutOf(ctx, id);
-      if ((shut !== null && host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds(), (tile: TileIndex) => tile >= 0 && !shut(tile))) ||
+      const at = shut === null ? -1 : ctx.world.services.movement?.tileOf(id) ?? -1;
+      if ((shut !== null && host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds(), (tile: TileIndex) => tile >= 0 && !shut(tile), true)) ||
+        // Whom the beast keeps from his bed sleeps where he waits.
+        (shut !== null && critical === 'rest' && at >= 0 && shut(at) && host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds(), (tile: TileIndex) => tile === at)) ||
         host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds(), ...(waits ? [(tile: TileIndex) => tile === from] : []))) {
         host.setCombatTarget(id, 0);
         if (!civ && b.watchSince !== undefined) b.watchLeft = true;
+        if (shut !== null && (critical === 'hunger' || critical === 'thirst') && host.activities.goesPast(ctx, id)) tellPast(ctx, id, b, critical);
         return;
       }
     }
@@ -1542,7 +1576,7 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
       // A critical hunger or thirst is served on its interrupt, whatever job the patient holds (step 3).
       reselect = true;
     } else if (movement !== null) {
-      b.targetTile = patientBedTile(ctx, id);
+      b.targetTile = patientGoal(ctx, id, b);
       b.activity = patientActivity(ctx, id, b.targetTile);
       const myTile = movement.tileOf(id);
       if (b.targetTile >= 0 && myTile !== b.targetTile) {

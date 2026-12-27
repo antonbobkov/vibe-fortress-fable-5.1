@@ -44,10 +44,11 @@ Answer "can this creature get there, and how" quickly and deterministically for 
 | Door tile | +200 (opening delay) |
 | Trap tile (own traps, dwarves) | +0 |
 | Tile in a hostile shooter's line of fire (19 `underFire`; a fortress mover's path of any urgency but `combat`) | +`FIRE_LINE_STEP_COST` |
+| Tile in reach of a beast that a cavern is kept out of for (18 `keptBeastGround`; the same movers) | +`FIRE_LINE_STEP_COST`, once with the line above |
 
 A `flier`'s steps are the aerial table: every step it takes costs the plain step (1000, 1414 diagonal), whatever lies under it (no water, snow, door or `restricted` cost), but `web` (×3); a climb up into the open tile above costs a step plus `FLIGHT_CLIMB_EXTRA`, a drop to the tile below a step.
 
-The costs of water, snow, `restricted`, `web` and a door are *unmeasured*; the step costs are distances. The line of fire's cost is the path's only: it is added to the A* step into such a tile and never slows the walk (the movement helper's `cost` leaves it out). While any tile is under fire, a fortress mover's path that pays it is neither taken from nor put in the path cache, so a route found with no fire in mind is not served under it, nor one found under it after.
+The costs of water, snow, `restricted`, `web` and a door are *unmeasured*; the step costs are distances. The line of fire's cost is the path's only: it is added to the A* step into such a tile and never slows the walk (the movement helper's `cost` leaves it out). While any tile is under fire, a fortress mover's path that pays it is neither taken from nor put in the path cache, so a route found with no fire in mind is not served under it, nor one found under it after. The same holds of the beasts' ground, but that a way round a beast may be the whole length of a cavern: a search that reaches its limit while it pays for that ground begins again without paying, straight past the beast, and the request keeps that through a save (`pastBeasts`).
 
 ### Edges
 

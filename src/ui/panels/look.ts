@@ -9,6 +9,7 @@
 import { oreSignWords } from '../ore-hint';
 import { glyphOfCreature, isBloodless } from '@core/species-flags';
 import type { ThreatsReader } from '@systems/threats';
+import { theKeptBeasts } from '../keep-out';
 import { C, ItemFlag, type Risen, type Summoned } from '@core/components';
 import { CAVERN_1_Z_MAX, FLUID_DEEP_LEVEL, FLUID_MAX_LEVEL, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
@@ -455,6 +456,12 @@ export function careLine(readers: ReaderSet, registry: Registry, strings: String
       const foe = readers.entities.get(hostile, C.Position);
       const byIt = pos === undefined || foe === undefined || (foe.z === pos.z && Math.max(Math.abs(foe.x - pos.x), Math.abs(foe.y - pos.y)) <= THREAT_RADIUS);
       return say(byIt ? 'ui.look.care.threatened' : patient.bedId === 0 ? 'ui.look.care.roof_threatened' : 'ui.look.care.bed_threatened', { creature: byIt ? creature : creature.charAt(0).toUpperCase() + creature.slice(1) }, true);
+    }
+    // 18 § Cavern monsters, Keep out: it lies below, and every way to it leads past a beast.
+    if (pos !== undefined && readers.of<JobsReader>('11').carrierOf(id) === 0 && has(readers, '18')) {
+      const at = readers.map.index(pos.x, pos.y, pos.z);
+      const threats = readers.of<ThreatsReader>('18');
+      if (threats.keptOut?.(at) === true && threats.cutOff([at]).length > 0) return say('ui.look.care.kept_out', { beasts: theKeptBeasts(readers, registry, strings, id) }, true);
     }
     // Its bandaging waits for a dressing the fortress does not have: the one fact that kills by itself.
     // T-1373: one the fortress has but no carer can reach says where it is, behind the locks or out of reach.
