@@ -75,6 +75,8 @@
   "announce.harvest.brought.fish": "There is fish for the harvest evening. {left}",
   "announce.harvest.brought.wood": "There is wood enough for the harvest fire. {left}",
   "announce.harvest.passed": "The harvest is in, and nobody has sat down to it. The hall had other things to see to.",
+  "announce.harvest.called.fire": "The harvest fire is lit, and the hall is called out to it.",
+  "announce.harvest.called.hearth": "The hall is called to the hearth for the harvest evening.",
   "announce.harvest.evening.full": "The harvest evening: {where}, with {table}, and nothing wanting. {who}{best}",
   "announce.harvest.evening.some": "The harvest evening: {where}, with {table}. {who}{best}",
   "announce.harvest.evening.bare": "The harvest evening: {where}, with nothing much to put beside it. {who}It is a good fire.",

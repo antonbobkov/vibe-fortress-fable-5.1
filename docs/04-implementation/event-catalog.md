@@ -122,6 +122,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `HarvestOffered` | `days` | 10 (on `DayPassed`, once a year at most: the days to its evening) | ui |
 | `HarvestBrought` | `want, kind, n, missing[]` | 10 (a want of an evening that is called is met; `kind` of a crop, else empty; `missing` the wants still open, `crop:turnip` or `roast`) | ui |
 | `HarvestPassed` | — | 10 (at sunset of the last day it could be put off to) | ui |
+| `HarvestCalled` | `hall, where[, tile]` | 10 (at the sunset of its evening, as the hall sets out: how many dwarves it has, and whether it goes to the `fire`, at `tile`, or the `hearth`) | ui |
 | `HarvestFire` | `tile, lit` | 10 (as the hall goes out to it, and at the evening's end) | 14 (places and removes `harvest_fire`) |
 | `HarvestEvening` | `grade, indoors, came, hall, kinds[], extras[], ale, best[, tile, watch[], alarm]` | 10 (once those who come sit there, or at the alarm that ends it: `grade` is `full`, `some` or `bare`; `indoors` is why they sit by the hearth, `rain`, `cold`, `wood` or `door`, or empty; `best` who brought in the most, or 0) | 15, ui |
 | `HarvestLine` | `line[, by, k, who, what, n, again / scene, id, who, kind / kinds[], missing[]]` | 10 (that night the `tale` and the `scene`, in the `morning` the seed put by or what was wanting) | ui |

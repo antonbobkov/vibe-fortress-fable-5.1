@@ -99,7 +99,7 @@ The music key and the mute key act on every screen, not only the fortress: a scr
 | `>` `.` | z-level up |
 | `Home` | center on the hearth (or wagon) |
 | `End` | go to the newest danger (the raiders while their banner shows) |
-| `v` | the tale of a party that is home, while its line stands |
+| `v` | the tale of a party that is home, while its line stands; else what the hall is at |
 | `h` | keep everyone out of a cavern with a beast about until it is gone, or let them back |
 | `Ctrl+↑` / `Ctrl+↓` | zoom in / out |
 | `Ctrl+←` | turn the camera a quarter left |
@@ -883,6 +883,8 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.harvest.brought.fish` | "There is fish for the harvest evening. {left}" |
 | `announce.harvest.brought.wood` | "There is wood enough for the harvest fire. {left}" |
 | `announce.harvest.passed` | "The harvest is in, and nobody has sat down to it. The hall had other things to see to." |
+| `announce.harvest.called.fire` | "The harvest fire is lit, and the hall is called out to it." |
+| `announce.harvest.called.hearth` | "The hall is called to the hearth for the harvest evening." |
 | `announce.harvest.evening.full` | "The harvest evening: {where}, with {table}, and nothing wanting. {who}{best}" |
 | `announce.harvest.evening.some` | "The harvest evening: {where}, with {table}. {who}{best}" |
 | `announce.harvest.evening.bare` | "The harvest evening: {where}, with nothing much to put beside it. {who}It is a good fire." |

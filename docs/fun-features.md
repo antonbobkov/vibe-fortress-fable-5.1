@@ -213,6 +213,9 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | The size of it, corrected upward | At the harvest fire a deed out of the hall's own past is told larger than it was, and the one who did it corrects it, upward (T-1813) | 10 § The harvest evening | Keep |
 | A place left at the fire | Where somebody was buried of late, a place is left for them at the harvest evening. "Nobody says whose idea it was" (T-1813) | 10 § The harvest evening | Keep |
 | Asleep with the harvest | Somebody falls asleep by the fire with both arms round the berries; a pumpkin is weighed by sitting on it (T-1813) | 10 § The harvest evening | Keep |
+| What the hall tells of him | A dwarf's card says what the log used to forget: whom he carried to the grave, what he slew, whose wake he sat at, that the cat has him, and that he was found under the table after the guests had gone home (T-1826) | 24 § Inspection, *What the hall tells of him* | `persons` of the UI's state |
+| No two stones alike | The dead lie under their craft, "Cook and Thane", not "Recruit"; no two epitaphs in a hall end with the same words; the last of the first seven has a line of his own; and at the harvest fire the dead do not correct the tale (T-1826) | 24 § Inspection, *Epitaphs* | `lastSentences` |
+| Quiet weeks | When nothing has happened to anybody for days, the log says one small true thing: who has not been outside since the snow, who still lays two places, who sleeps in a bed another made, who has one friend. Seventy-nine of them, each only when it is so, none twice in three years (T-1826) | 24 § Announcements and the log, *Quiet weeks* | `QUIET_LINES` |
 
 ## Candidates, not yet planned
 

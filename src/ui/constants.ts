@@ -759,3 +759,26 @@ export const TALE_LINE_ROWS = 3;
 export const LOOSE_GOODS_WORTH = 50;
 export const LOOSE_GOODS_DAYS = 7;
 export const LOOSE_GOODS_KINDS = 3;
+
+/** 24 § Inspection, What the hall tells of him: the deeds kept of a dwarf beside how it came, the lightest going first. */
+export const PERSON_DEEDS = 8;
+/** The lines of a card at most, how it came among them. */
+export const PERSON_LINES = 5;
+/** The dead of whom craft, traits and deed are kept, for their epitaphs. */
+export const PERSON_DEAD = 300;
+
+/** 24 § Announcements and the log, Quiet weeks: the hour of the evening the line comes at. */
+export const QUIET_HOUR = 20;
+/** Days in which no line named anybody of the hall before one of these does. */
+export const QUIET_AFTER_DAYS = 3;
+/** Days without an alert that is news. */
+export const QUIET_ALERT_DAYS = 1;
+/** Days between two of them. */
+export const QUIET_EVERY_DAYS = 4;
+/** Days, three years, before a line is told again. */
+export const QUIET_AGAIN_DAYS = 336;
+/** Days before one who was named is named again. */
+export const QUIET_NAME_DAYS = 20;
+
+/** 24 § Announcements and the log, Fine stone: a stone of this value or more is not to be made into anything that comes. */
+export const FINE_STONE_VALUE = 3;

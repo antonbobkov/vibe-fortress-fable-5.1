@@ -26,6 +26,7 @@ import { carvingAt } from '../carvings';
 import { graveGoodLine, keeperLine, restlessLine } from '../barrows';
 import { creatureName, creatureNameOf } from '../creature-name';
 import { epitaphAt } from '../epitaph';
+import { personLines } from '../persons';
 import { goodsWaiting, goodsWaitText } from '../goods-wait';
 import { jobWaitText } from '../job-wait';
 import { stocksTopCategory } from '../stock-category';
@@ -1194,6 +1195,12 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
       const likes = likesText(readers, registry, strings, id);
       if (likes !== null) for (const text of hangingRows(likes, rect.cols - 2)) line(text);
       line(productivityText(readers, strings, id));
+    }
+    // § Inspection, What the hall tells of him: after what it is, what it has done.
+    const told = dwarf ? personLines({ readers, registry, strings }, id) : [];
+    if (told.length > 0) {
+      line(strings.get(`ui.person.head.${readers.entities.get(id, C.Creature)?.sex ?? 0}`), t.key);
+      for (const text of told) wrapped('  ', text);
     }
     // 15 gives moods to dwarves: a fortress animal has no mood line.
     if (dwarf && has(readers, '15')) {

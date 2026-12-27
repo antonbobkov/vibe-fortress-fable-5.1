@@ -13,6 +13,7 @@ import { LEGEND_BEASTS, LEGEND_BLACK_DAY_DEATHS, LEGEND_EPITAPHS, LEGEND_LOG_LIN
 import type { LogLine } from '@ui/announcements';
 import { deathLineKey, lineText } from '@ui/announcements';
 import { epitaph } from '@ui/epitaph';
+import { lastSentences } from '@ui/persons';
 import { speciesPlural } from '@ui/messages';
 import { grantedWords } from '@ui/panels/look-lingerer';
 import { Strings } from '@ui/strings';
@@ -61,7 +62,9 @@ export function composeLegend(
   const population = readers.has('10') ? readers.of<DwarvesReader>('10').population() : fortress.populationCached;
   const strings = new Strings(registry);
   const lost = journal.dwarvesLost?.() ?? 0;
-  const remembered = readers.has('14') ? readers.of<BuildingsReader>('14').remembered().slice(-LEGEND_EPITAPHS).reverse() : [];
+  const dead = readers.has('14') ? readers.of<BuildingsReader>('14').remembered() : [];
+  const remembered = dead.slice(-LEGEND_EPITAPHS).reverse();
+  const last = lastSentences({ readers, registry, strings }, dead);
   const lingered = journal.lingered?.() ?? [];
   const artifacts = journal.artifacts?.() ?? [];
   const visits = outlookOf(readers)?.visits.slice(-LEGEND_BEASTS) ?? [];
@@ -90,7 +93,7 @@ export function composeLegend(
     })),
     // The dwarves who died in the fortress's life; no line when none did, or the journal predates the count.
     ...(lost > 0 ? { dwarvesLost: lost } : {}),
-    ...(remembered.length > 0 ? { epitaphs: remembered.map((entry) => epitaph(strings, registry, entry)) } : {}),
+    ...(remembered.length > 0 ? { epitaphs: remembered.map((entry) => epitaph(strings, registry, entry, readers, last.get(entry.dwarfId) ?? '')) } : {}),
     killsOfNote: notable.map((entry) => killLine(registry, strings, entry)),
     // Each kill's doer by its species, for the graphics portrait; a journal entry from an older save has none.
     ...(notable.some((entry) => entry.species !== undefined) ? { killDoers: notable.map(doerOf) } : {}),

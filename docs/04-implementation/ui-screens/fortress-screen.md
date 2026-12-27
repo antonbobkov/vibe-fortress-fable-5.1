@@ -104,6 +104,9 @@ Look shows a tile list, one creature's view or one item's view (24 § Inspection
 │   +5 Had a fine meal                      │
 │   +3 Slept in my decent room              │
 │   -4 Saw an enemy                         │
+│ What the hall tells of him                │
+│   Slew a wolf in the winter of Year 2.    │
+│   Came with the first wagon.              │
 │ Health: Blood 100%, Pain 0                │
 │ Care: resting until healed.               │
 │ Equipment iron spear (fine), iron pick,   │
