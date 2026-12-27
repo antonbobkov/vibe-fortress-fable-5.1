@@ -57,12 +57,7 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     onComplete: (job, ctx) => this.onComplete(job, ctx),
     workCentiTicks: (job) => this.workCentiTicks(job),
     // 11 § Standing orders: with the butchering off, the bodies nobody has begun on are left.
-    onStandingOrder: (name, on) => {
-      if (name !== AUTO_BUTCHER || on || !this.ctx.readers.has('11')) return;
-      for (const job of this.ctx.readers.of<JobsReader>('11').list()) {
-        if (job.key.startsWith('butcher:') && (job.state === 'open' || job.state === 'blocked')) this.ctx.world.services.jobs.cancel(job.id, 'target_invalid');
-      }
-    },
+    onStandingOrder: (name, on) => { if (name === AUTO_BUTCHER && !on) this.leaveBodies(); },
   };
 
   private get ctx(): InitContext { if (this.initCtx === null) throw new Error('09 before init'); return this.initCtx; }
@@ -338,7 +333,11 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
       }
       sink.create(key, { type: 'fish', target: { kind: 'zone', ref: id }, workTile: bank, data: { bank, anchorTile: bank } });
     }
-    if (ctx.readers.has('11') && !ctx.readers.of<JobsReader>('11').standingOrder(AUTO_BUTCHER)) return;
+    if (ctx.readers.has('11') && !ctx.readers.of<JobsReader>('11').standingOrder(AUTO_BUTCHER)) {
+      // One that its butcher gave back since is called off too.
+      this.leaveBodies();
+      return;
+    }
     const shop = this.shop(ctx);
     for (const corpse of ctx.world.entities.with(C.Corpse, C.Item)) {
       const key = `butcher:${corpse}`;
@@ -355,6 +354,16 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
       if (sink.exists(key)) continue;
       sink.create(key, { type: 'butcher', target: { kind: 'entity', ref: corpse }, workTile: shop.tile,
         inputs: [{ filter: { itemId: corpse }, count: 1 }], data: { corpse, workshop: shop.id, anchorTile: shop.tile, deliveryTile: shop.tile } });
+    }
+  }
+
+  /** The butchering of each body that nobody is at is called off. */
+  private leaveBodies(): void {
+    if (!this.ctx.readers.has('11')) return;
+    const jobs = this.ctx.readers.of<JobsReader>('11');
+    for (const corpse of this.ctx.world.entities.with(C.Corpse, C.Item)) {
+      const job = jobs.byKey(`butcher:${corpse}`);
+      if (job !== undefined && (job.state === 'open' || job.state === 'blocked')) this.ctx.world.services.jobs.cancel(job.id, 'target_invalid');
     }
   }
 

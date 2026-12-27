@@ -668,6 +668,11 @@ export class Hauling {
     return this.host.haulsRefuse?.() === false && categoryUnder(this.host.store.categoryOf(this.core.item(id)), 'refuse');
   }
 
+  /** Each hour: a haul of refuse that its hauler gave back while the order is off is called off too. */
+  sweepRefuse(): void {
+    if (this.host.haulsRefuse?.() === false) this.refuseOrder(false);
+  }
+
   /** `autoHaulRefuse` was turned on or off: off, the hauls of refuse to a stockpile that nobody has taken up go; on, what lies is looked at again. */
   refuseOrder(on: boolean): void {
     if (on) {
@@ -1072,6 +1077,7 @@ export class Hauling {
         // 11 § Standing orders: refuse stays where it lies while its hauling is off.
         if (this.refuseStays(id)) {
           this.passLeaves(id, true);
+          this.noteForeign(id);
           continue;
         }
         const best = this.bestFor(id, wants === 1);
@@ -1254,7 +1260,7 @@ export class Hauling {
     const sp = store.stockpileAt(this.core.tileOf(id));
     this.looseId = id;
     this.looseSp = sp;
-    if (sp === 0 || store.isHospital(sp) || store.belongs(sp, id)) return 0;
+    if (sp === 0 || store.isHospital(sp) || store.belongs(sp, id) || this.refuseStays(id)) return 0;
     // A stockpile whose filter selects nothing (a new one, before the player picks what it takes) clears nothing.
     if ((store.stockpile(sp)?.filter.categories.length ?? 0) === 0) return 0;
     // A corpse a coffin waits for is left to its burial.
@@ -1761,7 +1767,7 @@ export class Hauling {
         const takes = (id: EntityId): boolean => {
           const it = this.core.get(id);
           return it !== undefined && id !== turn.item && this.accepts(spc, turn.sp, id, it, this.filterKind(it, this.core.container(id))) &&
-            this.wantsHauling(id) && !this.hasJob(id);
+            this.wantsHauling(id) && !this.hasJob(id) && !this.refuseStays(id);
         };
         // The waiting goods in turn after the haul's own: the first id above it, round again from the lowest. Only those
         // the stockpile's filter takes can take the slot: where the filter's answer follows from a good's kind and from

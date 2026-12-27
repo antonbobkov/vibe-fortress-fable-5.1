@@ -25,7 +25,7 @@ Lines are those of the finished branch.
 | 1 | The game stopped with an error. A dwarf had come for an egg, and it hatched, rotted or burnt before he had it in his hands. | `src/systems/animals/producer.ts:410` | He goes away empty-handed. |
 | 2 | A beast spared from the butcher was slaughtered all the same if it stood by his bench. If it did not, he went and waited for it, again and again, for as long as it lived. One sold with the mark on took it along. | `src/systems/animals/index.ts:1128` | The mark off, the job is off. |
 | 3 | A goblin, a bandit or a wolf sold in its cage and bought back, or left by a caravan that was lost, was one of the hall's from then on: no soldier touched it, and let out it walked about among the dwarves. So was a yak of the wild herds. | `src/systems/trade/index.ts:1260` | It is what it was, wild or an enemy. A tame beast is the hall's. |
-| 4 | Two of the six standing orders in the Orders panel, Butcher and Haul Refuse, did nothing. On or off, every body was cut up and every bone carried. | `src/systems/foraging/index.ts:341`, `items/hauling.ts:1073` | Off is off. On again, what lies is seen to. |
+| 4 | Two of the six standing orders in the Orders panel, Butcher and Haul Refuse, did nothing. On or off, every body was cut up and every bone carried. | `src/systems/foraging/index.ts:336`, `items/hauling.ts:1078` | Off is off. On again, what lies is seen to. |
 | 5 | A thief, a raider or a hyena caught in a cage trap kept what it was carrying off, for ever. A dead dwarf it was dragging away could never be buried. | `src/systems/threats/index.ts:1077`, `animals/index.ts:1866` | It lies on the trap. |
 | 6 | A creature whose cage burnt was gone with it: a goblin, a war dog in its crate, a cow bought that morning. | `src/systems/items/api.ts:1240` | It is let out where the cage lay. |
 | 7 | The pale hart left the map for good, untold, when it was frightened with the edge in sight. | `src/systems/animals/brain.ts:984` | It runs, and stays. One saved on its way out turns back. |
@@ -53,7 +53,7 @@ Lines are those of the finished branch.
 | 29 | 24 of 168, 6 of 336 | 89377c264 | The stolen cage and the blank name. |
 | 30 | 40 of 168, 6 of 336, 2 of 560 | 8d266df64 | The butcher's mark on a sold beast, the wild cat bought back, the save of a chase. |
 | 31 | 32 of 168, 9 of 336, 2 of 560 | 3fda7bdaf and the mend of the marks | The spared beast, the crop under a statue, the geese's gap. |
-| 32 | 32 of 168, 9 of 336, 2 of 560 | LASTCODE | LASTFOUND |
+| 32 | 32 of 168, 9 of 336, 2 of 560 | 7dc05dc1f, the mends but for the switches | No fault. |
 
 ## What was decided
 

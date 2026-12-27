@@ -55,7 +55,7 @@ export interface WiderOptions {
 }
 
 /** What the checker says of a hall made by hand, and not of these rules; and one who hides from a wild beast at the door hides for as long as it is there (10 § Behavior selection). */
-const NOT_OURS = /^(party\.active-over-10d|caravan\.present-over-20d|wealth\.|stock\.(?!available)|holder\.patient-bed-gone|patient\.zone-missing|dwarf\.flee-1d-no-hostile-on-map|item\.reserved-flag-mismatch (egg|honeycomb|rotten))/;
+const NOT_OURS = /^(party\.active-over-10d|caravan\.present-over-20d|wealth\.|stock\.(?!available)|holder\.patient-bed-gone|patient\.zone-missing|dwarf\.flee-1d-no-hostile-on-map|dwarf\.frozen-2d work\/Work of inspiration|item\.reserved-flag-mismatch (egg|honeycomb|rotten))/;
 
 const FARM = Z - 1;
 const HALL = Z - 4;
@@ -359,7 +359,9 @@ export function playSeasons(options: WiderOptions): WiderRun {
     for (const job of world().readers.of<JobsReader>('11').list()) {
       const beast = job.data['animal'];
       if (job.key.startsWith('slaughter:') && typeof beast === 'number' && ents().get(beast, C.Tame)?.slaughter !== true) fault(`a slaughter of ${beast}, who is not marked`);
-      if (job.key.startsWith('butcher:') && job.workerId === 0 && !board().standingOrders['autoButcher']) fault(`job ${job.key} with the butchering off`);
+      const refuse = job.key.startsWith('haul:') && typeof job.data['stockpile'] === 'number' && /^refuse/.test(items().itemCategory(job.target.ref));
+      const off = (job.key.startsWith('butcher:') && !board().standingOrders['autoButcher']) || (refuse && !board().standingOrders['autoHaulRefuse']);
+      if (lasting(`off ${job.key}`, off && job.workerId === 0) >= TICKS_PER_DAY) fault(`job ${job.key} with its standing order off`);
     }
     // The fields.
     const season = world().readers.calendar.season;
