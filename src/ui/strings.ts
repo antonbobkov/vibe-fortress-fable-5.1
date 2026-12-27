@@ -3774,6 +3774,12 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.build.would_seal': 'seals {n|dwarf|dwarves} from the {home}',
   'ui.build.powder_way': 'The powder will pass the {fire} at ({x},{y},z{z}). It may go off.',
   'ui.build.powder_way.flames': 'fire',
+  // T-1827: the parts of the question `c_shuts_off`.
+  'ui.build.ask.hearth': '{n|dwarf|dwarves} would have no way to the hearth.',
+  'ui.build.ask.behind': 'No way would be left to {what}.',
+  'ui.build.ask.beds': '{n|bed|beds}',
+  'ui.build.ask.drink': 'the drink in store',
+  'ui.build.ask.both': '{beds} and {drink}',
   'ui.build.would_shut_out': 'shuts {n|dwarf|dwarves} out',
   'ui.build.seals.hall': 'hall',
   'ui.build.seals.wagon': 'wagon',

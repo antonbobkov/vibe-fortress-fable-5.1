@@ -61,12 +61,13 @@ describe('T-1422 the mood tiers at their bounds (15 § Tiers and effects)', () =
 });
 
 /** A tick context over a real world whose readers 10, 13, 14 and 16 are the given stand-ins. */
-function standingCtx(w: TestWorld, tick: number, stand: { unclothed?: boolean; thane?: EntityId; thaneTier?: number; bedroom?: boolean }): TickContext {
+function standingCtx(w: TestWorld, tick: number, stand: { unclothed?: boolean; thane?: EntityId; thaneTier?: number; bedroom?: boolean; bedAt?: number }): TickContext {
   const real = w.game.world.readers;
   const fakes: Record<string, unknown> = {
     '10': { isUnclothed: () => stand.unclothed === true, holder: () => stand.thane ?? 0, lingerers: () => [] },
     '13': { unburiedDead: () => false, isMiasma: () => false },
-    '14': { bedroomOf: (id: EntityId) => (id === stand.thane ? 99 : stand.bedroom === true ? 98 : 0), room: () => ({ tier: stand.thaneTier ?? 0 }) },
+    '14': { bedroomOf: (id: EntityId) => (id === stand.thane ? 99 : stand.bedroom === true ? 98 : 0), room: () => ({ tier: stand.thaneTier ?? 0 }),
+      get: (id: EntityId) => (id === 7 ? { footprint: [stand.bedAt ?? -1] } : undefined) },
   };
   const readers = { has: (id: string) => id !== '16' && (id in fakes || real.has(id)), of: (id: string) => fakes[id] ?? real.of(id), pathing: real.pathing };
   return { world: w.game.world, registry: w.game.registry, readers, tick } as unknown as TickContext;
@@ -122,7 +123,9 @@ describe('T-1422 the standing thoughts read their rows (15 § Thoughts; personal
     expect([19, 20, 55, 80, 100].map(pain)).toEqual([undefined, -2, -5.5, -8, -8]);
     pain(0);
     w.game.world.entities.add(id, C.Patient, { hospitalZoneId: 0, bedId: 7, needs: [], admittedTick: 0 } as never);
-    expect(standing(w, id, standingCtx(w, 0, {}))['bedridden']).toBe(-6);
+    expect(standing(w, id, standingCtx(w, 0, { bedAt: w.index(10, 10, FLAT_TEST_SURFACE_Z) }))['bedridden']).toBe(-6);
+    // T-1827: one who still lies where it fell has not left its bed.
+    expect(standing(w, id, standingCtx(w, 0, { bedAt: w.index(50, 10, FLAT_TEST_SURFACE_Z) }))['bedridden']).toBeUndefined();
   });
 
   it('the Thane\'s hall: +2 at grand (4) and above, −1 at modest (1) and below, nothing between', () => {
