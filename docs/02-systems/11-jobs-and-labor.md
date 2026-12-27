@@ -69,7 +69,7 @@ Each tick, for up to `ASSIGN_WORKERS_PER_TICK` workers that asked for a job (10 
 
 *Far from the hall*, at `FAR_FACE_STEPS` steps of the way (22 `wayLength`) or more from the hearth hall, two things more hold while there is more to dig beside the tile:
 
-- He does not climb home for company, comfort or joy until one of them is at 100 (10 § Behavior selection, step 6). Thirst, hunger and sleep he serves at their marks, wherever they are served nearest.
+- He does not climb home for company, comfort or joy, unless he is Miserable (10 § Behavior selection, step 6). Thirst, hunger and sleep he serves at their marks, wherever they are served nearest.
 - When he drinks, eats or sleeps within `FACE_STAY_TILES` of the tile, his face is kept for him until he is done. So a barrel, a few beds and a table at the foot of the stair keep a digger below for days. An errand that leads farther away frees it.
 
 **A lever under the alert.** A lever that the player has ordered pulled is pulled under a `hearth` alert too, wherever it stands. Every `LEVER_LOOK_TICKS` the board looks who goes: of the sheltering civilians with the labor who are free (no job, not down, not a patient, not serving a need), the one the fewest steps from the lever, by a way that crosses no tile of the foe's ground (10 § Eating and drinking, *While a party is on the map*), ties by id. It alone is offered the pull, and it is back in its shelter when the pull is done. It turns back when a foe comes to stand on every way to the lever, and the job is open again at once. When no way is clear nobody goes, and the Jobs panel says why at once, not after a day (`jobs.leverWay`; [`panels.md`](../04-implementation/ui-screens/panels.md) § Jobs).

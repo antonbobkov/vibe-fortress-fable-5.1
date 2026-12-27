@@ -32,11 +32,13 @@ Idea 1 is 11 § Assignment, *The tile behind*. A tunnel of one tile's width, des
 |---|---|---|
 | near the hearth, z32 (`d13`), 20 tiles | 8 in 4 days, 3 diggers | 20 in 3 days, 1 digger |
 | near the hearth, z32 (`b33-wi1y5`), 20 tiles | 13 in 4 days | 15 in 4 days |
-| z4, beside the camp of `d01`, 15 tiles | 5 in 8 days | 15 in 3.5 days |
+| z4, beside the camp of `d01`, 15 tiles | 5 in 8 days | 15 in 6.8 days |
 | z4, 17 tiles from the camp (`d13`), 15 tiles | 6 in 8 days | 15 in 4.2 days |
 | z10, no camp (`d13`), 15 tiles | 3 in 8 days | 6 in 8 days |
 
 The highest thirst of any digger was 77 before and 77 after (critical is 85), and near the hall it fell. With only the first offer and no rule for the far face it was 9 tiles in 8 days at z4: at the fourth tile he went home for a chair.
+
+Who climbs home for company after all: the Miserable. Let nobody go, and `d01` digs its 15 in 3.5 days, and lonely; let the Unhappy go too, and it is 5 in 8 days as before, for its miners are Unhappy to begin with.
 
 Idea 3 is `panels.md` § Jobs, *Far to dig*.
 

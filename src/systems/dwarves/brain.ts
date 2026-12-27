@@ -19,9 +19,9 @@ import type { EntityId, TileIndex } from '@core/types';
 import { hourOf } from '@core/calendar';
 import { ADULT_AGE_YEARS, CIVILIAN_COMBAT_TIMEOUT_TICKS, CIVILIAN_FLEE_NODE_LIMIT, COLD_WORK_HOURS, HIDE_LOOK_TICKS, IDLE_TICKS, NEED_DEFER_PRIORITY, SLEEP_NEED_MIN, THREAT_RADIUS, WATCH_FOE_TILES, WATCH_HOURS } from './constants';
 import { CRITICAL, NEED_NAMES, pastHoldMark, WANT, type NeedName } from './needs';
-import { Activities, leisureMark } from './activities';
+import { Activities, isMiserable, leisureMark } from './activities';
 import { avoidsFire, BLAST_FLEE_ACTIVITY, burnsNear, DREAD_FLEE_ACTIVITY, FIRE_FLEE_ACTIVITY, findFireRefuge, findWaterRefuge, fireDanger, WATER_FLEE_ACTIVITY, waterDanger } from './fire';
-import { NEED_MAX, PRIORITY_MAX, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
+import { PRIORITY_MAX, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
 import { atArmsLength } from '@core/pathfinding';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { HealthReader } from '@systems/health/reader';
@@ -164,11 +164,6 @@ function warmUp(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): bool
 
 /** Hunger, thirst and rest are served at step 6; social, comfort and joy at step 8. */
 const LEISURE: readonly NeedName[] = ['social', 'comfort', 'joy'];
-
-/** Whether one far from the hall goes on without company, comfort and joy: until one of the three is as bad as it gets. */
-function staysBelow(n: Readonly<Record<NeedName, number>>): boolean {
-  return LEISURE.every((want) => n[want] < NEED_MAX);
-}
 
 /** Hunger, thirst and rest are the needs a sheltering dwarf serves from inside its shelter. */
 const SHELTER_WANTS: readonly NeedName[] = ['hunger', 'thirst', 'rest'];
@@ -886,7 +881,7 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     const asks = raidAsks(ctx, id);
     const keptUp = asks === 'up' || (asks === 'turns' && !squadSpares(ctx, id));
     // T-1806: one on duty far below does not climb home for a talk or a seat: he takes them before he sets out.
-    const farOff = n !== undefined && LEISURE.some((want) => n[want] >= WANT[want]) && staysBelow(n) &&
+    const farOff = n !== undefined && LEISURE.some((want) => n[want] >= WANT[want]) && !isMiserable(ctx, id) &&
       host.hasJobs && ctx.readers.of<JobsReader>('11').farFromHall(id);
     const wants = n === undefined ? [] : ranked(n, false).filter((want) => want !== 'purpose' && !(farOff && LEISURE.includes(want)) &&
       (!keptUp || want === 'hunger' || want === 'thirst' || (asks === 'turns' && pastHoldMark(n, want))));
@@ -1003,7 +998,7 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     for (const want of ranked(n, false))
       if (!LEISURE.includes(want) && host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), safeTarget)) return;
     // 11 § Assignment, *The tile behind*: one who digs far below does not climb home for a talk or a seat with more to dig beside it.
-    const digsOn = staysBelow(n) && host.hasJobs && ctx.readers.of<JobsReader>('11').digsOn(id);
+    const digsOn = !isMiserable(ctx, id) && host.hasJobs && ctx.readers.of<JobsReader>('11').digsOn(id);
     if (!digsOn && LEISURE.some((want) => n[want] >= leisureMark(ctx, id, want)) && host.activities.startHallErrand(ctx, id, b, safeTarget)) return;
   }
   if (warmUp(host, ctx, id, b)) return;
