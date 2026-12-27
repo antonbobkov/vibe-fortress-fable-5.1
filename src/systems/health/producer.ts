@@ -296,8 +296,9 @@ export class HealthProducer implements JobProducer {
       if (bandage ? bandagesToHave() === 0 && clothCount() > 0 : clothCount() === 0 && bandageCount() > 0) return true;
       // T-1556: with a raid on, one waiting for a dressing in a worse place than the other's takes the other.
       if (placesOf(job.target.ref) !== null && (bandage ? clothCount() : bandageCount()) > 0) {
-        const other = lies(!bandage, job.target.ref);
-        const own = other === null ? null : lies(bandage, job.target.ref);
+        // Its own first: with that in the best place there is nothing to ask of the other, whose search may go over the whole hall.
+        const own = lies(bandage, job.target.ref);
+        const other = own?.place === 0 ? null : lies(!bandage, job.target.ref);
         if (other !== null && (own === null || other.place < own.place)) return true;
       }
       if (job.state !== 'blocked' || job.blockedReason !== 'missing_input' || (bandage ? clothCount() : bandageCount()) <= 0) return false;
