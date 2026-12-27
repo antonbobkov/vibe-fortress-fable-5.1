@@ -50,8 +50,8 @@ export interface ItemSource {
   reservableUnits?(filter: ItemFilter): number;
   /** Current units in an item id; used by jobs whose input count denotes units. */
   countOf?(itemId: EntityId): number;
-  /** A free tool of the kind (`tag: pick`, `axe`, …) near `from`, of that material when one is given (03's wardstone: a deepsilver pick), or 0. */
-  findTool(tool: Tool, from: TileIndex, material?: number): EntityId;
+  /** A free tool of the kind (`tag: pick`, `axe`, …) near `from`, of that material when one is given (03's wardstone: a deepsilver pick), or 0; none in a cavern that is kept out of (18), but with `below`. */
+  findTool(tool: Tool, from: TileIndex, material?: number, below?: boolean): EntityId;
   /** The nearest item the filter takes that lies under water too deep to stand in, which no other search finds, or 0. */
   sunkItem?(filter: ItemFilter, from: TileIndex): EntityId;
   /** {@link sunkItem} for a tool of the kind. */
@@ -66,9 +66,9 @@ export interface ItemSource {
   heldTool?(workerId: EntityId, tool: Tool): EntityId;
   /**
    * What a worker must still fetch to hunt: a free launcher (0 when it holds one) and a free stack of
-   * that launcher's ammunition (0 when it holds some). Null when it cannot have both.
+   * that launcher's ammunition (0 when it holds some). Null when it cannot have both. As {@link findTool} with `below`.
    */
-  findRangedKit?(workerId: EntityId, from: TileIndex): { launcher: EntityId; ammo: EntityId } | null;
+  findRangedKit?(workerId: EntityId, from: TileIndex, below?: boolean): { launcher: EntityId; ammo: EntityId } | null;
   /**
    * The worker's weapon slot holds a weapon that is not a launcher with ammunition (a soldier's axe,
    * a channel): 16 shoots only what it wields, so it takes no ranged job (11 § Assignment).

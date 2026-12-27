@@ -1690,8 +1690,12 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): JobBlockText {
     return { short, long: s.get(fetches ? 'ui.jobs.reason_long.threatened_fetch' : 'ui.jobs.reason_long.threatened', { what }) };
   }
   if (reason === 'kept_out') {
-    const caverns = env.readers.has('18') ? env.readers.of<ThreatsReader>('18').keptOutOf() : [];
-    const beasts = caverns.flatMap((n) => [...env.readers.of<ThreatsReader>('18').aboutInCavern(n)]);
+    const threats = env.readers.has('18') ? env.readers.of<ThreatsReader>('18') : null;
+    const kept = threats?.keptOutOf() ?? [];
+    // With two caverns kept out of, the beasts of the one it lies in alone.
+    const at = job.target?.kind === 'tile' ? job.target.ref : -1;
+    const there = at < 0 ? [] : kept.filter((n) => [at, ...env.readers.map.neighbors(at)].some((t) => threats?.shutOff(n).has(t) === true));
+    const beasts = [...new Set((there.length > 0 ? there : kept).flatMap((n) => threats?.aboutInCavern(n) ?? []))];
     const what = theBeasts(env.readers, env.registry, s, beasts);
     const many = beasts.length > 1 ? '_many' : '';
     return { short: s.get('ui.jobs.reason.kept_out'), long: s.get(job.data?.['keptInput'] === true ? `ui.jobs.reason_long.kept_out_input${many}` : `ui.jobs.reason_long.kept_out${many}`, { what }) };

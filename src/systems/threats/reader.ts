@@ -128,7 +128,7 @@ export interface ThreatsReader {
   monstersInCavern(n: number): number;
   /** The living, uncaged monsters of cavern `n`, ascending (the Threats panel reads which can reach the halls). */
   cavernMonsters(n: number): EntityId[];
-  /** Those of cavern `n`'s monsters who are about: awake, with a walk to the halls (§ Cavern monsters, Keep out). */
+  /** Those who are about in cavern `n`: awake, with a walk to the halls, and one of its monsters or standing in it (§ Cavern monsters, Keep out). */
   aboutInCavern(n: number): EntityId[];
   /** The caverns nobody goes to until what is about there is gone, ascending (§ Cavern monsters, Keep out). */
   keptOutOf(): readonly number[];
@@ -138,6 +138,12 @@ export interface ThreatsReader {
   shutOff(n: number): ReadonlySet<TileIndex>;
   /** The tile to walk to next from a tile that is shut off: a leg of a way up that no beast stands by; -1 while there is none. */
   wayUp(from: TileIndex): TileIndex;
+  /** Whether a way up leads from a shut-off tile that no beast stands by, the tile itself included; this tick's answer. */
+  wayClear(from: TileIndex): boolean;
+  /** Those of some shut-off tiles that no way up leads from but by a beast, as things stand now. */
+  cutOff(tiles: readonly TileIndex[]): readonly TileIndex[];
+  /** The ground of the beasts that caverns are kept out of for: the tiles within their reach; null while there is none. */
+  keptBeastGround(): ReadonlySet<TileIndex> | null;
   /** The warned parties still to come, soonest first. */
   coming(): readonly ComingParty[];
   /** 18 § The answer: the raids that will come for what the hall did abroad, and the quiet it has won. */
@@ -183,6 +189,9 @@ export interface KeepOutLook {
   has(tile: TileIndex): boolean;
   shutOff(n: number): ReadonlySet<TileIndex>;
   wayUp(from: TileIndex): TileIndex;
+  wayClear(from: TileIndex): boolean;
+  cutOff(tiles: readonly TileIndex[]): readonly TileIndex[];
+  beastGround(): ReadonlySet<TileIndex> | null;
 }
 
 export function makeThreatsReader(
@@ -230,6 +239,9 @@ export function makeThreatsReader(
     keptOut: (tile) => keepOut?.has(tile) ?? false,
     shutOff: (n) => keepOut?.shutOff(n) ?? NO_TILES,
     wayUp: (from) => keepOut?.wayUp(from) ?? -1,
+    wayClear: (from) => keepOut?.wayClear(from) ?? true,
+    cutOff: (tiles) => keepOut?.cutOff(tiles) ?? [],
+    keptBeastGround: () => keepOut?.beastGround() ?? null,
     activeParties: () => {
       const parties: EntityId[] = [];
       for (const id of entities.with(C.Party)) {

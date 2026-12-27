@@ -174,6 +174,8 @@ export interface Brain {
   daysUnderground: number;
   /** The last tick this dwarf was in danger from fire or running from it (10 § Behavior selection); absent before its first flight and in older saves. */
   fireFlight?: Tick;
+  /** When this dwarf last went for food or drink past a beast that the hall keeps out of a cavern for (10 § Behavior selection, step 4); absent before the first and in older saves. */
+  wentPast?: Tick;
   /** The last tick a view over a cavern moved this dwarf (10 § Needs); absent before the first and in older saves. */
   viewSeen?: Tick;
   /** The hostile this civilian last ran or hid from, and when (10 § Behavior selection, step 1); absent before its first flight and in older saves. */
@@ -274,6 +276,8 @@ export interface Patient {
    * Absent: none raised.
    */
   noMedicAlerted?: Tick;
+  /** The tick of the last alert that this dwarf lies in a cavern that is kept out of, with every way to it past a beast (18 § Cavern monsters, Keep out). Absent: none. */
+  cutOffTold?: Tick;
 }
 
 /** `components.md` § ItemFlag. */
@@ -1013,6 +1017,8 @@ export interface Hostile {
   leftFaceId?: EntityId;
   /** 18 § Cavern monsters, it has its fill (T-1782): when one of a cavern last had enough; it lets the hall be for a while. Absent: no such time. */
   hadEnough?: Tick;
+  /** 18 § Cavern monsters, Keep out: the other cavern that one of a cavern which is kept out of was last told to be about in. Absent: none. */
+  strayed?: number;
   /** 18 § Cavern monsters, it has its fill: the dwarves, not soldiers on duty, that one of a cavern has wounded since it last had enough. Absent: none. */
   bloodied?: EntityId[];
   /** 18 § Cavern monsters, the keeper of a barrow; absent for every other hostile. */

@@ -387,6 +387,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ReprisalOwed` | `place, notBefore` | 18 (§ The answer) | ui |
 | `CavernKeptOut` | `cavern, id` | 18 (§ Cavern monsters, Keep out; `id`: the first of the monsters about) | 10, 11, ui |
 | `CavernFreed` | `cavern, how` | 18 (§ Cavern monsters, Keep out; `how`: `gone` or `lifted`) | 11, ui |
+| `WentPastBeast` | `dwarfId, need` | 10 (§ Behavior selection, step 4: at a critical `hunger` or `thirst` he goes past a beast that the hall keeps away from; once a day for each dwarf) | ui |
+| `WoundedCutOff` | `dwarfId` | 18 (§ Cavern monsters, Keep out: a wounded dwarf lies in a cavern that is kept out of, and every way to him leads past a beast; once a day for each) | ui |
 | `GraveRobbed` | `place, graves` | 27 (`graves`: `{ grave, things[] }` for each mound whose own dead was left; 18 § What a grave wants back) | 18, ui |
 | `GraveWalkerCame` | `id, place, tile, goods, nights` | 18 (§ What a grave wants back; `goods`: `{ type, material, quality }` each; `nights`: how often it has come) | ui |
 | `GraveWalkerGone` | `id, place, grave, how, took, left, again[, killerId]` | 18 (`how`: `has`, `dawn` or `slain`; `again`: it comes another night) | 20, ui |

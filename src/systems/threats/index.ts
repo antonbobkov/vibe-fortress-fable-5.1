@@ -59,7 +59,8 @@ import { leftInFrost } from './frost';
 import { answerOffer, offerStands, truceStruck } from './shut-in';
 import { countCasualty, killPercent, sawThePyre, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
 import { hiddenEyes } from './hidden-eyes';
-import { aboutIn, runsOf, shutOffBy, tilesOf, WaysUp } from './keep-out';
+import { addGroundOf } from '@systems/dwarves/foe-ground';
+import { aboutIn, cavernOf, runsOf, shutOffBy, tilesOf, WaysUp, type KeepOutView } from './keep-out';
 import { makeThreatsReader, sizeBandOf, type DueParty, type KeepOutLook, type ThreatsReader } from './reader';
 import {
   applyScheduleStep,
@@ -289,6 +290,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   /** What the reader last worked out for {@link keepOutReader}. Derived; not saved. */
   private readonly shutMemo = new Map<number, { readonly key: string; readonly tiles: ReadonlySet<TileIndex> }>();
   private upMemo: { readonly tick: Tick; readonly ways: WaysUp } | null = null;
+  private groundMemo: { readonly key: string; readonly ground: ReadonlySet<TileIndex> | null } | null = null;
+  private seenWays: { readonly key: string; readonly ways: WaysUp } | null = null;
   private readerRef: ThreatsReader | null = null;
 
   private entities!: EntityStore;
@@ -353,6 +356,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.keptOut.clear();
     this.shutMemo.clear();
     this.upMemo = null;
+    this.groundMemo = null;
+    this.seenWays = null;
 
     this.deepState.pressure = ctx.world.fortress?.deepPressure ?? 0;
     this.deepState.level = ctx.world.fortress?.deepLevel ?? 0;
@@ -398,6 +403,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     // § Cavern monsters, Keep out.
     ctx.register.announcement('CavernKeptOut', { severity: 'note', stringKey: 'announce.cavern_kept_out' });
+    ctx.register.announcement('WoundedCutOff', { severity: 'alert', stringKey: 'announce.wounded_cut_off' });
     ctx.register.announcement('CavernFreed', { severity: 'note', stringKey: 'announce.cavern_freed', keyField: 'how' });
     ctx.register.announcement('ThreatWarning', {
       severity: 'alert',
@@ -1050,7 +1056,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (event.type === 'CreatureDied') {
         const beast = this.monsterInfo.delete(cId);
         // § Cavern monsters, Keep out: the last beast about is dead.
-        if (beast && this.keptOut.size > 0) for (const c of [...this.keptOut.keys()].sort((a, b) => a - b)) if (aboutIn(ctx, this.cavernMonsters(c)).length === 0) this.freeCavern(c, 'gone', ctx);
+        if (beast && this.keptOut.size > 0) for (const c of [...this.keptOut.keys()].sort((a, b) => a - b)) if (this.aboutCavern(ctx, c).length === 0) this.freeCavern(c, 'gone', ctx);
         this.hollowBorn.delete(cId);
         if (this.revenant !== null) revenantDied(ctx, this.revenant, event);
         if (this.graves.length > 0) this.graves = graveWalkerDied(ctx, this.graves, cId, event);
@@ -1216,6 +1222,27 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     }
   }
 
+  /** Who is about in cavern `n`: its own monsters, wherever they walk, and those of another cavern that stand in it; none that a trainer has won over. Ascending. */
+  private aboutCavern(ctx: KeepOutView, n: number): EntityId[] {
+    const of: EntityId[] = [];
+    for (const [id, { tier }] of this.monsterInfo) {
+      const creature = this.entities.get(id, C.Creature);
+      if (creature === undefined || (creature.cagedIn ?? 0) !== 0 || creature.faction === 'fortress' || tier <= 0) continue;
+      if (tier === n || cavernOf(ctx, id) === n) of.push(id);
+    }
+    return aboutIn(ctx, of.sort((a, b) => a - b));
+  }
+
+  /** The beasts that the caverns kept out of now are kept out of for, ascending. */
+  private keptBeasts(ctx: KeepOutView): EntityId[] {
+    return [...new Set([...this.keptOut.keys()].flatMap((n) => this.aboutCavern(ctx, n)))].sort((a, b) => a - b);
+  }
+
+  /** § Cavern monsters, Keep out: the ground of the beasts kept away from, for 22's paths and 10's food and drink; null while there is none. */
+  keptBeastGround(): ReadonlySet<TileIndex> | null {
+    return this.readerRef?.keptBeastGround() ?? null;
+  }
+
   /** § Cavern monsters, Keep out: nobody goes to a cavern until what is about there is gone; or they do again. */
   private keepOutOf(cmd: Command, ctx: TickContext): CommandResult {
     const cavern = cmd['cavern'];
@@ -1226,13 +1253,15 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       this.freeCavern(cavern, 'lifted', ctx);
       return OK;
     }
-    const about = aboutIn(ctx, this.cavernMonsters(cavern));
+    const about = this.aboutCavern(ctx, cavern);
     if (about.length === 0) return reject('not_found');
     const tiles = new Set(shutOffBy(ctx, cavern));
     if (tiles.size === 0) return reject('not_found');
     this.keptOut.set(cavern, tiles);
     this.upMemo = null;
+    this.groundMemo = null;
     ctx.emit({ type: 'CavernKeptOut', cavern, id: about[0] as EntityId });
+    this.tellCutOff(ctx);
     return OK;
   }
 
@@ -1240,23 +1269,58 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   private freeCavern(cavern: number, how: 'gone' | 'lifted', ctx: TickContext): void {
     this.keptOut.delete(cavern);
     this.upMemo = null;
+    this.groundMemo = null;
+    for (const id of this.cavernMonsters(cavern)) delete ctx.world.entities.get(id, C.Hostile)?.strayed;
     ctx.emit({ type: 'CavernFreed', cavern, how });
   }
 
   /** Each hour: what is kept out of ends with the beast, and else is looked at as the map stands now. */
   private keepOutHour(ctx: TickContext): void {
     for (const cavern of [...this.keptOut.keys()].sort((a, b) => a - b)) {
-      if (aboutIn(ctx, this.cavernMonsters(cavern)).length === 0) this.freeCavern(cavern, 'gone', ctx);
+      if (this.aboutCavern(ctx, cavern).length === 0) this.freeCavern(cavern, 'gone', ctx);
       else this.keptOut.set(cavern, new Set(shutOffBy(ctx, cavern)));
     }
+    this.tellStrays(ctx);
+    this.tellCutOff(ctx);
     this.upMemo = null;
+  }
+
+  /** One of a cavern that is kept out of has gone into another that is not: the player is told, once for each such cavern, with the key that shuts it too. */
+  private tellStrays(ctx: TickContext): void {
+    for (const id of this.keptBeasts(ctx)) {
+      const at = cavernOf(ctx, id);
+      const minds = ctx.world.entities.get(id, C.Hostile);
+      if (at === 0 || minds === undefined || this.keptOut.has(at) || minds.strayed === at) continue;
+      minds.strayed = at;
+      ctx.emit({ type: 'MonsterSpawned', id, cavern: at, how: 'came' });
+    }
+  }
+
+  /** A wounded dwarf in a cavern that is kept out of, whom nobody can fetch but past the beasts: the player is told, once a day for each. */
+  private tellCutOff(ctx: TickContext): void {
+    if (this.keptOut.size === 0 || this.readerRef === null) return;
+    for (const id of ctx.world.entities.with(C.Patient, C.Brain)) {
+      const patient = ctx.world.entities.get(id, C.Patient);
+      const p = ctx.world.entities.get(id, C.Position);
+      if (patient === undefined || p === undefined || ctx.world.entities.get(id, C.Body)?.conscious !== false || (patient.cutOffTold !== undefined && ctx.tick - patient.cutOffTold < TICKS_PER_DAY)) continue;
+      const at = ctx.world.map.index(p.x, p.y, p.z);
+      if (!this.readerRef.keptOut(at) || this.readerRef.wayClear(at)) continue;
+      patient.cutOffTold = ctx.tick;
+      ctx.emit({ type: 'WoundedCutOff', dwarfId: id });
+    }
   }
 
   private keepOutReader(ctx: InitContext): KeepOutLook {
     const kept = (): readonly number[] => [...this.keptOut.keys()].sort((a, b) => a - b);
+    const ways = (): WaysUp => new WaysUp(ctx, new Set([...this.keptOut.values()].flatMap((t) => [...t])), this.keptBeasts(ctx));
+    const now = (): WaysUp => {
+      const tick = ctx.world.calendar.tick;
+      if (this.upMemo?.tick !== tick) this.upMemo = { tick, ways: ways() };
+      return this.upMemo.ways;
+    };
     const has = (tile: TileIndex): boolean => CAVERN_BANDS.some((_, n) => this.keptOut.get(n + 1)?.has(tile) === true);
     return {
-      about: (n) => aboutIn(ctx, this.cavernMonsters(n)),
+      about: (n) => this.aboutCavern(ctx, n),
       caverns: kept,
       has,
       shutOff: (n) => {
@@ -1269,12 +1333,25 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         this.shutMemo.set(n, { key, tiles });
         return tiles;
       },
-      wayUp: (from) => {
-        const tick = ctx.world.calendar.tick;
-        if (this.upMemo?.tick !== tick) {
-          this.upMemo = { tick, ways: new WaysUp(ctx, new Set([...this.keptOut.values()].flatMap((t) => [...t])), kept().flatMap((n) => aboutIn(ctx, this.cavernMonsters(n)))) };
+      wayUp: (from) => now().leg(from),
+      wayClear: (from) => this.keptOut.size === 0 || now().leads(from),
+      // Asked for by the screen: kept apart from what the tick reads, so that who looks changes nothing.
+      cutOff: (tiles) => {
+        if (tiles.length === 0 || this.keptOut.size === 0) return [];
+        const key = `${ctx.world.calendar.tick}|${this.entities.revision(C.Position)}|${ctx.readers.pathing.connectivityRevision()}|${kept().join()}`;
+        if (this.seenWays?.key !== key) this.seenWays = { key, ways: ways() };
+        const seen = this.seenWays.ways;
+        return tiles.filter((t) => !seen.leads(t));
+      },
+      beastGround: () => {
+        if (this.keptOut.size === 0) return null;
+        const key = `${ctx.world.calendar.tick}|${this.entities.revision(C.Position)}|${ctx.readers.pathing.connectivityRevision()}`;
+        if (this.groundMemo?.key !== key) {
+          const ground = new Set<TileIndex>();
+          for (const id of this.keptBeasts(ctx)) addGroundOf(ctx, id, ground);
+          this.groundMemo = { key, ground: ground.size === 0 ? null : ground };
         }
-        return this.upMemo.ways.leg(from);
+        return this.groundMemo.ground;
       },
     };
   }

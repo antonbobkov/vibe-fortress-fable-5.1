@@ -13,7 +13,7 @@ Four of the seven did not lose their fight. They killed the thing, or it was kil
 - The alert names the beast and the cavern and leads there, but offers no order. The doors to a cavern are the player's to remember and to find, one by one, and to open again afterwards. A cavern without a door has no answer but a squad.
 - A wounded dwarf below waits for somebody to come from the hall, and the way down is 8 to 17 hours.
 
-**Built 2026-12-27 (branch t-deep-rewards): ideas 1 and 2**, 18 § Cavern monsters, *Keep out*. Idea 3, the bandage, waits for the owner's pick, and this file stays open for it.
+**Built 2026-12-27 (branch t-deep-rewards): ideas 1 and 2**, 18 § Cavern monsters, *Keep out*. Idea 3, the bandage, waits for the owner's pick, and this file stays open for it. Two caverns at once, whoever carries a load when the word comes, and the wounded and thirsty below: branch t-keep-out-cases.
 
 ## Ideas
 

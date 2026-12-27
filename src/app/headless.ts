@@ -417,6 +417,9 @@ export class HeadlessGame {
       this.pathing.graph.hooks.underFire = (i) => defense.underFire(i);
       this.pathing.graph.hooks.fireActive = () => defense.fireActive();
     }
+    // 18 § Cavern monsters, Keep out: so does the ground of the beasts the hall keeps away from.
+    const threats = systems.find((s) => s instanceof ThreatsSystem) as ThreatsSystem | undefined;
+    if (threats !== undefined) this.pathing.graph.hooks.beastGround = () => threats.keptBeastGround();
     // 14's buildings block movement through 22's hook (T-M2-05), besides any hook the caller gave.
     const buildings = systems.find((s) => s instanceof BuildingsSystem) as BuildingsSystem | undefined;
     if (buildings !== undefined) {

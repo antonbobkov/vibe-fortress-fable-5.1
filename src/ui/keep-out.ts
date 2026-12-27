@@ -39,6 +39,38 @@ export function keepOutView(readers: ReaderSet, cavern: number): KeepOut {
   return { cavern, beasts, below, kept: threats.keptOutOf?.().includes(cavern) ?? false };
 }
 
+/** The beasts about in the caverns kept out of that shut a dwarf off, or, when it stands in none, that its errand leads to; in all of them when neither says which. */
+function keptBeasts(readers: ReaderSet, dwarfId: EntityId): readonly EntityId[] {
+  if (!readers.has('18')) return [];
+  const threats = readers.of<ThreatsReader>('18');
+  const kept = threats.keptOutOf?.() ?? [];
+  const over = (tile: TileIndex): readonly number[] => kept.filter((n) => threats.shutOff(n).has(tile));
+  const here = over(tileOf(readers, dwarfId));
+  const there = here.length > 0 ? here : over(readers.entities.get(dwarfId, C.Brain)?.targetTile ?? -1);
+  return [...new Set((there.length > 0 ? there : kept).flatMap((n) => threats.aboutInCavern(n)))].sort((a, b) => a - b);
+}
+
+/** The beasts that keep a dwarf below, or stand on its way there, by name; "the beast" when the last of them is gone as the line is written. */
+export function theKeptBeasts(readers: ReaderSet, registry: Registry, strings: Strings, dwarfId: EntityId): string {
+  return theBeasts(readers, registry, strings, keptBeasts(readers, dwarfId)) || strings.get('announce.keep_out.beast');
+}
+
+/** Those of our dwarves below, by their ids, whom the beasts leave no way up now. */
+export function cutOffBelow(readers: ReaderSet, below: readonly EntityId[]): readonly EntityId[] {
+  const cut = new Set(readers.of<ThreatsReader>('18').cutOff?.(below.map((id) => tileOf(readers, id))) ?? []);
+  return below.filter((id) => cut.has(tileOf(readers, id)));
+}
+
+/** The cavern kept out of that all of `cavern`, itself free, lies behind; 0 with none. */
+export function shutBehind(readers: ReaderSet, cavern: number): number {
+  if (!readers.has('18')) return 0;
+  const threats = readers.of<ThreatsReader>('18');
+  const kept = threats.keptOutOf?.() ?? [];
+  if (kept.length === 0 || kept.includes(cavern)) return 0;
+  const tiles = [...threats.shutOff(cavern)];
+  return tiles.length === 0 ? 0 : kept.find((n) => { const shut = threats.shutOff(n); return tiles.every((t) => shut.has(t)); }) ?? 0;
+}
+
 /** The caverns with a beast about, or that nobody goes to now, each as it stands; those with no tile to keep out of left out. */
 export function keepOuts(readers: ReaderSet): readonly KeepOut[] {
   if (!readers.has('18')) return [];
