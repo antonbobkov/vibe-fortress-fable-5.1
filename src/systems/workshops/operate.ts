@@ -821,6 +821,42 @@ export class WorkshopOperator {
     return 0;
   }
 
+  /**
+   * `03` § Discovery, ore signs (T-1811): the materials the orders of the hall wait for, too few of them in stock: those an
+   * input names, by its recipe or by the order, and, for a metal's bars, what smelting or alloying them would take and the
+   * stock has not, unless one way to make them lacks nothing. Material indices. An order done, at its level or of a
+   * suspended workshop waits for nothing.
+   */
+  waitedMaterials(): ReadonlySet<number> {
+    const registry = this.ctx.registry;
+    const materials = registry.table<MaterialRow>('materials');
+    const out = new Set<number>();
+    const lacks = (recipe: RecipeRow, order: WorkOrder): number[] => recipe.inputs.flatMap((input) => {
+      const filter = this.inputFilter(recipe, input, order, false, false);
+      const named = filter?.materialId ?? 0;
+      return filter === null || named === 0 || this.items.countAvailable(filter) >= input.count ? [] : [named];
+    });
+    const add = (order: WorkOrder): void => {
+      const recipe = this.recipe(order.recipe);
+      if (recipe === undefined || (order.mode === 'once' && order.remaining <= 0)) return;
+      if (order.mode === 'maintain' && this.items.countAvailable(outputFilter(registry, recipe, order)) >= order.threshold) return;
+      for (const m of lacks(recipe, order)) out.add(m);
+    };
+    for (const id of this.ctx.world.entities.with(C.Workshop)) {
+      const ws = this.workshop(id);
+      if (ws !== undefined && !ws.suspended) for (const order of ws.orders) add(order);
+    }
+    for (const order of this.globalOrders) add(order);
+    // A set grows while it is walked: bronze asks for tin, and tin for cassiterite.
+    for (const m of out) {
+      const metal = materials.byIndex(m);
+      if (metal?.class !== 'metal') continue;
+      const ways = Array.from(this.recipes.values()).filter((r) => r.outputs.some((o) => o.item === 'bar' && recipeMadeMaterial(r, o.material) === metal.id)).map((r) => lacks(r, NO_ORDER));
+      if (ways.every((way) => way.length > 0)) for (const way of ways) for (const next of way) out.add(next);
+    }
+    return out;
+  }
+
   /** Per recipe id: its inputs that name one material by the recipe (`material: <id>`), with their item types. */
   private namedInputCache = new Map<string, readonly { types: readonly number[]; material: number; count: number }[]>();
 

@@ -5827,6 +5827,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 03 § Discovery, the far shore (T-1785).
   // 03 § Discovery, ore signs (T-1795): what a miner notices of a vein near by.
   'announce.ore_noticed': '{dwarf}: "{Ore}, {where}. {sign}." The spot is marked.',
+  // An ore an order of the hall waits for.
+  'announce.ore_noticed_waited': '{dwarf}: "{Ore}, {where}. {sign}." The spot is marked, and an order waits for it.',
   'ui.ore_sign.of': '{ore}, an ore of {metal}',
   'ui.ore_sign.side': 'somewhere {way}, {level}',
   'ui.ore_sign.tiles': '{n|tile|tiles} {way}, {level}',

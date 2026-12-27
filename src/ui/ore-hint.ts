@@ -67,7 +67,7 @@ const SIGNS: readonly string[] = ['iron', 'copper', 'tin', 'coal', 'gold', 'silv
 
 /**
  * 03 § Discovery, ore signs: what is told of an ore a miner noticed: `sign`, what shows in the rock; `ore`, its name,
- * with the metal for iron and copper; `where`, its side and level, with the tiles when they were told.
+ * with the metals it gives when its name does not say them; `where`, its side and level, with the tiles when they were told.
  */
 export function oreSignWords(registry: Registry, strings: Strings, o: OreNoticed): { sign: string; ore: string; Ore: string; where: string } {
   const row = registry.table<{ id: string; name: string; class?: string }>('materials').byIndex(o.material);
@@ -75,6 +75,8 @@ export function oreSignWords(registry: Registry, strings: Strings, o: OreNoticed
   const name = (row?.name ?? '').toLowerCase();
   const sign = row?.class === 'gem' ? 'gem' : SIGNS.find((s) => metals.includes(s)) ?? 'other';
   const first = FIRST_METALS.find((m) => metals.includes(m));
+  // An ore whose name does not say what it gives says so: "cassiterite, an ore of tin"; not coal, which is no metal.
+  const gives = first !== undefined ? [first] : metals.filter((m) => m !== 'coal' && !m.includes('_') && !name.includes(m));
   const n = Math.max(Math.abs(o.dx), Math.abs(o.dy));
   const levels = Math.abs(o.dz);
   const way = compassWay(o.dx, o.dy);
@@ -83,7 +85,7 @@ export function oreSignWords(registry: Registry, strings: Strings, o: OreNoticed
   const deep = o.z > CAVERN_1_Z_MAX && o.z + o.dz <= CAVERN_1_Z_MAX;
   const said = way === 'here' ? strings.get(o.dz < 0 ? 'ui.ore_sign.under' : 'ui.ore_sign.over', { n: levels })
     : strings.get(o.plain ? 'ui.ore_sign.tiles' : 'ui.ore_sign.side', { n, way: strings.get(`ui.brink.way.${way}`), level });
-  const ore = first === undefined ? name : strings.get('ui.ore_sign.of', { ore: name, metal: first });
+  const ore = gives.length === 0 ? name : strings.get('ui.ore_sign.of', { ore: name, metal: listText(strings, gives, 'and') });
   const near = Math.max(n, levels) <= ORE_SIGN_NEAR;
   return {
     sign: strings.get(`ui.ore_sign.${near ? 'near' : 'sign'}.${sign}`),

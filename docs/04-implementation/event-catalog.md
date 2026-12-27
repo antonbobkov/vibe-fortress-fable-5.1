@@ -30,7 +30,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CavernHallSeen` | `cavern, tile` | 03 (§ Discovery: a further hall of a cavern breached before is met by a dig or a blast) | ui |
 | `CavernWord` | `cavern, dwarfId, tile, vein` | 03 (§ Discovery: the first dwarf on a breached cavern's own floor, once a cavern; `vein`, of the third alone and where there is one: a tile of the nearest deepsilver nobody has seen) | ui |
 | `FarShoreSeen` | `cavern, dwarfId, tile, shore, floors, rock` | 03 (§ Discovery, The far shore) | ui |
-| `OreNoticed` | `dwarfId, material, tile, dx, dy, dz, plain` | 03 (§ Discovery, Ore signs) | ui (the line, `hint_ore_sign`) |
+| `OreNoticed` | `dwarfId, material, tile, dx, dy, dz, plain, waited` | 03 (§ Discovery, Ore signs) | ui (the line, `hint_ore_sign`) |
 | `DeepsilverWord` | `dwarfId, vein` | 03 (§ Discovery, the pale metal: a hall whose third cavern had its word before; once) | ui |
 | `GroveLit` | `tile, trees, late` | 03 (§ The lanternwood grove: made; `late` in a save older than groves) | ui |
 | `GroveSeen` | `dwarfId, tile, first` | 03 (a dwarf by the grove) | 15, 24, ui |
