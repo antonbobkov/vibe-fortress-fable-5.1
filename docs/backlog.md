@@ -23,5 +23,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1784 | [Guards who drill beside a fight, and wait before a beast that lies senseless](work/T-1784-guards-beside-the-fight.md) | [play-test 55](../reports/audits/2026-12-26-playtest-55.md) | — | open |
 | T-1785 | [The far shore is an aim, and nobody says so](work/T-1785-the-far-shore-is-an-aim.md) | [play-test 55](../reports/audits/2026-12-26-playtest-55.md) | — | open |
 | T-1786 | [Small lines from play-test 55](work/T-1786-small-lines-55.md) | [play-test 55](../reports/audits/2026-12-26-playtest-55.md) | — | open |
+| T-1787 | [Guests at the door](work/T-1787-guests-at-the-door.md) | orchestrator | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

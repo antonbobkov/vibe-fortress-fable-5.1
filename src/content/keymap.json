@@ -1770,6 +1770,21 @@
     "action": "turn them away, or send them on"
   },
   {
+    "context": "guest",
+    "key": "y",
+    "action": "let them in, or let them come"
+  },
+  {
+    "context": "guest",
+    "key": "s",
+    "action": "sell them the piece they came to see"
+  },
+  {
+    "context": "guest",
+    "key": "x",
+    "action": "turn them away, or send them on"
+  },
+  {
     "context": "raiders_offer",
     "key": "y",
     "action": "let the raiders shut in go home"

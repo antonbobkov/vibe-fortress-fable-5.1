@@ -177,6 +177,9 @@ Never in any list or request: star steel, aged and vintage goods, silk cloth, gi
 | Caravan member dead of one | −10, no ban | that civ |
 | Hillfolk bandit killed by the fortress (a fortress creature or a trap) | −1 | Hillfolk |
 | Hillfolk bandit caged (alive when the caravan next arrives; the caravan takes them) | +3 | Hillfolk |
+| A guest who went home well served (`GuestGone`: a lesson, a grave sat by, a piece sold, a fair or a great evening, a fight stood through) | +1, +2, +3, +3, +10, +8 | theirs |
+| A guest turned away, sent home or let go hungry, or who found no grave or a poor table | −1 to −5 | theirs |
+| A guest who died here (`GuestDied`) | −5 | theirs |
 | Yearly drift | toward 0: −1 from a favour, +3 to a grudge | all |
 
 A caravan member's death the fortress did not cause (a comrade's stray arrow, a raider, a wild or deep creature, no killer) changes no reputation, and a caravan lost to it costs nothing (20 § Movement step 5, Blame). A Hillfolk bandit's death is blamed by the same rule: one killed by another bandit, a raider, a wild or deep creature, or with no killer costs nothing.

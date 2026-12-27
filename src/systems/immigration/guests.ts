@@ -676,11 +676,11 @@ export class Guests {
 
   /** § The Thane next door: a foe near them is theirs too. */
   private stand(ctx: TickContext, now: GuestState): void {
-    if (!this.danger(ctx)) return;
     const { entities, map, services } = ctx.world;
     const { combat } = services;
     if (combat === null) return;
-    const foes = entities.with(C.Hostile).filter((id) => entities.alive(id) && /^hostile/.test(entities.get(id, C.Creature)?.faction ?? '') && entities.get(id, C.Body)?.conscious !== false && (entities.get(id, C.Creature)?.cagedIn ?? 0) === 0);
+    const seen = (id: EntityId): boolean => { const h = entities.get(id, C.Hostile); return h?.stealthed !== true && h?.quiet !== true; };
+    const foes = entities.with(C.Hostile).filter((id) => entities.alive(id) && seen(id) && /^hostile/.test(entities.get(id, C.Creature)?.faction ?? '') && entities.get(id, C.Body)?.conscious !== false && (entities.get(id, C.Creature)?.cagedIn ?? 0) === 0);
     let fought = now.fought === true;
     for (const id of now.ids) {
       const at = this.standsAt(ctx, id);

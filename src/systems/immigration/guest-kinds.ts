@@ -143,6 +143,8 @@ function askedFor(ctx: InitContext, tick: Tick, asked: readonly EntityId[]): Hal
   return buildings(ctx).hallDead().flatMap((dead) => {
     const died = diedAt(ctx, dead);
     const days = died === undefined ? -1 : (tick - died) / TICKS_PER_DAY;
+    // One burnt on a pyre, or carried home, has no grave and lacks none.
+    if (dead.buried && dead.graveId === 0) return [];
     return days >= KIN_AFTER_DAYS && days <= KIN_YEARS * DAYS_PER_YEAR && !asked.includes(dead.id) && surname(dead.name) !== '' ? [{ dead, died: died ?? 0 }] : [];
   }).sort((a, b) => b.died - a.died || a.dead.id - b.dead.id).slice(0, KIN_OF_LATE).map(({ dead }) => dead);
 }
@@ -162,9 +164,12 @@ function captainLying(ctx: InitContext, tick: Tick, asked: readonly EntityId[]):
   return best;
 }
 
+/** Where the hall eats: a hearth hall with tables will do as well as a dining hall. */
+const diningHalls = (ctx: InitContext): readonly EntityId[] => [...buildings(ctx).zonesOfType('dining_hall'), ...buildings(ctx).zonesOfType('hearth_hall')];
+
 function thaneMayCome(ctx: InitContext, tick: Tick): boolean {
   const due = tick + THANE_WARN_DAYS * TICKS_PER_DAY;
-  return dwarves(ctx).population() >= THANE_POPULATION && ctx.readers.has('14') && buildings(ctx).zonesOfType('dining_hall').length > 0 &&
+  return dwarves(ctx).population() >= THANE_POPULATION && ctx.readers.has('14') && diningHalls(ctx).length > 0 &&
     seasonOf(due) !== WINTER && seasonOf(due + (THANE_PUT_OFF_DAYS + 3) * TICKS_PER_DAY) !== WINTER;
 }
 
@@ -174,7 +179,7 @@ export function thaneParts(ctx: InitContext): { part: GuestPart; have: number; n
   const free = b.byType('bed').filter((id) => { const bed = b.get(id); return bed?.state === 'built' && bed.ownerId === 0 && b.bedHolder(id) === 0; }).length;
   return [
     ...dwarves(ctx).guestTable(THANE_PARTY),
-    { part: 'hall', have: Math.max(0, ...b.zonesOfType('dining_hall').map((id) => b.room(id)?.tier ?? 0)), need: THANE_HALL_TIER },
+    { part: 'hall', have: Math.max(0, ...diningHalls(ctx).map((id) => b.room(id)?.tier ?? 0)), need: THANE_HALL_TIER },
     { part: 'beds', have: free, need: THANE_PARTY },
   ];
 }
