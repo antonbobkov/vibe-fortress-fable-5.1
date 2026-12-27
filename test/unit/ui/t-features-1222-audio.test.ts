@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '@content/loader';
-import { SOUND_TRIGGER, type SoundDef } from '@content/schema';
+import { SOUND_TRIGGER, soundConditions, type SoundDef } from '@content/schema';
 import { Game } from '@app/game';
 import { SettingsStore } from '@app/settings-store';
 import { MemoryStorage } from '@platform/storage';
@@ -39,15 +39,15 @@ function readers(): ReaderSet {
   } as unknown as ReaderSet;
 }
 
-/** Every trigger of every row: `[row, kind, event or job, field, value]`. */
-function triggers(): [SoundDef, string, string, string | undefined, string | undefined][] {
-  const out: [SoundDef, string, string, string | undefined, string | undefined][] = [];
+/** Every trigger of every row: `[row, kind, event or job, the entry]`. */
+function triggers(): [SoundDef, string, string, string][] {
+  const out: [SoundDef, string, string, string][] = [];
   for (const def of SOUNDS) {
     for (const entry of def.plays) {
       const m = SOUND_TRIGGER.exec(entry);
       if (m === null) continue;
-      if (m[1] === 'done' && m[2] !== undefined) out.push([def, 'done', m[2], undefined, undefined]);
-      else if (m[4] !== undefined && m[5] !== undefined) out.push([def, m[4], m[5], m[6], m[7]]);
+      if (m[1] === 'done' && m[2] !== undefined) out.push([def, 'done', m[2], entry]);
+      else if (m[4] !== undefined && m[5] !== undefined) out.push([def, m[4], m[5], entry]);
     }
   }
   return out;
@@ -78,7 +78,7 @@ describe('the 2026-12-22 features check: sounds fire for their events', () => {
     const jobs = registry.table('jobTypes');
     const all = triggers();
     expect(all.length).toBeGreaterThan(20);
-    for (const [def, kind, name, field, value] of all) {
+    for (const [def, kind, name, entry] of all) {
       if (kind === 'done') {
         expect(jobs.index(name), `${def.id}: done:${name} is a job type`).toBeGreaterThanOrEqual(0);
         continue;
@@ -86,10 +86,14 @@ describe('the 2026-12-22 features check: sounds fire for their events', () => {
       expect(events.has(name), `${def.id}: ${kind}:${name} is an event`).toBe(true);
       const board = new SoundBoard(SOUNDS, () => 0.5, (id) => registry.table('creatures').index(id));
       const fields: Record<string, unknown> = { tile: CENTRE };
-      if (field !== undefined) fields[field] = field === 'species' ? registry.table('creatures').index(value as string) : value;
+      for (const { field, not, value } of soundConditions(entry)) {
+        // A party's return has no `came`: it is told by who was sent and who is home.
+        if (field === 'came') Object.assign(fields, { sent: 2, home: not ? [7] : [7, 8] });
+        else fields[field] = not ? '' : field === 'species' ? registry.table('creatures').index(value) : value;
+      }
       board.onEvents([{ type: name, ...fields } as GameEvent]);
       const cues = board.frame(0, readers(), kind === 'moment' ? null : VIEW);
-      expect(cues.map((c) => c.id), `${def.id} plays on ${kind}:${name}${field === undefined ? '' : `.${field}=${value}`}`).toContain(def.id);
+      expect(cues.map((c) => c.id), `${def.id} plays on ${entry}`).toContain(def.id);
     }
   });
 });

@@ -149,17 +149,19 @@ function fire(rate: number, length: number): Voice {
   const crackle = bandPass(rate, 0.6);
   const snapDecay = Math.exp(-1 / (0.004 * rate));
   const snapChance = 5 / rate;
+  let near = 0;
   let flame = 0;
   let flutter = 0;
   let snap = 0;
   return (t) => {
     const x = white();
-    flame += flameK * (x - flame);
+    near += flameK * (x - near);
+    flame += flameK * (near - flame);
     flutter += flutterK * (chance() - flutter);
     if ((chance() + 1) / 2 < snapChance) snap = 0.25 + 0.75 * Math.pow((chance() + 1) / 2, 3);
     snap *= snapDecay;
     const swell = 0.8 + 0.2 * Math.sin((2 * Math.PI * 3 * t) / length);
-    return swell * flame * Math.max(0.3, 1 + 14 * flutter) + crackle(x * snap, 1500) * 0.4;
+    return swell * flame * Math.max(0.3, 1 + 14 * flutter) + crackle(x * snap, 1500) * 0.5;
   };
 }
 

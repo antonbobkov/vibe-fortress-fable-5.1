@@ -6,25 +6,26 @@ The sound effects are synthesized, as the music is: each row below is a recipe t
 
 ## Recipes
 
-A sound is `Hits` strikes, `Hit gap` apart, each softer than the one before by a sixth. A strike adds three layers, each rising in 2 ms and dying away with its own decay (the time it takes to fall to about a third):
+A sound is `Hits` strikes, `Hit gap` apart, each softer than the one before by a sixth. A strike adds three layers, each rising in `Attack` (2 ms, a blow's, where the cell is empty; a slow one, a horn's or a breath's, swells) and dying away with its own decay (the time it takes to fall to about a third):
 
 - **Tone**: sines at `Tone` times each of the `Partials` (the first at full loudness, the second at half, the third at a third …), each partial decaying faster than the one before it; the pitch moves by `Glide` of itself over the decay, down when it is positive and up when it is negative. A metal strike has partials that are no whole multiples.
 - **Thud**: a sine that starts at `Thud` and falls to half of it, for the body of a blow.
 - **Noise**: white noise through a band-pass filter at `Noise` with the sharpness `Noise Q`, for the scrape, the chip and the splash.
 
-`Tone (%)`, `Thud (%)` and `Noise (%)` mix the layers (0 for a layer that is not there); the whole sound is then scaled so that its loudest moment is `Level`. A sound plays a little higher or lower each time, by up to `Vary`, so that repeats are not the same.
+`Tone (%)`, `Thud (%)` and `Noise (%)` mix the layers (0 for a layer that is not there); the whole sound is then scaled so that its loudest moment is `Level`. `Steps` gives each strike a pitch of its own, times the row's (`1 1.5`: the second a fifth up), so that two or three strikes make a call; empty, all are alike. A sound that would ring longer than the longest sample (`SOUND_MAX_S`) fades out over its last 0.4 s. A sound plays a little higher or lower each time, by up to `Vary`, so that repeats are not the same.
 
 `Plays on` says what makes the sound (24 § Sound effects):
 
 - `work:<job type>`: a dwarf working a job of that type, one strike every `Cadence`, while the game runs;
 - `done:<job type>`: a job of that type completed (`JobCompleted`), where its worker stands;
-- `event:<event type>`, or `event:<event type>.<field>=<value>` for those of that event whose field has that value: the event, at its `tile`, or where its creature stands (the `defenderId`, the `crafterId`, the `workerId` or the `id`, the first the event has); with `@<field>` after it, at the tile of that field instead (`event:EngineShot@from`, the catapult's own tile, not the face it strikes), or, for a creature's field (one ending in `Id`), where that creature stands (`event:FlierSwooped.species=crag_eagle@dwarfId`, the eagle's quarry, not the sky it dives from), or as before when the event has none. A `species` value is the creature row's id; a creature's field (one ending in `Id`) with a creature row's id for its value is matched when that creature is of that species (`event:DamageDealt.attackerId=blood_bat`, a blood bat's blow);
+- `event:<event type>`, or `event:<event type>.<field>=<value>` for those of that event whose field has that value: the event, at its `tile`, or where its creature stands (the `defenderId`, the `crafterId`, the `workerId` or the `id`, the first the event has); with `@<field>` after it, at the tile of that field instead (`event:EngineShot@from`, the catapult's own tile, not the face it strikes), or, for a creature's field (one ending in `Id`), where that creature stands (`event:FlierSwooped.species=crag_eagle@dwarfId`, the eagle's quarry, not the sky it dives from), or as before when the event has none. A `species` value is the creature row's id; a creature's field (one ending in `Id`) with a creature row's id for its value is matched when that creature is of that species (`event:DamageDealt.attackerId=blood_bat`, a blood bat's blow). Several conditions may follow one another, all of which must hold, and `!=` is one that must not (`moment:RaidArrived.kind!=thief`). An event of a foe that hides and that nobody has seen makes no sound;
 - `door`: a creature stepping into a doorway;
 - `water`, `magma`: that fluid moving (`FluidsChanged`) on a tile of the chunk;
 - `work:craft@<building type>`: a dwarf working a `craft` job at a workshop of that type, in place of the plain `work:craft` row (26 § Workshop sounds);
 - `moment:<event type>`, or `moment:<event type>.<field>=<value>`: the event wherever it happens, heard in the middle at full level while a fortress runs (26 § Moments); a `species` value is the creature row's id;
-- `ui:click`, `ui:toggle`: the interface's click and switch (26 § Interface sounds);
-- `ambient:<layer>`: a cue of an ambience layer (`birds`, `night`, `cave`, `magma`, `roost`), played at random while the layer sounds, its `Cadence` the mean wait at the layer's full level (26 § Ambience).
+- `moment:SortieReturned.came=all`: a raid's party home with everyone who was sent (`came` is `some` when anyone is not);
+- `ui:click`, `ui:toggle`, `ui:quill`: the interface's click and switch, and the pen of a tale (26 § Interface sounds);
+- `ambient:<layer>`: a cue of an ambience layer (`birds`, `night`, `cave`, `magma`, `roost`, `feast`, `ghost`), played at random while the layer sounds, its `Cadence` the mean wait at the layer's full level (26 § Ambience).
 
 `Gap` is the least time between two plays of the sound anywhere; a sound asked for sooner is not played. The routine sounds (`eat`, `drink`, `door`, `haul_drop`, and a siege's `ladder`, `rungs`, `catapult`, `stone_strike` and `stone_thud`, 24 `SOUND_GAME_GAPS`) count it in game time, so at 4× it lasts four times as long on the clock; the others count it in wall-clock time.
 
@@ -87,8 +88,8 @@ A sound is `Hits` strikes, `Hit gap` apart, each softer than the one before by a
 | `horn_home` | a horn, and all are home | `moment:SortieReturned.came=all` | 0 | 8000 | 48 | 196 | 1 1.004 2 3 4 5 | 100 | 700 | 0 | 0 | 0 | 0 | 900 | 0.8 | 8 | 400 | 3 | 380 | 0 | 60 | 1 1.5 2 |
 | `horn_thin` | a thin horn, and not all are home | `moment:SortieReturned.came!=all` | 0 | 8000 | 30 | 196 | 1 2 | 100 | 620 | 3 | 0 | 0 | 0 | 1100 | 0.8 | 14 | 500 | 2 | 700 | 0 | 140 | 1.5 1 |
 | `knock` | a knock at the door | `moment:TravellerOffered` `moment:RaidersOffer` | 0 | 8000 | 50 | 310 | 1 1.7 2.6 | 35 | 32 | 15 | 170 | 60 | 60 | 900 | 1.5 | 30 | 25 | 3 | 300 | 3 | — | 1 0.97 1.03 |
-| `growl` | something below | `moment:CavernBreached.open=true` `moment:CavernOpened` `moment:MonsterSpawned.how=way` `moment:MonsterSpawned.how=woke` `moment:MonsterSpawned.how=came` `moment:ThreatWarning.kind=beast` | 0 | 20000 | 45 | 74 | 1 1.31 2.07 2.9 4.2 | 70 | 480 | 25 | 0 | 0 | 0 | 260 | 0.8 | 50 | 420 | 2 | 520 | 6 | 220 | 1 0.86 |
-| `bones` | bones get up | `moment:RestlessRose` `moment:RevenantRose` `event:Raised` | 0 | 180000 | 32 | 720 | 1 2.3 | 45 | 22 | 0 | 0 | 0 | 0 | 1900 | 4 | 55 | 20 | 7 | 95 | 8 | — | 1 1.2 0.85 1.3 0.95 1.1 0.7 |
-| `quill` | a pen on a page | `ui:quill` | 0 | 3000 | 14 | 0 | — | 0 | 0 | 0 | 0 | 0 | 0 | 3000 | 1.2 | 100 | 45 | 5 | 130 | 12 | 25 | 1 1.25 0.9 1.15 0.8 |
+| `growl` | something below | `moment:CavernBreached.open=true` `moment:CavernOpened` `moment:MonsterSpawned.how=way` `moment:MonsterSpawned.how=woke` `moment:MonsterSpawned.how=came` `moment:ThreatWarning.kind=beast` | 0 | 20000 | 46 | 138 | 1 1.08 1.52 2.13 | 60 | 480 | 25 | 62 | 45 | 420 | 420 | 0.9 | 75 | 420 | 2 | 520 | 6 | 220 | 1 0.86 |
+| `bones` | bones get up | `moment:RestlessRose` `moment:RevenantRose` `event:Raised` | 0 | 180000 | 40 | 720 | 1 2.3 | 45 | 22 | 0 | 0 | 0 | 0 | 1900 | 4 | 55 | 20 | 7 | 95 | 8 | — | 1 1.2 0.85 1.3 0.95 1.1 0.7 |
+| `quill` | a pen on a page | `ui:quill` | 0 | 3000 | 16 | 0 | — | 0 | 0 | 0 | 0 | 0 | 0 | 2300 | 1.8 | 100 | 45 | 5 | 130 | 12 | 25 | 1 1.25 0.9 1.15 0.8 |
 | `clink` | mugs meet | `ambient:feast` | 2600 | 300 | 14 | 1900 | 1 1.52 | 80 | 70 | 0 | 240 | 25 | 30 | 0 | 1 | 0 | 0 | 2 | 55 | 18 | — | 1 1.12 |
 | `ghost` | somebody who is not there | `ambient:ghost` | 9000 | 6000 | 26 | 330 | 1 1.012 1.5 | 70 | 520 | 9 | 0 | 0 | 0 | 700 | 2.5 | 40 | 480 | 1 | 0 | 10 | 650 | — |
