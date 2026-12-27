@@ -56,6 +56,36 @@ export function graphicsKeyText(s: Surface, text: string): string {
   return s.mode === 'graphics' && text.includes(' > ') ? text.replace(MENU_PATH, '[$1] > $2') : text;
 }
 
+/** What a line is never broken at: the wrapping reads it as a letter, and it is drawn as a blank. */
+export const HOLD = '\u00a0';
+
+/** Two keys pressed one after the other (`[m] [1]`): the second alone, at the start of a line, would be read as a key of the open panel. */
+const KEY_PAIR = /(\[[^\s[\]]{1,6}\]) (?=\[[^\s[\]]{1,6}\])/gu;
+const HELD = /\[[^\s[\]]{1,6}\u00a0>\u00a0[^[\]]+\]|\]\u00a0(?=\[)/gu;
+
+/**
+ * The words of a text to be wrapped: a menu path (`[b > Furniture]`) is one, for its key is read, and drawn, only whole; so are
+ * the keys of a {@link KEY_PAIR}, and words joined by {@link HOLD}.
+ */
+export function wordsOf(text: string): string[] {
+  const paths = text.includes(' > ') ? text.replace(MENU_PATH, (path) => path.replaceAll(' ', HOLD)) : text;
+  return (paths.includes('] [') ? paths.replace(KEY_PAIR, `$1${HOLD}`) : paths).split(' ');
+}
+
+/** A wrapped line with the blanks of its menu paths and pairs of keys given back ({@link wordsOf}); a caller's own {@link HOLD} stays, and is drawn as a blank. */
+export const unheld = (line: string): string => (line.includes(HOLD) ? line.replace(HELD, (part) => part.replaceAll(HOLD, ' ')) : line);
+
+/** The key that leaves a panel, as a text names it. */
+const ESC_KEY = 'Esc';
+
+/**
+ * A text that names another panel's letter, shown in a panel that binds the letter itself (`own`): "Labors [l]" in Jobs, where `l`
+ * turns the labor filter, is "Labors [Esc] [l]" there. A key that follows another ("[z] [o]") is meant in the panel the first one opens (24 § Key bindings: the open panel's own letters come first).
+ */
+export function elsewhere(text: string, own: string): string {
+  return text.replace(/(?<!\] (?:then )?)\[([a-z])\]/g, (key, letter: string) => (own.includes(letter) ? `[${ESC_KEY}] ${key}` : key));
+}
+
 /** The text of a label with its `[k]` keys named as the live keymap binds them. */
 function named(s: Surface, text: string, options: LabelOptions): string {
   const relabel = options.relabel;
@@ -285,7 +315,7 @@ function wrapNow(text: string, width: number, indent: number): string[] {
   const lines: string[] = [];
   let line = '';
   let fresh = true;
-  for (const word of text.split(' ')) {
+  for (const word of wordsOf(text)) {
     if (fresh) { line = (lines.length === 0 ? '' : hang) + word; fresh = false; } else if (length(line) + 1 + length(word) <= width) line += ` ${word}`;
     else { lines.push(line); line = hang + word; }
     while (length(line) > width) {
@@ -295,7 +325,7 @@ function wrapNow(text: string, width: number, indent: number): string[] {
     }
   }
   lines.push(line);
-  return lines;
+  return lines.map(unheld);
 }
 
 /**

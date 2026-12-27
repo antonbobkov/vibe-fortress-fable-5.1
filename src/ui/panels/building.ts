@@ -32,7 +32,7 @@ import { epitaphAt } from '../epitaph';
 import { goodsWaiting, goodsWaitText, type GoodsWaitReason } from '../goods-wait';
 import { stocksCategory, stocksTopCategory, treeCategory } from '../stock-category';
 import { acceleratorLabel } from '../keymap';
-import { buildingName, capitalize, jobBlockText, listText, matchName, materialItemName, ownName, whereMade, withArticle, wrapText, zoneName } from '../messages';
+import { buildingName, capitalize, jobBlockText, listText, matchName, materialItemName, ownName, whereMade, withArticle, wrapHang, wrapText, zoneName } from '../messages';
 import { carriedArtifacts } from '../raid-lines';
 import type { Surface } from '../surface';
 import { label, type ListState } from '../widgets';
@@ -1140,12 +1140,12 @@ export function drawBuildingLines(s: Surface, rect: Rect, lines: readonly Buildi
   const height = Math.max(1, rect.rows - HELP_ROWS - 1);
   /** Where a line's words start: after its picture in graphics mode. */
   const indent = (line: BuildingLine): number => (graphics && line.icon !== undefined && line.cells === undefined ? ICON_COLS : 0);
-  // A line that says something (no action) wraps; an action keeps to one row.
+  // A line that says something (no action) wraps, and so does a check box's, under its words; any other action keeps to one row.
   const shown: { line: BuildingLine; text: string; first: boolean }[] = [];
   for (const line of lines) {
     // An entry of a list keeps its words together (no-break spaces), so the line breaks between entries.
     const text = line.entries === true ? line.text.split(', ').map((entry) => entry.replace(/ /g, '\u00a0')).join(', ') : line.text;
-    const parts = line.run === undefined && line.cells === undefined ? wrapText(text, width - indent(line), WRAP_ROWS) : [line.text];
+    const parts = line.toggle !== undefined ? wrapHang(text, width - indent(line), 4) : line.run === undefined && line.cells === undefined ? wrapText(text, width - indent(line), WRAP_ROWS) : [line.text];
     parts.forEach((text, k) => shown.push({ line, text, first: k === 0 }));
   }
   const at = chosen === undefined ? 0 : shown.findIndex((entry) => entry.line === chosen);

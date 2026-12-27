@@ -1082,11 +1082,11 @@ export function drawCreatureView(
     row += 1;
   }
   const feet = footRows(bottom - row, foot?.action === undefined ? 0 : 1);
-  if (feet > 0) drawLookFoot(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, strings, foot, false);
   const region = { col: rect.col, row, cols: rect.cols, rows: bottom - feet - row };
   // A choice the view's own key opened (a tame grazer's pasture picker) takes the sections' place while it is open.
   if (picker !== undefined) picker(region);
   else scrolled(s, region, view, `creature:${id}`, (pen) => creatureSections(s, rect, pen, readers, registry, strings, id, dwarf, gfx, foot?.noCare), sink);
+  if (feet > 0) drawLookFoot(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, strings, foot, false, sink.links.length);
 }
 
 /**
@@ -1512,11 +1512,11 @@ export function drawItemView(
   if (!says && dead === null) fields({ cols: width, put: found, line: found, wrapped: found, spans: found });
   if (says) rule();
   const feet = footRows(bottom - row, foot?.action === undefined ? 0 : 1);
-  if (feet > 0) drawLookFoot(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, strings, foot, false);
   const region = { col: rect.col, row, cols: rect.cols, rows: bottom - feet - row };
   // A choice the view's own key opened (an artifact's bearer) takes the fields' place while it is open.
   if (picker !== undefined) picker(region);
   else scrolled(s, region, view, `item:${id}`, dead === null ? fields : () => {}, sink);
+  if (feet > 0) drawLookFoot(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, strings, foot, false, sink.links.length);
 }
 
 /** Draw one row of an artifact's part of the item view, wrapped before what stands at its right; returns the row under it. */

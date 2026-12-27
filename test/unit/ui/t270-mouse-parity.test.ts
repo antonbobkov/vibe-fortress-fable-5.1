@@ -98,7 +98,7 @@ describe('T-270 the hotkey strip and status row 1 are buttons', () => {
 });
 
 describe('T-270 designate buttons, scrollbars and the wheel', () => {
-  it('Priority [-] n [+] steps the priority, [Ctrl+Z] undoes and [Del] says to select first', () => {
+  it('Priority [-] n [+] steps the priority, [Ctrl+Z] undoes and [Del] takes the clearing box, as the key does', () => {
     const f = setup('t270-designate');
     f.screen.openPanel('designate');
     const before = f.screen.tool.priority;
@@ -110,7 +110,7 @@ describe('T-270 designate buttons, scrollbars and the wheel', () => {
     f.click('[Ctrl+Z] undo');
     expect(f.screen.currentNotice).toBe('Nothing to undo.');
     f.click('[Del] clear');
-    expect(f.screen.currentNotice).toBe('Select a rectangle on the map first.');
+    expect(f.screen.tool.clearing).toBe(true);
   });
 
   it('the wheel over the sidebar moves the list three rows a notch and leaves the level alone', () => {

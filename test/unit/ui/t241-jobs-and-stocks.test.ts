@@ -100,7 +100,7 @@ describe('T-241 job names, empty line and panel filters', () => {
   });
   it('only non-default labor priorities are shown, with full names', () => {
     const { f, w } = fixture();
-    expect(draw(f, 'jobs').lines().join('\n')).toContain('All labors at priority 5: change them in the labor manager ([l], Enter).');
+    expect(draw(f, 'jobs').lines().join('\n')).toContain('All labors at priority 5: change them in the labor manager ([Esc] [l], Enter).');
     w.submit({ type: 'SetLaborPriority', labor: 'mining', priority: 2 }); w.step(1);
     const text = draw(f, 'jobs').lines().join('\n'); expect(text).toContain('Mining 2');
     expect(text).not.toContain('Anim 5'); expect(text).not.toContain('All labors at priority');

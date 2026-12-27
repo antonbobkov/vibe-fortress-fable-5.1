@@ -184,7 +184,7 @@ describe('T-332 panels: Build, Zones, Stocks, Units, Jobs and Labors', () => {
     expect(rows[33]).toBe('[Enter] center  [x] cancel');
     expect(rows[34]).toBe('[p] sooner  [S-p] later (1 first)');
     expect(rows[35]).toBe('[o] standing orders');
-    expect(rows.slice(36).join(' ')).toMatch(/Labor priorities \(1-9\).*All labors at priority 5: change\s+them in the labor manager \(\[l\],\s+Enter\)\./);
+    expect(rows.slice(36).join(' ')).toMatch(/Labor priorities \(1-9\).*All labors at priority 5: change\s+them in the labor manager \(\[Esc\]\s+\[l\],\s+Enter\)\./);
   });
 
   it('Labors shows a column of labors and a row of marks for every dwarf, with the toggle keys', () => {

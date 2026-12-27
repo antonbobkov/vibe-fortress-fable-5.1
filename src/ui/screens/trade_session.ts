@@ -472,7 +472,7 @@ export class TradeSessionScreen implements Screen {
           const icon = itemIcon(this.host.registry, this.host.registry.table('items').idOf(row.type), row.material);
           if (icon !== null) drawIcon(surface, col + 1, y, icon, GOOD_PICTURE);
         }
-        label(surface, col + width - 9, y, refused ? '-' : String(Math.round(worth)), { fg: refused ? t.dim : t.value, width: 9, keys: false });
+        label(surface, col + width - 9, y, (refused ? '-' : String(Math.round(worth))).padStart(9), { fg: refused ? t.dim : t.value, width: 9, keys: false });
         surface.hit({ col, row: y, cols: width, rows: 1 }, () => { this.side = side; state.selected = i; });
         if (refused) {
           const why = this.strings.get('ui.trade.ill_omened');

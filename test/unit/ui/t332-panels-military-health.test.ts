@@ -193,7 +193,7 @@ describe('T-332 panels: military, threats, hospital, creature health, and combat
     ]);
     for (const row of rows.slice(11, 21)) expect(row).toMatch(/\[-\]\[\+\]$/);
     expect(rows[21]).toBe('Patients:');
-    expect(rows[22]).toContain(`${patientName}: suture`);
+    expect(rows[22]).toContain(`${patientName}: suturing`);
     expect(rows[31]).toBe('[x] remove zone  [e] resize');
   });
 

@@ -42,6 +42,11 @@ export function openable(n: TreeNode): boolean {
   return n.openable ?? n.children.length > 0;
 }
 
+/** A category node's name as the player reads it: its last part, `_` as a space (`nest_box` → "nest box"), the gems turned round (`gem_cut` → "cut gem"). */
+export function nodeWord(path: string): string {
+  return path.slice(path.lastIndexOf('/') + 1).replace(/^(gem)_(.+)$/, '$2 $1').replaceAll('_', ' ');
+}
+
 /** A forest from category paths (`food`, `food/meat`, …), in the order the paths are given. */
 export function buildTree(paths: readonly string[]): TreeNode[] {
   const byId = new Map<string, { id: string; name: string; children: TreeNode[] }>();
@@ -49,7 +54,7 @@ export function buildTree(paths: readonly string[]): TreeNode[] {
   for (const path of paths) {
     if (byId.has(path)) continue;
     const parts = path.split('/');
-    const node = { id: path, name: parts[parts.length - 1] as string, children: [] as TreeNode[] };
+    const node = { id: path, name: nodeWord(path), children: [] as TreeNode[] };
     byId.set(path, node);
     const parent = byId.get(parts.slice(0, -1).join('/'));
     if (parts.length > 1 && parent !== undefined) parent.children.push(node);
