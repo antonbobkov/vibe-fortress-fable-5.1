@@ -410,7 +410,7 @@ The building panel's keys (`ui-screens/panels.md` § Building). The panel opens 
 |---|---|
 | `1` `2` `3` | tame / wild / bestiary tab |
 | `[p]` | choose the row's pasture from a list |
-| `[S-s]` | mark for slaughter: of a row of several first how many, then confirm; on a marked row, take the marks off |
+| `[S-s]` | mark for slaughter (confirm) |
 | `[c]` | edit the breeding cap |
 | `[a]` | assign the animal |
 | `[n]` | name the animal |
