@@ -352,9 +352,17 @@ export class ZoneTool {
     return buildings(ctx)?.zone(this.selected)?.type === 'stockpile' && this.stockpile.takesLetters();
   }
 
+  /**
+   * Whether a key is the map's, for a box is being drawn there. While a resize waits for its box the zone's settings still
+   * stand in the panel: their letters work, and the arrows are the map cursor's.
+   */
+  private drawing(key: KeyPress): boolean {
+    return this.active && !(this.resizing && /^[a-z]$/i.test(key.key));
+  }
+
   /** Only presentation state changes until an existing setting command is submitted. */
   editorKey(ctx: PanelContext, key: KeyPress): boolean {
-    if (this.active || key.ctrl || key.alt || key.meta) return false;
+    if (this.drawing(key) || key.ctrl || key.alt || key.meta) return false;
     const zone = buildings(ctx)?.zone(this.selected);
     if (zone === undefined) return false;
     if (this.ownerOpen) {
@@ -440,7 +448,7 @@ export class ZoneTool {
    */
   farmKey(ctx: PanelContext, key: KeyPress): boolean {
     const zone = buildings(ctx)?.zone(this.selected);
-    if (zone?.type !== 'farm_plot' || this.active) return false;
+    if (zone?.type !== 'farm_plot' || this.drawing(key)) return false;
     const season = this.farmRow(ctx);
     const menu = this.farmMenus[season] as DropdownState;
     if (menu.open) {

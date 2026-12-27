@@ -376,7 +376,8 @@ export function drawCivilizationsPanel(s: Surface, rect: Rect, panel: Civilizati
     captionButtons(s, col, row++, ctx.strings.get('ui.civ.request_keys2'), [ownKeyRun(ctx, 'Enter'), ownKeyRun(ctx, 'Esc')], { fg: s.theme.dim, width });
   }
   const some = entries.length > 0;
-  if (row < rect.row + rect.rows - 4) captionButtons(s, col, row++, ctx.strings.get('ui.civ.request_keys'), [some ? pair(ctx, '←', '→') : null, some ? ownKeyRun(ctx, 'p') : null, some ? ownKeyRun(ctx, 'x') : null], { fg: s.theme.dim, width });
+  // The rows' own keys rest while a good is being chosen, whose arrows they are then.
+  if (!panel.choosingRequest && row < rect.row + rect.rows - 4) captionButtons(s, col, row++, ctx.strings.get('ui.civ.request_keys'), [some ? pair(ctx, '←', '→') : null, some ? ownKeyRun(ctx, 'p') : null, some ? ownKeyRun(ctx, 'x') : null], { fg: s.theme.dim, width });
   if (row < rect.row + rect.rows - 3) label(s, col, row++, ctx.strings.get('ui.civ.reputation_log'), { fg: s.theme.key, width });
   // Newest first, one reason's changes on one day folded, as many as fit above the footer, each reason in words ("−50 caravan member killed (Au 3)").
   for (const entry of foldReputationLog(trade.reputationLog(civ))) {

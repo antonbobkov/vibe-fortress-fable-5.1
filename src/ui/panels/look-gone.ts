@@ -89,7 +89,7 @@ export interface LookFoot {
  * link`, then the action row, every key a button. A gone view offers `[c] center  [h] that tile` and
  * `[Bksp] back  [Tab] link`, and no action.
  */
-export function drawLookFoot(s: Surface, rect: Rect, strings: Strings, foot: LookFoot | undefined, gone: boolean): void {
+export function drawLookFoot(s: Surface, rect: Rect, strings: Strings, foot: LookFoot | undefined, gone: boolean, links = 1): void {
   const width = rect.cols - 2;
   const action = gone ? undefined : foot?.action;
   const row = rect.row + rect.rows - 3 - (action === undefined ? 0 : 1);
@@ -103,7 +103,10 @@ export function drawLookFoot(s: Surface, rect: Rect, strings: Strings, foot: Loo
     const state = strings.get(f.following ? 'ui.look.follow_on' : 'ui.look.follow_off');
     captionButtons(s, rect.col + 1, row + 1, strings.get('ui.look.view_keys', { state }), [() => f.centre(), () => f.follow()], { width });
   }
-  captionButtons(s, rect.col + 1, row + 2, strings.get(gone ? 'ui.look.gone_keys2' : 'ui.look.view_keys2'), gone ? [() => f.back(), () => f.link()] : [() => f.here(), () => f.back(), () => f.link()], { width });
+  const back = gone ? [() => f.back()] : [() => f.here(), () => f.back()];
+  // `[Tab]` goes through the links in view; with none it hides the panel, as anywhere.
+  const next = links > 0 ? '' : '.no_link';
+  captionButtons(s, rect.col + 1, row + 2, strings.get(`${gone ? 'ui.look.gone_keys2' : 'ui.look.view_keys2'}${next}`), [...back, () => f.link()], { width });
 }
 
 /** The rows a view's foot takes in `rows` rows of body: 3 (and `extra` action rows) with room for at least four more, else none. */
@@ -188,5 +191,5 @@ export function drawGoneView(
     const target: LookTarget = { kind: 'item', id: state.corpse };
     spans([{ text: itemTitle?.(state.corpse) ?? '', target }], t.text);
   }
-  if (footer > 0) drawLookFoot(s, rect, strings, foot, true);
+  if (footer > 0) drawLookFoot(s, rect, strings, foot, true, sink.links.length);
 }

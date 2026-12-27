@@ -718,7 +718,7 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   if (chosenRow?.fold === true) captionButtons(s, rect.col + 1, row + 1, strings.get('ui.jobs.actions_aside'), [ownKeyRun(ctx, 'Enter')], { width: rect.cols - 2 });
   else captionButtons(s, rect.col + 1, row + 1, strings.get('ui.jobs.actions1'), [picked ? ownKeyRun(ctx, 'Enter') : null, picked ? ownKeyRun(ctx, 'x') : null], { width: rect.cols - 2 });
   captionButtons(s, rect.col + 1, row + 2, strings.get('ui.jobs.actions_priority'), [picked ? ownKeyRun(ctx, 'p') : null, picked ? ownKeyRun(ctx, 'p', true) : null], { width: rect.cols - 2 });
-  captionButtons(s, rect.col + 1, row + 3, strings.get('ui.jobs.actions2'), [() => ctx.openPanel('orders')], { width: rect.cols - 2 });
+  captionButtons(s, rect.col + 1, row + 3, strings.get('ui.jobs.actions2'), [ownKeyRun(ctx, 'o')], { width: rect.cols - 2 });
   row += 4;
   separator(s, rect.col + 1, row, rect.cols - 2, strings.get('ui.jobs.labor_priorities'));
   row += 1;

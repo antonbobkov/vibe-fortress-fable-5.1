@@ -1121,6 +1121,7 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
   const rotate = builtOf ?? (current?.footprint.rotatable === true ? current.tags.includes('bridge')
     ? strings.get('ui.build.rotate_bridge', { side: strings.get(`ui.edge.${'wnes'[tool.orientation] ?? 'w'}`) }) : strings.get('ui.build.rotate', { n: tool.orientation }) : strings.get('ui.build.no_rotate'));
   label(s, rect.col + 1, row, rotate, { fg: builtOf !== null || current?.footprint.rotatable === true ? t.text : t.dim, width: rect.cols - 2 });
+  if (builtOf === null && current?.footprint.rotatable === true) s.hit({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, () => tool.rotate(ctx));
   row += 1;
   // D-U6: what the stock cannot supply takes the help rows, with the order as a button.
   const offer = tool.offer(ctx);

@@ -1471,7 +1471,7 @@ export class FortressScreen implements Screen {
     }
     const readers = this.host.readers;
     const ctx = this.ctx;
-    if (panel.id === 'designate') drawDesignatePanel(surface, body, this.tool, this.strings, () => this.reprioritize(), () => this.undoDesignation(), () => this.clearSelected(), (dz) => this.changeLevel(dz));
+    if (panel.id === 'designate') drawDesignatePanel(surface, body, this.tool, this.strings, () => this.reprioritize(), () => this.undoDesignation(), () => this.clearTool(), (dz) => this.changeLevel(dz));
     else if (panel.id === 'build') drawBuildPanel(surface, body, this.build, ctx, { key: this.ordersCaptionKey(), run: () => void this.orderMissing() });
     else if (panel.id === 'zones') drawZonesPanel(surface, body, this.zones, ctx, () => this.removeZone(this.zones.selected), (id) => this.openListedZone(id));
     else if (panel.id === 'stocks') drawStocksPanel(surface, body, this.stocks, ctx);
@@ -1975,9 +1975,10 @@ export class FortressScreen implements Screen {
     else this.host.setSpeed(next);
   }
 
-  /** `[Del] clear rect`: what the Delete key does with a rectangle selected. */
-  private clearSelected(): void {
-    if (!this.selectionKey({ key: 'Delete', repeat: false, shift: false, ctrl: false, alt: false, meta: false })) this.notice(this.strings.get('ui.status.not_selected'));
+  /** Designate's `[Del] clear`, by key or by click: the box that clears what is marked, as a tool of its own. */
+  private clearTool(): void {
+    this.tool.cancel();
+    this.tool.clearing = true;
   }
 
   /**
@@ -4070,6 +4071,13 @@ export class FortressScreen implements Screen {
         return true;
       }
     }
+    // Build's list shows its row's material and which way it faces before the building is picked: their keys work there as with the tool.
+    if (this.ui.panel === 'build' && this.ui.sidebar && this.build.listing && !this.build.active && !this.textFocused()) {
+      const row = this.build.current(this.ctx);
+      const id = this.keymap.resolve('map', press)?.id;
+      if (id === 'cycle_material' && row !== undefined) { this.build.cycleMaterial(this.ctx); return true; }
+      if (id === 'rotate' && row?.footprint.rotatable === true) { this.build.rotate(this.ctx); return true; }
+    }
     const global = this.keymap.resolve('global', press);
     if (global !== null) {
       switch (global.id) {
@@ -4227,8 +4235,7 @@ export class FortressScreen implements Screen {
           return true;
         case 'delete_selection':
           if (panel === 'designate') {
-            this.tool.cancel();
-            this.tool.clearing = true;
+            this.clearTool();
             return true;
           }
           if (this.selection !== null && this.selectionKey({ key: 'Delete', repeat: false, shift: false, ctrl: false, alt: false, meta: false })) return true;
@@ -4479,7 +4486,7 @@ export class FortressScreen implements Screen {
             if (tile !== null) this.zones.stockpile.pickSource(ctx, tile);
             return true;
           }
-          if (k === 'Delete' && !this.zones.active && ctx.readers.has('14') && ctx.readers.of<BuildingsReader>('14').zone(this.zones.selected)?.type === 'stockpile') {
+          if (k === 'Delete' && (!this.zones.active || this.zones.resizing) && ctx.readers.has('14') && ctx.readers.of<BuildingsReader>('14').zone(this.zones.selected)?.type === 'stockpile') {
             this.removeZone(this.zones.selected); return true;
           }
           if (this.zones.editorKey(ctx, press)) return true;
@@ -4487,7 +4494,9 @@ export class FortressScreen implements Screen {
           if (this.zones.inspects(ctx)) {
             // A zone's settings scroll a page while some are out of view.
             if ((k === 'PageUp' || k === 'PageDown') && scrollKey(this.zones.settingsView, press)) return true;
-            if (letter === 'x' && !this.zones.active && ctx.readers.of<BuildingsReader>('14').zone(this.zones.selected)?.type !== 'stockpile') {
+            // While a resize waits for its box the zone's keys still stand there, and work as a click on them does.
+            const drawing = this.zones.active && !this.zones.resizing;
+            if (letter === 'x' && !drawing && ctx.readers.of<BuildingsReader>('14').zone(this.zones.selected)?.type !== 'stockpile') {
               this.removeZone(this.zones.selected);
               return true;
             }
@@ -4496,7 +4505,7 @@ export class FortressScreen implements Screen {
               return true;
             }
             // T-1345: `[m]` on a pasture moves every tame grazer to it.
-            if (letter === 'm' && !this.zones.active && ctx.readers.of<BuildingsReader>('14').zone(this.zones.selected)?.type === 'pasture') {
+            if (letter === 'm' && !drawing && ctx.readers.of<BuildingsReader>('14').zone(this.zones.selected)?.type === 'pasture') {
               moveAllGrazers(ctx, this.zones.selected);
               return true;
             }

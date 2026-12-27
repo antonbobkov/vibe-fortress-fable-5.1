@@ -790,6 +790,17 @@ export class DesignateTool {
   }
 }
 
+/**
+ * The clicks of a choice written `◄ … ►` at `(col, row)`: its arrows step it. They are no keys, for `<` and `>` change the level
+ * and `-` and `+` the priority while the tool is out.
+ */
+function stepper(s: Surface, col: number, row: number, text: string, run: (step: 1 | -1) => void): void {
+  const chars = Array.from(text);
+  s.hit({ col: col + chars.indexOf('◄'), row, cols: 2, rows: 1 }, () => run(-1));
+  s.hit({ col: col + chars.indexOf('►') - 1, row, cols: 2, rows: 1 }, () => run(1));
+  for (const mark of ['◄', '►']) label(s, col + chars.indexOf(mark), row, mark, { fg: s.theme.key, keys: false });
+}
+
 /** The panel body (the title row is the sidebar's). */
 /** The designation letters kept on `Shift` by default (`ui-keymap-and-screens.md` § Designate panel). */
 const DESIGNATE_SHIFT: ReadonlySet<string> = new Set(['b', 'k']);
@@ -829,31 +840,22 @@ export function drawDesignatePanel(s: Surface, rect: Rect, tool: DesignateTool, 
     if (cell.key === '+') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.setPriority(tool.priority + 1));
   }
   row += 1;
-  // 03 § Blasting: the blast tool's charge, `[<] powder kegs [>]`; its kegs or casks, `[-] n [+]`, and the
-  // cube they clear; or a burst rune's facing, `[<] north [>]`, and its line.
+  // 03 § Blasting: the blast tool's charge, `◄ powder kegs ►`; its kegs or casks, `◄ n ►`, and the
+  // cube they clear; or a burst rune's facing, `◄ north ►`, and its line.
   if (tool.kind === 'blast') {
     const chargeText = strings.get('ui.tool.designate.charge', { name: strings.get(`ui.tool.designate.charge.${tool.charge}`) });
     label(s, rect.col + 1, row, chargeText, { width: rect.cols - 2 });
-    for (const cell of keyCells(s, chargeText)) {
-      if (cell.key === '<') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.cycleCharge(-1));
-      if (cell.key === '>') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.cycleCharge(1));
-    }
+    stepper(s, rect.col + 1, row, chargeText, (step) => tool.cycleCharge(step));
     row += 1;
     if (tool.charge === 'rune') {
       const facingText = strings.get('ui.tool.designate.facing', { dir: strings.get(`ui.tool.designate.facing.${tool.facing}`), n: BURST_RUNE_LENGTH });
       label(s, rect.col + 1, row, facingText, { width: rect.cols - 2 });
-      for (const cell of keyCells(s, facingText)) {
-        if (cell.key === '<') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.turn(-1));
-        if (cell.key === '>') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.turn(1));
-      }
+      stepper(s, rect.col + 1, row, facingText, (step) => tool.turn(step));
     } else {
       const size = cubeSize(tool.strength());
       const kegText = strings.get(tool.charge === 'oil' ? 'ui.tool.designate.casks' : 'ui.tool.designate.kegs', { n: tool.kegs, w: size.width, h: size.height });
       label(s, rect.col + 1, row, kegText, { width: rect.cols - 2 });
-      for (const cell of keyCells(s, kegText)) {
-        if (cell.key === '-') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.setKegs(tool.kegs - 1));
-        if (cell.key === '+') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.setKegs(tool.kegs + 1));
-      }
+      stepper(s, rect.col + 1, row, kegText, (step) => tool.setKegs(tool.kegs + step));
     }
     row += 1;
   }

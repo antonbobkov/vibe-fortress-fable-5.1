@@ -1036,8 +1036,9 @@ export class MilitaryPanel {
         for (const cmd of this.commitChoice(ctx)) submit(cmd);
         return true;
       }
-      // The list is modal within the panel: the squad keys under it wait.
-      return k.length === 1;
+      // The list is modal within the panel: the squad's keys, whose rows it covers, wait. What still stands over it works: the alert,
+      // a new squad, disband.
+      if (!['1', '2', '3', '+'].includes(k) && letter !== 'x') return k.length === 1;
     }
 
     if (up || down) {

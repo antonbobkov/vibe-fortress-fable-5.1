@@ -18,6 +18,7 @@ import type { TerrainReader, VaultSeen } from '@systems/terrain';
 import { drawnMarks } from '@ui/graphical/widgets';
 import type { UiMark } from '@ui/ui-marks';
 import { inputLack, inputNamed, lackItemName, wrapText } from '@ui/messages';
+import { drawLookFoot } from '@ui/panels/look-gone';
 import { activityLabel } from '@ui/panels/units';
 import { hospitalPatientLines } from '@ui/panels/zones';
 import { LoadScreen } from '@ui/screens/load';
@@ -259,6 +260,100 @@ describe('nothing is written past the foot of its place', () => {
     for (let k = 0; k < 75; k += 1) screen.move(-1);
     expect(shown()).toMatch(/► Hall \d+/);
     expect(shown()).not.toContain(`► ${at}`);
+  });
+});
+
+/** A click on a text in the open panel. */
+function click(game: Game, text: string): void {
+  const bar = game.compositor.layout.sidebar;
+  const lines = game.uiSurface?.lines() ?? game.textRows();
+  const row = lines.findIndex((l) => l.includes(text, bar?.col ?? 0));
+  if (row < 0) throw new Error(`no "${text}"`);
+  const at = game.cellCenter(lines[row]!.indexOf(text, bar?.col ?? 0) + 1, row);
+  const act = { x: at.x, y: at.y, button: 0, shift: false, ctrl: false, alt: false, meta: false, clicks: 1 };
+  game.pointerDown(act);
+  game.pointerUp(act);
+  game.render();
+}
+
+describe('a key shown does what it says, and a click on it does the same', () => {
+  it('picking goods for the depot: a click on Space marks, one on Esc goes back, and neither sends what is marked', async () => {
+    const { game, given } = await hall('played-halls');
+    keys(game, 's', '↓', 't');
+    click(game, '[Space] pick');
+    expect(game.ui.panel).toBe('stocks');
+    expect(side(game).join(' ')).toMatch(/\[t\] move [1-9]/);
+    expect(side(game).join(' ')).toContain('[Esc] back');
+    click(game, '[Esc] back');
+    expect(game.ui.panel).toBe('depot');
+    expect(given.map((c) => c.type)).toEqual([]);
+  });
+
+  it('the alert can be changed by its key while the list of who joins a squad is open', async () => {
+    const { game } = await hall('played-halls');
+    keys(game, 'm', 'a', '1');
+    expect(game.screen).toBe('confirm');
+  });
+
+  it('Build: x and r turn the lines of a row that is not picked yet, and a click on them does so too', async () => {
+    const { game } = await hall('played-halls');
+    const line = (): string => side(game).find((l) => l.includes('[r] turn')) ?? '';
+    keys(game, 'b', 'm');
+    const west = line();
+    expect(west).not.toBe('');
+    keys(game, 'r');
+    expect(game.ui.panel).toBe('build');
+    const north = line();
+    expect(north).not.toBe(west);
+    click(game, '[r] turn');
+    expect(line()).not.toBe(north);
+    const material = (): string => side(game).find((l) => l.includes('Material:')) ?? '';
+    const any = material();
+    keys(game, 'x');
+    expect(material()).not.toBe(any);
+  });
+
+  it('Blast: the charge and its kegs are stepped by a click and wear no key, for < is the level and + the priority', async () => {
+    const { game } = await hall('played-halls');
+    game.handleKey(press('d'));
+    game.handleKey(press('k', { shift: true }));
+    game.render();
+    expect(side(game).join(' ')).not.toMatch(/(?:Charge|Kegs) \[/);
+    const row = (game.uiSurface?.lines() ?? game.textRows()).findIndex((l) => l.includes('Kegs ◄'));
+    const at = game.cellCenter((game.uiSurface?.lines() ?? game.textRows())[row]!.indexOf('►', game.compositor.layout.sidebar!.col), row);
+    const act = { x: at.x, y: at.y, button: 0, shift: false, ctrl: false, alt: false, meta: false, clicks: 1 };
+    game.pointerDown(act);
+    game.pointerUp(act);
+    expect(game.fortress.tool.kegs).toBe(2);
+  });
+
+  it('a zone being resized still answers the keys of its settings', async () => {
+    const { game } = await hall('played-halls');
+    keys(game, 'z');
+    click(game, 'Farm plot #6');
+    keys(game, 'e');
+    expect(game.fortress.zones.resizing).toBe(true);
+    keys(game, 'y');
+    expect(game.fortress.zones.resizing).toBe(false);
+    expect(side(game).join(' ')).toContain('[f] Farm plot');
+  });
+
+  it('Civilizations: one meaning for the arrows while a good is chosen', async () => {
+    const { game } = await hall('played-halls');
+    keys(game, 'c', '+');
+    expect(side(game).join(' ').match(/\[←→\]/g)).toHaveLength(1);
+  });
+
+  it('Look: no key for links where nothing in view is one', async () => {
+    const { game } = await hall('played-halls');
+    keys(game, 'u', 'Enter');
+    expect(side(game).join(' ')).toContain('[Tab] link');
+    const before = game.fortress.lookView.links.length;
+    expect(before).toBeGreaterThan(0);
+    const none = surface(36, 20);
+    drawLookFoot(none, { col: 0, row: 0, cols: 36, rows: 20 }, strings, undefined, false, 0);
+    expect(none.lines().join(' ')).toContain('[Bksp] back');
+    expect(none.lines().join(' ')).not.toContain('[Tab]');
   });
 });
 

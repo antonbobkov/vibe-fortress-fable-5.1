@@ -321,7 +321,7 @@ async function play(options: ScreensOptions): Promise<ScreensRun> {
         const text = Array.from(lines[row] ?? '').slice(rect.col, rect.col + rect.cols).join('');
         // The seed of a world and a save's name are the player's own words.
         if (BAD_TEXT.test(text) && !(game.screen !== 'fortress' && /seed|deep-|manual-|auto-|snapshot|final-/i.test(text)) && !/^debug/.test(place)) fault('text', `${name}: "${text.trim()}"`);
-        if (/\[[^\s[\]]{1,6} >(?![^\]]*\])/.test(text)) fault('text', `${name}: a path broken in two: "${text.trim()}"`);
+        if (/\[[^\s[\]]{1,6} >(?![^\]]*[\]»])/.test(text)) fault('text', `${name}: a path broken in two: "${text.trim()}"`);
         if (text.includes('»') && game.viewCols >= usual) {
           const shape = `${name} | ${plain(text.replace(/[A-Z][a-z]+/g, 'A'))}`;
           if (cuts[shape] === undefined && Object.keys(cuts).length < 3000) cuts[shape] = text.trim();

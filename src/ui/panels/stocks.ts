@@ -15,7 +15,7 @@ import type { EntityId } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import { CATEGORY_TREE, categoryUnder } from '@systems/items';
 import type { Surface } from '../surface';
-import { buildTree, CursorHold, drawnCols, label, tree, type TreeNode, type TreeState } from '../widgets';
+import { buildTree, captionButtons, CursorHold, drawnCols, label, tree, type TreeNode, type TreeState } from '../widgets';
 import { NOT_FOR_DEPOT } from '../depot-offers';
 import { graveGoodDialog } from '../barrows';
 import { buildings, confirmThen, items, marks, type PanelContext } from './context';
@@ -840,6 +840,9 @@ export function drawStocksPanel(s: Surface, whole: Rect, panel: StocksPanel, ctx
     const pick = panel.depotUnits(ctx);
     const pickKey = pick.kept > 0 ? (pick.left > 0 ? 'ui.stocks.depot_pick_left_kept' : 'ui.stocks.depot_pick_kept') : pick.left > 0 ? 'ui.stocks.depot_pick_left' : 'ui.stocks.depot_pick';
     const pickText = strings.get(pickKey, pick);
+    // `Space` marks what the cursor stands on, `Esc` goes back; the goods go to the depot by `t` alone.
+    captionButtons(s, rect.col + 1, row, strings.get('ui.stocks.depot_pick_keys'), [() => panel.toggleDepot(ctx), () => { panel.cancelDepot(); ctx.openPanel('depot'); }], { fg: t.key, width: rect.cols - 2 });
+    row += 1;
     label(s, rect.col + 1, row, pickText, { fg: t.key, width: rect.cols - 2 });
     // A line cut by the panel's width (`… (12 see»`) is whole in its tooltip.
     if (drawnCols(s, pickText) > rect.cols - 2) s.tooltip({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, pickText);
