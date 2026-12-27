@@ -3,7 +3,7 @@
  *
  * A script, not a test, bundled as the game is (vitest's module wrapper makes every imported call dearer):
  *
- *   npx esbuild test/perf/slow-ticks.ts --bundle --platform=node --format=esm --keep-names --outfile=out/scratch/slow.mjs
+ *   npx esbuild test/perf/slow-ticks.ts --bundle --platform=node --format=esm --outfile=out/scratch/slow.mjs
  *   node out/scratch/slow.mjs time a.deepholm 3000 3       # 3 passes of 3,000 ticks: each tick over SLOW_MS (25) by its quickest pass
  *   node out/scratch/slow.mjs profile a.deepholm 120,1500  # those ticks after the load, by function (PASSES times, default 3)
  *   node out/scratch/slow.mjs hash a.deepholm 1000 out.txt [reloadAt]  # the world hash of every tick, saved and loaded at `reloadAt`

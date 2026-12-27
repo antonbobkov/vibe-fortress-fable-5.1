@@ -482,13 +482,13 @@ export interface KitPool {
    * claim or drop of a pass over the soldiers clears those flags, so `isAvailableItem` refuses each of them throughout.
    */
   free?: readonly EntityId[];
-  /** What a pass takes from it (`KitShelf`), made again after each claim and drop. */
+  /** What a pass takes from it, best first. */
   shelf?: KitShelf;
   /** Its items of a type (`kitOfType`): an item's type never changes. */
   readonly ofType?: Map<number, readonly EntityId[]>;
 }
 
-/** How many times kit was claimed or dropped: what a `KitShelf` is checked against. Never saved, read by nothing else. */
+/** How many times kit was claimed or dropped (`KitShelf.neededTool`). Never saved, read by nothing else. */
 let kitMoves = 0;
 
 type ArmorSlot = (typeof ARMOR_SLOTS)[number];
@@ -498,33 +498,31 @@ interface Ranked { readonly id: EntityId; readonly score: number; readonly at: n
 const bestFirst = (a: Ranked, b: Ranked): number => b.score - a.score || a.at - b.at;
 
 /**
- * The slow ticks of 2026-12-27: what of a pool a soldier may take now, best first by each score that is asked of it. A
- * pass over sixty soldiers scored each of some hundreds of pieces for each soldier and slot, at every item made: 25 to
- * 60 ms a time in a hall of Year 8. Each list is made when it is first asked for and read from its top.
+ * The slow ticks of 2026-12-27: a pool's items by each score that a look at kit asks for, highest first, those alike in
+ * the pool's order. A pass over sixty soldiers scored each of some hundreds of pieces for each soldier and slot, at every
+ * item made: 25 to 60 ms a time in a hall of Year 8. Each list is made when it is first asked for and read from its top.
  *
  * What can change it, and how it is noticed:
  * - which items there are: the shelf is its pool's, and a pool is made anew when an item came or went (`kitPool`);
- * - what is free (`isAvailableItem`), and which civilian lacks its pick or axe (`civilianNeedsToolOf`: the tool a worker
- *   carries): within a pass both change by a claim or a drop alone, and each adds to `kitMoves`;
- * - an item's type, material, quality, stone and art, a worker's labors: nothing in a pass changes them;
- * - the pass itself: no pool outlives one, so nothing is kept from tick to tick.
+ * - what a soldier may take (`isAvailableItem`): not kept, asked of each item as the list is read;
+ * - an item's type, material, quality, stone and art, on which the scores stand: nothing in a pass changes them;
+ * - which civilian lacks its pick or axe (`civilianNeedsToolOf`: the tools workers carry): within a pass only a claim or a
+ *   drop changes that, and each adds to `kitMoves`;
+ * - the tick: no pool outlives its pass, so nothing is kept to the next.
  */
 class KitShelf {
-  readonly moves = kitMoves;
-  private free: readonly EntityId[] | undefined;
   private readonly lists = new Map<string, readonly Ranked[]>();
   private readonly tools = new Map<string, boolean>();
+  private toolsAt = kitMoves;
 
   constructor(private readonly ctx: TickContext, private readonly pool: KitPool) {}
 
-  /** The free items with a score of 0 or more, highest first, those alike in the pool's order. */
+  /** The items with a score of 0 or more. */
   private ranked(key: string, score: (itemId: EntityId) => number): readonly Ranked[] {
     const known = this.lists.get(key);
     if (known !== undefined) return known;
-    const { entities } = this.ctx.world;
-    this.free ??= kitFree(entities, this.pool).filter((id) => isAvailableItem(entities, id));
     const list: Ranked[] = [];
-    this.free.forEach((id, at) => {
+    kitFree(this.ctx.world.entities, this.pool).forEach((id, at) => {
       const sc = score(id);
       if (sc >= 0) list.push({ id, score: sc, at });
     });
@@ -564,16 +562,11 @@ class KitShelf {
     if (item === undefined || item.art !== undefined) return false;
     const category = this.ctx.registry.table<ItemDefRow>('items').byIndex(item.type)?.category;
     if (category === undefined || laborOfTool(category) === null) return false;
+    if (this.toolsAt !== kitMoves) { this.tools.clear(); this.toolsAt = kitMoves; }
     let needed = this.tools.get(category);
     if (needed === undefined) this.tools.set(category, needed = civilianNeedsToolOf(this.ctx, category));
     return needed;
   }
-}
-
-/** The pool's shelf as it stands after the last claim or drop. */
-function shelfOf(ctx: TickContext, pool: KitPool): KitShelf {
-  if (pool.shelf === undefined || pool.shelf.moves !== kitMoves) pool.shelf = new KitShelf(ctx, pool);
-  return pool.shelf;
 }
 
 /** The pool's items of one type, in its order. */
@@ -685,13 +678,16 @@ function lookAtKit(
   // The pool is remade when a claim or a drop of this soldier's kit has created or destroyed an item.
   let current = pooled;
   const pool = (): readonly EntityId[] => (current = kitPool(ctx, current)).items;
-  /** What of the pool is free now, best first. */
-  const shelf = (): KitShelf => shelfOf(ctx, (current = kitPool(ctx, current)));
+  /** The pool, best first. */
+  const shelf = (): KitShelf => {
+    current = kitPool(ctx, current);
+    return (current.shelf ??= new KitShelf(ctx, current));
+  };
   /** The best of a list this soldier may take, if it is better than what it has. */
   const better = (list: readonly Ranked[], than: number, may?: (itemId: EntityId) => boolean): Ranked | undefined => {
     for (const r of list) {
       if (r.score <= than) return undefined;
-      if ((!alone || entities.get(r.id, C.Item)?.art === undefined) && (may === undefined || may(r.id))) return r;
+      if (isAvailableItem(entities, r.id) && (!alone || entities.get(r.id, C.Item)?.art === undefined) && (may === undefined || may(r.id))) return r;
     }
     return undefined;
   };
@@ -746,7 +742,7 @@ function lookAtKit(
     const list = kit.weapons(preferredWeaponClass, isRanged, drill);
     const may = (itemId: EntityId): boolean => !kit.neededTool(itemId) && canWieldWeapon(ctx, soldierId, itemId) && oneHandFree(itemId);
     // Launchers are ranked by their supply first, which is each soldier's own.
-    const order = isRanged ? list.map((r) => ({ ...r, score: weaponScore(r.id) })).sort(bestFirst) : list;
+    const order = isRanged ? list.filter((r) => isAvailableItem(entities, r.id)).map((r) => ({ ...r, score: weaponScore(r.id) })).sort(bestFirst) : list;
     const best = better(order, currentWeaponScore, may);
     if (best !== undefined) bestWeaponId = best.id;
   }
@@ -934,7 +930,7 @@ function runecasterClaimsChannel(
   let bestScore = held;
   for (const r of shelf().channels()) {
     if (r.score <= bestScore) break;
-    if (!canWieldWeapon(ctx, soldierId, r.id) || !allowed(r.id)) continue;
+    if (!isAvailableItem(entities, r.id) || !canWieldWeapon(ctx, soldierId, r.id) || !allowed(r.id)) continue;
     bestScore = r.score;
     best = r.id;
   }
