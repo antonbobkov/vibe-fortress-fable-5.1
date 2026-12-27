@@ -17,6 +17,7 @@ import { TICKS_PER_DAY } from '@core/constants';
 import { crowdTicks } from '@core/crowding';
 import { effectValue, hastedTicks, immuneToBurn } from '@core/effects';
 import type { EntityStore } from '@core/entities';
+import { atArmsLength } from '@core/pathfinding';
 import type { Registry } from '@core/registry';
 import type { TickContext } from '@core/system';
 import type { BodySlot, DamageType, EntityId, TileIndex } from '@core/types';
@@ -561,7 +562,8 @@ function desperate(ctx: TickContext, casterId: EntityId, vialsToday: number): bo
   const target = ctx.world.services.combat?.targetOf(casterId) ?? 0;
   const a = ctx.world.entities.get(casterId, C.Position);
   const b = target === 0 || !ctx.world.entities.alive(target) ? undefined : ctx.world.entities.get(target, C.Position);
-  return a !== undefined && b !== undefined && a.z === b.z && Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= 1;
+  const { map } = ctx.world;
+  return a !== undefined && b !== undefined && atArmsLength(map, ctx.readers.pathing, map.index(a.x, a.y, a.z), map.index(b.x, b.y, b.z));
 }
 
 /**

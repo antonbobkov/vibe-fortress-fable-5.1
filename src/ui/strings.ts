@@ -558,7 +558,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.tutorial.skip': '[F1] skip step',
   'ui.tutorial.end': '[Shift+F1] end tutorial',
   'ui.tutorial.close': '[F1] close',
-  'ui.tutorial.done': 'The hearth is lit. This is a deepholm now, and it is yours. A door in the passage comes next: order one with [o], set it with [b], and choose Lock on alert in its panel. Then comes ore: a stair down into the rock, and your miners say when they notice some. [?] has a page, Start, on what to do first, and lists every key.',
+  'ui.tutorial.done': 'The hearth is lit. This is a deepholm now, and it is yours. A door in the passage comes next: order one with [o], set it with [b], and choose Lock on alert in its panel. Then ore: a stair down into the rock, and your miners say when they notice some. [?] has a page, Start, on what to do first, and lists every key.',
   'ui.tutorial.done_skipped': 'That is the tutorial. The fortress is yours. Lost? [?] has a page, Start, on what to do first, and lists every key.',
   // What the inside of the hill looks like in each mode, for `{undug}` in a step's text; and the rock beside open ground, for `{face}`.
   'ui.tutorial.undug.graphics': 'grey',

@@ -10,6 +10,7 @@ import { contentRegistry } from '@content/loader';
 import { FLAT_TEST_SPEC, buildFlatTestMap } from '@app/headless';
 import { C } from '@core/components';
 import { CAVERN_1_Z_MAX } from '@core/constants';
+import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { JobsSystem } from '@systems/jobs';
 import type { Job } from '@systems/jobs/state';
@@ -78,12 +79,13 @@ describe('T-1259 cavern monsters wander their pocket', () => {
   it('a dig a crawler threatens from its pocket opens again once the crawler wanders off', () => {
     // Play-test 17: a corridor dug to the cavern's wall; the last tile, (20,23), stayed "threatened"
     // for ever. The cavern's tile (20,22) lies beside the corridor's end (21,23), so the crawler can
-    // come at every stand tile of the dig; standing still within THREAT_RADIUS of them, it held the
+    // come at every stand tile of the dig (past a slit in the corner between them: two walls there keep it off, T-1789); standing still within THREAT_RADIUS of them, it held the
     // job blocked for good. Wandering its pocket of 70 tiles, it goes out of THREAT_RADIUS of them.
     const w = new TestWorld({ seed: 't1259-stalemate', registry, map: buildFlatTestMap(registry, 64, 64), embark: 'none', surfaceWildlife: 'none', spec: { ...FLAT_TEST_SPEC, traits: [] } });
     w.digRoom(10, 20, Z, 10, 7);
     w.digRoom(20, 22, Z, 1, 1);
     w.digRoom(21, 23, Z, 8, 1);
+    w.carve(w.index(21, 22, Z), TileKind.Fortification);
     const rock = w.index(20, 23, Z);
     w.discover(rock);
     const miner = w.spawnDwarf({ at: w.index(27, 23, Z) });

@@ -9,6 +9,7 @@ import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
 import type { GameEvent } from '@core/events';
 import { isSolidBottomed, type Map3D } from '@core/map3d';
+import { atArmsLength } from '@core/pathfinding';
 import type { ReaderSetLike, TickContext } from '@core/system';
 import type { Alert, EntityId, TileIndex } from '@core/types';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
@@ -729,7 +730,7 @@ export function stepSquads(
       if (currentOrder?.kind !== 'kill') {
         const held = targets.targetOf(m);
         const heldPos = held === 0 ? undefined : entities.get(held, C.Position);
-        const atArm = heldPos !== undefined && heldPos.z === posM.z && Math.max(Math.abs(heldPos.x - posM.x), Math.abs(heldPos.y - posM.y)) <= 1;
+        const atArm = heldPos !== undefined && atArmsLength(map, ctx.readers.pathing, tileM, map.index(heldPos.x, heldPos.y, heldPos.z));
         if ((held === 0 || (entities.get(held, C.Hostile)?.breakingDoorId ?? 0) === 0) && !atArm) {
           const breaker = breakerInShot(m, tileM);
           if (breaker !== 0) targets.setTarget(m, breaker);

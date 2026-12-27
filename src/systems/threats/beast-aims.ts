@@ -5,6 +5,7 @@
 
 import { C, ItemFlag, type BeastTook, type BeastVisit, type Hostile, type Party } from '@core/components';
 import { TileFlag, TileKind } from '@core/map3d';
+import { atArmsLength } from '@core/pathfinding';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemsReader } from '@systems/items/reader';
@@ -63,7 +64,7 @@ export function* round(ctx: TickContext, tile: TileIndex): Generator<TileIndex> 
 /** The tile of its ground from which it takes what lies on `tile`, itself or one beside it; -1 for none. */
 export function standFor(b: Beast, tile: TileIndex, ground: ReadonlySet<TileIndex>): TileIndex {
   if (!b.ctx.world.map.validIndex(tile) || (b.H.outdoors === true && !inOpen(b.ctx, tile))) return -1;
-  for (const t of round(b.ctx, tile)) if (ground.has(t)) return t;
+  for (const t of round(b.ctx, tile)) if (ground.has(t) && atArmsLength(b.ctx.world.map, b.ctx.readers.pathing, t, tile)) return t;
   return -1;
 }
 

@@ -277,10 +277,10 @@ Filters: `{ type | types (any of several types) | category | tag, materialClass 
 - `items.occupiedCages()` — the items that hold a creature (an occupied cage, whoever holds it), in entity order; kept as the items change, so it reads no other item (20's hillfolk caravan takes the caged bandits from it)
 - `items.findItem`, `items.findItems`, `items.countAvailable`, `items.count(typeId)`
 - `items.availableByMaterial(filter)` — the units `countAvailable` counts under the filter, by material (§ Searching)
-- `items.foundWithin(filter, needed, units, fromTile, area, allowed?)` — whether a reservable search allowed only the tiles of an area finds enough (§ Searching)
 - `items.countReachable(filter, from)` — the units a reservable search from the tile could find, all of them; it asks each item of the filter's types, so it is for an hourly scan or a panel (07's fertilizer)
 - `items.waitsForRoom(stockpile)` — whether a thing with no home would lie on this stockpile if it had room (24's line of a full stockpile)
 - `items.beyondReachCount()` — the items of the wants set that lie where no dwarf can walk (§ The "wants hauling" set)
+- `items.foundWithin(filter, needed, units, fromTile, area, allowed?)` — whether a reservable search allowed only the tiles of an area finds enough (§ Searching)
 - `items.reservableUnits(filter)` — no fewer units than a reservable search under the filter could find (§ Searching); read from the kept counts
 - `items.stockpileAt(i)`, `items.stockpileAccepts(stockpileId, itemId)`, `items.freeSlots(stockpileId)`
 - `items.wealth()`, `items.wantsHaulingCount()`

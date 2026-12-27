@@ -5,6 +5,7 @@
 import { C } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import { CROWD_FREE } from '@core/path-constants';
+import { atArmsLength } from '@core/pathfinding';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { CLOSE_UP_STEPS, STRIKERS_PER_TILE } from './constants';
@@ -16,10 +17,8 @@ import { hasShotToHand, rangeOf } from './threats';
 
 interface Foe { readonly id: EntityId; readonly tile: TileIndex }
 
-/** On one level and at arm's length. */
 function beside(ctx: TickContext, a: TileIndex, b: TileIndex): boolean {
-  const { map } = ctx.world;
-  return map.zOf(a) === map.zOf(b) && Math.max(Math.abs(map.xOf(a) - map.xOf(b)), Math.abs(map.yOf(a) - map.yOf(b))) <= 1;
+  return atArmsLength(ctx.world.map, ctx.readers.pathing, a, b);
 }
 
 function tileOf(ctx: TickContext, id: EntityId): TileIndex {

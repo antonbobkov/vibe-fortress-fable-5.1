@@ -22,6 +22,7 @@ import { CRITICAL, NEED_NAMES, pastHoldMark, WANT, type NeedName } from './needs
 import { Activities, leisureMark } from './activities';
 import { avoidsFire, BLAST_FLEE_ACTIVITY, burnsNear, DREAD_FLEE_ACTIVITY, FIRE_FLEE_ACTIVITY, findFireRefuge, findWaterRefuge, fireDanger, WATER_FLEE_ACTIVITY, waterDanger } from './fire';
 import { PRIORITY_MAX, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
+import { atArmsLength } from '@core/pathfinding';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { HealthReader } from '@systems/health/reader';
 import { awaitsBandage, roofTile } from '@systems/health/wounds';
@@ -581,8 +582,8 @@ function fightExpired(ctx: TickContext, id: EntityId, threatId: EntityId, b: Bra
   if (fightHopeless(ctx, id)) return true;
   const mine = ctx.world.entities.get(id, C.Position);
   const theirs = ctx.world.entities.get(threatId, C.Position);
-  const inReach = mine && theirs && mine.z === theirs.z &&
-    Math.max(Math.abs(mine.x - theirs.x), Math.abs(mine.y - theirs.y)) <= 1;
+  const { map } = ctx.world;
+  const inReach = mine && theirs && atArmsLength(map, ctx.readers.pathing, map.index(mine.x, mine.y, mine.z), map.index(theirs.x, theirs.y, theirs.z));
   const engaged = ctx.readers.has('16') ? ctx.readers.of<CombatReader>('16').lastEngagementTick(id) : undefined;
   if (inReach) b.behaviorUntil = ctx.tick + CIVILIAN_COMBAT_TIMEOUT_TICKS;
   else if (engaged !== undefined) b.behaviorUntil = Math.max(b.behaviorUntil, engaged + CIVILIAN_COMBAT_TIMEOUT_TICKS);
