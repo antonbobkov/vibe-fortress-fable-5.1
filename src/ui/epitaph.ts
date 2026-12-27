@@ -9,6 +9,7 @@ import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import type { BuildingsReader, DeathFacts, Remembered } from '@systems/buildings';
 import { killerWords } from './announcements';
+import { deadWords, lastSentences } from './persons';
 import type { Strings } from './strings';
 
 /** How it died: by its cause's words, "Killed by a wolf" with a killer to name, and "Died" for a cause with none. */
@@ -25,23 +26,28 @@ function deathWords(strings: Strings, registry: Registry, facts: DeathFacts): st
   return strings.has(key) ? strings.get(key) : strings.get('ui.epitaph.died.other');
 }
 
-export function epitaph(strings: Strings, registry: Registry, entry: Remembered): string {
+const ownTail = (strings: Strings, entry: Remembered): string => { const key = `ui.epitaph.tail.${entry.facts?.trait ?? ''}`; return strings.has(key) ? strings.get(key) : ''; };
+
+/** `last`: its last sentence, of `lastSentences` ('' for none); absent, the first for its trait. */
+export function epitaph(strings: Strings, registry: Registry, entry: Remembered, readers?: ReaderSet, last = ownTail(strings, entry)): string {
   const facts = entry.facts;
   const out = [strings.get('ui.epitaph.name', { name: entry.name })];
   // A dwarf that died before its facts were kept: only when it was laid to rest.
-  if (facts === undefined) return [...out, strings.get('ui.epitaph.rest', { year: yearOf(entry.tick) })].join(' ');
-  if (facts.profession !== undefined) out.push(strings.get('ui.epitaph.profession', { profession: facts.profession }));
+  if (facts === undefined) return [...out, strings.get('ui.epitaph.rest', { year: yearOf(entry.tick) }), ...(last === '' ? [] : [last])].join(' ');
+  // What it was in life: its best craft, and Thane; not what a squad calls it.
+  const { craft, thane } = deadWords({ readers, registry }, entry.dwarfId, facts.profession);
+  if (craft !== '' || thane) out.push(strings.get(craft === '' ? 'ui.epitaph.thane' : thane ? 'ui.epitaph.profession_thane' : 'ui.epitaph.profession', { profession: craft }));
   if (facts.age !== undefined && facts.age > 0) out.push(strings.get('ui.epitaph.age', { n: facts.age }));
   if (facts.kills !== undefined && facts.kills > 0) out.push(strings.get('ui.epitaph.kills', { n: facts.kills }));
   out.push(strings.get('ui.epitaph.death', { death: deathWords(strings, registry, facts), year: yearOf(facts.tick) }));
-  const tail = `ui.epitaph.tail.${facts.trait ?? ''}`;
-  if (strings.has(tail)) out.push(strings.get(tail));
+  if (last !== '') out.push(last);
   return out.join(' ');
 }
 
 /** The epitaph of the dwarf a coffin or a slab is for, or '' for one that remembers nobody. */
 export function epitaphAt(readers: ReaderSet, registry: Registry, strings: Strings, buildingId: EntityId): string {
   if (!readers.has('14')) return '';
-  const entry = readers.of<BuildingsReader>('14').remembered().find((e) => e.buildingId === buildingId);
-  return entry === undefined ? '' : epitaph(strings, registry, entry);
+  const all = readers.of<BuildingsReader>('14').remembered();
+  const entry = all.find((e) => e.buildingId === buildingId);
+  return entry === undefined ? '' : epitaph(strings, registry, entry, readers, lastSentences({ readers, registry, strings }, all).get(entry.dwarfId) ?? '');
 }

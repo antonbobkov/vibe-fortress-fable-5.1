@@ -759,3 +759,10 @@ export const TALE_LINE_ROWS = 3;
 export const LOOSE_GOODS_WORTH = 50;
 export const LOOSE_GOODS_DAYS = 7;
 export const LOOSE_GOODS_KINDS = 3;
+
+/** 24 § Inspection, What the hall tells of him: the deeds kept of a dwarf beside how it came, the lightest going first. */
+export const PERSON_DEEDS = 8;
+/** The lines of a card at most, how it came among them. */
+export const PERSON_LINES = 5;
+/** The dead of whom craft, traits and deed are kept, for their epitaphs. */
+export const PERSON_DEAD = 300;

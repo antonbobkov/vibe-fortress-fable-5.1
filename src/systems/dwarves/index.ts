@@ -49,6 +49,7 @@ import { Embers } from './embers';
 import { HarvestEvening } from './harvest';
 import { Midwinter, type FeastGrade } from './midwinter';
 import type { WhimView } from './reader';
+import type { HallMoment } from '@systems/legend';
 import { habitThoughts, keepCompany } from './habits';
 import { Inspirations } from './inspiration';
 import { Lingerers } from './lingering';
@@ -351,6 +352,15 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     return new Set(this.missedWishes.filter(([id, , near]) => !whimNearer(ctx.readers, ctx.registry, rows.get(id) as WhimRow, facts, thane, near, (item) => ctx.world.entities.get(item, C.Item))).map(([id]) => id));
   }
 
+  /** `10` § The Thane's whim: the wishes the hall met for those who were Thane before this one, as its moments tell it. */
+  private gotBefore(ctx: TickContext, thane: EntityId): string[] {
+    const moments = ctx.readers.has('24') ? ctx.readers.of<{ moments?(): readonly HallMoment[] }>('24').moments?.() ?? [] : [];
+    const name = ctx.world.entities.get(thane, C.Creature)?.name;
+    const since = moments.filter((m) => m.k === 'thane' && m.who === name).at(-1)?.t;
+    if (since === undefined) return [];
+    return moments.filter((m) => m.k === 'whim' && m.t < since).flatMap((m) => m.what ?? []);
+  }
+
   /**
    * `10` § The Thane's whim: on `WISH_DAY`, a whim missed last season is told (`WhimJudged`; 15 gives the Thane alone
    * `thane_grumbled`), then, if the fortress has a Thane, one possible whim is drawn on `WHIMS_STREAM` (`WhimSet`): not the whim
@@ -370,7 +380,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     const when = { winter: seasonOf(ctx.tick) === WINTER, first: yearOf(ctx.tick) === 1 };
     const facts = whimFacts(this.reader(), ctx.world.entities);
     const stuck = this.stuckWishes(ctx, facts, thane);
-    const recent = new Set(this.wished.map((w) => w[0]));
+    const recent = new Set([...this.wished.map((w) => w[0]), ...this.gotBefore(ctx, thane)]);
     const possible = whimsToDraw(ctx.readers, ctx.registry, facts, thane, when, { id: previous, missed }, recent, stuck);
     if (possible.length === 0) {
       // Wishes that would be possible but were missed and are no nearer: the Thane names the last of them, and wishes for nothing.

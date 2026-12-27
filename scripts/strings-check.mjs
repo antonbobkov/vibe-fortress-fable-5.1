@@ -317,6 +317,8 @@ export const LITERAL_ALLOWED = new Map([
   ['src/ui/announcements.ts', ['Starving', 'Buried', 'Lingered']],
   ['src/ui/hints.ts', ['Starving', 'Slept', 'Designate']],
   ['src/ui/voices.ts', ['Lingered']],
+  // Event types again, and the profession 12 gives a child, compared.
+  ['src/ui/persons.ts', ['Embarked', 'Buried', 'Sat', 'Child']],
   // The world map's filter rows: `x` marks a ticked row (`[x]`), a mark like the stockpile editor's `■`, not a word.
   ['src/ui/screens/world_map.ts', ['x']],
   // A catalog row's `condition` (`embark.md` § Supplies), parsed; and the presets menu's option id.

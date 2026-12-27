@@ -54,6 +54,7 @@ import { grassOutlook, overGrazed, pastureFeed, shutInOf, sparePasture } from '.
 import { fishingTrouble } from './fishing';
 import { inspirationParams } from './inspiration';
 import { harvestParams } from './harvest-lines';
+import { calledDead, lastOfFirst } from './persons';
 import { freshVoices, remember, Voices, whenOf, type VoiceMemory } from './voices';
 import { midwinterLacks, midwinterOf } from './panels/units-midwinter';
 import { guestParams } from './panels/units-guest';
@@ -2137,7 +2138,8 @@ export class AnnouncementLog {
   private announceNames(event: GameEvent, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
     const fields = event as unknown as Record<string, unknown>;
     const n = Number(fields['count'] ?? 0);
-    const names = stringsOf(fields['names']);
+    // The dead by name and by what they were in life (24 § Inspection, Epitaphs).
+    const names = stringsOf(fields['names']).map((name) => calledDead({ readers, registry: this.registry, strings: this.strings }, name));
     if (names.length === 0) return null;
     const listed = n > names.length ? [...names, this.strings.get('announce.names_read.more', { n: n - names.length })] : names;
     const last = listed[listed.length - 1] as string;
@@ -2150,7 +2152,11 @@ export class AnnouncementLog {
     remember(event, this.voices);
     const tail = unread.length === 0 ? '' : ` ${this.voiced(unread.length === 1 ? 'announce.names_read.unread' : 'announce.names_read.unread_many',
       { names: unread.length === 1 ? unread[0] as string : this.strings.get('announce.list_and', { list: unread.slice(0, -1).join(', '), last: unread[unread.length - 1] as string }) })}`;
-    return { line: this.append(spec.severity, `${told}${tail}`, tick, undefined, spec.category, key), severity: spec.severity, focus: undefined };
+    // The last of the first seven, the first year that name is read (14 § Burial, The remembered).
+    const lastOne = this.voices.last('first_seven') === undefined ? lastOfFirst(readers, stringsOf(fields['names'])) : null;
+    if (lastOne !== null) this.voices.note('first_seven', lastOne);
+    const first = lastOne === null ? '' : ` ${this.strings.get('announce.names_read.last_of_first', { name: lastOne })}`;
+    return { line: this.append(spec.severity, `${told}${first}${tail}`, tick, undefined, spec.category, key), severity: spec.severity, focus: undefined };
   }
 
   /**

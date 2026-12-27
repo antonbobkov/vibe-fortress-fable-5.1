@@ -36,6 +36,7 @@ import { barrowDialog, barrowNotice, barrowOrders, graveGoodDialog, sparingBarro
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { FightWatch } from '../fight-watch';
 import { HintEngine, type HintRow } from '../hints';
+import { Persons } from '../persons';
 import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, SEAL_PART_TILES, SEAL_PREVIEW_TICKS, STATUS_HINT_SECONDS, TALE_LINE_ROWS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
@@ -233,6 +234,8 @@ export interface FortressHost {
   readonly ui: UiState;
   /** Help's Legend in glyphs: samples of the map's marks as the compositor draws them. */
   readonly legendCells?: LegendCells;
+  /** The dwarves who came with the first wagon (02 § Arrival). Absent outside the app. */
+  founders?(): readonly EntityId[];
   submit(command: Command): void;
   speed(): Speed;
   setSpeed(speed: Speed): void;
@@ -506,6 +509,7 @@ export class FortressScreen implements Screen {
   ) {
     this.log = new AnnouncementLog(strings, host.registry, this.ui, () => host.debug?.seed() ?? '');
     this.hints = new HintEngine(host.registry, host.ui, this.log);
+    this.persons = new Persons(host.registry, () => this.ui.persons, () => host.founders?.() ?? []);
     this.help = new HelpPanel(host.registry, keymap, strings, host.legendCells);
   }
 
@@ -672,6 +676,9 @@ export class FortressScreen implements Screen {
     this.registered = true;
   }
 
+  /** What the hall tells of each of its dwarves (24 § Inspection), from these readers on. */
+  readonly persons: Persons;
+
   // ---------- events ----------
 
   /**
@@ -681,6 +688,9 @@ export class FortressScreen implements Screen {
   onEvents(events: readonly GameEvent[]): void {
     this.ensureRegistered();
     const readers = this.host.readers;
+    this.persons.attach(readers);
+    // Who did what is known before it is told: a death's epitaph, the names of the Night of Names.
+    const lastOfFirst = this.persons.onEvents(events, readers);
     const arrivals = new Map<string, { line: LogLine; count: number; plural: string }>();
     const merges = new Map<EntityId, EntityId>();
     const refused = this.refusedInPress ?? new Set<string>();
@@ -779,6 +789,8 @@ export class FortressScreen implements Screen {
         }
       }
     }
+    // 14 § Burial, The remembered: the last of those who came with the wagon has a line of their own, after that of the death.
+    if (lastOfFirst !== null) this.log.append('note', this.strings.get('announce.last_of_first', { name: lastOfFirst }), readers.calendar.tick, undefined, undefined, 'announce.last_of_first');
     // 24 § Announcements and the log, Shut outside: read once the batch is over, when the labels know of every lock.
     const shut = this.shutOut.check(events, readers);
     const line = shut === null ? null : this.log.shutOutAlert(readers, shut, readers.calendar.tick);
@@ -1556,6 +1568,7 @@ export class FortressScreen implements Screen {
     const full = { ...shown, rows: Math.max(shown.rows, layout.map.row + layout.map.rows - shown.row) };
     const rect = !over ? shown : cut !== null ? { ...shown, rows: cut } : full;
     // The map view's whole height under the panel, as the compositor left it: what a cut panel draws past its rows is given back too.
+    this.persons.attach(this.host.readers);
     const under = over ? new CellsSaved(surface, full) : null;
     const records = recordsAt(surface);
     surface.fill(rect, t.black);
