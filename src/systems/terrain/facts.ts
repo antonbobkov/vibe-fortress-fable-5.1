@@ -67,6 +67,9 @@ function classOfRow(cls: string): MaterialClass {
   }
 }
 
+/** The metals a hall's first tools and arms are made of (`03` § Discovery, ore signs; `hint_ore` names the same). */
+export const FIRST_METALS: readonly string[] = ['iron', 'copper'];
+
 export class TerrainFacts implements MaterialFacts {
   private readonly classes: MaterialClass[];
   private readonly metal: boolean[];
@@ -87,6 +90,9 @@ export class TerrainFacts implements MaterialFacts {
   readonly materialIds: readonly string[];
   /** By material: the names of the metals an ore gives, none for any other. */
   private readonly ores: (readonly string[])[] = [];
+
+  /** By material: what a miner notices from afar (`oreRank`). */
+  private readonly ranks: number[] = [];
 
   readonly registry: Registry;
 
@@ -117,6 +123,10 @@ export class TerrainFacts implements MaterialFacts {
       this.names[m] = row.name;
       this.ores[m] = (minerals.byId(row.id)?.yields ?? []).map((y) => (materials.has(y.metal) ? materials.byId(y.metal)?.name ?? y.metal : y.metal));
       ids[m] = row.id;
+      this.ranks[m] = 0;
+      if ((this.classes[m] === 'ore' || this.classes[m] === 'gem') && this.deepsilver[m] !== true) {
+        this.ranks[m] = (minerals.byId(row.id)?.yields ?? []).some((y) => FIRST_METALS.includes(y.metal)) ? 1 : 2;
+      }
     }
     this.materialIds = ids;
     // `03` § Blasting, the burst rune: wardstone stops its line one tile in (absent before the vaults).
@@ -210,6 +220,11 @@ export class TerrainFacts implements MaterialFacts {
   /** `materials.md` `hardness`: 100 is one `DIG_BASE_TICKS`. */
   hardnessOf(material: number): number {
     return this.hardness[material] ?? 100;
+  }
+
+  /** `03` § Discovery, ore signs: 1 for an ore of a metal a hall needs first (iron, copper), 2 for any other ore or gem, 0 for deepsilver and all else. */
+  oreRank(material: number): number {
+    return this.ranks[material] ?? 0;
   }
 
   /** The names of the metals an ore gives when it is smelted; none for any other material. */

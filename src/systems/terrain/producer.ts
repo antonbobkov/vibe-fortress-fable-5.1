@@ -21,6 +21,7 @@ import type { ItemArtEffect } from '@systems/items/artifacts';
 import { artifactEffects } from '@systems/items/item-effects';
 import type { Job, JobSink, JobsReader } from '@systems/jobs';
 import type { TerrainCore } from './api';
+import { noticeOre, stepsTo } from './ore-signs';
 import type { DesignationWork } from './reader';
 import {
   BLAST_GREAT_KEGS,
@@ -504,6 +505,12 @@ export class TerrainProducer implements JobProducer {
     if (mines && (cls === 'ore' || cls === 'gem')) {
       ctx.emit({ type: 'MineralMined', tile, material: materialId, minerId: worker });
       if (core.findVein(tile)) ctx.emit({ type: 'VeinFound', material: materialId, tile, finderId: worker });
+    }
+    // § Discovery, ore signs: who cuts rock notices the veins near it. A channel's cut is the rock under its floor.
+    const rock = mines ? tile : kind === Designation.Channel ? result.changes.find((c) => c.kind === TileKind.Ramp)?.tile ?? -1 : -1;
+    if (rock >= 0 && facts.classOf(map.materialAt(rock)) !== 'soil') {
+      const sign = noticeOre(core, rock, core.host.entities.get(worker, C.Skills)?.level[this.skillIndex(ctx, 'mining')] ?? 0, ctx.tick);
+      if (sign !== null) ctx.emit({ type: 'OreNoticed', dwarfId: worker, material: facts.materialId(map.materialAt(sign.to)), tile: sign.tile, ...stepsTo(map, sign.tile, sign.to), plain: sign.plain });
     }
     // `03` § Digging as a job: a tile of class `bone` "emits `MineralMined` as an ore does, and no
     // `VeinFound`"; the first one dug in a fortress emits `FossilFound` once.

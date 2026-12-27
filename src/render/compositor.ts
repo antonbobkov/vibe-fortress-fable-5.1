@@ -37,6 +37,7 @@ import {
   GLYPH_FORTIFICATION,
   GLYPH_GRASS,
   GLYPH_NONE,
+  GLYPH_ORE_SIGN,
   GLYPH_PAVED_FLOOR,
   GLYPH_PEBBLE,
   GLYPH_RAMP,
@@ -500,6 +501,8 @@ export class Compositor {
     const nest = scene.monsters?.nest(i) ?? null;
     if (nest !== null) cell = { ...cell, glyph: this.nestGlyph, fg: nest > 0 ? this.nestFull : this.nestEmpty };
     if (map.kindAt(i) === TileKind.Floor && (scene.monsters?.dam(i) ?? null) !== null) cell = { ...cell, glyph: this.damGlyph, fg: this.damFg, bg: this.damBg };
+    const ore = scene.oreSign(i);
+    if (ore !== 0) cell = this.oreSignOver(cell, map.kindAt(i) === TileKind.Floor, ore);
     let sky = false;
     if (map.kindAt(i) === TileKind.Open) {
       const before = this.skyCell;
@@ -705,6 +708,11 @@ export class Compositor {
     return { glyph, fg, bg };
   }
 
+  /** Step 2 (T-1795): where a miner noticed ore, `°` on a floor in the ore's colour; stairs and a ramp keep their glyph. */
+  private oreSignOver(cell: Cell, floor: boolean, ore: number): Cell {
+    return { ...cell, glyph: floor ? GLYPH_ORE_SIGN : cell.glyph, fg: this.materialColor(ore) };
+  }
+
   private materialColor(index: number): Rgb {
     const color = this.materialColors[index];
     return color === undefined ? this.noMaterial : color;
@@ -849,6 +857,7 @@ export class Compositor {
         }
         case 'building': return this.things.buildingCell(floor, { entity: 1, typeId: sample.type, dx: 0, dy: 0, orientation: 0, stage: 'built', role: 'plain', state: null, locked: false, danger: false, material: materials.index(sample.material), magma: false, occupant: null, ...sample.as });
         case 'beast': return this.beastMark(floor, sample.mark);
+        case 'ore_sign': return this.oreSignOver(floor, true, materials.index(sample.material));
         case 'overlay': return sample.overlay.kind === 'designation' ? this.designationOver(floor, sample.overlay, false, false, sample.turn === true, sample.digits === true)
           : this.overlays(floor, [sample.overlay], false, false);
       }

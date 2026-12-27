@@ -6,6 +6,7 @@
  * 13's item, 14's building and zone, and a creature's 10, 11, 15, 16, 17 and 25 sections.
  */
 
+import { oreSignWords } from '../ore-hint';
 import { glyphOfCreature, isBloodless } from '@core/species-flags';
 import type { ThreatsReader } from '@systems/threats';
 import { C, ItemFlag, type Risen, type Summoned } from '@core/components';
@@ -39,7 +40,7 @@ import { IRON_TOOL_PERMILLE, toolPermilleOf, type JobsReader } from '@systems/jo
 import type { MagicReader, SpellView } from '@systems/magic';
 import type { PlantsReader } from '@systems/plants';
 import { designationWait } from '../job-wait';
-import type { ChargeSeen } from '@systems/terrain';
+import type { ChargeSeen, OreSignSeen } from '@systems/terrain';
 import { BLASTING_OIL } from '@systems/terrain/api';
 import { VAULT_CARVING_SKILL } from '@systems/terrain/constants';
 import { THREAT_RADIUS } from '@systems/dwarves/constants';
@@ -89,6 +90,8 @@ interface TerrainReaderLike {
   barrows?(): readonly { readonly stone: TileIndex; readonly opened: boolean }[];
   /** The barrow whose mound or chamber holds the tile, or -1. */
   barrowAt?(i: TileIndex): number;
+  /** 03 § Discovery, ore signs: the marked tiles. */
+  oreSigns?(): readonly OreSignSeen[];
   /** 03 § Blasting: the charges packed and waiting. */
   charges?(): readonly ChargeSeen[];
 }
@@ -872,6 +875,8 @@ function tileLines(readers: ReaderSet, registry: Registry, strings: Strings, i: 
     const info = terrain.inspect(i);
     // 03 § Engravings: what the carving shows.
     if (info.discovered && info.engraved) out.push(carvingAt(readers, registry, strings, i));
+    // 03 § Discovery, ore signs: what a miner noticed here.
+    for (const sign of terrain.oreSigns?.() ?? []) if (sign.tile === i) out.push(strings.get('ui.look.ore_sign', oreSignWords(registry, strings, { ...sign, z: readers.map.unpack(i).z })));
     // 03 § Sealed vaults: what wardstone is, on any discovered tile of it.
     if (info.discovered && terrain.isWardstone?.(i) === true) out.push(strings.get('ui.look.wardstone', { skill: VAULT_CARVING_SKILL }));
     // 03 § Barrows: what a barrow stone marks, and whether the grave under it is still shut.
