@@ -82,8 +82,8 @@ describe('T-805 the room inspector says what the next tier needs', () => {
     for (const t of f.tiles) f.w.map.setFlag(t, TileFlag.Smoothed, true);
     f.w.spawnDwarf({ at: f.tiles[0]!, skills: { engraving: 20 } });
     f.w.step(1);
-    // Nine floors at 4.9, x 1.5.
-    expect(f.panel().replace(/\s+/g, ' ')).toContain('engrave 9 tiles (about +66)');
+    // Nine floors at 3.5, x 1.5.
+    expect(f.panel().replace(/\s+/g, ' ')).toContain('engrave 9 tiles (about +48)');
   });
 
   it('a zone smaller than the floor round it: a larger one comes first, with the score it brings (T-1741)', () => {

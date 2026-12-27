@@ -83,7 +83,7 @@ describe('T-M1-10 terrain jobs: work time', () => {
     }
     expect(counts[5]).toBe(0);
     expect(counts[4]).toBe(0);
-    for (let k = 0; k < 200; k += 1) expect(rollQuality(20, rng)).toBeGreaterThanOrEqual(4);
+    for (let k = 0; k < 200; k += 1) expect(rollQuality(20, rng)).toBeGreaterThanOrEqual(2);
   });
 });
 

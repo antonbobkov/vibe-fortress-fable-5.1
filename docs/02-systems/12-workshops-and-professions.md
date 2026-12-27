@@ -158,7 +158,7 @@ A fortress knows some workshop types and some recipes. It may place only a works
 
 ### Quality
 
-`roll = skill × 5 + rng.int(0, 40)`:
+`roll = min(level, 10) × 5 + max(0, level − 10) × 2 + rng.int(0, 40)`, the maker's level in the recipe's skill (`QUALITY_PER_LEVEL`, `QUALITY_STEEP_LEVEL`, `QUALITY_PER_LEVEL_ABOVE`):
 
 | Roll | Tier | Value multiplier | Craft value | Notes |
 |---|---|---|---|---|
@@ -171,7 +171,21 @@ A fortress knows some workshop types and some recipes. It may place only a works
 
 A craft (an item of a `craft/*` type: a figurine, ring, amulet, mug, totem or crown) takes the Craft value column (`CRAFT_QUALITY_VALUE_PERMILLE`), every other quality-bearing item the Value multiplier column (`QUALITY_VALUE_PERMILLE`). A craft is made to be looked at and sold, so its maker's skill is most of its worth: a fine granite figurine is worth 24 ☼, a masterwork 72 ☼, about a barrel of drink at a caravan; meals, furniture and arms keep the gentler column, so the wealth that brings migrants moves with crafts only.
 
-Level 20 rolls 100–140, so masterworks are common for legends and impossible below level 13. Stone crafts, the craft a fortress has the stuff for, give 24 experience a job, 8 for each of the three crafts it makes ([`workshops-and-recipes.md`](../03-content/workshops-and-recipes.md) § Craftsdwarf): a crafter of average Wits needs about 200 stones from level 5 to 13, so one kept at a craftsdwarf's workshop on a standing stone-crafts order makes the first masterwork late in year 3 ([`balance.md`](../03-content/balance.md) § Wealth curve). Meals use the cook's roll the same way; drinks and bars have no quality. The roll, the tier bounds and the value multipliers are *unmeasured*.
+The first ten levels carry the learning: a level 0 makes poor goods and a few common ones, a level 8 fine ones half the time and superior one time in seven. Above level 10 each step is smaller (T-1818), so that a master is plainly better and a masterwork stays rare:
+
+| Level | poor | common | fine | superior | exceptional | masterwork |
+|---|---|---|---|---|---|---|
+| 5 | 12% | 61% | 27% | | | |
+| 8 | | 37% | 49% | 15% | | |
+| 10 | | 12% | 49% | 37% | 2% | |
+| 12 | | 2% | 49% | 37% | 12% | |
+| 15 | | | 37% | 37% | 27% | |
+| 18 | | | 22% | 37% | 37% | 5% |
+| 20 | | | 12% | 37% | 37% | 15% |
+
+A masterwork at the bench is possible from level 18; an idea ([10](10-dwarves.md) § Inspiration), for which every level counts the whole 5 and `INSPIRE_QUALITY_BONUS` is added, can bring one from level 9. Meals use the cook's roll the same way; drinks and bars have no quality. A level is not taken back and a thing keeps the quality it was made with, so a save made before the change loses nothing. The tier bounds and the value multipliers are *unmeasured*.
+
+How fast a level comes is the recipes' experience ([`workshops-and-recipes.md`](../03-content/workshops-and-recipes.md)). A stone-crafts job gives 24 for three crafts. Kitchen work gives 2, a fine meal 3, a lavish meal 4 and a feast 6, for a hall must eat: its cooks do 550 to 760 meal jobs a year, far more than a smith or a mason does. At the 6 to 20 a job they had, the best cook stood at level 18 to 20 in Year 5 and four meals in five were fine or better; now it stands at 7 to 10, and two in five are. Measured in six halls of the script over five years (T-1818): in Year 5 39% of all goods are fine or better, and a hall makes a dozen masterworks a year.
 
 Seeing a masterwork follows 10's room-entry visibility and saved per-dwarf memory: floor items and installed furniture, excluding container contents and the crafter.
 
@@ -294,6 +308,9 @@ Job producer `workshops` (`craft`); panel `orders`; inspector section `building 
 | `STUDY_TRIAL_XP` | 8 | Experience a trial gives in the study's skill, as a middling recipe does (measured by T-1229's three-year sweep and kept) |
 | `CRAFT_KNOWN_LEVEL` | 5 | Level of a bringing craft at which a dwarf makes a workshop known; equal to `EMBARK_SKILL_MAX_PER_SKILL` and `COVERAGE_SKILL` by intent |
 | `STUDIES_AT_EMBARK` | on | Whether a new game begins with the study state at its arrival (§ Studies) |
+| `QUALITY_PER_LEVEL` | 5 | What each level up to `QUALITY_STEEP_LEVEL` adds to the quality roll (§ Quality) (*unmeasured*) |
+| `QUALITY_PER_LEVEL_ABOVE` | 2 | What each level above it adds (measured in six halls of the script over five years, T-1818) |
+| `QUALITY_STEEP_LEVEL` | 10 | The last level that adds the whole of it (measured by the same) |
 
 Recipe times, bar costs per item and profession names are content; study sizes and trials are content (`workshops-and-recipes.md` § Studies).
 

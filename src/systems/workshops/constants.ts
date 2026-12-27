@@ -47,3 +47,9 @@ export const HALL_SHORT_DAYS = 7;
 
 /** 03 § Discovery, ore signs: the item a metal is made as, by which an order's metal is followed back to its ores. */
 export const METAL_MADE_AS = 'bar';
+
+/** 12 § Quality: what each level adds to the quality roll, up to `QUALITY_STEEP_LEVEL` and above it. */
+export const QUALITY_PER_LEVEL = 5;
+export const QUALITY_PER_LEVEL_ABOVE = 2;
+/** 12 § Quality: the level up to which a level adds the whole `QUALITY_PER_LEVEL`. */
+export const QUALITY_STEEP_LEVEL = 10;

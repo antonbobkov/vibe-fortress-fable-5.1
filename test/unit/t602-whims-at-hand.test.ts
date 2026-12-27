@@ -95,12 +95,12 @@ describe('T-602 a whim the fortress can reach', () => {
 
   it('a masterwork takes a quality recipe with its inputs at hand and a dwarf who could roll one', () => {
     const w = world('t602-masterwork');
-    w.spawnDwarf({ at: at(w, 12), skills: { crafting: 12 } });
+    w.spawnDwarf({ at: at(w, 12), skills: { crafting: 17 } });
     w.build('craftdwarf', w.index(14, 11, Z), 'granite');
     w.spawnItem('tusk', 'ivory', at(w, 14));
-    // Level 12 rolls at most 100: exceptional, never a masterwork (12 § Quality).
+    // Level 17 rolls at most 104: exceptional, never a masterwork (12 § Quality).
     expect(possible(w)).not.toContain('whim_masterwork');
-    w.spawnDwarf({ at: at(w, 13), skills: { crafting: 13 } });
+    w.spawnDwarf({ at: at(w, 13), skills: { crafting: 18 } });
     expect(possible(w)).toContain('whim_masterwork');
 
     const idle = world('t602-masterwork-idle');

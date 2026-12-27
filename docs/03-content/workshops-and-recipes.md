@@ -141,7 +141,7 @@ Bone is the treeless site's first building stuff: a fossil, dug from a boneyard'
 | `carve_fossil` | Carve fossil | 1 fossil | 1 figurine (from_input) | 150 | yes | 8 |
 | `carve_ivory_statue` | Ivory statue | 3 tusk | 1 statue (from_input) | 400 | yes | 15 |
 
-Stone crafts give 8 experience for each of the three crafts a job makes, 24 a job; the other crafts give 8 a job. A stone comes from one dug tile in three (03 `MINING_STONE_DROP_PERMILLE`) and the crafter walks to each, so a crafter kept on stone crafts makes well under one a day; at 24 a job one reaches level 13, where masterworks start, late in year 3 ([balance.md](balance.md) § Wealth curve). Wood, bone and shell crafts keep 8: their stuff comes without digging, and a crafter kept on wood crafts trains nearly twice as fast as a stone crafter would at 8 (crafting 11 by the end of year 3 against 8, measured in the same fortress), so at 24 wood would bring masterworks in year 2.
+Stone crafts give 8 experience for each of the three crafts a job makes, 24 a job; the other crafts give 8 a job. A stone comes from one dug tile in three (03 `MINING_STONE_DROP_PERMILLE`) and the crafter walks to each, so a crafter kept on stone crafts makes well under one a day; at 24 a job one reaches level 13 late in year 3 ([balance.md](balance.md) § Wealth curve). Wood, bone and shell crafts keep 8: their stuff comes without digging, and a crafter kept on wood crafts trains nearly twice as fast as a stone crafter would at 8 (crafting 11 by the end of year 3 against 8, measured in the same fortress), so at 24 wood would make a master in year 2.
 
 The knapped blades are the primitive tier of the dagger, the short sword and the spear, for a fortress with no metal: obsidian cuts at 0.70 and bone at 0.50 of the blade's damage ([weapons-and-armor.md](weapons-and-armor.md) § Melee), made by a crafter with no forge and no fuel.
 
@@ -236,19 +236,19 @@ Wooden crossbows, bows and shields are made at the bowyer and carpenter. Leather
 
 | id | name | inputs | outputs | ticks | Q | xp |
 |---|---|---|---|---|---|---|
-| `cook_easy_meal` | Easy meal | 2 ingredient (distinct stacks) | 4 easy_meal | 120 | yes | 6 |
-| `cook_fine_meal` | Fine meal | 3 ingredient | 6 fine_meal | 180 | yes | 10 |
-| `cook_lavish_meal` | Lavish meal | 4 ingredient | 8 lavish_meal | 250 | yes | 15 |
-| `render_fat` | Render fat | 1 fat | 1 tallow | 80 | no | 3 |
-| `crush_halite` | Crush rock salt | 1 ore (halite) | 5 salt (`salt`) | 60 | no | 3 |
-| `salt_meat` | Salt meat | 5 raw_meat (same material) + 1 salt | 5 cured_meat (from_input) | 100 | no | 5 |
-| `salt_fish` | Salt fish | 5 raw_fish (same material) + 1 salt | 5 cured_fish (from_input) | 100 | no | 5 |
-| `cure_meat_nitre` | Cure meat with nitre | 5 raw_meat (same material) + 1 nitre | 5 cured_meat (from_input) | 100 | no | 5 |
-| `cure_fish_nitre` | Cure fish with nitre | 5 raw_fish (same material) + 1 nitre | 5 cured_fish (from_input) | 100 | no | 5 |
-| `make_soap` | Soap | 1 tallow + 1 potash | 2 soap (`soap`) | 100 | no | 4 |
-| `process_flax` | Process flax | 1 plant_food (flax) | 2 fiber (flax_fiber) | 100 | no | 4 |
-| `process_sporecloth` | Process sporecloth | 1 plant_food (sporecloth) | 2 fiber (sporecloth_fiber) | 100 | no | 4 |
-| `cook_feast` | Feast | 1 salt or honey or plant_food (salt, honey, wyrmtongue) + 6 ingredient (distinct stacks) | 20 feast (a stack of servings; from input 2) | 400 | yes | 20 |
+| `cook_easy_meal` | Easy meal | 2 ingredient (distinct stacks) | 4 easy_meal | 120 | yes | 2 |
+| `cook_fine_meal` | Fine meal | 3 ingredient | 6 fine_meal | 180 | yes | 3 |
+| `cook_lavish_meal` | Lavish meal | 4 ingredient | 8 lavish_meal | 250 | yes | 4 |
+| `render_fat` | Render fat | 1 fat | 1 tallow | 80 | no | 2 |
+| `crush_halite` | Crush rock salt | 1 ore (halite) | 5 salt (`salt`) | 60 | no | 2 |
+| `salt_meat` | Salt meat | 5 raw_meat (same material) + 1 salt | 5 cured_meat (from_input) | 100 | no | 2 |
+| `salt_fish` | Salt fish | 5 raw_fish (same material) + 1 salt | 5 cured_fish (from_input) | 100 | no | 2 |
+| `cure_meat_nitre` | Cure meat with nitre | 5 raw_meat (same material) + 1 nitre | 5 cured_meat (from_input) | 100 | no | 2 |
+| `cure_fish_nitre` | Cure fish with nitre | 5 raw_fish (same material) + 1 nitre | 5 cured_fish (from_input) | 100 | no | 2 |
+| `make_soap` | Soap | 1 tallow + 1 potash | 2 soap (`soap`) | 100 | no | 2 |
+| `process_flax` | Process flax | 1 plant_food (flax) | 2 fiber (flax_fiber) | 100 | no | 2 |
+| `process_sporecloth` | Process sporecloth | 1 plant_food (sporecloth) | 2 fiber (sporecloth_fiber) | 100 | no | 2 |
+| `cook_feast` | Feast | 1 salt or honey or plant_food (salt, honey, wyrmtongue) + 6 ingredient (distinct stacks) | 20 feast (a stack of servings; from input 2) | 400 | yes | 6 |
 
 A feast is a stack of 20 servings of the first of its six ingredients, seasoned with salt, honey or wyrmtongue; the seasoning is named first so that the six ingredients are fetched from what is left ([12](../02-systems/12-workshops-and-professions.md) § Feasts). Ingredients: the items tagged `ingredient` ([items.md](items.md) § Meal ingredients), which leaves out meals, tallow and milk. Each recipe consumes one unit from each input stack. A meal with salt among its ingredients is salted: "salted boar stew", and `ate_salted_meal` beside its own thought ([12](../02-systems/12-workshops-and-professions.md) § Smoke, salt and the smokehouse). Salting meat or fish burns no fuel: the desert's way of keeping meat. Nitre from a nitre bed cures it as salt does, one for five, for a fortress with no salt.
 
@@ -428,8 +428,8 @@ Every smokehouse recipe burns a fuel: a coal or charcoal bar, or two half fuels.
 
 | id | name | inputs | outputs | ticks | Q | xp |
 |---|---|---|---|---|---|---|
-| `smoke_meat` | Smoke meat | 5 raw_meat (same material) | 5 cured_meat (from_input) | 150 | no | 6 |
-| `smoke_fish` | Smoke fish | 5 raw_fish (same material) | 5 cured_fish (from_input) | 150 | no | 6 |
+| `smoke_meat` | Smoke meat | 5 raw_meat (same material) | 5 cured_meat (from_input) | 150 | no | 2 |
+| `smoke_fish` | Smoke fish | 5 raw_fish (same material) | 5 cured_fish (from_input) | 150 | no | 2 |
 
 ## Studies
 

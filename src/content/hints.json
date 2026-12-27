@@ -302,7 +302,7 @@
   {
     "id": "hint_quality",
     "trigger": "the first item of fine quality or better made in the fortress by a maker not Legendary in its recipe's skill (ItemCrafted), naming its maker and the item",
-    "text": "{dwarf} made {what}. Quality comes from skill: a dwarf who works one craft gets better at it, and from Talented (13) can make a masterwork. Give a workshop one worker [w]."
+    "text": "{dwarf} made {what}. Quality comes from skill: a dwarf who works one craft gets better at it, and from Master (18) can make a masterwork. Give a workshop one worker [w]."
   },
   {
     "id": "hint_cap",
