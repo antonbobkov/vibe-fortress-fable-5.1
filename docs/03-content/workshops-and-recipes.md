@@ -236,19 +236,19 @@ Wooden crossbows, bows and shields are made at the bowyer and carpenter. Leather
 
 | id | name | inputs | outputs | ticks | Q | xp |
 |---|---|---|---|---|---|---|
-| `cook_easy_meal` | Easy meal | 2 ingredient (distinct stacks) | 4 easy_meal | 120 | yes | 6 |
-| `cook_fine_meal` | Fine meal | 3 ingredient | 6 fine_meal | 180 | yes | 10 |
-| `cook_lavish_meal` | Lavish meal | 4 ingredient | 8 lavish_meal | 250 | yes | 15 |
-| `render_fat` | Render fat | 1 fat | 1 tallow | 80 | no | 3 |
-| `crush_halite` | Crush rock salt | 1 ore (halite) | 5 salt (`salt`) | 60 | no | 3 |
-| `salt_meat` | Salt meat | 5 raw_meat (same material) + 1 salt | 5 cured_meat (from_input) | 100 | no | 5 |
-| `salt_fish` | Salt fish | 5 raw_fish (same material) + 1 salt | 5 cured_fish (from_input) | 100 | no | 5 |
-| `cure_meat_nitre` | Cure meat with nitre | 5 raw_meat (same material) + 1 nitre | 5 cured_meat (from_input) | 100 | no | 5 |
-| `cure_fish_nitre` | Cure fish with nitre | 5 raw_fish (same material) + 1 nitre | 5 cured_fish (from_input) | 100 | no | 5 |
-| `make_soap` | Soap | 1 tallow + 1 potash | 2 soap (`soap`) | 100 | no | 4 |
-| `process_flax` | Process flax | 1 plant_food (flax) | 2 fiber (flax_fiber) | 100 | no | 4 |
-| `process_sporecloth` | Process sporecloth | 1 plant_food (sporecloth) | 2 fiber (sporecloth_fiber) | 100 | no | 4 |
-| `cook_feast` | Feast | 1 salt or honey or plant_food (salt, honey, wyrmtongue) + 6 ingredient (distinct stacks) | 20 feast (a stack of servings; from input 2) | 400 | yes | 20 |
+| `cook_easy_meal` | Easy meal | 2 ingredient (distinct stacks) | 4 easy_meal | 120 | yes | 2 |
+| `cook_fine_meal` | Fine meal | 3 ingredient | 6 fine_meal | 180 | yes | 3 |
+| `cook_lavish_meal` | Lavish meal | 4 ingredient | 8 lavish_meal | 250 | yes | 4 |
+| `render_fat` | Render fat | 1 fat | 1 tallow | 80 | no | 2 |
+| `crush_halite` | Crush rock salt | 1 ore (halite) | 5 salt (`salt`) | 60 | no | 2 |
+| `salt_meat` | Salt meat | 5 raw_meat (same material) + 1 salt | 5 cured_meat (from_input) | 100 | no | 2 |
+| `salt_fish` | Salt fish | 5 raw_fish (same material) + 1 salt | 5 cured_fish (from_input) | 100 | no | 2 |
+| `cure_meat_nitre` | Cure meat with nitre | 5 raw_meat (same material) + 1 nitre | 5 cured_meat (from_input) | 100 | no | 2 |
+| `cure_fish_nitre` | Cure fish with nitre | 5 raw_fish (same material) + 1 nitre | 5 cured_fish (from_input) | 100 | no | 2 |
+| `make_soap` | Soap | 1 tallow + 1 potash | 2 soap (`soap`) | 100 | no | 2 |
+| `process_flax` | Process flax | 1 plant_food (flax) | 2 fiber (flax_fiber) | 100 | no | 2 |
+| `process_sporecloth` | Process sporecloth | 1 plant_food (sporecloth) | 2 fiber (sporecloth_fiber) | 100 | no | 2 |
+| `cook_feast` | Feast | 1 salt or honey or plant_food (salt, honey, wyrmtongue) + 6 ingredient (distinct stacks) | 20 feast (a stack of servings; from input 2) | 400 | yes | 6 |
 
 A feast is a stack of 20 servings of the first of its six ingredients, seasoned with salt, honey or wyrmtongue; the seasoning is named first so that the six ingredients are fetched from what is left ([12](../02-systems/12-workshops-and-professions.md) § Feasts). Ingredients: the items tagged `ingredient` ([items.md](items.md) § Meal ingredients), which leaves out meals, tallow and milk. Each recipe consumes one unit from each input stack. A meal with salt among its ingredients is salted: "salted boar stew", and `ate_salted_meal` beside its own thought ([12](../02-systems/12-workshops-and-professions.md) § Smoke, salt and the smokehouse). Salting meat or fish burns no fuel: the desert's way of keeping meat. Nitre from a nitre bed cures it as salt does, one for five, for a fortress with no salt.
 
@@ -428,8 +428,8 @@ Every smokehouse recipe burns a fuel: a coal or charcoal bar, or two half fuels.
 
 | id | name | inputs | outputs | ticks | Q | xp |
 |---|---|---|---|---|---|---|
-| `smoke_meat` | Smoke meat | 5 raw_meat (same material) | 5 cured_meat (from_input) | 150 | no | 6 |
-| `smoke_fish` | Smoke fish | 5 raw_fish (same material) | 5 cured_fish (from_input) | 150 | no | 6 |
+| `smoke_meat` | Smoke meat | 5 raw_meat (same material) | 5 cured_meat (from_input) | 150 | no | 2 |
+| `smoke_fish` | Smoke fish | 5 raw_fish (same material) | 5 cured_fish (from_input) | 150 | no | 2 |
 
 ## Studies
 
