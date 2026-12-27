@@ -38,9 +38,9 @@ function comes(h: Hall, who: Partial<GuestSelf> & Pick<GuestSelf, 'kind'>): Gues
   h.w.step(1);
   return guestOf(h)!;
 }
-function hammer(h: Hall): EntityId {
+function hammer(h: Hall, tile = h.under(32, 28), quirk: { quirk?: string } = {}): EntityId {
   const items = h.w.game.world.services.items as ItemsApi;
-  const id = items.layArtifact!({ type: 'warhammer', material: 'iron', traits: ['old_edge'], name: 'Grimhammer' } as KeptArtifact['design'], 5, h.under(32, 28), { road: 'inspired', how: 'made' } as never);
+  const id = items.layArtifact!({ type: 'warhammer', material: 'iron', traits: ['old_edge'], name: 'Grimhammer', ...quirk } as KeptArtifact['design'], 5, tile, { road: 'inspired', how: 'made' } as never);
   items.gainArtifact!(id, 'made' as never);
   return id;
 }
@@ -293,6 +293,16 @@ describe('28: the door, the road and the save', () => {
     const first = autumn('guests-first', 1);
     hammer(first);
     expect(drawGuest(ctxOf(first), first.w.tick, rng(), [], [], undefined)).toBeNull();
+  });
+
+  it('a maker comes for what can be walked up to, and not for what no trader would touch', () => {
+    const h = autumn('guests-piece');
+    const drawn = (): GuestSelf | null => drawGuest(ctxOf(h), h.w.tick, RngStream.forStream('guests', 'piece'), [], [], undefined);
+    hammer(h, h.under(2, 2));
+    hammer(h, h.under(32, 27), { quirk: 'ill_omened' });
+    expect(drawn()).toBeNull();
+    const id = hammer(h);
+    expect(drawn()).toMatchObject({ kind: 'maker', itemId: id });
   });
 
   it('come about once or twice a year to a hall that always has somebody to ask for', () => {
