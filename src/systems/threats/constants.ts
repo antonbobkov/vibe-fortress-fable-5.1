@@ -155,7 +155,19 @@ export const WEB_TICKS = 100;
 export const CAVE_SEEK_RADIUS = 20;
 export const CAVE_RETURN_TICKS = 600;
 export const CAVE_BALK_TICKS = 100;
+/** How long one goes for nobody out of its sight after the hall is told that it can walk in (T-1782). */
+export const CAVE_WAY_TICKS = 600;
 export const CAVE_FAR_SHORE = 40;
+/** Tiles of its ground a piece of a cavern must have for one of its creatures to be laid there for the hall's sake (T-1782). */
+export const CAVE_HOME_LEAST = 60;
+/** How many dwarves a creature of a cavern wounds before it has its fill and goes home, by the region's peril (T-1782). */
+export const CAVE_FILL: readonly number[] = [1, 3, 3, 4, 4];
+/** Days that it lets the hall be then (T-1782). */
+export const CAVE_ENOUGH_DAYS = 28;
+/** Hours that one laid in the hall's own piece sleeps on after the way is open, `[least, most]` (T-1782). */
+export const CAVE_SLEEP_HOURS: readonly [number, number] = [24, 96];
+/** Levels up and down within which such a sleeper hears a dwarf near it (T-1782): the hall above does not wake it. */
+export const CAVE_HEARS_LEVELS = 2;
 export const DEEP_PRESSURE_PER_TILE = 10;
 export const DEEP_THRESHOLDS = [50, 150, 300, 500] as const;
 export const EMERGENCE_TILES = 4;

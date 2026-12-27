@@ -1065,10 +1065,14 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.threats.cavern_breached': '{n}: open',
   'ui.threats.cavern_sealed': '{n}: sealed',
   // T-1765: the next one down, once the one above has been seen.
+  'ui.threats.cavern_sealed_first': '1: sealed, its floor some {levels} levels under the grass',
   'ui.threats.cavern_sealed_depth': '{n}: sealed, its floor some {levels} levels under the last',
   'ui.threats.cavern_open_near': '{n}: open near ({x},{y},z{z})',
   'ui.threats.cavern_shut': '{n}: shut',
   'ui.threats.cavern_stranded': '{n|dwarf is|dwarves are} cut off on the far side.',
+  'ui.threats.far_shore': 'Goes on: {price} at ({x},{y},z{z}).',
+  'ui.threats.far_shore_lives': 'Across the water: {monsters}.',
+  'ui.threats.far_shore_lives_rock': 'Behind the rock: {monsters}.',
   'ui.threats.cavern_seen_at': '{n}: seen at ({x},{y},z{z}), not open',
   'ui.threats.vaults': 'Sealed vaults',
   'ui.threats.vault_unread': '({x},{y},z{z}): its carving unread',
@@ -3822,7 +3826,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.now.shut_in': '{n} shut in',
   'ui.military.now.holding': '{n} on hold',
   'ui.military.now.waiting': '{n} waiting',
-  'ui.military.now.gathering': '{n} in sight of it, waiting for the others',
+  'ui.military.now.gathering': '{n} near it, waiting for the others',
   'ui.military.now.on_the_way': '{n} on the way',
   'ui.military.now.to_comrade': '{n} going to help {who}',
   'ui.military.now.too_few': '{n} too few to go to {who}',
@@ -4605,6 +4609,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 24 § Fortress screen layout: the hover line on a creature drawn below the view, through an open tile (23 › Picking).
   'ui.status.levels_below': '{summary} · {n|level|levels} below',
   'ui.status.ground_below': '{summary} · ground {n|level|levels} down, on z{z}: [<] goes down',
+  'ui.status.mark_the_bank': 'Mark the bank, not the water.',
   'ui.status.ground_below_box': 'The ground here is a level down, on z{z}: press [<].',
   'ui.look.heavy_sleeper': 'A heavy sleeper.',
   // T-1623: a wild animal that has had enough (08 § Player-facing behavior).
@@ -4701,6 +4706,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.hostile.truce': 'has our word that nobody harms it',
   'ui.look.hostile.door': 'breaking a door',
   'ui.look.hostile.loot': 'carrying loot',
+  'ui.look.hostile.fill': 'has had its fill of us for now',
   'ui.look.hostile.nerve': 'lost its nerve',
   'ui.settings.zoom_hint': 'Auto: a larger cell on a large window. A fixed zoom keeps the old look.',
   // Graphics mode: the hint of the zoom row selected, Graphics zoom's on its row, Interface size's on any other.
@@ -4863,6 +4869,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.blast_trap': 'The blast trap at ({x},{y},z{z}) has gone off.',
   'announce.blast_trap_dud': 'A blast trap was set off, but it holds no dry powder. Nothing happened.',
   'announce.cavern_breached': 'Cavern {cavern} is open at ({x},{y},z{z}). What lives there can walk in.',
+  // T-1783: while water and rock lie between the hall and all that lives there.
+  'announce.cavern_breached_kept': 'Cavern {cavern} is open at ({x},{y},z{z}). Water and rock keep what lives there from us, for now.',
   'announce.cavern_breached_unplaced': 'A cavern has been breached.',
   // 03 § Discovery, T-1764: a further hall of a cavern breached before.
   'announce.cavern_hall.1': 'The first cavern goes on here: a hall we had not seen, by ({x},{y},z{z}).',
@@ -4870,7 +4878,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.cavern_hall.3': 'The third cavern goes on here: a hall we had not seen, by ({x},{y},z{z}).',
   // 03 § Registrations, T-1637: the first sight of a cavern: what is there to see (`ui/great-moments.ts`), then the place.
   'announce.cavern_first.open': 'The pick breaks through. {wonder} Cavern {cavern} is open at ({x},{y},z{z}): what lives there can walk in.',
+  'announce.cavern_first.open_kept': 'The pick breaks through. {wonder} Cavern {cavern} is open at ({x},{y},z{z}): water and rock keep what lives there from us, for now.',
   'announce.cavern_first.shut': 'The pick strikes hollow. {wonder} Cavern {cavern} lies beside the dig at ({x},{y},z{z}): dig into it to enter.',
+  // T-1786: on land with no water of its own.
+  'announce.cavern_wonder.water': 'And water, as much as we want.',
   'announce.cavern_wonder.1.shrooms': 'Here is a cave with mushrooms as tall as trees.',
   'announce.cavern_wonder.1.lake': 'Here is a cave with a lake in it, and no wind has ever touched the water.',
   'announce.cavern_wonder.1.fire': 'Here is a cave lit red from below, and it was no dwarf who lit it.',
@@ -5516,13 +5527,24 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 16 § Combat log: the fortress's engagement line, refreshed while its blows come.
   'announce.engagement.one': '{ours} is fighting {foes}.',
   'announce.engagement.others': '{n|other|others}',
-  'announce.engagement.foe_at': '{text} The foe stands at ({x},{y},z{z}).',
+  'announce.engagement.foe_at': 'The foe stands at ({x},{y},z{z}).',
   'announce.engagement.many': '{ours} are fighting {foes}.',
   // 16 § Combat log: a cavern or Deep foe fighting in the halls, a danger line.
   'announce.engagement.halls.one_one': '{foes} is in the halls! {ours} is fighting it.',
   'announce.engagement.halls.one_many': '{foes} is in the halls! {ours} are fighting it.',
   'announce.engagement.halls.many_one': '{foes} are in the halls! {ours} is fighting them.',
   'announce.engagement.halls.many_many': '{foes} are in the halls! {ours} are fighting them.',
+  'announce.engagement.halls.one_none': '{foes} is in the halls!',
+  'announce.engagement.halls.many_none': '{foes} are in the halls!',
+  // T-1783: the same foe on a cavern's own ground, a danger line too; and the dead of a fight.
+  'announce.engagement.cavern.one': '{foes} is fighting {ours} in cavern {cavern}.',
+  'announce.engagement.cavern.many': '{foes} are fighting {ours} in cavern {cavern}.',
+  'announce.engagement.cavern.one_none': '{foes} is in cavern {cavern}.',
+  'announce.engagement.cavern.many_none': '{foes} are in cavern {cavern}.',
+  'announce.engagement.over.one_none': '{fallen} has fallen in a fight with {foes}.',
+  'announce.engagement.over.many_none': '{fallen} have fallen in a fight with {foes}.',
+  'announce.engagement.fallen.one': '{fallen} has fallen.',
+  'announce.engagement.fallen.many': '{fallen} have fallen.',
   'announce.alert_changed': 'The fortress alert is now {to}.',
   'announce.kill_recorded': '{killer} has slain {victim}.',
   'announce.killed_by_mistake': '{name} has died of {killer}\'s {missile}. It was a mistake.',
@@ -5715,6 +5737,22 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.raid_calm_tail.no_squad': 'The alert is Calm: [m] [3] sends the civilians to shelter; [m] [+] makes a squad.',
   'announce.monster_spawned': '{monsters} has appeared in cavern {cavern}.',
   'announce.monster_spawned_many': '{monsters} have appeared in cavern {cavern}.',
+  // 18 § Cavern monsters, T-1783: one that woke or came, and one that a way of the hall's own making lets in.
+  'announce.monster_came': '{monsters} is about in cavern {cavern}, and can walk in.',
+  'announce.monster_came_many': '{monsters} are about in cavern {cavern}, and can walk in.',
+  'announce.monster_way': 'Something can now walk in from cavern {cavern}: {monsters}.',
+  'announce.monster_way_at': 'Something can now walk in from cavern {cavern}: {monsters}. The way is open at ({x},{y},z{z}).',
+  'announce.monster_way_said': '"Now it can walk to us, too," says {dwarf}.',
+  // 03 § Discovery, the far shore (T-1785).
+  'announce.far_shore': '"The cavern goes on {across} {way}," says {dwarf}. "{price} at ({x},{y},z{z}) would reach it.{thing}"',
+  'ui.far_shore.water': 'across the water',
+  'ui.far_shore.rock': 'behind the rock',
+  'ui.far_shore.floors': '{n|floor|floors}',
+  'ui.far_shore.dig': '{n|tile|tiles} of rock dug away',
+  'ui.far_shore.both': '{floors} and {rock}',
+  'ui.far_shore.grove': ' Something shines over there.',
+  'ui.far_shore.vein': ' There is something {color} in the rock over there.',
+  'ui.far_shore.shrooms': ' There is a wood of mushrooms over there.',
   'announce.deep_stirred': 'The Deep stirs. Something has noticed the pale metal being taken.',
   'announce.monster_emerged': 'The rock cracks at ({x},{y},z{z}): {monsters} comes up.',
   'announce.monster_emerged_many': 'The rock cracks at ({x},{y},z{z}): {monsters} come up.',

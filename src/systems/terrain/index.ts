@@ -15,7 +15,7 @@ import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
 import { BaseSystem, type InitContext, type TickContext } from '@core/system';
 import { Designation, TileFlag } from '@core/map3d';
-import type { EntityId, TileIndex } from '@core/types';
+import type { EntityId, Tick, TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
 import { ARTIFACT_STREAMS } from '@systems/items/artifacts';
 import { cavernOver, TerrainCore, type BlastCharge } from './api';
@@ -41,7 +41,9 @@ import { vaultCarving } from './generate/vault-artifacts';
 import type { StackLayer } from './generate/common';
 import { BLAST_STREAM, misfirePermille, misfireShape, rollMisfire } from './blast';
 import { chargeDrowned, fireTiles, powderIgnitesAt } from './powder';
-import { BURST_RUNE_LENGTH, FUSE_TICKS, GROVE_AGAIN_DAYS, GROVE_SEEN, VAULT_CARVING_SKILL } from './constants';
+import { BURST_RUNE_LENGTH, FAR_SHORE_REST_DAYS, FUSE_TICKS, GROVE_AGAIN_DAYS, GROVE_SEEN, VAULT_CARVING_SKILL } from './constants';
+import { hallLabel } from './cavern-way';
+import { farShoreOf } from './far-shore';
 import { hiddenDeepsilver } from './hearsay';
 import { cavernFloor, GROVE_CAVERN, LANTERNWOOD } from './grove';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
@@ -228,6 +230,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     ctx.register.announcement('ChargeMisfired', { severity: 'alert', stringKey: 'announce.charge_misfired' });
     ctx.register.announcement('Blasted', { severity: 'note', stringKey: 'announce.blasted', oneOf: { field: 'cause', values: ['charge'] } });
     // `03` § Discovery, the word at the brink; § The lanternwood grove: one an older save's cavern had all along, and its end.
+    ctx.register.announcement('FarShoreSeen', { severity: 'note', stringKey: 'announce.far_shore' });
     ctx.register.announcement('CavernWord', { severity: 'note', stringKey: 'announce.cavern_word', keyField: 'cavern', oneOf: { field: 'cavern', values: [1, 2, 3] } });
     ctx.register.announcement('DeepsilverWord', { severity: 'note', stringKey: 'announce.deepsilver_word' });
     ctx.register.announcement('GroveLit', { severity: 'note', stringKey: 'announce.grove_lit', oneOf: { field: 'late', values: [true] } });
@@ -314,6 +317,35 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     core.paleWord = true;
     const vein = hiddenDeepsilver(core, core.host.map.index(at.x, at.y, at.z));
     if (vein >= 0) ctx.emit({ type: 'DeepsilverWord', dwarfId: miner, vein });
+  }
+
+  /**
+   * `03` § Discovery, the far shore (T-1785): once an hour, a dwarf on a cavern's ground in the hall's own piece says where
+   * the cavern goes on and what would reach it. One word at a time for each cavern: the next when the hall walks there.
+   */
+  private lookAcross(ctx: TickContext): void {
+    const core = this.core;
+    if (!ctx.readers.has('pathing') || core.farShores.some((f) => ctx.tick - f.tick < FAR_SHORE_REST_DAYS * TICKS_PER_DAY)) return;
+    const { map } = ctx.world;
+    const { pathing } = ctx.readers;
+    const view = core.hallView();
+    if (view === null) return;
+    let hall = 0;
+    for (const cavern of [1, 2, 3]) {
+      if (core.cavernBreached[cavern - 1] !== true) continue;
+      const below = view.dwarves().filter((id) => { const at = view.tileOf(id); return at >= 0 && cavernOver(map, at) === cavern; });
+      if (below.length === 0) continue;
+      hall ||= hallLabel(view);
+      if (core.farShores.some((f) => f.cavern === cavern && pathing.labelOf(f.shore, 'walker') !== hall)) continue;
+      const far = farShoreOf(map, pathing, cavern, hall);
+      if (far === null) continue;
+      const off = (id: EntityId): number => Math.max(Math.abs(map.xOf(view.tileOf(id)) - map.xOf(far.at)), Math.abs(map.yOf(view.tileOf(id)) - map.yOf(far.at)));
+      const scout = below.filter((id) => pathing.labelOf(view.tileOf(id), 'walker') === hall).sort((a, b) => off(a) - off(b) || a - b)[0];
+      if (scout === undefined) continue;
+      core.farShores.push({ ...far, tick: ctx.tick });
+      ctx.emit({ type: 'FarShoreSeen', cavern, dwarfId: scout, tile: far.at, shore: far.shore, floors: far.floors, rock: far.rock });
+      return;
+    }
   }
 
   /**
@@ -447,7 +479,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       const first = core.cavernWatch.some(([c]) => c === cavern);
       if (tile >= 0) core.openAt(cavern, tile);
       else if (!first) core.cavernWays.set(cavern, -1);
-      if (tile >= 0 && first) ctx.emit({ type: 'CavernOpened', cavern, tile });
+      if (tile >= 0 && first) ctx.emit({ type: 'CavernOpened', cavern, tile, first });
     }
   }
 
@@ -489,6 +521,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       if (this.core.grove === null && this.core.cavernBreached[GROVE_CAVERN - 1] === true) this.core.lightGrove(-1);
       // `03` § Discovery, the pale metal: an older save's third cavern was walked into before anyone spoke of it.
       if (!this.core.paleWord && this.core.brinks.includes(3)) this.sayPale(ctx);
+      this.lookAcross(ctx);
       // `03` § Barrows: sunrise finds the goods put back, sunset finds them taken again.
       if (!this.core.barrows.some((b) => b.opened)) return;
       const [sunrise, sunset] = ctx.readers.has('06') ? ctx.readers.of<{ daylightHours(): readonly [number, number] }>('06').daylightHours() : [6, 18];
@@ -584,6 +617,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       ...(core.groveSeen.size > 0 ? { groveSeen: Array.from(core.groveSeen).sort((a, b) => a[0] - b[0]) } : {}),
       ...(core.brinks.length > 0 ? { brinks: core.brinks.slice() } : {}),
       ...(core.paleWord ? { paleWord: true } : {}),
+      ...(core.farShores.length > 0 ? { farShores: core.farShores.map((f): [number, TileIndex, TileIndex, number, number, Tick] => [f.cavern, f.at, f.shore, f.floors, f.rock, f.tick]) } : {}),
       spec: this.specValue,
       pendingMoves: this.pendingMoves.map((m) => [m[0], m[1], m[2]] as [EntityId, TileIndex, TileIndex]),
       producerCurrent: this.producer?.current ?? false,
@@ -617,6 +651,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     core.brinks.length = 0;
     core.brinks.push(...(state.brinks ?? []));
     core.paleWord = state.paleWord === true;
+    core.farShores.length = 0;
+    for (const [cavern, at, shore, floors, rock, tick] of state.farShores ?? []) core.farShores.push({ cavern, at, shore, floors, rock, tick });
     core.fossilFound = state.fossilFound === true;
     core.rockDug = state.rockDug === true;
     core.craterTiles.length = 0;

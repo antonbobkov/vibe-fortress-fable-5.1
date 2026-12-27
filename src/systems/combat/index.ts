@@ -834,7 +834,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
         else if (ready) {
           resolveMelee(ctx, id, target, this.targets.cooldownUntil, {
             ...(charging === 'strikes' && charge !== undefined ? { charge: charge.attack } : {}),
-            ...(entities.has(id, C.Wild) && this.initCtx?.readers.has('08') === true && this.initCtx.readers.of<AnimalsReader>('08').holdsBack(id, target) ? { harmPercent: QUIET_REGION_HARM_PERCENT } : {}),
+            ...((entities.has(id, C.Wild) || entities.get(id, C.Hostile)?.role === 'cavern_monster') && this.initCtx?.readers.has('08') === true && this.initCtx.readers.of<AnimalsReader>('08').holdsBack(id, target) ? { harmPercent: QUIET_REGION_HARM_PERCENT } : {}),
           });
         }
       } else if (

@@ -1,6 +1,8 @@
 # T-1785 — The far shore is an aim, and nobody says so
 
-**Source:** [play-test 55](../../reports/audits/2026-12-26-playtest-55.md), finding 5 · **Kind:** idea · **Severity:** medium · **Size:** M · **Needs:** [nobody can cross the lake](T-1782-nobody-can-cross-the-lake.md) · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 55](../../../reports/audits/2026-12-26-playtest-55.md), finding 5 · **Kind:** idea · **Severity:** medium · **Size:** M · **Needs:** [nobody can cross the lake](T-1782-nobody-can-cross-the-lake.md) · **Status:** open
 
 ## What was seen
 
@@ -18,3 +20,7 @@ The game did not offer it. A cavern lies in four to eleven pieces, the hall walk
 ## Done when
 
 In `T13-wi25` the line comes with (70,24,z17), and in `T22-sp9y3` with the two tiles of rock at (36,18,z10).
+
+## Decision
+
+As picked, 1 to 4. The line comes from a dwarf who stands on the ground of the hall's piece, at most one every three days a cavern (`FAR_SHORE_REST_DAYS`), and only of a shore of 60 tiles or more that somebody has seen, at most six tiles away (floors over water, or rock to dig). T13-wi25: "2 floors at (71,24,z17)", the strait of the play-test, one tile east since a bridge may go cornerwise. T22-sp9y3 names the near one of two shores, in the south (86,67,z10); the one at (36,18,z10) was not named in the two days I played on: a cavern has one offer at a time, the nearest. Threats keeps the offer with its price until it is crossed; a click goes there.

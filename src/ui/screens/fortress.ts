@@ -2235,14 +2235,19 @@ export class FortressScreen implements Screen {
    * meadow below the ground in view) says where its ground is and how to go there, after its
    * refusal; '' for any other box.
    */
-  private groundBelowBox(a: TilePoint, b: TilePoint): string {
+  private groundBelowBox(a: TilePoint, b: TilePoint, fishing = false): string {
     const map = this.host.readers.map;
     if (a.z !== b.z) return '';
+    let water = false;
     for (let y = Math.min(a.y, b.y); y <= Math.max(a.y, b.y); y += 1) {
       for (let x = Math.min(a.x, b.x); x <= Math.max(a.x, b.x); x += 1) {
+        // T-1786: over a cavern's lake the level below is its bed, and no bank.
+        const below = map.inBounds(x, y, a.z - 1) ? map.index(x, y, a.z - 1) : -1;
+        if (below >= 0 && map.fluidLevelAt(below) > 0 && (map.flagsAt(below) & TileFlag.Discovered) !== 0) { water = true; continue; }
         if (!map.inBounds(x, y, a.z) || groundBelow(map, map.index(x, y, a.z)) !== a.z - 1) return '';
       }
     }
+    if (water) return fishing ? ` ${this.strings.get('ui.status.mark_the_bank')}` : '';
     return ` ${this.keymap.relabel(this.strings.get('ui.status.ground_below_box', { z: a.z - 1 }), this.labelContexts())}`;
   }
 
@@ -3477,7 +3482,7 @@ export class FortressScreen implements Screen {
       const s = this.strings;
       const out = this.zoneOutcome(type, a, b, 0, except);
       const rule = out.another > 0 ? out.reasons : s.has(`ui.zone.rule.${type}`) ? s.get(`ui.zone.rule.${type}`) : s.get('ui.zone.rule.default');
-      this.notice(s.get('ui.status.zone_none', { tool: s.get(`ui.zone.type.${type}`), n: rectTiles(this.host.readers.map, a, b).length, rule }) + this.groundBelowBox(a, b));
+      this.notice(s.get('ui.status.zone_none', { tool: s.get(`ui.zone.type.${type}`), n: rectTiles(this.host.readers.map, a, b).length, rule }) + this.groundBelowBox(a, b, type === 'fishing'));
       if (type === 'farm_plot') this.hints.show('hint_farm', this.host.readers.calendar.tick, this.hintsOn);
     }
     const create = commands.length > 0 && type !== '' && commands[0]?.type === 'CreateZone';
