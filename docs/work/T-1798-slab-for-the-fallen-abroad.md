@@ -23,3 +23,9 @@ Sigurd and Halla fell on a raid in Autumn 3, Year 4, and were left there. The lo
 ## Done when
 
 In the save above the slab offers both names, each ghost goes when his slab stands, and a test covers a body that comes home before the slab and after it.
+
+## Decision
+
+- Every dwarf of the hall whose death leaves no body here is written down, not only those of a raid: one given up in a cage after a year and one eaten whole had the same fault.
+- Old saves learn the names from the grudge book of 27, which has all who were left behind. Whoever is alive is never taken from it.
+- Who has his slab when his bones come home asks for nothing more: that was built already (`layBones`).

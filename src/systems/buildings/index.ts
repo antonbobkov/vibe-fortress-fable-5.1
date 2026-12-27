@@ -524,6 +524,11 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     };
   }
 
+  /** Load step: a save from before 14 wrote down those who fell far away learns them from 27's book of what was left there. */
+  learnFallenAbroad(dead: readonly { readonly id: EntityId; readonly name: string }[]): void {
+    for (const { id, name } of dead) if (!this.buildings.host.entities.alive(id)) this.burial.withoutBody(id, name);
+  }
+
   deserialize(state: BuildingsStateV1, ctx: InitContext): void {
     if (this.zonesRef === null) this.init(ctx);
     this.zones.deserialize(state.zoneAt);

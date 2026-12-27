@@ -710,6 +710,11 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       ...(grudges === undefined ? {} : { grudges }) };
   }
 
+  /** Load step: the hall's own whom the grudge book has as dead, those left where a raid fell among them. */
+  fallenAbroad(): { id: EntityId; name: string }[] {
+    return this.book.fallenOfOurs();
+  }
+
   deserialize(state: SortiesStateV1, ctx: InitContext): void {
     if (this.registryRef === null) this.init(ctx);
     this.heard.clear();
