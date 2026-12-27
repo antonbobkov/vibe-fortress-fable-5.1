@@ -49,6 +49,17 @@ describe('T-1816 webs in the hall', () => {
     expect(items.with(C.Item).filter((id) => items.get(id, C.Item)?.material === silk).length).toBeGreaterThan(0);
   });
 
+  it('on a stair too, where one stands beside it', () => {
+    const { w, map } = hall('t1816-stair', []);
+    const stair = w.index(20, 20, Z);
+    w.carve(stair, TileKind.StairsUpDown);
+    map.setFlag(stair, TileFlag.Web, true);
+    (w.game.world.scheduler.byId('18') as unknown as Threats).webs.set(stair, 0);
+    w.step(TICKS_PER_DAY + 10);
+    w.until(() => !map.hasFlag(stair, TileFlag.Web), TICKS_PER_DAY);
+    expect(map.kindAt(stair)).toBe(TileKind.StairsUpDown);
+  });
+
   it('not beside a living spider or its lair', () => {
     const { w, webs, map, threats } = hall('t1816-lair', [[20, 20], [40, 40]]);
     const spider = w.spawnCreature('giant_cave_spider', w.index(60, 60, Z), 'wild');

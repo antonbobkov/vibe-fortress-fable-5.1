@@ -73,12 +73,15 @@ describe('T-M1-08 jobs: the scoring formula', () => {
     expect(choose([])).toBe(0);
   });
 
-  it('only the first CANDIDATE_LIMIT candidates by (priority, distance, skill) are scored', () => {
-    const cands = Array.from({ length: 40 }, (_, k) => ({ jobId: k + 1, eff: 5, distance: k, skill: 0, workshopWorker: k === 35 }));
+  it('only the first CANDIDATE_LIMIT candidates by (priority, own bench, distance, skill) are scored', () => {
+    const row = (at: number, own: boolean, skill: number) => Array.from({ length: 40 }, (_, k) => ({ jobId: k + 1, eff: 5, distance: k, skill: k === at ? skill : 0, workshopWorker: own && k === at }));
+    // Skill 30 would win (350 − 450 < 0), but it is 36th nearest.
+    const cands = row(35, false, 30);
     expect(J.CANDIDATE_LIMIT).toBe(32);
-    // The workshop worker's bonus would win (350 − 500 < 0), but it is 36th nearest.
     expect(choose(cands)).toBe(1);
     expect(choose(cands, 40)).toBe(36);
+    // A wood of nearer jobs does not hide the worker's own bench from him (T-1814).
+    expect(choose(row(35, true, 0))).toBe(36);
   });
 
   it('D-055: work is effort, so a job takes exactly its documented time (balance.md § Time and pace)', () => {
