@@ -134,7 +134,7 @@ Panel `population` (population, cap editor, hall spirit, eligibility reasons, la
 |---|---|---|
 | `IMMIGRATION_SPIRIT_MIN` | 55 | upper Fine tier; a well-kept fortress settles here (balance.md) |
 | `KIN_POPULATION` | 7 | A founding party: a hall below it calls its kin whatever its spirit, and a wave makes it up to it (T-NEW kin-call; *unmeasured*) |
-| `IMMIGRATION_PERMILLE` | 700 | Per eligible season (*unmeasured*) |
+| `IMMIGRATION_PERMILLE` | 700 | Per eligible season. Measured: 2 to 3 waves a year in bot halls at every peril ([the unmeasured](../../reports/audits/2026-12-27-the-unmeasured.md)) |
 | `REP_PERMILLE_PER_POINT` | 2 | *unmeasured* |
 | `WEALTH_PER_WAVE` | 2000 | Marks per prior wave |
 | `ROOM_WORD` | grand 500, royal 1500 | Marks less that a wave asks for a room of the tier (*unmeasured*) |
@@ -146,13 +146,13 @@ Panel `population` (population, cap editor, hall spirit, eligibility reasons, la
 | `REP_PER_IMMIGRANT` | 25 | *unmeasured* |
 | `WAVE_MAX` | 12 | |
 | `WAVE_WAITS_FOR` | raid, siege, bandits | The party kinds newcomers wait for, on the map or warned of (§ Arrival) |
-| `WAVE_WAIT_DAYS` | 14 | The longest a wave waits on the road (§ Arrival; *unmeasured*) |
+| `WAVE_WAIT_DAYS` | 14 | The longest a wave waits on the road (§ Arrival). Measured: of 28 waves that waited most came within two days, the last after 8 ([the unmeasured](../../reports/audits/2026-12-27-the-unmeasured.md)) |
 | `WAVE_SHUT_OUT_TICKS` | 600 | How long a wave finds no way in before it says so (§ Arrival) |
 | `FEAST_WORD_PERMILLE` | 200 | Added to the chance of a wave in the spring after a great midwinter feast (measured with the row below, T-1574, twelve halls an arm: 6.2 came with no feast, 9.1 after a great one, and no hall ran short of drink or food) |
 | `FEAST_WORD_SPIRIT` | 5 | Less spirit asked in the spring after a great midwinter feast, so that a feast to remember is not undone by a point (*unmeasured*) |
 | `FEAST_WORD_SIZE` | 2 | Added to that wave's size (measured, T-1574) |
 | `TRAVELLER_FIRST_YEAR` / `TRAVELLER_REST_YEARS` | 2 / 3 | The first year whose winter may bring a traveller, and the years from one to the next (§ The traveller snowed in) |
-| `TRAVELLER_PERMILLE` | 500 | Chance of one in a winter that may have one (*unmeasured*) |
+| `TRAVELLER_PERMILLE` | 500 | Chance of one in a winter that may have one. Measured: 24 of 28 bot halls had one within five years, 9 of them two ([the unmeasured](../../reports/audits/2026-12-27-the-unmeasured.md)) |
 | `TRAVELLER_DAY_MIN` / `TRAVELLER_DAY_MAX` / `TRAVELLER_LAST_DAY` | 2 / 10 / 16 | Days of winter: the first they may come on is drawn between two, the last it still may be |
 | `TRAVELLER_WAIT_HOURS` | 24 | They wait at the door |
 | `TRAVELLER_SUPPER_HOUR` | 19 | They eat |

@@ -590,15 +590,15 @@ While the fortress alert is Calm (16 § Alerts), the danger line of `RaidArrived
 | `CANDLE_SPOT_BONUS` | 2 | 14's: tiles added to a spotting radius in comfort light (§ Stealth) (*unmeasured*) |
 | `WEB_TICKS` | 100 | *unmeasured* |
 | `CAVE_SEEK_RADIUS` | 20 | Tiles, levels counted, within which an aggressive cavern monster goes for a fortress creature on its own walk (measured, T-1762) |
-| `CAVE_RETURN_TICKS` | 600 | *unmeasured* |
+| `CAVE_RETURN_TICKS` | 600 | Measured with `CAVE_WAY_TICKS` |
 | `CAVE_FAR_SHORE` | 40 | How far from the breach a cavern's sleepers are laid when it opens, where there is room (measured, T-1762) |
 | `CAVE_HOME_LEAST` | 60 | Tiles of ground the hall's own piece of a cavern must have for something of its own to sleep there (§ Cavern monsters) |
 | `CAVE_SLEEP_HOURS` | 24 to 96 | Hours that a sleeper in the hall's own piece sleeps on once its cavern is open: the time to hang a door (§ Cavern monsters; measured) |
 | `CAVE_HEARS_LEVELS` | 2 | Levels up and down within which such a sleeper hears a dwarf near it (§ Cavern monsters; measured: at any level a hall eight levels above woke it in the hour of the breach) |
 | `CAVE_FILL` | 1, 3, 3, 4, 4 | The dwarves that a cavern's creature wounds before it goes home, by the region's peril (§ Cavern monsters; measured) |
 | `CAVE_ENOUGH_DAYS` | 28 | How long it lets the hall be then: a season (§ Cavern monsters; measured: at 14 the same blind stalker came back within the season, and one hall of twelve in four that never answered lost half its people) |
-| `CAVE_WAY_TICKS` | 600 | How long one goes for nobody out of its sight after the alert that it can walk in (*unmeasured*) |
-| `CAVE_BALK_TICKS` | 100 | How long one lets it be after it found no way to whom it went for (*unmeasured*) |
+| `CAVE_WAY_TICKS` | 600 | How long one goes for nobody out of its sight after the alert that it can walk in. With `CAVE_BALK_TICKS` and `CAVE_RETURN_TICKS`, measured in saved halls played on with nobody answering: 2 to 4 visits a year while a cavern lies open, at every peril, and 1 to 4 dead a year ([the unmeasured](../../reports/audits/2026-12-27-the-unmeasured.md)) |
+| `CAVE_BALK_TICKS` | 100 | How long one lets it be after it found no way to whom it went for; measured with `CAVE_WAY_TICKS` |
 | `VAULT_GUARDIAN_REACH` | 12 | A guardian (a king's tomb's, the sunken halls' stalker) hunts fortress creatures this near its home, and walks home without one (§ Cavern monsters; *unmeasured*) |
 | `WIGHT_REACH_NIGHT` / `WIGHT_REACH_DAY` | 12 / 2 | How far from its home a barrow's keeper goes, by night and by daylight (§ Cavern monsters; *unmeasured*) |
 | `KEEPER_TRUCE_RING` | 2 | Tiles past a keeper's reach within which who carries a good of its barrow is let be by day (*unmeasured*) |
@@ -616,10 +616,10 @@ While the fortress alert is Calm (16 § Alerts), the danger line of `RaidArrived
 | `BONECALLER_DEAD_PERIL` / `BONECALLER_DEAD_BODIES` | 2 / 10 | The schedule peril from which a raid or siege brings one to a hall with this many raisable bodies in the open when it is warned of (25 § Hexers; *unmeasured*) |
 | `BONECALLERS_PER_RAID` / `BONECALLERS_PER_SIEGE` | 1 / 1 | Bone-callers on top of the party's size |
 | `DREAD_HEXER_EVERY` | 3 | A hexer whose entity id is a multiple of it carries a wand of dread instead of frost (25 § Hexers); no draw, *unmeasured* |
-| `RESTLESS_PER_NIGHT` | 2–8 | `clamp(2, 8, 2 + renown / 12)` ([threat-schedules.md](../03-content/threat-schedules.md) § The dead who rise) (*unmeasured*) |
+| `RESTLESS_PER_NIGHT` | 2–8 | `clamp(2, 8, 2 + renown / 12)` ([threat-schedules.md](../03-content/threat-schedules.md) § The dead who rise). Measured: 1.4 dead a site in the first autumn, 0.8 with everybody called in at night ([the fights](../../reports/audits/2026-12-23-unquiet-dead-fights.md)); in saved halls 3 in eight autumns ([the unmeasured](../../reports/audits/2026-12-27-the-unmeasured.md)) |
 | `AMBUSH_ON_TILES` | 12 | Tiles (levels counted) from the raider that was seen within which an ambush is told of as sprung on a dwarf (§ Stealth) (*unmeasured*) |
 | `RESTLESS_LEASH` | 7 | Tiles from where it rose beyond which a restless dead takes no quarry and lets go of one (§ Party composition) |
-| `GRAVE_DAYS`, `GRAVE_NIGHTS` | 3–7, 3 | Days from one of the robbed dead to the next; the nights one comes at the most (§ What a grave wants back) (*unmeasured*) |
+| `GRAVE_DAYS`, `GRAVE_NIGHTS` | 3–7, 3 | Days from one of the robbed dead to the next; the nights one comes at the most (§ What a grave wants back). Measured: none for a hall that robs no grave, 1.8 walkers in four years for one that robs all it finds ([raids over the years](../../reports/audits/2026-12-26-raids-over-years.md)) |
 | `ROBBED_BEAST_DAYS` | 6–14 | Days until a beast robbed in its lair is warned of (§ Great beasts, A lair robbed) (*unmeasured*) |
 | `REVENANT_SHIFT` | 5 | Tiles, and levels, the revenant looks round his home for ground to stand on (§ The revenant) (*unmeasured*) |
 | `SHUT_DOOR_SEARCH` | 12000 | Tiles searched from the walker, and from its goal, for the one before the shut door (§ Party AI, A mindless party; *unmeasured*) |
@@ -642,7 +642,7 @@ While the fortress alert is Calm (16 § Alerts), the danger line of `RaidArrived
 | `SIEGE_TALK_HEARTH_TILES` | 8 | How near the hearth a dwarf has to be to speak of the siege |
 | `FROST_PATIENCE_TICKS` | 600 / 1200 / 600 / 600 | A raid / a siege / an ambush / bandits with nothing left to break go home after this long in a cold that wounds: half a day, a siege a day (§ Party AI, Freezing; *unmeasured*) |
 | `WRECK_NOTHING_TICKS` | 600 / 1200 | With nothing outside to wreck a raid / a siege goes home this long after its look (*unmeasured*) |
-| `WRECK_SHARE_PERCENT` | 35 / 60 | The share of what stands outside, of each kind and of the whole, that a raid / a siege wrecks (*unmeasured*) |
+| `WRECK_SHARE_PERCENT` | 35 / 60 | The share of what stands outside, of each kind and of the whole, that a raid / a siege wrecks. Measured in bot halls: a hall shut before them meets it 0.3 to 0.9 times a year from peril 1 to 4, and it mostly costs one building and ten to thirty tiles of crop, at the worst nine buildings ([the unmeasured](../../reports/audits/2026-12-27-the-unmeasured.md)) |
 | `WRECK_BANDS` | 4 | Bands out at once, at most (*unmeasured*) |
 | `WRECK_BAND` | 3 | Raiders in a band (*unmeasured*) |
 | `WRECK_RADIUS` | 40 | How far from the loiter tile a thing may stand (*unmeasured*) |
