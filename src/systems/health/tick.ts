@@ -43,7 +43,7 @@ import { itemEffect } from '@systems/items/item-effects';
 import type { ItemsReader } from '@systems/items/reader';
 import type { JobsReader } from '@systems/jobs';
 import { greatSpecies } from '@systems/threats/hidden-eyes';
-import { createWound, exposed, severityFor, woundTreatmentNeeds, woundTypeFor } from './wounds';
+import { createWound, exposed, heldBy, severityFor, woundTreatmentNeeds, woundTypeFor } from './wounds';
 import { standsOn } from './last-stand';
 import { hasCrutchItem } from './reader';
 
@@ -569,11 +569,11 @@ function checkSubmersion(
   }
 }
 
-/** 17 § Bleeding (T-1815): whether a carer is at work on this creature's bandage now, beside it, the dressing in hand. */
+/** 17 § Bleeding (T-1815): whether a carer is at work on this creature's bandage now, beside it, the dressing in hand, or a friend below holds its wound. */
 function handOnWound(ctx: TickContext, id: EntityId): boolean {
   if (!ctx.readers.has('11')) return false;
   const jobs = ctx.readers.of<JobsReader>('11');
-  return ['stop_bleeding', 'bandage_animal'].some((kind) => {
+  return heldBy(ctx.readers, id) !== 0 || ['stop_bleeding', 'bandage_animal'].some((kind) => {
     if (jobs.stateByKey(`${kind}:${id}`) !== 'working') return false;
     return ctx.world.entities.get(jobs.byKey(`${kind}:${id}`)?.workerId ?? 0, C.Brain)?.behavior === 'work';
   });

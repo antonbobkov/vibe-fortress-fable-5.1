@@ -1556,6 +1556,10 @@ export class AnnouncementLog {
     }
     if (killTold) this.killsTold.add(creatureId);
     if (event.type === 'SortieCancelled' && fields['why'] === 'threat' && this.isScouting(readers, fields['sortieId'])) key = 'announce.sortie.cancelled.threat_scouts';
+    if (event.type === 'WoundedCutOff' && typeof fields['friendId'] === 'number') {
+      key = 'announce.wounded_cut_off.held';
+      params['friend'] = readers.entities.get(fields['friendId'], C.Creature)?.name ?? this.strings.get('announce.unknown_dwarf');
+    }
     if (event.type === 'SortieShort' && Array.isArray(fields['here']) && fields['here'].length === 0) key = 'announce.sortie.short_alone';
     if (event.type === 'SortieLeft' && key === 'announce.sortie.left.scout' && Number(params['n']) > 1) key = 'announce.sortie.left.scouts';
     if (event.type === 'PlaceLearned' && fields['known'] === 'scouted' && params['holders'] === '') key = 'announce.place_learned.scouted_empty';

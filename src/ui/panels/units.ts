@@ -32,7 +32,7 @@ import type { EntityId, MoodTier, TileIndex } from '@core/types';
 import type { KeyPress } from '@platform/input';
 import type { Rect } from '@render/cellbuffer';
 import type { CombatReader, SquadWithId } from '@systems/combat';
-import { CARRIED_ACTIVITY, COMING_UP_ACTIVITY, WAITING_BELOW_ACTIVITY, DWARF_NAME_MAX, INSPIRED_JOB, NO_JOB, RETREAT_ACTIVITY, UNCONSCIOUS_ACTIVITY, type InspirationView } from '@systems/dwarves';
+import { CARRIED_ACTIVITY, COMING_UP_ACTIVITY, WAITING_BELOW_ACTIVITY, HOLDING_WOUND_ACTIVITY, DWARF_NAME_MAX, INSPIRED_JOB, NO_JOB, RETREAT_ACTIVITY, UNCONSCIOUS_ACTIVITY, type InspirationView } from '@systems/dwarves';
 import type { HealthReader } from '@systems/health';
 import type { JobsReader } from '@systems/jobs';
 import type { MoraleReader } from '@systems/morale';
@@ -341,6 +341,7 @@ export function activityLabel(ctx: Pick<PanelContext, 'readers' | 'registry' | '
   }
   if (raw === COMING_UP_ACTIVITY) return ctx.strings.get('ui.units.keep_out.coming_up');
   if (raw === WAITING_BELOW_ACTIVITY) return ctx.strings.get('ui.units.keep_out.waiting');
+  if (raw === HOLDING_WOUND_ACTIVITY) return ctx.strings.get('ui.units.keep_out.holding', { dwarf: ctx.readers.entities.get(ctx.readers.entities.get(id, C.Brain)?.holds ?? 0, C.Creature)?.name ?? '' });
   if (NEED_ACTIVITIES.has(raw)) return ctx.strings.get(`ui.units.need.${raw}`);
   // 10 § Inspiration: the work goes by what it makes, "Making Stormfell".
   const type = ctx.registry.table<{ id: string; name: string }>('jobTypes').byId(INSPIRED_JOB)?.name;

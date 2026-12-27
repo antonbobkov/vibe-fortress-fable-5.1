@@ -158,6 +158,23 @@ describe('T-1815 one who bleeds', () => {
     }
   });
 
+  it('is left on the way for one who would not live till his turn, and bandaged after him', () => {
+    for (const [left, turns] of [[0.45, true], [0.9, false]] as const) {
+      const a = ward(`t1815-triage-${left}`, [[34, 10], [14, 16]], [34, 12]);
+      const [medic, second] = a.medics as [EntityId, EntityId];
+      a.w.setLabor(second, 'medicine', false);
+      a.cut();
+      a.w.until(() => a.job()?.workerId === medic, 50);
+      a.world.emit({ type: 'DamageDealt', defenderId: second, attackerId: 0, part: 'torso', damageType: 'edge', amount: 21 });
+      const body = a.world.entities.get(second, C.Body)!;
+      body.blood = Math.floor(body.maxBlood * left);
+      a.w.step(5);
+      expect(a.board.byKey(`stop_bleeding:${second}`)?.workerId).toBe(turns ? medic : 0);
+      a.w.until(() => a.w.events('TreatmentDone').filter((e) => e['kind'] === 'stop_bleeding').length === 2, 1200);
+      expect(a.w.events('TreatmentDone').find((e) => e['kind'] === 'stop_bleeding')!['patientId']).toBe(turns ? second : a.patient);
+    }
+  });
+
   it('says who is on the way before it says there is no hospital', () => {
     const a = ward('t1815-care', [[30, 12]]);
     a.cut();

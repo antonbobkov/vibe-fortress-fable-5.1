@@ -17,12 +17,14 @@ import {
   type TickContext,
 } from '@core/system';
 import type { Edge, EntityId, Tick, TileIndex } from '@core/types';
-import { TICKS_PER_DAY } from '@core/constants';
+import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import type { ArtifactRecord } from '@systems/items/artifact-list';
 import { ARTIFACT_STREAMS } from '@systems/items/artifacts';
 import type { DefenseReader } from '@systems/defense/reader';
 import type { ItemsReader } from '@systems/items/reader';
+import { heldBy } from '@systems/health/wounds';
+import type { JobsReader } from '@systems/jobs';
 import type { SortiesReader } from '@systems/sorties/reader';
 import type { TradeReader } from '@systems/trade/reader';
 import type { WeatherReader } from '@systems/weather/reader';
@@ -1256,7 +1258,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.upMemo = null;
     this.groundMemo = null;
     ctx.emit({ type: 'CavernKeptOut', cavern, id: about[0] as EntityId });
-    this.tellCutOff(ctx);
+    this.tellCutOff(ctx, true);
     return OK;
   }
 
@@ -1291,8 +1293,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     }
   }
 
-  /** A wounded dwarf in a cavern that is kept out of, whom nobody can fetch but past the beasts: the player is told, once a day for each. */
-  private tellCutOff(ctx: TickContext): void {
+  /**
+   * A wounded dwarf in a cavern that is kept out of, whom nobody can fetch but past the beasts: the player is told, once a day for each,
+   * and who is with it. Where others wait below too the line of the word itself (`word`) is left to the hour, until one of them is there.
+   */
+  private tellCutOff(ctx: TickContext, word = false): void {
     if (this.keptOut.size === 0 || this.readerRef === null) return;
     for (const id of ctx.world.entities.with(C.Patient, C.Brain)) {
       const patient = ctx.world.entities.get(id, C.Patient);
@@ -1300,9 +1305,20 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (patient === undefined || p === undefined || ctx.world.entities.get(id, C.Body)?.conscious !== false || (patient.cutOffTold !== undefined && ctx.tick - patient.cutOffTold < TICKS_PER_DAY)) continue;
       const at = ctx.world.map.index(p.x, p.y, p.z);
       if (!this.readerRef.keptOut(at) || this.readerRef.wayClear(at)) continue;
+      const binds = ctx.readers.of<JobsReader>('11').byKey(`stop_bleeding:${id}`);
+      const friendId = binds !== undefined && binds.workerId !== 0 ? binds.workerId : heldBy(ctx.readers, id);
+      if (friendId === 0 && (word || ctx.tick - patient.admittedTick < TICKS_PER_HOUR) && this.othersBelow(ctx, id)) continue;
       patient.cutOffTold = ctx.tick;
-      ctx.emit({ type: 'WoundedCutOff', dwarfId: id });
+      ctx.emit({ type: 'WoundedCutOff', dwarfId: id, ...(friendId === 0 ? {} : { friendId }) });
     }
+  }
+
+  /** Whether another dwarf on its feet is in a cavern that is kept out of. */
+  private othersBelow(ctx: TickContext, id: EntityId): boolean {
+    return ctx.world.entities.with(C.Brain, C.Position).some((other) => {
+      const p = ctx.world.entities.get(other, C.Position);
+      return other !== id && p !== undefined && !ctx.world.entities.has(other, C.Patient) && ctx.world.entities.get(other, C.Body)?.conscious !== false && this.readerRef?.keptOut(ctx.world.map.index(p.x, p.y, p.z)) === true;
+    });
   }
 
   private keepOutReader(ctx: InitContext): KeepOutLook {

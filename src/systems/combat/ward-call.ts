@@ -5,6 +5,7 @@
 import { C, type Squad } from '@core/components';
 import type { ReaderSetLike } from '@core/system';
 import type { Alert, EntityId, Tick } from '@core/types';
+import { bleedsOn } from '@systems/health/wounds';
 import type { JobsReader } from '@systems/jobs';
 import { estDistance } from '@systems/jobs/assign';
 import { CALLED_FROM_POST_TICKS, PERCEPTION_RADIUS } from './constants';
@@ -98,7 +99,7 @@ export function medicsFromPost(readers: ReaderSetLike, posted: readonly EntityId
       continue;
     }
     if (readers.calendar.tick - job.createdTick < CALLED_FROM_POST_TICKS || jobs.partyByPatient(patient) > 0 || !quietFor(readers, patient)) continue;
-    if (entities.get(patient, C.Body)?.parts.some((p) => p.wounds.some((w) => w.bleed > 0 && !w.bandaged && w.severity !== 'light')) !== true) continue;
+    if (!bleedsOn(entities.get(patient, C.Body))) continue;
     let best: EntityId = 0;
     let bestD = Infinity;
     for (const id of posted) {

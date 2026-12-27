@@ -16,6 +16,8 @@ export const CLOT_TICKS = 150;
 export const PAIN_UNCONSCIOUS = 80;
 export const BLOOD_UNCONSCIOUS_PERCENT = 40;
 export const BLOOD_DEATH_PERCENT = 20;
+/** Ticks between two health ticks, at each of which a wound bleeds (§ Bleeding). */
+export const HEALTH_TICKS = 5;
 export const UNTREATED_FRACTURE_PERCENT = 25;
 export const SUTURED_HEAL_PERCENT = 150;
 export const INFECTION_PERMILLE = 100;

@@ -21,9 +21,9 @@ import { CRITICAL } from '@systems/dwarves/needs';
 import { keptGround, placesNotPast, supplyPlaces } from '@systems/dwarves/foe-ground';
 import { shelterArea, type ShelterArea } from '@systems/dwarves/shelter';
 import { AMMO_FETCH } from '@systems/foraging/constants';
-import { CARE_PARTY_MIN } from '@systems/health/constants';
-import { medicNear } from '@systems/health/wounds';
-import { choose, effectivePriority, estDistance, type Candidate } from './assign';
+import { BANDAGE_TICKS, BLOOD_DEATH_PERCENT, CARE_PARTY_MIN, HEALTH_TICKS } from '@systems/health/constants';
+import { bleedsOn, medicNear } from '@systems/health/wounds';
+import { choose, effectivePriority, estDistance, type Candidate, type Xyz } from './assign';
 import {
   ASSIGN_WORKERS_PER_TICK,
   DIGGING,
@@ -32,6 +32,7 @@ import {
   FAR_FACE_STEPS,
   BLOCKED_RETRIES_PER_TICK,
   BLOCKED_RETRY_TICKS,
+  LET_GO_TICKS_PER_TILE,
   LIFELINE_RETRY_TICKS,
   FAILED_WALK_RETRY_TICKS,
   JOB_HOLD_BACK_TICKS,
@@ -1846,12 +1847,13 @@ export class JobBoard implements JobsApi, JobSink {
    * `11` § Assignment, *Who brings the bandage* (T-1815): the one who has the shortest way to the dressing takes it, as every
    * carer walks the same way from there to the patient. The nearest to the patient, down in the mine beside him, went up for
    * the cloth and down again, twice the way of one in the hall. First whoever is free, or at work a call takes him from; when
-   * there is nobody, and the wound does not close by itself, whoever eats, sleeps or sits.
+   * there is nobody, and the wound does not close by itself, whoever eats, sleeps or sits; and last a carer on the way to
+   * one who can wait.
    */
   private callForBandage(job: Job, dressing: TileIndex, workers: readonly EntityId[], onDuty: (w: EntityId) => boolean): void {
     const map = this.world.map;
     const start = map.unpack(dressing);
-    for (const comes of [(w: EntityId) => this.comesFor(w), (w: EntityId) => this.risesFor(job, w)]) {
+    for (const comes of [(w: EntityId) => this.comesFor(w), (w: EntityId) => this.risesFor(job, w), (w: EntityId) => this.turnsFrom(job, w, start)]) {
       let best: EntityId = 0;
       let bestD = Number.POSITIVE_INFINITY;
       for (const w of workers) {
@@ -1891,7 +1893,34 @@ export class JobBoard implements JobsApi, JobSink {
     const entities = this.world.entities;
     const behavior = entities.get(w, C.Brain)?.behavior;
     if ((behavior !== 'need' && behavior !== 'social') || this.workerOf(w).jobId !== 0 || !this.mayHelp(w)) return false;
-    return entities.get(job.target.ref, C.Body)?.parts.some((p) => p.wounds.some((x) => x.bleed > 0 && !x.bandaged && x.severity !== 'light')) === true;
+    return bleedsOn(entities.get(job.target.ref, C.Body));
+  }
+
+  /**
+   * Whether a carer who still fetches or brings the bandage of another turns to this one (T-1815): this one dies before he
+   * is done there and comes, lives if he comes now, and the other lives till he is back.
+   */
+  private turnsFrom(job: Job, w: EntityId, dressing: Xyz): boolean {
+    const held = this.jobs.get(this.workerOf(w).jobId);
+    if (held === undefined || held.workerId !== w || held.state === 'working' || !this.isLifeline(held) || this.typeId(held) !== 'stop_bleeding') return false;
+    if (this.world.entities.get(w, C.Brain)?.behavior !== 'work') return false;
+    const at = (id: EntityId): Xyz => this.world.map.unpack(this.workerTile(id));
+    const [me, his, its] = [at(w), at(job.target.ref), at(held.target.ref)];
+    const between = estDistance(his, its) * LET_GO_TICKS_PER_TILE + BANDAGE_TICKS;
+    // What he has in hand he lays down at his feet, and takes up again.
+    const from = this.workerOf(w).carrying !== 0 ? me : dressing;
+    const now = (estDistance(me, from) + estDistance(from, his)) * LET_GO_TICKS_PER_TILE;
+    const lives = this.bleedsFor(job.target.ref);
+    return now < lives && lives <= estDistance(me, its) * LET_GO_TICKS_PER_TILE + between && now + between < this.bleedsFor(held.target.ref);
+  }
+
+  /** The ticks a creature lives with its unbandaged wounds as they bleed now; without end when they close by themselves. */
+  private bleedsFor(id: EntityId): number {
+    const body = this.world.entities.get(id, C.Body);
+    if (body === undefined) return Infinity;
+    let loss = 0;
+    for (const p of body.parts) for (const w of p.wounds) if (!w.bandaged && w.severity !== 'light') loss += w.bleed;
+    return loss === 0 ? Infinity : Math.max(0, body.blood - (body.maxBlood * BLOOD_DEATH_PERCENT) / 100) / loss * HEALTH_TICKS;
   }
 
   /** What 10 asks of a dwarf before it offers it work, for one 11 calls itself: no critical need, no day off, and hands to work with. */
@@ -2130,13 +2159,24 @@ export class JobBoard implements JobsApi, JobSink {
     }
   }
 
-  /** Whether a dwarf below, in a cavern that nobody goes to now, could take up the care of a patient who lies there too: it does that before it comes up. */
-  careBelow(workerId: EntityId): boolean {
+  /**
+   * Whether a dwarf below, in a cavern that nobody goes to now, could take up the care of a patient who lies there too: it does that before it comes up.
+   * One that holds the wound of `holding` lets go of it for the bandage only when that is there and back in time (T-1815).
+   */
+  careBelow(workerId: EntityId, holding: EntityId = 0): boolean {
     const shut = this.keptTiles();
     if (shut === null || !shut(this.workerTile(workerId)) || this.world.entities.with(C.Patient).length === 0) return false;
     return this.ids.some((id) => {
       const job = this.jobs.get(id) as Job;
-      return job.state === 'open' && this.isPatientCare(job) && shut(this.workerTile(job.target.ref)) && this.eligible(job, workerId);
+      // Of one who bleeds only the bandage or the carry: a hand on the wound comes before any other care of it (T-1815).
+      if (job.state !== 'open' || !this.isPatientCare(job) || (!this.isLifeline(job) && bleedsOn(this.world.entities.get(job.target.ref, C.Body)))) return false;
+      if (holding !== 0 && job.target.ref === holding && this.typeId(job) === 'stop_bleeding') {
+        const map = this.world.map;
+        const dressing = this.dressingTile(job);
+        const way = dressing < 0 ? Infinity : 2 * estDistance(map.unpack(this.workerTile(workerId)), map.unpack(dressing));
+        if (way * LET_GO_TICKS_PER_TILE >= this.bleedsFor(holding)) return false;
+      }
+      return shut(this.workerTile(job.target.ref)) && this.eligible(job, workerId);
     });
   }
 

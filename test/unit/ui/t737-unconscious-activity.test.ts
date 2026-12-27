@@ -167,7 +167,7 @@ describe('T-737 a creature that is down reads Unconscious wherever its activity 
     const jobs = w.readers.of<JobsReader>('11');
     const dwarves = w.readers.of<DwarvesReader>('10');
     w.until(() => jobs.byKey(`carry_patient:${patient}`) !== undefined, 400);
-    expect(jobs.byKey(`carry_patient:${patient}`)?.workerId).toBe(0);
+    expect(jobs.carrierOf(patient)).toBe(0);
     expect(dwarves.activityText(patient)).toBe(UNCONSCIOUS_ACTIVITY);
     w.until(() => (jobs.byKey(`carry_patient:${patient}`)?.workerId ?? 0) !== 0, 400);
     expect(dwarves.activityText(patient)).toBe(UNCONSCIOUS_ACTIVITY);

@@ -58,7 +58,7 @@ export interface JobsReader {
   /** True while a worker waits in the assignment queue. */
   isQueued(dwarfId: EntityId): boolean;
   /** Whether a dwarf in a cavern that is kept out of (18) could take up the care of a patient who lies there too. */
-  careBelow(dwarfId: EntityId): boolean;
+  careBelow(dwarfId: EntityId, holding?: EntityId): boolean;
   /** `jobs.hasUrgent(id, priority)` of the dwarf brain. */
   hasUrgent(dwarfId: EntityId, priority: number): boolean;
   /** True when an open job is available that this worker could take (F-11). */
@@ -159,7 +159,7 @@ export function makeReader(board: JobBoard): JobsReader {
       return j === undefined ? null : board.typeId(j);
     },
     isQueued: (dwarfId) => board.isQueued(dwarfId),
-    careBelow: (dwarfId) => board.careBelow(dwarfId),
+    careBelow: (dwarfId, holding) => board.careBelow(dwarfId, holding),
     hasUrgent: (dwarfId, priority) => board.hasUrgent(dwarfId, priority),
     hasWork: (dwarfId) => board.hasWork(dwarfId),
     farFromHall: (dwarfId) => board.farFromHall(dwarfId),

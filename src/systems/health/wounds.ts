@@ -3,7 +3,7 @@
  * and `04-implementation/algorithms/combat-and-health.md` § Health tick.
  */
 
-import { C, type Wound } from '@core/components';
+import { C, type Body, type Wound } from '@core/components';
 import type { ReaderSetLike } from '@core/system';
 import type { EntityId, Fixed, Severity, Tick, TileIndex, WoundType } from '@core/types';
 import type { EntityStore } from '@core/entities';
@@ -153,6 +153,21 @@ function meetsHalfway(readers: ReaderSetLike, id: EntityId): boolean {
   const bedId = entities.get(id, C.Patient)?.bedId ?? 0;
   const bed = bedId !== 0 && readers.has('14') ? readers.of<BuildingsReader>('14').get(bedId)?.origin ?? -1 : roofTile(readers, id);
   return bed >= 0 && estDistance(map.unpack(bed), bandage) < far;
+}
+
+/** Whether a wound of a body bleeds until it is bandaged: a light one closes by itself. */
+export function bleedsOn(body: Body | undefined): boolean {
+  return body?.parts.some((p) => p.wounds.some((w) => w.bleed > 0 && !w.bandaged && w.severity !== 'light')) === true;
+}
+
+/** 18 § Cavern monsters, Keep out, *The wounded* (T-1815): the dwarf beside a wounded one who holds its wound with nothing to bind it with; 0 for none. */
+export function heldBy({ entities }: ReaderSetLike, id: EntityId): EntityId {
+  const p = entities.get(id, C.Position);
+  return p === undefined ? 0 : entities.with(C.Brain).find((w) => {
+    const b = entities.get(w, C.Brain);
+    const q = entities.get(w, C.Position);
+    return b?.holds === id && b.behavior === 'march' && q !== undefined && q.z === p.z && Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)) <= 1 && entities.get(w, C.Body)?.conscious !== false;
+  }) ?? 0;
 }
 
 /** Whether a conscious patient is on its way to its bed, or with none to a roof (T-1606), and not lying still for its bandage. */

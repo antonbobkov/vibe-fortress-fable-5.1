@@ -46,6 +46,7 @@ import { BLASTING_OIL } from '@systems/terrain/api';
 import { VAULT_CARVING_SKILL } from '@systems/terrain/constants';
 import { THREAT_RADIUS } from '@systems/dwarves/constants';
 import { bodyPartNames, permanentText } from '@systems/health';
+import { heldBy } from '@systems/health/wounds';
 import { DREAD_MAX_TARGETS, FIREBLOOM_DELAY_TICKS, FROSTBIND_SLOW_PERCENT, MAX_SUMMONS_PER_CASTER, METAL_RUNE_PENALTY_PERCENT, VIALS_PER_DAY } from '@systems/magic/constants';
 import { dwarfHelpsText, helpedThought, moodTierName, thoughtText, weighedThoughts } from './mood';
 import type { Surface } from '../surface';
@@ -461,7 +462,15 @@ export function careLine(readers: ReaderSet, registry: Registry, strings: String
     if (pos !== undefined && readers.of<JobsReader>('11').carrierOf(id) === 0 && has(readers, '18')) {
       const at = readers.map.index(pos.x, pos.y, pos.z);
       const threats = readers.of<ThreatsReader>('18');
-      if (threats.keptOut?.(at) === true && threats.cutOff([at]).length > 0) return say('ui.look.care.kept_out', { beasts: theKeptBeasts(readers, registry, strings, id) }, true);
+      if (threats.keptOut?.(at) === true && threats.cutOff([at]).length > 0) {
+        // T-1815: a friend who waits below too binds the wound, or holds it.
+        const nameOf = (who: EntityId): string => readers.entities.get(who, C.Creature)?.name ?? '';
+        const binds = readers.of<JobsReader>('11').byKey(`stop_bleeding:${id}`)?.workerId ?? 0;
+        if (binds !== 0) return say('ui.look.care.treating', { job: strings.get('ui.look.care.job.stop_bleeding'), name: nameOf(binds) });
+        const beasts = theKeptBeasts(readers, registry, strings, id);
+        const friend = heldBy(readers, id);
+        return friend === 0 ? say('ui.look.care.kept_out', { beasts }, true) : say('ui.look.care.kept_out.held', { beasts, name: nameOf(friend) }, true);
+      }
     }
     // Its bandaging waits for a dressing the fortress does not have: the one fact that kills by itself.
     // T-1373: one the fortress has but no carer can reach says where it is, behind the locks or out of reach.
