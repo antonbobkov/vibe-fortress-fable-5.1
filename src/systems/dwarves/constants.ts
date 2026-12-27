@@ -293,6 +293,8 @@ export const HARVEST_KINDS_LARGE = 3;
 export const HARVEST_SHARE = 2;
 export const HARVEST_BASKET_MIN = 4;
 export const HARVEST_BASKET_MAX = 30;
+/** `10` § The harvest evening: of meat, fish or what the yard gives, one part in so many of a basket (*unmeasured*). */
+export const HARVEST_PART = 4;
 /** `10` § The harvest evening: a kind of the bushes is asked for where they bear so many baskets of it, for they stand all over the map. */
 export const HARVEST_WILD_SPARE = 2;
 /** `10` § The harvest evening: the drinks it takes for each adult: too few to feel in the morning. */

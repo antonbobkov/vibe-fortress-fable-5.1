@@ -6,6 +6,7 @@
 import type { Rect } from '@render/cellbuffer';
 import type { ReaderSet } from '@core/readers';
 import type { DwarvesReader, HarvestView } from '@systems/dwarves';
+import type { ItemsReader } from '@systems/items';
 import { harvestShort, harvestWantWord } from '../harvest-lines';
 import { capitalize, listText } from '../messages';
 import type { Surface } from '../surface';
@@ -54,7 +55,7 @@ export function harvestRows(ctx: Ctx, harvest: HarvestView): IdeaRow[][] {
     ],
     asks,
     [
-      { text: s.get('ui.harvest.takes', { n: harvest.drinks, logs: harvest.logs }), tone: 'text' },
+      { text: s.get('ui.harvest.takes', { n: harvest.drinks, m: ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').count('drink') : 0, logs: harvest.logs }), tone: 'text' },
       { text: s.get('ui.harvest.winter'), tone: 'dim' },
     ],
     [

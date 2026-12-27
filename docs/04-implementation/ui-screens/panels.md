@@ -357,8 +357,8 @@ x 36 drinks of a new kind     0 of 36
 Only what comes in from now on counts,
 not what is in store.
 ──────────────────────────────────────
-It eats all of it, drinks 36 and burns 4
-logs.
+It eats all of it, drinks 36 of the 154
+in the cellar and burns 4 logs.
 The like is wanted again at midwinter.
 ──────────────────────────────────────
 As things stand: a good fire, and no seed

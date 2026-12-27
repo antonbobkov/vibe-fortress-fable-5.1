@@ -22,7 +22,7 @@ import type { WeatherReader } from '@systems/weather';
 import { brewByMaterial } from '@systems/workshops/operate';
 import {
   HARVEST_BASKET_MAX, HARVEST_BASKET_MIN, HARVEST_COLD_C, HARVEST_DAY, HARVEST_DRINKS_EACH, HARVEST_FAR, HARVEST_HOURS, HARVEST_KINDS, HARVEST_KINDS_LARGE, HARVEST_LARGE_HALL, HARVEST_LAST_DAY,
-  HARVEST_LINE_HOURS, HARVEST_LOGS, HARVEST_MORNING_HOUR, HARVEST_NEAR, HARVEST_OFFER_DAY, HARVEST_OFFER_LAST_DAY, HARVEST_OTHERS, HARVEST_RING_MAX, HARVEST_RING_MIN, HARVEST_SEARCH_TILES, HARVEST_SHARE, HARVEST_WILD_SPARE,
+  HARVEST_LINE_HOURS, HARVEST_LOGS, HARVEST_MORNING_HOUR, HARVEST_NEAR, HARVEST_OFFER_DAY, HARVEST_OFFER_LAST_DAY, HARVEST_OTHERS, HARVEST_PART, HARVEST_RING_MAX, HARVEST_RING_MIN, HARVEST_SEARCH_TILES, HARVEST_SHARE, HARVEST_WILD_SPARE,
 } from './constants';
 import type { FeastEvening, Midwinter } from './midwinter';
 import { quiet, type Mourning } from './mourning';
@@ -33,7 +33,7 @@ const SUMMER = 1;
 const AUTUMN = 2;
 const EVENING_HOUR = 18;
 const RAW = 'plant_food';
-const WET: readonly string[] = ['rain', 'storm', 'snow'];
+const WET: readonly string[] = ['rain', 'storm'];
 const LOG = 'log';
 /** What a brew, a roast, a catch, the yard and a wood heap are counted by. */
 const PARTS: Readonly<Record<string, readonly string[]>> = {
@@ -262,7 +262,7 @@ export class HarvestEvening {
   private wants(ctx: TickContext, dwarves: DwarvesReader, reach: readonly Reach[], cellar: readonly string[], trees: boolean, year: number): HarvestWant[] {
     const hall = dwarves.list().length;
     const basket = basketOf(hall);
-    const half = Math.max(HARVEST_BASKET_MIN / 2, Math.ceil(basket / 2));
+    const part = Math.max(HARVEST_BASKET_MIN / 2, Math.ceil(basket / HARVEST_PART));
     const drinks = brewByMaterial(ctx.registry);
     const can: Readonly<Record<string, () => boolean>> = {
       // Something in reach or in store makes a drink the cellar has not.
@@ -274,7 +274,7 @@ export class HarvestEvening {
     const rest: HarvestWant[] = [];
     for (let k = 0; k < TURNS.length && rest.length < HARVEST_OTHERS; k += 1) {
       const id = TURNS[(year - 1 + k) % TURNS.length] as HarvestWantId;
-      if (can[id]?.() === true) rest.push({ id, need: id === 'brew' ? dwarves.adults().length * HARVEST_DRINKS_EACH : half });
+      if (can[id]?.() === true) rest.push({ id, need: id === 'brew' ? dwarves.adults().length * HARVEST_DRINKS_EACH : part });
     }
     // The field's first, what it is short of; between them one off the bushes; last what last year's table had, and what there is plenty of.
     const last = this.now?.table ?? [];
@@ -288,7 +288,7 @@ export class HarvestEvening {
       pick.push(from.shift() as Reach);
     }
     const out: HarvestWant[] = [...pick.map((r) => ({ id: 'crop' as const, kind: r.kind, need: basket, ...(r.field < basket ? { wild: true as const } : {}) })), ...rest];
-    if (out.length < 2 && trees) out.push({ id: 'wood', need: HARVEST_LOGS + half });
+    if (out.length < 2 && trees) out.push({ id: 'wood', need: HARVEST_LOGS + part });
     return out;
   }
 
@@ -424,7 +424,9 @@ export class HarvestEvening {
       }
     }
     stock.get('drink')?.sort((a, b) => Number(now.cellar.includes(a.material)) - Number(now.cellar.includes(b.material)) || a.id - b.id);
-    const drinks = this.use(ctx, stock, 'drink', dwarves.adults().length * HARVEST_DRINKS_EACH);
+    // One for everybody is left for the morning.
+    const cellar = (stock.get('drink') ?? []).reduce((n, d) => n + d.count, 0);
+    const drinks = this.use(ctx, stock, 'drink', Math.max(0, Math.min(dwarves.adults().length * HARVEST_DRINKS_EACH, cellar - dwarves.list().length)));
     const fire = ring[0] ?? -1;
     if (fire >= 0) {
       this.use(ctx, stock, LOG, HarvestEvening.logs(hall));
@@ -473,7 +475,9 @@ export class HarvestEvening {
 
   /** Where they sit: the fire's tile and the ring round it, before the way out; none by the hearth, and why. */
   private place(ctx: TickContext, hall: number, stock: ReturnType<HarvestEvening['stock']>): [TileIndex[], HarvestIndoors | ''] {
-    if (ctx.readers.has('06') && WET.includes(ctx.readers.of<WeatherReader>('06').state())) return [[], 'rain'];
+    const sky = ctx.readers.has('06') ? ctx.readers.of<WeatherReader>('06').state() : 'clear';
+    if (sky === 'snow') return [[], 'cold'];
+    if (WET.includes(sky)) return [[], 'rain'];
     if ((stock.get(LOG) ?? []).length === 0) return [[], 'wood'];
     const ring = this.outside(ctx, hall);
     if (ring.length === 0) return [[], 'door'];

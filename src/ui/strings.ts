@@ -6013,7 +6013,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.harvest.how.yard': 'From the nest boxes, the hives or the churn.',
   'ui.harvest.how.wood': 'Fell a tree.',
   'ui.harvest.counted': 'Only what comes in from now on counts, not what is in store.',
-  'ui.harvest.takes': 'It eats all of it, drinks {n} and burns {logs|log|logs}.',
+  'ui.harvest.takes': 'It eats all of it, drinks {n} of the {m} in the cellar and burns {logs|log|logs}.',
   'ui.harvest.winter': 'The like is wanted again at midwinter.',
   'ui.harvest.stands.full': 'As things stand: nothing is wanting.',
   'ui.harvest.stands.some': 'As things stand: a good fire, and no seed put by.',
