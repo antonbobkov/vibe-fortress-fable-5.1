@@ -59,3 +59,7 @@ The same six halls of the script (52112920825): the first idea comes on day 227 
 The best hands at the end of Year 5: smith 5 to 8 in the halls that forged that year (up to 10 before it), mason 7 to 10, brewer 7 to 8.
 
 **What this does not show.** Eight runs of four saved halls, two years on with nobody at the keys, had two ideas, both a leatherworker's in one hall: nobody orders a chair or an axe there, so no maker grows. That a hall with a player in it has its first idea in Year 3 or 4 is reckoned from the experience in the saves (above), and the next play-test has to show it.
+
+### Gates
+
+CI 52116868508: checks, unit 2 to 4 and e2e (70 passed) green; unit 1 with two failures of 2432, both in the scenarios' own luck, mended after it and run here alone. *homestead_year* wanted three milk at once from a cow that gives one in four days, while loose milk keeps for five: two are laid in. *pp_runecraft* stationed its caster on the first tile north of the wagon, behind a workshop, where he saw no raider: the tile with the best view is taken. On ten further seeds its raid got its emberbolt with the rule and without it alike.
