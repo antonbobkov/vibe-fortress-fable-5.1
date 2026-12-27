@@ -703,3 +703,10 @@ export const PLACED_WAIT_DAYS = 5;
 /** The same: the kinds of thing the line names at most, the most of a kind first (*unmeasured*). */
 export const PLACED_WAIT_KINDS = 3;
 export const HERD_NEWS_SIZE = 20;
+
+/** A room in one box (24 § Input model): rock dug at most between its door and the way, and how far out a way is looked for (*unmeasured*). */
+export const ROOM_WAY_MAX = 3;
+export const ROOM_WAY_LOOK = 12;
+/** Another room like it: rooms along the wall it looks at each way, and places in a row that will not do before it turns (*unmeasured*). */
+export const ROOM_REPEAT_STEPS = 16;
+export const ROOM_REPEAT_MISSES = 2;

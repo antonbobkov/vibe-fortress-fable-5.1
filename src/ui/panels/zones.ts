@@ -68,6 +68,7 @@ import { dwarvesOf, nameOf, professionOf } from './units';
 import { drawStockpileEditor, StockpileEditor, PRESET_ORDER } from './stockpile-editor';
 import { moveAllFeed, moveAllGrazers } from './look-pasture';
 import { drawPanelFilter, PanelFilter } from './filter';
+import { drawRoomPanel, ROOM_ZONE, RoomTool, type RoomActions } from './rooms';
 
 /** The zone type kept on `Shift` by default, so that `k` stays Look (`ui-keymap-and-screens.md` § Zones panel). */
 const ZONE_TYPE_SHIFT: ReadonlySet<string> = new Set(['k']);
@@ -154,6 +155,8 @@ export class ZoneTool {
   end: TilePoint | null = null;
   readonly stockpile = new StockpileEditor();
   readonly tree = this.stockpile.tree;
+  /** The bedroom kind's own tool (`rooms.ts`): a room dug, furnished and zoned in one order. */
+  readonly rooms = new RoomTool();
   ownerOpen = false;
   readonly ownerPick: ListState = { selected: 0, scroll: 0 };
   readonly farmMenus: DropdownState[] = Array.from({ length: 4 }, () => ({ open: false, highlighted: 0 }));
@@ -173,6 +176,11 @@ export class ZoneTool {
   /** The tool takes the map: a type is chosen and not idle, or a resize is armed. */
   get active(): boolean {
     return (this.kind !== null && !this.idle) || this.resizing;
+  }
+
+  /** The bedroom tool has the panel and the map: its settings stand in the menu's place. */
+  get planning(): boolean {
+    return this.kind === ROOM_ZONE && !this.idle && !this.resizing;
   }
 
   /** A type is chosen or a resize armed, idle or not: `Esc` and a right click drop it. */
@@ -706,9 +714,10 @@ const CARVING_LINES = 4;
  * The panel body (the title row is the sidebar's): the menu, or a selected zone's inspector in its
  * place (T-680). `onOpen` opens a zone of the menu's list; by default it selects the zone.
  */
-export function drawZonesPanel(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext, onRemove?: () => void, onOpen?: (id: EntityId) => void): void {
+export function drawZonesPanel(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext, onRemove?: () => void, onOpen?: (id: EntityId) => void, rooms?: RoomActions): void {
   const strings = ctx.strings;
   let row = rect.row;
+  if (tool.planning && rooms !== undefined) { drawRoomPanel(s, rect, tool.rooms, ctx, rooms); return; }
   if (tool.ownerOpen) { drawBuildingLines(s, rect, tool.ownerLines(ctx), tool.ownerPick); return; }
   if (!tool.inspects(ctx)) { drawZoneMenu(s, rect, tool, ctx, onOpen ?? ((id) => tool.selectZone(id))); return; }
   const text = `${acceleratorLabel('y', ctx.shiftLetters)} ${strings.get('ui.zone.types_action')}`;
@@ -739,7 +748,7 @@ export function drawZonesPanel(s: Surface, rect: Rect, tool: ZoneTool, ctx: Pane
     // so the panel lays itself out in the rows it is given (24 § Fortress screen layout).
     const area = { col: rect.col, row, cols: rect.cols, rows: bottom - row };
     tool.settingsOf(zone.id, area.rows > 0 ? area : null);
-    scrolledBody(s, area, tool.settingsView, (on, all) => drawZoneSettings(on, all, tool, ctx, zone));
+    scrolledBody(s, area, tool.settingsView, (on, all) => drawZoneSettings(on, all, tool, ctx, zone, rooms));
     row += Math.max(0, Math.min(area.rows, tool.settingsView.lines));
   }
   if (row <= bottom) {
@@ -755,7 +764,7 @@ export function drawZonesPanel(s: Surface, rect: Rect, tool: ZoneTool, ctx: Pane
  * A zone's settings other than a stockpile's, drawn from `rect`'s top (its first column the blank
  * cell for pictures); returns the row after the last.
  */
-function drawZoneSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext, zone: ZoneView): number {
+function drawZoneSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext, zone: ZoneView, rooms?: RoomActions): number {
   const t = s.theme;
   const strings = ctx.strings;
   let row = rect.row;
@@ -824,7 +833,7 @@ function drawZoneSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     if (row <= bottom) label(s, rect.col + 1, row, strings.get('ui.zone.compost_turning', { n: compostWaiting(ctx, zone) }), { fg: t.value, width: rect.cols - 2 });
     row += 1;
   } else {
-    row = drawRoomSettings(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, tool, ctx, zone);
+    row = drawRoomSettings(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, tool, ctx, zone, rooms);
   }
   return row;
 }
@@ -1095,7 +1104,7 @@ function drawFarmLate(s: Surface, rect: Rect, ctx: PanelContext, zone: ZoneView,
 }
 
 /** Current room facts, including furniture names and the same border as the room score. */
-function drawRoomSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext, zone: ZoneView): number {
+function drawRoomSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext, zone: ZoneView, rooms?: RoomActions): number {
   const b = buildings(ctx);
   const score = b?.roomScore(zone.id);
   const diagnostics = b?.roomDiagnostics(zone.id);
@@ -1130,6 +1139,11 @@ function drawRoomSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     const caption = `${acceleratorLabel('o', ctx.shiftLetters)} ${strings.get('ui.building.owner_caption')}`;
     label(s, col, row, caption, { width });
     s.hit({ col, row: row++, cols: width, rows: 1 }, () => tool.startOwner(ctx));
+    // A room in one box: another like this one beside it.
+    if (rooms !== undefined) {
+      label(s, col, row, `${acceleratorLabel('r', ctx.shiftLetters)} ${strings.get('ui.room.like_this')}`, { width });
+      s.hit({ col, row: row++, cols: width, rows: 1 }, rooms.repeat);
+    }
   }
   return row;
 }

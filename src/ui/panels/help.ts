@@ -207,6 +207,7 @@ const PANEL_NOTES: Readonly<Partial<Record<KeyContext, PanelNotes>>> = Object.fr
   designate_panel: { notes: ['ui.help.designate.undo'], contexts: ['global', 'designate_panel'] },
   build_panel: { notes: ['ui.help.build.drag', 'ui.help.build.corner', 'ui.help.build.order'], contexts: ['build_panel', 'map', 'fortress_panel', 'panel'] },
   zones_panel: { notes: ['ui.help.zones.select'], contexts: ['zone_inspector', 'zones_panel', 'panel'] },
+  room_plan: { notes: ['ui.help.rooms.box', 'ui.help.rooms.priority', 'ui.help.rooms.undo'], contexts: ['room_plan', 'global', 'panel'] },
   zone_inspector: {
     notes: ['ui.help.zones.links', 'ui.help.zones.preset', 'ui.help.zones.tree', 'ui.help.zones.numbers', 'ui.help.zones.materials', 'ui.help.zones.owner', 'ui.help.zones.farm'],
     contexts: ['zone_inspector', 'zones_panel', 'panel'],

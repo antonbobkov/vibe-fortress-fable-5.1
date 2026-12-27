@@ -42,7 +42,7 @@ export { BuildingStore, buildKey, buildTicksOf, deconstructKey, inputsOf, isLamp
 export { CONSTRUCTION_KIND, onRuleOf, onRuleHolds, type OnRule } from './constructions';
 export { RoomStore, ROOM_TYPES, type RoomScore, type RoomDiagnostics, type RoomGrowth } from './rooms';
 export type { MemorialDead, MemorialSoon, RemainsOrder, SlabCut, SlabTaken, StrangerHeld } from './burial';
-export type { BuildingsReader, ZoneView, BuildingView } from './reader';
+export type { BuildingsReader, RoomPlanView, ZoneView, BuildingView } from './reader';
 export { RackStore, RACK_TAG, type DryingRow, type HolderWantView, type RackItemView } from './racks';
 export { PYRE_TAG, type PyreLook, type PyreView } from './pyre';
 export { CandleStore, CANDLE_STAND, LANTERN, type StandView } from './candles';

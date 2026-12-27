@@ -465,6 +465,46 @@
     "action": "compost heap"
   },
   {
+    "context": "room_plan",
+    "key": "[y]",
+    "action": "back to the zones menu"
+  },
+  {
+    "context": "room_plan",
+    "key": "[b]",
+    "action": "the kind of bed"
+  },
+  {
+    "context": "room_plan",
+    "key": "[w]",
+    "action": "one bed, two or none"
+  },
+  {
+    "context": "room_plan",
+    "key": "[d]",
+    "action": "the side of the door"
+  },
+  {
+    "context": "room_plan",
+    "key": "[g]",
+    "action": "a box with floor in it: a zone alone, or the whole room"
+  },
+  {
+    "context": "room_plan",
+    "key": "[r]",
+    "action": "another room like the last one, beside it"
+  },
+  {
+    "context": "room_plan",
+    "key": "[o]",
+    "action": "order the beds or the doors that are short"
+  },
+  {
+    "context": "room_plan",
+    "key": "[x]",
+    "action": "take back the planned room chosen, or the last one given"
+  },
+  {
     "context": "zone_inspector",
     "key": "[y]",
     "action": "back to the zones menu"
@@ -533,6 +573,11 @@
     "context": "zone_inspector",
     "key": "[w]",
     "action": "a farm plot: turn fertilize on or off"
+  },
+  {
+    "context": "zone_inspector",
+    "key": "[r]",
+    "action": "a bedroom: another like it, beside it"
   },
   {
     "context": "zone_inspector",

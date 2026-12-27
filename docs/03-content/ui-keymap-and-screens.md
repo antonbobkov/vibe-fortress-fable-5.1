@@ -205,6 +205,21 @@ The menu's kinds of zone to make (T-680). They are keys only while the menu show
 | `[c]` | sanctum |
 | `[S-k]` | compost heap |
 
+### Bedroom tool
+
+The keys of the bedroom kind of Zones (24 § Input model, A room in one box), from its letter in the menu until `Esc` or `[y]`; its settings stand in the menu's place and the kinds of the menu are not keys. `Tab` and `Shift+Tab` go through the planned rooms, `1`–`9` set the priority and `+` (or `=`) and `-` step it, in place of the game speed. `Ctrl+Z` takes back the last room, as `[x]` does.
+
+| Key | Action | Mouse |
+|---|---|---|
+| `[y]` | back to the zones menu | the `[y] zones menu` row |
+| `[b]` | the kind of bed | the `[b]` row |
+| `[w]` | one bed, two or none | the `[w]` row |
+| `[d]` | the side of the door | the `[d]` row |
+| `[g]` | a box with floor in it: a zone alone, or the whole room | the `[g]` row |
+| `[r]` | another room like the last one, beside it | the `[r]` row |
+| `[o]` | order the beds or the doors that are short | the `[o]` row |
+| `[x]` | take back the planned room chosen, or the last one given | the `[x]` caption |
+
 ### Zone inspector
 
 The keys of a selected zone, shown in the menu's place, before the panel letters (§ Panels); the kinds of the menu are not keys here. Every action has the mouse path listed here and a Help row.
@@ -225,6 +240,7 @@ The keys of a selected zone, shown in the menu's place, before the panel letters
 | `[t]` | a stockpile: take any artifacts, only artifacts or none | the `[t] Artifacts` line |
 | `[a]` | a farm plot: the highlighted row's crop for every season in which that crop can grow | the `[a] all seasons` caption |
 | `[w]` | a farm plot: turn fertilize on or off | the `[w] fertilize` caption |
+| `[r]` | a bedroom: another like it, beside it | the `[r] another like this` row |
 | `[m]` | a pasture: move every tame grazer to it (confirm when it would feed fewer than it holds) | the `[m] move all grazers here` row |
 | `Space` | toggle the checkbox (category tree, material classes) | the checkbox |
 | `+` `=` `-` | adjust the focused value | minus or plus button |

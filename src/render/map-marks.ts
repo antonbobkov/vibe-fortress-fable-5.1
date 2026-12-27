@@ -43,9 +43,10 @@ export type MapMark =
   | { readonly kind: 'tiles'; readonly tiles: readonly TileIndex[]; readonly style: MapTileStyle }
   /**
    * A building ghost: the type, its origin and orientation as a placement would give them, and
-   * its footprint's tiles. A drag of a one-tile type is one ghost per tile.
+   * its footprint's tiles. A drag of a one-tile type is one ghost per tile. `glyph`: the glyph map
+   * shows this one in place of the footprint's shade (a planned room's bed and door).
    */
-  | { readonly kind: 'ghost'; readonly at: TilePoint; readonly building: string; readonly orientation: number; readonly tiles: readonly GhostTile[] }
+  | { readonly kind: 'ghost'; readonly at: TilePoint; readonly building: string; readonly orientation: number; readonly tiles: readonly GhostTile[]; readonly glyph?: string }
   /** Tiles in a line: `rune`, the line a burst rune's blast clears, in the blast preview. */
   | { readonly kind: 'line'; readonly tiles: readonly TileIndex[]; readonly style: 'rune' }
   /**

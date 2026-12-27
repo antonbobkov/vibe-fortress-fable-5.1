@@ -144,9 +144,11 @@ export class RoomPlans {
     const { map, zones } = this.host;
     for (const piece of plan.pieces) if (piece.buildingId === undefined && !this.waits(piece.origin)) this.place(plan, piece, piece.origin);
     if (plan.digs.some((t) => this.waits(t))) return;
+    const type = zones.typeOf(plan.zoneType);
+    // A floor cut on this very tick may not be walked by 22's grid yet: the zone waits a tick for it.
+    if (plan.tiles.some((t) => map.kindAt(t) === TileKind.Floor && map.fluidLevelAt(t) === 0 && !zones.qualifies(type, t) && !zones.zoneAt.has(t))) return;
 
     this.list.splice(this.list.indexOf(plan), 1);
-    const type = zones.typeOf(plan.zoneType);
     const cut = plan.tiles.filter((t) => zones.qualifies(type, t) && !zones.zoneAt.has(t));
     let zoneId = 0;
     if (cut.length > 0) zones.create({ type: 'CreateZone', zoneType: plan.zoneType, tiles: cut }, (id) => { zoneId = id; });
