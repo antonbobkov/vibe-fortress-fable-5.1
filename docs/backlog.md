@@ -18,5 +18,12 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1749 | [A day behind the door](work/T-1749-a-day-behind-the-door.md) | [play-test 52](../reports/audits/2026-12-26-playtest-52.md) | — | open |
 | T-1752 | [A save goes on naming raiders and animals that left the map](work/T-1752-saves-name-those-who-left.md) | [things and monsters reviewed](../reports/audits/2026-12-26-things-and-monsters-review.md) | — | open |
 | T-1771 | [Raiders shut in: the days and the weakness, measured](work/T-1771-shut-in-days-measured.md) | [how the log reads](../reports/audits/2026-12-26-how-the-log-reads.md) | — | open |
+| T-1789 | [Arrows fly between two walls that touch at a corner](work/T-1789-arrows-through-a-corner.md) | [play-test 57](../reports/audits/2026-12-26-playtest-57.md) | — | open |
+| T-1790 | [A field waits for dung that nobody can reach](work/T-1790-dung-nobody-can-reach.md) | [play-test 57](../reports/audits/2026-12-26-playtest-57.md) | — | open |
+| T-1791 | [The tutorial ends with a door that cannot be hung](work/T-1791-the-first-door.md) | [play-test 57](../reports/audits/2026-12-26-playtest-57.md) | — | open |
+| T-1792 | [What is bought lies on the depot until the caravan has gone](work/T-1792-bought-goods-lie-on-the-depot.md) | [play-test 57](../reports/audits/2026-12-26-playtest-57.md) | — | open |
+| T-1793 | [The lines I stopped reading](work/T-1793-fewer-lines-in-a-year.md) | [play-test 57](../reports/audits/2026-12-26-playtest-57.md) | — | open |
+| T-1794 | [Small lines from play-test 57](work/T-1794-small-lines-57.md) | [play-test 57](../reports/audits/2026-12-26-playtest-57.md) | — | open |
+| T-1795 | [A new hall digs for ore all year and finds none](work/T-1795-the-first-ore.md) | play-tests 42, 48, 57 | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
