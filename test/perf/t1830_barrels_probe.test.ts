@@ -49,7 +49,7 @@ function watch(game: Game): { seasons: Season[]; day(): void } {
       } else if (e.type === 'JobCompleted' && e['jobType'] === 'haul_to_stockpile') add('haulsDone');
       else if (e.type === 'Starving') add(`starving_${String(e['need'])}`);
       else if (e.type === 'WorkshopBlocked' && e['reason'] === 'no_empty_container') add('stillWaits');
-      else if (e.type === 'CreatureDied' && e['faction'] === 'fortress') add('died');
+      else if (e.type === 'CreatureDied' && e['faction'] === 'fortress') { add('died'); add(`died_${String(e['cause'])}`); }
     }
   });
   const day = (): void => {
@@ -82,8 +82,9 @@ function watch(game: Game): { seasons: Season[]; day(): void } {
     for (const id of world.entities.with(C.Needs, C.Labors)) {
       const needs = world.entities.get(id, C.Needs);
       add('dwarves');
-      if ((needs?.hunger ?? 100) < 30) add('hungry');
-      if ((needs?.thirst ?? 100) < 30) add('thirsty');
+      // (0 is sated; 67.5 is the critical threshold, 10 § Needs.)
+      if ((needs?.hunger ?? 0) >= 67.5) add('hungry');
+      if ((needs?.thirst ?? 0) >= 67.5) add('thirsty');
     }
     days += 1;
     if (days % DAYS_PER_SEASON !== 0) return;

@@ -756,7 +756,8 @@ export class StockpileStore {
     let best = -1;
     for (const sp of this.all()) {
       for (const c of this.containersIn(sp, cls)) {
-        if (((this.core.get(c)?.flags ?? 0) & ItemFlag.Reserved) !== 0) continue;
+        // (As `scanContainers` reads them.)
+        if (((this.core.get(c)?.flags ?? 0) & ItemFlag.Reserved) !== 0 || this.incomingContainers.has(c)) continue;
         best = Math.max(best, this.core.room(c) - this.pendingIn(c, cls));
       }
     }
