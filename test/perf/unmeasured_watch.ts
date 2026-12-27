@@ -10,6 +10,7 @@ import type { World } from '@core/world';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import { INSPIRE_MIN_LEVEL } from '@systems/dwarves/constants';
+import { MAKING_SKILLS } from '@systems/dwarves/inspiration';
 import type { TerrainReader } from '@systems/terrain';
 import { cavernOver } from '@systems/terrain/api';
 
@@ -32,8 +33,8 @@ export interface WatchFigures {
   visits: Visit[];
   openDays: number[];
   years: YearLook[];
-  /** The jobs done in each season, all and at the benches, and how many dwarves there were at its end. */
-  seasons: [number, number, number][];
+  /** The jobs done in each season, all and at the benches; at its end how many dwarves there were, and how many of them had level 7, 8, 9, 10 and 12 or more in a making skill. */
+  seasons: [number, number, number, ...number[]][];
   wreck: { day: number; purpose: string; left: Record<string, number>; total: number; percent: number }[];
 }
 
@@ -199,17 +200,25 @@ export class UnmeasuredWatch {
       f.visits.push(visit);
     }
     const season = f.seasons[Math.floor(tick / TICKS_PER_DAY / 28)];
-    if (season !== undefined) season[2] = this.folk().length;
+    if (season !== undefined && Math.floor(tick / TICKS_PER_DAY) % 28 > 24) {
+      const levels = this.makers(this.folk());
+      season.splice(2, season.length, levels.length, ...[7, 8, 9, 10, 12].map((l) => levels.filter((x) => x >= l).length));
+    }
     const year = Math.floor(tick / TICKS_PER_DAY / DAYS_PER_YEAR);
     if (year !== this.lookedYear) { this.look(this.lookedYear + 1); this.lookedYear = year; }
+  }
+
+  /** Each one's level in his best making skill. */
+  private makers(folk: readonly EntityId[]): number[] {
+    const table = this.registry.table<{ id: string }>('skills');
+    const making = MAKING_SKILLS.map((s) => table.index(s));
+    return folk.map((id) => Math.max(0, ...making.map((s) => this.world.entities.get(id, C.Skills)?.level[s] ?? 0)));
   }
 
   private look(year: number): void {
     const { world, figures: f } = this;
     const folk = this.folk();
-    const table = this.registry.table<{ id: string }>('skills');
-    const making = ['weaponsmithing', 'armorsmithing', 'carpentry', 'leatherworking', 'clothesmaking', 'crafting', 'runesmithing', 'masonry'].map((s) => table.index(s));
-    const best = folk.map((id) => Math.max(0, ...making.map((s) => world.entities.get(id, C.Skills)?.level[s] ?? 0)));
+    const best = this.makers(folk);
     // What a maker would come for (28): the hall's masterworks by worth, the finest first.
     const items = world.readers.of<{ wealth(): number; value(id: EntityId): number }>('13');
     const fine = world.entities.with(C.Item).filter((id) => world.entities.get(id, C.Item)?.quality === MASTERWORK).map((id) => Math.round(items.value(id))).sort((a, b) => b - a).slice(0, 12);
