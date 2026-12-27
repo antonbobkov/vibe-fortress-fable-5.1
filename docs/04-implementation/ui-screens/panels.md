@@ -670,7 +670,7 @@ Opened by a click on a finished workshop.
 ```
 │ Workshop                            │
 │ Carpenter's workshop #1             │
-│ Worker: any, Frode first            │
+│ Worker: any, Frode B. first         │
 │ Suspended · magma powered           │
 │ ── Recipes ──────────────────────── │
 │ ── Container ───────────────────── │

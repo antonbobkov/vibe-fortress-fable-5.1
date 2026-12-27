@@ -1300,7 +1300,7 @@ export class OrdersPanel {
   /** The worker of a workshop with none set: "any", and who its work is offered to first (11 § Assignment, *A bench keeps its hand*): "any, Frode first". */
   anyWorker(ctx: PanelContext, id: EntityId): string {
     const [, best] = this.workerRows(ctx, id);
-    return best === undefined || best.level < 1 ? ctx.strings.get('ui.workshop.any_worker') : ctx.strings.get('ui.workshop.any_hand', { name: nameOf(ctx, best.dwarfId) });
+    return best === undefined || best.level < 1 ? ctx.strings.get('ui.workshop.any_worker') : ctx.strings.get('ui.workshop.any_hand', { name: shortDwarfName(nameOf(ctx, best.dwarfId)) });
   }
 
   /** Opens the worker picker on a workshop, at its assigned worker's row. */
