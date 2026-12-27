@@ -66,7 +66,7 @@ describe('T-591 the hover line', () => {
     hoverCell(game, 5, 6);
     const expected = tileContents(game.host.readers, registry, strings, tileAt(game, 5, 6));
     expect(game.fortress.hoverLine()).toBe(expected);
-    expect(game.fortress.statusRow2()).toMatch(/^\[d\] dig {2}\[b\] build/);
+    expect(game.fortress.statusRow2()).toMatch(/^\[d\] designate {2}\[b\] build/);
     game.render();
     const rows = game.textRows();
     expect(rows[rows.length - 1]?.trim()).toBe(expected);
