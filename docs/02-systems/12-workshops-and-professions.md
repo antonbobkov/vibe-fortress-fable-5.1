@@ -185,7 +185,7 @@ The first ten levels carry the learning: a level 0 makes poor goods and a few co
 
 A masterwork at the bench is possible from level 18; an idea ([10](10-dwarves.md) § Inspiration), with its `INSPIRE_QUALITY_BONUS`, can bring one from level 9. Meals use the cook's roll the same way; drinks and bars have no quality. A level is not taken back and a thing keeps the quality it was made with, so a save made before the change loses nothing. The tier bounds and the value multipliers are *unmeasured*.
 
-How fast a level comes is the recipes' experience ([`workshops-and-recipes.md`](../03-content/workshops-and-recipes.md)). A stone-crafts job gives 24 for three crafts. Kitchen work gives 2, a fine meal 3, a lavish meal 4 and a feast 6, for a hall must eat: its cook does 550 to 760 jobs a year, ten times a smith's or a mason's, and at 6 to 20 a job stood at level 18 to 20 by Year 5 with four meals in five fine or better.
+How fast a level comes is the recipes' experience ([`workshops-and-recipes.md`](../03-content/workshops-and-recipes.md)). A stone-crafts job gives 24 for three crafts. Kitchen work gives 2, a fine meal 3, a lavish meal 4 and a feast 6, for a hall must eat: its cooks do 550 to 760 meal jobs a year, far more than a smith or a mason does. At the 6 to 20 a job they had, the best cook stood at level 18 to 20 in Year 5 and four meals in five were fine or better; now it stands at 7 to 10, and two in five are. Measured in six halls of the script over five years (T-1818): in Year 5 39% of all goods are fine or better, and a hall makes a dozen masterworks a year.
 
 Seeing a masterwork follows 10's room-entry visibility and saved per-dwarf memory: floor items and installed furniture, excluding container contents and the crafter.
 

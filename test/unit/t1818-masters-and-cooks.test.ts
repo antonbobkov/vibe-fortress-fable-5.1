@@ -4,7 +4,7 @@
  * plainly better than a journeyman and a masterwork stays rare.
  */
 import { describe, expect, it } from 'vitest';
-import { loadRegistry } from '@core/registry';
+import { contentRegistry } from '@content/loader';
 import { jobXp, levelForXp } from '@systems/dwarves/rules/skills';
 import { bestQuality, qualityForRoll } from '@systems/workshops/quality';
 
@@ -33,7 +33,7 @@ describe('T-1818 12 § Quality: a master, a journeyman and a legend', () => {
 });
 
 describe('T-1818 workshops-and-recipes.md: what the kitchen teaches', () => {
-  const rows = loadRegistry().table<{ id: string; skill: string; xp: number; baseTicks: number }>('recipes');
+  const rows = contentRegistry().table<{ id: string; skill: string; xp: number; baseTicks: number }>('recipes');
   const cooking = rows.ids().map((id) => rows.byId(id)).filter((r) => r?.skill === 'cooking');
 
   it('every kitchen job teaches something, and less for its time than masonry does', () => {
@@ -45,8 +45,8 @@ describe('T-1818 workshops-and-recipes.md: what the kitchen teaches', () => {
     }
   });
 
-  it('a cook who makes 600 lavish meals a year for five years is a good cook and no legend', () => {
-    const level = levelForXp(600 * 5 * jobXp(rows.byId('cook_lavish_meal')?.xp ?? 0, 50));
+  it('a cook who does 500 lavish jobs a year alone for five years is a good cook and no legend', () => {
+    const level = levelForXp(500 * 5 * jobXp(rows.byId('cook_lavish_meal')?.xp ?? 0, 50));
     expect(level).toBeGreaterThanOrEqual(10);
     expect(level).toBeLessThan(18);
   });
