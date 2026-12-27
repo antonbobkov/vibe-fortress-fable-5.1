@@ -2410,10 +2410,16 @@ export class JobBoard implements JobsApi, JobSink {
    * its lists until it is finished: its producer may read them after consuming.
    */
   itemDestroyed(itemId: EntityId): void {
-    for (const id of this.ids) {
-      const job = this.jobs.get(id);
-      if (job === undefined || job.state === 'completing') continue;
-      for (const input of job.inputs) {
+    this.letGo(itemId, false);
+  }
+
+  /** Every job lets go of an item that is gone; one that is `completing` too, when asked. Loops by index: a caravan leaves with hundreds of items in a tick, and each is looked for in every job. */
+  letGo(itemId: EntityId, completing: boolean): void {
+    for (let i = 0; i < this.ids.length; i += 1) {
+      const job = this.jobs.get(this.ids[i] as number);
+      if (job === undefined || (!completing && job.state === 'completing')) continue;
+      for (let k = 0; k < job.inputs.length; k += 1) {
+        const input = job.inputs[k] as (typeof job.inputs)[number];
         if (!input.reserved.includes(itemId) && !input.delivered.includes(itemId)) continue;
         input.reserved = input.reserved.filter((it) => it !== itemId);
         input.delivered = input.delivered.filter((it) => it !== itemId);
