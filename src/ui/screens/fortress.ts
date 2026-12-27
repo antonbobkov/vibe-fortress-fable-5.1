@@ -825,7 +825,10 @@ export class FortressScreen implements Screen {
         this.host.setSpeed(0);
       } else if (this.host.speed() > 1) this.host.setSpeed(1);
     }
-    if (done.focus !== undefined && !this.occupied()) this.focusLine(done.focus);
+    if (done.focus === undefined || this.occupied()) return;
+    // 10 § The harvest evening: the view goes there, and the fire is mark enough.
+    if (event.type === 'HarvestEvening') this.focusOn(done.focus);
+    else this.focusLine(done.focus);
   }
 
   /** The player is in the middle of something the view must not be taken from: a panel, a page or a tool open, a drag, a creature followed, or a fight. */
