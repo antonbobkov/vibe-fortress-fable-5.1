@@ -75,4 +75,30 @@ describe('T-1667 carry the hearth', () => {
     w.step(2);
     expect([reader.embers(), b.hearth()]).toEqual([null, old]);
   });
+
+  it('T-1820: the cold stone can be walked over and off again, and nobody is shut in under the new fire, without a load', () => {
+    const { w, b, old, there, dwarves } = hall();
+    const stone = w.index(13, 13, Z);
+    const label = (t: TileIndex): number => w.readers.pathing.labelOf(t, 'walker');
+    const next = w.build('hearth', there, 'granite');
+    w.step(1);
+    const floor = label(w.index(14, 13, Z));
+    expect([label(stone), label(there)]).toEqual([0, floor]);
+    // One stands on the cold hearth, and a stone lies there, as the fire is laid.
+    const { movement, spawn } = w.game.world.services;
+    const at = (id: EntityId): TileIndex => { const p = w.game.world.entities.get(id, C.Position)!; return w.index(p.x, p.y, p.z); };
+    const cat = w.spawnTame('cat', there);
+    const lying = spawn.item(w.game.registry.table('items').index('raw_stone'), 1, there, 1);
+    w.game.world.emit({ type: 'HearthMoved', id: next, fromId: old, dwarfId: dwarves[0]!, tile: there, came: 0, way: 'over' });
+    // The labels are made at the end of a tick, before its events are told: one tick later.
+    w.step(2);
+    expect([b.hearth(), b.get(old)?.state]).toEqual([next, 'ruined']);
+    expect([label(stone), label(there)]).toEqual([floor, 0]);
+    expect(at(cat)).not.toBe(there);
+    expect(w.map.neighbors8(there)).toContain(at(lying));
+    // Onto the old stone and off again.
+    movement!.teleport(dwarves[0]!, stone);
+    expect(w.reachable(stone, w.index(29, 14, Z))).toBe(true);
+    w.until(() => at(dwarves[0]!) !== stone, 600);
+  });
 });

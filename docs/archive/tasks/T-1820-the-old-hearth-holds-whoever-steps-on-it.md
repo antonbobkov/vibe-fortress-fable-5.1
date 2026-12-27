@@ -1,6 +1,8 @@
 # T-1820 — The old hearth holds whoever steps on it
 
-**Source:** [play-test 60](../../reports/audits/2026-12-27-playtest-60.md), finding 1 · **Kind:** bug · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-27.
+
+**Source:** [play-test 60](../../../reports/audits/2026-12-27-playtest-60.md), finding 1 · **Kind:** bug · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
