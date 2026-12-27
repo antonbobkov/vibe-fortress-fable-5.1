@@ -26,7 +26,7 @@ import { qualityForRoll } from '@systems/workshops/quality';
 import type { WorkshopsReader } from '@systems/workshops/reader';
 import {
   INSPIRE_BASE_PERMILLE, INSPIRE_BUDGET_MAX, INSPIRE_HOLD_DAYS, INSPIRE_HOLD_PER_BUDGET, INSPIRE_HOLD_PER_LEVEL, INSPIRE_LEVEL_PERMILLE, INSPIRE_LIKE_PERMILLE,
-  INSPIRE_FIRST_DAY, INSPIRE_FROM_YEAR, INSPIRE_LAST_DAY, INSPIRE_MASTER_LEVEL, INSPIRE_MIN_LEVEL, INSPIRE_MISSING_MAX, INSPIRE_OFFER_DAYS, INSPIRE_PRIORITY, INSPIRE_QUALITY_BONUS, INSPIRE_REST_DAYS, INSPIRE_REST_SHORT_DAYS,
+  INSPIRE_FIRST_DAY, INSPIRE_FROM_YEAR, INSPIRE_HALL_REST_DAYS, INSPIRE_LAST_DAY, INSPIRE_MASTER_LEVEL, INSPIRE_MIN_LEVEL, INSPIRE_MISSING_MAX, INSPIRE_OFFER_DAYS, INSPIRE_PRIORITY, INSPIRE_QUALITY_BONUS, INSPIRE_REST_DAYS, INSPIRE_REST_SHORT_DAYS,
   INSPIRE_UNANSWERED_MAX, INSPIRE_WAIT_ANSWER_DAYS, INSPIRE_WAIT_HOLD_DAYS, INSPIRE_WORK_TICKS,
 } from './constants';
 import type { DwarvesReader } from './reader';
@@ -70,6 +70,8 @@ export interface InspirationState {
   inspirations?: Inspiration[];
   inspireRest?: [EntityId, Tick][];
   inspireSeq?: number;
+  /** When the hall's last idea came. Absent: never, as in older saves. */
+  inspireLast?: Tick;
   /** The day of the season its roll comes on; absent: rolled already, or no master as the season turned. */
   inspireDay?: number;
 }
@@ -148,6 +150,8 @@ export class Inspirations {
   /** The dwarves resting, and until when. */
   readonly rest = new Map<EntityId, Tick>();
   private seq = 0;
+  /** When the hall's last idea came, 0 for never. */
+  private last: Tick = 0;
   /** The day of this season the roll comes on, 0 for none. */
   seasonDay = 0;
   private ctxRef: InitContext | null = null;
@@ -188,7 +192,7 @@ export class Inspirations {
   /** § Inspiration, When: on that day each master with a free place draws once; one that landed is inspired. */
   private roll(ctx: TickContext): void {
     if (!ctx.readers.has('13') || this.all.filter((i) => i.state === 'offered').length >= INSPIRE_UNANSWERED_MAX) return;
-    const makers = this.dwarves.adults().map((id) => ({ id, ...this.skillOf(id) })).filter(({ id, level }) => mayHaveIdeas(level, ctx.tick) &&
+    const makers = this.dwarves.adults().map((id) => ({ id, ...this.skillOf(id) })).filter(({ id, level }) => mayHaveIdeas(level, ctx.tick) && (level >= INSPIRE_MASTER_LEVEL || this.last === 0 || ctx.tick - this.last >= INSPIRE_HALL_REST_DAYS * TICKS_PER_DAY) &&
       this.all.filter((i) => i.dwarfId === id).length < places(level) && (this.rest.get(id) ?? 0) <= ctx.tick);
     if (makers.length === 0) return;
     const rng = ctx.world.rngFor(ARTIFACT_STREAMS.inspired);
@@ -213,6 +217,7 @@ export class Inspirations {
     this.seq += 1;
     const inspiration: Inspiration = { id: this.seq, ...idea, state: 'offered', answerBy: ctx.tick + INSPIRE_OFFER_DAYS * TICKS_PER_DAY };
     this.all.push(inspiration);
+    this.last = ctx.tick;
     ctx.emit({ type: 'InspirationOffered', ...this.named(inspiration) });
   }
 
@@ -756,6 +761,7 @@ export class Inspirations {
       ...(this.all.length === 0 ? {} : { inspirations: this.all.map((i) => structuredClone(i)) }),
       ...(this.rest.size === 0 ? {} : { inspireRest: [...this.rest].sort((a, b) => a[0] - b[0]) }),
       ...(this.seq === 0 ? {} : { inspireSeq: this.seq }),
+      ...(this.last === 0 ? {} : { inspireLast: this.last }),
       ...(this.seasonDay === 0 ? {} : { inspireDay: this.seasonDay }),
     };
   }
@@ -765,6 +771,7 @@ export class Inspirations {
     this.rest.clear();
     for (const [id, until] of state.inspireRest ?? []) this.rest.set(id, until);
     this.seq = state.inspireSeq ?? 0;
+    this.last = state.inspireLast ?? 0;
     this.seasonDay = state.inspireDay ?? 0;
   }
 }

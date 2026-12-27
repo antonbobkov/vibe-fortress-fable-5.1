@@ -15,3 +15,9 @@ A web holds whoever steps on it, each time, until a Gather zone takes it. In one
 ## Done when
 
 In the saved hall with the webs from day 591 of the report nobody is held a week after it is loaded and played on, with no order given.
+
+## What was built
+
+- All three ideas (18 § Cavern monsters, *Webs in the hall*; 22 § Costs, `WEB_STEP_COST`). In a cavern a web is a chore only once it has held a dwarf, for a lair is not the hall. None within `THREAT_RADIUS` of a living spider or her lair, none round a built cage: that is the ranch's, and a fence besides.
+- A web on a stair could not be gathered: the job ended and the web stayed. Spiders web floors only, so it took a stair cut through a webbed floor.
+- The very save of the report was not kept, and the run that made it did not repeat: the spider did not come up again. So twenty webs were hung on the busiest floors of two saved halls, the state the report describes. Before: 11 to 17 of 23 and 18 to 21 of 31 dwarves held at any time, for the eight days I looked. Now: all webs gone within a day, nobody held after it.

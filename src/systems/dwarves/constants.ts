@@ -194,6 +194,8 @@ export const INSPIRE_MIN_LEVEL = 7;
 export const INSPIRE_MASTER_LEVEL = 12;
 /** `10`: The first year in which a dwarf below `INSPIRE_MASTER_LEVEL` may have an idea. */
 export const INSPIRE_FROM_YEAR = 3;
+/** `10`: Days after the hall's last idea in which only a master may have another: two seasons, whatever day of theirs the idea falls on. */
+export const INSPIRE_HALL_REST_DAYS = 50;
 /** `10`: The most an inspired design's budget can be: the relic's. */
 export const INSPIRE_BUDGET_MAX = 6;
 /** `10`: A master's chance of inspiration a season, permille. */

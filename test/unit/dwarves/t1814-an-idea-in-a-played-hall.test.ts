@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { GameEvent } from '@core/events';
-import type { DwarvesReader } from '@systems/dwarves';
+import type { DwarvesReader, DwarvesSystem } from '@systems/dwarves';
 import { INSPIRE_BASE_PERMILLE, INSPIRE_FROM_YEAR, INSPIRE_LEVEL_PERMILLE, INSPIRE_MASTER_LEVEL, INSPIRE_MIN_LEVEL } from '@systems/dwarves/constants';
 import { AnnouncementLog } from '@ui/announcements';
 import { HintEngine } from '@ui/hints';
@@ -18,7 +18,7 @@ const YEAR = 112 * TICKS_PER_DAY;
 
 function hall(seed: string, level: number, folk = 1): TestWorld {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
-  for (let k = 0; k < folk; k += 1) w.spawnDwarf({ at: w.index(10 + (k % 8), 10 + Math.floor(k / 8), Z), ageYears: 40, skills: { masonry: k === 0 ? level : 1 } });
+  for (let k = 0; k < folk; k += 1) w.spawnDwarf({ at: w.index(10 + (k % 8), 10 + Math.floor(k / 8), Z), ageYears: 40, skills: { masonry: k === 0 || folk < 12 ? level : 1 } });
   w.spawnItem('raw_stone', 'granite', w.index(20, 10, Z), 30);
   w.step(1);
   return w;
@@ -39,6 +39,21 @@ describe('T-1814 an idea in a played hall', () => {
     const low = hall('t1814-low', 6);
     low.game.world.calendar.setTick((INSPIRE_FROM_YEAR - 1) * YEAR + 100);
     expect(seasons(low, 40)).toBe(0);
+  });
+
+  it('of a hall with many good hands comes every other season at most, but for its masters', () => {
+    const w = hall('t1814-many', 7, 6);
+    const { inspirations } = w.game.world.scheduler.byId('10') as DwarvesSystem;
+    const came: number[] = [];
+    w.game.world.calendar.setTick(2 * YEAR + 100);
+    for (let k = 0; k < 24; k += 1) {
+      w.game.world.calendar.setTick(2 * YEAR + 28 * k * TICKS_PER_DAY + 100);
+      const was = inspirations.all.length;
+      w.newSeason();
+      if (inspirations.all.length > was) { came.push(k); inspirations.all.length = 0; }
+    }
+    expect(came.length).toBeGreaterThan(2);
+    for (let k = 1; k < came.length; k += 1) expect((came[k] as number) - (came[k - 1] as number)).toBeGreaterThanOrEqual(2);
   });
 
   it('a hall with nobody on the way is told once, in the autumn of Year 2; one with a hand at a craft never', () => {
