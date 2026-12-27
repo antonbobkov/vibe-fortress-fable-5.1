@@ -29,7 +29,7 @@ import { DESIGNATION_IDS, fortressReach } from './panels/designate';
 import { foodAtHand } from './food-at-hand';
 import { onlyTraded } from './workshop-cost';
 import { CARAVAN_DAY_MIN } from '@systems/trade/constants';
-import { magmaAt, oreSeenText } from './ore-hint';
+import { magmaAt, noOreYet, oreSeenText } from './ore-hint';
 import { starvingShutIn } from './shut-in';
 import { anyPowderPileNearFire } from './powder-warning';
 
@@ -148,6 +148,8 @@ export interface HintFacts {
   stoneMissing?: boolean;
   /** 12: a workshop first had no ore, or the Orders search said it is wanted (`showOre`), never by the hourly facts. */
   oreMissing?: boolean;
+  /** 03 § Discovery, ore signs: the first `OreNoticed` (shown on its event). */
+  oreNoticed?: boolean;
   /** The tutorial runs, whose own step teaches digging (`hint_dig`). */
   tutorial?: boolean;
   /** 12 § Studies: the hall has no forge, no anvil and none asked for, and the one people that brings one is soon due. */
@@ -235,6 +237,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_named_captain': return f.captainNamed === true;
     case 'hint_stone': return f.stoneMissing === true;
     case 'hint_ore': return f.oreMissing === true;
+    case 'hint_ore_sign': return f.oreNoticed === true;
     case 'hint_anvil': return f.anvilWanted === true;
     default: return false;
   }
@@ -353,6 +356,9 @@ export class HintEngine {
         if (event['input'] === 'raw_stone' && readers.has('13') && readers.of<ItemsReader>('13').count('raw_stone') === 0) this.show('hint_stone', readers.calendar.tick);
         if (event['input'] === 'ore') this.showOre(readers);
       }
+      // 03 § Discovery, ore signs (T-1795): the first word of a miner says how to follow it; and a hall that has dug and has none is told how to look.
+      if (event.type === 'OreNoticed') this.show('hint_ore_sign', readers.calendar.tick);
+      if (event.type === 'DayPassed' && !this.ui.hintsShown.includes('hint_ore') && readers.calendar.year * 4 + readers.calendar.season > 4 && noOreYet(readers, this.registry)) this.showOre(readers);
       if (event.type === 'CaptainArtifactWarned') this.show('hint_named_captain', readers.calendar.tick);
       if (event.type === 'SeasonChanged') this.thaneVacant(readers);
       if (event.type === 'WorkshopBrought') this.show('hint_brought', readers.calendar.tick);

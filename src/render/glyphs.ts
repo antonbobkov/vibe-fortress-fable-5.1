@@ -56,6 +56,9 @@ export const GLYPH_BOULDER = 9;
 /** `∩` a barrow's stone (03 § Barrows; `glyphs-and-colors.md` § Glyph set, index 278). */
 export const GLYPH_BARROW_STONE = 278;
 
+/** `£` the spot where a miner noticed ore (03 § Discovery, ore signs): the glyph of a piece of ore, dark on the ore's colour. */
+export const GLYPH_ORE_SIGN = 156;
+
 /** `░`: a designation on an undiscovered tile, drawn as an outline in its tint (docs/archive/decisions-archive.md D-067). */
 export const GLYPH_DESIGNATION_OUTLINE = 176;
 

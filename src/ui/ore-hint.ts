@@ -3,15 +3,17 @@
  * iron and copper, read from the ores' host layers (minerals-and-metals.md § Ores).
  */
 
+import { CAVERN_1_Z_MAX } from '@core/constants';
 import { FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFlag, TileKind } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { TileIndex } from '@core/types';
+import type { TerrainReader } from '@systems/terrain';
+import { FIRST_METALS } from '@systems/terrain/facts';
+import { ORE_SIGN_NEAR } from '@systems/terrain/constants';
+import { compassWay } from './great-moments';
 import { capitalize, listText } from './messages';
 import type { Strings } from './strings';
-
-/** The metals a hall's first tools and arms are made of, the ones the hint speaks of. */
-const HINT_METALS: readonly string[] = ['iron', 'copper'];
 
 interface MineralRow { readonly id: string; readonly hosts?: readonly string[]; readonly count?: number; readonly yields?: readonly { readonly metal?: string; readonly material?: string }[] }
 
@@ -33,7 +35,7 @@ export function oreSeenText(env: { readonly readers: ReaderSet; readonly registr
   const rocks = new Map(Array.from(seen, (index) => materials.byIndex(index)).filter((row) => row !== undefined).map((row) => [row.id, row.name.toLowerCase()]));
   const minerals = registry.table<MineralRow>('minerals');
   const parts: string[] = [];
-  for (const metal of HINT_METALS) {
+  for (const metal of FIRST_METALS) {
     const hosts = new Set<string>();
     for (const id of minerals.ids()) {
       const row = minerals.byId(id) as MineralRow;
@@ -42,4 +44,51 @@ export function oreSeenText(env: { readonly readers: ReaderSet; readonly registr
     if (hosts.size > 0) parts.push(strings.get('ui.ore_hint.holds', { rocks: listText(strings, Array.from(hosts), 'and'), metal }));
   }
   return parts.length === 0 ? capitalize(strings.get('ui.ore_hint.none')) : strings.get('ui.ore_hint.seen', { list: parts.join('; ') });
+}
+
+/** Whether the hall has dug rock, has seen no ore of the first metals in it and has been told of none: who still looks for ore. */
+export function noOreYet(readers: ReaderSet, registry: Registry): boolean {
+  if (!readers.has('03')) return false;
+  const terrain = readers.of<Partial<TerrainReader>>('03');
+  if (terrain.rockDug?.() !== true || (terrain.oreSigns?.().length ?? 0) > 0) return false;
+  const minerals = registry.table<MineralRow>('minerals');
+  const materials = registry.table('materials');
+  const ores = new Set(minerals.ids().filter((id) => minerals.byId(id)?.yields?.some((y) => FIRST_METALS.includes(y.metal ?? '')) === true).map((id) => materials.index(id)));
+  const { map } = readers;
+  for (let i = 0; i < map.w * map.h * map.d; i += 1) if (ores.has(map.materialAt(i)) && (map.flagsAt(i) & TileFlag.Discovered) !== 0) return false;
+  return true;
+}
+
+/** What a miner noticed: the ore's material index and the steps to it, east, south and up; `plain`: told with its tiles. */
+export interface OreNoticed { readonly material: number; readonly dx: number; readonly dy: number; readonly dz: number; readonly plain: boolean; /** The marked tile's level. */ readonly z: number }
+
+/** The signs of an ore in the rock, by the metal it gives; an ore of any other has the sign `other`, a gem `gem`. */
+const SIGNS: readonly string[] = ['iron', 'copper', 'tin', 'coal', 'gold', 'silver', 'lead'];
+
+/**
+ * 03 § Discovery, ore signs: what is told of an ore a miner noticed: `sign`, what shows in the rock; `ore`, its name,
+ * with the metal for iron and copper; `where`, its side and level, with the tiles when they were told.
+ */
+export function oreSignWords(registry: Registry, strings: Strings, o: OreNoticed): { sign: string; ore: string; Ore: string; where: string } {
+  const row = registry.table<{ id: string; name: string; class?: string }>('materials').byIndex(o.material);
+  const metals = (registry.table<MineralRow>('minerals').byId(row?.id ?? '')?.yields ?? []).map((y) => y.metal ?? y.material ?? '');
+  const name = (row?.name ?? '').toLowerCase();
+  const sign = row?.class === 'gem' ? 'gem' : SIGNS.find((s) => metals.includes(s)) ?? 'other';
+  const first = FIRST_METALS.find((m) => metals.includes(m));
+  const n = Math.max(Math.abs(o.dx), Math.abs(o.dy));
+  const levels = Math.abs(o.dz);
+  const way = compassWay(o.dx, o.dy);
+  const level = strings.get(o.dz === 0 ? 'ui.ore_sign.level' : o.dz < 0 ? 'ui.ore_sign.down' : 'ui.ore_sign.up', { n: levels });
+  // From above the first cavern to as deep as it lies: the way there may open it.
+  const deep = o.z > CAVERN_1_Z_MAX && o.z + o.dz <= CAVERN_1_Z_MAX;
+  const said = way === 'here' ? strings.get(o.dz < 0 ? 'ui.ore_sign.under' : 'ui.ore_sign.over', { n: levels })
+    : strings.get(o.plain ? 'ui.ore_sign.tiles' : 'ui.ore_sign.side', { n, way: strings.get(`ui.brink.way.${way}`), level });
+  const ore = first === undefined ? name : strings.get('ui.ore_sign.of', { ore: name, metal: first });
+  const near = Math.max(n, levels) <= ORE_SIGN_NEAR;
+  return {
+    sign: strings.get(`ui.ore_sign.${near ? 'near' : 'sign'}.${sign}`),
+    ore,
+    Ore: capitalize(ore),
+    where: deep ? strings.get('ui.ore_sign.caverns', { where: said }) : said,
+  };
 }

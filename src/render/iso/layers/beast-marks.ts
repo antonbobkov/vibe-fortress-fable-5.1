@@ -5,6 +5,7 @@
  * - **A nest** sits in its tree's crown, drawn after the tree and lit as it: full, with something
  *   bright in it, while it holds anything.
  * - **A beavers' dam** is a heap of logs on the top of each of its tiles, lying from bank to bank.
+ * - **An ore sign** is a stain on the ground where a miner noticed ore, in the ore's colour.
  * - **Up there.** On the level in view, the red triangle over what stands on the tile a great beast
  *   is above. It shines: no night dims it.
  * - **Two eyes** where one hides, over the dark, with neither ring nor shadow; they blink now and
@@ -13,7 +14,7 @@
 
 import { TileKind } from '@core/map3d';
 import type { TileIndex } from '@core/types';
-import { EYES_BLINK_MS, EYES_BLINK_PERIOD_MS, ISO_DAM_DOWN_PX, ISO_NEST_UP_PX } from '../../constants';
+import { EYES_BLINK_MS, EYES_BLINK_PERIOD_MS, ISO_DAM_DOWN_PX, ISO_NEST_UP_PX, ISO_ORE_SIGN_UP_PX } from '../../constants';
 import { viewDelta } from '../projection';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 
@@ -41,6 +42,17 @@ export function drawDam(ctx: LayerContext, tile: LayerTile, pass: LayerPass): vo
   const held = (dx: number, dy: number): number => (map.inBounds(tile.x + dx, tile.y + dy, tile.z) && map.kindAt(map.index(tile.x + dx, tile.y + dy, tile.z)) !== TileKind.Open ? 1 : 0);
   const [dx, dy] = held(-1, 0) + held(1, 0) >= held(0, -1) + held(0, 1) ? [1, 0] : [0, 1];
   ctx.sprite(tile, 'building:beaver_dam', tile.sx, tile.sy + ISO_DAM_DOWN_PX, { facing: viewDelta(dx, dy, ctx.turn).dv !== 0 ? 0 : 1 });
+}
+
+/** Where a miner noticed ore (03 § Discovery, ore signs). */
+export function oreSignTiles(ctx: LayerContext): ReadonlySet<TileIndex> {
+  return new Set(ctx.scene.oreSignTiles());
+}
+
+/** The stain of it at the back of the tile, where a tunnel's near wall does not hide it, in the ore's colour, under what lies and stands there. */
+export function drawOreSign(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
+  const ore = pass === 'moving' && ctx.scene.discovered(tile.i) ? ctx.scene.oreSign(tile.i) : 0;
+  if (ore !== 0) ctx.sprite(tile, 'mark:ore_sign', tile.sx, tile.sy - ISO_ORE_SIGN_UP_PX, { tint: ctx.materialColor(ore) });
 }
 
 /** Where a beast's marks may be drawn this frame. */

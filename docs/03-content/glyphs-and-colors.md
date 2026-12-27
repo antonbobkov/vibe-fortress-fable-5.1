@@ -324,6 +324,7 @@ A `harvest_ice` designation takes `des_dig` (it is a miner's work), and an `igni
 | ice | `▒` / `.` | `ice_blue` | `black` |
 | fire | `^` / `‼` alternating | `yellow` / `red` | `black` |
 | web | `*` | `silk_white` | `black` |
+| ore noticed here, on a floor (03 § Discovery) | `£` | `white`, or `black` on a pale ore | the ore's |
 
 ### Creatures
 

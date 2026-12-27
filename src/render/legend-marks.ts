@@ -19,6 +19,8 @@ export type LegendSample =
   | { readonly kind: 'building'; readonly type: string; readonly material: string; readonly as: Partial<SceneBuilding> }
   /** 18 § Great beasts: what the map shows of one it does not. */
   | { readonly kind: 'beast'; readonly mark: 'above' | 'eyes' }
+  /** 03 § Discovery: where a miner noticed ore. */
+  | { readonly kind: 'ore_sign'; readonly material: string }
   /** An overlay of step 8; `turn`: at the other beat of a designation's blink; `digits`: with its priority digit. */
   | { readonly kind: 'overlay'; readonly overlay: SceneOverlay; readonly turn?: true; readonly digits?: true };
 
@@ -44,6 +46,7 @@ export const LEGEND_MARKS: readonly { readonly id: string; readonly cells: reado
   { id: 'great', cells: [{ kind: 'creature', species: 'hoard_drake', as: { hostile: true, great: true } }] },
   { id: 'above', cells: [{ kind: 'beast', mark: 'above' }] },
   { id: 'eyes', cells: [{ kind: 'beast', mark: 'eyes' }] },
+  { id: 'ore_sign', cells: [{ kind: 'ore_sign', material: 'hematite' }, { kind: 'ore_sign', material: 'malachite' }] },
   { id: 'fire_line', cells: [overlay({ kind: 'fire_line' })] },
   { id: 'locked', cells: [{ kind: 'building', type: 'door', material: 'oak', as: { role: 'door', state: 'closed', locked: true } }] },
   { id: 'material', cells: [stool('oak'), stool('granite'), stool('gold')] },

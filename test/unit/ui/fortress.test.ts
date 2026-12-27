@@ -362,6 +362,7 @@ describe('T-M1-14 announcements', () => {
       HearthMoved: 'alert',
       CavernWord: 'note',
       FarShoreSeen: 'note',
+      OreNoticed: 'note',
       DeepsilverWord: 'note',
       GroveLit: 'note',
       GroveSeen: 'note',

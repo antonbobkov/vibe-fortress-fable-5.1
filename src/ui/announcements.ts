@@ -70,6 +70,7 @@ import { newcomersHungry, wealthFell } from './wealth-mark';
 import type { ImmigrationReader } from '@systems/immigration/reader';
 import { carverText, firstMetal } from './first-metal';
 import { brinkWords, farShoreParams, feastTile, paleFrom, wonderText } from './great-moments';
+import { oreSignWords } from './ore-hint';
 import { placedWait } from './placed-wait';
 import { infectionCare, orderWaitingFor, pileFull, rotPiles } from './small-lines';
 import type { SortiesReader } from '@systems/sorties';
@@ -648,6 +649,7 @@ export class AnnouncementLog {
     if (event.type === 'CavernBreached') out['wonder'] = wonderText(readers, this.strings, e['cavern'], Number(e['tile']));
     // 03 § Discovery, the word at the brink, and the pale metal in a hall that had its word before.
     if (event.type === 'FarShoreSeen') Object.assign(out, farShoreParams(readers, this.registry, this.strings, e));
+    if (event.type === 'OreNoticed') Object.assign(out, oreSignWords(this.registry, this.strings, { material: this.registry.table('materials').index(String(e['material'])), dx: Number(e['dx']), dy: Number(e['dy']), dz: Number(e['dz']), plain: e['plain'] === true, z: readers.map.unpack(Number(e['tile'])).z }));
     if (event.type === 'CavernWord') out['things'] = brinkWords(readers, this.registry, this.strings, Number(e['cavern']), Number(e['tile']), Number(e['vein'] ?? -1));
     if (event.type === 'DeepsilverWord') out['way'] = paleFrom(readers, this.strings, Number(e['vein']));
     if (event.type === 'MidwinterFeast') out['short'] = e['short'] === '' ? '' : this.strings.get(`announce.midwinter.short.${String(e['short'])}`);

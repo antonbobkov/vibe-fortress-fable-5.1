@@ -161,6 +161,8 @@ export interface TerrainStateV1 {
   paleWord?: boolean;
   /** `03` § Discovery: the far shores a dwarf has named, in the order they were: `[cavern, first tile of the way, ground beyond, floors to lay, rock to dig, when]`. Absent while none. */
   farShores?: [number, TileIndex, TileIndex, number, number, Tick][];
+  /** `03` § Discovery, ore signs: the veins a miner has told of: `[marked tile or -1 once seen, the vein's lowest tile, its tile nearest the mark, 1 when told with its tiles, when]`. Absent while none. */
+  oreSigns?: [TileIndex, TileIndex, TileIndex, 0 | 1, Tick][];
   /** The `LocalMapSpec` of the map, for the legend and regeneration in tests (`03` § State). */
   spec: LocalMapSpec | null;
   /** `EntitiesMoved` batches handled but not yet ticked (discovery runs next tick; D-082). */
