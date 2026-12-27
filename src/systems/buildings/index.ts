@@ -106,6 +106,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     'SetRackDrying',
     'PlanRoom',
     'CancelRoomPlan',
+    'ChangePlannedBeds',
   ];
   readonly pendingToggles: { id: EntityId; on: boolean; atTick: number }[] = [];
 
@@ -469,6 +470,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       NameSlab: () => this.burial.nameSlab(cmd, _ctx),
       ReleaseHeld: () => buildings.releaseHeld(cmd),
       SetRackDrying: () => this.racks.setDrying(cmd),
+      ChangePlannedBeds: () => this.plans.changeBeds(cmd, _ctx.readers.has('11') ? _ctx.readers.of<JobsReader>('11') : null),
       PlanRoom: () => this.plans.plan(cmd),
       CancelRoomPlan: () => this.plans.cancel(cmd),
     };

@@ -24,7 +24,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import type { ItemsReader } from '@systems/items';
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
-import { HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, WAY_WORD_TILES, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
+import { PLACED_WAIT_DAYS, HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, WAY_WORD_TILES, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { artifactFrom } from './panels/look-artifact';
 import { dayWords, deadNames, grantedWords, lingererTile, seekParams } from './panels/look-lingerer';
@@ -72,6 +72,7 @@ import type { ImmigrationReader } from '@systems/immigration/reader';
 import { carverText, firstMetal } from './first-metal';
 import { brinkWords, farShoreParams, feastTile, paleFrom, wonderText } from './great-moments';
 import { oreSignWords } from './ore-hint';
+import { longestOtherBeds } from './other-beds';
 import { placedWait } from './placed-wait';
 import { inClosedCavern, infectionCare, killedByOurs, orderWaitingFor, pileFull, quarry, rotPiles, wantsRoom } from './small-lines';
 import type { SortiesReader } from '@systems/sorties';
@@ -2383,6 +2384,20 @@ export class AnnouncementLog {
     told.push('placed');
     const focus = entityTile(readers, wait.buildingId);
     return { line: this.append('alert', wait.text, tick, focus, undefined, wait.key), severity: 'alert', focus };
+  }
+
+  /** 14 § Zones, Another kind of bed (T-1803): asked once a day, told once a season; its focus is the bed that has waited longest. */
+  bedsWaitAlert(readers: ReaderSet, told: string[], tick: number): Announced | null {
+    const beds = longestOtherBeds({ readers, registry: this.registry, strings: this.strings });
+    if (beds === null || tick - beds.since < PLACED_WAIT_DAYS * TICKS_PER_DAY) return null;
+    const season = `beds:${Math.floor(dayIndexOf(tick) / DAYS_PER_SEASON)}`;
+    if (told.includes(season)) return null;
+    told.splice(0, told.length, ...told.filter((key) => !key.startsWith('beds:')), season);
+    const n = beds.waiting.length;
+    const key = `announce.beds_wait.${n === 1 ? 'one' : 'many'}`;
+    const text = this.strings.get(key, { n, days: Math.floor((tick - beds.since) / TICKS_PER_DAY), lie: beds.text });
+    const focus = entityTile(readers, beds.waiting[0] ?? 0);
+    return { line: this.append('alert', text, tick, focus, undefined, key), severity: 'alert', focus };
   }
 
   /** 07 § Player-facing behavior (T-1790): an empty plot nobody sows; asked once a day, told once a season for each plot. */

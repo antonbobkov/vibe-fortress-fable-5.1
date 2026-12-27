@@ -732,7 +732,7 @@ export class FortressScreen implements Screen {
       const blows = event.type !== 'AttackResolved' || this.settings.combatLog === 'all' || (this.settings.combatLog === 'hits only' && event['outcome'] === 'hit');
       const lines = !blows ? []
         : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick, this.ui.cropHarvested), this.log.foodOrderAlert(readers, readers.calendar.tick, this.ui), this.log.unburiedAlert(readers, readers.calendar.tick),
-          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.newcomersAlert(readers, readers.calendar.tick), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.hiveAlerts(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick), this.log.looseGoodsNote(readers, this.ui, readers.calendar.tick), this.log.plotWaitNote(readers, this.ui.onceTold, readers.calendar.tick)]
+          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.newcomersAlert(readers, readers.calendar.tick), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), this.log.bedsWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.hiveAlerts(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick), this.log.looseGoodsNote(readers, this.ui, readers.calendar.tick), this.log.plotWaitNote(readers, this.ui.onceTold, readers.calendar.tick)]
         : event.type === 'HourPassed' ? [this.log.announce(event, readers, readers.calendar.tick), this.drinkLine()]
         : [this.log.announce(event, readers, readers.calendar.tick)];
       for (const done of fight === null ? lines : [fight]) {
@@ -4934,6 +4934,8 @@ export class FortressScreen implements Screen {
         }
         if (letter === 'x') return submit(this.jobs.cancel(ctx));
         if (letter === 'w' && !press.shift) {
+          const beds = this.jobs.otherBeds(ctx);
+          if (beds !== null) { this.notice(beds.done); return submit([beds.command]); }
           const cmds = this.jobs.useKept(ctx);
           if (cmds !== null) this.notice(this.strings.get(cmds[0]?.['on'] === true ? 'ui.orders.kept_taken' : 'ui.orders.kept_left'));
           return submit(cmds);

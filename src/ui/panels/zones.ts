@@ -58,6 +58,7 @@ import { buildingName, itemPlace, stockpileName, stockpilePreset, wrapText, zone
 import { breedingStoppedText, feedDetailText, feedsText, grassOutlook, grassOutlookText, overGrazed, pastureFeed, pasturesFeed } from '../pasture';
 import { PASTURE_BARE_WARN_DAYS, TOMB_NAMES } from '../constants';
 import { fishingTrouble } from '../fishing';
+import { otherBedsFor, type OtherBeds } from '../other-beds';
 import type { ForagingReader } from '@systems/foraging';
 import { FISH_BASE_PERMILLE, FISH_PER_SKILL, FISH_PER_TILE, MIN_FISHING_TILES } from '@systems/foraging/constants';
 import type { Rgb } from '@render/palette';
@@ -382,6 +383,8 @@ export class ZoneTool {
       return false;
     }
     if (zone.type === 'stockpile' && this.stockpile.key(ctx, zone.id, key)) return true;
+    const beds = accel(ctx, key) === 'w' ? bedsInStead(ctx, zone) : null;
+    if (beds !== null) { useBeds(ctx, beds); return true; }
     if ((zone.type === 'bedroom' || zone.type === 'sanctum') && accel(ctx, key) === 'o') { this.startOwner(ctx); return true; }
     // 14 § Burial, Coffins ready: `+` and `-` step a tomb's setting, as its [+] and [-] do.
     if (zone.type === 'tomb' && (key.key === '+' || key.key === '=' || key.key === '-')) {
@@ -1160,6 +1163,12 @@ function drawRoomSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
       row += wrapLabel(s, col, row, line.text, { width, indent: 2, fg: line.tone === 'alert' ? s.theme.alert : s.theme.text });
     }
   }
+  const beds = bedsInStead(ctx, zone);
+  if (beds !== null) {
+    row += wrapLabel(s, col, row, `${strings.get('ui.other_beds.waits')} ${beds.text}`, { width, indent: 2, fg: s.theme.alert });
+    label(s, col, row, `${acceleratorLabel('w', ctx.shiftLetters)} ${beds.caption}`, { width });
+    s.hit({ col, row: row++, cols: width, rows: 1 }, () => useBeds(ctx, beds));
+  }
   if (zone.type === 'bedroom') {
     const ownerId = b?.ownerOf(zone.id) ?? 0;
     const owner = ownerId === 0 ? strings.get('ui.zone.nobody') : nameOf(ctx, ownerId);
@@ -1174,6 +1183,17 @@ function drawRoomSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     }
   }
   return row;
+}
+
+/** A bed planned in the zone waits while beds of another kind lie in stock (14 § Zones, Another kind of bed); null for none. */
+function bedsInStead(ctx: PanelContext, zone: ZoneView): OtherBeds | null {
+  const b = buildings(ctx);
+  return b === null ? null : zone.tiles.reduce<OtherBeds | null>((found, t) => found ?? (b.at(t) === 0 ? null : otherBedsFor(ctx, b.at(t))), null);
+}
+
+function useBeds(ctx: PanelContext, beds: OtherBeds): void {
+  ctx.submit(beds.command);
+  ctx.notice?.(beds.done);
 }
 
 /** What an engraving by the hall's hands is worth on the mean: over everybody the crafts labor may send, as a master and a novice are sent alike. */

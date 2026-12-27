@@ -202,6 +202,10 @@ A ruin's workshops, hearths, trade depots and wells, and its levers, pressure pl
 - *Taken back.* `CancelRoomPlan { planId }` takes away the marks not dug yet and the furniture not built yet. What is cut stays cut, and what is built stays.
 - Plans never share a tile. A plan's id is its lowest tile.
 
+**Another kind of bed.** A planned bed waits for the kind it was planned as, a wooden or a stone one. While it waits for one to be made and beds of the other kind lie in stock (pallets are laid of what there is, and are not counted), its line in Jobs, its own panel and its bedroom's say how many: "Waiting: 1 bed — order at a carpenter's workshop. 13 stone beds lie in stock.", and `[w]` there uses them. After `PLACED_WAIT_DAYS` days (24) an alert says it, once a season.
+
+`ChangePlannedBeds { from, to, count }` is that key: up to `count` beds planned as `from` become `to`, first those planned in the world, by id, then the beds of rooms not cut yet. Each is planned anew in its place, at its priority. A bed that a dwarf is at, or that is planned with a piece of its own, stays as it is.
+
 ### Names and numbers
 
 The player knows a zone or a building by its type and its number among those of its type: "Tomb #2", "Stockpile #1 (Food)", "Carpenter's workshop #1", "Trade depot #1". The log, the panels and the zone menu use that name, never an entity id.
@@ -326,7 +330,7 @@ Each built building contributes `materialValue + type.valueBonus` (plus the link
 
 ### Commands
 
-`PlaceBuilding`, `CancelBuilding`, `DeconstructBuilding`, `SetBuildingPriority`, `UseKeptCloth` (12 § Cloth kept for dressings, Let go), `CreateZone`, `ResizeZone`, `RemoveZone`, `SetZoneSetting`, `AssignRoom`, `LinkMechanism`, `UnlinkMechanism`, `SetDoorMode`, `SetHatchMode`, `SetPlateTrigger`, `ReleaseCage`, `AssignCoffin`, `BuryRemains` (§ Burial, Remains), `NameSlab` (§ Burial, A name on a slab), `ReleaseHeld` (§ Building wants), `SetRackDrying` (§ The drying rack), `PlanRoom` and `CancelRoomPlan` (§ Zones, A room in one order).
+`PlaceBuilding`, `CancelBuilding`, `DeconstructBuilding`, `SetBuildingPriority`, `UseKeptCloth` (12 § Cloth kept for dressings, Let go), `CreateZone`, `ResizeZone`, `RemoveZone`, `SetZoneSetting`, `AssignRoom`, `LinkMechanism`, `UnlinkMechanism`, `SetDoorMode`, `SetHatchMode`, `SetPlateTrigger`, `ReleaseCage`, `AssignCoffin`, `BuryRemains` (§ Burial, Remains), `NameSlab` (§ Burial, A name on a slab), `ReleaseHeld` (§ Building wants), `SetRackDrying` (§ The drying rack), `PlanRoom` and `CancelRoomPlan` (§ Zones, A room in one order), `ChangePlannedBeds` (§ Zones, Another kind of bed).
 
 ### Events consumed
 

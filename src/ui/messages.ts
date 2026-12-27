@@ -48,6 +48,7 @@ import type { Binding } from './keymap';
 import { figure } from './panels/context';
 import { actionText, contextTitle } from './panels/help';
 import { foodFor } from './larder-days';
+import { otherBedsFor } from './other-beds';
 import { bridgeBlocking } from './bridge-landing';
 import { type Barrier, barriersTo } from './no-way';
 import { BUILD_MAGMA_NAMED } from './constants';
@@ -1199,7 +1200,7 @@ const NOT_FOUND_SUBJECT: Readonly<Record<string, string>> = Object.freeze({
   SuspendWorkshop: 'workshop', ForbidItem: 'items', ClaimItem: 'items', DumpItem: 'items', MeltItem: 'items', ReturnGraveGood: 'items',
   SetStockpileFilter: 'zone', SetStockpileContainers: 'zone', SetStockpilePriority: 'zone', LinkStockpile: 'zone', SetStockpileCellar: 'zone', SetStockpileArtifacts: 'zone',
   PlaceBuilding: 'building_type', CancelBuilding: 'building', DeconstructBuilding: 'building',
-  SetBuildingPriority: 'building', UseKeptCloth: 'building', ResizeZone: 'zone', RemoveZone: 'zone', SetZoneSetting: 'zone', AssignRoom: 'zone',
+  SetBuildingPriority: 'building', UseKeptCloth: 'building', ChangePlannedBeds: 'building_type', ResizeZone: 'zone', RemoveZone: 'zone', SetZoneSetting: 'zone', AssignRoom: 'zone',
   LinkMechanism: 'building', UnlinkMechanism: 'building', SetDoorMode: 'building', SetHatchMode: 'building',
   SetPlateTrigger: 'building', ReleaseCage: 'building', AssignCoffin: 'building', BuryRemains: 'items', NameSlab: 'items', ReleaseHeld: 'building', DisbandSquad: 'squad',
   SetSquadMembers: 'squad', SetSquadLeader: 'squad', SetSquadMode: 'squad', SetSquadEquipment: 'squad',
@@ -1635,8 +1636,11 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): JobBlockText {
         get long(): string {
           if (filter['occupied'] === true) return s.get('ui.block.advice', { text, advice: s.get('ui.advice.caged_creature') });
           const source = sourceOf(env, filterItemIds(env.registry, filter));
-          return source.advice !== '' ? s.get('ui.block.advice', { text, advice: source.advice })
+          const made = source.advice !== '' ? s.get('ui.block.advice', { text, advice: source.advice })
             : source.where === '' ? text : s.get('ui.block.order_at', { text, where: source.where });
+          // 14 § Zones, Another kind of bed: one is to be made, and others lie in stock.
+          const beds = job.target?.kind === 'building' ? otherBedsFor(env, job.target.ref) : null;
+          return beds === null ? made : `${made.replace(/\.$/, '')}. ${beds.text}`;
         },
       };
     }

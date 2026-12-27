@@ -33,6 +33,7 @@ import { goodsWaiting, goodsWaitText, type GoodsWaitReason } from '../goods-wait
 import { stocksCategory, stocksTopCategory, treeCategory } from '../stock-category';
 import { acceleratorLabel } from '../keymap';
 import { buildingName, capitalize, jobBlockText, listText, matchName, materialItemName, ownName, whereMade, withArticle, wrapHang, wrapText, zoneName } from '../messages';
+import { otherBedsFor } from '../other-beds';
 import { carriedArtifacts } from '../raid-lines';
 import type { Surface } from '../surface';
 import { label, type ListState } from '../widgets';
@@ -752,6 +753,8 @@ export class BuildingPanel {
     if (view.state !== 'built') {
       const waiting = this.waiting(ctx);
       if (waiting !== '') out.push({ id: 'waiting', text: waiting, tone: 'alert' });
+      const beds = otherBedsFor(ctx, this.id);
+      if (beds !== null) out.push({ id: 'other_bed', text: key('w', beds.caption), key: 'w', run: () => { ctx.submit(beds.command); ctx.notice?.(beds.done); } });
       if (view.state === 'planned') {
         const priority = (view.settings['priority'] as number | undefined) ?? PRIORITY_DEFAULT;
         const head = s.get('ui.building.priority', { n: priority });
