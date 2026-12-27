@@ -152,6 +152,12 @@ export const LEFT_FROST_HOURS = 240;
 export const SPOT_RADIUS = 6;
 export const SPOT_RADIUS_DOG = 10;
 export const WEB_TICKS = 100;
+/** § Cavern monsters, *Webs in the hall*: so many dwarves held in a day are told of (unmeasured). */
+export const WEB_HELD_LINE = 3;
+/** And not again for so many days (unmeasured). */
+export const WEB_LINE_REST_DAYS = 7;
+/** The most webs hanging together with one that held a dwarf that are gathered with it (unmeasured). */
+export const WEB_PATCH_TILES = 24;
 export const CAVE_SEEK_RADIUS = 20;
 export const CAVE_RETURN_TICKS = 600;
 export const CAVE_BALK_TICKS = 100;

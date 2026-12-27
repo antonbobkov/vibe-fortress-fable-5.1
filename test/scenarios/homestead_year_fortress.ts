@@ -493,6 +493,9 @@ export function runHomesteadYear(w: TestWorld): void {
 
     if (!orderedWorkshops.has('farmers_workshop') && buildings.get(workshopIds['farmers_workshop']!)?.state === 'built') {
       orderedWorkshops.add('farmers_workshop');
+      // A cheese takes three milk, the one cow gives one every four days and loose milk keeps for five: that three
+      // lay together hung on which of them found a barrel. Two are laid in, the third is the cow's (T-1814).
+      w.spawnItem('milk', 'milk', spTiles[1]!, 2);
       command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['farmers_workshop']!,

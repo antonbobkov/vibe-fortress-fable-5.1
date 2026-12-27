@@ -4382,5 +4382,9 @@
   {
     "table": "sounds",
     "id": "sealed"
+  },
+  {
+    "table": "hints",
+    "id": "hint_master"
   }
 ]

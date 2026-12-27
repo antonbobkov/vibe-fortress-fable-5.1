@@ -1271,10 +1271,10 @@ export class OrdersPanel {
    * among them; equals keep the Units order), each with that skill and where else it is busy: its
    * squad and its titles. "Frode Brightward · Crafting 8 · Thane".
    */
-  workerRows(ctx: PanelContext, id: EntityId): { dwarfId: EntityId; text: string }[] {
+  workerRows(ctx: PanelContext, id: EntityId): { dwarfId: EntityId; level: number; text: string }[] {
     const building = this.buildings(ctx)?.get(id);
     const reader = this.reader(ctx);
-    const anyone = { dwarfId: 0, text: ctx.strings.get('ui.workshop.pick.anyone') };
+    const anyone = { dwarfId: 0, level: 0, text: ctx.strings.get('ui.workshop.pick.anyone') };
     if (building === undefined || reader === null || !ctx.readers.has('10')) return [anyone];
     const jobs = ctx.readers.of<JobsReader>('11');
     const dwarves = ctx.readers.of<DwarvesReader>('10');
@@ -1294,7 +1294,13 @@ export class OrdersPanel {
       const text = ctx.strings.get('ui.workshop.pick.row', { name: nameOf(ctx, dwarf), skill: skills.byId(skill)?.name ?? skill, level: Math.max(0, level) });
       return { dwarfId: dwarf, level, order, text: busy.length === 0 ? text : ctx.strings.get('ui.workshop.pick.busy', { text, busy: busy.join(', ') }) };
     }).sort((a, b) => b.level - a.level || a.order - b.order);
-    return [anyone, ...rows.map(({ dwarfId, text }) => ({ dwarfId, text }))];
+    return [anyone, ...rows.map(({ dwarfId, level, text }) => ({ dwarfId, level, text }))];
+  }
+
+  /** The worker of a workshop with none set: "any", and who its work is offered to first (11 § Assignment, *A bench keeps its hand*): "any, Frode first". */
+  anyWorker(ctx: PanelContext, id: EntityId): string {
+    const [, best] = this.workerRows(ctx, id);
+    return best === undefined || best.level < 1 ? ctx.strings.get('ui.workshop.any_worker') : ctx.strings.get('ui.workshop.any_hand', { name: shortDwarfName(nameOf(ctx, best.dwarfId)) });
   }
 
   /** Opens the worker picker on a workshop, at its assigned worker's row. */
@@ -2193,7 +2199,7 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
     }
     return;
   }
-  const worker = workshop.assignedWorker === 0 ? strings.get('ui.workshop.any_worker') : ctx.readers.entities.get(workshop.assignedWorker, C.Creature)?.name ?? '?';
+  const worker = workshop.assignedWorker === 0 ? panel.anyWorker(ctx, id) : ctx.readers.entities.get(workshop.assignedWorker, C.Creature)?.name ?? '?';
   label(s, col, rect.row + 1, strings.get('ui.workshop.worker', { name: worker }), { width });
   // 10 § Inspiration: a bench a maker has for its idea says whose and what.
   const idea = workedIdea(ctx, id);

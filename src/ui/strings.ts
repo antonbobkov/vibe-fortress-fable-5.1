@@ -2586,7 +2586,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.units.ideas_go': '[v] go',
   'ui.units.ideas_read': '[Enter] read',
   'ui.units.ideas_more': '{n} more',
-  'ui.units.ideas_none': 'Nobody is inspired. Once a season a dwarf of level {level} or more in a making skill may be.',
+  'ui.units.ideas_none': 'Nobody is inspired. From Year {year} on, once a season, a dwarf of level {level} or more in a making skill may be.',
   'ui.units.ideas_full': 'With {n} waiting for an answer, no new idea comes.',
   'ui.units.idea.offered': 'your answer?',
   'ui.units.idea.held': 'held',
@@ -2916,6 +2916,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.job_wait.party': 'Nobody takes it: {n} foes stand near the patient.',
   'ui.job_wait.kept_by_threat.one': 'Nobody takes it yet: {name}, free with the {labor} labor, keeps clear of {what}.',
   'ui.job_wait.kept_by_threat.many': 'Nobody takes it yet: {n} free dwarves with the {labor} labor keep clear of {what}.',
+  'ui.job_wait.hand': 'Kept a while for {name}, the best hand at it who can come. After that anybody takes it.',
   'ui.job_wait.not_taken.one': 'Nobody takes it yet, though {name} has the {labor} labor and is free: it may need more skill, a tool another dwarf holds, or a way clear of danger.',
   'ui.job_wait.not_taken.many': 'Nobody takes it yet, though {n} dwarves with the {labor} labor are free: it may need more skill, a tool another dwarf holds, or a way clear of danger.',
   // Orders panel, the "Add order" picker and the workshop panel (`panels.md` §§ Orders, Add order,
@@ -3118,6 +3119,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.picker.back': '[Esc] back',
   'ui.workshop.worker': 'Worker: {name}',
   'ui.workshop.any_worker': 'any',
+  'ui.workshop.any_hand': 'any, {name} first',
   'ui.workshop.suspended': 'Suspended',
   'ui.workshop.magma': 'magma powered',
   'ui.workshop.no_recipes': 'No recipes in this version.',
@@ -5881,6 +5883,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.monster_way_said': '"Now it can walk to us, too," says {dwarf}.',
   // 03 § Discovery, the far shore (T-1785).
   // 03 § Discovery, ore signs (T-1795): what a miner notices of a vein near by.
+  'announce.webs_hold.chore': '{n} dwarves were held fast in cave webs today, at ({x},{y},z{z}). The webs are good silk, and will be gathered.',
+  'announce.webs_hold.spider': '{n} dwarves were held fast in webs today, at ({x},{y},z{z}). The spider that spins them lives there, so nobody is sent for the silk: kill it, or close that way.',
+  'announce.webs_hold.ranch': '{n} dwarves were held fast today in the webs about the caged spider, at ({x},{y},z{z}). A Gather zone [z] over them clears them every day.',
   'announce.ore_noticed': '{dwarf}: "{Ore}, {where}. {sign}." The spot is marked.',
   // An ore an order of the hall waits for.
   'announce.ore_noticed_waited': '{dwarf}: "{Ore}, {where}. {sign}." The spot is marked, and an order waits for it.',

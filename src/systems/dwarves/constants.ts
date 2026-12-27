@@ -191,20 +191,26 @@ export const COMPANY_RELIEF = 40;
 /** `10` § The lingering, wishes: the level of a craft from which a dwarf may wish for a masterwork of it. */
 export const WISH_SKILL_LEVEL = 10;
 /** `10`: Inspiration: the level of a making skill it needs. */
-export const INSPIRE_MIN_LEVEL = 12;
+export const INSPIRE_MIN_LEVEL = 7;
+/** `10`: Below this level nobody has an idea before `INSPIRE_FROM_YEAR`; places, budget and days held grow from it. */
+export const INSPIRE_MASTER_LEVEL = 12;
+/** `10`: The first year in which a dwarf below `INSPIRE_MASTER_LEVEL` may have an idea. */
+export const INSPIRE_FROM_YEAR = 3;
+/** `10`: Days after the hall's last idea in which only a master may have another: two seasons, whatever day of theirs the idea falls on. */
+export const INSPIRE_HALL_REST_DAYS = 50;
 /** `10`: The most an inspired design's budget can be: the relic's. */
 export const INSPIRE_BUDGET_MAX = 6;
 /** `10`: A master's chance of inspiration a season, permille. */
-export const INSPIRE_BASE_PERMILLE = 400;
+export const INSPIRE_BASE_PERMILLE = 250;
 /** `10`: What each level over `INSPIRE_MIN_LEVEL` adds to it. */
-export const INSPIRE_LEVEL_PERMILLE = 20;
+export const INSPIRE_LEVEL_PERMILLE = 30;
 /** `10`: Offers the hall may have unanswered. */
 export const INSPIRE_UNANSWERED_MAX = 3;
 /** `10`: Days to answer an offer; "not now" starts them again, once. */
 export const INSPIRE_OFFER_DAYS = 28;
 /** `10`: Days an accepted inspiration is held. */
 export const INSPIRE_HOLD_DAYS = 168;
-/** `10`: Days each level over `INSPIRE_MIN_LEVEL` adds. */
+/** `10`: Days each level over `INSPIRE_MASTER_LEVEL` adds. */
 export const INSPIRE_HOLD_PER_LEVEL = 14;
 /** `10`: Days each point of its budget adds. */
 export const INSPIRE_HOLD_PER_BUDGET = 7;

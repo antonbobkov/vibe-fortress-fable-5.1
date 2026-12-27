@@ -252,8 +252,11 @@ function play(seed: string): Played {
       // at the map's edge (`pp-runecraft-2`: y 1), and a tile off the map wraps to one a level down that nobody reaches.
       const north = Math.max(0, cy - 3);
       const { x: ax, y: ay, z: az } = ent.get(apprentice, C.Position)!;
+      // The one with the best view over the stockpile first: behind a workshop a caster throws at nobody (T-1814).
+      const sees = (t: TileIndex): number => pile.filter((to) => w.readers.of<CombatReader>('16').lineOfSight(t, to)).length;
       const station = rect(w, cx - 3, north, z, 7, cy - north)
         .filter((t) => w.readers.pathing.reachable(w.index(ax, ay, az), t, 'walker'))
+        .map((t) => ({ t, seen: sees(t) })).sort((p, q) => q.seen - p.seen || p.t - q.t).map(({ t }) => t)
         .find((t) => w.game.world.applyCommand({ type: 'SetSquadStation', squadId: s.squad, tile: t }).ok);
       if (station === undefined) throw new Error('pp_runecraft: no station north of the wagon');
       cmd(w, { type: 'SetSquadMode', squadId: s.squad, mode: 'active' });

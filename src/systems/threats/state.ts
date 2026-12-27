@@ -11,6 +11,7 @@ import type { RngState } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
 import type { GraveDebt } from './grave-walk';
 import type { RevenantState } from './revenant';
+import type { WebsHeld } from './web-chore';
 
 export interface ScheduleEntryState {
   nextTick: number;
@@ -104,6 +105,8 @@ export interface ThreatsStateV1 {
   revenant?: RevenantState;
   /** § What a grave wants back. Absent: nothing. */
   graves?: GraveDebt[];
+  /** § Cavern monsters, *Webs in the hall*. Absent: nobody was ever held. */
+  webHeld?: WebsHeld;
   /** 18 § Mist nights: the black mere's schedule and its dead. Omitted on a map without a mere; absent in an older save of one: its first hour starts it. */
   mist?: MistState;
   /** 18 § Great beasts: their schedule. Omitted before the first day one could be due, and at peril 0; absent in an older save past that day: its next day starts it. */

@@ -128,7 +128,7 @@ describe('T-332 panels: orders, add order, workshop, animals, mood, population a
   it('Workshop names the building and its worker, lists what it can make, and lists its own orders', () => {
     const rows = render('workshop');
     expect(rows[0]).toMatch(/^Carpenter's workshop #\d+$/);
-    expect(rows[1]).toBe('Worker: any');
+    expect(rows[1]).toMatch(/^Worker: any, .+ first$/);
     expect(rows[3]).toMatch(/^─+ Recipes ─+$/);
     for (const recipe of ['Wooden bolts', 'Buckler', 'Barrel', 'Bin', 'Bucket', 'Chair']) {
       expect(rows.some((row) => row.startsWith(`• ${recipe}`)), recipe).toBe(true);

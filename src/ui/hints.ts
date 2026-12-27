@@ -13,7 +13,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import { attacksFromRange } from '@systems/combat/threats';
 import type { ItemsReader } from '@systems/items';
-import type { DwarvesReader } from '@systems/dwarves';
+import { MAKING_SKILLS, type DwarvesReader } from '@systems/dwarves';
 import type { Job, JobsReader } from '@systems/jobs';
 import type { PlantsReader } from '@systems/plants';
 import { HAULER_WARNING_MIN_WORKERS, IDLE_HAULER_WARNING } from '@systems/jobs/constants';
@@ -155,6 +155,8 @@ export interface HintFacts {
   tutorial?: boolean;
   /** 12 § Studies: the hall has no forge, no anvil and none asked for, and the one people that brings one is soon due. */
   anvilWanted?: boolean;
+  /** 10 § Inspiration: from the autumn of Year 2 on nobody of the hall is on the way to master a making skill. */
+  noHandAtACraft?: boolean;
 }
 
 /** Each row is the predicate stated by its `03-content/ui-keymap-and-screens.md` content trigger. */
@@ -240,6 +242,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_ore': return f.oreMissing === true;
     case 'hint_ore_sign': return f.oreNoticed === true;
     case 'hint_anvil': return f.anvilWanted === true;
+    case 'hint_master': return f.noHandAtACraft === true;
     default: return false;
   }
 }
@@ -273,6 +276,9 @@ const CARAVAN_HINT_DAY = 26;
 
 /** The day of winter from which `hint_anvil` may show. */
 const ANVIL_HINT_DAY = 20;
+/** `hint_master`: how many dwarves the hall has, and the level that is on the way to mastery (unmeasured). */
+const MASTER_HINT_DWARVES = 12;
+const MASTER_HINT_LEVEL = 5;
 /** `hint_pyre`: the bodies in the open that raise it. */
 const PYRE_HINT_BODIES = 10;
 
@@ -640,6 +646,15 @@ export class HintEngine {
     return onlyTraded({ readers, registry: this.registry, strings: this.log.strings }, 'forge')?.asked === false;
   }
 
+  /** `hint_master`: a hall of `MASTER_HINT_DWARVES` in which, from the autumn of Year 2 on, nobody has reached `MASTER_HINT_LEVEL` in a making skill. */
+  private noHandAtACraft(readers: ReaderSet): boolean {
+    const { year, season } = readers.calendar;
+    if (this.ui.hintsShown.includes('hint_master') || year < 2 || (year === 2 && season < 2) || !readers.has('10')) return false;
+    const dwarves = readers.of<DwarvesReader>('10');
+    return dwarves.population() >= MASTER_HINT_DWARVES &&
+      !dwarves.adults().some((id) => MAKING_SKILLS.some((skill) => dwarves.skill(id, skill) >= MASTER_HINT_LEVEL));
+  }
+
   private evaluate(readers: ReaderSet): void {
     const f = this.facts(readers);
     for (const row of this.registered) if (hintPredicate(row.id, f)) this.show(row.id, readers.calendar.tick, true, this.studyWhere(row, readers));
@@ -789,7 +804,7 @@ export class HintEngine {
       deadInTheOpen: this.deadInTheOpen(readers),
       powderNearFire: !this.ui.hintsShown.includes('hint_powder_fire') && anyPowderPileNearFire(readers),
       spiderRanch: this.pending('hint_spider_ranch'),
-      anvilWanted: this.anvilWanted(readers), tutorial: this.tutorial(),
+      anvilWanted: this.anvilWanted(readers), noHandAtACraft: this.noHandAtACraft(readers), tutorial: this.tutorial(),
       hiveShort: readers.has('08') && readers.of<AnimalsReader>('08').hives()
         .some((id) => readers.of<AnimalsReader>('08').hiveFlowers(id) < HIVE_FLOWERS_MIN),
       skylightBuilt: this.pending('hint_skylight'),

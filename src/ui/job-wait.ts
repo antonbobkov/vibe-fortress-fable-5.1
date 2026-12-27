@@ -36,7 +36,7 @@ import { capitalize, freesSoldier, jobBlockText, jobThreatText, listText, nothin
 import { activityLabel } from './panels/units';
 
 /** Why an open job waits, most decisive first. */
-export type JobWaitReason = 'no_labor' | 'party' | 'on_duty' | 'hurt' | 'sheltering' | 'lever' | 'away' | 'fled' | 'tool_held' | 'tool_short' | 'ahead' | 'nearer' | 'busy' | 'unreachable' | 'needs' | 'kept_by_threat' | 'not_taken';
+export type JobWaitReason = 'no_labor' | 'party' | 'on_duty' | 'hurt' | 'sheltering' | 'lever' | 'away' | 'fled' | 'tool_held' | 'tool_short' | 'ahead' | 'nearer' | 'busy' | 'unreachable' | 'needs' | 'kept_by_threat' | 'hand' | 'not_taken';
 
 export interface JobWait {
   readonly reason: JobWaitReason;
@@ -227,6 +227,10 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
     if (sheltering === workers.length) return say('sheltering');
     return { reason: 'away', text: s.get('ui.job_wait.away', { whom, labor }) };
   }
+
+  // 11 § Assignment, A bench keeps its hand.
+  const hand = Number(job.data['hand'] ?? 0);
+  if (hand !== 0 && env.readers.calendar.tick < Number(job.data['handUntil'])) return { reason: 'hand', text: s.get('ui.job_wait.hand', { name: name(hand) }) };
 
   // 11 § Job steps: a job that threats interrupted `JOB_THREAT_FLIGHTS` times within the day, its hostile alive.
   const fled = fledText(env, job);
