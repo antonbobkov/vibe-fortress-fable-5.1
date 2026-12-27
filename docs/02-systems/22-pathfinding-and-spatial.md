@@ -185,6 +185,7 @@ When a command has dirtied connectivity and its normal pass has not run, a save 
 - `pathing.chunkReaches(from, chunk, class)` — whether one of the chunk's components carries `from`'s label: when not, no tile of the chunk is reachable from `from`, so a search may pass over the chunk (T-1395)
 - `pathing.lineOfSight(a, b)`, `pathing.lineOfFire(a, b)`, `pathing.labelOf(i, class)` (debug)
 - `pathing.requestsPending()`, `pathing.requestsServed()` — the requests waiting or in progress, and the requests settled so far (the debug panel)
+- `pathing.wayLength(from, to, class)`: about how many steps the way between two tiles is, from the guide of the regions (§ Far walks) and with no search of the tiles; -1 where the labels know none
 - `pathing.connectivityRevision()` — a counter that changes whenever the connectivity labels are rebuilt. It is derived and not saved; 10 uses it to recheck the shelter of shut-out civilians only when connectivity has changed
 - `spatial.inRadius`, `spatial.inBox`, `spatial.at`, `spatial.nearest`
 - `spatial.onLevel(i, r, kind?, levels = 0)` — `inRadius` within `levels` levels of `i` (its own level alone by default), reading those levels' chunks only (T-1436)

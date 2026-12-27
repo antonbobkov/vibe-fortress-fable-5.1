@@ -994,7 +994,9 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
   if (n !== undefined && !urgent) {
     for (const want of ranked(n, false))
       if (!LEISURE.includes(want) && host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), safeTarget)) return;
-    if (LEISURE.some((want) => n[want] >= leisureMark(ctx, id, want)) && host.activities.startHallErrand(ctx, id, b, safeTarget)) return;
+    // 11 § Assignment, *The tile behind*: one who digs far below does not climb home for a talk or a seat with more to dig beside it.
+    const digsOn = host.hasJobs && ctx.readers.of<JobsReader>('11').digsOn(id);
+    if (!digsOn && LEISURE.some((want) => n[want] >= leisureMark(ctx, id, want)) && host.activities.startHallErrand(ctx, id, b, safeTarget)) return;
   }
   if (warmUp(host, ctx, id, b)) return;
   const age = ctx.world.entities.get(id, C.Creature)?.ageTicks ?? ADULT_AGE_YEARS * TICKS_PER_YEAR;

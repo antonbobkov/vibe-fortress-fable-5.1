@@ -25,6 +25,10 @@ import { medicNear } from '@systems/health/wounds';
 import { choose, effectivePriority, estDistance, type Candidate } from './assign';
 import {
   ASSIGN_WORKERS_PER_TICK,
+  DIGGING,
+  DIG_ON_TICKS,
+  FACE_STAY_TILES,
+  FAR_FACE_STEPS,
   BLOCKED_RETRIES_PER_TICK,
   BLOCKED_RETRY_TICKS,
   FAILED_WALK_RETRY_TICKS,
@@ -153,6 +157,11 @@ export class JobBoard implements JobsApi, JobSink {
    * launcher was seen unable to use it (down or a patient), while it still is; saved.
    */
   readonly toolAway = new Map<EntityId, number>();
+  /**
+   * § Assignment, *The tile behind* (T-1808): who has just dug a tile and waits by it for the next: the tile, until
+   * when, the digging jobs beside it, which nobody else is given meanwhile, and whether it is far from the hall; saved.
+   */
+  private readonly faces = new Map<EntityId, { readonly tile: TileIndex; until: number; next: readonly number[]; readonly far: boolean }>();
   /**
    * During one `retryBlocked` pass, whether some worker holds or can fetch each tool. Nothing in the
    * pass moves an item or a worker, so every `no_tool` job of the pass gets the same answer, and the
@@ -1333,6 +1342,95 @@ export class JobBoard implements JobsApi, JobSink {
     delete job.data['interruptOnDelivery'];
   }
 
+  // ---------- the tile behind (11 § Assignment, T-1808) ----------
+
+  /** A digging job is done: its digger is asked first for what is to be dug beside it. */
+  dug(job: Job, workerId: EntityId): void {
+    if (!DIGGING.includes(this.typeId(job))) return;
+    const next = this.toDigBeside(job.target.ref, workerId);
+    if (next.length === 0) return;
+    this.faces.set(workerId, { tile: job.target.ref, until: this.now + DIG_ON_TICKS, next, far: this.farFromHall(workerId) });
+    this.invalidateWorkAvailability();
+  }
+
+  private farFromHall(workerId: EntityId): boolean {
+    const hall = this.readers.has('14') ? this.readers.of<{ hearthHallTiles(): TileIndex[] }>('14').hearthHallTiles()[0] : undefined;
+    const from = this.workerTile(workerId);
+    return hall !== undefined && from >= 0 && this.readers.pathing.wayLength(from, hall, 'walker') >= FAR_FACE_STEPS;
+  }
+
+  /** `jobs.digsOn`: whether a dwarf has more to dig where he just dug, far from the hall. */
+  digsOn(workerId: EntityId): boolean {
+    const face = this.faces.get(workerId);
+    return face !== undefined && face.far && face.next.length > 0;
+  }
+
+  /** Whether a far digger eats, drinks or sleeps near his face, or is on the way to where he will. */
+  private staysBy(workerId: EntityId, tile: TileIndex): boolean {
+    const brain = this.world.entities.get(workerId, C.Brain);
+    if (brain?.behavior !== 'need' || !STAY_NEEDS.includes(brain.activity)) return false;
+    const { map } = this.world;
+    const near = (t: TileIndex): boolean => t >= 0 && estDistance(map.unpack(t), map.unpack(tile)) <= FACE_STAY_TILES;
+    return near(this.workerTile(workerId)) && (brain.targetTile < 0 || near(brain.targetTile));
+  }
+
+  /** The digging jobs of the tiles round `tile`, on its level and the ones over and under it, that nobody has and this worker may take, ascending. */
+  private toDigBeside(tile: TileIndex, workerId: EntityId): number[] {
+    const out: number[] = [];
+    for (const t of this.world.map.neighbors26(tile)) {
+      for (const type of DIGGING) {
+        const id = this.byKeyMap.get(`${type}:${t}`);
+        const job = id === undefined ? undefined : this.jobs.get(id);
+        if (job === undefined || job.workerId !== 0 || !(job.state === 'open' || (job.state === 'blocked' && job.blockedReason === 'unreachable'))) continue;
+        if (this.meantFor(job, workerId)) out.push(job.id);
+      }
+    }
+    return out.sort((a, b) => a - b);
+  }
+
+  /**
+   * Before the blocked jobs are tried again: who no longer waits (a need or a danger took him, the time is up, nothing is
+   * left to dig there) is forgotten; for the others, what the dug tile has just laid open is tried at once.
+   */
+  private stepFaces(): void {
+    if (this.faces.size === 0) return;
+    for (const id of Array.from(this.faces.keys()).sort((a, b) => a - b)) {
+      const face = this.faces.get(id);
+      if (face === undefined) continue;
+      const stays = face.far && this.staysBy(id, face.tile);
+      if (stays) face.until = this.now + DIG_ON_TICKS;
+      const waits = stays || (this.now < face.until && this.assignQueue.includes(id) && this.workerOf(id).jobId === 0);
+      const next = waits ? this.toDigBeside(face.tile, id) : [];
+      if (next.length !== face.next.length || next.some((jobId, k) => jobId !== face.next[k])) this.invalidateWorkAvailability();
+      face.next = next;
+      if (next.length === 0) this.faces.delete(id);
+      for (const jobId of next) {
+        const job = this.jobs.get(jobId) as Job;
+        if (stays || job.state !== 'blocked') continue;
+        delete job.failedWalk;
+        job.retryTick = Math.min(job.retryTick, this.now);
+        this.blockWrites += 1;
+      }
+    }
+  }
+
+  /** Whether a job is kept for another who waits beside it. */
+  private keptForDigger(jobId: number, workerId: EntityId): boolean {
+    if (this.faces.size === 0) return false;
+    let kept = false;
+    this.faces.forEach((face, id) => { if (id !== workerId && face.next.includes(jobId)) kept = true; });
+    return kept && this.faces.get(workerId)?.next.includes(jobId) !== true;
+  }
+
+  /** Whether a worker in the queue goes on waiting: he has just dug, and what lies behind is not laid open yet. */
+  private waitsToDig(workerId: EntityId): boolean {
+    const face = this.faces.get(workerId);
+    return face !== undefined && !face.next.some((id) => {
+      const job = this.jobs.get(id);
+      return job?.state === 'open' && this.eligible(job, workerId);
+    });
+  }
+
   // ---------- the worker side ----------
 
   assign(workerId: EntityId): void {
@@ -1587,7 +1685,7 @@ export class JobBoard implements JobsApi, JobSink {
     this.workAvailability.clear();
     for (const id of this.ids) {
       const job = this.jobs.get(id) as Job;
-      if (job.state !== 'open') continue;
+      if (job.state !== 'open' || this.keptForDigger(id, 0)) continue;
       const labor = this.jobLabor(job);
       if (labor === 0 && job.data['assignedWorker'] === undefined) continue;
       const labels: number[] = [];
@@ -1864,6 +1962,7 @@ export class JobBoard implements JobsApi, JobSink {
   }
 
   private eligible(job: Job, workerId: EntityId): boolean {
+    if (this.keptForDigger(job.id, workerId)) return false;
     if (this.shelteredFrom(job, workerId)) return false;
     const threat = this.avoidedThreatTile(workerId);
     if (threat >= 0 && this.avoidsThreat(job, threat, this.avoidedThreat(workerId))) return false;
@@ -2570,15 +2669,23 @@ export class JobBoard implements JobsApi, JobSink {
         for (const producer of this.producers) producer.produce(ctx, this);
         this.lapseReservations();
         this.releaseAbsentHolders();
+        this.stepFaces();
         this.retryBlocked();
         this.summonForPatients();
         this.assignQueue.sort((a, b) => a - b);
         let served = 0;
+        const waiting: EntityId[] = [];
         while (this.assignQueue.length > 0 && served < ASSIGN_WORKERS_PER_TICK) {
           const w = this.assignQueue.shift() as EntityId;
+          if (this.waitsToDig(w)) {
+            waiting.push(w);
+            continue;
+          }
           this.assignOne(w);
+          if (this.faces.delete(w)) this.invalidateWorkAvailability();
           served += 1;
         }
+        this.assignQueue.push(...waiting);
       },
     );
   }
@@ -2594,6 +2701,7 @@ export class JobBoard implements JobsApi, JobSink {
       standingOrders: { ...this.standingOrders },
       assignQueue: this.assignQueue.slice(),
       blockedRetryCursor: this.blockedRetryCursor,
+      ...(this.faces.size > 0 ? { faces: Array.from(this.faces.entries()).sort((a, b) => a[0] - b[0]).map(([id, f]) => [id, f.tile, f.until, f.next.slice(), f.far] as [EntityId, TileIndex, number, number[], boolean]) } : {}),
       ...(this.turnsTold.size > 0 ? { turnsTold: Array.from(this.turnsTold.entries()).sort((a, b) => (a[0] < b[0] ? -1 : 1)) } : {}),
       ...(this.toolAway.size > 0 ? { toolAway: Array.from(this.toolAway.entries()).sort((a, b) => a[0] - b[0]) } : {}),
     };
@@ -2633,6 +2741,8 @@ export class JobBoard implements JobsApi, JobSink {
     this.blockedRetryCursor = state.blockedRetryCursor;
     this.turnsTold.clear();
     for (const [danger, at] of state.turnsTold ?? []) this.turnsTold.set(danger, at);
+    this.faces.clear();
+    for (const [id, tile, until, next, far] of state.faces ?? []) this.faces.set(id, { tile, until, next: next.slice(), far });
     this.toolAway.clear();
     for (const [id, since] of state.toolAway ?? []) this.toolAway.set(id, since);
   }
@@ -2640,6 +2750,9 @@ export class JobBoard implements JobsApi, JobSink {
 
 /** What drives workers off a job (`11` § Job steps, *Turned back*). */
 export type TurnDanger = 'water' | 'fire' | 'foe';
+
+/** The errands (10's activities) a far digger comes back to his face from. */
+const STAY_NEEDS: readonly string[] = ['sleep', 'thirst', 'hunger'];
 
 /** The job type of 17's carry of a fallen dwarf to its bed. */
 export const CARRY_PATIENT = 'carry_patient';

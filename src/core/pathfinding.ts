@@ -1546,6 +1546,10 @@ export class PathingCore {
     return {
       reachable: (from, to, cls) => this.connectivity.reachable(from, to, cls),
       connectivityRevision: () => this.connectivity.revision,
+      wayLength: (from, to, cls) => {
+        const cost = this.connectivity.reachable(from, to, cls) ? this.connectivity.guideTo(to, cls).toGo(from) : Infinity;
+        return Number.isFinite(cost) ? Math.round(cost / STEP_COST) : -1;
+      },
       nearestReachable: (from, target, cls, limit) =>
         this.connectivity.nearestReachable(from, target, cls, limit),
       labelOf: (i, cls) => this.connectivity.label(i, cls),
@@ -1571,6 +1575,8 @@ export interface PathingCoreReader {
   /** Derived connectivity rebuild token (F-16 shelter invalidation). */
   connectivityRevision(): number;
   reachable(from: TileIndex, to: TileIndex, cls: MovementClass): boolean;
+  /** `22` § Far walks: about how many steps the way is, over the regions and with no search of the tiles; -1 where the labels know none. */
+  wayLength(from: TileIndex, to: TileIndex, cls: MovementClass): number;
   nearestReachable(from: TileIndex, target: TileIndex, cls: MovementClass, limit: number): TileIndex;
   labelOf(i: TileIndex, cls: MovementClass): number;
   /** T-1395: whether some tile of chunk `c` may be `reachable` from `from`; when not, none is. */
