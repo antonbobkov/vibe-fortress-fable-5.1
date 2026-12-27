@@ -58,7 +58,7 @@ export { habitOf, nightsOf } from './habits';
 export type { HarvestView, HarvestWantId, HarvestWantView } from './harvest';
 export type { MidwinterView } from './midwinter';
 export { INSPIRED_JOB, MAKING_SKILLS, places, type InspirationMark, type InspirationView, type InspireKept, type InspireNeedView } from './inspiration';
-export { CARRIED_ACTIVITY, COMING_UP_ACTIVITY, WAITING_BELOW_ACTIVITY, FIGHTING_ACTIVITY, FLEEING_ACTIVITY, HIDING_ACTIVITY, NO_JOB, RETREAT_ACTIVITY, select, tickDwarf, UNCONSCIOUS_ACTIVITY, type BrainHost } from './brain';
+export { CARRIED_ACTIVITY, COMING_UP_ACTIVITY, WAITING_BELOW_ACTIVITY, HOLDING_WOUND_ACTIVITY, FIGHTING_ACTIVITY, FLEEING_ACTIVITY, HIDING_ACTIVITY, NO_JOB, RETREAT_ACTIVITY, select, tickDwarf, UNCONSCIOUS_ACTIVITY, type BrainHost } from './brain';
 export { grantXp } from './skills';
 export {
   advanceNeeds,

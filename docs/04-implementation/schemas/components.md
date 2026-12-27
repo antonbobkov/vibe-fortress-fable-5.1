@@ -78,6 +78,7 @@ interface Brain { behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | '
                   behaviorUntil: Tick /* idle wait or cornered civilian combat deadline */; targetTile: TileIndex; activity: string; lastMistTick: Tick;
                   lastOutdoorThoughtHour: number; daysUnderground: number;
                   wentPast?: Tick /* when it last went for food or drink past a beast kept away from (10 § Behavior selection, step 4); absent before the first and in older saves */;
+                  holds?: EntityId /* the wounded dwarf whose wound this one goes to hold, or holds, in a cavern that is kept out of (18 § Cavern monsters, Keep out); absent: none */;
                   fireFlight?: Tick /* last tick in danger from fire or fleeing it; absent before the first flight and in older saves */;
                   viewSeen?: Tick /* last tick a view over a cavern moved it (10 § Needs); absent before the first and in older saves */;
                   fledFrom?: EntityId; fledTick?: Tick /* the hostile the civilian last ran or hid from, and when (10 § Behavior selection, step 1); absent before the first flight and in older saves */;

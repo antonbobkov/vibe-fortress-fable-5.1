@@ -16,6 +16,8 @@ export const CLOT_TICKS = 150;
 export const PAIN_UNCONSCIOUS = 80;
 export const BLOOD_UNCONSCIOUS_PERCENT = 40;
 export const BLOOD_DEATH_PERCENT = 20;
+/** Ticks between two health ticks, at each of which a wound bleeds (§ Bleeding). */
+export const HEALTH_TICKS = 5;
 export const UNTREATED_FRACTURE_PERCENT = 25;
 export const SUTURED_HEAL_PERCENT = 150;
 export const INFECTION_PERMILLE = 100;
@@ -42,6 +44,8 @@ export const BANDAGE_TICKS = 50;
 export const LAY_DOWN_CLEAR_TILES = 8;
 /** § Patients and hospitals (T-1603): a patient on its way home, on its feet or in a carrier's arms, waits for a medic who is this near with the bandage in hand (*unmeasured*). */
 export const MEET_MEDIC_TILES = 10;
+/** § Patients and hospitals, *Halfway* (T-1815): a dwarf that bleeds sets out for home when his bandage is farther off than this, by 11's estimated distance. */
+export const MEET_HALFWAY_TILES = 12;
 /** 17 § Patients and hospitals, Bandages first (T-1556): a bandage more than this many tiles farther from a dwarf that bleeds until it is bandaged gives way to a cloth (unmeasured). */
 export const DRESSING_FARTHER_TILES = 10;
 /** T-1547: with this many foes of a party by a patient nobody sets out to it (unmeasured). */

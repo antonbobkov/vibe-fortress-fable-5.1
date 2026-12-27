@@ -61,6 +61,9 @@ describe('T-1530 the carry of a fallen dwarf is walked', () => {
     const start = at(w, patient);
     walk(() => job()?.workerId === carrier);
     expect(says(w, patient)).toBe('Unconscious');
+    // The scratch bleeds with no cloth for it until it closes (T-1815: the carry calls the dwarf off its diagnosis before that).
+    walk(() => !care(w, patient).includes('bleeding'), 200);
+    expect(at(w, patient)).toBe(start);
     expect(care(w, patient)).toMatch(/is on the way to carry it to the hospital\.$/);
     walk(() => at(w, patient) !== start);
     expect(at(w, patient)).toBe(at(w, carrier));

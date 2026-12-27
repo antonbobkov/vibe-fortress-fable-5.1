@@ -35,6 +35,8 @@ export const WATCH_HOURS = 24;
 export const WATCH_FOE_TILES = 20;
 /** Ticks from one look at the way up out of a cavern that is kept out of to the next (18 § Cavern monsters, Keep out). */
 export const WAY_UP_LOOK_TICKS = 50;
+/** Ticks from one look of whoever is below to the next for a wound there to hold or bind (18 § Cavern monsters, Keep out, *The wounded*). */
+export const WOUND_LOOK_TICKS = 10;
 /** 10 § Sleeping: the percent sleeping on the floor rests at, below every bed's. */
 export const FLOOR_REST_PERCENT = 85;
 export const TALK_TICKS = 80;

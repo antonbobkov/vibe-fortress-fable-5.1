@@ -17,7 +17,7 @@ tick(ctx):
 retryBlocked(n): for job in blocked (creation order, cursor-resumed): if job.retryTick <= tick or job.retryTrigger fired:
                    job.failedWalk = unset
                    if reasonGone(job): job.state = open; job.blockedReason = null; emit JobUnblocked
-                   else: job.retryTick = tick + BLOCKED_RETRY_TICKS
+                   else: job.retryTick = tick + BLOCKED_RETRY_TICKS (LIFELINE_RETRY_TICKS for a patient's job at PATIENT_SUMMON_PRIORITY)
                    n--; if n==0: break
 reasonGone(job): no_worker → a worker has the labor; unreachable → a worker with the labor shares a label with a stand tile;
                  missing_input → every input's still-needed units are found (same search as claim, pockets of the forbidden set too, from the job's retry origin: its first stand tile joined to a worker with its labor, else its first stand tile, else its anchor);

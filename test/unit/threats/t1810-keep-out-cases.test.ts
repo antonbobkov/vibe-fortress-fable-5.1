@@ -8,6 +8,7 @@ import type { GameEvent } from '@core/events';
 import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import { killCreature } from '@systems/health/tick';
+import { createWound, heldBy } from '@systems/health/wounds';
 import type { JobsReader } from '@systems/jobs';
 import type { ThreatsReader } from '@systems/threats';
 import { AnnouncementLog } from '@ui/announcements';
@@ -333,6 +334,55 @@ describe('T-1810 hurt or thirsty below', () => {
     h.w.spawnItem('bandage', 'flax_cloth', h.w.index(38, 12, G), 3);
     h.w.game.world.emit({ type: 'DamageDealt', defenderId: patient, attackerId: 0, part: 'torso', damageType: 'edge', amount: 1 } as never);
     h.until(() => /andage/.test(h.doing(friend)), 300, hold);
+  });
+
+  /** T-1815: one who bleeds from a serious cut at column 45, and friends of hers who wait below; the beast between them and the one stair. */
+  function bleeds(...friends: (readonly [number, number, number])[]): { h: H; patient: EntityId; others: EntityId[]; blood(): number } {
+    const h = hall();
+    for (let z = G; z <= TOP; z += 1) h.w.carve(h.w.index(59, 12, z), TileKind.Wall);
+    const patient = h.w.spawnDwarf({ at: h.w.index(45, 12, G) });
+    const others = friends.map((at) => h.w.spawnDwarf({ at: h.w.index(...at) }));
+    h.step();
+    h.beast(20, 1, true);
+    h.e.get(patient, C.Body)!.parts[1]!.wounds.push(createWound('cut', 'serious', 20, h.w.tick));
+    h.w.game.world.emit({ type: 'DamageDealt', defenderId: patient, attackerId: 0, part: 'torso', damageType: 'edge', amount: 1 } as never);
+    const body = h.e.get(patient, C.Body)!;
+    body.blood = Math.floor(body.maxBlood * 0.38);
+    body.conscious = false;
+    h.say(1, true);
+    return { h, patient, others, blood: () => h.e.get(patient, C.Body)?.blood ?? 0 };
+  }
+
+  it('T-1815 a friend who waits below holds her wound, the player is told so, and he binds it with what lies there', async () => {
+    const { h, patient, others: [friend], blood } = bleeds([52, 12, G]);
+    const heldNow = (): boolean => heldBy(h.w.readers, patient) === friend;
+    h.until(heldNow, 80);
+    const left = blood();
+    h.step(300);
+    expect(blood()).toBe(left);
+    expect(h.w.map.xOf(h.tileOf(friend!))).toBeGreaterThan(40);
+    const name = (id: EntityId): string => h.e.get(id, C.Creature)!.name;
+    const told = h.events('WoundedCutOff');
+    expect(told.map(h.line)).toEqual([`${name(patient)} lies wounded below, and nobody gets there but past the cave crawler. ${name(friend!)} is there and sees to the wound.`]);
+    expect(careLine(h.w.readers, h.w.game.registry, strings, patient)).toEqual({ text: `Care: ${name(friend!)} is there and holds the wound. No way leads there but past the cave crawler.`, urgent: true });
+    await h.saved();
+    h.w.spawnItem('cloth', 'flax_cloth', h.w.index(48, 13, G), 2);
+    h.until(() => h.events('TreatmentDone').some((e) => e['kind'] === 'stop_bleeding'), 400);
+    expect(blood()).toBeGreaterThan(h.e.get(patient, C.Body)!.maxBlood * 0.2);
+  });
+
+  it('T-1815 the nearest holds it, another fetches the cloth meanwhile, and nobody comes to her past the beast', () => {
+    const { h, patient, others: [far, near], blood } = bleeds([57, 12, G], [49, 12, G]);
+    h.until(() => heldBy(h.w.readers, patient) === near, 80);
+    const left = blood();
+    h.w.spawnItem('cloth', 'flax_cloth', h.w.index(57, 13, G), 2);
+    h.until(() => h.events('TreatmentDone').some((e) => e['kind'] === 'stop_bleeding'), 400);
+    expect(h.events('TreatmentDone').find((e) => e['kind'] === 'stop_bleeding')).toMatchObject({ patientId: patient, medicId: far });
+    expect(blood()).toBeGreaterThanOrEqual(left);
+    // One on the beast's far side stays where he is, and she dies.
+    const alone = bleeds([13, 12, G]);
+    alone.h.until(() => !alone.h.e.alive(alone.patient), 600);
+    expect(alone.h.events('WoundedCutOff').map((e) => 'friendId' in e)).not.toContain(true);
   });
 
   /** One dwarf south of the cavern with a beast at each end of it, and drink on the tiles given. */
