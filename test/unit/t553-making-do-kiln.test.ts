@@ -224,6 +224,8 @@ describe('T-553 pots', () => {
     const grounded = w.spawnItem('pot', 'earthenware', w.index(22, 18, Z));
     w.spawnItem('drink', 'ale', { containerId: grounded }, 5);
     for (const id of [pot, jug, oakBucket]) api.attachToCarrier(id, hauler);
+    // The jug is what he hauls: a bucket that no job needs is put down within a tick (11 § Assignment).
+    (w.game.world.entities.get(hauler, C.Worker) as { carrying: number }).carrying = jug;
     w.step(1);
     const miss = { type: 'AttackResolved', attackerId: 0, defenderId: hauler, targetId: hauler, part: 'torso', damageType: 'blunt', amount: 0 } as const;
     w.game.world.emit({ ...miss, outcome: 'miss' });
