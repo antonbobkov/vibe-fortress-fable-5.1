@@ -64,6 +64,8 @@ function fixture(def: ThoughtDef): GameEvent | null {
   if (id === 'drank_from_a_mug') e.mug = true;
   if (id === 'held_a_feast') e.recipeId = 'cook_feast';
   if (id.startsWith('midwinter_')) e.grade = { midwinter_great: 'great', midwinter_kept: 'fair', midwinter_poor: 'poor' }[id];
+  if (id === 'harvest_evening') { e.grade = 'full'; e.came = 1; }
+  if (id === 'named_at_harvest') e.best = 1;
   if (id === 'traveller_tale') e.pay = 'tale';
   if (id === 'traveller_same_tale') e.flaw = 'same_tale';
   if (id === 'traveller_died') e.guest = true;

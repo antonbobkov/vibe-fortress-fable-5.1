@@ -180,6 +180,8 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `midwinter_great` | "A midwinter feast to remember." | +6 | 504 | linear | 1 | social | `MidwinterFeast` great, and not `again` (everyone) |
 | `midwinter_kept` | "We kept midwinter together." | +3 | 168 | linear | 1 | social | `MidwinterFeast` fair, or great and `again` (everyone) |
 | `midwinter_poor` | "A midwinter feast, and not enough of it." | −4 | 120 | linear | 1 | comfort | `MidwinterFeast` poor (everyone) |
+| `harvest_evening` | "Sat by the harvest fire, and stayed too long." | +3 | 192 | linear | 1 | social | `HarvestEvening` of any grade but `bare` (everyone) |
+| `named_at_harvest` | "They said my name at the harvest. Twice." | +5 | 672 | linear | 1 | pride | `HarvestEvening` that names this dwarf |
 | `traveller_tale` | "A tale from the road, and a true one." | +4 | 336 | linear | 1 | social | `TravellerPaid` with a tale (everyone) |
 | `traveller_same_tale` | "The tale of the goose again." | −1 | 72 | linear | 1 | comfort | `TravellerFlaw` of the same tale (everyone) |
 | `traveller_died` | "The guest by our hearth is dead." | −3 | 96 | linear | 1 | social | `TravellerDied` of a guest (everyone) |

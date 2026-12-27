@@ -67,6 +67,7 @@ The thought list fixed by this design (values and durations in `03-content/perso
 - **Social and comfort:** `talked_with_friend`, `talked_with_someone`, `sat_in_fine_room`, `hearth_visit`, `watched_pyre` (`PyreWatched`, 10), `hearth_lit` (one-time, everyone), `thane_hall_grand`, `thane_hall_bare`, `admired_statue`, `saw_masterwork`, `saw_it_carved`, `saw_the_dead_carved` and `saw_myself_carved` (`CarvingSeen`, 03 § Engravings), `felt_mist`, four for each water that falls in a hall (`FallWatched`, 10 § Needs: `ate_`, `sat_`, `stood_` and `stared_` `by_the_sea`, `by_the_river` and `by_dark_water`), four for a hall with a view over a cavern (`ViewWatched`, 10 § Needs: `ate_` and `idled_` `over_the_deep`, and `over_the_grove` when it is in sight), `warm_spring`, `saw_wisp` (a wisp appears within 8 tiles in line of sight, at most once a day: a dwarf who holds it sees no other), `lab_stink` (a dwarf of the fortress steps within `LAB_STINK_TILES` of a laboratory that spoiled a batch today, while it does not hold the thought: 25 § Draughts).
 - **Work and skill:** `made_masterwork`, `made_fine_item`, `skill_milestone` (levels 5/10/15/20), `legendary`, `finished_big_job` (a dig of 50+ tiles finished by the fortress: everyone with mining), `harvest_in` (farmers on harvest), `first_vein` (the finder), `rune_sick` (a caster's desperate fourth vial, 25 § Vials).
 - **Midwinter (10):** `midwinter_great`, `midwinter_kept` and `midwinter_poor` (`MidwinterFeast`, by how it went: everyone; a great one the winter after a great one, with nothing new on the table, is `midwinter_kept`).
+- **The harvest evening (10):** `harvest_evening` (`HarvestEvening` but for a `bare` one: everyone) and `named_at_harvest` (whom it names).
 - **The traveller snowed in (21):** `traveller_tale` (`TravellerPaid` with a tale), `traveller_same_tale` (`TravellerFlaw`) and `traveller_died` (`TravellerDied` of a guest): everyone.
 - **Guests (28):** `guest_at_the_grave`, `guest_took_the_dead`, `guest_robbed_us`, `guest_feast_great`, `guest_feast_poor`, `guest_fought` and `goblin_said_thanks` (`GuestGone`, by its `end`) and `guest_died` (`GuestDied`): everyone.
 - **Weather:** `caught_in_rain`, `caught_in_storm`, `snowed_on`, `bitter_cold`, `sweltering`, `saw_sunlight` (a dwarf who has been underground for 7+ days sees the sky: positive).
@@ -200,5 +201,5 @@ Thought values, durations and decay shapes are content; `MOOD_BASELINE` is globa
 ## Extension points
 
 - More uses of likes (§ Likes): dislikes, or a like that steers a crafter's choice of material.
-- More feasts of the year, as the midwinter one (10 § The midwinter feast): each needs its own reason to be let go.
+- More feasts of the year, as the midwinter one and the harvest evening (10): each needs its own reason to be let go.
 - Stress that accumulates across seasons: a second slow variable feeding `personalityBase`; keep the caps.

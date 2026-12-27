@@ -229,7 +229,8 @@ function nearView(readers: ReaderSet, view: SoundView): Partial<Record<NearLayer
     if (burning.length > 0) fire = times(loudest(burning), burning.length / AMBIENCE_FIRE_TILES);
   }
   if (readers.has('14')) {
-    for (const id of readers.of<BuildingsReader>('14').pyresBurning()) {
+    const buildings = readers.of<BuildingsReader>('14');
+    for (const id of [...buildings.pyresBurning(), ...(buildings.byType?.('harvest_fire') ?? [])]) {
       const pyre = readers.entities.get(id, C.Building);
       if (pyre !== undefined) fire = louder(fire, nearOf(map.unpack(pyre.origin), view));
     }

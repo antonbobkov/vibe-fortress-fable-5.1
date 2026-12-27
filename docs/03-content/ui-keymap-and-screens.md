@@ -272,7 +272,7 @@ An action applies to every marked dwarf when the cursor's row is marked, otherwi
 | `[v]` | the cursor to the ideas of the inspired, and back |
 | `[p]` | build with the piece in stock that the Thane's wish waits for |
 | `[o]` | order what the Thane wishes for from the best craftsman |
-| `[f]` | the midwinter feast, while it is offered |
+| `[f]` | the harvest evening or the midwinter feast, while it is offered |
 | `[h]` | the guest at the door, in the hall or to come |
 | `[g]` | all creatures: show one kind / all |
 
@@ -653,7 +653,7 @@ The page of one idea in the units panel, whole, and its answer (`ui-screens/pane
 
 ### Midwinter
 
-The page of the midwinter feast in the units panel, and its answer (`ui-screens/panels.md` § Units, The midwinter feast). While it is open its keys come in place of the units panel's; `Esc` or `Backspace` goes back.
+The page of the midwinter feast or the harvest evening in the units panel, and its answer (`ui-screens/panels.md` § Units, The midwinter feast, The harvest evening). While it is open its keys come in place of the units panel's; `Esc` or `Backspace` goes back.
 
 | Key | Action |
 |---|---|
@@ -874,6 +874,20 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.midwinter.great_more` | "The midwinter feast: {ale} drinks, {meals} good meals, and a seat for everyone. {who}Better than last winter's, they say. They will talk of it till spring." |
 | `announce.midwinter.fair` | "The midwinter feast: {ale} drinks and {meals} good meals. {who}A good evening. {short}" |
 | `announce.midwinter.poor` | "The midwinter feast: {ale} drinks and {meals} good meals. {who}{short} It was a short evening." |
+| `announce.harvest.offered` | "Shall the hall keep a harvest evening in {n\|day\|days}? It asks for {wants}: [u] [f]." |
+| `announce.harvest.brought.crop` | "{kind} for the harvest evening: a basket is in. {left}" |
+| `announce.harvest.brought.brew` | "A new barrel for the harvest evening, of a kind the cellar had not. {left}" |
+| `announce.harvest.brought.roast` | "There is something for the spit at the harvest evening. {left}" |
+| `announce.harvest.brought.yard` | "The yard has done its share for the harvest evening. {left}" |
+| `announce.harvest.brought.fish` | "There is fish for the harvest evening. {left}" |
+| `announce.harvest.brought.wood` | "There is wood enough for the harvest fire. {left}" |
+| `announce.harvest.passed` | "The harvest is in, and nobody has sat down to it. The hall had other things to see to." |
+| `announce.harvest.evening.full` | "The harvest evening: {where}, with {table}, and nothing wanting. {who}{best}" |
+| `announce.harvest.evening.some` | "The harvest evening: {where}, with {table}. {who}{best}" |
+| `announce.harvest.evening.bare` | "The harvest evening: {where}, with nothing much to put beside it. {who}It is a good fire." |
+| `announce.harvest.line.tale` | "{tale}" |
+| `announce.harvest.line.scene` | "{scene}" |
+| `announce.harvest.line.morning` | "{morning}" |
 | `announce.traveller.offered` | "A stranger stands at the door in the snow: {name}, {who}. Shall they come in?" |
 | `announce.traveller.let_in` | "{name} is let in, and shakes off the snow." |
 | `announce.traveller.left.refused` | "{name} is turned away, and goes on into the snow." |

@@ -49,10 +49,11 @@ import { isCutOff, shutInNeed } from '../shut-in';
 import { INSPIRE_MIN_LEVEL, LINGERERS_MAX } from '@systems/dwarves/constants';
 import { ideaOf, inspiredJobText } from '../inspiration';
 import { drawIdeaPage, ideasInOrder, layoutSection } from './units-ideas';
+import { drawHarvestPage, harvestLine, harvestOf } from './units-harvest';
 import { drawMidwinterPage, midwinterLine, midwinterOf } from './units-midwinter';
 import { drawTravellerPage, travellerAsked, travellerLine } from './units-traveller';
 import { accel, confirmThen, type PanelContext } from './context';
-import { nightsOf, type MidwinterView } from '@systems/dwarves';
+import { nightsOf, type HarvestView, type MidwinterView } from '@systems/dwarves';
 import type { GuestView, TravellerView } from '@systems/immigration';
 import { drawGuestPage, guestAsked, guestBuys, guestLine, type GuestAnswer } from './units-guest';
 import { isWeaponSkill, TRIAL_PREFIX } from '@systems/workshops';
@@ -280,9 +281,9 @@ export function isIdle(ctx: PanelContext, id: EntityId): boolean {
 }
 
 /** The need errands whose activity is the need's own name, read as verbs (10 § Player-facing behavior). */
-const NEED_ACTIVITIES = new Set(['hunger', 'thirst', 'sleep', 'social', 'comfort', 'joy', 'wake', 'grave', 'pyre', 'feast', 'names', 'embers', 'embers_walk']);
+const NEED_ACTIVITIES = new Set(['hunger', 'thirst', 'sleep', 'social', 'comfort', 'joy', 'wake', 'grave', 'pyre', 'feast', 'harvest', 'names', 'embers', 'embers_walk']);
 /** The picture of a mourner's errand (10 § Mourning): company's at a wake and at a feast, rest's by a grave. */
-const MOURNING_ICON: Readonly<Record<string, string>> = { wake: 'social', grave: 'comfort', pyre: 'joy', feast: 'social', names: 'social', embers: 'joy', embers_walk: 'joy' };
+const MOURNING_ICON: Readonly<Record<string, string>> = { wake: 'social', grave: 'comfort', pyre: 'joy', feast: 'social', harvest: 'social', names: 'social', embers: 'joy', embers_walk: 'joy' };
 /** Rest's errand, by the activity 10 gives it. */
 const SLEEP_ACTIVITY = 'sleep';
 
@@ -462,7 +463,7 @@ export class UnitsPanel {
   /** The idea whose page stands in the panel's place, by its number. */
   idea: number | null = null;
   /** A page stands in the panel's place: the midwinter feast's (10), the traveller's (21 § The traveller snowed in), or a guest's (28). */
-  page: 'feast' | 'traveller' | 'guest' | null = null;
+  page: 'feast' | 'harvest' | 'traveller' | 'guest' | null = null;
   /** T-678: `[1]` the dwarves, `[2]` every creature the map draws. Kept while the fortress is open, not saved. */
   tab: 0 | 1 = 0;
   /** `[g]` on the All tab: the one kind shown, or null for all. */
@@ -746,6 +747,23 @@ export class UnitsPanel {
     this.openPage('feast');
   }
 
+  /** `[f]` while it is offered, a click on its line, or its log line: the harvest evening's page. */
+  openHarvest(): void {
+    this.openPage('harvest');
+  }
+
+  /** The harvest evening whose page is open. */
+  openedHarvest(ctx: Pick<PanelContext, 'readers'>): HarvestView | null {
+    return this.page === 'harvest' ? harvestOf(ctx.readers) : null;
+  }
+
+  /** The answer to it. A yes stays on the page, which goes on counting. */
+  answerHarvest(ctx: PanelContext, answer: 'yes' | 'no'): void {
+    ctx.submit({ type: 'AnswerHarvest', answer });
+    ctx.notice?.(ctx.strings.get(`ui.harvest.said.${answer}`));
+    if (answer === 'no') this.page = null;
+  }
+
   /** `[h]`, a click on their line, or the log line of the knock: the traveller's page. */
   openTraveller(): void {
     this.openPage('traveller');
@@ -768,7 +786,7 @@ export class UnitsPanel {
     if (answer !== 'yes') this.page = null;
   }
 
-  private openPage(page: 'feast' | 'traveller' | 'guest'): void {
+  private openPage(page: 'feast' | 'harvest' | 'traveller' | 'guest'): void {
     this.openIdea(0);
     this.idea = null;
     this.page = page;
@@ -866,10 +884,12 @@ export class UnitsPanel {
       // The chooser is modal within the panel: the list keys under it wait.
       return true;
     }
-    const feast = this.openedFeast(ctx);
+    const harvest = this.openedHarvest(ctx);
+    const feast = harvest ?? this.openedFeast(ctx);
     if (feast !== null) {
-      if (letter === 'y') { if (feast.state !== 'called') this.answerFeast(ctx, 'yes'); }
-      else if (letter === 'x') { if (feast.state !== 'declined') this.answerFeast(ctx, 'no'); }
+      const answer = (say: 'yes' | 'no'): void => { if (harvest === null) this.answerFeast(ctx, say); else this.answerHarvest(ctx, say); };
+      if (letter === 'y') { if (feast.state !== 'called') answer('yes'); }
+      else if (letter === 'x') { if (feast.state !== 'declined') answer('no'); }
       else if (k === 'Backspace' || letter === 'f') this.page = null;
       else if (k === '1' || k === '2') { this.resetIdeas(); this.setTab(k === '1' ? 0 : 1); }
       else return TABLE_KEYS.includes(letter === '' ? k : letter) || LIST_KEYS.includes(k);
@@ -902,6 +922,10 @@ export class UnitsPanel {
     }
     if (letter === 'h' && guestAsked(ctx.readers) !== null) {
       this.openGuest();
+      return true;
+    }
+    if (letter === 'f' && harvestOf(ctx.readers) !== null) {
+      this.openHarvest();
       return true;
     }
     if (letter === 'f' && midwinterOf(ctx.readers) !== null) {
@@ -1192,6 +1216,12 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     return;
   }
   panel.idea = null;
+  // 10 § The harvest evening: its page, while it may be answered.
+  const harvestPage = panel.openedHarvest(ctx);
+  if (harvestPage !== null) {
+    drawHarvestPage(s, whole, ctx, harvestPage, { yes: () => panel.answerHarvest(ctx, 'yes'), no: () => panel.answerHarvest(ctx, 'no'), back: () => { panel.leaveIdeas(); } });
+    return;
+  }
   // 10 § The midwinter feast: its page, while it may be answered.
   const feastPage = panel.openedFeast(ctx);
   if (feastPage !== null) {
@@ -1233,8 +1263,9 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   const whim = dwarves?.whim?.() ?? null;
   const whimRows = whim === null ? [] : wrapText(whimLine(ctx, whim), rect.cols - 2, WHIM_ROWS);
   // 10 § The midwinter feast: its line under the Thane's, a click opens its page.
-  const feast = midwinterOf(ctx.readers);
-  const feastRows = feast === null ? [] : wrapText(midwinterLine(ctx, feast), rect.cols - 2, WHIM_ROWS);
+  const harvest = harvestOf(ctx.readers);
+  const feast = harvest ?? midwinterOf(ctx.readers);
+  const feastRows = feast === null ? [] : wrapText(harvest !== null ? harvestLine(ctx, harvest) : midwinterLine(ctx, feast as MidwinterView), rect.cols - 2, WHIM_ROWS);
   // 21 § The traveller snowed in: the same for them.
   const traveller = travellerAsked(ctx.readers);
   const travellerRows = traveller === null ? [] : wrapText(travellerLine(ctx, traveller), rect.cols - 2, WHIM_ROWS);
@@ -1261,7 +1292,7 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   feastRows.forEach((text, k) => {
     const row = rect.row + 1 + whimRows.length + k;
     label(s, rect.col + 1, row, text, { fg: feast?.state === 'offered' ? t.value : t.dim, width: rect.cols - 2 });
-    s.hit({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, () => panel.openFeast());
+    s.hit({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, () => { if (harvest !== null) panel.openHarvest(); else panel.openFeast(); });
   });
   travellerRows.forEach((text, k) => {
     const row = rect.row + 1 + whimRows.length + feastRows.length + k;
