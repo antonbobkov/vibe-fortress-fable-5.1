@@ -117,6 +117,19 @@ export const RAID_QUIET_TICKS = 6 * TICKS_PER_HOUR;
 /** § Squads, up for a raid: the longest an alarm keeps them all up; a watch (10's `WATCH_HOURS`). */
 export const RAID_UP_TICKS = 24 * TICKS_PER_HOUR;
 
+/** § Squads, a foe inside the doors: how near him, on his level, something the hall has built stands. */
+export const INSIDE_TILES = 8;
+/** A foe inside the doors: how often the hall looks. */
+export const INSIDE_LOOK_TICKS = 5;
+/** A foe inside the doors: how near him, a level counting two, a soldier who sleeps is woken by the noise (*unmeasured*). */
+export const NOISE_TILES = 12;
+
+/** § Training: how long a squad set to train has had no barracks when the log says so. */
+export const TRAIN_IDLE_HOURS = 3;
+
+/** § Equipment, his own weapon: how many levels better a member is with another kind than with the squad's to keep to it (*unmeasured*). */
+export const OWN_WEAPON_LEVELS = 3;
+
 /** § Squads, to a comrade: how far off, a level counting two, an active squad sets out for one of the hall who is fought (*unmeasured*). */
 export const COMRADE_TILES = 30;
 /** § Squads, to a comrade: how many tiles of walk a soldier leaves the drill for one of the hall who is fought (T-1784; *unmeasured*). */

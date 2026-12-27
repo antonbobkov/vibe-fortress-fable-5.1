@@ -18,6 +18,7 @@ import {
   ARMOR_MIN_SPEED_PERCENT,
   ARTIFACT_CLAIM_BONUS,
   KIT_LOCKS_NODE_LIMIT,
+  OWN_WEAPON_LEVELS,
   QUALITY_COMBAT_MULT,
 } from './constants';
 import { ammoOf, shareAmmunition, supplyOf } from './ammunition';
@@ -237,6 +238,7 @@ export function scoreWeapon(
   preferredClass: string,
   isRanged: boolean,
   drill = true,
+  ownClass = '',
 ): number {
   const item = entities.get(itemId, C.Item);
   if (!item) return -1;
@@ -278,10 +280,33 @@ export function scoreWeapon(
   if (preferredClass !== 'any' && wRow.weaponClass === preferredClass) {
     baseScore += 1000;
   }
+  // § Equipment, his own weapon: one of metal, no wooden one, of the class he is a master of comes before the squad's.
+  if (ownClass !== '' && metalTier > 0 && wRow.weaponClass === ownClass && wRow.training !== true) baseScore += 2000;
   // 25 § Setting stones: of two otherwise equal weapons, the enchanted one is taken.
   if (item.enchant !== undefined) baseScore += ENCHANT_CLAIM_BONUS;
 
   return baseScore + art;
+}
+
+/**
+ * § Equipment, his own weapon: the class a member is so much better with than with the squad's own that he keeps to it: `OWN_WEAPON_LEVELS`
+ * levels above the squad's class, or above every other for a squad that takes any. '' for none, and in a squad that wants one kind.
+ */
+export function ownWeaponClass(entities: Pick<EntityStore, 'get'>, registry: Registry, squad: Pick<Squad, 'equipment'>, id: EntityId): string {
+  const levels = entities.get(id, C.Skills)?.level;
+  if (squad.equipment.oneKind === true || levels === undefined) return '';
+  const skills = registry.table('skills');
+  const best = new Map<string, number>();
+  for (const row of registry.table<WeaponDefRow>('weapons').rows) {
+    if (row === undefined || isChannelRow(row) || (row.launcher !== undefined) !== squad.equipment.ranged || !skills.has(row.skill)) continue;
+    best.set(row.weaponClass, Math.max(best.get(row.weaponClass) ?? 0, levels[skills.index(row.skill)] ?? 0));
+  }
+  const wanted = squad.equipment.weaponClass;
+  const ranked = [...best].filter(([cls]) => cls !== wanted).sort((a, b) => b[1] - a[1]);
+  const [first, second] = ranked;
+  if (first === undefined) return '';
+  const against = wanted === 'any' ? second?.[1] ?? 0 : best.get(wanted) ?? 0;
+  return first[1] - against >= OWN_WEAPON_LEVELS ? first[0] : '';
 }
 
 /**
@@ -459,18 +484,23 @@ export function realWeaponFree(ctx: TickContext, ranged: boolean): boolean {
 
 /** Whether an enabled civilian lacks a held tool of this item category (a pick or an axe). */
 function civilianNeedsToolOf(ctx: TickContext, category: string | undefined): boolean {
-  if (!ctx.readers.has('11')) return false;
+  return workersOfTool(ctx, category).some((workerId) => !holdsToolOf(ctx, workerId, category));
+}
+
+/** The dwarves with the labor that a tool of this category is for; none for any other thing. */
+function workersOfTool(ctx: TickContext, category: string | undefined): readonly EntityId[] {
+  const labor = laborOfTool(category);
+  return labor === null || !ctx.readers.has('11') ? [] : ctx.readers.of<JobsReader>('11').workersWithLabor(labor);
+}
+
+function holdsToolOf(ctx: TickContext, workerId: EntityId, category: string | undefined): boolean {
   const entities = ctx.world.entities;
   const table = ctx.registry.table<ItemDefRow>('items');
-  const labor = laborOfTool(category);
-  if (labor === null) return false;
-  return ctx.readers.of<JobsReader>('11').workersWithLabor(labor).some((workerId) => {
-    return ![entities.get(workerId, C.Worker)?.toolId ?? 0, entities.get(workerId, C.Equipment)?.weapon ?? 0]
-      .some((toolId) => {
-        const tool = entities.get(toolId, C.Item);
-        return tool?.carriedBy === workerId && table.byIndex(tool.type)?.category === category;
-      });
-  });
+  return [entities.get(workerId, C.Worker)?.toolId ?? 0, entities.get(workerId, C.Equipment)?.weapon ?? 0]
+    .some((toolId) => {
+      const tool = entities.get(toolId, C.Item);
+      return tool?.carriedBy === workerId && table.byIndex(tool.type)?.category === category;
+    });
 }
 
 /**
@@ -536,8 +566,8 @@ class KitShelf {
     return list;
   }
 
-  weapons(preferredClass: string, ranged: boolean, drill: boolean): readonly Ranked[] {
-    return this.ranked(`weapon ${preferredClass} ${ranged} ${drill}`, (id) => scoreWeapon(this.ctx.registry, this.ctx.world.entities, id, preferredClass, ranged, drill));
+  weapons(preferredClass: string, ranged: boolean, drill: boolean, ownClass: string): readonly Ranked[] {
+    return this.ranked(`weapon ${preferredClass} ${ranged} ${drill} ${ownClass}`, (id) => scoreWeapon(this.ctx.registry, this.ctx.world.entities, id, preferredClass, ranged, drill, ownClass));
   }
 
   channels(): readonly Ranked[] { return this.ranked('channel', (id) => channelScore(this.ctx, id)); }
@@ -719,6 +749,7 @@ function lookAtKit(
   const channelAllowed = (itemId: EntityId): boolean => oneHandFree(itemId) && !(alone && entities.get(itemId, C.Item)?.art !== undefined);
   const isRanged = squad.equipment.ranged && !keepsShield;
   const preferredWeaponClass = squad.equipment.weaponClass;
+  const own = isRanged === squad.equipment.ranged ? ownWeaponClass(entities, registry, squad, soldierId) : '';
   const armorPreference = squad.equipment.armor;
   // 16 § Training: a training weapon is for drill; a soldier with a hostile in hand claims none.
   const drill = (entities.get(soldierId, C.Soldier)?.targetId ?? 0) === 0;
@@ -732,7 +763,7 @@ function lookAtKit(
   // A launcher with something to shoot comes before one without, whatever the squad prefers (T-1597).
   const supply = new Map<string, number>();
   const weaponScore = (itemId: EntityId): number => {
-    const sc = scoreWeapon(registry, entities, itemId, preferredWeaponClass, isRanged, drill);
+    const sc = scoreWeapon(registry, entities, itemId, preferredWeaponClass, isRanged, drill, own);
     const ammo = isRanged && sc >= 0 ? ammoOf(entities, registry, itemId) : undefined;
     if (ammo === undefined) return sc;
     let level = supply.get(ammo);
@@ -744,8 +775,8 @@ function lookAtKit(
 
   if (!holdsChannel && !keepsWeapon) {
     const kit = shelf();
-    const list = kit.weapons(preferredWeaponClass, isRanged, drill);
-    const may = (itemId: EntityId): boolean => !kit.neededTool(itemId) && canWieldWeapon(ctx, soldierId, itemId) && oneHandFree(itemId);
+    const list = kit.weapons(preferredWeaponClass, isRanged, drill, own);
+    const may = (itemId: EntityId): boolean => (!kit.neededTool(itemId) || (own !== '' && sparesTool(ctx, own, itemId, soldierId))) && canWieldWeapon(ctx, soldierId, itemId) && oneHandFree(itemId);
     // Launchers are ranked by their supply first, which is each soldier's own.
     const order = isRanged ? list.filter((r) => isAvailableItem(entities, r.id)).map((r) => ({ ...r, score: weaponScore(r.id) })).sort(bestFirst) : list;
     const best = better(order, currentWeaponScore, may);
@@ -971,6 +1002,16 @@ export function reequipAllSquads(ctx: TickContext): void {
     pool = kitPool(ctx, pool);
     reequipSquad(ctx, squadId, pool);
   }
+}
+
+/**
+ * § Equipment, his own weapon: whether a master of the class may take the pick or the axe though a worker lacks one: another
+ * lies free, or one of them has one, so that the work goes on.
+ */
+function sparesTool(ctx: TickContext, own: string, itemId: EntityId, soldierId: EntityId): boolean {
+  const row = ctx.registry.table<ItemDefRow>('items').byIndex(ctx.world.entities.get(itemId, C.Item)?.type ?? 0);
+  if (row === undefined || ctx.registry.table<WeaponDefRow>('weapons').byId(row.id)?.weaponClass !== own) return false;
+  return ctx.readers.of<ItemsReader>('13').available(row.id) > 1 || workersOfTool(ctx, row.category).some((id) => id !== soldierId && holdsToolOf(ctx, id, row.category));
 }
 
 /** The hands a weapon takes; 0 for item 0 and for what is no weapon. */

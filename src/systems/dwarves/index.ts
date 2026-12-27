@@ -482,7 +482,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
         this.interruptFlags.add(id);
       }
       // 16 § Squads, up for a raid: one of a squad that rests by turns looks each hour whether it is its turn.
-      if (brain?.behavior === 'duty' && brain.raid === 'turns') this.interruptFlags.add(id);
+      if (brain?.behavior === 'duty' && (brain.raid === 'turns' || brain.inside === 'turns')) this.interruptFlags.add(id);
       // T-1178: a civilian's stretch in shelter is as long as a watch. One whose stretch has run out selects
       // again, to serve its wants or take a turn, or to begin a new stretch where it is.
       if (brain?.behavior === 'retreat' && brain.shelterSince !== undefined && ctx.tick - brain.shelterSince >= WATCH_TICKS) {
@@ -704,6 +704,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     // (note), came of age (note), legendary (note)"; 17 owns "passed out" (`CreatureUnconscious`),
     // whose severity its own document gives (D-201).
     ctx.register.announcement('BeastLetLie', { severity: 'note', stringKey: 'announce.beast_let_lie' });
+    // 16 § Squads, a foe inside the doors: what the first of them left.
+    ctx.register.announcement('SoldierCalled', { severity: 'note', stringKey: 'announce.soldier_called', keyField: 'from' });
     ctx.register.announcement('WentPastBeast', { severity: 'alert', stringKey: 'announce.went_past_beast', keyField: 'need' });
     ctx.register.announcement('Starving', { severity: 'alert', stringKey: 'announce.starving' });
     ctx.register.announcement('TitleAssigned', { severity: 'note', stringKey: 'announce.title_assigned', atLeast: { field: 'dwarfId', value: 1 } });

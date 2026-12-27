@@ -162,6 +162,9 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BearerSet` | `itemId, dwarfId, prevId[, fell, name, bearer, tile]` | 13 (`dwarfId` 0: nobody now; `fell`, when no order took it: `death` or `dropped`, with its `name`, the last bearer's (`bearer`) and the `tile` it lies on) | ui |
 | `ArtifactTakenUp` | `itemId, dwarfId, name` | 16 (a squad's look at kit takes up a plain artifact, by no order) | ui |
 | `SquadGaveGround` | `squadId, targetId` | 16 (a squad on hold leaves its posts for a foe that strikes from where none of it can strike back; once a party, or a lone foe) | ui |
+| `SquadsStoodDown` | `squads[]` | 16 (the squads that stayed on duty under a calm alert for a foe who is gone, and are what they were before it) | ui |
+| `SoldierCalled` | `id, from` | 10 (a soldier on duty leaves what he is at for a foe inside the doors, 16 § Squads; `from`: `hunger`, `thirst`, `talk`, `seat`, `bed`, `sleep`) | ui |
+| `TrainingIdle` | `squadId` | 16 (a squad set to train has no barracks; once) | ui |
 | `InspirationOffered` | `inspirationId, dwarfId, name, itemType, material` | 10 (on a day of its own, at most one a season) | 24 (hint), ui |
 | `InspirationAnswered` | `inspirationId, dwarfId, name, itemType, material, answer` | 10 (`answer`: yes, later, no) | 15, 24 (hint), ui |
 | `InspirationWaiting` | `inspirationId, dwarfId, name, itemType, material, daysLeft, state, missing[]` | 10 (`INSPIRE_WAIT_ANSWER_DAYS` before an offer lapses, `INSPIRE_WAIT_HOLD_DAYS` before a hold does; `state`: offered, held; `missing`: `{ match, material?, count }` of each line short) | ui |
@@ -209,7 +212,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CreatureFled` | `id, from` | 16 | 18 |
 | `ThreatNearby` | `id, hostileId` | 16 | 10, 11, 15, 25 (the `fire` draughts) |
 | `SquadOrderIssued` | `squadId, order` | 16 | 10 (a kill order at Calm: those it sends choose afresh) |
-| `AlertChanged` | `from, to[, back[]]` | 16 (`back`: the squads that go back to the mode they had before the alert) | 08, 10, 11, 14, 19, ui |
+| `AlertChanged` | `from, to[, back[], stay[]]` | 16 (`back`: the squads that go back to the mode they had before the alert; `stay`: those that stay on duty while a foe is about) | 08, 10, 11, 14, 19, ui |
 | `KillRecorded` | `killerId, victimId, hostile, hunted, killerName, killerSpecies, victimName, victimSpecies[, mistake]` | 16 | 13 (`art.kills`), 15, 24 (milestones, legend) |
 | `TrainingSession` | `squadId, members[]` | 16 | 15 (barracks thought) |
 | `WoundInflicted` | `id, part, type, severity` | 17 | 15 |

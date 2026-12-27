@@ -1106,6 +1106,11 @@
   },
   {
     "context": "military_panel",
+    "key": "[u]",
+    "action": "one kind of weapon for all"
+  },
+  {
+    "context": "military_panel",
     "key": "[i]",
     "action": "squad stance: pursue or hold"
   },

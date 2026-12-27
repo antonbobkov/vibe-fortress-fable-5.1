@@ -350,6 +350,8 @@ export class AnnouncementLog {
   private readonly starving = new Map<string, { line: LogLine; ids: number[]; names: string[]; told: { readonly n: number; readonly tick: number } }>();
   /** The once-per-alert lines of sheltering dwarves locked away from their drink or food (`announceShutIn`; not saved). */
   private readonly shutIn = new ShutInWatch();
+  /** 16 § Squads, a foe inside the doors: when the log last told of a soldier called from what he was at. */
+  private calledTold = -Infinity;
   /** The once-a-season lines of farm plots whose crops the heat has stopped (`announceHeat`; not saved). */
   private readonly heat = new HeatWatch();
   /** The day's line of each kind of news that comes to one dwarf after another (`LOG_CROWDS`) and the dwarves it names (`announceCrowd`; not saved). */
@@ -555,6 +557,11 @@ export class AnnouncementLog {
     if (event.type === 'SquadGaveGround') {
       out['squad'] = readers.entities.get(Number(e['squadId'] ?? 0), C.Squad)?.name ?? '';
       out['foe'] = theCreature(this.strings, this.registry, readers.entities.get(Number(e['targetId'] ?? 0), C.Creature));
+    }
+    if (event.type === 'TrainingIdle') out['squad'] = readers.entities.get(Number(e['squadId'] ?? 0), C.Squad)?.name ?? '';
+    if (event.type === 'SquadsStoodDown') {
+      const ids = Array.isArray(e['squads']) ? e['squads'] as EntityId[] : [];
+      Object.assign(out, { n: ids.length, squads: this.squadNames(readers, ids) });
     }
     // 18 § Great beasts: who struck it, and what it ate.
     if (event.type === 'BeastEngaged') {
@@ -1283,6 +1290,10 @@ export class AnnouncementLog {
     return this.done(this.append('note', said.text, tick, p === undefined ? undefined : readers.map.index(p.x, p.y, p.z), undefined, said.key));
   }
 
+  private squadNames(readers: ReaderSet, ids: readonly EntityId[]): string {
+    return listText(this.strings, ids.map((id) => readers.entities.get(id, C.Squad)?.name ?? ''), 'and');
+  }
+
   /** The season's last note of the vermin its animals took: "The cats and dogs took 26 rats this season."; none for a season without. */
   private announceVerminTaken(tick: number): void {
     const table = this.registry.table<NamedRow & { plural?: string }>('creatures');
@@ -1304,6 +1315,11 @@ export class AnnouncementLog {
     if (event.type === 'NoMedic' && !othersWell(readers, Number(fields['id']))) return null;
     if (event.type === 'SeasonChanged') this.announceVerminTaken(tick);
     if (event.type === 'AlertChanged') this.shutIn.reset();
+    // 16 § Squads, a foe inside the doors: one line a day tells of it, the first soldier's.
+    if (event.type === 'SoldierCalled') {
+      if (tick - this.calledTold < TICKS_PER_DAY) return null;
+      this.calledTold = tick;
+    }
     // 06 § Registrations: the spring line says the river runs again only after outdoor water froze or thawed.
     if (event.type === 'TileFrozen' || event.type === 'TileThawed') { this.history.waterFroze = true; return null; }
     if (event.type === 'CreatureFled') return this.announceDrivenOff(Number(fields['id']) as EntityId, Number(fields['from'] ?? 0) as EntityId, readers, tick);
@@ -1635,9 +1651,9 @@ export class AnnouncementLog {
     }
     // 16 § Squads, Standing down.
     if (event.type === 'AlertChanged' && Array.isArray(fields['back'])) {
-      const names = (fields['back'] as EntityId[]).map((id) => readers.entities.get(id, C.Squad)?.name ?? '');
       key = 'announce.alert_changed.back';
-      Object.assign(params, { n: names.length, squads: listText(this.strings, names, 'and') });
+      const back = fields['back'] as EntityId[];
+      Object.assign(params, { n: back.length, squads: this.squadNames(readers, back) });
     }
     // 17 § Registrations: what will be done about an infection (T-1643).
     if (event.type === 'InfectionStarted' && typeof creatureId === 'number' && readers.entities.has(creatureId, C.Attributes)) {
@@ -1663,7 +1679,8 @@ export class AnnouncementLog {
     remember(event, this.voices);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     // 03 § Sealed vaults: a carving read names the artifact.
-    const own = raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.spentTail(fields, readers) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type, readers) ?? this.depotTail(event, readers) ?? this.roomTail(event, readers);
+    const stay = event.type === 'AlertChanged' && Array.isArray(fields['stay']) ? fields['stay'] as EntityId[] : [];
+    const own = stay.length > 0 ? this.strings.get('announce.alert_changed.stay', { n: stay.length, squads: this.squadNames(readers, stay) }) : raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.spentTail(fields, readers) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type, readers) ?? this.depotTail(event, readers) ?? this.roomTail(event, readers);
     // 27: who of ours is out and does not know of it.
     const abroad = event.type === 'ThreatWarning' ? awayWarned({ readers, registry: this.registry, strings: this.strings }) : null;
     const tail = own === null ? abroad : abroad === null ? own : `${abroad} ${own}`;

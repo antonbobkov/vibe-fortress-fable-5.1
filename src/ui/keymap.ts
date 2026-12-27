@@ -267,6 +267,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'add members': 'add_members',
   'remove members': 'remove_members',
   'ranged or melee': 'ranged',
+  'one kind of weapon for all': 'one_kind',
   'squad stance: pursue or hold': 'stance',
   // The map selection and the sidebar panels' own keys.
   'forbid everything on the selected tiles': 'forbid',
