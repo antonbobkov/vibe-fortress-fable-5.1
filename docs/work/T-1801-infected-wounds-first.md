@@ -19,3 +19,15 @@ Spring 27: "Modi Ashbeard has developed an infection: the medic will clean it wi
 ## How to reproduce
 
 `b00-sp27-the-hall-after-the-siege` in the main checkout's `out/t-playtest-58-saves/` is the first run's Spring 27. For the second run, go on from `b01-sp23-horde-again`; the ambush of Spring 25 gives the wounds.
+
+## What it was
+
+Measured on `b01-sp23-horde-again` and `b02-sp29`: not the priority. The hall had five buckets, and all five were on somebody's back for good: a medic kept the bucket after cleaning a wound, took up a pick for his next job, and the bucket stayed with him, in nobody's stock and in nobody's hand. One was with Modi himself, who was dying for want of it. So one dwarf cleaned all nine wounds, one after another, and Jobs named the wrong reason.
+
+## Decision
+
+- A bucket is put down as soon as the job that needed it is over, and one that is on a back for nothing at once: an old save heals on its first tick.
+- An infected wound: priority 2, and 1 once it is a day old. There is no last day: each midnight is a roll of 5%, until the cure is done.
+- Jobs and the daily line of the wounded name the bucket as they name a pick; an infection that a free medic has not come to is a line of its own.
+- On `b01`, the two infected were cleaned 1,560 and 2,250 ticks after the infection began, and are now after 260 and 400. On `b02`, nine wounds are done in a day, where three were.
+- Left as it is: three nights of the cure are three rolls of 5%, so one in seven still dies with the best of care.

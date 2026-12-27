@@ -3,7 +3,7 @@
  * `03-content/jobs.md` Â§ Health, and `04-implementation/algorithms/combat-and-health.md`.
  */
 
-import { C, type Wound } from '@core/components';
+import { C, type Body, type Wound } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { EntityStore } from '@core/entities';
 import type { Map3D } from '@core/map3d';
@@ -92,6 +92,12 @@ const SOAP_FILTER = { category: 'medical/soap' } as const;
 const SALVE_FILTER = { category: 'medical/salve' } as const;
 /** The infection cure's input: a salve or a brightleaf. */
 const CURE_CATEGORIES: readonly string[] = ['medical/brightleaf', 'medical/salve'];
+
+/** 17 § Patients and hospitals: an open wound can wait its turn; an infected one may kill at any midnight, and one that has waited a day goes before all but a bleeding one. */
+function cleaningPriority(body: Body, tick: number): 1 | 2 | 3 {
+  const since = body.parts.flatMap((p) => p.wounds.filter((w) => w.infected && needsCleaning(w)).map((w) => w.infectedSince));
+  return since.length === 0 ? 3 : tick - Math.min(...since) >= TICKS_PER_DAY ? 1 : 2;
+}
 
 /** The treatments a wound asks for (`woundTreatmentNeeds`). */
 const WOUND_TREATMENTS = ['stop_bleeding', 'set_bone', 'suture', 'clean_wound', 'dress_burn'];
@@ -455,6 +461,8 @@ export class HealthProducer implements JobProducer {
         }
         if (existing && need === 'clean_wound' && !this.canComplete(existing)) {
           sink.cancelKey(key, 'infection_requires_brightleaf');
+        } else if (existing && need === 'clean_wound' && existing.workerId === 0 && existing.priority === 2 && cleaningPriority(b, ctx.tick) === 1) {
+          sink.setPriority(existing.id, 1);
         } else if (existing && need === 'dress_burn' && existing.workerId === 0 && (existing.data['light'] === true) !== lightDressing) {
           // A serious burn, or a knocked-out dwarf, is no longer a light dressing's to wait; or the reverse.
           sink.cancelKey(key, 'need_changed');
@@ -544,7 +552,7 @@ export class HealthProducer implements JobProducer {
               type: 'clean_wound',
               target: { kind: 'entity', ref: patientId },
               workTile: 'adjacent',
-              priority: 3,
+              priority: cleaningPriority(b, ctx.tick),
               inputs,
               ...(honey ? { tool: null } : {}),
               data: { patient: patientId, inputUnits: true, excludeWorker: patientId, ...(honey ? { honey: true } : {}), ...(salve ? { salve: true } : {}) },

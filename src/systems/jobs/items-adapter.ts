@@ -273,18 +273,18 @@ function dropTool(board: JobBoard, ctx: TickContext, workerId: EntityId, itemId:
   ctx.emit({ type: 'ToolDropped', itemId });
 }
 
-/** The item types of the `tool/pick` and `tool/axe` categories, ascending; by registry. */
-const PICK_AXE_TYPES = new WeakMap<object, readonly number[]>();
-function pickAxeTypes(registry: TickContext['registry'], items: ItemsReader): readonly number[] {
-  let types = PICK_AXE_TYPES.get(registry);
+/** The item types of the `tool/pick` and `tool/axe` categories and the buckets, ascending; by registry. */
+const HAND_TOOL_TYPES = new WeakMap<object, readonly number[]>();
+function handToolTypes(registry: TickContext['registry'], items: ItemsReader): readonly number[] {
+  let types = HAND_TOOL_TYPES.get(registry);
   if (types === undefined) {
     const out: number[] = [];
     for (let t = 1; t <= registry.table('items').size; t += 1) {
       const category = items.categoryOf(t);
-      if (category === 'tool/pick' || category === 'tool/axe') out.push(t);
+      if (category === 'tool/pick' || category === 'tool/axe' || category === toolFilter('bucket').category) out.push(t);
     }
     types = out;
-    PICK_AXE_TYPES.set(registry, types);
+    HAND_TOOL_TYPES.set(registry, types);
   }
   return types;
 }
@@ -294,6 +294,11 @@ function isPickOrAxe(items: ItemsReader, itemId: EntityId): boolean {
   if (item === undefined) return false;
   const category = items.categoryOf(item.type);
   return category === 'tool/pick' || category === 'tool/axe';
+}
+
+function isBucket(items: ItemsReader, itemId: EntityId): boolean {
+  const item = items.get(itemId);
+  return item !== undefined && items.categoryOf(item.type) === toolFilter('bucket').category;
 }
 
 function isLauncher(items: ItemsReader, itemId: EntityId): boolean {
@@ -335,14 +340,17 @@ export function dropHeldToolBeforeEquip(board: JobBoard, ctx: TickContext, worke
   else if (isPickOrAxe(items, held)) dropTool(board, ctx, workerId, held, tile);
 }
 
-/** 11 § Assignment: a worker carries no pick or axe it does not hold (its `toolId`, its `Equipment`, or the item it hauls). */
+/**
+ * 11 § Assignment: a worker carries no pick or axe it does not hold (its `toolId`, its `Equipment`, or the item it hauls), and
+ * a bucket only while the job in its hands needs one (T-1801: five of a hall's five went about on five dwarves' backs for good).
+ */
 export function dropStrandedTools(board: JobBoard, ctx: TickContext): void {
   if (ctx.world.services.items === null || !ctx.readers.has('13')) return;
   const items = ctx.readers.of<ItemsReader>('13');
-  // T-1433: only a worker who carries a pick or axe can carry one it does not hold; the carriers are read from the picks
-  // and axes, not from every worker's carried items each tick.
+  // T-1433: only a worker who carries a pick, an axe or a bucket can carry one it does not hold; the carriers are read from those
+  // tools, not from every worker's carried items each tick.
   const holders = new Set<EntityId>();
-  for (const itemId of items.ofTypes(pickAxeTypes(ctx.registry, items))) {
+  for (const itemId of items.ofTypes(handToolTypes(ctx.registry, items))) {
     const carrier = items.get(itemId)?.carriedBy ?? 0;
     if (carrier !== 0) holders.add(carrier);
   }
@@ -358,7 +366,9 @@ export function dropStrandedTools(board: JobBoard, ctx: TickContext): void {
     const tile = board.workerTile(id);
     if (tile < 0) continue;
     for (const itemId of carried) {
-      if (itemId === worker.toolId || itemId === worker.carrying || worn.includes(itemId) || !isPickOrAxe(items, itemId)) continue;
+      if (itemId === worker.carrying || worn.includes(itemId)) continue;
+      const bucket = isBucket(items, itemId);
+      if (itemId === worker.toolId ? !bucket || board.jobs.get(worker.jobId)?.tool === 'bucket' : !bucket && !isPickOrAxe(items, itemId)) continue;
       dropTool(board, ctx, id, itemId, tile);
     }
   }
