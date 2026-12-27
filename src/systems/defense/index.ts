@@ -8,7 +8,7 @@ import type { RngStream } from '@core/rng';
 import { BaseSystem, type InitContext, type TickContext, type WorldLike } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
-import type { JobsReader } from '@systems/jobs';
+import { callOffUnclaimed, type JobSink, type JobsReader } from '@systems/jobs';
 import { updatePlate } from './plates';
 import { PLATE_RESET_TICKS } from '@systems/buildings/constants';
 import type { DefenseReader } from './reader';
@@ -24,6 +24,8 @@ export type { DefenseReader } from './reader';
 export type { TrapKind, TrapMode } from './state';
 export * from './constants';
 
+/** `11` § Standing orders: "`autoRearmTraps` (19)". */
+const AUTO_REARM = 'autoRearmTraps';
 const TRAP_KINDS: readonly TrapKind[] = ['stone_fall', 'spike', 'cage', 'weapon', 'blast'];
 
 export class DefenseSystem extends BaseSystem<DefenseStateV1> {
@@ -58,6 +60,8 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
       id: 'defense',
       produce: (tick) => this.produce(tick),
       onComplete: (job, tick) => this.completeJob(job as { key: string; target: { ref: number }; inputs: { delivered: EntityId[] }[] }, tick),
+      // 11 § Standing orders: with the rearming off, the traps nobody has begun on stay as they are.
+      onStandingOrder: (name, on) => { if (name === AUTO_REARM && !on) this.leaveTraps(ctx.world.services.jobs as unknown as JobSink); },
     });
     // A blast trap set off with no dry powder in it (§ Trap kinds) says so, ahead of the plain line.
     ctx.register.announcement('TrapTriggered', { severity: 'alert', stringKey: 'announce.blast_trap_dud', oneOf: { field: 'outcome', values: ['dud'] } });
@@ -257,9 +261,16 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
     return reject('not_found');
   }
 
+  /** The rearming of each trap that nobody is at is called off. */
+  private leaveTraps(sink: JobSink): void {
+    callOffUnclaimed(sink, Array.from(this.traps.keys()).sort((a, b) => a - b).map((id) => `rearm_trap:${id}`));
+  }
+
   private produce(ctx: TickContext): void {
     const jobs = ctx.readers.of<JobsReader>('11');
-    const auto = jobs.standingOrder('autoRearmTraps');
+    const auto = jobs.standingOrder(AUTO_REARM);
+    // One that was given back since is called off too.
+    if (!auto) this.leaveTraps(ctx.jobs as unknown as JobSink);
     const buildings = ctx.readers.of<BuildingsReader>('14');
     for (const id of Array.from(this.traps.keys()).sort((a, b) => a - b)) {
       const trap = this.traps.get(id) as TrapRecord;

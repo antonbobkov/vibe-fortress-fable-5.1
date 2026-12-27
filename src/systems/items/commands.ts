@@ -22,6 +22,8 @@ export interface ItemCommandHost {
   readonly jobs: JobsApi;
   /** Whether an item is a grave good that lies in its open barrow (§ Putting a grave good back). */
   readonly inGrave?: (id: EntityId) => boolean;
+  /** The item is no longer to be dumped: its way to the dump is called off, under way or not. */
+  readonly keep?: (id: EntityId) => void;
 }
 
 /** The items a command addresses, ascending; `null` when the addressing is malformed. */
@@ -85,7 +87,9 @@ function flagCommand(host: ItemCommandHost, cmd: Command, flag: ItemFlag, on: bo
       // "`ItemReleased` when forbidding a reserved item cancels its job": 11 releases on cancel.
       if (jobId !== 0) host.jobs.cancel(jobId, 'forbidden');
     }
+    const was = (core.item(id).flags & flag) !== 0;
     core.setFlag(id, flag, on);
+    if (flag === ItemFlag.Dump && !on && was) host.keep?.(id);
   }
   return OK;
 }

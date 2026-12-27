@@ -645,7 +645,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   BuildingCompleted: "id, buildingType, value",
   BuildingRemoved: "id, buildingType, value",
   BuildingStateChanged: "id, state",
-  ZoneChanged: "zoneId, zoneType, change, tiles[]",
+  ZoneChanged: "zoneId, zoneType, change, tiles[][, left[]]",
   RoomPlanShort: "zoneId, zoneType, tile, missed",
   RoomQualityChanged: "zoneId, tier",
   RoomAssigned: "zoneId, dwarfId[, beds]",

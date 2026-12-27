@@ -50,6 +50,11 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
   version = 0;
   nextBodyId = 1;
   dailyDue = false;
+  /**
+   * There may be hunts of what is hunted no more: since a species was turned off, while a hunter whose quarry was on
+   * him is let be, and on a load. Not saved: a look that finds none clears it, and a second look changes nothing.
+   */
+  private callOffDue = true;
   private launcherTypes: readonly number[] | null = null;
   private readonly producer: JobProducer = {
     id: 'foraging',
@@ -193,6 +198,14 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
       const body = typeof event['bodyId'] === 'number' ? this.body(event['bodyId']) : undefined;
       if (body !== undefined) body.fishPool = Math.max(0, body.fishPool - 1);
     } else if (event.type === 'DayPassed') this.dailyDue = true;
+    else if (event.type === 'ZoneChanged' && event['zoneType'] === 'gather' && ctx !== undefined) {
+      this.bodiesStale = true;
+      // § Gathering: what was marked in a zone that is gone, or on the tiles cut off it, is gathered no more.
+      const left = event['change'] === 'removed' ? event['tiles'] : event['left'];
+      for (const tile of Array.isArray(left) ? left as TileIndex[] : []) {
+        if (this.map.designationAt(tile) === Designation.Gather) ctx.terrain.setDesignation(tile, Designation.None, 0);
+      }
+    }
     else if (event.type === 'TilesChanged' || event.type === 'FluidsChanged' || event.type === 'ZoneChanged') this.bodiesStale = true;
     else if (event.type === 'JobStarted' && event['jobType'] === 'fish') this.ensureBodies();
     else if (event.type === 'JobStarted' && event['jobType'] === 'hunt') this.hunterAssignments.set(event['target'] as number, event['workerId'] as number);
@@ -232,7 +245,12 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     // 09 § Hunting: every species with wild members may be hunted, a domestic kind that lives wild in
     // herds too (a wild yak, a reindeer); its tame members are never quarry (`huntTargets` lists the wild).
     if (on && !this.canBeWild(idx, row)) return reject('precondition_failed');
-    if (on) this.huntable.add(idx); else this.huntable.delete(idx);
+    if (on) this.huntable.add(idx);
+    else {
+      this.huntable.delete(idx);
+      this.callOffDue = true;
+      this.callOffHunts();
+    }
     return OK;
   }
 
@@ -258,6 +276,38 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     for (const id of this.animals.wildList()) {
       const state = jobs.stateByKey(`hunt:${id}`);
       if (state === 'open' || state === 'blocked') ctx.jobs.cancel(jobs.byKey(`hunt:${id}`)?.id ?? 0, 'target_invalid');
+    }
+  }
+
+  /**
+   * § Hunting (play-test 61): the hunts of the kinds the player hunts no more end, those under way too, and the hunter
+   * comes home with his dogs. Two are let be: one whose quarry is dead, which is brought in, and one whose hunter the
+   * quarry or another of its kind has turned on, until it lets go of him: he does not turn his back on it.
+   */
+  private callOffHunts(): void {
+    this.callOffDue = false;
+    if (!this.ctx.readers.has('11')) return;
+    const { entities, services } = this.ctx.world;
+    const jobs = this.ctx.readers.of<JobsReader>('11');
+    const wild = this.animals.wildList();
+    for (const id of wild) {
+      const species = entities.get(id, C.Creature)?.species ?? 0;
+      if (this.huntable.has(species) || !entities.alive(id) || jobs.stateByKey(`hunt:${id}`) === null) continue;
+      const job = jobs.byKey(`hunt:${id}`) as Job;
+      const hunter = job.workerId;
+      if (hunter !== 0) {
+        if (typeof job.data['diedTick'] === 'number') continue;
+        const on = wild.some((beast) => services.combat?.targetOf(beast) === hunter && entities.get(beast, C.Creature)?.species === species);
+        if (on) {
+          this.callOffDue = true;
+          continue;
+        }
+        for (const dog of entities.with(C.Tame)) {
+          const tame = entities.get(dog, C.Tame);
+          if ((tame?.petOf === hunter || tame?.assignedTo === hunter) && tame.trained === 'hunting' && services.combat?.targetOf(dog) === id) services.combat.setTarget(dog, 0);
+        }
+      }
+      services.jobs.cancel(job.id, 'target_invalid');
     }
   }
 
@@ -297,6 +347,7 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     // T-1677: without a bow or a crossbow in the hall nobody hunts, and no hunt waits for one.
     const armed = this.armed();
     if (!armed) this.dropHunts(ctx);
+    if (this.callOffDue) this.callOffHunts();
     for (const animalId of armed ? this.readerRef?.huntTargets() ?? [] : []) {
       if (!ctx.world.entities.alive(animalId)) continue;
       const key = `hunt:${animalId}`;
@@ -444,6 +495,7 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
   deserialize(state: ForagingStateV1, ctx: InitContext): void {
     if (this.world === null) this.init(ctx);
     this.huntable.clear(); for (const s of state.huntable) this.huntable.add(s);
+    this.callOffDue = true;
     this.hunterAssignments.clear(); for (const [a,b] of state.hunterAssignments) this.hunterAssignments.set(a,b);
     this.bodies.splice(0, this.bodies.length, ...state.waterBodies.map((b)=>({...b})));
     this.bodyOfTile.clear(); for (const [tile,id] of state.bodyOfTile) this.bodyOfTile.set(tile,id);

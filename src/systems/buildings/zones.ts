@@ -263,7 +263,8 @@ export class ZoneStore {
     this.release(id as EntityId, zone.tiles);
     this.host.entities.add(id as EntityId, C.Zone, { ...zone, tiles });
     this.claim(id as EntityId, tiles);
-    this.changed(id as EntityId, 'resized');
+    const kept = new Set(tiles);
+    this.changed(id as EntityId, 'resized', zone.tiles.filter((t) => !kept.has(t)));
     return OK;
   }
 
@@ -353,10 +354,10 @@ export class ZoneStore {
     }
   }
 
-  private changed(id: EntityId, change: 'created' | 'resized' | 'settings'): void {
+  private changed(id: EntityId, change: 'created' | 'resized' | 'settings', left: readonly TileIndex[] = []): void {
     const zone = this.zone(id) as Zone;
     this.onChange(id, this.typeIdOf(id), change);
-    this.host.emit({ type: 'ZoneChanged', zoneId: id, zoneType: this.typeIdOf(id), change, tiles: zone.tiles.slice() });
+    this.host.emit({ type: 'ZoneChanged', zoneId: id, zoneType: this.typeIdOf(id), change, tiles: zone.tiles.slice(), ...(left.length === 0 ? {} : { left: left.slice() }) });
   }
 
   // ---------- persistence ----------

@@ -734,6 +734,25 @@ export class Hauling {
     }
   }
 
+  /** The player took back the order to dump the item (§ Commands, `DumpItem` off): who carries it there puts it down. */
+  keep(id: EntityId): void {
+    const job = this.host.jobsView()?.byKey(dumpKey(id));
+    if (job !== undefined) this.host.jobs().cancel(job.id, 'target_invalid');
+    this.examine(id);
+  }
+
+  /** The player changed what a stockpile takes: the hauls to it of what it takes no longer, that nobody has taken up, go. */
+  refused(spId: EntityId): void {
+    for (const job of this.host.jobsView()?.list() ?? []) {
+      const id = job.target?.ref;
+      if (job.producer !== 'items' || id === undefined || job.data['stockpile'] !== spId || !this.core.isItem(id) || this.host.store.belongs(spId, id)) continue;
+      const state = this.host.jobsView()?.get(job.id)?.state;
+      if (state !== 'open' && state !== 'blocked') continue;
+      this.host.jobs().cancel(job.id, 'target_invalid');
+      this.examine(id);
+    }
+  }
+
   /** A stockpile was created, changed or removed: `noHome` returns to the set; its own items are looked at again. */
   stockpileChanged(spId: EntityId, tiles: readonly TileIndex[]): void {
     this.noHomeReturns();

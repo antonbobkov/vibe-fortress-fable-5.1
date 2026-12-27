@@ -14,7 +14,7 @@ import { TileKind } from '@core/map3d';
 import type { JobProducer, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { arrivalTame } from '@systems/embark';
-import type { Job, JobSink, JobsReader } from '@systems/jobs';
+import { callOffUnclaimed, type Job, type JobSink, type JobsReader } from '@systems/jobs';
 import type { BuildingsReader } from '@systems/buildings';
 import { layInDepot } from '@systems/trade/depot-goods';
 import { killCreature } from '@systems/health/tick';
@@ -96,6 +96,8 @@ export interface AnimalsProducerHost {
   letOut(creatureId: EntityId): boolean;
   buildings(): BuildingsReader | null;
   jobs(): JobsReader | null;
+  /** 11's board as a producer writes to it, outside of its own turn (a command). */
+  sink(): JobSink | null;
   alive(id: EntityId): boolean;
   /** Built hives, ascending (`08` § Hives). */
   hives(): readonly EntityId[];
@@ -252,7 +254,12 @@ export class AnimalsProducer implements JobProducer {
     }
     // Eggs are hauled out of their nest box while the standing order is on.
     const jobs = this.host.jobs();
-    if (jobs === null || !jobs.standingOrder(AUTO_COLLECT)) return;
+    if (jobs === null) return;
+    if (!jobs.standingOrder(AUTO_COLLECT)) {
+      // What its collector gave back since is called off too.
+      this.leaveProducts(sink);
+      return;
+    }
     for (const itemId of Array.from(this.host.eggs.keys()).sort((a, b) => a - b)) {
       const record = this.host.eggs.get(itemId) as { readonly box: EntityId };
       const box = buildings.get(record.box);
@@ -440,7 +447,24 @@ export class AnimalsProducer implements JobProducer {
     }
   }
 
-  onJobEvent(_event: GameEvent): void {}
+  /** The collecting that nobody has taken up is called off: every egg and every comb stays where it lies. */
+  private leaveProducts(sink: JobSink): void {
+    callOffUnclaimed(sink, Array.from(this.host.eggs.keys()).sort((a, b) => a - b).map(eggKey));
+    callOffUnclaimed(sink, this.host.hives().map(honeyKey));
+  }
+
+  /** `11` § Standing orders: with the collecting off, the jobs of it go at once. */
+  onStandingOrder(name: string, on: boolean): void {
+    const sink = this.host.sink();
+    if (name === AUTO_COLLECT && !on && sink !== null) this.leaveProducts(sink);
+  }
+
+  /** `08` § Training and taming: the player who cancels the job takes the order back; there is no other way to. */
+  onJobEvent(event: GameEvent): void {
+    if (event.type !== 'JobCancelled' || event['reason'] !== 'player') return;
+    if (event['jobType'] === 'train_animal') this.host.clearPendingTrain(event['target'] as EntityId);
+    else if (event['jobType'] === 'tame_animal') this.host.clearPendingTame(event['target'] as EntityId);
+  }
 
   /**
    * `08` § Training and taming (T-1156): a job at a workshop whose animal must come to the worker
