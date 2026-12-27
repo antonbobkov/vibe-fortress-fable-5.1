@@ -17,6 +17,7 @@ import { underWater } from '@core/wading';
 import { hostileReaches, walksTo } from '@systems/combat/threats';
 import { ADULT_AGE_YEARS, THREAT_RADIUS } from '@systems/dwarves/constants';
 import { burnsNear } from '@systems/dwarves/fire';
+import { CRITICAL } from '@systems/dwarves/needs';
 import { keptGround, placesNotPast, supplyPlaces } from '@systems/dwarves/foe-ground';
 import { shelterArea, type ShelterArea } from '@systems/dwarves/shelter';
 import { AMMO_FETCH } from '@systems/foraging/constants';
@@ -31,6 +32,7 @@ import {
   FAR_FACE_STEPS,
   BLOCKED_RETRIES_PER_TICK,
   BLOCKED_RETRY_TICKS,
+  LIFELINE_RETRY_TICKS,
   FAILED_WALK_RETRY_TICKS,
   JOB_HOLD_BACK_TICKS,
   JOB_HOLD_TICKS,
@@ -928,7 +930,7 @@ export class JobBoard implements JobsApi, JobSink {
     job.state = 'blocked';
     job.blockedReason = reason;
     this.noteBlocked(job.id, reason);
-    job.retryTick = this.now + BLOCKED_RETRY_TICKS;
+    job.retryTick = this.now + this.retryWait(job);
     this.notify(job, { type: 'JobBlocked', jobId: job.id, jobType: this.typeId(job), reason, target: job.target.ref });
   }
 
@@ -1028,7 +1030,7 @@ export class JobBoard implements JobsApi, JobSink {
       const reason = job.blockedReason;
       if (reason === 'no_magma' && job.producer === 'workshops' && this.readers.has('12') &&
         !this.readers.of<{ isMagmaPowered(id: EntityId): boolean }>('12').isMagmaPowered(job.target.ref)) {
-        job.retryTick = this.now + BLOCKED_RETRY_TICKS;
+        job.retryTick = this.now + this.retryWait(job);
         continue;
       }
       if (reason === 'no_worker' || reason === 'unreachable' || reason === 'turned_back' || reason === 'kept_out') {
@@ -1037,13 +1039,13 @@ export class JobBoard implements JobsApi, JobSink {
         if (still !== null) {
           job.blockedReason = still;
           this.noteBlocked(job.id, still);
-          job.retryTick = this.now + BLOCKED_RETRY_TICKS;
+          job.retryTick = this.now + this.retryWait(job);
           continue;
         }
       }
       if (reason === 'threatened') {
         if (this.threatHolds(job)) {
-          job.retryTick = this.now + BLOCKED_RETRY_TICKS;
+          job.retryTick = this.now + this.retryWait(job);
           continue;
         }
         delete job.data['threatInput'];
@@ -1051,12 +1053,12 @@ export class JobBoard implements JobsApi, JobSink {
       // T-1156: a reason of the producer's bounded wait (`completeWait`) holds while the producer says so.
       if (reason !== null && this.producers.find((p) => p.id === job.producer)?.completeWait?.(job)?.reason === reason &&
         this.producers.find((p) => p.id === job.producer)?.blockHolds?.(job) === true) {
-        job.retryTick = this.now + BLOCKED_RETRY_TICKS;
+        job.retryTick = this.now + this.retryWait(job);
         continue;
       }
       if (reason === 'missing_input' || reason === 'no_tool') {
         if (!this.inputsAvailable(job)) {
-          job.retryTick = this.now + BLOCKED_RETRY_TICKS;
+          job.retryTick = this.now + this.retryWait(job);
           continue;
         }
       }
@@ -1732,6 +1734,22 @@ export class JobBoard implements JobsApi, JobSink {
     return job.producer === 'health' && job.target.kind === 'entity' && this.world.entities.has(job.target.ref, C.Patient);
   }
 
+  /** A patient's job at `PATIENT_SUMMON_PRIORITY`: its bandage while it bleeds, or its carry. */
+  private isLifeline(job: Job): boolean {
+    return job.priority <= PATIENT_SUMMON_PRIORITY && this.isPatientCare(job);
+  }
+
+  /** How long a blocked job waits before it is looked at again (`11` § Blocking and retry): a bleeding dwarf has no `BLOCKED_RETRY_TICKS` to lose when the foe has gone (T-1815). */
+  private retryWait(job: Job): number {
+    return this.isLifeline(job) ? LIFELINE_RETRY_TICKS : BLOCKED_RETRY_TICKS;
+  }
+
+  /** `jobs.bandages`: whether this dwarf has the bandage of a bleeding patient in hand, from the claim on: it finishes that before a need of its own (T-1815). */
+  bandages(workerId: EntityId): boolean {
+    const job = this.jobs.get(this.workerOf(workerId).jobId);
+    return job !== undefined && job.workerId === workerId && this.isLifeline(job) && this.typeId(job) === 'stop_bleeding';
+  }
+
   /** `jobs.careWaiting()`: the open jobs of patients' care. */
   careWaiting(): number {
     if (this.world.entities.with(C.Patient).length === 0) return 0;
@@ -1755,7 +1773,7 @@ export class JobBoard implements JobsApi, JobSink {
    * `11` § Assignment: an open job that calls a worker (a patient's at `PATIENT_SUMMON_PRIORITY`, or
    * one marked `summon`) does not wait for a worker to finish what it is doing. When no free worker
    * in the queue could take it, the nearest worker to the patient (else to the job's anchor) at
-   * interruptible work that is not itself for a patient, and, for a call that is not for a patient,
+   * interruptible work that is not itself such a call of a patient, and, for a call that is not for a patient,
    * less urgent than the calling job, is interrupted, progress kept, and claims the job at
    * once (queued for this tick if the claim fails).
    */
@@ -1784,7 +1802,9 @@ export class JobBoard implements JobsApi, JobSink {
       workers ??= this.workers();
       for (const w of workers) {
         const held = this.jobs.get(this.workerOf(w).jobId);
-        if (held === undefined || held.workerId !== w || !this.typeRow(held).interruptible || this.isPatientCare(held)) continue;
+        if (held === undefined || held.workerId !== w || this.isLifeline(held)) continue;
+        // T-1815: other care, a diagnosis of the one who bleeds too, waits for the bandage and the carry; another call takes no carer off it.
+        if (this.isPatientCare(held) ? !patient : !this.typeRow(held).interruptible) continue;
         // A call that is not for a patient takes no worker off work as urgent as itself.
         if (!patient && held.priority <= job.priority) continue;
         if (entities.get(w, C.Brain)?.behavior !== 'work' || entities.has(w, C.Patient) || onDuty?.onDuty(w) === true) continue;
@@ -1795,12 +1815,38 @@ export class JobBoard implements JobsApi, JobSink {
           bestD = d;
         }
       }
+      // T-1815: nobody at work to call, and he bleeds: the nearest who eats, sleeps or sits gets up for him.
+      if (best === 0 && this.typeId(job) === 'stop_bleeding') {
+        for (const w of workers) {
+          if (!this.risesFor(job, w) || onDuty?.onDuty(w) === true) continue;
+          const d = estDistance(map.unpack(this.workerTile(w)), anchor);
+          if (d < bestD) {
+            best = w;
+            bestD = d;
+          }
+        }
+        if (best !== 0) this.claim(best, job);
+        continue;
+      }
       if (best === 0) continue;
       this.interrupt(best, true);
       // The called worker takes the patient's job now: queued, it could choose its own job back by
       // labor priority, and a long queue would not answer it this tick.
       if (!this.claim(best, job)) this.assign(best);
     }
+  }
+
+  /** Whether a dwarf at a need or a talk of its own leaves it for a wound that bleeds until it is bandaged (`11` § Assignment, T-1815): one that no critical need holds, and to whom the job is open. */
+  private risesFor(job: Job, w: EntityId): boolean {
+    const entities = this.world.entities;
+    const behavior = entities.get(w, C.Brain)?.behavior;
+    if ((behavior !== 'need' && behavior !== 'social') || this.workerOf(w).jobId !== 0 || entities.has(w, C.Patient) || this.isDown(w)) return false;
+    const n = entities.get(w, C.Needs);
+    if (n === undefined || (Object.keys(CRITICAL) as (keyof typeof CRITICAL)[]).some((need) => n[need] >= (CRITICAL[need] ?? Infinity))) return false;
+    if (this.readers.has('15') && this.readers.of<{ dayOff(id: EntityId): boolean }>('15').dayOff(w)) return false;
+    if (this.readers.has('17') && !this.readers.of<{ canWork(id: EntityId): boolean }>('17').canWork(w)) return false;
+    if (entities.get(job.target.ref, C.Body)?.parts.some((p) => p.wounds.some((x) => x.bleed > 0 && !x.bandaged && x.severity !== 'light')) !== true) return false;
+    return this.eligible(job, w);
   }
 
   /** Whether a claimed hunt job has this creature as its quarry after the quarry has died (the job's `animal` is set then). */
@@ -2029,7 +2075,7 @@ export class JobBoard implements JobsApi, JobSink {
   private heldKeptOut(job: Job): void {
     job.blockedReason = 'kept_out';
     this.noteBlocked(job.id, 'kept_out');
-    job.retryTick = this.now + BLOCKED_RETRY_TICKS;
+    job.retryTick = this.now + this.retryWait(job);
   }
 
   /** 18's `CavernFreed`: what was set aside is looked at again at once. */
@@ -2730,7 +2776,7 @@ export class JobBoard implements JobsApi, JobSink {
       const since = job.data['awaySince'];
       // T-576: a patient's priority-1 job (its bandage, its carry) is not held for an absent worker:
       // it goes back to the board on the first think it is seen away, for another medic to take.
-      const lifeline = job.priority <= PATIENT_SUMMON_PRIORITY && this.isPatientCare(job);
+      const lifeline = this.isLifeline(job);
       if (typeof since !== 'number' && !lifeline) {
         job.data['awaySince'] = this.now;
         continue;

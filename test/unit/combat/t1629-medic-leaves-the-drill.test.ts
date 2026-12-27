@@ -1,6 +1,7 @@
 /**
  * T-1629: play-test 43's Chief medic drilled with her squad while the wounded lay waiting. A drill is not a fight: a
- * medic in a squad on Train leaves it for a patient nobody off duty is free for, and goes back. On Active she stays.
+ * medic in a squad on Train leaves it for a patient nobody off duty is free for, and goes back. On Active she stops his
+ * bleeding when nobody else can (T-1815), and leaves the rest of the treatment for one off duty.
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
@@ -49,10 +50,12 @@ describe('T-1629 a medic leaves the drill for a patient', () => {
     expect(a.combat.onDuty(a.medic)).toBe(true);
   });
 
-  it('on Active she stays on duty', () => {
+  it('on Active she stops his bleeding, and is on duty again while the rest waits', () => {
     const a = yard('t1629-active', 'active');
+    a.w.until(a.dressed, 300);
+    a.w.until(() => a.combat.onDuty(a.medic), 20);
     for (let i = 0; i < 300; i += 1) { a.w.step(1); expect(a.combat.onDuty(a.medic)).toBe(true); }
-    expect(a.dressed()).toBe(false);
+    expect(a.w.events('TreatmentDone')).toHaveLength(1);
   });
 
   it('with a medic off duty and free she drills on', () => {

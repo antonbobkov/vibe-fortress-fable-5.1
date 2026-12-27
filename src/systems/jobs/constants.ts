@@ -32,6 +32,8 @@ export const TURN_BACK_FORGET_TICKS = 2400;
 export const STAND_POCKET_TILES = 256;
 /** A job for a patient at this priority calls a worker off interruptible work. */
 export const PATIENT_SUMMON_PRIORITY = 1;
+/** How soon a blocked job of a patient at `PATIENT_SUMMON_PRIORITY` is looked at again (T-1815); any other waits `BLOCKED_RETRY_TICKS`. */
+export const LIFELINE_RETRY_TICKS = 20;
 /** § Assignment, a lever under the Hearth alert: every so many ticks it is looked who of the sheltering goes out to it. */
 export const LEVER_LOOK_TICKS = 10;
 /** The jobs that dig (`jobs.md`): what lies behind a tile is known by them (§ Assignment, *The tile behind*). */

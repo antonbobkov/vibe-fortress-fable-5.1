@@ -369,6 +369,11 @@ function bringsPatient(ctx: TickContext, id: EntityId): boolean {
   return ctx.readers.of<JobsReader>('11').carriedBy(id) !== 0 && !(ctx.readers.has('17') && ctx.readers.of<HealthReader>('17').isPatient(id));
 }
 
+/** Whether a dwarf that is no patient itself has the bandage of one who bleeds in hand (17's `stop_bleeding`, from the claim on): that comes before a need of its own (T-1815). */
+function bandages(ctx: TickContext, id: EntityId): boolean {
+  return ctx.readers.of<JobsReader>('11').bandages(id) && !(ctx.readers.has('17') && ctx.readers.of<HealthReader>('17').isPatient(id));
+}
+
 /** A conscious patient goes to its hospital bed under any alert (step 3); an unconscious one is carried. */
 function walksToHospital(ctx: TickContext, id: EntityId): boolean {
   if (!ctx.readers.has('17')) return false;
@@ -869,8 +874,9 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
       avoidTile = remembered;
     }
   }
-  // One with a fallen dwarf in its arms brings it to its bed first, whatever it needs (17 § Patients and hospitals, *The carry*).
-  if (civ && host.hasJobs && bringsPatient(ctx, id)) {
+  // One with a fallen dwarf in its arms brings it to its bed first, whatever it needs (17 § Patients and hospitals, *The carry*),
+  // and one with a bleeding dwarf's bandage puts it on.
+  if (civ && host.hasJobs && (bringsPatient(ctx, id) || bandages(ctx, id))) {
     host.clearIdle(id);
     b.behavior = 'work';
     b.activity = host.jobName(id);
@@ -1442,6 +1448,14 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
     write(ctx, id, b);
     return;
   }
+  // 11 § Assignment, *One who bleeds gets them up* (T-1815): the board gave it a bandage to bring while it ate, slept or sat.
+  if ((b.behavior === 'need' || b.behavior === 'social') && host.hasJobs && bandages(ctx, id)) {
+    host.activities.cancel(ctx, id);
+    movement?.stopWalking(id);
+    select(host, ctx, id, b);
+    write(ctx, id, b);
+    return;
+  }
   // Alert/shelter changes interrupt even a running activity or job; flee still wins in select. An errand
   // to eat or drink at a critical need, or past its hold mark (T-1178), is not one of them: the need
   // overrides the retreat (step 2), and restarting it at every interrupt (a need crossing its want mark)
@@ -1460,7 +1474,7 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
     return;
   }
   // 27 § The muster: work, a watch, a talk and idling are left for the call; a meal or a sleep begun is finished first.
-  if ((b.behavior === 'work' || b.behavior === 'duty' || b.behavior === 'idle' || b.behavior === 'social') && !(host.hasJobs && bringsPatient(ctx, id))) {
+  if ((b.behavior === 'work' || b.behavior === 'duty' || b.behavior === 'idle' || b.behavior === 'social') && !(host.hasJobs && (bringsPatient(ctx, id) || bandages(ctx, id)))) {
     const call = marchCall(ctx, id);
     if (call >= 0) {
       host.activities.cancel(ctx, id);

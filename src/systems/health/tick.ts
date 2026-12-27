@@ -569,6 +569,16 @@ function checkSubmersion(
   }
 }
 
+/** 17 § Bleeding (T-1815): whether a carer is at work on this creature's bandage now, beside it, the dressing in hand. */
+function handOnWound(ctx: TickContext, id: EntityId): boolean {
+  if (!ctx.readers.has('11')) return false;
+  const jobs = ctx.readers.of<JobsReader>('11');
+  return ['stop_bleeding', 'bandage_animal'].some((kind) => {
+    if (jobs.stateByKey(`${kind}:${id}`) !== 'working') return false;
+    return ctx.world.entities.get(jobs.byKey(`${kind}:${id}`)?.workerId ?? 0, C.Brain)?.behavior === 'work';
+  });
+}
+
 /**
  * Run health simulation for one health tick (every 5 ticks).
  */
@@ -621,9 +631,9 @@ export function tickHealth(
 
     const anyInfected = allWounds.some((w) => w.infected);
 
-    // Apply blood change
+    // Apply blood change. § Bleeding, a hand on the wound (T-1815): no blood is lost while somebody binds it, and none comes back yet.
     if (bleed > 0) {
-      b.blood -= bleed;
+      if (!handOnWound(ctx, id)) b.blood -= bleed;
     } else if (!anyInfected) {
       b.blood = Math.min(b.maxBlood, b.blood + BLOOD_REGEN_PER_TICK);
     }

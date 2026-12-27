@@ -23,7 +23,7 @@ import { attackersOfTheHall, stepRescue } from './rescue';
 import { gathersFor, nearPrey, stepMuster } from './muster';
 import { goesToComrades, stepToComrades, type ToComrade } from './to-comrade';
 import { carriesHome, standsBy, stepStandBy } from './stand-by';
-import { drillsOnly, medicsCalled } from './ward-call';
+import { drillsOnly, medicsCalled, medicsFromPost } from './ward-call';
 import { liesUnderFire } from '@systems/health/wounds';
 import { hasShotToHand, soldierReaches } from './threats';
 import { weaponOf } from './melee';
@@ -99,6 +99,10 @@ function memberOnDuty(entities: EntityStore, registry: Registry | undefined, squ
 export function updateSquadDuty(entities: EntityStore, alert: Alert, registry?: Registry, readers?: ReaderSetLike): void {
   const squadIds = entities.with(C.Squad);
   const called = readers === undefined ? undefined : medicsCalled(readers, squadIds.flatMap((id) => entities.get(id, C.Squad) ?? []), alert);
+  const posted = readers === undefined || entities.with(C.Patient).length === 0 ? undefined : medicsFromPost(readers, squadIds.flatMap((squadId) => {
+    const squad = entities.get(squadId, C.Squad);
+    return squad === undefined ? [] : squad.members.filter((m) => entities.get(m, C.Soldier) !== undefined && memberOnDuty(entities, registry, squad, alert, m, readers, false));
+  }));
   for (const squadId of squadIds) {
     const squad = entities.get(squadId, C.Squad);
     if (squad === undefined) continue;
@@ -106,7 +110,7 @@ export function updateSquadDuty(entities: EntityStore, alert: Alert, registry?: 
     for (const memberId of squad.members) {
       const soldier = entities.get(memberId, C.Soldier);
       if (soldier !== undefined) {
-        const stays = soldier.duel !== undefined ? true : (hurt && carriesHome(readers, squad, memberId)) || called?.has(memberId) === true ? false
+        const stays = soldier.duel !== undefined ? true : (hurt && carriesHome(readers, squad, memberId)) || called?.has(memberId) === true || posted?.has(memberId) === true ? false
           : soldier.onDuty && squad.standBy !== undefined && (readers === undefined || standsBy(readers, squad, memberId)) ? true : null;
         const onDuty = stays ?? memberOnDuty(entities, registry, squad, alert, memberId, readers, soldier.onDuty);
         if (soldier.onDuty !== onDuty) {

@@ -6,6 +6,9 @@ import { C, type Squad } from '@core/components';
 import type { ReaderSetLike } from '@core/system';
 import type { Alert, EntityId, Tick } from '@core/types';
 import type { JobsReader } from '@systems/jobs';
+import { estDistance } from '@systems/jobs/assign';
+import { CALLED_FROM_POST_TICKS, PERCEPTION_RADIUS } from './constants';
+import type { CombatReader } from './reader';
 import { isOnStationShift } from './training';
 
 const LABOR = 'medicine';
@@ -69,4 +72,59 @@ export function medicsCalled(readers: ReaderSetLike, squads: readonly Squad[], a
     more -= 1;
   }
   return called;
+}
+
+/**
+ * 16 § Squads, *A medic leaves the post* (T-1815): who of the soldiers at a post (`posted`), under any order or alert, is off
+ * duty for one who bleeds to death with nobody to bind him: the nearest medic among them who fights nobody and sees no
+ * foe, once the bandaging has waited `CALLED_FROM_POST_TICKS`, and until it is on.
+ */
+export function medicsFromPost(readers: ReaderSetLike, posted: readonly EntityId[]): ReadonlySet<EntityId> {
+  if (posted.length === 0 || !readers.has('11') || !readers.has('16')) return NOBODY;
+  const { entities, map } = readers;
+  const patients = entities.with(C.Patient);
+  if (patients.length === 0) return NOBODY;
+  const jobs = readers.of<JobsReader>('11');
+  const called = new Set<EntityId>();
+  for (const patient of patients) {
+    const state = jobs.stateByKey(`stop_bleeding:${patient}`);
+    if (state === null || state === 'blocked' || state === 'done' || state === 'cancelled') continue;
+    const job = jobs.byKey(`stop_bleeding:${patient}`);
+    const pos = entities.get(patient, C.Position);
+    if (job === undefined || pos === undefined) continue;
+    // One of them who has it in hand goes on until it is on, or until a foe is in his sight.
+    if (job.workerId !== 0) {
+      if (posted.includes(job.workerId) && quietFor(readers, job.workerId)) called.add(job.workerId);
+      continue;
+    }
+    if (readers.calendar.tick - job.createdTick < CALLED_FROM_POST_TICKS || jobs.partyByPatient(patient) > 0 || !quietFor(readers, patient)) continue;
+    if (entities.get(patient, C.Body)?.parts.some((p) => p.wounds.some((w) => w.bleed > 0 && !w.bandaged && w.severity !== 'light')) !== true) continue;
+    let best: EntityId = 0;
+    let bestD = Infinity;
+    for (const id of posted) {
+      const at = entities.get(id, C.Position);
+      if (id === patient || called.has(id) || at === undefined || !entities.alive(id) || !jobs.laborEnabled(id, LABOR)) continue;
+      if (entities.get(id, C.Body)?.conscious === false || entities.has(id, C.Patient) || AWAY.has(entities.get(id, C.Brain)?.behavior ?? '')) continue;
+      const d = estDistance(at, pos);
+      if (d >= bestD || (entities.get(id, C.Soldier)?.targetId ?? 0) !== 0 || !quietFor(readers, id)) continue;
+      if (!readers.pathing.reachable(map.index(at.x, at.y, at.z), map.index(pos.x, pos.y, pos.z), 'walker')) continue;
+      best = id;
+      bestD = d;
+    }
+    if (best !== 0) called.add(best);
+  }
+  return called;
+}
+
+/** Whether no foe that is awake, and neither hidden nor caged, is within sight's reach of a dwarf. */
+function quietFor(readers: ReaderSetLike, id: EntityId): boolean {
+  const { entities, map, spatial } = readers;
+  const p = entities.get(id, C.Position);
+  if (p === undefined) return false;
+  const combat = readers.of<CombatReader>('16');
+  return !spatial.inRadius(map.index(p.x, p.y, p.z), PERCEPTION_RADIUS, 'creature').some((foe) => {
+    const q = entities.get(foe, C.Position);
+    return foe !== id && q !== undefined && Math.abs(q.z - p.z) <= 2 && entities.alive(foe) && combat.isHostile(id, foe) && entities.get(foe, C.Body)?.conscious !== false &&
+      entities.get(foe, C.Hostile)?.stealthed !== true && (entities.get(foe, C.Creature)?.cagedIn ?? 0) === 0;
+  });
 }

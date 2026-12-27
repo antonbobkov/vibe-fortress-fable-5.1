@@ -51,7 +51,7 @@ describe('T-576 a bandage is first aid', () => {
     expect(a.w.tick - started).toBeLessThanOrEqual(BANDAGE_TICKS + 2);
   });
 
-  it('a medic who leaves the bandage for a critical need gives it back at once, and another medic puts it on', () => {
+  it('a medic who leaves the bandage for a wound of its own gives it back at once, and another medic puts it on', () => {
     const a = seriousCut('t576-lifeline', 2);
     const [first, second] = a.medics as [number, number];
     let holder = 0;
@@ -61,18 +61,18 @@ describe('T-576 a bandage is first aid', () => {
     }
     expect([first, second]).toContain(holder);
     const other = holder === first ? second : first;
-    // Under the hearth alert (as after an ambush) the holder, worn out, goes to bed: a critical
-    // need takes a sheltering civilian from any job.
+    // Under the hearth alert (as after an ambush) the holder is hurt itself, and lies down. (A critical need no longer
+    // takes it from the bandage: T-1815.)
     a.w.build('hearth', a.w.index(20, 20, Z), 'granite');
     for (let y = 17; y < 24; y += 1) for (let x = 17; x < 24; x += 1) a.world.services.terrain.setFlag(a.w.index(x, y, Z), TileFlag.Outdoor, false);
     expect(a.world.applyCommand({ type: 'SetAlert', level: 'hearth' }).ok).toBe(true);
     a.w.step(1);
     expect(a.board.byKey(a.key)?.workerId, 'patient care goes on under the alert').toBe(holder);
-    a.w.setNeed(holder, 'rest', 95);
+    a.world.emit({ type: 'DamageDealt', defenderId: holder, attackerId: 0, part: 'left_arm', damageType: 'edge', amount: 8 });
     for (let t = 0; t < 20 && a.world.entities.get(holder, C.Brain)?.behavior === 'work'; t += 1) a.w.step(1);
-    expect(a.world.entities.get(holder, C.Brain)?.behavior).toBe('need');
+    expect(a.world.entities.get(holder, C.Brain)?.behavior).toBe('patient');
     a.w.step(2);
-    expect(a.board.byKey(a.key)?.workerId, 'not held for the sleeper').not.toBe(holder);
+    expect(a.board.byKey(a.key)?.workerId, 'not held for the one who lies down').not.toBe(holder);
     for (let t = 0; t < JOB_HOLD_TICKS / 2 && !a.cut.bandaged; t += 1) a.w.step(1);
     expect(a.cut.bandaged, 'the other medic put it on long before JOB_HOLD_TICKS').toBe(true);
     expect(a.w.events('TreatmentDone').find((e) => e['kind'] === 'stop_bleeding')?.['medicId'] ?? other).toBe(other);

@@ -467,6 +467,10 @@ export function careLine(readers: ReaderSet, registry: Registry, strings: String
     // T-1364: its bandaging waits for a medic who cannot get to it (a locked door, a cut-off hall).
     if (bandaging?.state === 'blocked' && bandaging.blockedReason === 'unreachable' &&
         readers.of<JobsReader>('11').workersWithLabor('medicine').some((m) => m !== id)) return say('ui.look.care.no_way', {}, true);
+    // T-1815: somebody brings the bandage of one who bleeds: that comes before the hospital the fortress lacks.
+    if (bandaging !== undefined && bandaging.workerId !== 0) {
+      return say('ui.look.care.treating', { job: strings.get('ui.look.care.job.stop_bleeding'), name: readers.entities.get(bandaging.workerId, C.Creature)?.name ?? '' });
+    }
   }
   if (has(readers, '14')) {
     const buildings = readers.of<BuildingsReader>('14');

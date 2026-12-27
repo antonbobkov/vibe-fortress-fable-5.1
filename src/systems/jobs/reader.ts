@@ -63,6 +63,8 @@ export interface JobsReader {
   hasWork(dwarfId: EntityId): boolean;
   /** True while the dwarf holds a job for a patient (a health job whose target is a patient). */
   holdsPatientCare(dwarfId: EntityId): boolean;
+  /** True while the dwarf has the bandage of a bleeding patient in hand, from the claim on (T-1815). */
+  bandages(dwarfId: EntityId): boolean;
   /** How many jobs of a patient's care are open and wait for somebody. */
   careWaiting(): number;
   /** The dwarf that has this creature in its arms (17's `carry_patient`, from the lift to the bed), or 0. */
@@ -173,6 +175,7 @@ export function makeReader(board: JobBoard): JobsReader {
     carriedBy: (dwarfId) => board.carriedBy(dwarfId),
     partyByPatient: (patientId) => board.partyByPatient(patientId),
     careWaiting: () => board.careWaiting(),
+    bandages: (dwarfId) => board.bandages(dwarfId),
     holdsPatientCare: (dwarfId) => {
       const job = board.jobs.get(board.workerOf(dwarfId).jobId);
       return job !== undefined && board.isPatientCare(job);
