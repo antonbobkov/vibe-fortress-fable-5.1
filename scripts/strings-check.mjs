@@ -8,6 +8,8 @@
 // which a row of the content table with the same key overrides (D-061). This script checks both
 // halves against every reference in `src/`:
 //
+//   side     a word on the wrong side: `src/ui/strings-first.ts` holds the words drawn before the game
+//            has come, and `src/ui/strings.ts` every other (`firstLoadWords`);
 //   missing  a `get('k')` of a strings namespace, or an announcement `stringKey`, that neither
 //            table answers;
 //   unused   a key of either table that no reference can reach.
@@ -24,6 +26,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
+import { reachedFrom, wayTo } from './lib/first-load.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -38,11 +41,27 @@ function sourceFiles(dir) {
   return out;
 }
 
-/** The keys of the `UI_STRINGS` object of `src/ui/strings.ts`. */
+/** The two halves of the UI's default table: the game's words, and those the page's first load brings. */
+const UI_TABLE = 'src/ui/strings.ts';
+const FIRST_TABLE = 'src/ui/strings-first.ts';
+
+/** The body of a table of defaults, from its name on: `UI_STRINGS`, or `FIRST_STRINGS` in the first load's file. */
+const tableBody = (text) => text.slice(text.search(/\b(?:UI|FIRST)_STRINGS(?:: | = )/));
+
+/** The first load's table as text; empty when a fixture has none. */
+function firstTable(dir) {
+  try {
+    return readFileSync(join(dir, FIRST_TABLE), 'utf8');
+  } catch {
+    return '';
+  }
+}
+
+/** The keys of the `UI_STRINGS` object of `src/ui/strings.ts`, or of `FIRST_STRINGS` of `src/ui/strings-first.ts`. */
 export function uiStringKeys(text) {
-  const body = text.slice(text.indexOf('UI_STRINGS'));
+  const body = tableBody(text);
   const end = body.indexOf('\n});');
-  if (end < 0) throw new Error('strings-check: UI_STRINGS is not an object literal ending in "});"');
+  if (end < 0) throw new Error('strings-check: a table of defaults is not an object literal ending in "});"');
   const out = [];
   for (const match of body.slice(0, end).matchAll(/^ {2}'([^']+)':/gm)) out.push(match[1]);
   if (out.length === 0) throw new Error('strings-check: no UI_STRINGS keys parsed');
@@ -283,10 +302,10 @@ export function drawnWord(literal) {
 /**
  * The UI's code and the app's, where every player-facing text is a strings key
  * (`content-pipeline.md` § Strings): `strings:check` fails on a literal there that reads as text.
- * The default table itself (`LITERAL_TABLE`) is the one place the texts are written.
+ * The default table itself (`LITERAL_FILES`, its two halves) is the one place the texts are written.
  */
 export const LITERAL_DIRS = ['src/ui', 'src/app'];
-const LITERAL_TABLE = 'src/ui/strings.ts';
+const LITERAL_FILES = [UI_TABLE, FIRST_TABLE];
 
 /**
  * Files of those directories the scan leaves out, each with why. None: a literal that is not text
@@ -454,7 +473,7 @@ export function panelLiterals(dir = root) {
     }
     for (const file of files) {
       const rel = relative(dir, file).replace(/\\/g, '/');
-      if (rel === LITERAL_TABLE || LITERAL_FILES_SKIPPED.has(rel)) continue;
+      if (LITERAL_FILES.includes(rel) || LITERAL_FILES_SKIPPED.has(rel)) continue;
       const allowed = LITERAL_ALLOWED.get(rel) ?? [];
       const source = readFileSync(file, 'utf8');
       const table = LITERAL_TABLES_ALLOWED.has(rel) ? tableLines(source, LITERAL_TABLES_ALLOWED.get(rel)) : null;
@@ -536,9 +555,8 @@ export function ownerlessRaids(texts) {
 
 /** `[key, text]` of the player's texts: `strings.json`, the keymap's actions and `UI_STRINGS`, each default with the source of its value. */
 function playerTexts(dir, content) {
-  const source = readFileSync(join(dir, 'src/ui/strings.ts'), 'utf8');
-  const body = source.slice(source.indexOf('UI_STRINGS'));
-  const defaults = Array.from(body.slice(0, body.indexOf('\n});')).matchAll(/^ {2}'([^']+)':([^\n]*(?:\n {4,}[^\n]*)*)/gm), (m) => [m[1], m[2].trim()]);
+  const defaults = [readFileSync(join(dir, UI_TABLE), 'utf8'), firstTable(dir)].map(tableBody).flatMap((body) =>
+    Array.from(body.slice(0, body.indexOf('\n});')).matchAll(/^ {2}'([^']+)':([^\n]*(?:\n {4,}[^\n]*)*)/gm), (m) => [m[1], m[2].trim()]));
   let keymap = [];
   try {
     keymap = JSON.parse(readFileSync(join(dir, 'src/content/keymap.json'), 'utf8'));
@@ -548,9 +566,57 @@ function playerTexts(dir, content) {
   return [...Object.entries(content), ...keymap.map((row) => [`keymap ${row.context} ${row.key}`, row.action]), ...defaults];
 }
 
+/** Files that are words and nothing else: each comes with the game, and none with the first load. */
+const GAME_WORDS = [UI_TABLE, 'src/ui/voices-lines.ts', 'src/ui/quiet-lines.ts', 'src/content/strings.json'];
+
+/**
+ * The words on the wrong side of the page (`content-pipeline.md` § Strings), one line each. What `src/app/main.ts`
+ * reaches by static imports is fetched before the main menu is up, so the words drawn there have a small table of their
+ * own, `src/ui/strings-first.ts`; every other word stands in `src/ui/strings.ts`, which comes with the game. Wrong are:
+ *
+ * - a file of the game's words that the first load reaches;
+ * - a word of the first table that nothing in the first load asks for, or that stands in both tables;
+ * - a word of the game's table that the first load asks for: the menu would draw its key. After a template
+ *   (`ui.menu.${id}`) the word is the literals the file itself names (`'load'`).
+ */
+export function firstLoadWords(dir = root) {
+  const text = firstTable(dir);
+  if (text === '') return [];
+  const out = [];
+  const reached = reachedFrom(dir);
+  for (const file of GAME_WORDS) if (reached.has(file)) out.push(`${file} is the game's, and the page's first load brings it: ${wayTo(reached, file)}`);
+
+  const read = (path) => JSON.parse(readFileSync(join(dir, path), 'utf8'));
+  const first = new Set(uiStringKeys(text));
+  const game = new Set(uiStringKeys(readFileSync(join(dir, UI_TABLE), 'utf8')));
+  const content = read('src/content/strings.json');
+  const brought = read('src/content/firstStrings.json');
+  const namespaces = Array.from(new Set([...first, ...game, ...Object.keys(content)].map((key) => key.split('.')[0])));
+
+  const refs = Array.from(reached.keys()).filter((file) => file.endsWith('.ts') && !LITERAL_FILES.includes(file)).map((file) => {
+    const source = readFileSync(join(dir, file), 'utf8');
+    return { file, ...referencesIn(source, namespaces), words: new Set(Array.from(source.matchAll(/'([a-z][a-z0-9_]*)'/g), (m) => m[1])) };
+  });
+  const words = new Set(refs.flatMap((ref) => [...ref.words]));
+  const under = (key, prefixes, tails) => Array.from(prefixes).some((prefix) => key.startsWith(prefix) && tails.has(key.slice(prefix.length)));
+  const asked = (key, ref, tails) => ref.exact.has(key) || under(key, ref.prefixes, tails);
+  for (const key of first) {
+    if (game.has(key)) out.push(`${key} is in ${FIRST_TABLE} and in ${UI_TABLE}: leave it in one`);
+    if (!refs.some((ref) => ref.soft.has(key) || asked(key, ref, words))) out.push(`${key} is not drawn before the game has come: it belongs in ${UI_TABLE}, not in ${FIRST_TABLE}`);
+    if (content[key] !== brought[key]) out.push(`${key} has a row in strings.json that firstStrings.json lacks (FIRST_HEADS in scripts/lib/export/ui.mjs)`);
+  }
+  for (const key of [...game, ...Object.keys(content)]) {
+    if (first.has(key) || brought[key] !== undefined) continue;
+    const ref = refs.find((one) => asked(key, one, one.words));
+    if (ref !== undefined) out.push(`${key} is drawn before the game has come (${ref.file}): ${game.has(key) ? `it belongs in ${FIRST_TABLE}, not in ${UI_TABLE}` : 'firstStrings.json lacks it (FIRST_HEADS in scripts/lib/export/ui.mjs)'}`);
+  }
+  return out;
+}
+
 export function check(dir = root) {
   const content = JSON.parse(readFileSync(join(dir, 'src/content/strings.json'), 'utf8'));
-  const ui = uiStringKeys(readFileSync(join(dir, 'src/ui/strings.ts'), 'utf8'));
+  const first = firstTable(dir);
+  const ui = [...uiStringKeys(readFileSync(join(dir, UI_TABLE), 'utf8')), ...(first === '' ? [] : uiStringKeys(first))];
   const keys = new Set([...Object.keys(content), ...ui]);
   const namespaces = Array.from(new Set(Array.from(keys, (key) => key.split('.')[0]))).sort();
 
@@ -558,9 +624,9 @@ export function check(dir = root) {
   const soft = new Set();
   const prefixes = new Set();
   // The default table is not a reference to itself.
-  const table = join(dir, 'src/ui/strings.ts');
+  const tables = LITERAL_FILES.map((file) => join(dir, file));
   for (const file of sourceFiles(join(dir, 'src'))) {
-    if (file === table) continue;
+    if (tables.includes(file)) continue;
     const refs = referencesIn(readFileSync(file, 'utf8'), namespaces);
     for (const key of refs.exact) exact.add(key);
     for (const key of refs.soft) soft.add(key);
@@ -613,7 +679,8 @@ export function check(dir = root) {
   const unused = Array.from(keys).filter((key) => !reaches(key)).sort();
   const literals = panelLiterals(dir);
   const defaults = defaultTables(dir);
-  return { keys: keys.size, content: Object.keys(content).length, ui: ui.length, missing, unused, mismatched: [...mismatched, ...rejectMismatch], literals, defaults, namespaces };
+  const sides = firstLoadWords(dir);
+  return { keys: keys.size, content: Object.keys(content).length, ui: ui.length, missing, unused, mismatched: [...mismatched, ...rejectMismatch], literals, defaults, sides, namespaces };
 }
 
 function main() {
@@ -632,8 +699,9 @@ function main() {
   for (const line of result.mismatched) console.error(`strings:check: ${line}`);
   for (const line of result.literals) console.error(`strings:check: text in code, not in the strings table: ${line}`);
   for (const line of result.defaults) console.error(`strings:check: new Strings() draws past the strings.json rows; pass the game's strings: ${line}`);
-  if (result.missing.length > 0 || result.unused.length > 0 || result.mismatched.length > 0 || result.literals.length > 0 || result.defaults.length > 0) {
-    console.error(`strings:check: ${result.missing.length} missing, ${result.unused.length} unused, ${result.mismatched.length} mismatched, ${result.literals.length} literal texts in ${LITERAL_DIRS.join(', ')}, ${result.defaults.length} default tables`);
+  for (const line of result.sides) console.error(`strings:check: on the wrong side of the page: ${line}`);
+  if (result.missing.length > 0 || result.unused.length > 0 || result.mismatched.length > 0 || result.literals.length > 0 || result.defaults.length > 0 || result.sides.length > 0) {
+    console.error(`strings:check: ${result.missing.length} missing, ${result.unused.length} unused, ${result.mismatched.length} mismatched, ${result.literals.length} literal texts in ${LITERAL_DIRS.join(', ')}, ${result.defaults.length} default tables, ${result.sides.length} on the wrong side`);
     process.exit(1);
     return;
   }
