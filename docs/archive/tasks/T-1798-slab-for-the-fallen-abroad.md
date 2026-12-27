@@ -1,6 +1,8 @@
 # T-1798 — A slab cannot be carved for who fell abroad
 
-**Source:** [play-test 58](../../reports/audits/2026-12-27-playtest-58.md), finding 1 · **Kind:** fault · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-27.
+
+**Source:** [play-test 58](../../../reports/audits/2026-12-27-playtest-58.md), finding 1 · **Kind:** fault · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

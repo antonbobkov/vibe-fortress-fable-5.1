@@ -1,6 +1,8 @@
 # T-1799 — The rider waits for an answer, and does not say so
 
-**Source:** [play-test 58](../../reports/audits/2026-12-27-playtest-58.md), finding 2 · **Kind:** text · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-27.
+
+**Source:** [play-test 58](../../../reports/audits/2026-12-27-playtest-58.md), finding 2 · **Kind:** text · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

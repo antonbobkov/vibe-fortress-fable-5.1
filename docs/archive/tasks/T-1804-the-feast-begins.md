@@ -1,6 +1,8 @@
 # T-1804 — The feast begins without a word
 
-**Source:** [play-test 58](../../reports/audits/2026-12-27-playtest-58.md), finding 7 · **Kind:** text, balance · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-27.
+
+**Source:** [play-test 58](../../../reports/audits/2026-12-27-playtest-58.md), finding 7 · **Kind:** text, balance · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

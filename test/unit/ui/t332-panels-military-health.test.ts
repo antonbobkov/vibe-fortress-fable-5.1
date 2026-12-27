@@ -175,25 +175,26 @@ describe('T-332 panels: military, threats, hospital, creature health, and combat
     expect(rows[2]).toMatch(/^Room: Bare \(score \d+\)$/);
     expect(rows[3]).toBe('tiles 0 walls 0 furn. 0 size 2');
     expect(rows[4]).toMatch(/^Not enclosed: \d+ open border tiles$/);
-    expect(rows[5]).toBe('Needs a bed');
-    expect(rows[6]).toBe('Needs a chest');
+    expect(rows[5]).toBe('[g] go to the open border');
+    expect(rows[6]).toBe('Needs a bed');
+    expect(rows[7]).toBe('Needs a chest');
     // What is missing is drawn in the warning colour, not the plain text colour.
     const s = draw('hospital');
-    expect(fgOfText(s, 5, 'Needs a bed')).toBe(hexOf(theme.bad));
-    expect(fgOfText(s, 6, 'Needs a chest')).toBe(hexOf(theme.bad));
+    expect(fgOfText(s, 6, 'Needs a bed')).toBe(hexOf(theme.bad));
+    expect(fgOfText(s, 7, 'Needs a chest')).toBe(hexOf(theme.bad));
     expect(fgOfText(s, 2, 'Room:')).not.toBe(hexOf(theme.bad));
     // T-788: the beds against the living dwarves, wrapped under itself, then the other furniture.
-    expect(rows.slice(7, 9)).toEqual(['Beds: 0 for 7 dwarves (aim for 1', '  in 10)']);
-    expect(fgOfText(s, 7, 'Beds:')).toBe(hexOf(theme.alert));
-    expect(rows[9]).toBe('Traction: 0  Chests: 0');
-    expect(rows[10]).toBe('Supplies (current / wanted):');
-    expect(rows.slice(11, 21).map((row) => row.replace(/ +\[-\]\[\+\]$/, ''))).toEqual([
+    expect(rows.slice(8, 10)).toEqual(['Beds: 0 for 7 dwarves (aim for 1', '  in 10)']);
+    expect(fgOfText(s, 8, 'Beds:')).toBe(hexOf(theme.alert));
+    expect(rows[10]).toBe('Traction: 0  Chests: 0');
+    expect(rows[11]).toBe('Supplies (current / wanted):');
+    expect(rows.slice(12, 22).map((row) => row.replace(/ +\[-\]\[\+\]$/, ''))).toEqual([
       'Cloth: 0/10', 'Bandages: 0/0', 'Thread: 0/5', 'Splints: 0/4', 'Crutches: 0/2', 'Brightleaf: 0/6', 'Buckets: 0/2', 'Honey: 0/0',
       'Soap: 0/0', 'Brimstone salve: 0/0',
     ]);
-    for (const row of rows.slice(11, 21)) expect(row).toMatch(/\[-\]\[\+\]$/);
-    expect(rows[21]).toBe('Patients:');
-    expect(rows[22]).toContain(`${patientName}: suturing`);
+    for (const row of rows.slice(12, 22)) expect(row).toMatch(/\[-\]\[\+\]$/);
+    expect(rows[22]).toBe('Patients:');
+    expect(rows[23]).toContain(`${patientName}: suturing`);
     expect(rows[31]).toBe('[x] remove zone  [e] resize');
   });
 

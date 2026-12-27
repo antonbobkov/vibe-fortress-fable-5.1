@@ -1,6 +1,8 @@
 # T-1805 — Small lines from play-test 58
 
-**Source:** [play-test 58](../../reports/audits/2026-12-27-playtest-58.md), finding 8 · **Kind:** small · **Severity:** low · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-27.
+
+**Source:** [play-test 58](../../../reports/audits/2026-12-27-playtest-58.md), finding 8 · **Kind:** small · **Severity:** low · **Size:** M · **Needs:** nothing · **Status:** open
 
 1. **The wish's `[p]`.** "[p] places it" opens the build list, and the view stays where it was: "Table · blocked: needs a floor". Pick: the view goes to the room that the wish is about. `placeWish` in `src/ui/screens/fortress.ts` knows the piece and not the place.
 2. **"║ slow".** With the game paused and the machine busy the status row says "slow" in place of "paused" (`src/ui/status.ts`, `loadShedding`). Pick: paused is paused.

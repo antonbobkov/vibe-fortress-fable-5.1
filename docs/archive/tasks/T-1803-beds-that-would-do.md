@@ -1,6 +1,8 @@
 # T-1803 — Rooms wait for a bed beside 13 beds
 
-**Source:** [play-test 58](../../reports/audits/2026-12-27-playtest-58.md), finding 6 · **Kind:** text, small feature · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-27.
+
+**Source:** [play-test 58](../../../reports/audits/2026-12-27-playtest-58.md), finding 6 · **Kind:** text, small feature · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
