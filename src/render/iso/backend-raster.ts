@@ -25,14 +25,21 @@ export class RasterBackend {
 
   /** The list drawn into a new raster of its view's size (or into `out`, from its top left). */
   draw(list: DrawList, out: Raster = new Raster(list.viewW, list.viewH)): Raster {
+    this.lit(out, list);
+    // The same view in the light being passed to, laid over it; then a flash, over both.
+    if (list.over !== undefined) overRaster(out, this.lit(new Raster(list.viewW, list.viewH), list.over.list), list.over.share);
+    if (list.flash !== undefined && list.flash.length > 0) flashRaster(out, list);
+    return out;
+  }
+
+  /** A list drawn in its own light alone, with no flash. */
+  private lit(out: Raster, list: DrawList): Raster {
     out.rect(0, 0, list.viewW, list.viewH, list.background);
     for (const level of list.levels) {
       for (const layer of level.layers) for (const op of layer.ops) this.op(out, list, op);
       for (const op of level.moving) this.op(out, list, op);
     }
     for (const op of list.top) this.op(out, list, op);
-    if (list.flash !== undefined && list.flash.length > 0) flashRaster(out, list);
-    if (list.over !== undefined) overRaster(out, this.draw(list.over.list), list.over.share);
     return out;
   }
 

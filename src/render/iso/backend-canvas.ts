@@ -24,7 +24,7 @@
  *
  * Sprites come from the atlas's page canvases; a tinted or mirrored frame from a {@link TintCache}.
  * While the light passes from one to another (`DrawList.over`), the view is drawn in both, each by a
- * composer of its own, and the second frame blitted over the first at the passage's share.
+ * composer of its own, and the second frame laid over the first at the passage's share.
  * A frame's accent and glow layers are drawn over it as the op says (`SpriteOp.light`).
  * Diamonds and lines are filled as runs of whole pixels, as the raster backend draws them; a shaded
  * diamond (a lit floor's light) is blitted from a kept canvas of its pixels.
@@ -194,7 +194,7 @@ export class CanvasBackend {
   /** The ids of the shaded diamonds on the tint sheet, by what they draw: below zero, each new one the next lower, none used twice. */
   private readonly shadeIds = new Map<string, number>();
   private lastShadeId = 0;
-  /** The canvas a view in the light passed to is drawn on whole before it is laid over the other, where it is not one blit (`overWhole`). */
+  /** The canvas the reference path draws a view in the light passed to on, to lay it over the other whole. */
   private overCanvas: CanvasLike | null = null;
   /** The canvas the reference path cuts a flash frame's outdoor pictures into (`flashDrawn`). */
   private flashCut: CanvasLike | null = null;
@@ -342,29 +342,28 @@ export class CanvasBackend {
     else if (this.drawing.size > 0) this.drawHeld();
     else if (this.readying !== null) this.readyNext();
     else if (ahead !== undefined && this.aheadDrawing.size > 0) this.drawAhead();
-    if (this.composer !== null) this.mainOf(this.composer, list).draw(ctx, list, x, y);
-    else this.reference(ctx, list, x, y);
     const over = list.over;
-    if (over === undefined) return;
-    // The same view in the light being passed to, over it all at once: one blit of its frame, or drawn whole first and then laid over.
-    if (this.composer !== null && over.list.flash === undefined) this.overOf(over.list.light).draw(ctx, over.list, x, y, over.share);
-    else this.overWhole(ctx, over.list, x, y, over.share);
-  }
-
-  /** A view drawn whole on a canvas of its own and laid over the rect at `share`. */
-  private overWhole(ctx: IsoCtx, list: DrawList, x: number, y: number, share: number): void {
-    let canvas = this.overCanvas;
-    if (canvas === null || canvas.width !== list.viewW || canvas.height !== list.viewH) {
-      canvas = this.factory(list.viewW, list.viewH);
-      this.overCanvas = canvas;
+    if (this.composer !== null) {
+      const main = this.mainOf(this.composer, list);
+      main.draw(ctx, list, x, y, over === undefined ? null : { composer: this.overOf(over.list.light), list: over.list, share: over.share });
+      return;
     }
-    const c = canvas.getContext('2d') as IsoCtx | null;
-    if (c === null) throw new Error('iso canvas: no 2d context');
-    if (this.composer !== null) this.overOf(list.light).draw(c, list, 0, 0);
-    else this.reference(c, list, 0, 0);
-    ctx.globalAlpha = share;
-    ctx.drawImage(canvas, 0, 0, list.viewW, list.viewH, x, y, list.viewW, list.viewH);
-    ctx.globalAlpha = 1;
+    this.reference(ctx, list, x, y);
+    if (over !== undefined) {
+      // The same view in the light being passed to, drawn whole on a canvas of its own and laid over the rect.
+      let canvas = this.overCanvas;
+      if (canvas === null || canvas.width !== list.viewW || canvas.height !== list.viewH) {
+        canvas = this.factory(list.viewW, list.viewH);
+        this.overCanvas = canvas;
+      }
+      const c = canvas.getContext('2d') as IsoCtx | null;
+      if (c === null) throw new Error('iso canvas: no 2d context');
+      this.reference(c, over.list, 0, 0);
+      ctx.globalAlpha = over.share;
+      ctx.drawImage(canvas, 0, 0, list.viewW, list.viewH, x, y, list.viewW, list.viewH);
+      ctx.globalAlpha = 1;
+    }
+    if (list.flash !== undefined && list.flash.length > 0) this.flashDrawn(ctx, list, x, y);
   }
 
   /** The tinted frames a list's moving pictures and marks draw, written to their pages if they are not held. */
@@ -411,7 +410,6 @@ export class CanvasBackend {
       for (const op of level.moving) this.op(ctx, op, at);
     }
     for (const op of list.top) this.op(ctx, op, at);
-    if (list.flash !== undefined && list.flash.length > 0) this.flashDrawn(ctx, list, x, y);
     ctx.restore?.();
   }
 
