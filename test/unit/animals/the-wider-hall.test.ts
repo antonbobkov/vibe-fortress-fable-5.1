@@ -11,6 +11,7 @@ import type { TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import { killCreature } from '@systems/health/tick';
 import type { ItemsReader } from '@systems/items';
+import type { JobsReader } from '@systems/jobs';
 import { despawnMember } from '@systems/threats/ai';
 import { spawnHostileMember } from '@systems/threats/parties';
 import { TestWorld } from '../../scenarios/test-world';
@@ -97,6 +98,26 @@ describe('the hall\'s own', () => {
     expect(apply(w, { type: 'MarkSlaughter', animalId: dog })).toEqual({ ok: false, reason: 'assigned' });
     expect(apply(w, { type: 'AssignAnimal', animalId: dog, dwarfId: 0 }).ok).toBe(true);
     expect(apply(w, { type: 'MarkSlaughter', animalId: dog }).ok).toBe(true);
+  });
+
+  it('spared, given to a dwarf or put up for sale, one marked for the butcher is his no more', () => {
+    const w = world('wider-spared');
+    w.build('butcher', w.index(12, 12, Z), 'oak');
+    const jobs = w.readers.of<JobsReader>('11');
+    const urist = w.spawnDwarf({ at: w.index(14, 14, Z), skills: { butchery: 10 } });
+    for (const order of [{ type: 'UnmarkSlaughter' }, { type: 'SellAnimal', on: true }, { type: 'AssignAnimal', dwarfId: urist }]) {
+      // It stands beside the butcher's bench: he would need nobody to bring it.
+      const dog = w.spawnTame('dog', w.index(13, 12, Z));
+      expect(apply(w, { type: 'MarkSlaughter', animalId: dog }).ok).toBe(true);
+      w.step(1);
+      expect(jobs.byKey(`slaughter:${dog}`)).toBeDefined();
+      expect(apply(w, { ...order, animalId: dog }).ok).toBe(true);
+      w.step(2);
+      expect(jobs.byKey(`slaughter:${dog}`), order.type).toBeUndefined();
+      expect(ent(w).get(dog, C.Tame)?.slaughter).toBe(false);
+      w.step(300);
+      expect(ent(w).alive(dog)).toBe(true);
+    }
   });
 });
 

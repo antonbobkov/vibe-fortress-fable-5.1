@@ -1124,7 +1124,20 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   }
 
   /** `creature-brains.md`: "Daily: spawning per 08 …, lifetime and cap checks (`leave`)." */
+  /** § Slaughter, § Cages, *Sold*: a butcher's or a caging job whose animal is no longer marked for it, or no longer the hall's, is over. */
+  private dropOrders(ctx: TickContext): void {
+    if (!this.readers.has('11')) return;
+    for (const job of this.readers.of<JobsReader>('11').list().filter((j) => j.producer === this.producer.id)) {
+      const animal = job.data['animal'];
+      if (typeof animal !== 'number') continue;
+      const ours = ctx.world.entities.get(animal, C.Creature)?.faction === 'fortress';
+      const t = ctx.world.entities.get(animal, C.Tame);
+      if (job.key === slaughterKey(animal) ? !ours || t?.slaughter !== true : job.key === cageAnimalKey(animal) && (!ours || t?.forSale !== true)) ctx.jobs.cancel(job.id, 'target_invalid');
+    }
+  }
+
   private daily(ctx: TickContext): void {
+    this.dropOrders(ctx);
     const season = ctx.readers.calendar.season;
     this.cavernTileCache = [null, null, null, null];
     for (const group of dailySpawn(this.spawner, season, ctx.tick)) {
@@ -2142,7 +2155,11 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       ctx.world.entities.add(animalId, C.Tame, { ...unmarkSale(t), slaughter: true, pastureId: 0 });
       return OK;
     }
-    if (cmd.type === 'UnmarkSlaughter') return write({ slaughter: false });
+    if (cmd.type === 'UnmarkSlaughter') {
+      write({ slaughter: false });
+      this.dropOrders(ctx);
+      return OK;
+    }
     if (cmd.type === 'SellAnimal') {
       const on = cmd['on'];
       if (typeof on !== 'boolean') return reject('bad_setting');
@@ -2151,11 +2168,14 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       if (!on) {
         if (owner.cagedIn && t.forSale !== undefined) return write({ forSale: false });
         ctx.world.entities.add(animalId, C.Tame, unmarkSale(t));
+        this.dropOrders(ctx);
         return OK;
       }
       if (t.petOf !== 0 || t.assignedTo !== 0) return reject('assigned');
       if (owner.cagedIn && t.forSale === undefined) return reject('precondition_failed');
-      return write({ forSale: true, slaughter: false });
+      write({ forSale: true, slaughter: false });
+      this.dropOrders(ctx);
+      return OK;
     }
     if (cmd.type === 'AssignAnimal') {
       const dwarfId = cmd['dwarfId'];
@@ -2170,7 +2190,9 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       } else if (typeof squadId === 'number') {
         if (!this.readers.has('16') || this.readers.of<{ squad(id: EntityId): unknown }>('16').squad(squadId) === undefined) return reject('not_found');
       } else if (!ctx.world.entities.has(target, C.Brain)) return reject('not_found');
-      ctx.world.entities.add(animalId, C.Tame, { ...unmarkSale(t), assignedTo: target });
+      // Somebody's own now, it is neither for the butcher nor for sale.
+      ctx.world.entities.add(animalId, C.Tame, { ...unmarkSale(t), assignedTo: target, slaughter: false });
+      this.dropOrders(ctx);
       return OK;
     }
     if (cmd.type === 'NameAnimal') {
