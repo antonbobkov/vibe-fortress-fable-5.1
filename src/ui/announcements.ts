@@ -88,7 +88,7 @@ import { HeatWatch } from './farm-heat';
 import { fireNear, fireSays, firesFound, newFire, type FireTold } from './fire-watch';
 import type { MaterialsReader } from '@systems/materials';
 import { drinkWords, type DrinkStock, type FoodTold } from './drink-low';
-import { keepOutOffer, keepOutView, theBeasts } from './keep-out';
+import { cutOffBelow, keepOutOffer, keepOutView, shutBehind, theBeasts, theKeptBeasts } from './keep-out';
 import { foodFor, foodGone } from './larder-days';
 import type { CutOff } from './cut-off';
 import type { ShutOut } from './shut-out';
@@ -1377,8 +1377,23 @@ export class AnnouncementLog {
       const { cavern, beasts: about, below } = keepOutView(readers, Number(fields['cavern']));
       const beasts = about.length === 0 ? [Number(fields['id'])] : about;
       const said = this.say(beasts.length === 1 ? 'announce.cavern_kept_out' : 'announce.cavern_kept_out_many', { cavern, beasts: theBeasts(readers, this.registry, this.strings, beasts) });
-      const text = below.length === 0 ? said.text : `${said.text} ${this.strings.get('announce.cavern_kept_out.come_up', { n: below.length })}`;
+      const cut = cutOffBelow(readers, below);
+      const lies = below.filter((id) => readers.entities.get(id, C.Body)?.conscious === false);
+      // One beside a beast already does not wait: it goes the nearest way out.
+      const near = readers.of<ThreatsReader>('18').keptBeastGround();
+      const waits = cut.filter((id) => { const p = readers.entities.get(id, C.Position); return !lies.includes(id) && p !== undefined && near?.has(readers.map.index(p.x, p.y, p.z)) !== true; }).length;
+      // One who lies there with no clear way to him has a line of his own (`WoundedCutOff`).
+      const text = [said.text, ...([['come_up', below.length - lies.length - waits], ['wait', waits], ['fetch', lies.filter((id) => !cut.includes(id)).length]] as const).flatMap(([what, n]) => (n === 0 ? [] : [this.strings.get(`announce.cavern_kept_out.${what}`, { n })]))].join(' ');
       return { line: this.append(spec.severity, text, tick, undefined, spec.category, said.key), severity: spec.severity, focus: undefined };
+    }
+    if (event.type === 'CavernFreed') {
+      // Free of its beasts, and yet behind another cavern that nobody goes into.
+      const cavern = Number(fields['cavern']);
+      const through = shutBehind(readers, cavern);
+      if (through !== 0) {
+        const said = this.say(`announce.cavern_freed_behind.${fields['how'] === 'lifted' ? 'lifted' : 'gone'}`, { cavern, through });
+        return { line: this.append(spec.severity, said.text, tick, undefined, spec.category, said.key), severity: spec.severity, focus: undefined };
+      }
     }
     if (event.type === 'MonsterEmerged') return this.announceEmerged(fields, readers, tick, spec);
     const creatureId = fields['id'];
@@ -1626,6 +1641,7 @@ export class AnnouncementLog {
       }
     }
     // A line never shows a raw `{dwarf}`: a subject the readers no longer know is "a dwarf".
+    if (event.type === 'WentPastBeast' || event.type === 'WoundedCutOff') params['beasts'] = theKeptBeasts(readers, this.registry, this.strings, Number(fields['dwarfId']));
     if (params['dwarf'] === undefined) params['dwarf'] = this.strings.get('announce.unknown_dwarf');
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.

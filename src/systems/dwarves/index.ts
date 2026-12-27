@@ -674,6 +674,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     // `10` § Registrations: "announcements: starving (alert), passed out (note), title assigned
     // (note), came of age (note), legendary (note)"; 17 owns "passed out" (`CreatureUnconscious`),
     // whose severity its own document gives (D-201).
+    ctx.register.announcement('WentPastBeast', { severity: 'alert', stringKey: 'announce.went_past_beast', keyField: 'need' });
     ctx.register.announcement('Starving', { severity: 'alert', stringKey: 'announce.starving' });
     ctx.register.announcement('TitleAssigned', { severity: 'note', stringKey: 'announce.title_assigned', atLeast: { field: 'dwarfId', value: 1 } });
     ctx.register.announcement('TitleAssigned', { severity: 'note', stringKey: 'announce.title_vacated', atLeast: { field: 'previousId', value: 1 } });

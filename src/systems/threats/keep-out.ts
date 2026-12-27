@@ -10,6 +10,7 @@ import type { ReaderSetLike } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { addGroundOf } from '@systems/dwarves/foe-ground';
+import { cavernOver } from '@systems/terrain/api';
 import { onCavernGround } from '@systems/terrain/cavern-way';
 import { fortressLabels, reachesFortress } from './reach';
 
@@ -25,6 +26,12 @@ export function aboutIn({ world: { entities }, readers }: KeepOutView, of: reado
   if (awake.length === 0) return [];
   const labels = fortressLabels(readers);
   return awake.filter((id) => reachesFortress(readers, id, labels));
+}
+
+/** The cavern a creature stands in, or on the ground of; 0 for none. */
+export function cavernOf({ world: { entities, map } }: Pick<KeepOutView, 'world'>, id: EntityId): number {
+  const p = entities.get(id, C.Position);
+  return p === undefined ? 0 : cavernOver(map, map.index(p.x, p.y, p.z));
 }
 
 type Place = { readonly world: { readonly map: Map3D }; readonly readers: ReaderSetLike };
@@ -101,6 +108,11 @@ export class WaysUp {
       });
     }
     return steps;
+  }
+
+  /** Whether a way home leads from a tile, itself out of every beast's reach, that comes by none. */
+  leads(from: TileIndex): boolean {
+    return (this.clear[from] as number) > 0;
   }
 
   /** The tile to walk to next from `from`: `LEG_STEPS` on the way home; -1 while the beasts stand between, and near the hearth. */

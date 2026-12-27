@@ -31,8 +31,22 @@ export function addGroundOf({ world: { entities, map }, readers }: GroundView, i
   }
 }
 
+/** The ground of the beasts that the hall keeps out of a cavern for (18 § Cavern monsters, Keep out); null while there is none. */
+export function keptBeastGround(view: GroundView): ReadonlySet<TileIndex> | null {
+  return view.readers.has('18') ? view.readers.of<{ keptBeastGround?(): ReadonlySet<TileIndex> | null }>('18').keptBeastGround?.() ?? null : null;
+}
+
+/** The ground of the hostiles of the parties on the map ({@link partyGroundOf}) and of the beasts kept away from ({@link keptBeastGround}); null while there is neither. */
+export function foeGroundOf(view: GroundView): ReadonlySet<TileIndex> | null {
+  const party = partyGroundOf(view);
+  const beasts = keptBeastGround(view);
+  if (party === null || beasts === null) return party ?? beasts;
+  for (const t of beasts) party.add(t);
+  return party;
+}
+
 /** The ground of the hostiles of the parties on the map that are not hidden, caged or a great beast nobody has struck; null while there is no such hostile. */
-export function foeGroundOf(view: GroundView): Set<TileIndex> | null {
+export function partyGroundOf(view: GroundView): Set<TileIndex> | null {
   const { entities } = view.world;
   let ground: Set<TileIndex> | null = null;
   for (const id of entities.with(C.Hostile)) {
@@ -44,10 +58,10 @@ export function foeGroundOf(view: GroundView): Set<TileIndex> | null {
   return ground;
 }
 
-const groundMemo = new WeakMap<EntityStore, { readonly key: string; readonly ground: Set<TileIndex> | null }>();
+const groundMemo = new WeakMap<EntityStore, { readonly key: string; readonly ground: ReadonlySet<TileIndex> | null }>();
 
 /** {@link foeGroundOf}, kept for the tick while nobody moves and no way changes. Derived; not saved. */
-export function keptGround(view: GroundView): Set<TileIndex> | null {
+export function keptGround(view: GroundView): ReadonlySet<TileIndex> | null {
   const e = view.world.entities;
   const key = `${view.readers.calendar.tick}|${e.revision(C.Position)}|${view.readers.pathing.connectivityRevision()}`;
   const kept = groundMemo.get(e);
@@ -123,12 +137,15 @@ export function supplyPlaces(view: GroundView, id: EntityId, from: TileIndex): r
   const { readers, world: { map } } = view;
   if (from < 0 || !readers.has('pathing')) return null;
   const foe = keptGround(view);
+  const raid = foe !== null && partyGroundOf(view) !== null;
   const hearth = readers.has('16') && readers.of<{ alert(): string }>('16').alert() === 'hearth';
   if (foe === null && !hearth) return null;
   const hall = new Set(readers.has('14') ? readers.of<BuildingsReader>('14').hearthHallTiles() : []);
   const indoors = (t: TileIndex): boolean => !map.hasFlag(t, TileFlag.Outdoor) || hall.has(t);
   if (foe === null) return [byLook(indoors)];
   const clear = wayTo(view, id, from, foe);
+  // Only a beast below that the hall keeps away from: under the sky is as good as indoors.
+  if (!raid && !hearth) return [clear];
   return [Object.assign((t: TileIndex) => indoors(t) && clear(t), { any: (tiles: readonly TileIndex[]) => clear.any(tiles.filter(indoors)) }), clear];
 }
 

@@ -399,6 +399,8 @@ describe('T-M1-14 announcements', () => {
       CaptainCalls: 'danger',
       CavernKeptOut: 'note',
       CavernFreed: 'note',
+      WentPastBeast: 'alert',
+      WoundedCutOff: 'alert',
       CaptainAnswered: 'alert',
       CaravanHeld: 'alert',
       CaravanTurnedBack: 'alert',
