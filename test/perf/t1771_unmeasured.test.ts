@@ -10,7 +10,7 @@
  *
  *   gh workflow run measure.yml --ref <branch> -f suite=cases -f file=test/perf/t1771_unmeasured.test.ts -f cases='["U_GAMES=bot:three-years-p2-1:2:5"]'
  *
- * Each game writes `out/<game>.json`.
+ * Each game writes `out/<game>.json`, with every bleeding wound of a dwarf from the blow to its end under `bleeding` (T-1815).
  */
 import { spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -28,6 +28,7 @@ import { TestWorld } from '../scenarios/test-world';
 import { checkFortressCaveFarm, checkFortressDefense, checkFortressRooms, checkFortressWorkOrders, playThreeYears, setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
 import { equip, makeSquad } from '../scenarios/wild-squad-arena';
 import { registry } from '../unit/ui/ui-fixture';
+import { BleedingWatch } from './bleeding_watch';
 import { sayYes, UnmeasuredWatch } from './unmeasured_watch';
 
 const GAMES = (process.env['U_GAMES'] ?? '').split(',').filter((g) => g !== '');
@@ -38,6 +39,7 @@ const ALERT_DAYS = 9;
 function bot(seed: string, peril: number, years: number): Record<string, unknown> {
   const w = threeYearsWorld(seed, peril);
   const watch = new UnmeasuredWatch(w.game.world, w.game.registry);
+  const bleeding = new BleedingWatch(w.game.world, w.game.registry);
   const yes = sayYes(w.game.world);
   const state = setupThreeYearsFortress(w);
   let failed: string | undefined;
@@ -50,7 +52,7 @@ function bot(seed: string, peril: number, years: number): Record<string, unknown
       checkFortressDefense(w, state);
     }
   } catch (e) { failed = String((e as Error).stack).slice(0, 600); }
-  return { peril, ...(failed === undefined ? {} : { failed }), ...watch.stop() };
+  return { peril, ...(failed === undefined ? {} : { failed }), ...watch.stop(), bleeding: bleeding.stop() };
 }
 
 async function save(name: string, years: number, n: number): Promise<Record<string, unknown>> {
@@ -61,6 +63,7 @@ async function save(name: string, years: number, n: number): Promise<Record<stri
   for (let k = 0; k < n; k += 1) rng.int(0, 1000);
   const command = (cmd: Record<string, unknown>): boolean => { try { return world.applyCommand(cmd as unknown as Command).ok; } catch { return false; } };
   const watch = new UnmeasuredWatch(world, registry);
+  const bleeding = new BleedingWatch(world, registry);
   const yes = sayYes(world);
   const parties = new Set<number>();
   world.onEvents((batch) => {
@@ -96,7 +99,7 @@ async function save(name: string, years: number, n: number): Promise<Record<stri
     }
     if (parties.size === 0) shut = -1;
   }
-  return { ...(failed === undefined ? {} : { failed }), n, ...watch.stop() };
+  return { ...(failed === undefined ? {} : { failed }), n, ...watch.stop(), bleeding: bleeding.stop() };
 }
 
 /** T-1771: a room of rock of 11 by 11 with a locked gate to the north, raiders on their way home in it, and soldiers behind the door to the south. */
