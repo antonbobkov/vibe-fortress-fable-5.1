@@ -23,3 +23,14 @@ Save: `out/t-playtest-57-saves/s6-autumn17-y2-goblins.deepholm`, twelve hours be
 - Two rooms that touch at one corner: no line of sight either way, and no tile under fire.
 - The same with one of the two walls taken out: a line both ways.
 - A fortification beside the step keeps the rule it has today.
+
+## Decision
+
+As picked. Reproduced first: over two rooms that touch at a corner all three lines said yes. `cornerShut` (`combat/ranged.ts`) is the rule for `lineOfSightRanged`, for the missile in flight (`stepShut`) and for the held shot's look past its target; `linesOfSightFrom` and 22's `line` have it inlined, and a test over broken ground holds the five answers to be one.
+
+- **The rule is read as the missile flies**, not when `bresenhamRay` writes its tiles down: a door may shut meanwhile.
+- **A slit cut in the corner itself still shoots.** A step onto a fortification or off it is never shut, or the corner slits of today's gatehouses would go blind.
+- **Trees and boulders count** as walls do, since they stop a missile too.
+- **Play-test 57's hall**, from its save: of the tiles inside, 18 lay under fire from the ramp at (53,59) before, none after. In a replay without a player no archer came to that ramp, before or after.
+- **Speed**, over the siege fixture (55 shooters, a square of 25 by 25 each): the many lines of the fire line 3.6 ms before, 4.6 after; a day of the siege is the same within the noise.
+- **Not changed:** a blow still reaches past such a corner (16 § Behaviour, the 8 tiles beside).

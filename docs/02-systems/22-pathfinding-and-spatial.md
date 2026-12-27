@@ -144,6 +144,8 @@ The `flier` class is the open air's (08 § Fliers: cave bats, blood bats, the cr
 
 `lineOfSight(a, b)`: same z, or the sky rule below; Bresenham from `a` to `b`; blocked by `wall`, `tree`, `boulder`, closed doors, raised bridges, closed floodgates, and `fortification` unless the fortification is adjacent to `a` or to `b`. A constructed `wall` whose material is of class `glass` (14 § Constructions, Glass) does not block it: perception, spotting and targeting see through it. Undiscovered tiles do not block (the player's knowledge is not the creatures'). Length cap `LOS_MAX`.
 
+**Corners.** Where the line steps diagonally, it stops when **both** tiles beside the step block by the list above: two walls that touch at a corner leave no gap (T-1789). With one of the two open it passes, though no walker may take that step (§ Edges). The first and the last step count too, so two creatures either side of such a corner do not see each other. A step onto a `fortification` or off it is never stopped so: a slit cut in the corner of a room is there to be shot through.
+
 **Sky rule.** Two tiles up to `SKY_SIGHT_LEVELS` levels apart see each other when the higher one is `open` and every tile over the lower one up to the higher level is `open` (open sky or an open shaft over it): the line is then drawn on the higher level from the tile over the lower one, with the same blockers. So an archer in a yard sees an eagle circling two levels up, and a dwarf under a roof sees nothing above it.
 
 `lineOfFire(a, b)` is `lineOfSight` with glass walls blocking, as every wall blocks: 16 fires only along it. A projectile in flight stops at a glass wall as at any wall. Movement and fluids are unchanged: a glass wall is a wall.

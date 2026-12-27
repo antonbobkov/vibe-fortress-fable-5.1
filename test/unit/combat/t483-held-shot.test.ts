@@ -352,6 +352,8 @@ describe('T-1503 a held shot looks past its target, where a miss flies on', () =
     // Out of the nook on one side, so another goblin is in sight: nearer, with a dog behind it, and farther, clear.
     w.carve(w.index(41, 41, Z), TileKind.Floor);
     const crossed = caged(w, 44, 44, -1, -1);
+    // A slit beside the corner it would leave by: past two walls that touch nothing flies on (T-1789).
+    w.carve(w.index(45, 44, Z), TileKind.Fortification);
     w.carve(w.index(45, 45, Z), TileKind.Floor);
     downed(w, 45, 45, 'dog', 'fortress');
     w.step(30);
