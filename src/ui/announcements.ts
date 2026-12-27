@@ -87,6 +87,7 @@ import { HeatWatch } from './farm-heat';
 import { fireNear, fireSays, firesFound, newFire, type FireTold } from './fire-watch';
 import type { MaterialsReader } from '@systems/materials';
 import { drinkWords, type DrinkStock, type FoodTold } from './drink-low';
+import { keepOutOffer, keepOutView, theBeasts } from './keep-out';
 import { foodFor, foodGone } from './larder-days';
 import type { CutOff } from './cut-off';
 import type { ShutOut } from './shut-out';
@@ -1365,6 +1366,12 @@ export class AnnouncementLog {
     if (event.type === 'RaidEnded') return this.announceRaidEnded(fields, readers, tick, spec);
     if (event.type === 'BeastLeft') return this.announceBeastLeft(fields, readers, tick, spec);
     if (event.type === 'MonsterSpawned') return this.announceMonster(fields, readers, tick, spec);
+    if (event.type === 'CavernKeptOut') {
+      const { cavern, beasts, below } = keepOutView(readers, Number(fields['cavern']));
+      const said = this.say(beasts.length === 1 ? 'announce.cavern_kept_out' : 'announce.cavern_kept_out_many', { cavern, beasts: theBeasts(readers, this.registry, this.strings, beasts) });
+      const text = below.length === 0 ? said.text : `${said.text} ${this.strings.get('announce.cavern_kept_out.come_up', { n: below.length })}`;
+      return { line: this.append(spec.severity, text, tick, undefined, spec.category, said.key), severity: spec.severity, focus: undefined };
+    }
     if (event.type === 'MonsterEmerged') return this.announceEmerged(fields, readers, tick, spec);
     const creatureId = fields['id'];
     const dwarfDeath = event.type === 'CreatureDied' && typeof creatureId === 'number' &&
@@ -2241,7 +2248,9 @@ export class AnnouncementLog {
     const one = how === '' ? spec.stringKey : how === 'came' ? 'announce.monster_came' : tile < 0 ? 'announce.monster_way' : 'announce.monster_way_at';
     const { key, text } = this.say(total === 1 || how === 'way' ? one : `${one}_many`, { monsters, cavern, ...(tile < 0 ? {} : readers.map.unpack(tile)) });
     const by = tile < 0 ? undefined : nearestOfOurs(readers, tile);
-    const said = { key, text: by === undefined ? text : `${text} ${this.strings.get('announce.monster_way_said', { dwarf: by })}` };
+    // Keep out: the key that keeps everyone away until it is gone, with what that would cost.
+    const offer = how === '' ? '' : keepOutOffer(readers, this.strings, cavern);
+    const said = { key, text: [text, ...(by === undefined ? [] : [this.strings.get('announce.monster_way_said', { dwarf: by })]), ...(offer === '' ? [] : [offer])].join(' ') };
     if (same) {
       open.line.text = capitalize(said.text);
       open.line.key = said.key;

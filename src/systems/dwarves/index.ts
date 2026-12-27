@@ -13,7 +13,7 @@ import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
 import { BaseSystem, type InitContext, type TickContext, type ThoughtSource, type WorldLike } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
-import { CARRIED_ACTIVITY, chilled, hasHostileInSight, onWatch, tickDwarf, UNCONSCIOUS_ACTIVITY, WATCH_TICKS, type BrainHost } from './brain';
+import { calledUp, CARRIED_ACTIVITY, chilled, hasHostileInSight, onWatch, tickDwarf, UNCONSCIOUS_ACTIVITY, WATCH_TICKS, type BrainHost } from './brain';
 import type { CombatReader } from '@systems/combat/reader';
 import type { HealthReader } from '@systems/health/reader';
 import type { JobsReader } from '@systems/jobs';
@@ -56,7 +56,7 @@ export { GRAVE_WISH, heldBack, LINGERER_SPECIES, type BodyState } from './linger
 export { habitOf, nightsOf } from './habits';
 export type { MidwinterView } from './midwinter';
 export { INSPIRED_JOB, places, type InspirationMark, type InspirationView, type InspireKept, type InspireNeedView } from './inspiration';
-export { CARRIED_ACTIVITY, FIGHTING_ACTIVITY, FLEEING_ACTIVITY, HIDING_ACTIVITY, NO_JOB, RETREAT_ACTIVITY, select, tickDwarf, UNCONSCIOUS_ACTIVITY, type BrainHost } from './brain';
+export { CARRIED_ACTIVITY, COMING_UP_ACTIVITY, WAITING_BELOW_ACTIVITY, FIGHTING_ACTIVITY, FLEEING_ACTIVITY, HIDING_ACTIVITY, NO_JOB, RETREAT_ACTIVITY, select, tickDwarf, UNCONSCIOUS_ACTIVITY, type BrainHost } from './brain';
 export { grantXp } from './skills';
 export {
   advanceNeeds,
@@ -107,7 +107,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   readonly id = DWARVES_ID;
   readonly order = 10;
   override readonly subscribes: readonly EventType[] = ['HourPassed', 'DayPassed', 'YearPassed', 'JobCompleted', 'CreatureDied', 'CreatureUnconscious', 'PatientAdmitted', 'PatientDischarged', 'EntitiesMoved', 'SulkHappened', 'ThreatNearby', 'AttackResolved',
-    'AlertChanged', 'BuildingStateChanged', 'ItemCrafted', 'MasterworkCreated', 'ArtifactMade', 'SeasonChanged', 'TrainingSession', 'CorpseCreated', 'ItemDestroyed', 'Buried', 'Sat', 'SquadOrderIssued', 'GuestLine', 'GuestFeast', 'GuestGone'];
+    'AlertChanged', 'BuildingStateChanged', 'ItemCrafted', 'MasterworkCreated', 'ArtifactMade', 'SeasonChanged', 'TrainingSession', 'CorpseCreated', 'ItemDestroyed', 'Buried', 'Sat', 'SquadOrderIssued', 'GuestLine', 'GuestFeast', 'GuestGone', 'CavernKeptOut'];
   override readonly ownsCommands: readonly CommandType[] = ['AssignTitle', 'RenameDwarf', 'SetSchedule', 'AnswerInspiration', 'AnswerMidwinter'];
 
   private world: WorldLike | null = null;
@@ -983,6 +983,10 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
           this.shutOut.add(dwarfId);
         }
       }
+      return;
+    }
+    if (event.type === 'CavernKeptOut') {
+      for (const dwarfId of this.reader().list()) if (calledUp(ctx, dwarfId)) this.interruptFlags.add(dwarfId);
       return;
     }
     if (event.type === 'BuildingStateChanged') { this.checkShelters(ctx); return; }

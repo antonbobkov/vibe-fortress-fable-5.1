@@ -470,6 +470,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The price of a plank | Somebody at the water's edge says what shines over there and how few floors would reach it, and Threats says what lives there. Lay the last one, and "Now it can walk to us, too" (T-1785) | 03 § Discovery, *The far shore* | `FAR_SHORE_MOST` |
 | A green crust on the rock | A miner reads the rock at every cut: "There is rust in the cracks", an ore of iron, somewhere to the east, 3 levels down (T-1795). The hall that had dug 250 tiles for nothing in play-test 57 went after such a word and cut its copper out of the wall of the second cavern. Not every word leads to a quiet place | 03 § Discovery, *Ore signs* | `ORE_SIGN_REACH` |
 | The first one in | The wall gives, the clock stops, and the whole chamber lies there: the crown on the coffin, the gold, and what wakes beside it. It glints, and none of it is ours until somebody has walked in: "Dagny Coldfist is the first to stand in the king's tomb since the old folk shut it" (T-1809) | 03 § Sealed vaults, *Nobody's yet* | `vaults[].unentered` |
+| Nobody goes down there | A beast is about below, and the hall may be told to stay out until it is gone: ten put down their axes and come up the long way round, and the mushroom wood waits. Whoever has the thing between him and the stair sits still in the dark (T-1810) | 18 § Cavern monsters, *Keep out* | the `h` key; `threats.keptOut` |
 
 ## Declined
 

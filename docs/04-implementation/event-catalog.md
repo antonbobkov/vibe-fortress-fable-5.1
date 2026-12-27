@@ -378,6 +378,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `StrangerFreed` | `place, civ, how, dwarfId?` | 27 (somebody not of the hall is out of a cage; `how`: `stays`, with his id, or `goes`; § The freed) | 20, ui |
 | `PlaceSacked` | `place, kind[, civ][, beast], outcome, seen, standing[, out], slain, loot[, mounds][, first]` | 27 (a fight with a people, or with a great beast in its lair (`beast`), is told of; `mounds`: opened there; `first`: true for the first hold the hall takes; `out`: true where the beast was not at home; `slain`: `{ species, n }` each; `loot`: ☼; § What each people does back) | 15 (a settlement), 18, 20, 24 |
 | `ReprisalOwed` | `place, notBefore` | 18 (§ The answer) | ui |
+| `CavernKeptOut` | `cavern, id` | 18 (§ Cavern monsters, Keep out; `id`: the first of the monsters about) | 10, 11, ui |
+| `CavernFreed` | `cavern, how` | 18 (§ Cavern monsters, Keep out; `how`: `gone` or `lifted`) | 11, ui |
 | `GraveRobbed` | `place, graves` | 27 (`graves`: `{ grave, things[] }` for each mound whose own dead was left; 18 § What a grave wants back) | 18, ui |
 | `GraveWalkerCame` | `id, place, tile, goods, nights` | 18 (§ What a grave wants back; `goods`: `{ type, material, quality }` each; `nights`: how often it has come) | ui |
 | `GraveWalkerGone` | `id, place, grave, how, took, left, again[, killerId]` | 18 (`how`: `has`, `dawn` or `slain`; `again`: it comes another night) | 20, ui |

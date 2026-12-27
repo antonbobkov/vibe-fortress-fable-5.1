@@ -110,6 +110,7 @@ export const COMMAND_TYPES = [
   'AnswerTraveller',
   'AnswerGuest',
   'AnswerRaiders',
+  'KeepOutOfCavern',
 ] as const;
 
 export type CommandType = (typeof COMMAND_TYPES)[number];
@@ -246,6 +247,7 @@ export const COMMAND_OWNERS: Readonly<Record<CommandType, string>> = Object.free
   AnswerTraveller: '21',
   AnswerGuest: '21',
   AnswerRaiders: '18',
+  KeepOutOfCavern: '18',
 });
 
 /** The documented field list of each command. */
@@ -356,6 +358,7 @@ export const COMMAND_FIELDS: Readonly<Record<CommandType, string>> = Object.free
   AnswerTraveller: "answer",
   AnswerGuest: "answer",
   AnswerRaiders: "partyId, answer",
+  KeepOutOfCavern: "cavern, on",
 });
 
 /** The fixed rejection reasons of command-catalog.md § Rejection reasons. */

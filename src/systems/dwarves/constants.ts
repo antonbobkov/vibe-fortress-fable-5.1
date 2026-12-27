@@ -33,6 +33,8 @@ export const HOLD_MARK_SHARE = 0.5;
 export const WATCH_HOURS = 24;
 /** 10 § Behavior selection step 5 (T-1555): a raider within this many steps of way of a soldier, on any level, is a fight that puts its relief off (unmeasured). */
 export const WATCH_FOE_TILES = 20;
+/** Ticks from one look at the way up out of a cavern that is kept out of to the next (18 § Cavern monsters, Keep out). */
+export const WAY_UP_LOOK_TICKS = 50;
 /** 10 § Sleeping: the percent sleeping on the floor rests at, below every bed's. */
 export const FLOOR_REST_PERCENT = 85;
 export const TALK_TICKS = 80;

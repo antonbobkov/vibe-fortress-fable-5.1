@@ -31,6 +31,7 @@ import { nearestBeast } from '../beast-hunt';
 import { paintMapMarkCells } from '../map-marks-cells';
 import { AnnouncementLog, combatOnly, creatureWords, missileWord, taleTold, type Announced, type LogLine } from '../announcements';
 import { drinkNews, StockWatch } from '../drink-low';
+import { keepOutKey } from '../keep-out';
 import { barrowDialog, barrowNotice, barrowOrders, graveGoodDialog, sparingBarrows } from '../barrows';
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { FightWatch } from '../fight-watch';
@@ -4505,6 +4506,12 @@ export class FortressScreen implements Screen {
         case 'told_tale':
           if (this.openToldTale()) return true;
           break;
+        case 'keep_out': {
+          const orders = keepOutKey(this.host.readers);
+          for (const { cavern, on } of orders) this.ctx.submit({ type: 'KeepOutOfCavern', cavern, on });
+          if (orders.length > 0) return true;
+          break;
+        }
         case 'zoom':
           this.host.zoom(Number(map.arg), this.zoomAnchor(this.pointer));
           return true;

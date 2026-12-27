@@ -48,6 +48,8 @@ import type { Binding } from './keymap';
 import { figure } from './panels/context';
 import { actionText, contextTitle } from './panels/help';
 import { foodFor } from './larder-days';
+import { theBeasts } from './keep-out';
+import type { ThreatsReader } from '@systems/threats';
 import { otherBedsFor } from './other-beds';
 import { bridgeBlocking } from './bridge-landing';
 import { type Barrier, barriersTo } from './no-way';
@@ -1686,6 +1688,13 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): JobBlockText {
       return id !== undefined && !i.delivered.includes(id);
     });
     return { short, long: s.get(fetches ? 'ui.jobs.reason_long.threatened_fetch' : 'ui.jobs.reason_long.threatened', { what }) };
+  }
+  if (reason === 'kept_out') {
+    const caverns = env.readers.has('18') ? env.readers.of<ThreatsReader>('18').keptOutOf() : [];
+    const beasts = caverns.flatMap((n) => [...env.readers.of<ThreatsReader>('18').aboutInCavern(n)]);
+    const what = theBeasts(env.readers, env.registry, s, beasts);
+    const many = beasts.length > 1 ? '_many' : '';
+    return { short: s.get('ui.jobs.reason.kept_out'), long: s.get(job.data?.['keptInput'] === true ? `ui.jobs.reason_long.kept_out_input${many}` : `ui.jobs.reason_long.kept_out${many}`, { what }) };
   }
   if (reason === 'no_worker') {
     const laborId = env.registry.table<{ id: string; labor?: string }>('jobTypes').byIndex(job.type)?.labor ?? '';

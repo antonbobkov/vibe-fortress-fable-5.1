@@ -15,6 +15,7 @@ import type { TerrainReader, VaultSeen } from '@systems/terrain';
 import { CAVERN_BANDS, cavernOver } from '@systems/terrain/api';
 import type { FarShore } from '@systems/terrain/far-shore';
 import { farShorePrice, paleFrom } from '../great-moments';
+import { keepOutView, onlyBelow } from '../keep-out';
 import type { Surface } from '../surface';
 import { bar, button, label, scrolledBody, scrollKey, scrollView, separator, wrapHang, wrapLabel, type ScrollView } from '../widgets';
 import type { Strings } from '../strings';
@@ -163,6 +164,33 @@ function surfaceAtHearth(ctx: PanelContext): number {
   const hearth = buildings?.get(buildings.hearth())?.footprint[0];
   const at = hearth === undefined ? { x: map.w >> 1, y: map.h >> 1 } : map.unpack(hearth);
   return map.columnSurfaceZ(at.x, at.y);
+}
+
+/** 18 § Cavern monsters, Keep out: the rows of a breached cavern; returns how many it took. */
+function drawKeepOut(s: Surface, ctx: PanelContext, col: number, row: number, width: number, rows: number, cavern: number): number {
+  if (rows <= 0 || !ctx.readers.has('18')) return 0;
+  const view = keepOutView(ctx.readers, cavern);
+  let used = 0;
+  const line = (text: string, fg: number): number => {
+    const n = used >= rows ? 0 : wrapLabel(s, col + 3, row + used, text, { fg, width: width - 3, maxRows: rows - used, keys: false });
+    used += n;
+    return n;
+  };
+  const many = view.beasts.length > 1 ? '_many' : '';
+  if (view.kept) line(ctx.strings.get(`ui.threats.kept_out${many}`), s.theme.alert);
+  if (view.below.length > 0) {
+    const n = line(ctx.strings.get(view.kept ? 'ui.threats.kept_out_below' : 'ui.threats.below', { n: view.below.length }), view.beasts.length > 0 ? s.theme.alert : s.theme.text);
+    const first = tileOf(ctx, view.below[0] as EntityId);
+    if (first !== null && n > 0) s.hit({ col, row: row + used - n, cols: width, rows: n }, () => ctx.focusOn(first));
+  }
+  const able = view.kept || (view.beasts.length > 0 && ctx.readers.of<ThreatsReader>('18').shutOff(cavern).size > 0);
+  if (!able) return used;
+  if (!view.kept) for (const what of onlyBelow(ctx.readers, cavern)) line(ctx.strings.get(`announce.keep_out.no_${what}`), s.theme.bad);
+  if (used < rows) {
+    button(s, col + 3, row + used, 'h', ctx.strings.get(view.kept ? 'ui.threats.let_in' : `ui.threats.keep_out${many}`), () => ctx.submit({ type: 'KeepOutOfCavern', cavern, on: !view.kept }));
+    used += 1;
+  }
+  return used;
 }
 
 /** The far shore as an aim with its price: "Goes on: 2 floors at (70,24,z17). Across the water: 2 cave crawlers.", those of the cavern's who could then walk to the hall. */
@@ -656,6 +684,9 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
       if (row >= rect.row + rect.rows) break;
       // A fact: it wraps under itself rather than being cut (24 § Input model).
       row += wrapLabel(s, col + 3, row, cavernMonstersText(ctx, threats, c), { width: width - 3, maxRows: rect.row + rect.rows - row }) - 1;
+      // Keep out (T-1810): how many of ours are down there, and the word that nobody goes there while a beast is about.
+      row += 1;
+      row += drawKeepOut(s, ctx, col, row, width, rect.row + rect.rows - row, c) - 1;
       // The far shore a dwarf named, what would reach it, and who lives there (03 § Discovery, T-1785).
       const far = terrain?.farShore(c) ?? null;
       if (far !== null && row + 1 < rect.row + rect.rows) {
