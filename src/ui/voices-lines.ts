@@ -571,6 +571,11 @@ export const VOICES: Readonly<Record<string, readonly string[]>> = Object.freeze
     '{dwarf} is a legendary {who}: "So that is what I was doing wrong."',
     '{dwarf} is a legendary {who}: "My old master would still find something."',
   ],
+  // 10 § Behavior selection, Let it lie.
+  'announce.beast_let_lie': [
+    'There is {a_species} asleep outside, and {dwarf} has been very quiet about it for three hours. That will have to do.',
+    '{dwarf} waited three hours for {a_species} to wake up and go away. It did neither, and {dwarf} goes round it.',
+  ],
   // 13 § Artifacts.
   'announce.artifact.hums': [
     '{name} hums, and {dwarf} has stopped talking. Something is hiding.',

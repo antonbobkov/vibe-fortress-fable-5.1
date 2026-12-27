@@ -107,6 +107,8 @@ export interface BrainHost {
   caught?(id: EntityId): boolean;
   /** Forget that the dwarf was caught; the threat itself stays remembered. */
   release?(id: EntityId): void;
+  /** § *Let it lie*: whether the dwarf, about to hide from what it remembers, has hidden long enough from a beast that sleeps, and goes about instead. */
+  letLie?(ctx: TickContext, id: EntityId): boolean;
   /** The dwarf gives up a fight it cannot win: it ignores that hostile for `GIVE_UP_TICKS` (`10` § Behavior selection). */
   giveUp?(id: EntityId, hostileId: EntityId, tick: number): void;
   setCombatTarget(id: EntityId, targetId: EntityId): void;
@@ -937,8 +939,11 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
           if (host.activities.start(ctx, id, need, b, host.idleGoal(id), host.dwarfIds(), inside) ||
             host.activities.start(ctx, id, need, b, host.idleGoal(id), host.dwarfIds())) return;
         }
-        hide(ctx, id, threatId, b, inside);
-        return;
+        if (host.letLie?.(ctx, id) !== true) {
+          hide(ctx, id, threatId, b, inside);
+          return;
+        }
+        avoidTile = -1;
       }
     } else if (near && !(b.behavior === 'flee' && critical && !underAttack)) {
       avoidTile = remembered;

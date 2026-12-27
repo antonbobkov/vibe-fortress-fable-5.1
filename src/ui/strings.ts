@@ -5878,6 +5878,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.cavern_freed_behind.lifted': 'Cavern {cavern} is open again, but the way there leads through cavern {through}, where nobody goes now.',
   'announce.wounded_cut_off': '{dwarf} lies wounded below, and nobody gets there but past {beasts}. Somebody goes as soon as a way is clear.',
   'announce.wounded_cut_off.held': '{dwarf} lies wounded below, and nobody gets there but past {beasts}. {friend} is there and sees to the wound.',
+  'announce.beast_let_lie': '{dwarf} has hidden for three hours from {a_species} that is asleep, and now goes round it.',
   'announce.went_past_beast.thirst': '{dwarf} can go no longer without drink, and goes for it past {beasts}.',
   'announce.went_past_beast.hunger': '{dwarf} can go no longer without food, and goes for it past {beasts}.',
   'announce.monster_way_said': '"Now it can walk to us, too," says {dwarf}.',
