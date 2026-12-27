@@ -3,7 +3,7 @@
  * kind of event comes in each year, the telling of the rare ones, every infection from its first day to its end, every death, and what
  * comes up out of a cavern.
  */
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import type { World } from '@core/world';
@@ -21,9 +21,13 @@ const QUIET = new Set(['EntitiesMoved']);
 
 export interface Infection { id: number; day: number; cleaned?: number; ended?: number; how?: 'cured' | 'died' | 'other'; wounds: number; medics: number; cure: number; buckets: number }
 export interface Visit { species: string; cavern: number; day: number; hits: number; kills: number }
-export interface YearLook { year: number; pop: number; renown: number; masters: number; best: number; open: number[]; wealth: number; fine: number[]; crafts: Record<string, CraftLook>; quality: number[] }
+export interface YearLook { year: number; pop: number; renown: number; masters: number; best: number; open: number[]; wealth: number; fine: number[]; crafts: Record<string, CraftLook>; quality: number[]; made: Record<string, MadeLook>; plainMade: number; stock: Record<string, number[]> }
 /** T-1814: one craft of the benches in one year: the three best levels in it, the jobs done, by how many, how many of them by the one who did most, and the ticks from a job's making to its first taking, on the mean. */
 export interface CraftLook { best: number[]; jobs: number; hands: number; top: number; wait: number; name: string }
+/** T-1818: what was made in a year of one skill and one kind of thing (`cooking|food/meal/easy`), of recipes whose work has a quality: how many by quality, their worth by quality, and how many by the maker's level then. */
+export interface MadeLook { q: number[]; worth: number[]; level: number[] }
+/** T-1818: a caravan as it stands at the depot: what all its goods cost, and what it gives for the hall's free things by kind, the best 30 meals in full and the rest at half. */
+export interface CaravanLook { day: number; civ: string; goods: number; ours: Record<string, number> }
 export interface WatchFigures {
   from: number; to: number; pop0: number;
   counts: Record<string, number[]>;
@@ -35,6 +39,10 @@ export interface WatchFigures {
   years: YearLook[];
   /** The jobs done in each season, all and at the benches; at its end how many dwarves there were, and how many of them had level 7, 8, 9, 10 and 12 or more in a making skill. */
   seasons: [number, number, number, ...number[]][];
+  caravans: CaravanLook[];
+  trades: [number, number, number][];
+  /** T-1818: at each season's end the mean mood, the dwarves in each tier, and what the thoughts of meals and masterworks give a dwarf on the mean. */
+  moods: { day: number; mood: number; tiers: number[]; thoughts: Record<string, number> }[];
   wreck: { day: number; purpose: string; left: Record<string, number>; total: number; percent: number }[];
 }
 
@@ -50,6 +58,10 @@ export class UnmeasuredWatch {
   private readonly waited = new Map<string, [number, number]>();
   private readonly done = new Map<string, Map<EntityId, number>>();
   private quality: number[] = [0, 0, 0, 0, 0, 0];
+  private made: Record<string, MadeLook> = {};
+  private plainMade = 0;
+  private caravan = '';
+  private moodSeason = -1;
   private readonly unsub: () => void;
   private last = -Infinity;
   private lookedYear: number;
@@ -57,7 +69,7 @@ export class UnmeasuredWatch {
   constructor(private readonly world: World, private readonly registry: Registry) {
     const tick = world.calendar.tick;
     this.lookedYear = Math.floor(tick / TICKS_PER_DAY / DAYS_PER_YEAR);
-    this.figures = { from: dayOf(tick), to: 0, pop0: this.folk().length, counts: {}, told: [], infections: [], deaths: [], visits: [], openDays: [0, 0, 0], years: [], seasons: [], wreck: [] };
+    this.figures = { from: dayOf(tick), to: 0, pop0: this.folk().length, counts: {}, told: [], infections: [], deaths: [], visits: [], openDays: [0, 0, 0], years: [], seasons: [], caravans: [], trades: [], moods: [], wreck: [] };
     this.unsub = world.onEvents((batch) => { for (const e of batch) this.see(e); });
   }
 
@@ -146,7 +158,8 @@ export class UnmeasuredWatch {
       const w = this.waited.get(this.craftOf.get(id) as string) ?? [0, 0];
       if (job !== undefined) this.waited.set(this.craftOf.get(id) as string, [w[0] + job.claimedTick - job.createdTick, w[1] + 1]);
     } else if (e.type === 'JobCancelled') this.craftOf.delete(id);
-    else if (e.type === 'ItemCrafted') { const q = Number(e['quality']); this.quality[q] = (this.quality[q] ?? 0) + 1; }
+    else if (e.type === 'ItemCrafted') { const q = Number(e['quality']); this.quality[q] = (this.quality[q] ?? 0) + 1; this.seeMade(e, q); }
+    else if (e.type === 'TradeCompleted' && typeof e['givenValue'] === 'number') f.trades.push([dayOf(world.calendar.tick), Math.round(e['givenValue']), Math.round(Number(e['receivedValue']))]);
     else if (e.type === 'JobCompleted') {
       const season = Math.floor(world.calendar.tick / TICKS_PER_DAY / 28);
       const row = (f.seasons[season] ??= [0, 0, 0]);
@@ -160,6 +173,70 @@ export class UnmeasuredWatch {
       by.set(who, (by.get(who) ?? 0) + 1);
       this.done.set(skill, by);
     }
+  }
+
+  private kindOf(id: EntityId): string { return this.registry.table<{ id: string; category?: string }>('items').byIndex(this.world.entities.get(id, C.Item)?.type ?? -1)?.category ?? ''; }
+
+  private seeMade(e: GameEvent, q: number): void {
+    const recipe = this.registry.table<{ id: string; skill: string; quality?: boolean }>('recipes').byId(String(e['recipeId']));
+    if (recipe?.quality !== true) { this.plainMade += 1; return; }
+    const id = Number(e['itemId']);
+    const look = (this.made[`${recipe.skill}|${this.kindOf(id)}`] ??= { q: [0, 0, 0, 0, 0, 0], worth: [0, 0, 0, 0, 0, 0], level: [] });
+    const level = this.world.entities.get(Number(e['crafterId']), C.Skills)?.level[this.registry.table('skills').index(recipe.skill)] ?? 0;
+    look.q[q] = (look.q[q] ?? 0) + 1;
+    if (this.world.entities.alive(id)) look.worth[q] = Math.round((look.worth[q] ?? 0) + this.world.readers.of<{ value(i: EntityId): number }>('13').value(id));
+    for (let l = look.level.length; l <= level; l += 1) look.level.push(0);
+    look.level[level] = (look.level[level] ?? 0) + 1;
+  }
+
+  /** The hall's own things by the first part of their kind; `free` leaves out what is installed, owned, worn or carried. */
+  private ours(free: boolean): EntityId[] {
+    const { entities } = this.world;
+    return entities.with(C.Item).filter((id) => {
+      const it = entities.get(id, C.Item);
+      if (it === undefined || (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) !== 0) return false;
+      return !free || ((it.flags & (ItemFlag.Installed | ItemFlag.Owned)) === 0 && it.ownerId === 0 && it.carriedBy === 0);
+    });
+  }
+
+  private seeCaravan(): void {
+    const { world, figures: f } = this;
+    if (!world.readers.has('20')) return;
+    const trade = world.readers.of<{ activeCaravan(): { civ: string; state: string } | null; merchantItems(): readonly EntityId[]; price(civ: string, id: EntityId): number; valuation(civ: string, id: EntityId): number }>('20');
+    const here = trade.activeCaravan();
+    if (here === null) { this.caravan = ''; return; }
+    const goods = trade.merchantItems();
+    if (this.caravan === here.civ || goods.length === 0) return;
+    this.caravan = here.civ;
+    const ours: Record<string, number> = {};
+    const meals: number[] = [];
+    for (const id of this.ours(true)) {
+      const kind = this.kindOf(id);
+      const worth = trade.valuation(here.civ, id);
+      if (kind.startsWith('food/meal')) { const n = world.entities.get(id, C.Item)?.count ?? 1; for (let k = 0; k < n; k += 1) meals.push(worth / n); continue; }
+      const top = kind.split('/')[0] ?? '';
+      ours[top] = Math.round((ours[top] ?? 0) + worth);
+    }
+    ours['meals'] = Math.round(meals.sort((a, b) => b - a).reduce((sum, v, k) => sum + (k < 30 ? v : v / 2), 0));
+    f.caravans.push({ day: dayOf(world.calendar.tick), civ: here.civ, goods: Math.round(goods.reduce((sum, id) => sum + trade.price(here.civ, id), 0)), ours });
+  }
+
+  private seeMoods(): void {
+    const { world, figures: f } = this;
+    const morale = world.readers.of<{ mood(id: EntityId): number; tier(id: EntityId): number; thoughts(id: EntityId): { id: string; value: number }[] }>('15');
+    const folk = this.folk();
+    if (folk.length === 0) return;
+    const tiers = [0, 0, 0, 0, 0];
+    const thoughts: Record<string, number> = {};
+    let sum = 0;
+    for (const id of folk) {
+      sum += morale.mood(id);
+      const tier = morale.tier(id);
+      tiers[tier] = (tiers[tier] ?? 0) + 1;
+      for (const t of morale.thoughts(id)) if (/^ate_|masterwork|made_fine/.test(t.id)) thoughts[t.id] = (thoughts[t.id] ?? 0) + t.value / folk.length;
+    }
+    for (const k of Object.keys(thoughts)) thoughts[k] = Math.round((thoughts[k] ?? 0) * 100) / 100;
+    f.moods.push({ day: dayOf(world.calendar.tick), mood: Math.round((sum / folk.length) * 10) / 10, tiers, thoughts });
   }
 
   private crafts(folk: readonly EntityId[]): Record<string, CraftLook> {
@@ -199,6 +276,10 @@ export class UnmeasuredWatch {
       this.out.set(id, visit);
       f.visits.push(visit);
     }
+    this.seeCaravan();
+    // Twice a season: on its 14th day and its 27th.
+    const half = Math.floor((Math.floor(tick / TICKS_PER_DAY) + 1) / 14);
+    if (half !== this.moodSeason) { this.moodSeason = half; this.seeMoods(); }
     const season = f.seasons[Math.floor(tick / TICKS_PER_DAY / 28)];
     if (season !== undefined && Math.floor(tick / TICKS_PER_DAY) % 28 > 24) {
       const levels = this.makers(this.folk());
@@ -224,9 +305,23 @@ export class UnmeasuredWatch {
     const fine = world.entities.with(C.Item).filter((id) => world.entities.get(id, C.Item)?.quality === MASTERWORK).map((id) => Math.round(items.value(id))).sort((a, b) => b - a).slice(0, 12);
     f.years.push({
       year, pop: folk.length, renown: Math.round(world.readers.of<{ renown(): number }>('18').renown()), masters: best.filter((l) => l >= INSPIRE_MIN_LEVEL).length, best: Math.max(0, ...best),
-      open: f.openDays.map((d) => Math.round(d)), wealth: Math.round(items.wealth()), fine, crafts: this.crafts(folk), quality: this.quality,
+      open: f.openDays.map((d) => Math.round(d)), wealth: Math.round(items.wealth()), fine, crafts: this.crafts(folk), quality: this.quality, made: this.made, plainMade: this.plainMade, stock: this.stockLook(),
     });
     this.quality = [0, 0, 0, 0, 0, 0];
+    this.made = {};
+    this.plainMade = 0;
+  }
+
+  /** T-1818: what the hall's things are worth by the first two parts of their kind, by quality. */
+  private stockLook(): Record<string, number[]> {
+    const items = this.world.readers.of<{ value(id: EntityId): number }>('13');
+    const out: Record<string, number[]> = {};
+    for (const id of this.ours(false)) {
+      const row = (out[this.kindOf(id).split('/').slice(0, 2).join('/')] ??= [0, 0, 0, 0, 0, 0]);
+      const q = this.world.entities.get(id, C.Item)?.quality ?? 1;
+      row[q] = Math.round((row[q] ?? 0) + items.value(id));
+    }
+    return out;
   }
 
   stop(): WatchFigures {
