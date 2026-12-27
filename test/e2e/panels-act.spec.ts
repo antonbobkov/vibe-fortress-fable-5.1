@@ -705,7 +705,8 @@ test('panels-act', async ({ page }) => {
   // The tile list of the dwarf's tile: its first row, the dwarves first, opens the view (T-669).
   await page.keyboard.press('1');
   await expect.poll(() => textOf(page)).toMatch(/Mood: \w+ \(\d+\)/);
-  await expect.poll(() => textOf(page)).toContain('Care: no hospital.');
+  // T-1815: who brings the bandage comes before the hospital the hall lacks.
+  await expect.poll(() => textOf(page)).toContain('Care: bandaging by');
   await page.keyboard.press('Escape');
   if ((await panel()) !== null) await page.keyboard.press('Escape');
   await expect.poll(panel).toBeNull();
