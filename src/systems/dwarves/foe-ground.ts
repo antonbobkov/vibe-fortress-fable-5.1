@@ -96,13 +96,22 @@ export class WayRoundFoe {
   }
 }
 
+/** A place a supply may lie in: whether a tile is in it, and whether one of several is, which ends at the first the way comes to. */
+export interface SupplyPlace { (tile: TileIndex): boolean; any(tiles: readonly TileIndex[]): boolean }
+
+/** A place that is told by looking at the tile alone. */
+const byLook = (holds: (tile: TileIndex) => boolean): SupplyPlace => Object.assign(holds, { any: (tiles: readonly TileIndex[]) => tiles.some(holds) });
+
 /** Whether a tile is off `foe` with a way to it (or beside it, for a chest that cannot be stood on) round it, from `from`; one on that ground already is not kept from crossing it. */
-function wayTo(view: GroundView, id: EntityId, from: TileIndex, foe: ReadonlySet<TileIndex>): (tile: TileIndex) => boolean {
-  if (foe.has(from)) return (t) => !foe.has(t);
+function wayTo(view: GroundView, id: EntityId, from: TileIndex, foe: ReadonlySet<TileIndex>): SupplyPlace {
+  if (foe.has(from)) return byLook((t) => !foe.has(t));
   const { map } = view.world;
   const { pathing } = view.readers;
   const way = new WayRoundFoe(view, id, from, foe);
-  return (t) => !foe.has(t) && way.nearest(pathing.labelOf(t, 'walker') !== 0 ? [t] : map.neighbors8(t).filter((n) => n >= 0)) >= 0;
+  const ends = (t: TileIndex): TileIndex[] => (foe.has(t) ? [] : pathing.labelOf(t, 'walker') !== 0 ? [t] : map.neighbors8(t).filter((n) => n >= 0));
+  // With nowhere to go to nothing is walked: a way that is not found goes over the whole hall.
+  const reaches = (choices: readonly TileIndex[]): boolean => choices.length > 0 && way.nearest(choices) >= 0;
+  return Object.assign((t: TileIndex) => reaches(ends(t)), { any: (tiles: readonly TileIndex[]) => reaches(tiles.flatMap(ends)) });
 }
 
 /**
@@ -110,7 +119,7 @@ function wayTo(view: GroundView, id: EntityId, from: TileIndex, foe: ReadonlySet
  * first: indoors with a way round the foe, then anywhere with one. Null in peace: neither a hostile of a party on
  * the map nor a `hearth` alert.
  */
-export function supplyPlaces(view: GroundView, id: EntityId, from: TileIndex): readonly ((tile: TileIndex) => boolean)[] | null {
+export function supplyPlaces(view: GroundView, id: EntityId, from: TileIndex): readonly SupplyPlace[] | null {
   const { readers, world: { map } } = view;
   if (from < 0 || !readers.has('pathing')) return null;
   const foe = keptGround(view);
@@ -118,9 +127,9 @@ export function supplyPlaces(view: GroundView, id: EntityId, from: TileIndex): r
   if (foe === null && !hearth) return null;
   const hall = new Set(readers.has('14') ? readers.of<BuildingsReader>('14').hearthHallTiles() : []);
   const indoors = (t: TileIndex): boolean => !map.hasFlag(t, TileFlag.Outdoor) || hall.has(t);
-  if (foe === null) return [indoors];
+  if (foe === null) return [byLook(indoors)];
   const clear = wayTo(view, id, from, foe);
-  return [(t) => indoors(t) && clear(t), clear];
+  return [Object.assign((t: TileIndex) => indoors(t) && clear(t), { any: (tiles: readonly TileIndex[]) => clear.any(tiles.filter(indoors)) }), clear];
 }
 
 /** *Supplies in a raid*, for a job that remembers `hostile`: the places not past it, or past any party on the map. */

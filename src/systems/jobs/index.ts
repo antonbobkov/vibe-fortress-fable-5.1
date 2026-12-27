@@ -154,7 +154,8 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
       for (const id of board.ids) {
         const job = board.jobs.get(id);
         for (const input of job?.inputs ?? []) {
-          if (job !== undefined && (input.reserved.includes(itemId) || input.delivered.includes(itemId))) job.data['inputsInvalidated'] = true;
+          if (job === undefined || (!input.reserved.includes(itemId) && !input.delivered.includes(itemId))) continue;
+          job.data['inputsInvalidated'] = true;
           input.reserved = input.reserved.filter((id) => id !== itemId);
           input.delivered = input.delivered.filter((id) => id !== itemId);
         }

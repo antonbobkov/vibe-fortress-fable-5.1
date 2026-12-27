@@ -1070,9 +1070,26 @@ export function handInKit(ctx: TickContext, id: EntityId, target: EntityId, put?
   return keeps === 'none';
 }
 
-/** Item destruction clears references before another tick or a save can observe stale gear. */
-export function clearDestroyedEquipment(entities: EntityStore, itemId: EntityId): void {
-  clearEquipmentNaming(entities, itemId);
+const slotTypeIds = new WeakMap<Registry, ReadonlySet<string>>();
+
+/** The item types that some slot of an `Equipment` can name: kit, clothes, and tools (a crutch, an immigrant's pick). */
+function slotTypes(registry: Registry): ReadonlySet<string> {
+  let ids = slotTypeIds.get(registry);
+  if (ids === undefined) {
+    const kit = kitTypes(registry);
+    ids = new Set(registry.table<ItemDefRow>('items').rows.flatMap((row, index) =>
+      row !== undefined && (kit[index] === true || /^(clothing|tool)\//u.test(row.category)) ? [row.id] : []));
+    slotTypeIds.set(registry, ids);
+  }
+  return ids;
+}
+
+/**
+ * Item destruction clears references before another tick or a save can observe stale gear. Nobody is looked at for an
+ * item that no slot can hold: a caravan leaves with hundreds of them in one tick.
+ */
+export function clearDestroyedEquipment(entities: EntityStore, registry: Registry, itemId: EntityId, typeId: string | undefined): void {
+  if (typeId === undefined || slotTypes(registry).has(typeId)) clearEquipmentNaming(entities, itemId);
 }
 
 /**
