@@ -333,6 +333,7 @@ describe('T-M1-14 announcements', () => {
       WallBroken: 'danger',
       FortressShutOut: 'danger',
       AlertLocksHeld: 'note',
+      RoomPlanShort: 'note',
       AlertLocksCleared: 'note',
       Buried: 'note', RemainsBuried: 'note', SlabNamed: 'note',
       RoomQualityChanged: 'alert',

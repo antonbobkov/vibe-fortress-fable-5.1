@@ -88,6 +88,8 @@ const previouslyUnaccepted = [
   'SetTrapMode',
   'ReleaseHeld',
   'SetRackDrying',
+  'PlanRoom',
+  'CancelRoomPlan',
   'SetBearer',
   'AnswerInspiration',
 ] as const;
@@ -266,6 +268,12 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
       return { type, buildingId: b.byType('bed')[0] };
     case 'SetRackDrying':
       return { type, buildingId: b.byType('drying_rack')[0], rows: ['dry_peat', 'dry_meat'] };
+    case 'PlanRoom': {
+      const at = game.world.map.index(82, 60, Z);
+      return { type, zoneType: 'bedroom', tiles: [at, at + 1], digs: [], pieces: [{ buildingType: 'bed', origin: at, orientation: 0 }], priority: 5 };
+    }
+    case 'CancelRoomPlan':
+      return { type, planId: b.roomPlans()[0]?.id };
     case 'SendSortie':
       return { type, place: r27.seen()[0]?.key, way: 'storm', squads: [e.with(C.Squad)[0]], turnBack: 'third' };
     case 'CancelSortie':
@@ -426,6 +434,8 @@ const OWN: Record<string, string[]> = {
   RemoveZone: ['zoneId'],
   SetZoneSetting: ['zoneId', 'key', 'value'],
   AssignRoom: ['zoneId', 'dwarfId'],
+  PlanRoom: ['zoneType', 'tiles', 'digs', 'pieces', 'priority'],
+  CancelRoomPlan: ['planId'],
   LinkMechanism: ['sourceId', 'targetId'],
   UnlinkMechanism: ['sourceId', 'targetId'],
   SetDoorMode: ['buildingId', 'mode'],
@@ -524,6 +534,10 @@ function buildWorld(): TestWorld {
   // walks the embark's meat to it while the mechanic links the lever.
   const rack = w.build('drying_rack', w.index(64, 72, Z), 'pine');
   w.game.world.applyCommand({ type: 'SetRackDrying', buildingId: rack, rows: ['dry_peat'] });
+  // A room planned over rock nobody can reach, for CancelRoomPlan.
+  const rock = w.index(90, 60, Z - 2);
+  expect(w.game.world.applyCommand({ type: 'Designate', tiles: [rock], kind: 'dig', priority: 5 })).toMatchObject({ ok: true });
+  expect(w.game.world.applyCommand({ type: 'PlanRoom', zoneType: 'bedroom', tiles: [rock], digs: [rock], pieces: [] })).toEqual({ ok: true });
   w.zone('bedroom', [w.index(60, 70, Z), w.index(61, 70, Z)]);
   w.zone('hospital', [w.index(70, 70, Z)]);
   w.zone('dump', [w.index(72, 70, Z)]);

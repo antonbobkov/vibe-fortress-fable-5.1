@@ -49,6 +49,8 @@ Every command, its fields, its owning system, its validation and the events its 
 | `SetBuildingPriority` | `buildingId, priority` | 14 | planned | — |
 | `CreateZone` | `zoneType, tiles[]` | 14 | tiles walkable (type-specific), no overlap (`overlap`), fishing and farm tile rules; a command with any bad tile is rejected whole (`bad_zone_tiles`) | `ZoneChanged` |
 | `ResizeZone` / `RemoveZone` / `SetZoneSetting` | `zoneId, …` | 14 | zone exists; setting key and typed value valid for the type (`bad_setting` otherwise); owner uses AssignRoom checks; seasonal crops use SetPlotCrop checks; a farm plot's `fertilize` is a boolean | `ZoneChanged` |
+| `PlanRoom` | `zoneType, tiles[], digs[], pieces[]{ buildingType, origin, orientation? }, priority?` | 14 | every tile marked for digging, or fit for the zone type and in no zone (`bad_zone_tiles`, `overlap`); every dig marked for digging (`bad_zone_tiles`); no tile in another room plan (`overlap`); 1 to `ROOM_PLAN_MAX_TILES` tiles, at most `ROOM_PLAN_MAX_PIECES` pieces, each furniture (`not_found`); priority 1–9 | as PlaceBuilding for a piece whose tile is cut; as CreateZone when nothing waits to be dug |
+| `CancelRoomPlan` | `planId` | 14 | plan exists (`not_found`) | `BuildingRemoved` for its unbuilt pieces, `JobCancelled` for its digs |
 | `AssignRoom` | `zoneId, dwarfId \| 0` | 14 | bedroom with a bed | `RoomAssigned` |
 | `LinkMechanism` / `UnlinkMechanism` | `sourceId, targetId` | 14 | source is a lever or plate; target is linkable; mechanism available (blocks otherwise) | `JobCreated` |
 | `SetDoorMode` / `SetHatchMode` | `buildingId, mode` | 14 | building has the tag | `BuildingStateChanged` |
