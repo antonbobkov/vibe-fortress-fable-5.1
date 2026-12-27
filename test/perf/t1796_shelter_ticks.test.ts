@@ -7,7 +7,8 @@
  * (`SHELTER_PROFILE=1`). With `SHELTER_HASH=<folder>`, the world hash of every tick goes to `<folder>/<save>.txt`: two versions of the
  * code play alike when their files are the same. `SHELTER_ALERT=<tick>:<level>,...` gives an alert at a tick after the load (a
  * save whose alert is not given, or its end); `SHELTER_RELOAD=<tick>` saves and loads the game there and plays on from it.
- * `SHELTER_CHECK=1` asks the whole-stock search every question put to 13's `foundWithin` too, and says how often the two differ.
+ * `SHELTER_CHECK=1` asks the whole-stock search every question put to 13's `foundWithin` too, with `SHELTER_ASK` (default 0) more a tick by
+ * chance (the types and materials of things of the hall, on the tiles round one of them, by items and by units), and says how often the two differ.
  * The lines are written to `SHELTER_OUT` (default `out/shelter.txt`) too.
  */
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -49,6 +50,30 @@ function checked(game: HeadlessGame, seen: { asked: number; found: number; diffe
   };
 }
 
+/** `n` questions by chance through the checked source: of a thing of the hall, on the tiles round another, from where a dwarf stands. */
+function ask(game: HeadlessGame, n: number, rand: (below: number) => number): void {
+  const e = game.world.entities;
+  const map = game.map;
+  const source = (game.world.services.jobs as unknown as JobBoard).items as ItemSource;
+  const things = e.with(C.Item);
+  const dwarves = e.with(C.Labors);
+  for (let k = 0; k < n; k += 1) {
+    const thing = things[rand(things.length)] as number;
+    const it = e.get(thing, C.Item);
+    const at = source.tileOf(rand(3) === 0 ? things[rand(things.length)] as number : thing);
+    const from = game.movement.tileOf(dwarves[rand(dwarves.length)] as number);
+    if (it === undefined || at < 0) continue;
+    const r = rand(9);
+    const area = new Set<number>();
+    for (let dy = -r; dy <= r; dy += 1) for (let dx = -r; dx <= r; dx += 1) {
+      const x = map.xOf(at) + dx, y = map.yOf(at) + dy;
+      if (map.inBounds(x, y, map.zOf(at))) area.add(map.index(x, y, map.zOf(at)));
+    }
+    const filter = [{ type: it.type }, { type: it.type, materialId: it.material }, { edible: true }, { type: it.type, excludeIds: [thing] }, { itemId: thing }, { types: [it.type, 1 + rand(40)], minQuality: 1 }][rand(6)] as { type: number };
+    source.foundWithin?.(filter, 1 + rand(rand(2) === 0 ? 3 : 40), rand(2) === 0, from, area, rand(4) === 0 ? (tile) => tile % 3 !== 0 : undefined);
+  }
+}
+
 interface Node { readonly id: number; readonly callFrame: { readonly functionName: string; readonly url: string; readonly lineNumber: number }; readonly children?: readonly number[] }
 
 function profiled(profile: { nodes: Node[]; samples?: number[]; timeDeltas?: number[] }, ticks: number): void {
@@ -81,6 +106,8 @@ describe('T-1796: a sheltering hall, tick by tick', () => {
     const seen = { asked: 0, found: 0, differ: 0 };
     const check = env['SHELTER_CHECK'] === '1';
     if (check) checked(game, seen);
+    let chance = 12345;
+    const rand = (below: number): number => { chance = (Math.imul(chance, 1103515245) + 12345) >>> 0; return (chance >>> 8) % below; };
     const hashes: string[] = [];
     const times: number[] = [];
     const session = new Session();
@@ -96,6 +123,7 @@ describe('T-1796: a sheltering hall, tick by tick', () => {
       game.step(1);
       const ms = performance.now() - t;
       if (k >= SETTLE) times.push(ms);
+      if (check) ask(game, Number(env['SHELTER_ASK'] ?? 0), rand);
       if (HASHES !== undefined) hashes.push(`${game.world.calendar.tick} ${worldHash(game)} ${alertOf(game)} ${game.world.entities.with(C.Labors).length} dwarves ${game.world.entities.with(C.Hostile).length} hostiles`);
     }
     if (profile) profiled((await session.post('Profiler.stop')).profile as never, TICKS);
