@@ -117,7 +117,7 @@ export const RAID_UP_TICKS = 24 * TICKS_PER_HOUR;
 /** § Squads, to a comrade: how far off, a level counting two, an active squad sets out for one of the hall who is fought (*unmeasured*). */
 export const COMRADE_TILES = 30;
 /** § Squads, to a comrade: how many tiles of walk a soldier leaves the drill for one of the hall who is fought (T-1784; *unmeasured*). */
-export const DRILL_COMRADE_TILES = 10;
+export const DRILL_COMRADE_TILES = 16;
 
 /** § Squads, to a comrade: the foes, in percent of those who would fight them, from above which nobody sets out. */
 export const COMRADE_ODDS_PERCENT = 150;

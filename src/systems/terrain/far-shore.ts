@@ -35,7 +35,10 @@ export function farShoreOf(map: Map3D, pathing: PathingReader, cavern: number, h
   }
   const seen = (t: TileIndex): boolean => map.hasFlag(t, TileFlag.Discovered);
   for (const [t, d] of cost) {
-    for (const to of [t - map.w, t - 1, t + 1, t + map.w]) {
+    const [n, w, e, so] = [t - map.w, t - 1, t + 1, t + map.w];
+    // The way may go cornerwise as a walk does (22 § Edges), past no rock.
+    const past = (a: TileIndex, b: TileIndex): boolean => clear(map, a) && clear(map, b);
+    for (const to of [n, w, e, so, ...(past(n, w) ? [n - 1] : []), ...(past(n, e) ? [n + 1] : []), ...(past(so, w) ? [so - 1] : []), ...(past(so, e) ? [so + 1] : [])]) {
       if (!map.validIndex(to) || cost.has(to)) continue;
       const label = pathing.labelOf(to, 'walker');
       if (d > 0 && label !== hall && (pieces.get(label) ?? 0) >= FAR_SHORE_LEAST && seen(to) && onCavernGround(map, to, cavern)) {
@@ -53,6 +56,12 @@ export function farShoreOf(map: Map3D, pathing: PathingReader, cavern: number, h
     }
   }
   return null;
+}
+
+/** Whether a step cornerwise may go past a tile. */
+function clear(map: Map3D, t: TileIndex): boolean {
+  const kind = map.validIndex(t) ? map.kindAt(t) : TileKind.Wall;
+  return kind !== TileKind.Wall && kind !== TileKind.Tree && kind !== TileKind.Boulder && kind !== TileKind.Fortification;
 }
 
 /** A tile that a floor could be laid over, the cavern's air over its lake, or natural rock that a miner could dig. */

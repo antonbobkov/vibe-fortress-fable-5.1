@@ -663,7 +663,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   AmbushSprung: "partyId[, tile, onId]",
   HostileSpawned: "id, partyId",
   MonsterSpawned: "id, cavern, how, tile / ids[], tile",
-  MonsterEmerged: "id, cavern / ids[], tile",
+  MonsterEmerged: "id, cavern, how, tile / ids[], tile",
   DeepStirred: "level",
   HostileFled: "id[, nerve, species]",
   DoorBreakAttempt: "id, doorId[, ram, strikes, engine, eaten] (eaten: the door is gone at once, into something's belly; strikes: the strikes it counts, for a catapult's stone; engine: a catapult's)",

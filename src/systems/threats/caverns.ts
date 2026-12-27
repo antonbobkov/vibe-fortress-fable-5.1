@@ -21,6 +21,8 @@ import type { PathingReader } from '@core/readers';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import {
   CAVE_BALK_TICKS,
+  CAVE_WAY_TICKS,
+  CAVE_HEARS_LEVELS,
   CAVE_ENOUGH_DAYS,
   CAVE_FAR_SHORE,
   CAVE_FILL,
@@ -628,8 +630,15 @@ export function heraldReached(ctx: TickContext, monsterInfo: Map<EntityId, Caver
   const reach = reachOf(ctx);
   for (const [id, tier] of waiting.sort((a, b) => a[0] - b[0])) {
     const H = entities.get(id, C.Hostile);
-    if (H !== undefined && reach(id)) herald(ctx.world, id, tier, H, reach, 'way', letsIn(ctx, id, changed));
+    if (H === undefined || !reach(id)) continue;
+    takesItsTime(monsterInfo.get(id));
+    herald(ctx.world, id, tier, H, reach, 'way', letsIn(ctx, id, changed));
   }
+}
+
+/** One that the hall is told of as able to come goes for nobody out of its sight for `CAVE_WAY_TICKS`: the time to shut a door on it. */
+function takesItsTime(info: CavernMonsterInfo | undefined): void {
+  if (info !== undefined) info.noTargetTicks = -CAVE_WAY_TICKS;
 }
 
 /** The tile of `changed` by which a monster's walk and the hall are one, the nearest to it: without them it could not come. -1 when it can all the same, or there is none. */
@@ -704,6 +713,7 @@ export function checkProximityWake(
     // One in the hall's own piece has slept its time.
     if (H.wakesAt !== undefined && H.wakesAt > 0 && ctx.tick >= H.wakesAt) {
       breached ??= breachedOf(ctx);
+      takesItsTime(info);
       wakeMonster(ctx.world, id, info, H, breached, reachOf(ctx));
       continue;
     }
@@ -721,7 +731,8 @@ export function checkProximityWake(
         Math.abs(dPos.y - mPos.y),
         Math.abs(dPos.z - mPos.z),
       );
-      if (dist <= MONSTER_WAKE_RADIUS) {
+      // One with an hour of its own hears who walks its ground, and not the hall above it.
+      if (dist <= MONSTER_WAKE_RADIUS && (H.wakesAt === undefined || Math.abs(dPos.z - mPos.z) <= CAVE_HEARS_LEVELS)) {
         breached ??= breachedOf(ctx);
         wakeMonster(ctx.world, id, info, H, breached, reachOf(ctx));
         break;
@@ -777,6 +788,7 @@ export function dailyCavernRespawn(
       if (spawnTiles.length === 0) continue;
       const id = layMonster(ctx, tier, r.species, spawnTiles[rng.int(0, spawnTiles.length - 1)] as TileIndex, { behaviorState: 'wander' }, monsterInfo, webs);
       const H = entities.get(id, C.Hostile);
+      takesItsTime(monsterInfo.get(id));
       if (H !== undefined) herald(ctx.world, id, tier, H, reachOf(ctx), 'came');
     }
   }

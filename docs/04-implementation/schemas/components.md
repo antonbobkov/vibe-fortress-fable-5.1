@@ -206,6 +206,8 @@ interface Hostile { partyId: EntityId; role: string; behaviorState: string; stea
                     home?: TileIndex /* a king's tomb's guardian's tomb, a barrow's keeper's chamber (18 § Cavern monsters); absent: every other hostile */;
                     keeper?: { barrow: number; reach: number; quiet?: boolean; spares?: EntityId[] } /* a barrow's keeper (18 § Cavern monsters): its barrow by its place in 03's `barrows`, its reach by the clock, whether its barrow is quiet, whom it lets be, ascending; absent: every other hostile */;
                     wakesNear?: boolean /* a creature of the spawn list: a dwarf within MONSTER_WAKE_RADIUS wakes it (18 § Cavern monsters); absent: no, but yes for a sleeping guardian of an older save */;
+                    wakesAt?: Tick /* a sleeper in the hall's own piece of a cavern: when it wakes by itself, 0 while the way is not open (18 § Cavern monsters); absent: no such hour */;
+                    hadEnough?: Tick; bloodied?: EntityId[] /* a cavern's creature: when it last had its fill, and the dwarves it has wounded since (18 § Cavern monsters); absent: never, none */;
                     unheralded?: boolean /* a cavern monster not yet heard: it woke before its cavern's breach, or its line was dropped because it could not walk to the fortress; it is announced when it first can (18 § Cavern monsters); absent: no */;
                     frostHours?: number /* hours one left behind has lain senseless in a cold that wounds (18 § Party AI, Left behind); absent: none */;
                     hummed?: true /* an artifact has hummed of it (18 § Stealth, the hum); absent: no */;
