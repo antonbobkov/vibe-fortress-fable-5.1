@@ -127,6 +127,14 @@ export function killCreature(
 }
 
 /**
+ * The creature was killed, and its `CreatureDied` is out or waits for this tick's dispatch. For who finds it gone: a
+ * beast struck dead on its last step off the map is taken away before the event is read, and did not get away (T-1793).
+ */
+export function wasKilled(entities: object, id: EntityId): boolean {
+  return emittedDeaths.get(entities)?.has(id) === true;
+}
+
+/**
  * A fortress dwarf's profession and first trait, which 14 keeps for its epitaph (14 § Burial, The
  * remembered): the dwarf is gone when 14 hears of its death.
  */

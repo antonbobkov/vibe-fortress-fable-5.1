@@ -23,7 +23,7 @@ import { HIVE_FLOWERS_MIN, HIVE_FLOWER_RADIUS } from '@systems/animals/constants
 import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import type { ItemsReader } from '@systems/items';
-import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
+import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import { HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, WAY_WORD_TILES, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { artifactFrom } from './panels/look-artifact';
@@ -72,7 +72,7 @@ import type { ImmigrationReader } from '@systems/immigration/reader';
 import { carverText, firstMetal } from './first-metal';
 import { brinkWords, farShoreParams, feastTile, paleFrom, wonderText } from './great-moments';
 import { placedWait } from './placed-wait';
-import { infectionCare, orderWaitingFor, pileFull, rotPiles } from './small-lines';
+import { inClosedCavern, infectionCare, killedByOurs, orderWaitingFor, pileFull, quarry, rotPiles, wantsRoom } from './small-lines';
 import type { SortiesReader } from '@systems/sorties';
 import type { OpenHall } from '@systems/threats';
 import type { PocketTaking } from '@core/pocket';
@@ -367,7 +367,7 @@ export class AnnouncementLog {
   private readonly strikes = new Map<TileIndex, number>();
   /** 08 § Player-facing behavior: the dangerous animals told as driven off, each once while the game is open. */
   private readonly drivenOff = new Set<EntityId>();
-  /** The stockpiles with no tile free but some only promised to a hauler: told when things lie on them all (`announceFilled`; not saved). */
+  /** The stockpiles with no tile free that are not told yet: some tile is only promised to a hauler, or nothing lies outside for want of the room (`announceFilled`; not saved). */
   private readonly filling = new Set<EntityId>();
   /** The wild animals of one kind that arrive in one tick, and their line once they have one (`announceWild`; not saved). */
   private arriving: { species: string; tick: number; n: number; line: LogLine | null } | null = null;
@@ -1286,8 +1286,9 @@ export class AnnouncementLog {
     // 10 § Titles: the titles a dwarf's death vacates are told with its death.
     const dead = event.type === 'TitleAssigned' && fields['dwarfId'] === 0 && typeof fields['previousId'] === 'number' ? this.deaths.get(fields['previousId']) : undefined;
     if (dead !== undefined) return this.announceTitleVacated(fields, dead, tick);
-    // 13 § Stockpiles: a pile is told full when things lie on its tiles, not while haulers are on their way (T-1641).
-    if (event.type === 'StockpileFull' && typeof fields['id'] === 'number' && pileFull(readers, fields['id']) === 'coming') {
+    // 13 § Stockpiles: a pile is told full when things lie on its tiles, not while haulers are on their way (T-1641),
+    // and when something lies outside for want of its room, not before (T-1793).
+    if (event.type === 'StockpileFull' && typeof fields['id'] === 'number' && (pileFull(readers, fields['id']) === 'coming' || !wantsRoom(readers, fields['id']))) {
       this.filling.add(fields['id']);
       return null;
     }
@@ -1343,6 +1344,10 @@ export class AnnouncementLog {
     if (event.type === 'Buried' && fields['home'] === true) return null;
     if (event.type === 'Buried') return this.announceBuried(fields, readers, tick, spec);
     if (event.type === 'ThiefEscaped') return this.announceTheft(fields, readers, tick, spec);
+    // 09 § Registrations (T-1793): a hunt has one line, its kill's. Neither a blow at the quarry nor its death by our hand is another.
+    const struck = event.type === 'AttackResolved' ? fields['defenderId'] : event.type === 'LimbLost' ? fields['id'] : 0;
+    if (quarry(readers, struck) && readers.entities.get(Number(struck), C.Wild)?.state !== 'attack') return null;
+    if (event.type === 'CreatureDied' && killedByOurs(readers, fields) && quarry(readers, fields['id'])) return null;
     // 16 § Announcements: a blow at one who is gone already is no news; its death has its own line.
     if (event.type === 'AttackResolved' && typeof fields['defenderId'] === 'number' && !readers.entities.has(fields['defenderId'], C.Creature)) return null;
     if (event.type === 'RaidEnded') return this.announceRaidEnded(fields, readers, tick, spec);
@@ -1485,7 +1490,8 @@ export class AnnouncementLog {
       this.killsTold.add(creatureId);
     }
     // A fortress dwarf killed by a creature: the death line names the killer and is a combat line too.
-    const killTold = dwarfDeath && key === 'announce.died.killed_by' && typeof creatureId === 'number';
+    // So is a wild animal's that one of ours killed (T-1793).
+    const killTold = key === 'announce.died.killed_by' && typeof creatureId === 'number' && (dwarfDeath || killedByOurs(readers, fields));
     // 16 § Kills and loot: one of ours whom one of ours shot died of a mistake, and nobody slew it.
     if (killTold && typeof fields['mistake'] === 'string') key = 'announce.killed_by_mistake';
     if (event.type === 'KillRecorded') {
@@ -1625,10 +1631,14 @@ export class AnnouncementLog {
     if (key === 'announce.attack_resolved.hit' && fields['amount'] === 0) {
       return this.done(this.append(severity, this.strings.get('announce.attack_harmless', params), tick, focus, category, 'announce.attack_harmless'));
     }
+    // 08 § Registrations (T-1793): what comes in a cavern nobody can walk to can be neither hunted nor feared.
+    if (key === 'announce.animal_spawned' && focus !== undefined && inClosedCavern(readers, focus)) return null;
     if (key === 'announce.animal_spawned') return this.announceWild(fields['species'], text, tick, focus, spec);
     if (key === 'announce.hunt_escaped' && !this.huntNews(fields['species'], String(params['species']), readers)) return null;
     // A seasonal note already told this season (a stockpile full again) adds no line.
     if (LOG_SEASON_NOTES.includes(key) && this.toldThisSeason(key, text, tick)) return null;
+    // An idle workshop's order is told once: after that its own row says it (T-1793).
+    if (key === 'announce.workshop_missing_input.order' && this.toldThisYear(key, text, tick)) return null;
     const done = this.appendStanding(severity, text, tick, focus, category, key);
     if (pet !== undefined && readers.entities.has(pet, C.Creature)) done.line.subject = pet;
     // 21 § Registrations: the newcomers a named wave's line names, in its order.
@@ -1674,7 +1684,7 @@ export class AnnouncementLog {
   private announceFilled(readers: ReaderSet, tick: number): void {
     for (const id of Array.from(this.filling)) {
       const full = pileFull(readers, id);
-      if (full === 'coming') continue;
+      if (full === 'coming' || (full === 'lies' && !wantsRoom(readers, id))) continue;
       this.filling.delete(id);
       if (full === 'free') continue;
       const text = this.strings.get('announce.stockpile_full', { zone: stockpileName({ readers, strings: this.strings }, id) });
@@ -3281,11 +3291,20 @@ export class AnnouncementLog {
 
   /** Whether the log holds a line of the key with these words (as the log capitalizes them) from the season of `tick`. */
   private toldThisSeason(key: string, text: string, tick: number): boolean {
+    return this.toldSince(key, text, tick, Math.floor(dayIndexOf(tick) / DAYS_PER_SEASON) * DAYS_PER_SEASON);
+  }
+
+  /** Whether the log holds this very line from the year up to `tick`. */
+  private toldThisYear(key: string, text: string, tick: number): boolean {
+    return this.toldSince(key, text, tick, dayIndexOf(tick) - DAYS_PER_YEAR);
+  }
+
+  /** Whether the log holds this very line from the day `from` on. */
+  private toldSince(key: string, text: string, tick: number, from: number): boolean {
     // A count in brackets may change: "no brewable plant (98 plants, none brewable)" is told, however many the plants.
     const plain = (words: string): string => words.replace(/ \(\d+ [^)]*\)/g, '');
     const words = plain(text.length > 0 ? text.charAt(0).toUpperCase() + text.slice(1) : text);
-    const season = Math.floor(dayIndexOf(tick) / DAYS_PER_SEASON);
-    return this.lines.some((line) => line.key === key && plain(line.text) === words && line.tick !== tick && Math.floor(dayIndexOf(line.tick) / DAYS_PER_SEASON) === season);
+    return this.lines.some((line) => line.key === key && plain(line.text) === words && line.tick !== tick && dayIndexOf(line.tick) >= from);
   }
 
   /** Whether the log holds a line of the key from the season of `tick`, whatever its words. */

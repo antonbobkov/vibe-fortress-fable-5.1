@@ -1141,7 +1141,7 @@ export class Game {
         this.lastSaveId = id;
         this.lastSaveTick = savedAt;
         this.lastSaveCommands = savedCommands;
-        this.note('note', this.strings.get('ui.save.saved', { fortress: this.host.world.fortress.name, date: formatDate(savedAt) }));
+        this.fortress.notice(this.strings.get('ui.save.saved', { fortress: this.host.world.fortress.name, date: formatDate(savedAt) }));
         await this.refreshListing();
       })(),
     );
@@ -1344,7 +1344,8 @@ export class Game {
         this.lastSaveTick = savedAt;
         this.lastSaveCommands = savedCommands;
         this.lastSavedLine = this.strings.get('ui.save.saved', { fortress: this.host.world.fortress.name, date: formatDate(savedAt) });
-        this.note('note', this.lastSavedLine);
+        // T-1793: a save is said on the status row, and is no news for the log.
+        this.fortress.notice(this.lastSavedLine);
         await this.refreshListing();
       })(),
     );

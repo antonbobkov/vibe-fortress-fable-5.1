@@ -210,6 +210,7 @@ describe('U-07 room panel and stockpile announcements (M9, §4.4)', () => {
     f.ctx.submit({ type: 'SetStockpileFilter', zoneId: f.pile, filter: 'wood' });
     const log = new AnnouncementLog(strings, f.w.game.registry);
     log.register(f.w.game.world.registrations.announcements);
+    Object.assign(f.w.readers.of<object>('13'), { waitsForRoom: () => true }); // T-1793: something lies outside for want of its room.
     const result = log.announce({ type: 'StockpileFull', id: f.pile }, f.w.readers, f.w.readers.calendar.tick);
     expect(result?.line.text).toBe('Stockpile #1 (Wood) is full.');
     expect(result?.focus).toBe(f.b.zone(f.pile)?.tiles[0]);

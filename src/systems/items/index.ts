@@ -238,7 +238,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       }),
       (id) => this.rotRef?.outlook(id, world.calendar.tick) ?? null,
       (id) => this.hauling.haulState(id),
-      () => this.hauling.beyondCount(),
+      { beyond: () => this.hauling.beyondCount(), waitsForRoom: (id) => this.hauling.waitsForRoom(id) },
       {
         raisableAt: (id) => raisableAt(core, ctx.registry, world.entities, id),
         raisableBodies: () => raisableBodies(core, ctx.registry, world.entities),

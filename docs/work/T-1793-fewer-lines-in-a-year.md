@@ -24,3 +24,13 @@ One year and three seasons, the log read as a player reads it. These I stopped r
 
 - A kill with one blow, in each order of the systems: no `HuntAbandoned`.
 - One deer hunted: one line.
+
+## Decision
+
+- **A full stockpile** is told only while something lies about for want of its room, once a season as before. It is asked of 13 (`waitsForRoom`): a thing without a home that this pile takes. Looked at when the pile fills and at each game hour after.
+- **An idle workshop's order** is told once a year with the same words, not "once an order": two orders for the same thing at the same workshop read the same to the player.
+- **Wild animals** that arrive in a cavern no dwarf can walk to are not told. An alert of a dangerous one stays, wherever it is: no danger was taken out of the log (the rule of the log's own review). On the surface the herds stay, once a season a kind: they can be hunted.
+- **One line for a hunt.** "Frode has brought down a deer." The blows, the lost limb and the death note of the quarry are left out, except when it turns on the hunter. A wild animal that one of ours kills without a hunt has its death line alone, and it stands in the Combat tab too.
+- **Saves** are said on status row 2 only, the quick save, the season's and the kept snapshots alike.
+- **The fox was no lie of the log but of the hunt.** Measured: a kill's `CreatureDied` is read at the end of the tick after the blow. In between 08 ticks, and a beast on the map's last tile is taken off the map; then 11's hunt finds it gone with no death read. The hunt now asks 17 whether it was killed (`wasKilled`) and waits for the end of the tick. That order is the one the test plays; in the others the beast is still there when its death is read.
+- **Not saved**, as before: which piles are full and not told yet. After a load such a pile is told when it next fills.

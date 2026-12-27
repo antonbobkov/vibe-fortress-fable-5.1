@@ -150,6 +150,8 @@ export interface ItemsReader {
   wantsHaulingCount(): number;
   /** The items of that set that lie where no dwarf can walk, so that no job is made for them (T-1790). */
   beyondReachCount(): number;
+  /** Whether something lies about for want of room on this stockpile: it has no home, and the stockpile takes it (13 § The "wants hauling" set). Presentation only. */
+  waitsForRoom(stockpileId: EntityId): boolean;
   /** Where an item stands with hauling ({@link HaulState}, T-681). */
   haulState(id: EntityId): HaulState;
   /**
@@ -178,7 +180,7 @@ export function makeReader(
   unburiedDead: (tick: number) => boolean = () => false,
   rotOutlook: (id: EntityId) => RotOutlook | null = () => null,
   haulState: (id: EntityId) => HaulState = () => 'none',
-  beyondCount: () => number = () => 0,
+  hauls: { beyond(): number; waitsForRoom(stockpileId: EntityId): boolean } = { beyond: () => 0, waitsForRoom: () => false },
   bodies: Pick<ItemsReader, 'raisableAt' | 'raisableBodies' | 'bodiesInTheOpen'> = { raisableAt: () => -1, raisableBodies: () => [], bodiesInTheOpen: () => 0 },
   returns: Pick<ItemsReader, 'inGrave' | 'returnable' | 'returnOrdered'> = { inGrave: () => false, returnable: () => false, returnOrdered: () => null },
 ): ItemsReader {
@@ -255,7 +257,8 @@ export function makeReader(
     freeSlots: (sp) => store.freeSlots(sp),
     findSlot: (sp, id) => store.findSlot(sp, id),
     wantsHaulingCount: () => wantsCount(),
-    beyondReachCount: () => beyondCount(),
+    beyondReachCount: () => hauls.beyond(),
+    waitsForRoom: (id) => hauls.waitsForRoom(id),
     haulState,
     renderChangesSince: (generation) => core.renderChangesSince(generation),
     itemCategory: (id) => {

@@ -418,6 +418,11 @@ export class Hauling {
     return area !== 0 && !peopled.has(area);
   }
 
+  /** Whether a thing with no home would lie on this stockpile if it had room (`noHome`; T-1793). */
+  waitsForRoom(stockpileId: EntityId): boolean {
+    return this.noHome.some((id) => this.host.store.accepts(stockpileId, id));
+  }
+
   /** How many items of the set lie where no dwarf can walk (T-1790). */
   beyondCount(): number {
     return this.beyond.size;
