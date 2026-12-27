@@ -137,6 +137,7 @@ const KEY_CONTEXTS = [
   ['Designate panel', 'designate_panel'],
   ['Build panel', 'build_panel'],
   ['Zones panel', 'zones_panel'],
+  ['Bedroom tool', 'room_plan'],
   ['Zone inspector', 'zone_inspector'],
   ['Units panel', 'units_panel'],
   ['Labors panel', 'labors_panel'],

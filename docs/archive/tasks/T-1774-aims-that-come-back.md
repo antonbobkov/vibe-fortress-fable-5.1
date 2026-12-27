@@ -1,6 +1,8 @@
 # T-1774 — The second feast and the Thane's third wish for the same table give a hall nothing to aim at
 
-**Source:** [play-test 56](../../reports/audits/2026-12-26-playtest-56.md), finding 3; for T-1642 too · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 56](../../../reports/audits/2026-12-26-playtest-56.md), finding 3; for T-1642 too · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -20,3 +22,11 @@
 ## Done when
 
 In a hall that held a great feast last winter, the offer names something to work for. No wish that was missed comes again with the same odds.
+
+## Decision
+
+1. As asked: fine meals for everyone, or twenty drinks (a keg) of kinds that were not on last winter's table. The feast remembers its drinks; an older save takes the hall's commonest for them. With it the spring has its newcomers again.
+2. For a wish that names a quality, the best maker's level has to have risen, or the caravan here has to sell one. Any other wish has to have come nearer, or two years have to have passed. The first winter's wishes, which work alone meets, are free of the rule.
+3. The key is `[o]`. The order goes to the hall's best at that craft whatever the workshop's own holder is, stands first in the list and goes with the season, with the wish or with him. Its poor pieces are ordinary goods.
+
+Not touched: the Thane's advice once a season (T-1642, item 1).

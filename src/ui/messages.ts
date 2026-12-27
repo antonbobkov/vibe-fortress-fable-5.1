@@ -29,7 +29,7 @@ import type { BuildGhost, BuildingsReader } from '@systems/buildings';
 import type { StudyRow, WorkshopsReader } from '@systems/workshops';
 import { MAGMA_POWER_LEVEL } from '@systems/workshops/constants';
 import { MINING_STONE_DROP_PERMILLE } from '@systems/terrain/constants';
-import { brewByMaterial, CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, leaveNamed, qualityForRoll, recipeInputFilter, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
+import { brewByMaterial, cheapestMaterials, CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, leaveNamed, qualityForRoll, recipeInputFilter, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
 import type { ItemFilter } from '@systems/items/search';
 import { keptDressings } from '@systems/health/supplies';
 import type { ItemsReader, RotOutlook } from '@systems/items';
@@ -581,6 +581,69 @@ function whimRow(registry: Registry, whimId: string): WhimRowLike | undefined {
   return registry.hasTable('whims') ? registry.table<WhimRowLike>('whims').byId(whimId) : undefined;
 }
 
+/** `10` § The Thane's whim, A missed wish: what would bring back one of a quality: a better maker, or a caravan that sells one. '' for any other. */
+export function whimBackText(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet): string {
+  if (whimRow(registry, whimId)?.quality === undefined) return '';
+  const skill = whimSkill(registry, whimId, readers);
+  return skill === null ? strings.get('announce.thane_whim_back.any') : strings.get('announce.thane_whim_back.maker', { maker: makerWord(registry, skill.maker) });
+}
+
+/** One who works a skill, by its profession: "mason". */
+function makerWord(registry: Registry, skillId: string): string {
+  const row = registry.table<{ id: string; name: string; profession?: string }>('skills').byId(skillId);
+  return (row?.profession ?? row?.name ?? skillId).toLowerCase();
+}
+
+/** What Units' `[o]` would order for the Thane's wish, or has ordered. */
+export interface WhimOrder {
+  readonly dwarfId: EntityId;
+  readonly dwarf: string;
+  /** The maker's word: "mason". */
+  readonly maker: string;
+  readonly quality: number;
+  readonly labor: string;
+  readonly laborOn: boolean;
+  /** The pieces still to order; empty when all are. */
+  readonly pieces: readonly { readonly item: string; readonly recipeId: string; readonly workshopId: EntityId }[];
+}
+
+/**
+ * `10` § The Thane's whim, The order: for a wish of a quality and of a thing by name, not met, the
+ * best craftsman of the fortress in the skill the wish's line names, and each piece that is neither in
+ * place nor in stock with the recipe and the built workshop that make it. Null when there is nothing
+ * to order: no such wish, no such dwarf, no workshop of the kind.
+ */
+export function whimOrder(registry: Registry, whimId: string, readers: ReaderSet): WhimOrder | null {
+  const row = whimRow(registry, whimId);
+  const skill = whimSkill(registry, whimId, readers);
+  if (row?.quality === undefined || skill === null || !readers.has('10') || !readers.has('12') || !readers.has('14')) return null;
+  const quality = row.quality;
+  const dwarves = readers.of<Pick<DwarvesReader, 'list' | 'skill'>>('10');
+  const dwarfId = dwarves.list().reduce((best, id) => (best === 0 || dwarves.skill(id, skill.maker) > dwarves.skill(best, skill.maker) ? id : best), 0 as EntityId);
+  const dwarf = readers.entities.get(dwarfId, C.Creature)?.name;
+  if (dwarfId === 0 || dwarf === undefined) return null;
+  const orders = readers.of<WorkshopsReader>('12');
+  const b14 = readers.of<BuildingsReader>('14');
+  const items = registry.table('items');
+  const pieces: WhimOrder['pieces'][number][] = [];
+  let ordered = 0;
+  for (const item of [row.item, row.also]) {
+    if (item === undefined || !items.has(item) || (row.kind === 'room' && whimInPlace(whimId, item, readers))) continue;
+    if (readers.has('13') && readers.of<ItemsReader>('13').countAvailable({ type: items.index(item), minQuality: quality }) > 0) continue;
+    const makes = (recipe: WorkshopRecipe | undefined): boolean => recipe?.outputs.some((o) => o.item === item) === true;
+    if (orders.allOrders().some(({ order }) => order.forWish !== undefined && makes(orders.recipe(order.recipe)))) { ordered += 1; continue; }
+    const places = registry.table<{ id: string }>('recipes').ids().map((id) => orders.recipe(id))
+      .filter((r): r is WorkshopRecipe => r !== undefined && r.quality && r.skill === skill.maker && makes(r) && orders.knowsRecipe(r.id))
+      .flatMap((r) => b14.types().filter((t) => t.id === r.workshop || (t as { magmaVariantOf?: string }).magmaVariantOf === r.workshop).flatMap((t) => b14.byType(t.id))
+        .filter((id) => b14.get(id)?.state === 'built' && readers.entities.get(id, C.Workshop)?.suspended === false).map((id) => ({ item, recipeId: r.id, workshopId: id })));
+    const place = places.find((p) => orders.isRunnable(p.recipeId, p.workshopId).runnable) ?? places[0];
+    if (place !== undefined) pieces.push(place);
+  }
+  if (pieces.length === 0 && ordered === 0) return null;
+  const labor = registry.table<{ id: string; labor: string | null }>('skills').byId(skill.maker)?.labor ?? 'crafts';
+  return { dwarfId, dwarf, maker: makerWord(registry, skill.maker), quality, labor, laborOn: readers.has('11') && readers.of<JobsReader>('11').laborEnabled(dwarfId, labor), pieces };
+}
+
 /** A whim row's kind (`stock`, `room`, `tier`, `engraved`, `smoothed`), or undefined for a row gone from the content. */
 export function whimKind(registry: Registry, whimId: string): WhimRowLike['kind'] | undefined {
   return whimRow(registry, whimId)?.kind;
@@ -814,9 +877,8 @@ export function whimToMake(registry: Registry, whimId: string, readers: ReaderSe
 export function whimSkillText(registry: Registry, whimId: string, strings: Strings, readers: ReaderSet): string {
   const skill = whimSkill(registry, whimId, readers);
   if (skill === null) return '';
-  const skillRow = registry.table<{ id: string; name: string; profession?: string }>('skills').byId(skill.maker);
   return strings.get('ui.units.whim_skill', { quality: capitalize(strings.get(`ui.item.quality.${skill.quality}`)), level: skill.level,
-    maker: (skillRow?.profession ?? skillRow?.name ?? skill.maker).toLowerCase(), best: skill.best });
+    maker: makerWord(registry, skill.maker), best: skill.best });
 }
 
 /** The skill a whim of a quality names ({@link whimSkillText}), its id; null for a row of no quality, of any item, or of no maker. */
@@ -1136,7 +1198,7 @@ const NOT_FOUND_SUBJECT: Readonly<Record<string, string>> = Object.freeze({
   SuspendWorkshop: 'workshop', ForbidItem: 'items', ClaimItem: 'items', DumpItem: 'items', MeltItem: 'items', ReturnGraveGood: 'items',
   SetStockpileFilter: 'zone', SetStockpileContainers: 'zone', SetStockpilePriority: 'zone', LinkStockpile: 'zone', SetStockpileCellar: 'zone', SetStockpileArtifacts: 'zone',
   PlaceBuilding: 'building_type', CancelBuilding: 'building', DeconstructBuilding: 'building',
-  SetBuildingPriority: 'building', ResizeZone: 'zone', RemoveZone: 'zone', SetZoneSetting: 'zone', AssignRoom: 'zone',
+  SetBuildingPriority: 'building', UseKeptCloth: 'building', ResizeZone: 'zone', RemoveZone: 'zone', SetZoneSetting: 'zone', AssignRoom: 'zone',
   LinkMechanism: 'building', UnlinkMechanism: 'building', SetDoorMode: 'building', SetHatchMode: 'building',
   SetPlateTrigger: 'building', ReleaseCage: 'building', AssignCoffin: 'building', BuryRemains: 'items', NameSlab: 'items', ReleaseHeld: 'building', DisbandSquad: 'squad',
   SetSquadMembers: 'squad', SetSquadLeader: 'squad', SetSquadMode: 'squad', SetSquadEquipment: 'squad',
@@ -1771,6 +1833,19 @@ export function inputNamed(env: MessageEnv, match: string, recipes: readonly (Wo
   const plain = matchName(env.registry, match, 1, env.strings);
   const names = new Set(recipes.flatMap((recipe) => (recipe?.inputs ?? []).filter((input) => input.match === match).map((input) => inputWords(env, input, 1, plain))));
   return names.size === 1 ? [...names][0] as string : plain;
+}
+
+/**
+ * 12 § Studies, Trials: a trial's input as it would be taken now, the cheapest material in stock named ("1 lead bar");
+ * the input as it is when it names its material or takes several kinds of item, or none is in stock.
+ */
+export function trialInput(readers: ReaderSet, registry: Registry, input: WorkshopRecipe['inputs'][number]): WorkshopRecipe['inputs'][number] {
+  if (!readers.has('13') || input.material !== undefined || input.materials !== undefined || input.match.includes('|') || !registry.table('items').has(input.match)) return input;
+  const filter = recipeInputFilter(registry, input, { recipe: 0 as WorkOrder['recipe'], remaining: 1, mode: 'once', threshold: 0, priority: 5, materialFilter: null });
+  const items = readers.of<ItemsReader>('13');
+  if (items.availableByMaterial(filter).size < 2) return input;
+  const [first] = cheapestMaterials(registry, items, filter, input.count);
+  return first === undefined ? input : { ...input, material: registry.table<NamedRow>('materials').byIndex(first)?.id ?? '' };
 }
 
 /** The units in stock an input takes, of the materials it names. */

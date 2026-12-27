@@ -95,6 +95,7 @@ export interface HintFacts {
   cellarFailing?: boolean;
   /** 14 § Beds: a dwarf slept on the floor while a pallet's materials were in stock. */
   palletMaterials?: boolean;
+  bedsWaitForCloth?: boolean;
   /** 14 § The drying rack: the first drying rack was built. */
   rackBuilt?: boolean;
   /** 08 § Hives: a built hive has too few flowers in reach. */
@@ -206,6 +207,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_cellar': return f.cellarFailing === true;
     case 'hint_pallet': return f.palletMaterials === true;
     case 'hint_pyre': return f.deadInTheOpen === true;
+    case 'hint_straw': return f.bedsWaitForCloth === true;
     case 'hint_rack': return f.rackBuilt === true;
     case 'hint_powder_fire': return f.powderNearFire === true;
     case 'hint_hive': return f.hiveShort === true;
@@ -464,6 +466,8 @@ export class HintEngine {
     if (event.type === 'RaidEnded') this.markId('hint_gate');
     // 14 § Beds: someone slept on the floor with a pallet's materials (cloth, wool, straw or reeds) in stock.
     if (event.type === 'Slept' && fields['onFloor'] === true && this.palletMaterials(readers)) this.markId('hint_pallet');
+    // 12 § Cloth kept for dressings: a bed waits for the kept cloth, and nothing else for one is in stock.
+    if (((event.type === 'WorkshopBlocked' && fields['reason'] === 'cloth_kept') || (event.type === 'BuildingPlaced' && fields['buildingType'] === 'pallet')) && !this.palletMaterials(readers)) this.markId('hint_straw');
     // 18 § Siege breakers, the picklock (T-823): the first lock it picks.
     if (event.type === 'LockPicked') this.markId('hint_picklock');
     // 18 § Siege breakers, the sapper (T-824): the first tunnel that breaks through.
@@ -773,6 +777,7 @@ export class HintEngine {
         return pile?.cellar === true && pile.cellarOk !== true;
       }),
       palletMaterials: this.pending('hint_pallet'),
+      bedsWaitForCloth: this.pending('hint_straw'),
       rackBuilt: this.pending('hint_rack'),
       deadInTheOpen: this.deadInTheOpen(readers),
       powderNearFire: !this.ui.hintsShown.includes('hint_powder_fire') && anyPowderPileNearFire(readers),

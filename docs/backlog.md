@@ -18,16 +18,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1749 | [A day behind the door](work/T-1749-a-day-behind-the-door.md) | [play-test 52](../reports/audits/2026-12-26-playtest-52.md) | — | open |
 | T-1752 | [A save goes on naming raiders and animals that left the map](work/T-1752-saves-name-those-who-left.md) | [things and monsters reviewed](../reports/audits/2026-12-26-things-and-monsters-review.md) | — | open |
 | T-1771 | [Raiders shut in: the days and the weakness, measured](work/T-1771-shut-in-days-measured.md) | [how the log reads](../reports/audits/2026-12-26-how-the-log-reads.md) | — | open |
-| T-1772 | [The place the game offers first is one where no enemy ever comes](work/T-1772-first-place-has-enemies.md) | [play-test 56](../reports/audits/2026-12-26-playtest-56.md) | — | open |
-| T-1773 | [Seven dwarves come to the midwinter feast, of fifteen and of twenty-two](work/T-1773-the-whole-hall-comes.md) | [play-test 56](../reports/audits/2026-12-26-playtest-56.md) | — | open |
-| T-1774 | [The second feast and the Thane's third wish for the same table give a hall nothing to aim at](work/T-1774-aims-that-come-back.md) | [play-test 56](../reports/audits/2026-12-26-playtest-56.md) | — | open |
-| T-1775 | [Digging stands still for days, and the Jobs panel says only that it is open](work/T-1775-who-has-the-picks.md) | [play-test 56](../reports/audits/2026-12-26-playtest-56.md) | — | open |
-| T-1776 | [The tale of a raid is the last line of a panel, and nobody says that it is there](work/T-1776-the-tale-is-offered.md) | [play-test 56](../reports/audits/2026-12-26-playtest-56.md) | — | open |
-| T-1777 | ["It is running in", said of a pond with a sound bed](work/T-1777-water-that-cannot-fall.md) | [play-test 56](../reports/audits/2026-12-26-playtest-56.md) | — | open |
-| T-1778 | [Beds wait for cloth that is kept for wounds, and nothing says how to let it go](work/T-1778-cloth-let-go.md) | [play-test 56](../reports/audits/2026-12-26-playtest-56.md) | — | open |
-| T-1779 | [A bedroom in one order](work/T-1779-a-bedroom-in-one-order.md) | [play-test 56](../reports/audits/2026-12-26-playtest-56.md) | — | open |
-| T-1780 | [A magpie takes gems day after day, and nothing says that they lie loose](work/T-1780-three-things-in-a-nest.md) | [play-test 56](../reports/audits/2026-12-26-playtest-56.md) | — | open |
-| T-1781 | [Nine small lines from two ordinary years](work/T-1781-small-lines-56.md) | [play-test 56](../reports/audits/2026-12-26-playtest-56.md) | — | open |
 | T-1782 | [What lives in a cavern lives across the water, and still cannot come](work/T-1782-nobody-can-cross-the-lake.md) | [play-test 55](../reports/audits/2026-12-26-playtest-55.md) | — | open |
 | T-1783 | [Four lines about the caverns that are not so](work/T-1783-what-the-cavern-lines-say.md) | [play-test 55](../reports/audits/2026-12-26-playtest-55.md) | — | open |
 | T-1784 | [Guards who drill beside a fight, and wait before a beast that lies senseless](work/T-1784-guards-beside-the-fight.md) | [play-test 55](../reports/audits/2026-12-26-playtest-55.md) | — | open |

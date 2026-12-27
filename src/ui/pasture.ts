@@ -11,12 +11,13 @@ import type { AnimalsReader } from '@systems/animals';
 import { CONDITION_PER_GRASS, CONDITION_PER_HOUR, GRASS_PER_GRAZER } from '@systems/animals/constants';
 import { pastureFull, pastureGrass, type PastureRoom } from '@systems/animals/pastures';
 import { GRASS_REGROW_PERMILLE } from '@systems/plants/constants';
-import { HOURS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { DAYS_PER_SEASON, HOURS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag } from '@core/map3d';
 import type { TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import type { PlantsReader } from '@systems/plants';
+import { PASTURE_WINTER_NOTE_DAYS } from './constants';
 import { capitalize, withArticle } from './messages';
 import type { Strings } from './strings';
 
@@ -91,6 +92,8 @@ export interface GrassOutlook {
   readonly days: number | null;
   /** It is outdoors in winter: no grass regrows. */
   readonly winter: boolean;
+  /** Outdoors, the days until winter once `PASTURE_WINTER_NOTE_DAYS` or fewer are left; null before that, in winter and under a roof. */
+  readonly toWinter: number | null;
 }
 
 /**
@@ -107,7 +110,11 @@ export function grassOutlook(readers: ReaderSet, zoneId: EntityId, feed: Pasture
   const plants = readers.of<PlantsReader>('07');
   const map = readers.map;
   const flag = (t: TileIndex, f: TileFlag): boolean => (map.flagsAt(t) & f) !== 0;
-  const winter = readers.calendar.season === WINTER && zone.tiles.some((t) => flag(t, TileFlag.Outdoor));
+  const { season, dayOfSeason } = readers.calendar;
+  const outdoors = zone.tiles.some((t) => flag(t, TileFlag.Outdoor));
+  const winter = season === WINTER && outdoors;
+  const left = (WINTER - season) * DAYS_PER_SEASON - dayOfSeason + 1;
+  const toWinter = outdoors && season < WINTER && left <= PASTURE_WINTER_NOTE_DAYS ? left : null;
   let grass = 0;
   let bare = 0;
   const grassy = (t: TileIndex): boolean => plants.hasGrass(t);
@@ -124,13 +131,17 @@ export function grassOutlook(readers: ReaderSet, zoneId: EntityId, feed: Pasture
   const eaten = (feed.grazers * CONDITION_PER_HOUR * HOURS_PER_DAY) / CONDITION_PER_GRASS;
   const regrown = (bare * GRASS_REGROW_PERMILLE) / 1000;
   const days = eaten <= regrown ? null : Math.floor(grass / (eaten - regrown));
-  return { grazers: feed.grazers, grass, days, winter };
+  return { grazers: feed.grazers, grass, days, winter, toWinter };
 }
 
-/** "Grass holds at 3 grazers", "Grass for 12 days at 5 grazers", and in winter "…; none regrows in winter". */
+/**
+ * "Grass holds at 3 grazers", "Grass for 12 days at 5 grazers", and in winter "…; none regrows in winter". From the
+ * middle of summer grass that would last past the season's end says so: "Grass to winter, 38 days off, at 3 grazers; none regrows then".
+ */
 export function grassOutlookText(strings: Strings, outlook: GrassOutlook): string {
+  if (outlook.toWinter !== null && (outlook.days === null || outlook.days >= outlook.toWinter)) return strings.get('ui.zone.pasture.winter_comes', { days: outlook.toWinter, n: outlook.grazers });
   if (outlook.days === null) return strings.get('ui.zone.pasture.holds', { n: outlook.grazers });
-  return strings.get(outlook.winter ? 'ui.zone.pasture.lasts_winter' : 'ui.zone.pasture.lasts', { days: outlook.days, n: outlook.grazers });
+  return strings.get(outlook.winter || outlook.toWinter !== null ? 'ui.zone.pasture.lasts_winter' : 'ui.zone.pasture.lasts', { days: outlook.days, n: outlook.grazers });
 }
 
 /**

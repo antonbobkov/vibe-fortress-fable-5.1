@@ -15,6 +15,7 @@ import { FIRST_WINTER_TIER_GAP, HEARTH_ROOM_MAX, SMOOTH_HALL_MAX, SMOOTH_HALL_MI
 import type { DwarvesReader } from './reader';
 import { recipeInputFilter, type RecipeRow as OperateRecipe } from '@systems/workshops/operate';
 import type { WorkshopsReader } from '@systems/workshops/reader';
+import type { TradeReader } from '@systems/trade/reader';
 import { bestQuality } from '@systems/workshops/quality';
 
 /** The whim's draw: a stream of its own, so a game without a Thane draws the same numbers. */
@@ -528,9 +529,10 @@ function tierGap(readers: ReaderSetLike, registry: Registry): number {
  * possible, without that row. A row
  * the hall has already is no wish. Last season's row is left out while another is possible, and one not
  * met then is left out in any case, but for the first winter's. A row wished for within `WISH_AGAIN_TICKS`
- * (`recent`) is left out while there is anything else.
+ * (`recent`) is left out while there is anything else, and one missed that is no nearer (`stuck`,
+ * `whimNearer`) in any case; neither rule is the first winter's.
  */
-export function whimsToDraw(readers: ReaderSetLike, registry: Registry, facts: WhimFacts, thaneId: EntityId, when: { readonly winter: boolean; readonly first: boolean }, last: { readonly id: string | null; readonly missed: boolean }, recent: ReadonlySet<string> = new Set()): WhimRow[] {
+export function whimsToDraw(readers: ReaderSetLike, registry: Registry, facts: WhimFacts, thaneId: EntityId, when: { readonly winter: boolean; readonly first: boolean }, last: { readonly id: string | null; readonly missed: boolean }, recent: ReadonlySet<string> = new Set(), stuck: ReadonlySet<string> = new Set()): WhimRow[] {
   const rows = whimRows(registry);
   const wanted = rows.filter((row) => whimPossible(readers, registry, row, facts, thaneId) && !whimHad(readers, registry, row, thaneId, facts));
   const others = (all: readonly WhimRow[]): WhimRow[] => all.filter((row) => row.id !== last.id);
@@ -539,10 +541,43 @@ export function whimsToDraw(readers: ReaderSetLike, registry: Registry, facts: W
     if (near.length > 0) return others(near).length > 0 ? others(near) : near;
     return wanted.filter((row) => row.winter === 'last');
   }
-  const all = wanted.filter((row) => row.winter !== 'last');
+  const all = wanted.filter((row) => row.winter !== 'last' && !stuck.has(row.id));
   const free = last.missed || all.length > 1 ? others(all) : all;
   const fresh = free.filter((row) => !recent.has(row.id));
   return fresh.length > 0 ? fresh : free;
+}
+
+/** The item types a row asks for, as filters of its material and quality. */
+function pieceFilters(registry: Registry, row: WhimRow): ItemFilter[] {
+  return [row.item, row.also].filter((item): item is string => item !== undefined).map((item) => stockFilter(registry, { ...row, item })).filter((f): f is ItemFilter => f !== null);
+}
+
+/**
+ * `10` § The Thane's whim, A missed wish: how near the fortress is to a row, a number compared only
+ * with its own of another day. Of a row that asks for a quality: the best level among its makers, and
+ * one for each piece it has. Of a hall's tier: its score. Of any other: its progress as the judgement counts it.
+ */
+export function whimNear(readers: ReaderSetLike, registry: Registry, row: WhimRow, facts: WhimFacts, thaneId: EntityId): number {
+  // A grander hall is nearer with every point of its score, not only at its next tier.
+  if (row.kind === 'tier') return readers.of<BuildingsReader>('14').roomScore(hallZone(readers))?.score ?? 0;
+  if (row.quality === undefined) return whimProgress(readers, registry, row, thaneId).have;
+  const items = registry.table<ItemRow>('items');
+  const wanted = [row.item, row.also];
+  const makes = (r: RecipeRow): boolean => r.quality && (row.item === 'any' || r.outputs.some((out) => wanted.includes(out.item)));
+  const level = builtRecipes(readers, registry).filter(makes).reduce((best, r) => Math.max(best, facts.bestSkill(r.skill)), 0);
+  if (row.kind !== 'room' || !readers.has('13')) return level;
+  const had = whimPieces(readers, registry, row, thaneId).filter((p) => p.inPlace + p.elsewhere.length > 0 || (items.has(p.item) &&
+    readers.of<ItemsReader>('13').countAvailable({ type: items.index(p.item), minQuality: row.quality as number }) > 0)).length;
+  return level + had;
+}
+
+/** `10` § The Thane's whim, A missed wish: one is nearer than when it was missed, or the caravan here sells one. */
+export function whimNearer(readers: ReaderSetLike, registry: Registry, row: WhimRow, facts: WhimFacts, thaneId: EntityId, before: number, item: (id: EntityId) => Item | undefined): boolean {
+  if (whimNear(readers, registry, row, facts, thaneId) > before) return true;
+  if (row.kind !== 'stock' && row.kind !== 'room') return false;
+  const filters = pieceFilters(registry, row);
+  const goods = readers.has('20') ? readers.of<Pick<TradeReader, 'merchantItems'>>('20').merchantItems() : [];
+  return goods.some((id) => { const it = item(id); return it !== undefined && filters.some((f) => answers(registry, f, it)); });
 }
 
 /** A `stock` or `room` row's item could be had: in stock, or made from what is at hand. */

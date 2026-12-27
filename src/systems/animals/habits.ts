@@ -23,6 +23,8 @@ export interface HabitParams {
   readonly trinket?: number;
   readonly metals?: readonly string[];
   readonly keeps?: number;
+  /** `nest`: the things in its nest at which it takes no more. */
+  readonly fill?: number;
   readonly drawnBy?: number;
   readonly drawnTimes?: number;
   readonly stock?: 'loose_food';

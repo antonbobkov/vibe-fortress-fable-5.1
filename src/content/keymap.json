@@ -146,6 +146,11 @@
   },
   {
     "context": "map",
+    "key": "v",
+    "action": "the tale of a party that is home, while its line stands"
+  },
+  {
+    "context": "map",
     "key": "Ctrl+↑",
     "action": "zoom in / out"
   },
@@ -465,6 +470,46 @@
     "action": "compost heap"
   },
   {
+    "context": "room_plan",
+    "key": "[y]",
+    "action": "back to the zones menu"
+  },
+  {
+    "context": "room_plan",
+    "key": "[b]",
+    "action": "the kind of bed"
+  },
+  {
+    "context": "room_plan",
+    "key": "[w]",
+    "action": "one bed, two or none"
+  },
+  {
+    "context": "room_plan",
+    "key": "[d]",
+    "action": "the side of the door"
+  },
+  {
+    "context": "room_plan",
+    "key": "[g]",
+    "action": "a box with floor in it: a zone alone, or the whole room"
+  },
+  {
+    "context": "room_plan",
+    "key": "[r]",
+    "action": "another room like the last one, beside it"
+  },
+  {
+    "context": "room_plan",
+    "key": "[o]",
+    "action": "order the beds or the doors that are short"
+  },
+  {
+    "context": "room_plan",
+    "key": "[x]",
+    "action": "take back the planned room chosen, or the last one given"
+  },
+  {
     "context": "zone_inspector",
     "key": "[y]",
     "action": "back to the zones menu"
@@ -533,6 +578,11 @@
     "context": "zone_inspector",
     "key": "[w]",
     "action": "a farm plot: turn fertilize on or off"
+  },
+  {
+    "context": "zone_inspector",
+    "key": "[r]",
+    "action": "a bedroom: another like it, beside it"
   },
   {
     "context": "zone_inspector",
@@ -636,6 +686,11 @@
   },
   {
     "context": "units_panel",
+    "key": "[o]",
+    "action": "order what the Thane wishes for from the best craftsman"
+  },
+  {
+    "context": "units_panel",
     "key": "[f]",
     "action": "the midwinter feast, while it is offered"
   },
@@ -678,6 +733,11 @@
     "context": "jobs_panel",
     "key": "[x]",
     "action": "cancel the job"
+  },
+  {
+    "context": "jobs_panel",
+    "key": "[w]",
+    "action": "a build that waits for the cloth kept for wounds: take it, or leave it again"
   },
   {
     "context": "orders_panel",
@@ -733,6 +793,11 @@
     "context": "orders_panel",
     "key": "[f]",
     "action": "the order's material"
+  },
+  {
+    "context": "orders_panel",
+    "key": "[w]",
+    "action": "an order that waits for the cloth kept for wounds: take it, or leave it again"
   },
   {
     "context": "orders_panel",

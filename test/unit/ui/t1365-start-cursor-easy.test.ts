@@ -54,6 +54,26 @@ describe('T-1365 the world map starts on an easy site', () => {
     expect(start(world(new Map([[alpine, site('alpine')], [tundra, site('tundra')]])))).toBe(tundra);
   });
 
+  it('T-1772: among the easiest, one that goblins visit before a quiet one before a worse one, and [n] leads from quiet to visited', () => {
+    const quiet = id(mid, mid);
+    const visited = id(mid + 3, mid + 1);
+    const worse = id(mid + 1, mid);
+    const at = (peril: number): Partial<RegionRecord> => ({ ...site('temperate_forest'), peril });
+    expect(start(world(new Map([[quiet, at(0)], [worse, at(4)], [visited, at(2)]])))).toBe(visited);
+    expect(start(world(new Map([[quiet, at(0)], [worse, at(3)]])))).toBe(quiet);
+    expect(start(world(new Map([[quiet, { ...at(0), biome: 'taiga' }], [worse, at(4)]])))).toBe(worse);
+
+    const map = new WorldMapScreen(world(new Map([[quiet, at(0)], [visited, at(1)]])), { embark: vi.fn(), back: vi.fn() }, keymap, strings, compositor, registry);
+    expect(map.regionLines()).not.toContain('[n] goes to a place that goblins');
+    map.focus(quiet);
+    expect(map.regionLines(60)).toContain('[n] goes to a place that goblins visit.');
+    map.key({ key: 'n', repeat: false, shift: false, ctrl: false, alt: false, meta: false });
+    expect(map.regionId).toBe(visited);
+    // There it does nothing more.
+    map.nextMatch();
+    expect(map.regionId).toBe(visited);
+  });
+
   it('the easy and hard biomes are biomes of the table, and none is both', () => {
     const biomes = registry.table('biomes');
     for (const b of [...START_SITE_EASY_BIOMES, ...START_SITE_HARD_BIOMES]) expect(biomes.has(b)).toBe(true);
@@ -61,6 +81,7 @@ describe('T-1365 the world map starts on an easy site', () => {
   });
 
   it('on the standard seeds the cursor starts on a grassland or a forest that lacks nothing, never a wetland', () => {
+    const perils = [0, 0, 0, 0, 0];
     for (const seed of ['test-1', 'deep-8980-1', ...Array.from({ length: 30 }, (_, k) => `probe-${k + 1}`)]) {
       const w = generate(seed, WORLD_SIZE_STANDARD, registry);
       const region = start(w);
@@ -68,6 +89,9 @@ describe('T-1365 the world map starts on an easy site', () => {
       expect(biome, seed).not.toBe('wetland');
       expect(START_SITE_EASY_BIOMES, seed).toContain(biome);
       expect(siteLacks(localMapSpec(w, region, registry), registry), seed).toEqual([]);
+      perils[w.regions[region]?.peril ?? 4]! += 1;
     }
+    // Goblins visit nearly every one of them, and none is a hard place.
+    expect(perils[1]! + perils[2]!).toBeGreaterThanOrEqual(30);
   });
 });

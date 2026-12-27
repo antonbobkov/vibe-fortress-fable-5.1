@@ -22,3 +22,7 @@
 ## Done when
 
 A test for each of the four. `T17-bridge`, `T41-danger` and `U15-tunnel` in `out/t-playtest-55-saves/` show 2, 3 and 4.
+
+## Decision
+
+As picked, 1 to 5. The dwarves' own words are "from us" ("Water and rock keep what lives there from us, for now."), as the rest of the log says "us" and "ours". `MonsterSpawned` has `how`: only `breach` is a note; a way made (`way`), one that wakes (`woke`) and one that is new (`came`) are alerts, since each of them can walk in. The place is the tile dug or laid last without which it could not come. A fight in a cavern is red too while one of ours is in it. Also found by 5: the ambience of a cavern was not heard on its ground, only over it.

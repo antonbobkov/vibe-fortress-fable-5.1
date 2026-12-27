@@ -17,6 +17,7 @@ import type { ZoneStore } from './zones';
 import type { BurialStore, MemorialDead, MemorialSoon, RemainsOrder, SlabCut, StrangerHeld } from './burial';
 import type { TombKeeper, TombShortfall } from './tombs';
 import type { Remembered, RememberedStore } from './remembered';
+import type { RoomPlan, RoomPlans } from './room-plans';
 
 export interface BuildingView extends Building {
   readonly id: EntityId;
@@ -236,6 +237,15 @@ export interface BuildingsReader {
    * null for a building no breaker breaks.
    */
   breakProgress(id: EntityId): { done: number; need: number } | null;
+  /** § Zones, A room in one order: the rooms planned and not cut yet, ascending id (their lowest tile). */
+  roomPlans(): readonly RoomPlanView[];
+  /** The room plan a tile belongs to (its room, its way in or a piece of it), or undefined. */
+  roomPlanAt(tile: TileIndex): RoomPlanView | undefined;
+}
+
+export interface RoomPlanView extends Readonly<RoomPlan> {
+  /** Its marked tiles that still wait to be dug. */
+  readonly waiting: number;
 }
 
 /** The four cardinal steps on a level. */
@@ -252,7 +262,9 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
   remembered: RememberedStore | null = null,
   /** The state a mechanism's last signal still on its way will give it. */
   signal: (id: EntityId) => boolean | undefined = () => undefined,
-  pyres: PyreStore | null = null): BuildingsReader {
+  pyres: PyreStore | null = null,
+  plans: RoomPlans | null = null): BuildingsReader {
+  const planView = (plan: RoomPlan): RoomPlanView => ({ ...plan, waiting: plans?.waiting(plan) ?? 0 });
   let wantsCache: { revision: number; ids: EntityId[] } | null = null;
   const view = (id: EntityId): ZoneView | undefined => {
     const z = zones.zone(id);
@@ -260,6 +272,11 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     return { id, type: zones.typeIdOf(id), tiles: z.tiles.slice(), settings: { ...z.settings }, number: z.number ?? 0 };
   };
   return {
+    roomPlans: () => (plans?.list ?? []).map(planView),
+    roomPlanAt: (tile) => {
+      const plan = plans?.at(tile);
+      return plan === undefined ? undefined : planView(plan);
+    },
     zoneAt: (i) => zones.zoneAt.get(i) ?? 0,
     zonesAt: (i) => zones.zonesAt(i),
     zone: view,

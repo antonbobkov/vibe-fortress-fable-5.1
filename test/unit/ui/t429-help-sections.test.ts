@@ -33,6 +33,11 @@ const REMAINING: Readonly<Record<string, readonly { readonly id: string; readonl
     { id: 'ui.help.build.order', why: 'the out-of-stock order, whose key the building list gives' },
   ],
   zones_panel: [{ id: 'ui.help.zones.select', why: 'how a zone is selected: Enter at the map cursor, or a click' }],
+  room_plan: [
+    { id: 'ui.help.rooms.box', why: 'the mouse: how a box is drawn' },
+    { id: 'ui.help.rooms.priority', why: 'the digits and the signs, which the panel takes before the map and the game speed' },
+    { id: 'ui.help.rooms.undo', why: 'what the global undo does while the tool is open' },
+  ],
   zone_inspector: [
     { id: 'ui.help.zones.links', why: 'how a link or an unlink is picked: a click or Enter on the map, and Esc' },
     { id: 'ui.help.zones.preset', why: 'the keys inside the preset dropdown, and the click' },

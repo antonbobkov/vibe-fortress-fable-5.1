@@ -483,7 +483,7 @@ Nobody bleeds to death on the road: who comes away has his bleeding stopped, and
 
 ### The tale
 
-When the party is home, or when word comes that it is not, the hall tells of it: a tale of six to ten short lines, at most `TALE_LINES_HOLD` of a hold, written once, saved as text and kept for good. Scouts have none, and a place found empty has a short one.
+The line of the return offers it by a key (24 § Announcements and the log, The tale offered). When the party is home, or when word comes that it is not, the hall tells of it: a tale of six to ten short lines, at most `TALE_LINES_HOLD` of a hold, written once, saved as text and kept for good. Scouts have none, and a place found empty has a short one.
 
 - **What it is made from.** The fight's moments, its sealed end and what the hall knows of the road; never from how the fight looked. So it says nothing that did not happen. It names who fell and to what, who carried whom, who made an end of the last, what woke the first of them, who was left and why.
 - **Which lines.** The road, the going in, each who fell, the end, and how many came home are always told. Of the rest the weightiest, while there is room for `TALE_LINES_MOST`; the lesser ones only up to `TALE_LINES_FILL`. Many who fell are told in one line. The lines stand in the order of the fight; one who bled to death is told of where he went down.

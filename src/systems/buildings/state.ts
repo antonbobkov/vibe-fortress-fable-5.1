@@ -7,6 +7,7 @@ import type { RngState } from '@core/rng';
 import type { EntityId, Tick, TileIndex } from '@core/types';
 import type { DeadDwarf } from './burial';
 import type { DeathFacts, Remembered } from './remembered';
+import type { RoomPlan } from './room-plans';
 
 export interface BuildingsStateV1 {
   stateVersion: 1;
@@ -44,6 +45,8 @@ export interface BuildingsStateV1 {
   remembered?: Remembered[];
   /** The epitaph facts of the dead who are not remembered (no coffin or slab yet, or none any more), ascending id. */
   deathFacts?: [EntityId, DeathFacts][];
+  /** 14 § Zones, A room in one order: the rooms planned and not cut yet, ascending id; omitted when none. */
+  roomPlans?: RoomPlan[];
 }
 
 /** Binary search: the insertion point of `value` in an ascending array. */
