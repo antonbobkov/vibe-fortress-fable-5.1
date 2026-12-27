@@ -19,3 +19,7 @@ When a party is home, the whole raid can be watched again, by torchlight, inside
 ## Done when
 
 A player who only reads the lines of the main screen reaches the tale of his first raid in one key.
+
+## Decision
+
+The key is `[v]`: `[t]` is Threats on the main screen. It works while the line is among the last three or not a day old, and the log opens the tale for as long as it is kept. With a death the game pauses under either auto-pause setting, and the line ends "[v] The tale. [Space] goes on.". The tale of a sneak that found them awake has a line that says why: the dead sleep by day only, and some others never do.

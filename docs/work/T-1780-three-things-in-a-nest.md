@@ -19,3 +19,7 @@ Fourteen thefts from Summer 4 to Autumn 8, Year 2, each an emerald or a diamond 
 ## Done when
 
 A pair of magpies takes six things at the most, and a player whose stockpiles take no gems is told so before the season is out.
+
+## Decision
+
+As asked, for each bird: its nest is full at three things, one of its own silver ring counted. The filling theft is told even when the day's one note is out. The line of the loose goods is for any thing or stack worth 50, not for gems alone, and a click or `[Enter]` in the log opens Zones, where the stockpiles are.

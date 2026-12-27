@@ -20,3 +20,7 @@ I pressed Enter on the place under the cursor: a forest by the sea, peril 0, "No
 ## Done when
 
 On twenty seeds of the standard world the first cursor stands on peril 1 or 2 wherever an easy place of that peril lies in reach, and never on one that freezes on the first night or lacks an essential.
+
+## Decision
+
+The kind of land still goes first (temperate grassland and forest), and among such places peril 1 or 2 before 0, and 0 before 3 or 4. The tutorial is not touched: it brings its own site. The line on a quiet place is "[n] goes to a place that goblins visit."; the note above it says already that the land is quiet. On thirty standard worlds the cursor stands on peril 1 on twenty-six and 2 on four, a little farther from the centre (3 regions on the median world, 10 at most).

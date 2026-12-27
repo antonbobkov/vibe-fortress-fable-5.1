@@ -1849,7 +1849,7 @@
     "group": "social",
     "trigger": {
       "event": "MidwinterFeast",
-      "target": "great, and none the winter before (everyone)"
+      "target": "great, and not again (everyone)"
     },
     "announce": false
   },
@@ -1864,7 +1864,7 @@
     "group": "social",
     "trigger": {
       "event": "MidwinterFeast",
-      "target": "fair, or great again (everyone)"
+      "target": "fair, or great and again (everyone)"
     },
     "announce": false
   },

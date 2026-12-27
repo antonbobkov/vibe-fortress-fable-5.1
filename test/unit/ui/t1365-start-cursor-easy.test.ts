@@ -92,7 +92,6 @@ describe('T-1365 the world map starts on an easy site', () => {
       perils[w.regions[region]?.peril ?? 4]! += 1;
     }
     // Goblins visit nearly every one of them, and none is a hard place.
-    console.log(perils);
-    expect(perils[1]! + perils[2]!).toBeGreaterThanOrEqual(28);
+    expect(perils[1]! + perils[2]!).toBeGreaterThanOrEqual(30);
   });
 });
