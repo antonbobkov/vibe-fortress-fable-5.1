@@ -6,7 +6,7 @@
  * - `full`: the stockpiles that accept them have no room;
  * - `container`: they wait for a wanted barrel, bag or bin;
  * - `no_hauler`: nobody has Hauling on;
- * - `unreachable`: their haul is blocked for want of a path;
+ * - `unreachable`: their haul is blocked for want of a path, or no dwarf can walk to them;
  * - `hauling`: their haul is open, taken or about to be made.
  *
  * Goods count in units, as the panel's `Holds` lines do (a barrel counts the drink in it). When some have no stockpile and a
@@ -65,6 +65,7 @@ export function goodsWaiting(readers: ReaderSet, building: EntityId, itemId = 0)
         return 'hauling';
       }
       case 'wants': return noHauler ? 'no_hauler' : 'hauling';
+      case 'beyond': return 'unreachable';
       case 'none': return null;
     }
   };

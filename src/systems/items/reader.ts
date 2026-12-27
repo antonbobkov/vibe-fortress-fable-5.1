@@ -123,6 +123,11 @@ export interface ItemsReader {
   countAvailable(filter: ItemFilter): number;
   /** `items.availableByMaterial(filter)`: `countAvailable`'s units by material index, in no order; only the materials with some. */
   availableByMaterial(filter: ItemFilter): ReadonlyMap<number, number>;
+  /**
+   * `items.countReachable(filter, from)`: the units a reservable search from the tile could find, all of them (T-1790).
+   * It asks each item of the filter's types: for a scan each hour or a panel, not for each tick.
+   */
+  countReachable(filter: ItemFilter, from: TileIndex): number;
   /** Units of matching items whatever their flags. */
   countMatching(filter: ItemFilter): number;
   /** `items.takesNamed(filter)`: some item with a name of its own matches (12 passes over it). */
@@ -143,6 +148,8 @@ export interface ItemsReader {
   itemCategory(id: EntityId): string;
   /** `items.wantsHaulingCount()`: the size of the "wants hauling" set. */
   wantsHaulingCount(): number;
+  /** The items of that set that lie where no dwarf can walk, so that no job is made for them (T-1790). */
+  beyondReachCount(): number;
   /** Where an item stands with hauling ({@link HaulState}, T-681). */
   haulState(id: EntityId): HaulState;
   /**
@@ -156,9 +163,10 @@ export interface ItemsReader {
 /**
  * Where an item stands with hauling (13 § The "wants hauling" set): `job` (a haul or dump job holds it), `container`
  * (in the set, waiting for a wanted container), `wants` (in the set, its job to come), `no_stockpile` (no home: no
- * stockpile accepts it), `full` (no home: those that accept it have no room), `none` (it wants no hauling).
+ * stockpile accepts it), `full` (no home: those that accept it have no room), `beyond` (in the set, and no dwarf can walk
+ * to it), `none` (it wants no hauling).
  */
-export type HaulState = 'job' | 'container' | 'wants' | 'no_stockpile' | 'full' | 'none';
+export type HaulState = 'job' | 'container' | 'wants' | 'no_stockpile' | 'full' | 'beyond' | 'none';
 
 export function makeReader(
   core: ItemCore,
@@ -170,6 +178,7 @@ export function makeReader(
   unburiedDead: (tick: number) => boolean = () => false,
   rotOutlook: (id: EntityId) => RotOutlook | null = () => null,
   haulState: (id: EntityId) => HaulState = () => 'none',
+  beyondCount: () => number = () => 0,
   bodies: Pick<ItemsReader, 'raisableAt' | 'raisableBodies' | 'bodiesInTheOpen'> = { raisableAt: () => -1, raisableBodies: () => [], bodiesInTheOpen: () => 0 },
   returns: Pick<ItemsReader, 'inGrave' | 'returnable' | 'returnOrdered'> = { inGrave: () => false, returnable: () => false, returnOrdered: () => null },
 ): ItemsReader {
@@ -225,6 +234,7 @@ export function makeReader(
     findItems: (filter, count, from, cls, opts) => search.findItems(filter, count, from, cls, opts),
     countAvailable: (filter) => search.countAvailable(filter),
     availableByMaterial: (filter) => search.availableByMaterial(filter),
+    countReachable: (filter, from) => search.countReachable(filter, from),
     countMatching: (filter) => search.countAll(filter),
     takesNamed: (filter) => search.takesNamed(filter),
     reservableUnits: (filter) => search.reservableUnits(filter),
@@ -245,6 +255,7 @@ export function makeReader(
     freeSlots: (sp) => store.freeSlots(sp),
     findSlot: (sp, id) => store.findSlot(sp, id),
     wantsHaulingCount: () => wantsCount(),
+    beyondReachCount: () => beyondCount(),
     haulState,
     renderChangesSince: (generation) => core.renderChangesSince(generation),
     itemCategory: (id) => {

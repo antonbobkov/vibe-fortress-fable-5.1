@@ -726,7 +726,9 @@ export const BRINK_STIRS = 30;
 export const HERD_NEWS_MIN = 4;
 /** 24 § Announcements and the log, Placed and waiting: a placed thing's build job this many days old that waits behind other work is told of, once in a hall (*unmeasured*). */
 export const PLACED_WAIT_DAYS = 5;
-/** The same: the kinds of thing the line names at most, the most of a kind first (*unmeasured*). */
+/** 07 § Player-facing behavior: an empty farm plot whose `plant` jobs are this many days old says why, in its panel and once a season in the log (*unmeasured*). */
+export const PLOT_WAIT_DAYS = 3;
+/** Placed and waiting: the kinds of thing the line names at most, the most of a kind first (*unmeasured*). */
 export const PLACED_WAIT_KINDS = 3;
 export const HERD_NEWS_SIZE = 20;
 

@@ -41,6 +41,7 @@ import { cavernOver } from '@systems/terrain/api';
 import { RESTLESS_LEASH } from '@systems/threats/constants';
 import { REVENANT_SPECIES } from '@systems/threats/revenant';
 import { numberWord } from './carvings';
+import { plotWaitNews } from './plot-wait';
 import { looseGoods, type LooseGoods } from './loose-goods';
 import { standsInRooms } from './panels/look-artifact';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
@@ -2365,6 +2366,13 @@ export class AnnouncementLog {
     told.push('placed');
     const focus = entityTile(readers, wait.buildingId);
     return { line: this.append('alert', wait.text, tick, focus, undefined, wait.key), severity: 'alert', focus };
+  }
+
+  /** 07 § Player-facing behavior (T-1790): an empty plot nobody sows; asked once a day, told once a season for each plot. */
+  plotWaitNote(readers: ReaderSet, told: string[], tick: number): Announced | null {
+    const said = plotWaitNews({ readers, registry: this.registry, strings: this.strings }, told);
+    if (said === null) return null;
+    return { line: this.append('note', said.text, tick, said.tile, undefined, 'announce.plot_waits'), severity: 'note', focus: said.tile };
   }
 
   /** Loose and costly (T-1780): asked once a day, told once a season; its focus is the first of the things. */

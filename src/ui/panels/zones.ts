@@ -30,6 +30,7 @@ import { tierValue, type ThoughtDef } from '@systems/morale/thoughts';
 import type { PlantsReader } from '@systems/plants';
 import { SEASON_NAMES, yearOf } from '@core/calendar';
 import type { PlantRow } from '@systems/plants';
+import { plotWaits } from '../plot-wait';
 import { ripeningOutlook, seasonAllows } from '@systems/plants/growth';
 import { FARM_PLOT, lightMatches } from '@systems/plants/plots';
 import { ASH_SOIL } from '@systems/plants/facts';
@@ -892,14 +893,22 @@ function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
       + (blocked.soil > 0 ? ctx.strings.get('ui.zone.farm_unplantable_soil', { n: blocked.soil }) : '');
     row += wrapLabel(s, rect.col + 1, row, crops, { width: rect.cols - 2, indent: 2, maxRows: Math.max(1, rect.row + rect.rows - row) });
   } else row += 1;
+  // An empty plot nobody sows says why (T-1790).
+  const wait = plotWaits(ctx, zone.id)[0];
+  if (wait !== undefined && row < rect.row + rect.rows) row += wrapLabel(s, rect.col + 1, row, ctx.strings.get('ui.zone.farm_waits', { n: wait.n, days: wait.days, why: wait.why }), { width: rect.cols - 2, indent: 2, fg: t.alert, maxRows: Math.max(1, rect.row + rect.rows - row) });
   // When the plot's main crop ripens: "10 barley growing, ripe about Summer 6".
   const ripen = ripenLine(ctx, plants, zone, cropIds);
   if (ripen !== null && row < rect.row + rect.rows) row += wrapLabel(s, rect.col + 1, row, ripen, { width: rect.cols - 2, indent: 2, fg: t.dim, maxRows: Math.max(1, rect.row + rect.rows - row) });
   // `07` § Fertilizer: the plot's setting and the fertilizer in stock; a click turns it on or off.
   if (row < rect.row + rect.rows) {
     const on = plants.plotFertilize(zone.id);
-    const stock = ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').countMatching({ tag: 'fertilizer' }) : 0;
-    const n = label(s, rect.col + 1, row, ctx.strings.get(on ? 'ui.zone.farm_fertilize_on' : 'ui.zone.farm_fertilize_off', { n: stock }), { fg: on ? t.value : t.dim, width: rect.cols - 2 });
+    const items = ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13') : null;
+    const stock = items?.countMatching({ tag: 'fertilizer' }) ?? 0;
+    // What no dwarf can walk to is counted apart (T-1790): bats foul a cavern nobody has opened.
+    const near = stock === 0 ? 0 : items?.countReachable({ tag: 'fertilizer' }, zone.tiles[0] ?? -1) ?? 0;
+    const beyond = Math.max(0, (items?.countAvailable({ tag: 'fertilizer' }) ?? 0) - near);
+    const key = `ui.zone.farm_fertilize_${on ? 'on' : 'off'}${beyond > 0 ? '_beyond' : ''}`;
+    const n = label(s, rect.col + 1, row, ctx.strings.get(key, beyond > 0 ? { n: near, beyond } : { n: stock }), { fg: on ? t.value : t.dim, width: rect.cols - 2 });
     s.hit({ col: rect.col + 1, row, cols: n, rows: 1 }, () => tool.farmFertilize(ctx));
   }
   row += 1;
