@@ -27,7 +27,7 @@ import { AMMO_FETCH } from '@systems/foraging/constants';
 import { ARRIVAL_INTERVAL_TICKS, FEAST_WORD_PERMILLE, FEAST_WORD_SIZE, FEAST_WORD_SPIRIT, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, ROOM_WORD, ROOM_WORD_HALLS, TOOL_STOCK_MIN, WAVE_MAX, WAVE_SHUT_OUT_TICKS, WAVE_WAIT_DAYS, WAVE_WAITS_FOR, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
 import type { HeardRoom, ImmigrationReader, WealthBar } from './reader';
 import type { ImmigrationStateV1, PendingWave, PlannedImmigrant } from './state';
-import { Guests } from './guests';
+import { GUEST_ASKS, Guests } from './guests';
 import { Traveller } from './traveller';
 import { coverage, guaranteedSize, planWave, seasonRoll, waveSize } from './waves';
 
@@ -49,7 +49,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
   readonly id = '21';
   readonly order = 21;
   override readonly ownsCommands = ['SetPopulationCap', 'AnswerTraveller', 'AnswerGuest'] as const;
-  override readonly subscribes: readonly EventType[] = ['SeasonChanged', 'DayPassed', 'RaidArrived', 'AmbushSprung', 'RaidEnded', 'HourPassed', 'CreatureDied'];
+  override readonly subscribes: readonly EventType[] = ['SeasonChanged', 'DayPassed', 'RaidArrived', 'AmbushSprung', 'RaidEnded', 'HourPassed', 'CreatureDied', ...GUEST_ASKS.filter((type) => !['RaidArrived', 'AmbushSprung', 'RaidEnded'].includes(type))];
   private rng!: RngStream;
   private wavesSoFarState = 0;
   private guaranteedDone: [boolean, boolean] = [false, false];
@@ -438,6 +438,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     if (event.type === 'HourPassed') { this.traveller.hour(ctx, event['hour'] as number); this.guests.hour(ctx, event['hour'] as number); return; }
     if (event.type === 'CreatureDied') { this.traveller.died(ctx, event['id'] as EntityId); this.guests.died(ctx, event['id'] as EntityId, String(event['name'] ?? '')); return; }
     if (event.type === 'DayPassed') this.traveller.day(ctx);
+    if (GUEST_ASKS.includes(event.type)) this.guests.asked(ctx.tick);
     if (event.type === 'RaidArrived' || event.type === 'AmbushSprung' || event.type === 'RaidEnded') this.guests.stirred(ctx.tick);
     if (event.type === 'RaidArrived' || event.type === 'AmbushSprung') this.raidOngoing = true;
     else if (event.type === 'RaidEnded') this.raidOngoing = this.battle(ctx) !== null;

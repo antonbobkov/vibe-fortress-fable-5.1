@@ -116,8 +116,9 @@ export const GUEST_LATER_YEAR = 2;
 /** Days from the end of one visit to the next at the least, and the quiet days before one (*unmeasured*). */
 export const GUEST_REST_DAYS = 30;
 export const GUEST_QUIET_DAYS = 10;
-/** The chance of one on a day that may bring one, permille (*unmeasured*). */
-export const GUEST_PERMILLE = 40;
+/** The chance of one on a day that may bring one, permille: so much for each day since anything was asked of the player, and at the most. */
+export const GUEST_PERMILLE_A_DAY = 6;
+export const GUEST_PERMILLE_MAX = 90;
 /** Hours they wait at the door, or a rider for his answer. */
 export const GUEST_WAIT_HOURS = 24;
 export const GUEST_REMIND_HOURS = 6;
