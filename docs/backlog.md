@@ -18,7 +18,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1749 | [A day behind the door](work/T-1749-a-day-behind-the-door.md) | [play-test 52](../reports/audits/2026-12-26-playtest-52.md) | — | open |
 | T-1752 | [A save goes on naming raiders and animals that left the map](work/T-1752-saves-name-those-who-left.md) | [things and monsters reviewed](../reports/audits/2026-12-26-things-and-monsters-review.md) | — | open |
 | T-1771 | [Raiders shut in: the days and the weakness, measured](work/T-1771-shut-in-days-measured.md) | [how the log reads](../reports/audits/2026-12-26-how-the-log-reads.md) | — | open |
-| T-1797 | [Archers without a clear shot look for one every tick](work/T-1797-archers-look-for-a-clear-shot-every-tick.md) | [the slow sheltering hall](archive/tasks/T-1796-a-sheltering-hall-is-slow.md) | — | open |
 | T-1798 | [A slab cannot be carved for who fell abroad](work/T-1798-slab-for-the-fallen-abroad.md) | [play-test 58](../reports/audits/2026-12-27-playtest-58.md) | — | open |
 | T-1799 | [The rider waits for an answer, and does not say so](work/T-1799-the-rider-waits-for-an-answer.md) | [play-test 58](../reports/audits/2026-12-27-playtest-58.md) | — | open |
 | T-1800 | [The empty weeks of summer and autumn](work/T-1800-the-empty-weeks-of-autumn.md) | [play-test 58](../reports/audits/2026-12-27-playtest-58.md) | — | open |

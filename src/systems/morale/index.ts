@@ -96,7 +96,7 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
     const table = ctx.registry.table<ThoughtDef>('thoughts');
     this.definitions = new Map(table.ids().map((id) => [id, table.byId(id) as ThoughtDef]));
     this.byEvent = new Map();
-    for (const def of this.definitions.values()) {
+    for (const def of Array.from(this.definitions.values())) {
       const type = triggerEvent(def);
       if (type !== null) this.byEvent.set(type, [...(this.byEvent.get(type) ?? []), def]);
     }
