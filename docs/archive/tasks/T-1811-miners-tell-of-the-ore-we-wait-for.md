@@ -1,6 +1,8 @@
 # T-1811 — Miners tell of the ore we wait for
 
-**Source:** [play-test 59](../../reports/audits/2026-12-27-playtest-59.md), finding 6 · **Kind:** idea · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-27.
+
+**Source:** [play-test 59](../../../reports/audits/2026-12-27-playtest-59.md), finding 6 · **Kind:** idea · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

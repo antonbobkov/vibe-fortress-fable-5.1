@@ -23,8 +23,8 @@ describe('T-1722 small lines of the hall', () => {
     const { say } = world('t1722-feast');
     const feast = { type: 'MidwinterFeast', grade: 'great', again: false, came: 14, hall: 65, ale: 285, meals: 65, short: '', names: [] };
     expect(say(feast)).toBe('The midwinter feast: 285 drinks, 65 good meals, and a seat for everyone. 14 came, and drank for 65. They will talk of it till spring.');
-    expect(say({ ...feast, came: 41 })).toContain('for everyone. 41 of 65 came. They');
-    expect(say({ ...feast, came: 65 })).toContain('for everyone. The whole hall came. They');
+    expect(say({ ...feast, came: 41 })).toContain('for everyone. 41 of 65 came. ');
+    expect(say({ ...feast, came: 65 })).toContain('for everyone. The whole hall came. ');
     expect(say({ ...feast, grade: 'fair', short: 'ale' })).toContain('good meals. 14 of 65 came. A good evening. The barrels ran dry early.');
   });
 

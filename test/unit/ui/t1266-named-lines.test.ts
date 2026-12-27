@@ -40,7 +40,7 @@ describe('T-1266 the pet and burial lines name who', () => {
     expect(done?.line.subject).toBe(cat);
     const creature = w.game.world.entities.get(cat, C.Creature)!;
     w.game.world.entities.add(cat, C.Creature, { ...creature, name: 'Bramble' });
-    expect(log.announce(event({ type: 'PetAdopted', animalId: cat, dwarfId: dwarf }), w.readers, w.tick + 500)?.line.text).toBe('Bramble has adopted Ketil Ironvein.');
+    expect(log.announce(event({ type: 'PetAdopted', animalId: cat, dwarfId: dwarf }), w.readers, w.tick + 500)?.line.text).toBe('Bramble has adopted Ketil Ironvein. Ketil Ironvein was not consulted.');
   });
 
   it('a burial names the dead and the tomb; a day of burials is one line that counts past three', () => {
