@@ -316,6 +316,7 @@ export const LITERAL_ALLOWED = new Map([
   // and in the hints the command type `Designate`, planned over for its reach.
   ['src/ui/announcements.ts', ['Starving', 'Buried', 'Lingered']],
   ['src/ui/hints.ts', ['Starving', 'Slept', 'Designate']],
+  ['src/ui/voices.ts', ['Lingered']],
   // The world map's filter rows: `x` marks a ticked row (`[x]`), a mark like the stockpile editor's `■`, not a word.
   ['src/ui/screens/world_map.ts', ['x']],
   // A catalog row's `condition` (`embark.md` § Supplies), parsed; and the presets menu's option id.
@@ -422,6 +423,9 @@ export const LITERAL_TABLES_ALLOWED = new Map([
   // text (`content:export`), and Help and the editor draw that row's text. `ACTION_IDS` only names
   // each wording with an action id, so its keys are the wordings, copied to be matched.
   ['src/ui/keymap.ts', 'ACTION_IDS'],
+  // The other wordings of the log's story lines: a strings table of its own, by the key of the line whose words they are
+  // (24 § Announcements and the log, More than one voice); `test/unit/ui/voices.test.ts` holds each to its key.
+  ['src/ui/voices-lines.ts', 'VOICES'],
 ]);
 
 /** The line span of a file's allowed table, `[first, last]`, or null. */

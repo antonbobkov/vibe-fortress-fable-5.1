@@ -12,7 +12,7 @@ import type { ItemFilter, ItemsReader, SearchOptions } from '@systems/items';
 import { isAvailable } from '@systems/items/counts';
 import { Z_DISTANCE_WEIGHT } from '@systems/jobs/constants';
 import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, ECSTATIC_SOCIAL_BONUS, FINE_MEAL_JOY, THANE_SOCIAL_BONUS, DRINK_SEARCH_LEVELS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NAMES_RADIUS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, GRAVE_VISIT_TICKS, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
-import { foeGroundOf, WayRoundFoe } from './foe-ground';
+import { foeGroundOf, partyGroundOf, WayRoundFoe } from './foe-ground';
 import { CRITICAL, WANT, type NeedName } from './needs';
 import type { ShelterArea } from './shelter';
 import type { ActivityPlan } from './state';
@@ -1066,29 +1066,50 @@ export class Activities {
   }
 
   /** {@link foeGround}'s answer this tick. Derived; not saved. */
-  private foes: { readonly tick: number; readonly ground: ReadonlySet<TileIndex> | null } = { tick: -1, ground: null };
+  private foes: { readonly tick: number; readonly ground: ReadonlySet<TileIndex> | null; readonly party: boolean } = { tick: -1, ground: null, party: false };
 
   /**
    * § Eating and drinking, *While a party is on the map*: the ground of the hostiles of the parties on the map that are
-   * not hidden or caged: the tiles within `THREAT_RADIUS` of one on its level that it can walk to. Null while there is no such hostile.
+   * not hidden or caged: the tiles within `THREAT_RADIUS` of one on its level that it can walk to; and that of the beasts
+   * a cavern is kept out of for (18). Null while there is no such hostile.
    */
   foeGround(ctx: TickContext): ReadonlySet<TileIndex> | null {
     if (this.foes.tick === ctx.tick) return this.foes.ground;
     const ground = foeGroundOf(ctx);
-    this.foes = { tick: ctx.tick, ground };
+    this.foes = { tick: ctx.tick, ground, party: ground !== null && partyGroundOf(ctx) !== null };
     return ground;
+  }
+
+  /** Whether some of the {@link foeGround} is a party's, so that food and drink are looked for indoors first. */
+  partyAbout(ctx: TickContext): boolean {
+    return this.foeGround(ctx) !== null && this.foes.party;
+  }
+
+  /** Whether the dwarf's errand goes to a place on the foe's ground, or that no way leads to but over it. */
+  goesPast(ctx: TickContext, id: EntityId): boolean {
+    const p = this.plans.get(id);
+    const from = tile(ctx, id);
+    return p !== undefined && from >= 0 && !this.clearWay(ctx, id, from, p.target);
+  }
+
+  /** Whether a way leads to a tile that does not cross the foe's ground; for a dwarf that stands on it already, any does. */
+  private clearWay(ctx: TickContext, id: EntityId, from: TileIndex, to: TileIndex): boolean {
+    const foe = this.foeGround(ctx);
+    return foe === null || foe.has(from) || (!foe.has(to) && new WayRoundFoe(ctx, id, from, foe).nearest([to]) >= 0);
   }
 
   /**
    * § Eating and drinking, *While a party is on the map*: what the dwarf goes to for its hunger or thirst past `foe`:
    * the nearest by the walk off the foe's ground, with a way there that does not cross it, indoors first; at a critical
-   * need else what it would take in peace, indoors first. A dwarf on that ground already is not kept from crossing it.
+   * need else what it would take in peace, indoors first; not with `clearOnly`. A dwarf on that ground already is not kept
+   * from crossing it. With no party, but a beast that a cavern is kept out of for, indoors is no better than under the sky.
    */
   private sourceInRaid(ctx: TickContext, id: EntityId, from: TileIndex, need: 'hunger' | 'thirst', foe: ReadonlySet<TileIndex>,
-    allowTarget: ((tile: TileIndex) => boolean) | undefined, critical: boolean): { item: EntityId; target: TileIndex; plant?: boolean } | null {
+    allowTarget: ((tile: TileIndex) => boolean) | undefined, critical: boolean, clearOnly: boolean): { item: EntityId; target: TileIndex; plant?: boolean } | null {
     const area = (allowTarget as ShelterArea | undefined)?.tiles;
     const hall = activityTargets(ctx).hallSet;
-    const indoors = (t: TileIndex): boolean => !ctx.world.map.hasFlag(t, TileFlag.Outdoor) || hall.has(t);
+    const party = this.partyAbout(ctx);
+    const indoors = (t: TileIndex): boolean => !party || !ctx.world.map.hasFlag(t, TileFlag.Outdoor) || hall.has(t);
     const within = (test: (t: TileIndex) => boolean, way?: WayRoundFoe): { item: EntityId; target: TileIndex; plant?: boolean } | null => {
       const allowed = (t: TileIndex): boolean => t >= 0 && (allowTarget === undefined || allowTarget(t)) && test(t);
       return this.source(ctx, from, need, allowed, { reservable: true, allowedTile: allowed }, way === undefined && critical ? undefined : id, way, area);
@@ -1096,8 +1117,8 @@ export class Activities {
     const inIt = foe.has(from);
     const way = inIt ? undefined : new WayRoundFoe(ctx, id, from, foe);
     const clear = (t: TileIndex): boolean => inIt || !foe.has(t);
-    const found = within((t) => indoors(t) && clear(t), way) ?? within(clear, way);
-    return found !== null || !critical || inIt ? found : within(indoors) ?? within(() => true);
+    const found = within((t) => indoors(t) && clear(t), way) ?? (party ? within(clear, way) : null);
+    return found !== null || !critical || inIt || clearOnly ? found : within(indoors) ?? within(() => true);
   }
 
   /**
@@ -1111,7 +1132,8 @@ export class Activities {
     return from >= 0 && this.source(ctx, from, need, () => true, { reservable: true }) !== null;
   }
 
-  start(ctx: TickContext, id: EntityId, need: NeedName, b: Brain, wagon: TileIndex, dwarves: readonly EntityId[], allowTarget?: (tile: TileIndex) => boolean): boolean {
+  /** Begins the errand for a need, to a place that `allowTarget` takes; with `clearOnly`, to one with a way there round the foe. */
+  start(ctx: TickContext, id: EntityId, need: NeedName, b: Brain, wagon: TileIndex, dwarves: readonly EntityId[], allowTarget?: (tile: TileIndex) => boolean, clearOnly = false): boolean {
     if (this.isBlocked(id, need, ctx.tick)) return false;
     const from = tile(ctx, id);
     if (from < 0) return false;
@@ -1123,7 +1145,7 @@ export class Activities {
       const level = ctx.world.entities.get(id, C.Needs)?.[need] ?? 0;
       const critical = level >= (CRITICAL[need] as number);
       const foe = this.foeGround(ctx);
-      const found = foe !== null ? this.sourceInRaid(ctx, id, from, need, foe, allowTarget, critical)
+      const found = foe !== null ? this.sourceInRaid(ctx, id, from, need, foe, allowTarget, critical, clearOnly)
         : this.source(ctx, from, need, allowed, searchOptions, critical ? undefined : id, undefined, (allowTarget as ShelterArea | undefined)?.tiles);
       // Nothing it may go to past the foe: it looks again in an hour.
       if (found === null && foe !== null && !critical && allowTarget === undefined) this.setRetryUntil(id, need, ctx.tick + NEED_RETRY_TICKS);
@@ -1136,7 +1158,10 @@ export class Activities {
         ctx.world.services.items.reserve(one, id);
         p = plan(need, eaten === found.item ? found.target : its.tileOf(eaten), { itemId: one, ...(found.plant === true ? { plant: true } : {}) });
       }
-    } else if (need === 'rest') p = bed(ctx, id, from, wagon, allowed);
+    } else if (need === 'rest') {
+      p = bed(ctx, id, from, wagon, allowed);
+      if (clearOnly && p !== null && !this.clearWay(ctx, id, from, p.target)) return false;
+    }
     else if (need === 'social') {
       if (!dwarves.some((x) => x !== id && ctx.world.entities.alive(x))) return false;
       const target = socialTile(ctx, from, allowed, dwarves.filter((x) => x !== id && this.canTalk(ctx, x)).map((x) => tile(ctx, x)));

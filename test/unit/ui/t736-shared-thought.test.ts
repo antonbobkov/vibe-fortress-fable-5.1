@@ -97,7 +97,7 @@ describe('T-736 a thought many dwarves gain at once is one line', () => {
       'Alrik Hollowfell and Yngvar Craggate: "We drove them off."',
       'Vali Asheye: "I made a masterwork."',
       'Yngvar Craggate: "Had an argument."',
-      'Alrik Hollowfell: "We drove them off."',
+      'Alrik Hollowfell: "That was that. Whose turn is it to cook?"',
     ]);
   });
 
@@ -105,14 +105,14 @@ describe('T-736 a thought many dwarves gain at once is one line', () => {
     const { w, ids } = world('t736-split', 2);
     const log = announcer(w);
     const [a, b] = ids as [EntityId, EntityId];
-    log.announce(gained(a, 'raid_repelled'), w.readers, 100);
-    // A second raid repelled the same day: Alrik's words merge with the line of the first, then Vali's come.
-    log.announce(gained(a, 'raid_repelled'), w.readers, 200);
+    log.announce(gained(a, 'hearth_lit'), w.readers, 100);
+    // A second hearth lit the same day (a raid's words are others each time, 24 § More than one voice): Alrik's words merge with the line of the first, then Vali's come.
+    log.announce(gained(a, 'hearth_lit'), w.readers, 200);
     expect(log.lines[0]?.count).toBe(2);
-    log.announce(gained(b, 'raid_repelled'), w.readers, 200);
+    log.announce(gained(b, 'hearth_lit'), w.readers, 200);
     expect(log.lines.map((l) => [l.text, l.count, l.key])).toEqual([
-      ['Alrik Hollowfell: "We drove them off."', 1, 'announce.thought'],
-      ['Alrik Hollowfell and Vali Asheye: "We drove them off."', 1, 'announce.thought_pair'],
+      ['Alrik Hollowfell: "The hearth is lit. This is home now."', 1, 'announce.thought'],
+      ['Alrik Hollowfell and Vali Asheye: "The hearth is lit. This is home now."', 1, 'announce.thought_pair'],
     ]);
   });
 

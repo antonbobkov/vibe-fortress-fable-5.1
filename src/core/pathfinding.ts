@@ -50,6 +50,8 @@ export interface TerrainHooks {
   underFire(i: TileIndex): boolean;
   /** Whether any tile is in a hostile shooter's line of fire now; the paths' fire cost is skipped while none is. */
   fireActive(): boolean;
+  /** 18 § Cavern monsters, Keep out: the ground of the beasts that the hall keeps out of a cavern for, null while there is none. */
+  beastGround(): ReadonlySet<TileIndex> | null;
 }
 
 export const DEFAULT_TERRAIN_HOOKS: TerrainHooks = Object.freeze({
@@ -62,6 +64,7 @@ export const DEFAULT_TERRAIN_HOOKS: TerrainHooks = Object.freeze({
   closedZonesActive: (): boolean => false,
   underFire: (): boolean => false,
   fireActive: (): boolean => false,
+  beastGround: (): null => null,
 });
 
 /** The per-creature facts `passable` needs beyond the movement class. */
@@ -807,6 +810,8 @@ interface PathRequest {
   open: OpenSet | null;
   /** `22` § Far walks: the first search met its limit, and the second runs, along the guide of the regions. */
   far: boolean;
+  /** `22` § Costs: no way was found at the price of the beasts' ground, and the search looks for one that leaves it out. */
+  pastBeasts: boolean;
   expanded: number;
   bestNode: TileIndex;
   bestH: number;
@@ -835,6 +840,8 @@ export interface PathRequestState {
   path: TileIndex[] | null;
   /** The second search of a far walk; absent in the first. */
   far?: true;
+  /** The search that no longer minds the beasts' ground; absent else. */
+  pastBeasts?: true;
   expanded: number;
   bestNode: TileIndex;
   bestH: number;
@@ -961,6 +968,7 @@ export class Pathfinder {
       scratch: null,
       open: null,
       far: false,
+      pastBeasts: false,
       expanded: 0,
       bestNode: from,
       bestH: this.heuristic(from, to),
@@ -1117,6 +1125,15 @@ export class Pathfinder {
     return true;
   }
 
+  /** `22` § Costs: a far search that met its limit while it paid for the beasts' ground begins again without: a way past them is better than none. */
+  private goPast(r: PathRequest, scratch: Scratch): boolean {
+    if (r.pastBeasts || this.shunnedGround(r) === null) return false;
+    r.pastBeasts = true;
+    this.begin(r, scratch);
+    if (r.far) r.bestH = Infinity;
+    return true;
+  }
+
   /** Expand at most `budget` nodes of a running request. Returns the nodes actually expanded. */
   private advance(r: PathRequest, budget: number): number {
     const scratch = r.scratch;
@@ -1144,10 +1161,11 @@ export class Pathfinder {
     // `22` § Costs: a fortress mover's path, but a soldier's to its foe, pays for each tile in a shooter's line of fire.
     const hooks = this.graph.hooks;
     const fire = this.avoidsFire(r);
+    const beasts = this.shunnedGround(r);
     const guide = r.far ? this.labels?.guideTo?.(target, r.cls) : undefined;
     const limit = r.cls === FLIER ? FLIGHT_NODE_LIMIT : r.far ? FAR_NODE_LIMIT : PATH_NODE_LIMIT;
     const sink: EdgeSink = (to, stepCost, sx, sy) => {
-      const ng = fire && hooks.underFire(to) ? g + stepCost + FIRE_LINE_STEP_COST : g + stepCost;
+      const ng = (fire && hooks.underFire(to)) || beasts?.has(to) === true ? g + stepCost + FIRE_LINE_STEP_COST : g + stepCost;
       if (sstamp[to] === gen && ng >= (sg[to] as number)) return;
       sstamp[to] = gen;
       sg[to] = ng;
@@ -1182,7 +1200,7 @@ export class Pathfinder {
       r.expanded += 1;
       used += 1;
       if (r.expanded >= limit) {
-        if (this.goFar(r, scratch)) return used + this.advance(r, budget - used);
+        if (this.goFar(r, scratch) || this.goPast(r, scratch)) return used + this.advance(r, budget - used);
         if (r.opts.nearest === true) this.succeed(r, this.reconstruct(r, r.bestNode));
         else this.fail(r, 'too_far');
         return used;
@@ -1235,10 +1253,15 @@ export class Pathfinder {
     return r.mover.faction === FORTRESS && r.urgency !== 'combat' && this.graph.hooks.fireActive();
   }
 
+  /** `22` § Costs: the beasts' ground a fortress mover's path, of any urgency but `combat`, pays for; null for any other. Such a path keeps out of the cache as well. */
+  private shunnedGround(r: PathRequest): ReadonlySet<TileIndex> | null {
+    return r.mover.faction === FORTRESS && r.urgency !== 'combat' && !r.pastBeasts ? this.graph.hooks.beastGround() : null;
+  }
+
   private succeed(r: PathRequest, path: TileIndex[] | readonly TileIndex[], store = true): void {
     r.state = 'ready';
     r.path = path.slice();
-    if (store && this.cacheEnabled && r.path.length > 0 && !this.avoidsFire(r)) this.cacheStore(r, r.path);
+    if (store && this.cacheEnabled && r.path.length > 0 && !this.avoidsFire(r) && !r.pastBeasts && this.shunnedGround(r) === null) this.cacheStore(r, r.path);
     this.finish(r);
   }
 
@@ -1294,7 +1317,7 @@ export class Pathfinder {
    * tile when it lies on that run. Returns the spliced path, or null when there is no usable entry.
    */
   private cacheLookup(r: PathRequest): TileIndex[] | null {
-    if (!this.cacheEnabled || r.mover.zone !== undefined || this.avoidsFire(r)) return null;
+    if (!this.cacheEnabled || r.mover.zone !== undefined || this.avoidsFire(r) || this.shunnedGround(r) !== null) return null;
     const key = this.cacheKey(r.from, r.to, r.cls, r.mover);
     const entry = this.cache.get(key);
     if (entry === undefined || entry.path.length === 0) return null;
@@ -1382,6 +1405,7 @@ export class Pathfinder {
         reason: r.reason,
         path: r.path === null ? null : r.path.slice(),
         ...(r.far ? { far: true } : {}),
+        ...(r.pastBeasts ? { pastBeasts: true } : {}),
         expanded: r.expanded,
         bestNode: r.bestNode,
         bestH: r.bestH,
@@ -1416,6 +1440,7 @@ export class Pathfinder {
         scratch: null,
         open: null,
         far: s.far === true,
+        pastBeasts: s.pastBeasts === true,
         expanded: s.expanded,
         bestNode: s.bestNode,
         bestH: s.bestH,

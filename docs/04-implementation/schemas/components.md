@@ -77,6 +77,7 @@ interface Title { title: 'none' | 'thane' | 'warden' | 'broker' | 'chief_medic' 
 interface Brain { behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | 'work' | 'social' | 'idle' | 'march' /* called by 27 to the depot, the map's edge or home */;
                   behaviorUntil: Tick /* idle wait or cornered civilian combat deadline */; targetTile: TileIndex; activity: string; lastMistTick: Tick;
                   lastOutdoorThoughtHour: number; daysUnderground: number;
+                  wentPast?: Tick /* when it last went for food or drink past a beast kept away from (10 § Behavior selection, step 4); absent before the first and in older saves */;
                   fireFlight?: Tick /* last tick in danger from fire or fleeing it; absent before the first flight and in older saves */;
                   viewSeen?: Tick /* last tick a view over a cavern moved it (10 § Needs); absent before the first and in older saves */;
                   fledFrom?: EntityId; fledTick?: Tick /* the hostile the civilian last ran or hid from, and when (10 § Behavior selection, step 1); absent before the first flight and in older saves */;
@@ -97,7 +98,8 @@ interface Soldier { squadId: EntityId; onDuty: boolean; stance: 'hold' | 'pursue
 interface Patient { hospitalZoneId: EntityId; bedId: EntityId; needs: string[] /* job kinds */; admittedTick: Tick;
                     washed?: true /* washed with soap this admission (17); absent: not */;
                     noDressingAlerted?: Tick /* the tick of its `NoDressing` alert (17); absent: none raised */;
-                    noMedicAlerted?: Tick /* the tick of its `NoMedic` alert (17, T-1364); absent: none raised */ }
+                    noMedicAlerted?: Tick /* the tick of its `NoMedic` alert (17, T-1364); absent: none raised */,
+                    cutOffTold?: Tick /* the tick of its last `WoundedCutOff` alert (18 § Cavern monsters, Keep out); absent: none raised */ }
 const enum ItemFlag { Forbidden=1, Dump=2, Melt=4, Reserved=8, Owned=16, AtDepot=32, Merchant=64, Installed=128 }
 interface Item { type: Idx<ItemTypeDef>; material: Idx<MaterialDef>; quality: Quality; wear: number; count: number;
                  containerId: EntityId; ownerId: EntityId; flags: number; crafterId: EntityId;
@@ -209,6 +211,7 @@ interface Hostile { partyId: EntityId; role: string; behaviorState: string; stea
                     keeper?: { barrow: number; reach: number; quiet?: boolean; spares?: EntityId[] } /* a barrow's keeper (18 § Cavern monsters): its barrow by its place in 03's `barrows`, its reach by the clock, whether its barrow is quiet, whom it lets be, ascending; absent: every other hostile */;
                     wakesNear?: boolean /* a creature of the spawn list: a dwarf within MONSTER_WAKE_RADIUS wakes it (18 § Cavern monsters); absent: no, but yes for a sleeping guardian of an older save */;
                     wakesAt?: Tick /* a sleeper in the hall's own piece of a cavern: when it wakes by itself, 0 while the way is not open (18 § Cavern monsters); absent: no such hour */;
+                    strayed?: number /* 18 § Cavern monsters, Keep out: the other cavern it was last told to be about in; absent: none */;
                     hadEnough?: Tick; bloodied?: EntityId[] /* a cavern's creature: when it last had its fill, and the dwarves it has wounded since (18 § Cavern monsters); absent: never, none */;
                     unheralded?: boolean /* a cavern monster not yet heard: it woke before its cavern's breach, or its line was dropped because it could not walk to the fortress; it is announced when it first can (18 § Cavern monsters); absent: no */;
                     frostHours?: number /* hours one left behind has lain senseless in a cold that wounds (18 § Party AI, Left behind); absent: none */;

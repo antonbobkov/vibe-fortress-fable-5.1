@@ -49,7 +49,7 @@ A brother, a sister, an uncle, an aunt or a cousin of one of the hall's dead, wi
 
 ### The captain's mother
 
-An old goblin with a white cloth on a stick, `MOTHER_AFTER_DAYS` after a goblin captain died here and while his body or his bones still lie about, to `MOTHER_LAST_DAYS`.
+An old goblin with a white cloth on a stick, `MOTHER_AFTER_DAYS` after a goblin captain died here and while his body or his bones still lie about, to `MOTHER_LAST_DAYS`. The next one has heard how the last was answered, and says so (24 § Announcements and the log, *More than one voice*).
 
 - **Asks:** for what is left of him. She eats nothing.
 - **A yes:** she walks to where he lies, wraps him up and carries him home (`bones`); if he is gone by then, or there is no way to him, she takes a handful of earth (`earth`). No goblin raid and no siege sets out for `MOTHER_LULL_DAYS`; one that is on its way comes.

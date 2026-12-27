@@ -100,7 +100,7 @@ describe('T-1487 a lingerer in the panels', () => {
     w.game.world.emit({ type: 'Buried', dwarfId: dead, name: 'Orm Ashbrow', coffinId: 0, tombTier: 'none' });
     w.until(() => w.events('LaidToRest').length > 0, 2 * TICKS_PER_DAY);
     w.step(1);
-    expect(said(w.events('LaidToRest')[0]!)!.line.text).toBe('Orm Ashbrow has gone. The grave was enough.');
+    expect(said(w.events('LaidToRest')[0]!)!.line.text).toBe('Orm Ashbrow has gone. The grave was enough. Nobody walks here now who should not.');
     expect(creatureGone(w.readers, id, false, { kind: 'rested', wish: 'a_grave' })).toEqual({ kind: 'rested', wish: 'a_grave' });
     const journal = w.readers.of<LegendReader>('24');
     expect(journal.lingered?.()).toEqual([{ name: 'Orm Ashbrow', days: 2, why: 'a_grave' }]);

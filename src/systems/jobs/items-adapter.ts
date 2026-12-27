@@ -42,10 +42,16 @@ export function toolFilter(tool: Tool): ItemFilter {
 /**
  * `distance(a, b)`, when given, is 11's estimated distance between two tiles (§ Assignment step 2):
  * a unit input then takes more stacks than the fewest when the nearest stacks make it up in less
- * walking (T-659).
+ * walking (T-659). `keptOut`, when given, is whether a tile lies in a cavern that is kept out of now (18), where no tool
+ * is fetched.
  */
 export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: EntityReader, registry?: Registry,
-  distance?: (a: TileIndex, b: TileIndex) => number, map?: Map3D): ItemSource {
+  distance?: (a: TileIndex, b: TileIndex) => number, map?: Map3D, keptOut?: () => ((tile: TileIndex) => boolean) | null): ItemSource {
+  /** The options of a search for a tool or ammunition. */
+  const toolSearch = (below: boolean): { reservable: true; allowedTile?: (tile: TileIndex) => boolean } => {
+    const shut = below ? null : keptOut?.() ?? null;
+    return shut === null ? { reservable: true } : { reservable: true, allowedTile: (t) => !shut(t) };
+  };
   const matchesTool = (id: EntityId, tool: Tool): boolean => {
     const it = reader.get(id);
     if (it === undefined) return false;
@@ -86,20 +92,20 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
     if (quiver !== 0 && (isAmmo(quiver) || reader.inContainer(quiver).some(isAmmo))) return true;
     return reader.carriedItems(workerId).some((id) => reader.get(id)?.carriedBy === workerId && isAmmo(id));
   };
-  const freeAmmo = (kind: string | null, from: TileIndex): EntityId => {
+  const freeAmmo = (kind: string | null, from: TileIndex, below: boolean): EntityId => {
     if (kind === null || registry === undefined) return 0;
     const type = registry.table('items').index(kind);
-    return type <= 0 ? 0 : reader.findItem({ type }, from, 'walker', { reservable: true });
+    return type <= 0 ? 0 : reader.findItem({ type }, from, 'walker', toolSearch(below));
   };
   /** The nearest free launcher that has ammunition: its own kind held by `workerId`, or a free stack. */
-  const freeKit = (workerId: EntityId, from: TileIndex): { launcher: EntityId; ammo: EntityId } | null => {
+  const freeKit = (workerId: EntityId, from: TileIndex, below: boolean): { launcher: EntityId; ammo: EntityId } | null => {
     const excludeIds: EntityId[] = [];
     for (;;) {
-      const launcher = reader.findItem({ ...toolFilter('ranged'), noArt: true, excludeIds }, from, 'walker', { reservable: true });
+      const launcher = reader.findItem({ ...toolFilter('ranged'), noArt: true, excludeIds }, from, 'walker', toolSearch(below));
       if (launcher === 0) return null;
       const kind = ammoOf(launcher);
       if (kind !== null && workerId !== 0 && holdsAmmo(workerId, kind)) return { launcher, ammo: 0 };
-      const ammo = freeAmmo(kind, from);
+      const ammo = freeAmmo(kind, from, below);
       if (ammo !== 0) return { launcher, ammo };
       excludeIds.push(launcher);
     }
@@ -207,20 +213,20 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
     reservableUnits: (filter) => reader.reservableUnits(filter),
     countOf: (itemId) => reader.get(itemId)?.count ?? 0,
     ...(api.placeNotices === undefined ? {} : { placeNotices: () => api.placeNotices ?? 0 }),
-    findTool: (tool, from, material) => {
+    findTool: (tool, from, material, below = false) => {
       // A ranged tool is a launcher with its own ammunition; ammunition is never the tool.
-      if (tool === 'ranged') return freeKit(0, from)?.launcher ?? 0;
+      if (tool === 'ranged') return freeKit(0, from, below)?.launcher ?? 0;
       const filter = noArt(material === undefined ? toolFilter(tool) : { ...toolFilter(tool), materialId: material });
       // T-1433: with every such tool carried, forbidden or reserved, no search finds one.
       if (reader.reservableUnits(filter) < 1) return 0;
-      return reader.findItem(filter, from, 'walker', { reservable: true });
+      return reader.findItem(filter, from, 'walker', toolSearch(below));
     },
-    findRangedKit: (workerId, from) => {
+    findRangedKit: (workerId, from, below = false) => {
       const held = heldLauncher(workerId);
-      if (held === 0) return freeKit(workerId, from);
+      if (held === 0) return freeKit(workerId, from, below);
       const kind = ammoOf(held);
       if (holdsAmmo(workerId, kind)) return { launcher: 0, ammo: 0 };
-      const ammo = freeAmmo(kind, from);
+      const ammo = freeAmmo(kind, from, below);
       return ammo === 0 ? null : { launcher: 0, ammo };
     },
     wieldsOtherWeapon: (workerId) => {
