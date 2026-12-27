@@ -494,6 +494,7 @@ export class HarvestEvening {
     if (full) now.full = true;
     now.table = table.slice().sort();
     this.midwinter.setTable(food, drinks, indoors, blocker);
+    ctx.emit({ type: 'HarvestCalled', hall, where: fire >= 0 ? 'fire' : 'hearth', ...(fire >= 0 ? { tile: fire } : {}) });
     return true;
   }
 

@@ -90,6 +90,8 @@ export interface LegendReader {
   artifacts?(): readonly LegendArtifact[];
   /** § The hall's moments: what an engraver may carve, the journal's oldest first, then what older records tell. */
   moments?(): readonly HallMoment[];
+  /** The tick a newcomer came, while it lives; undefined for one who was here from the start, or came before this was kept. */
+  cameOn?(id: EntityId): Tick | undefined;
 }
 
 interface MilestoneRow { readonly id: string; readonly trigger: string; readonly text: string }
@@ -142,6 +144,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
       lingered: () => this.lingered,
       artifacts: () => this.artifacts,
       moments: () => allMoments(this.journal, this.older(ctx)),
+      cameOn: (id) => this.came.get(id),
     };
   }
 

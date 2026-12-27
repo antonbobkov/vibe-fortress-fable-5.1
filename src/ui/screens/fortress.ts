@@ -37,6 +37,9 @@ import { barrowDialog, barrowNotice, barrowOrders, graveGoodDialog, sparingBarro
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { FightWatch } from '../fight-watch';
 import { HintEngine, type HintRow } from '../hints';
+import { Persons } from '../persons';
+import { momentTile } from '../great-moments';
+import { DayWatch, quietEvening } from '../quiet-days';
 import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, SEAL_PART_TILES, SEAL_PREVIEW_TICKS, STATUS_HINT_SECONDS, TALE_LINE_ROWS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
@@ -72,7 +75,7 @@ import { CivilizationsPanel, drawCivilizationsPanel } from '../panels/civilizati
 import { DepotPanel, depotGaps, drawDepotPanel } from '../panels/depot';
 import { C, ItemFlag } from '@core/components';
 import { CHARGE_POWDER, powderWayText, TRAP_POWDER } from '../powder-warning';
-import { blockedTiles, mayPart, sealedBy, wayShutBy, type WayShut } from '../seal-check';
+import { blockedTiles, cutBehind, mayPart, sealedBy, wayShutBy, type WayShut } from '../seal-check';
 import { CutOffWatch } from '../cut-off';
 import { ShutOutWatch } from '../shut-out';
 import { openHallNews } from '../open-hall';
@@ -234,6 +237,8 @@ export interface FortressHost {
   readonly ui: UiState;
   /** Help's Legend in glyphs: samples of the map's marks as the compositor draws them. */
   readonly legendCells?: LegendCells;
+  /** The dwarves who came with the first wagon (02 § Arrival). Absent outside the app. */
+  founders?(): readonly EntityId[];
   submit(command: Command): void;
   speed(): Speed;
   setSpeed(speed: Speed): void;
@@ -507,6 +512,7 @@ export class FortressScreen implements Screen {
   ) {
     this.log = new AnnouncementLog(strings, host.registry, this.ui, () => host.debug?.seed() ?? '');
     this.hints = new HintEngine(host.registry, host.ui, this.log);
+    this.persons = new Persons(host.registry, () => this.ui.persons, () => host.founders?.() ?? []);
     this.help = new HelpPanel(host.registry, keymap, strings, host.legendCells);
   }
 
@@ -673,6 +679,12 @@ export class FortressScreen implements Screen {
     this.registered = true;
   }
 
+  /** What the hours of the last days showed, for the lines of the quiet weeks (24 § Announcements and the log); begun anew by a load. */
+  private days = new DayWatch();
+
+  /** What the hall tells of each of its dwarves (24 § Inspection), from these readers on. */
+  readonly persons: Persons;
+
   // ---------- events ----------
 
   /**
@@ -682,6 +694,9 @@ export class FortressScreen implements Screen {
   onEvents(events: readonly GameEvent[]): void {
     this.ensureRegistered();
     const readers = this.host.readers;
+    this.persons.attach(readers);
+    // Who did what is known before it is told: a death's epitaph, the names of the Night of Names.
+    const lastOfFirst = this.persons.onEvents(events, readers);
     const arrivals = new Map<string, { line: LogLine; count: number; plural: string }>();
     const merges = new Map<EntityId, EntityId>();
     const refused = this.refusedInPress ?? new Set<string>();
@@ -772,13 +787,24 @@ export class FortressScreen implements Screen {
           this.flashUntil = this.host.now() + ALERT_FLASH_MS;
           continue;
         }
-        if (done.severity === 'danger') {
+        if (done.severity === 'danger' && done.folded !== true) {
           if (raidArrival(event as Readonly<Record<string, unknown>>)) this.banner.open(Number(event['partyId'] ?? 0), done.line);
           this.pinned = done.line;
           if (this.settings.autoPauseDanger) this.host.setSpeed(0);
           if (done.focus !== undefined) this.focusLine(done.focus);
         }
       }
+    }
+    // 14 § Burial, The remembered: the last of those who came with the wagon has a line of their own, after that of the death.
+    if (lastOfFirst !== null) this.log.append('note', this.strings.get('announce.last_of_first', { name: lastOfFirst }), readers.calendar.tick, undefined, undefined, 'announce.last_of_first');
+    // T-1827: who sits there by now; and stone too good for what comes.
+    this.log.followEvening(readers);
+    if (events.some((event) => event.type === 'TradeCompleted')) this.log.fineStoneNote(readers, readers.calendar.tick);
+    // The same section, Quiet weeks: once all else of the hour is told, and only if there was nothing of anybody.
+    if (events.some((event) => event.type === 'HourPassed')) {
+      this.days.hour(readers);
+      const said = quietEvening({ readers, registry: this.host.registry, strings: this.strings }, this.days, this.ui.quiet, this.log.lines, this.host.debug?.seed() ?? '');
+      if (said !== null) this.log.quiet(said, readers);
     }
     // 24 § Announcements and the log, Shut outside: read once the batch is over, when the labels know of every lock.
     const shut = this.shutOut.check(events, readers);
@@ -820,19 +846,22 @@ export class FortressScreen implements Screen {
     if (event.type === 'SortieShort' && (this.settings.autoPauseDanger || this.settings.autoPauseAlert)) this.host.openMuster?.();
     // 27 § The tale: somebody died on a raid. The hall stops for it, with the tale a key away.
     const fell = event.type === 'SortieReturned' && done.line.tale !== undefined && Array.isArray(event['dead']) && event['dead'].length > 0;
-    if (event.type !== 'CavernBreached' && event.type !== 'VaultOpened' && event.type !== 'DeepsilverMined' && event.type !== 'MidwinterCalled' && event.type !== 'HarvestEvening' && event.type !== 'TravellerOffered' && event.type !== 'GuestCame' && event.type !== 'RaidersOffer' && !fell) return;
+    // T-1827: what goes on for an hour or an evening. The game stops once as it begins, and goes on at normal speed, with a key to go there.
+    const evening = event.type === 'EmbersLifted' || event.type === 'HarvestCalled' || event.type === 'MidwinterCalled';
+    const waits = event.type === 'GuestLine' && done.line.guest !== undefined;
+    if (event.type !== 'CavernBreached' && event.type !== 'VaultOpened' && event.type !== 'DeepsilverMined' && !evening && !waits && event.type !== 'TravellerOffered' && event.type !== 'GuestCame' && event.type !== 'RaidersOffer' && !fell) return;
     if (this.settings.autoPauseDanger || this.settings.autoPauseAlert) {
       // 21 § The traveller snowed in; 18 § Party AI, Shut in: a question that only the player can answer, and a life hangs on it.
-      if (event.type !== 'MidwinterCalled' && event.type !== 'HarvestEvening') {
-        this.pinned = done.line;
-        this.host.setSpeed(0);
-      } else if (this.host.speed() > 1) this.host.setSpeed(1);
-    }
+      if (evening && this.host.speed() > 1) this.host.setSpeed(1);
+      this.pinned = done.line;
+      this.host.setSpeed(0);
+      if (evening) done.line.text += this.strings.get('announce.watch_paused');
+    } else if (evening) done.line.text += this.strings.get('announce.watch');
     if (done.focus === undefined || this.occupied()) return;
     // 03 § Sealed vaults: the middle of a tomb is its coffin, which no mark is to hide.
     if (event.type === 'VaultOpened') this.focusOn(done.focus);
     // 10 § The harvest evening: the view goes there, and the fire is mark enough.
-    else if (event.type === 'HarvestEvening') this.focusOn(done.focus);
+    else if (event.type === 'HarvestCalled') this.focusOn(done.focus);
     else this.focusLine(done.focus);
   }
 
@@ -964,6 +993,7 @@ export class FortressScreen implements Screen {
     // A danger line pinned in the fortress before is not a line of this one: it would show twice.
     this.pinned = null;
     this.fights.reset();
+    this.days = new DayWatch();
     this.shutOut.reset();
     this.cutOff.reset();
     this.banner.reset();
@@ -1176,6 +1206,16 @@ export class FortressScreen implements Screen {
     if (line === undefined) return false;
     this.pinned = null;
     this.host.openTale?.(this.taleLine(line));
+    return true;
+  }
+
+  /** `[v]` on the main screen with no tale to open: the view goes to what the hall is at ({@link momentTile}). False with nothing of the kind. */
+  private goToMoment(): boolean {
+    const tile = momentTile(this.host.readers);
+    if (tile === undefined) return false;
+    this.pinned = null;
+    this.lookFollow = false;
+    this.focusOn(tile);
     return true;
   }
 
@@ -1404,7 +1444,7 @@ export class FortressScreen implements Screen {
     if (sketch === null || sketch.rect.z !== this.ui.z) return out;
     const { door } = sketch;
     out.push({ kind: 'tiles', tiles: [...sketch.tiles, ...(door?.passage ?? [])], style: 'zone_ok' }, { kind: 'tiles', tiles: [...sketch.left, ...sketch.gaps], style: 'zone_bad' });
-    for (const tile of sketch.beds) out.push(ghost(this.zones.rooms.bed, tile, 0));
+    for (const tile of sketch.beds) out.push(ghost(this.zones.rooms.bed(this.ctx), tile, 0));
     if (door !== null) out.push(ghost('door', door.tile, door.side === 'n' || door.side === 's' ? 0 : 1));
     return out;
   }
@@ -1557,6 +1597,7 @@ export class FortressScreen implements Screen {
     const full = { ...shown, rows: Math.max(shown.rows, layout.map.row + layout.map.rows - shown.row) };
     const rect = !over ? shown : cut !== null ? { ...shown, rows: cut } : full;
     // The map view's whole height under the panel, as the compositor left it: what a cut panel draws past its rows is given back too.
+    this.persons.attach(this.host.readers);
     const under = over ? new CellsSaved(surface, full) : null;
     const records = recordsAt(surface);
     surface.fill(rect, t.black);
@@ -3523,7 +3564,7 @@ export class FortressScreen implements Screen {
 
   /** Give a sketched room: its digging, then its plan; the questions a dig asks come first (24 § Confirmations). */
   private giveRoom(sketch: RoomSketch): Command[] {
-    const commands = this.zones.rooms.commands(sketch);
+    const commands = this.zones.rooms.commands(this.ctx, sketch);
     const text = sketchText(this.ctx, this.zones.rooms, sketch, this.roomSite());
     this.zones.anchor = null;
     this.zones.end = null;
@@ -3625,13 +3666,34 @@ export class FortressScreen implements Screen {
   /** The zone a drag just asked for, and the zones of its type before it: its message and selection wait for the zone to exist. */
   private pendingZone: { type: string; made: number; left: number; reasons: string; known: ReadonlySet<EntityId> } | null = null;
 
-  /** Place the build tool's building at a point ("Placing keeps the tool active until `Esc`"). */
-  place(p: TilePoint): Command | null {
+  /**
+   * 24 § Input model (T-1827): a placement that closes the only way to the hearth, a bed or the drink is asked about first
+   * (`c_shuts_off`); `place` does it. True when it was asked.
+   */
+  private askedShut(tiles: readonly TileIndex[], place: () => void): boolean {
+    const row = this.build.current(this.ctx);
+    const blocked = row === undefined ? [] : blockedTiles(row, tiles);
+    const behind = this.host.confirm === undefined || blocked.length === 0 ? null : cutBehind(this.host.readers, blocked);
+    if (behind === null) return false;
+    const s = this.strings;
+    const beds = behind.beds === 0 ? '' : s.get('ui.build.ask.beds', { n: behind.beds });
+    const drink = behind.drink ? s.get('ui.build.ask.drink') : '';
+    const what = [
+      behind.dwarves === 0 ? '' : s.get('ui.build.ask.hearth', { n: behind.dwarves }),
+      beds === '' && drink === '' ? '' : s.get('ui.build.ask.behind', { what: beds !== '' && drink !== '' ? s.get('ui.build.ask.both', { beds, drink }) : beds + drink }),
+    ].filter((part) => part !== '').join(' ');
+    this.host.confirm?.('c_shuts_off', { tool: this.build.name(this.ctx), what }, (yes) => { if (yes) place(); });
+    return true;
+  }
+
+  /** Place the build tool's building at a point ("Placing keeps the tool active until `Esc`"); null also while it asks first. */
+  place(p: TilePoint, asked = false): Command | null {
     const ctx = this.ctx;
     const cmd = this.build.command(ctx, p);
     if (cmd !== null) {
       // One the simulation will take counts toward what the stock must supply (D-U6).
       const ghost = this.build.ghost(ctx, p);
+      if (!asked && ghost?.reason === null && this.askedShut(ghost.tiles, () => { this.place(p, true); })) return null;
       if (ghost?.reason === null) {
         this.build.placed(ctx, 1);
         const stock = this.stockText(0);
@@ -3688,7 +3750,7 @@ export class FortressScreen implements Screen {
    * the rectangle; the others are skipped and reported in one message naming the rule. A drag that
    * never left its tile is the single click.
    */
-  placeMany(a: TilePoint, b: TilePoint): Command[] {
+  placeMany(a: TilePoint, b: TilePoint, asked = false): Command[] {
     const ctx = this.ctx;
     const s = this.strings;
     this.build.anchor = null;
@@ -3699,6 +3761,7 @@ export class FortressScreen implements Screen {
       return one === null ? [] : [one];
     }
     const plan = this.build.plan(ctx, a, to);
+    if (!asked && this.askedShut(plan.ok, () => { this.placeMany(a, b, true); })) return [];
     const commands = plan.ok.map((tile) => this.build.commandAt(ctx, tile)).filter((c): c is Command => c !== null);
     this.build.placed(ctx, commands.length);
     const tool = this.build.name(ctx);
@@ -4526,7 +4589,7 @@ export class FortressScreen implements Screen {
           this.goToDanger();
           return true;
         case 'told_tale':
-          if (this.openToldTale()) return true;
+          if (this.openToldTale() || this.goToMoment()) return true;
           break;
         case 'keep_out': {
           const orders = keepOutKey(this.host.readers);

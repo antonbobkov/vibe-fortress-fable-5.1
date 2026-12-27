@@ -228,5 +228,10 @@
     "id": "c_call_in",
     "text": "{who} would step on at the {edge} edge{hurt}. {foe} What they carry they lay down there, and from there they are under your orders. Call them in?",
     "default": "no"
+  },
+  {
+    "id": "c_shuts_off",
+    "text": "{tool}: this closes the only way. {what} Place it all the same?",
+    "default": "no"
   }
 ]

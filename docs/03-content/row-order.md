@@ -1105,3 +1105,4 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | named_at_harvest |
 | sounds | sealed |
 | hints | hint_master |
+| confirmations | c_shuts_off |

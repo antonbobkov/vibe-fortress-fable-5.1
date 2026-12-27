@@ -68,7 +68,7 @@ describe('T-784 a dwarf shut in from the food says so', () => {
     const second = log.announce(starving(lida), w.readers, day + TICKS_PER_DAY);
     expect(second?.folded).toBe(true);
     const third = log.announce(starving(lida, 'thirst'), w.readers, day + 2 * TICKS_PER_DAY);
-    expect(lineText(third!.line, strings)).toBe(`! Lida Crageye is dying of thirst, shut in at (31,12,z${DEEP}) with no way to drink.`);
+    expect(lineText(third!.line, strings)).toBe(`!! Lida Crageye is dying of thirst, shut in at (31,12,z${DEEP}) with no way to drink.`);
     expect(log.lines.filter((l) => l.key === 'announce.starving_shut_in').map((l) => lineText(l, strings))).toEqual([
       `! Lida Crageye is starving, shut in at (31,12,z${DEEP}) with no way to food. (2 days)`,
     ]);

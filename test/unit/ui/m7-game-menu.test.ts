@@ -148,7 +148,8 @@ describe('T-M7-09 game menu, main menu Continue, confirmations', () => {
       // telling an inspired dwarf no (c_inspiration_no). T-1618: and letting a good out of its grave (c_grave_good). T-1653: and two before a raid leaves (c_sortie_odds, c_sortie_artifact).
       // T-1659: and robbing a people who trade with us (c_sortie_robs, c_sortie_robs_deep).
       // T-1708: and calling a party in from the hills (c_call_in). T-1805: and slaughtering so many of a herd (c_slaughter_herd).
-      expect(table.ids()).toHaveLength(46);
+      // T-1827: and placing what closes the only way to the hearth, a bed or the drink (c_shuts_off).
+      expect(table.ids()).toHaveLength(47);
       for (const id of table.ids()) {
         expect(sources.includes(`'${id}'`), `${id} is never asked for in src/`).toBe(true);
         const row = table.byId(id) as ConfirmRow;

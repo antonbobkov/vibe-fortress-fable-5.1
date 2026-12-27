@@ -236,8 +236,9 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
     }
     let resolved = event;
     if (event.type === 'RoomQualityChanged') {
-      const zone = ctx.readers.of<BuildingsReader>('14').zone(Number(event['zoneId']));
-      if (zone?.type === 'hearth_hall') {
+      const buildings = ctx.readers.of<BuildingsReader>('14');
+      const zoneId = Number(event['zoneId']);
+      if (buildings.zone(zoneId)?.type === 'hearth_hall' || buildings.hearthHallZone() === zoneId) {
         resolved = { ...event, roomType: 'hearth_hall', oldTier: this.lastHearthTier };
         this.lastHearthTier = Number(event['tier']);
       }

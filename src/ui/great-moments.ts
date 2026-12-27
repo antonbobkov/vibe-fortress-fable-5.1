@@ -10,6 +10,8 @@ import { FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFlag, TileKind } from '@core/map3
 import type { ReaderSet } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
+import type { DwarvesReader } from '@systems/dwarves';
+import type { ImmigrationReader } from '@systems/immigration';
 import type { ItemsReader } from '@systems/items';
 import type { VaultSeen } from '@systems/terrain/reader';
 import type { Registry } from '@core/registry';
@@ -239,6 +241,23 @@ function overThere(readers: ReaderSet, registry: Registry, strings: Strings, cav
 }
 
 /** Where the feast is: the seat in the middle of those its guests go to, on the level most of them are on; with none, the hearth. */
+/** What the hall is at that is worth a look, and where: the embers on their way, somebody at the door who waits for an answer, the harvest fire or the feast; undefined with none (24 § Announcements and the log, The great moments). */
+export function momentTile(readers: ReaderSet): TileIndex | undefined {
+  const at = (id: EntityId): TileIndex | undefined => { const p = readers.entities.get(id, C.Position); return p === undefined ? undefined : readers.map.index(p.x, p.y, p.z); };
+  if (!readers.has('10')) return undefined;
+  const dwarves = readers.of<DwarvesReader>('10');
+  const embers = dwarves.embers();
+  if (embers !== null) return at(embers.carrierId);
+  if (readers.has('21')) {
+    const doors = readers.of<Partial<ImmigrationReader>>('21');
+    const guest = doors.guest?.() ?? null;
+    if (guest !== null && guest.id !== 0 && guest.hours > 0) return at(guest.id);
+  }
+  if (dwarves.feasting() === null) return undefined;
+  const fire = readers.has('14') ? readers.of<BuildingsReader>('14').byType('harvest_fire')[0] : undefined;
+  return (fire === undefined ? undefined : at(fire)) ?? feastTile(readers);
+}
+
 export function feastTile(readers: ReaderSet): TileIndex | undefined {
   const map = readers.map;
   const levels = new Map<number, TileIndex[]>();

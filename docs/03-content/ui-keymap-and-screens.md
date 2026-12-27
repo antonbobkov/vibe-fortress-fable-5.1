@@ -99,7 +99,7 @@ The music key and the mute key act on every screen, not only the fortress: a scr
 | `>` `.` | z-level up |
 | `Home` | center on the hearth (or wagon) |
 | `End` | go to the newest danger (the raiders while their banner shows) |
-| `v` | the tale of a party that is home, while its line stands |
+| `v` | the tale of a party that is home, while its line stands; else what the hall is at |
 | `h` | keep everyone out of a cavern with a beast about until it is gone, or let them back |
 | `Ctrl+↑` / `Ctrl+↓` | zoom in / out |
 | `Ctrl+←` | turn the camera a quarter left |
@@ -884,6 +884,8 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.harvest.brought.fish` | "There is fish for the harvest evening. {left}" |
 | `announce.harvest.brought.wood` | "There is wood enough for the harvest fire. {left}" |
 | `announce.harvest.passed` | "The harvest is in, and nobody has sat down to it. The hall had other things to see to." |
+| `announce.harvest.called.fire` | "The harvest fire is lit, and the hall is called out to it." |
+| `announce.harvest.called.hearth` | "The hall is called to the hearth for the harvest evening." |
 | `announce.harvest.evening.full` | "The harvest evening: {where}, with {table}, and nothing wanting. {who}{best}" |
 | `announce.harvest.evening.some` | "The harvest evening: {where}, with {table}. {who}{best}" |
 | `announce.harvest.evening.bare` | "The harvest evening: {where}, with nothing much to put beside it. {who}It is a good fire." |
@@ -1288,6 +1290,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_sortie_robs` | "{people} will not trade with us for two years, and will not forget. Their regard for us falls from {now} to {after}. Send them?" | No |
 | `c_sortie_robs_deep` | "{people} will not trade with us for two years, and will not forget. Their regard for us falls from {now} to {after}, and while it is so low no caravan of theirs comes at all. Send them?" | No |
 | `c_call_in` | "{who} would step on at the {edge} edge{hurt}. {foe} What they carry they lay down there, and from there they are under your orders. Call them in?" | No |
+| `c_shuts_off` | "{tool}: this closes the only way. {what} Place it all the same?" | No |
 
 ## Settings
 

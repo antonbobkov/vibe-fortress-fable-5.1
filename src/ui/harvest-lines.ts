@@ -94,13 +94,16 @@ function whereWords({ readers, registry, strings }: Env, e: Fields): string {
   return building === undefined ? strings.get(`ui.harvest.where.${key === 'shut' ? 'no_way' : key}`) : strings.get('ui.harvest.where.shut', { what: kindOf(registry, building.typeId) });
 }
 
-/** A moment of the hall as it is told there; one told in another year has grown. */
+/** A moment of the hall as it is told there, in other words than the last of its kind; one told in another year has grown. */
 function tale(env: Env, e: Fields, by: string): string {
   const { registry, strings } = env;
   const k = String(e['k']);
   const scene = {
     k, t: 0, ...(typeof e['who'] === 'string' ? { who: e['who'] } : {}), ...(typeof e['n'] === 'number' ? { n: e['n'] } : {}), ...(typeof e['what'] === 'string' ? { what: e['what'] } : {}),
   };
-  const text = strings.get(`ui.harvest.tale.${k}`, sceneWords(registry, strings, scene, by));
+  // Who is not at the fire, dead or away or asleep, is not made to answer.
+  const sits = env.readers.has('10') ? env.readers.of<Partial<import('@systems/dwarves').DwarvesReader>>('10').feasting?.()?.guests.some((id) => env.readers.entities.get(id, C.Creature)?.name === scene.who) ?? false : false;
+  const gone = !sits && strings.has(`ui.harvest.tale.${k}.gone`);
+  const text = voiced(env, `ui.harvest.tale.${k}${gone ? '.gone' : ''}`, sceneWords(registry, strings, scene, by));
   return e['again'] === true ? `${text} ${voiced(env, 'ui.harvest.tale_again')}` : text;
 }

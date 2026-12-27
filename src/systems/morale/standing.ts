@@ -145,7 +145,9 @@ export function standingThoughts(id: EntityId, ctx: TickContext, floorSleepers: 
   const pain = painDef === undefined ? null : painTermOf(painDef);
   if (body !== undefined && pain !== null && body.pain >= pain.threshold) add('in_pain', -Math.min(pain.limit, body.pain / pain.divisor));
   const bedridden = defs.get('bedridden');
-  if (bedridden !== undefined && entities.get(id, C.Patient)?.bedId) add('bedridden', baseValue(bedridden));
+  // T-1827: said in the bed, not by one who still lies in the reeds where it fell.
+  const bedId = bedridden === undefined ? 0 : (entities.get(id, C.Patient)?.bedId ?? 0);
+  if (bedridden !== undefined && bedId !== 0 && buildings.get(bedId)?.footprint.includes(ctx.world.services.movement?.tileOf(id) ?? -1) === true) add('bedridden', baseValue(bedridden));
   const thane = dwarves.holder('thane');
   if (thane !== 0) {
     const bedroom = buildings.bedroomOf(thane);

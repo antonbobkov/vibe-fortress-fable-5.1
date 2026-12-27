@@ -14,7 +14,7 @@ import type { TickContext, WorldLike } from '@core/system';
 import type { EntityId, Tick, TileIndex } from '@core/types';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { CAVERN_BANDS, CAVERN_GROUND_BELOW, cavernAt, cavernOver } from '@systems/terrain/api';
-import { cavernGround, onCavernGround } from '@systems/terrain/cavern-way';
+import { cavernGround, cavernLedges, onCavernGround } from '@systems/terrain/cavern-way';
 import { BLAST_WAKE_RADIUS } from '@systems/terrain/constants';
 import type { TerrainReader } from '@systems/terrain/reader';
 import type { PathingReader } from '@core/readers';
@@ -78,26 +78,47 @@ function inCavern(map: Map3D, tile: TileIndex, tier: number): boolean {
 }
 
 /**
- * 18 § Cavern monsters: where a cavern's creatures are laid. All but the spider lie on its ground (T-1762), of a region
+ * 18 § Cavern monsters: where a cavern's creatures are laid as the map is made. All but the spider lie on its ground (T-1762), of a region
  * a dwarf's stair would come down to; the spider, and every one in a cavern without ground, on the shelves of its band.
  */
 export function layingTiles(map: Map3D, pathing: PathingReader | undefined, tier: number, species: string): TileIndex[] {
   if (species !== SPIDER && pathing !== undefined && typeof map.kindAt === 'function') {
-    const labels = cavernGround(map, pathing, tier);
-    const level = map.w * map.h;
-    const low = (CAVERN_BANDS[tier]?.[0] ?? 0) * level;
-    const out: TileIndex[] = [];
-    if (labels.size > 0) {
-      for (let i = Math.max(0, low - CAVERN_GROUND_BELOW * level); i < low; i += 1) {
-        if (map.kindAt(i) === TileKind.Floor && map.fluidLevelAt(i) === 0 && !vaultFloor(map, i) && labels.has(pathing.labelOf(i, 'walker')) && onCavernGround(map, i, tier)) out.push(i);
-      }
-    }
+    const out = groundTiles(map, pathing, tier);
     if (out.length > 0) return out;
   }
   return getWalkableCavernTiles(map, pathing, tier);
 }
 
-/** All walkable floor tiles in the band of a cavern: the shelves up its walls. */
+/**
+ * 18 § Cavern monsters, by a way that stands open (T-1821): where a cavern's creatures are laid once the fortress is there.
+ * As {@link layingTiles}, but for the ledges: those of the cavern's own ({@link cavernLedges}), and no floor that the
+ * fortress dug at that depth. Where the hall walks the cavern's ground and none of its ledges, a spider may also come down
+ * to that ground. So a hall whose every opening is shut has no such tile.
+ */
+export function comingTiles(map: Map3D, pathing: PathingReader, tier: number, species: string, hall: number): TileIndex[] {
+  if (species !== SPIDER) {
+    const ground = groundTiles(map, pathing, tier);
+    return ground.length > 0 ? ground : cavernLedges(map, pathing, tier);
+  }
+  const ledges = cavernLedges(map, pathing, tier);
+  if (hall === 0 || ledges.some((t) => pathing.labelOf(t, 'walker') === hall)) return ledges;
+  return [...groundTiles(map, pathing, tier).filter((t) => pathing.labelOf(t, 'walker') === hall), ...ledges];
+}
+
+/** The dry tiles of a cavern's ground, of its walks of `CAVERN_GROUND_LEAST` tiles or more. */
+function groundTiles(map: Map3D, pathing: PathingReader, tier: number): TileIndex[] {
+  const labels = cavernGround(map, pathing, tier);
+  const level = map.w * map.h;
+  const low = (CAVERN_BANDS[tier]?.[0] ?? 0) * level;
+  const out: TileIndex[] = [];
+  if (labels.size === 0) return out;
+  for (let i = Math.max(0, low - CAVERN_GROUND_BELOW * level); i < low; i += 1) {
+    if (map.kindAt(i) === TileKind.Floor && map.fluidLevelAt(i) === 0 && !vaultFloor(map, i) && labels.has(pathing.labelOf(i, 'walker')) && onCavernGround(map, i, tier)) out.push(i);
+  }
+  return out;
+}
+
+/** All walkable floor tiles in the band of a cavern: the shelves up its walls, on a map nobody has dug in. */
 export function getWalkableCavernTiles(
   map: Map3D,
   pathing: PathingReader | undefined,
@@ -455,7 +476,7 @@ export function clearTheBreach(ctx: TickContext, rng: RngStream, tier: number, b
   const shoreOf = (species: string): TileIndex[] => {
     let far = shores.get(species);
     if (far === undefined) {
-      const tiles = layingTiles(map, ctx.readers.pathing, tier, species);
+      const tiles = comingTiles(map, ctx.readers.pathing, tier, species, hallWalk(ctx));
       far = tiles.filter((t) => off(t) >= CAVE_FAR_SHORE);
       if (far.length === 0) far = tiles.filter((t) => off(t) >= SPAWN_MIN_DISTANCE);
       shores.set(species, far);
@@ -551,7 +572,7 @@ export function settleHallPiece(ctx: TickContext, rng: RngStream, tier: number, 
     delete H.unheralded;
   }
   for (const { species } of walkers(ctx, tier)) {
-    const tiles = layingTiles(map, pathing, tier, species);
+    const tiles = comingTiles(map, pathing, tier, species, hall);
     const piece = open ? hall : nearestPiece(map, pathing, tiles.filter((t) => home(pathing.labelOf(t, 'walker'))), way);
     if (!home(piece)) continue;
     const wakesAt = open ? sleep() : 0;
@@ -779,12 +800,13 @@ export function dailyCavernRespawn(
       if (!rng.chance(r.respawnPermille)) continue;
       // While none of its kind lives in the hall's piece, the next one comes there; else to any shore with room.
       const own = homely && near === 0 && r.species !== SPIDER;
-      const tiles = layingTiles(map, pathing, tier, r.species).filter((t) => {
+      const tiles = comingTiles(map, pathing, tier, r.species, hall).filter((t) => {
         const here = pathing.labelOf(t, 'walker') === hall;
         return own ? here : room(here);
       });
       const candidates = tiles.filter((t) => farFromDwarves(map, t, dwarfTiles));
-      const spawnTiles = candidates.length > 0 ? candidates : tiles;
+      // A spider on the hall's own walk comes far from everybody or not that day: the ledge the hall has a door to may be a small one.
+      const spawnTiles = candidates.length > 0 ? candidates : r.species === SPIDER ? tiles.filter((t) => pathing.labelOf(t, 'walker') !== hall) : tiles;
       if (spawnTiles.length === 0) continue;
       const id = layMonster(ctx, tier, r.species, spawnTiles[rng.int(0, spawnTiles.length - 1)] as TileIndex, { behaviorState: 'wander' }, monsterInfo, webs);
       const H = entities.get(id, C.Hostile);

@@ -97,6 +97,19 @@ describe('T-789 a tomb keeps its own coffins ready', () => {
     expect(open).toContain(w.index(41, 43, Z));
   });
 
+  it('T-1827: a tile that was shut off already does not make the tomb full', () => {
+    const w = new TestWorld({ seed: 't1827-shut-tile', world: 'flat-test', embark: 'none' });
+    const buildings = w.readers.of<BuildingsReader>('14');
+    const { tiles } = walledTomb(w);
+    // Coffins placed by hand shut the corner (40,40) off.
+    w.buildUnchecked('coffin', w.index(41, 40, Z), 'granite');
+    w.buildUnchecked('coffin', w.index(40, 41, Z), 'granite');
+    w.step(1);
+    const tomb = w.zone('tomb', tiles);
+    w.step(1);
+    expect(buildings.tombFull(tomb)).toBe(false);
+  });
+
   it('a setting of 0 keeps no coffins and asks for none', () => {
     const w = new TestWorld({ seed: 't789-zero', world: 'flat-test', embark: 'none' });
     const buildings = w.readers.of<BuildingsReader>('14');

@@ -26,7 +26,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `WaterOverhead` | `dwarfId, tile` | 03 (a tile dug under a roof below deep water whose bed is whole) | ui |
 | `DeepsilverMined` | `tile, minerId` | 03 | 18, ui |
 | `CavernBreached` | `cavern, tile, open` | 03 | 08, 18, 24 (milestone), ui |
-| `CavernOpened` | `cavern, tile, first` | 03 | 18, ui |
+| `CavernOpened` | `cavern, tile, first, hole?` | 03 | 18, ui |
 | `CavernHallSeen` | `cavern, tile` | 03 (§ Discovery: a further hall of a cavern breached before is met by a dig or a blast) | ui |
 | `CavernWord` | `cavern, dwarfId, tile, vein` | 03 (§ Discovery: the first dwarf on a breached cavern's own floor, once a cavern; `vein`, of the third alone and where there is one: a tile of the nearest deepsilver nobody has seen) | ui |
 | `FarShoreSeen` | `cavern, dwarfId, tile, shore, floors, rock` | 03 (§ Discovery, The far shore) | ui |
@@ -123,6 +123,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `HarvestBrought` | `want, kind, n, missing[]` | 10 (a want of an evening that is called is met; `kind` of a crop, else empty; `missing` the wants still open, `crop:turnip` or `roast`) | ui |
 | `HarvestPlace` | `indoors, tile[, blocker]` | 10 (the morning before a called harvest evening: where the fire will burn, or why the hall will sit by its hearth, `door`, `shut` or `wood`; `blocker`: the building that shuts the way out, 0 when no one of them does, and `tile` is then its place) | ui |
 | `HarvestPassed` | — | 10 (at sunset of the last day it could be put off to) | ui |
+| `HarvestCalled` | `hall, where[, tile]` | 10 (at the sunset of its evening, as the hall sets out: how many dwarves it has, and whether it goes to the `fire`, at `tile`, or the `hearth`) | ui |
 | `HarvestFire` | `tile, lit` | 10 (as the hall goes out to it, and at the evening's end) | 14 (places and removes `harvest_fire`) |
 | `HarvestEvening` | `grade, indoors, came, hall, kinds[], extras[], ale, best[, tile, blocker, watch[], alarm]` | 10 (once those who come sit there, or at the alarm that ends it: `grade` is `full`, `some` or `bare`; `indoors` is why they sit by the hearth, `rain`, `cold`, `wood` or `door`, or empty; `best` who brought in the most, or 0) | 15, ui |
 | `HarvestLine` | `line[, by, k, who, what, n, again / scene, id, who, kind / kinds[], missing[]]` | 10 (that night the `tale` and the `scene`, in the `morning` the seed put by or what was wanting) | ui |
