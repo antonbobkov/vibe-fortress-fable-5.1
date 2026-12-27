@@ -56,3 +56,5 @@ A higher limit alone would have done for these maps (all are 96 × 96 × 48) at 
 ## How to reproduce
 
 In the main checkout's `out/t-playtest-59-saves/`: `d06-au14` (station The Deep Watchers at (35,91,z4), and look at them in the hearth hall a day later), `d07-au21-at-the-crossing`, `d13-yes`.
+
+**Raiders.** They have the second search too. In the saves measured none of theirs needed it. One rule had to be narrowed for them: only the very tile that failed is refused for `FAR_RETRY_TICKS`, not the tiles beside it, because a raid that finds no way onto its goal asks for the ground before it (the captain of T-1562's test stood 100 ticks at the edge of the map). A tile the mover may not enter, such as a door shut to it, gets no second search.
