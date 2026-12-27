@@ -23,6 +23,7 @@ import {
   CAVE_BALK_TICKS,
   CAVE_ENOUGH_DAYS,
   CAVE_FAR_SHORE,
+  CAVE_FILL,
   CAVE_HOME_LEAST,
   CAVE_RETURN_TICKS,
   CAVE_SEEK_RADIUS,
@@ -915,21 +916,26 @@ function pickRandomCavernTile(myTile: TileIndex, tier: number, ctx: TickContext,
 }
 
 /**
- * 18 § Cavern monsters, in a quiet region (T-1782): a blow of a cavern's creature has wounded a dwarf. As a wild animal of the
- * surface there (08 § Wild behavior, *Loses its nerve*) it has had enough: it lets go, goes home, and for `CAVE_ENOUGH_DAYS`
- * goes for nobody who does not strike it. The wyrm keeps its nerve.
+ * 18 § Cavern monsters, it has its fill (T-1782): a blow of a cavern's creature has wounded a dwarf. When that is the last of
+ * `CAVE_FILL` by the region's peril it lets go, goes home, and for `CAVE_ENOUGH_DAYS` goes for nobody who does not go for it.
+ * Soldiers on duty are none of them, but in a region of peril 0, where the first blood of anybody is enough, as it is for a
+ * wild animal of the surface (08 § Wild behavior, *Loses its nerve*). The wyrm is never filled.
  */
-export function cavernDrewBlood(ctx: TickContext, id: EntityId, victim: EntityId, monsterInfo: Map<EntityId, CavernMonsterInfo>): void {
+export function cavernDrewBlood(ctx: TickContext, id: EntityId, victim: EntityId, peril: number, monsterInfo: Map<EntityId, CavernMonsterInfo>): void {
   const { entities, services } = ctx.world;
   const info = monsterInfo.get(id);
   const H = entities.get(id, C.Hostile);
   if (info === undefined || H === undefined || info.tier === 0 || info.species === 'magma_wyrm' || !entities.has(victim, C.Brain)) return;
+  if (peril > 0 && entities.get(victim, C.Soldier)?.onDuty === true) return;
   const first = H.hadEnough === undefined;
+  if (first && H.bloodied?.includes(victim) !== true) H.bloodied = [...(H.bloodied ?? []), victim];
+  if (first && (H.bloodied?.length ?? 0) < (CAVE_FILL[Math.min(peril, CAVE_FILL.length - 1)] as number)) return;
+  delete H.bloodied;
   H.hadEnough = ctx.tick;
   services.combat?.setTarget(id, 0);
   services.movement?.stopWalking(id);
   info.noTargetTicks = CAVE_RETURN_TICKS;
-  if (first) ctx.emit({ type: 'AnimalLostNerve', id, dwarfId: victim, species: info.species, count: 1, how: 'one' });
+  if (first) ctx.emit({ type: 'AnimalLostNerve', id, dwarfId: victim, species: info.species, count: 1, how: peril === 0 ? 'one' : 'fill' });
 }
 
 /**

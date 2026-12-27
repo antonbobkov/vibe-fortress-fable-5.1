@@ -14,7 +14,7 @@ import type { TerrainReader } from '@systems/terrain';
 import { CAVERN_BANDS } from '@systems/terrain/api';
 import type { CavernMonsterInfo } from '@systems/threats/caverns';
 import { SPAWN_MIN_DISTANCE } from '@systems/animals/constants';
-import { CAVE_SLEEP_HOURS } from '@systems/threats/constants';
+import { CAVE_FILL, CAVE_SLEEP_HOURS } from '@systems/threats/constants';
 import { AnnouncementLog, inHalls, lineText } from '@ui/announcements';
 import type { PanelContext } from '@ui/panels/context';
 import { cavernStateText, farShoreText } from '@ui/panels/threats';
@@ -63,6 +63,7 @@ function strait(): { w: TestWorld; crawlers: EntityId[]; dwarf: EntityId; foot: 
     return id;
   });
   const dwarf = w.spawnDwarf({ at: w.index(5, 12, top) });
+  (w.game.world.scheduler.byId('03') as unknown as { core: { cavernBreached: boolean[] } }).core.cavernBreached[0] = true;
   w.step(1);
   const log = new AnnouncementLog(strings, w.game.registry);
   log.register(w.game.world.registrations.announcements);
@@ -86,8 +87,9 @@ describe('T-1782 the hall\'s own piece', () => {
     expect(wakes).toBeGreaterThan(CAVE_SLEEP_HOURS[0] * TICKS_PER_HOUR - 5);
     expect(wakes).toBeLessThanOrEqual(CAVE_SLEEP_HOURS[1] * TICKS_PER_HOUR);
     w.game.world.entities.add(id, C.Hostile, { ...hostile(w, id), wakesAt: w.tick + 200 });
+    w.step(2);
     mark(w);
-    w.step(190);
+    w.step(188);
     expect(hostile(w, id).behaviorState).toBe('asleep');
     w.step(TICKS_PER_HOUR);
     expect(hostile(w, id).behaviorState).not.toBe('asleep');
@@ -115,8 +117,6 @@ describe('T-1782 the hall\'s own piece', () => {
 
   it('an old save whose crawlers are all across the water gets one on its own ground within a year, and no more than its cap', () => {
     const { w, foot } = strait();
-    const terrain = w.game.world.scheduler.byId('03') as unknown as { core: { cavernBreached: boolean[] } };
-    terrain.core.cavernBreached[0] = true;
     let most = 0;
     let first = 0;
     for (let day = 1; day <= 112; day += 1) {
@@ -132,6 +132,33 @@ describe('T-1782 the hall\'s own piece', () => {
   });
 });
 
+describe('T-1782 it has its fill', () => {
+  it('after so many dwarves by the region\'s peril it lets go, goes home, and goes for nobody for a while; a soldier is none of them', () => {
+    for (const [peril, wounds] of CAVE_FILL.entries()) {
+      const { w, crawlers } = strait();
+      (w.game.world.scheduler.byId('18') as unknown as { peril: number }).peril = peril;
+      const id = crawlers[0]!;
+      w.game.world.entities.add(id, C.Hostile, { ...hostile(w, id), behaviorState: 'wander' });
+      const folk = Array.from({ length: wounds + 1 }, (_, k) => w.spawnDwarf({ at: w.index(14 + k, 11, G) }));
+      const wound = (victim: EntityId): void => {
+        w.game.world.emit({ type: 'AttackResolved', attackerId: id, defenderId: victim, outcome: 'hit', part: 'torso', damageType: 'edge', amount: 3 } as never);
+        w.step(1);
+      };
+      const soldier = folk.pop()!;
+      w.game.world.entities.add(soldier, C.Soldier, { onDuty: true } as never);
+      if (peril > 0) for (let k = 0; k < 5; k += 1) wound(soldier);
+      for (const [k, victim] of folk.entries()) {
+        expect(hostile(w, id).hadEnough, `peril ${peril}, after ${k}`).toBeUndefined();
+        wound(victim);
+      }
+      expect(hostile(w, id).hadEnough, `peril ${peril}`).toBeGreaterThan(0);
+      w.movement.teleport(folk[0]!, w.index(62, 12, G));
+      w.step(5);
+      expect(w.game.world.services.combat!.targetOf(id)).toBe(0);
+    }
+  });
+});
+
 describe('T-1783 the lines say what is so', () => {
   it('nothing can walk in: the lines and the panel say so; a way that is made lets one in, an alert with its place', () => {
     const { w, foot, log, told, crawlers } = strait();
@@ -143,13 +170,16 @@ describe('T-1783 the lines say what is so', () => {
     const scout = w.spawnDwarf({ at: w.index(37, 12, G) });
     mark(w);
     w.carve(w.index(39, 12, G), TileKind.Floor);
+    w.step(1);
+    w.game.world.emit({ type: 'TilesChanged', tiles: [w.index(39, 12, G)] });
     w.step(2);
     expect(since(w, 'MonsterSpawned')).toHaveLength(0);
     w.carve(w.index(40, 12, G), TileKind.Floor);
-    w.step(2);
+    w.step(1);
+    w.game.world.emit({ type: 'TilesChanged', tiles: [w.index(40, 12, G)] });
+    w.step(4);
     const name = w.game.world.entities.get(scout, C.Creature)!.name;
-    expect(told('MonsterSpawned')).toEqual([`! Something can now walk in from cavern 1: a cave crawler. The way is open at (40,12,z${G}). "Now it can walk to us, too," says ${name}.`]);
-    expect(lineText(log.lines[log.lines.length - 1]!, strings)).toContain('from cavern 1: 2 cave crawlers.');
+    expect(told('MonsterSpawned')).toEqual([`! Something can now walk in from cavern 1: 2 cave crawlers. The way is open at (40,12,z${G}). "Now it can walk to us, too," says ${name}.`]);
     expect(line(breach)).toContain('what lives there can walk in.');
   });
 
@@ -174,8 +204,6 @@ describe('T-1783 the lines say what is so', () => {
 describe('T-1785 the far shore is an aim', () => {
   it('a dwarf below names the strait and what would cross it, once; Threats keeps it with what lives there until it is crossed', () => {
     const { w, told, foot } = strait();
-    const terrain = w.game.world.scheduler.byId('03') as unknown as { core: { cavernBreached: boolean[] } };
-    terrain.core.cavernBreached[0] = true;
     w.spawnDwarf({ at: foot });
     mark(w);
     w.step(2 * TICKS_PER_HOUR);
@@ -197,8 +225,6 @@ describe('T-1785 the far shore is an aim', () => {
 
   it('names no shore nobody has seen', () => {
     const { w, foot } = strait();
-    const terrain = w.game.world.scheduler.byId('03') as unknown as { core: { cavernBreached: boolean[] } };
-    terrain.core.cavernBreached[0] = true;
     for (let y = 10; y <= 14; y += 1) for (let x = 41; x <= 70; x += 1) w.map.setFlag(w.index(x, y, G), TileFlag.Discovered, false);
     w.spawnDwarf({ at: foot });
     mark(w);

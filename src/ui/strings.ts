@@ -4627,6 +4627,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.hostile.truce': 'has our word that nobody harms it',
   'ui.look.hostile.door': 'breaking a door',
   'ui.look.hostile.loot': 'carrying loot',
+  'ui.look.hostile.fill': 'has had its fill of us for now',
   'ui.look.hostile.nerve': 'lost its nerve',
   'ui.settings.zoom_hint': 'Auto: a larger cell on a large window. A fixed zoom keeps the old look.',
   // Graphics mode: the hint of the zoom row selected, Graphics zoom's on its row, Interface size's on any other.

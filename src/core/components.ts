@@ -1005,8 +1005,10 @@ export interface Hostile {
    * none (every other hostile, and older saves).
    */
   leftFaceId?: EntityId;
-  /** 18 § Cavern monsters, in a quiet region (T-1782): when one of a cavern last drew a dwarf's blood; it lets the hall be for a while. Absent: no such time. */
+  /** 18 § Cavern monsters, it has its fill (T-1782): when one of a cavern last had enough; it lets the hall be for a while. Absent: no such time. */
   hadEnough?: Tick;
+  /** 18 § Cavern monsters, it has its fill: the dwarves, not soldiers on duty, that one of a cavern has wounded since it last had enough. Absent: none. */
+  bloodied?: EntityId[];
   /** 18 § Cavern monsters, the keeper of a barrow; absent for every other hostile. */
   keeper?: Keeper;
   /**

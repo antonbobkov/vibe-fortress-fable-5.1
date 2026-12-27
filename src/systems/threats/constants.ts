@@ -158,7 +158,9 @@ export const CAVE_BALK_TICKS = 100;
 export const CAVE_FAR_SHORE = 40;
 /** Tiles of its ground a piece of a cavern must have for one of its creatures to be laid there for the hall's sake (T-1782). */
 export const CAVE_HOME_LEAST = 60;
-/** Days that a creature of a cavern lets the hall be, in a region of peril 0, once it has drawn a dwarf's blood (T-1782). */
+/** How many dwarves a creature of a cavern wounds before it has its fill and goes home, by the region's peril (T-1782). */
+export const CAVE_FILL: readonly number[] = [1, 3, 3, 4, 4];
+/** Days that it lets the hall be then (T-1782). */
 export const CAVE_ENOUGH_DAYS = 14;
 /** Hours that one laid in the hall's own piece sleeps on after the way is open, `[least, most]` (T-1782). */
 export const CAVE_SLEEP_HOURS: readonly [number, number] = [24, 96];
