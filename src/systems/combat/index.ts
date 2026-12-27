@@ -66,7 +66,7 @@ import { lacksShots, shareAmmunition } from './ammunition';
 import { clearDestroyedEquipment, clearGearNotHeld, dropWhatArmsCannotHold, handInKit, holdsTrainingWeapon, realWeaponFree, reequipAllSquads, reequipSoldier, reequipSquad } from './equipment';
 import { getBarracksForSquad, stepTraining, wardenOf } from './training';
 import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, runeCovers, type CastHost } from '@systems/magic/cast';
-import { allyOn, allyOnLine, carelessThisTime, meleeOnLine, mindsMelee, nearestClearTarget, type RayTo } from './clear-shot';
+import { allyOn, allyOnLine, carelessThisTime, meleeOnLine, mindsMelee, nearestClearTarget, otherFoes, type RayTo } from './clear-shot';
 import { CASTER_HOLD_DISTANCE } from '@systems/magic/constants';
 import { FLEE_TICKS, QUIET_REGION_HARM_PERCENT, WAR_ANIMAL_RADIUS } from '@systems/animals/constants';
 import type { AnimalsReader } from '@systems/animals/reader';
@@ -193,9 +193,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
   override init(ctx: InitContext): void {
     this.releaseDestroyObserver?.();
     this.releaseDestroyObserver = ctx.world.entities.onBeforeDestroy((id, kind) => {
-      if (kind === 'item' && ctx.world.entities.has(id, C.Item)) {
-        clearDestroyedEquipment(ctx.world.entities, id);
-      }
+      const item = kind === 'item' ? ctx.world.entities.get(id, C.Item) : undefined;
+      if (item !== undefined) clearDestroyedEquipment(ctx.world.entities, ctx.registry, id, ctx.registry.table<{ id: string }>('items').byIndex(item.type)?.id);
       if (kind === 'creature') dropOrdersOf(ctx.world.entities, id);
     });
     this.world = ctx.world;
@@ -565,9 +564,11 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     const held = here(target);
     if (held === null || !allyOnLine(ctx, id, held.tile, held.ray)) return null;
     const isHostile = (a: EntityId, b: EntityId): boolean => isCreatureHostile(ctx.world.entities, a, b, (e) => this.targets.targetOf(e));
+    // Once for where it stands and the tiles beside it (T-1797).
+    const foes = otherFoes(ctx, id, target, from, launcher.range + 1, isHostile);
     const other = channel
       ? otherBoltTarget(ctx, id, w, target, isHostile, here)
-      : nearestClearTarget(ctx, id, target, launcher.range, isHostile, () => true, here, true);
+      : nearestClearTarget(ctx, id, target, launcher.range, isHostile, () => true, here, true, from, foes);
     if (other !== 0) return null;
     const map = ctx.world.map;
     const clearFrom = (tile: TileIndex): boolean => {
@@ -576,7 +577,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       const dist = Math.max(Math.abs(map.xOf(tile) - map.xOf(targetTile)), Math.abs(map.yOf(tile) - map.yOf(targetTile))) +
         Math.abs(map.zOf(tile) - map.zOf(targetTile)) * 2;
       if (line !== null && dist <= launcher.range && !allyOnLine(ctx, id, line.tile, line.ray)) return true;
-      return nearestClearTarget(ctx, id, target, launcher.range, isHostile, () => true, rayTo, true, tile) !== 0;
+      return nearestClearTarget(ctx, id, target, launcher.range, isHostile, () => true, rayTo, true, tile, foes) !== 0;
     };
     return clearLineTile(ctx, id, from, targetTile, (other) => this.targets.targetOf(other),
       (a, b) => this.lineOfSight(a, b), clearFrom);
@@ -948,7 +949,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
 
   override handle(event: GameEvent, ctx: TickContext): void {
     if (event.type === 'ItemDestroyed') {
-      clearDestroyedEquipment(ctx.world.entities, event['id'] as EntityId);
+      clearDestroyedEquipment(ctx.world.entities, ctx.registry, event['id'] as EntityId, event['itemType'] as string | undefined);
       return;
     }
     if (event.type === 'LimbLost') {

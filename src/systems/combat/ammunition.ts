@@ -8,7 +8,7 @@ import type { Registry } from '@core/registry';
 import type { ReaderSetLike, TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import { AMMO_SUPPLIED, SOLDIER_AMMO } from './constants';
-import { claimItemForSoldier, isAvailableItem, kitPool, type KitPool } from './equipment';
+import { claimItemForSoldier, isAvailableItem, kitOfType, kitPool, type KitPool } from './equipment';
 import { hasShotToHand } from './threats';
 
 /** The ammunition a launcher shoots; undefined for anything else. */
@@ -23,14 +23,14 @@ export function ammoOf(entities: Pick<EntityStore, 'get'>, registry: Registry, i
  * or more, 1 with a few, 0 with none. It counts what the member carries and an even share of the rest of what the
  * squad has and of the free stock.
  */
-export function supplyOf(ctx: TickContext, squad: Squad, soldierId: EntityId, ammo: string, pool: readonly EntityId[]): 0 | 1 | 2 {
+export function supplyOf(ctx: TickContext, squad: Squad, soldierId: EntityId, ammo: string, pool: KitPool): 0 | 1 | 2 {
   const { entities } = ctx.world;
   const type = ctx.registry.table('items').index(ammo);
   let own = 0;
   let free = 0;
-  for (const id of pool) {
+  for (const id of kitOfType(entities, pool, type)) {
     const item = entities.get(id, C.Item);
-    if (item === undefined || item.type !== type) continue;
+    if (item === undefined) continue;
     if (item.carriedBy === soldierId) own += item.count;
     else if (isAvailableItem(entities, id) || (item.ownerId === item.carriedBy && squad.members.includes(item.carriedBy))) free += item.count;
   }
@@ -99,15 +99,15 @@ export function shareAmmunition(ctx: TickContext, squad: Squad, pooled?: KitPool
     kinds.set(ammo, [...(kinds.get(ammo) ?? []), shooter]);
   }
   if (kinds.size === 0) return;
-  const pool = kitPool(ctx, pooled).items;
+  const pool = kitPool(ctx, pooled);
   for (const [ammo, shooters] of kinds) {
     const type = ctx.registry.table('items').index(ammo);
     const by = new Map(shooters.map((s) => [s.id, s]));
     const stock: EntityId[] = [];
     let left = 0;
-    for (const id of pool) {
+    for (const id of kitOfType(entities, pool, type)) {
       const item = entities.get(id, C.Item);
-      if (item === undefined || item.type !== type || item.count <= 0) continue;
+      if (item === undefined || item.count <= 0) continue;
       const holder = by.get(item.carriedBy);
       if (holder !== undefined) {
         holder.stacks.push(id);

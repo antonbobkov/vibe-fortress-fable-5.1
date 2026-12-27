@@ -10,7 +10,31 @@ import { C } from '@core/components';
 import type { WorldLike } from '@core/system';
 import type { EntityId } from '@core/types';
 
-export function removeLeavingEquipment(world: WorldLike, carrier: EntityId, except: readonly EntityId[] = []): void {
+/** What each creature carries or owns, ascending ({@link heldByAll}). */
+export type HeldByAll = ReadonlyMap<EntityId, readonly EntityId[]>;
+
+/**
+ * The items of every carrier and owner, looked for once for all who leave in one call: a caravan goes with thirty caged
+ * beasts and pack animals, and each asked the whole stock. Each item is asked again when its holder's turn comes, so what
+ * was destroyed since is passed over; what somebody takes up since is missed, so it is good only where nobody does.
+ */
+export function heldByAll(world: WorldLike): HeldByAll {
+  const held = new Map<EntityId, EntityId[]>();
+  const add = (holder: EntityId, id: EntityId): void => {
+    const ids = held.get(holder);
+    if (ids === undefined) held.set(holder, [id]);
+    else ids.push(id);
+  };
+  for (const id of world.entities.with(C.Item)) {
+    const item = world.entities.get(id, C.Item);
+    if (item === undefined) continue;
+    if (item.carriedBy !== 0) add(item.carriedBy, id);
+    if (item.ownerId !== 0 && item.ownerId !== item.carriedBy) add(item.ownerId, id);
+  }
+  return held;
+}
+
+export function removeLeavingEquipment(world: WorldLike, carrier: EntityId, except: readonly EntityId[] = [], held?: HeldByAll): void {
   const items = world.services.items;
   if (items === null) return;
   const protectedIds = new Set(except);
@@ -20,7 +44,7 @@ export function removeLeavingEquipment(world: WorldLike, carrier: EntityId, exce
     items.destroy(id, 'left_map');
   };
   for (const id of world.entities.get(carrier, C.Container)?.contents.slice() ?? []) dispose(id, true);
-  for (const id of world.entities.with(C.Item)) {
+  for (const id of held === undefined ? world.entities.with(C.Item) : held.get(carrier) ?? []) {
     const item = world.entities.get(id, C.Item);
     if (item !== undefined && (item.carriedBy === carrier || item.ownerId === carrier)) dispose(id, false);
   }

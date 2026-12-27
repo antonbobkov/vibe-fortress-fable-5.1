@@ -66,6 +66,8 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
   private world: WorldLike | null = null;
   private rng: RngStream | null = null;
   private definitions = new Map<string, ThoughtDef>();
+  /** The rows an event can give a thought by ({@link triggerEvent}), in the table's order: most events, a caravan's hundreds of goods among them, have none. */
+  private byEvent = new Map<string, ThoughtDef[]>();
   private indices = new Map<string, number>();
   /** {@link indices} the other way round, for the views. */
   private idOf = new Map<number, string>();
@@ -93,6 +95,11 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
     this.rng = ctx.rng;
     const table = ctx.registry.table<ThoughtDef>('thoughts');
     this.definitions = new Map(table.ids().map((id) => [id, table.byId(id) as ThoughtDef]));
+    this.byEvent = new Map();
+    for (const def of Array.from(this.definitions.values())) {
+      const type = triggerEvent(def);
+      if (type !== null) this.byEvent.set(type, [...(this.byEvent.get(type) ?? []), def]);
+    }
     this.indices = new Map(table.ids().map((id) => [id, table.index(id)]));
     this.idOf = new Map(Array.from(this.indices, ([id, index]) => [index, id]));
     this.sources = ((ctx.register as unknown as { thoughtSources?: readonly ThoughtSource[] }).thoughtSources ?? []).slice();
@@ -243,7 +250,7 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
       list.push(match.id);
       sourceMatches.set(match.thoughtId, list);
     }
-    for (const def of Array.from(this.definitions.values())) {
+    for (const def of this.byEvent.get(event.type) ?? []) {
       if (OWN_PASS.has(def.id)) continue;
       if (!eventPredicate(def, resolved, ctx.registry)) continue;
       const targets = SOURCE_IDS.has(def.id) ? (sourceMatches.get(def.id) ?? []) : eventTargets(def, resolved, ctx);

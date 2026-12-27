@@ -1,5 +1,7 @@
 # T-1797 — Archers without a clear shot look for one every tick
 
+**Closed:** 2026-12-26, in 4f8cf0fa5.
+
 **Source:** T-1796 (t-shelter-speed), the look at what is slowest once a sheltering hall is cheap · **Kind:** performance · **Severity:** low · **Size:** S to M · **Needs:** nothing · **Status:** open
 
 ## What was seen
