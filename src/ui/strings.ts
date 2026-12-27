@@ -2853,7 +2853,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // Why nobody has taken an open job (`panels.md` § Jobs; `src/ui/job-wait.ts`).
   'ui.job_wait.who.one': '{name}, the only dwarf with the {labor} labor,',
   'ui.job_wait.who.for': '{name}, whom it is for,',
-  'ui.job_wait.who.many': 'All {n} dwarves with the {labor} labor',
+  'ui.job_wait.who.many': 'all {n} dwarves with the {labor} labor',
   'ui.job_wait.whom.one': '{name}, the only dwarf with the {labor} labor',
   'ui.job_wait.whom.for': '{name}, whom it is for',
   'ui.job_wait.whom.many': 'the {n} dwarves with the {labor} labor',
@@ -2876,7 +2876,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.job_wait.sheltering.many': 'Nobody takes it: {who} are in shelter under the Hearth alert. It waits until the alert is lowered [m].',
   'ui.job_wait.lever.clear': 'The first in the shelter who is free goes out and pulls it.',
   'ui.job_wait.lever.foe': 'Nobody goes out to it under the Hearth alert: every way there leads past a foe. It is pulled when the way is clear.',
-  'ui.job_wait.away': 'Nobody takes it: {whom} are on duty, hurt or in shelter. Give {labor} to other dwarves [l].',
+  'ui.job_wait.away': 'Nobody takes it: {whom} are on duty or hurt. Give {labor} to other dwarves [l].',
+  'ui.job_wait.away_shelter': 'Nobody takes it: {whom} are in shelter under the Hearth alert, on duty or hurt. It waits until the alert is lowered [m].',
   'ui.job_wait.tool_held.one': 'Nobody takes it yet: the only {tool} is with {name}, {where}. Make another, or wait for it to come back.',
   'ui.job_wait.tool_held.many': 'Nobody takes it yet: all {n} {tools} are with dwarves who cannot use them now ({name}, {where}, and others). Make another, or wait for one to come back.',
   'ui.job_wait.tool.pick.one': 'pick',
