@@ -72,7 +72,7 @@ export const LOITER_DAYS_RAID = 2;
 export const LOITER_DAYS_SIEGE = 5;
 /** § Wrecking (T-1563): a raid or siege that has had no way in for this long gives up looking for one, four hours. */
 export const WRECK_LOOK_TICKS = 200;
-/** 18 § Party AI, Shut in (T-1751, unmeasured): how often a party shut in looks for its way out again, and how long one stands between two gates before it knows. */
+/** 18 § Party AI, Shut in (T-1751): how often a party shut in looks for its way out again, and how long one stands between two gates before it knows. */
 export const SHUT_IN_LOOK_TICKS = 200;
 /** The same: days shut in without food until they offer to pay their way out, grow weak, rush the door, and die of it. */
 export const SHUT_IN_OFFER_DAYS = 2;
