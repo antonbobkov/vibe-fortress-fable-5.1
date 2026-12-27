@@ -237,7 +237,12 @@
   {
     "id": "hint_pallet",
     "trigger": "first Slept on the floor with a pallet's materials (wool, fiber, straw, reeds, or cloth beyond what is kept for wounds) in stock",
-    "text": "A pallet needs no workshop: build one from cloth or straw and nobody sleeps on the floor."
+    "text": "A pallet needs no workshop: build one from straw or cloth and nobody sleeps on the floor."
+  },
+  {
+    "id": "hint_straw",
+    "trigger": "an order or a pallet waits for the cloth kept for wounds, and there is none of a pallet's other materials (WorkshopBlocked with cloth_kept, or a pallet placed)",
+    "text": "Straw makes a bed too, and so does flax: gather it and process it at the kitchen. Or let the kept cloth go: [w] in Orders and in Jobs."
   },
   {
     "id": "hint_rack",

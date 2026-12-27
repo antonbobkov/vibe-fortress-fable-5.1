@@ -1,6 +1,8 @@
 # T-1779 — A bedroom in one order
 
-**Source:** [play-test 56](../../reports/audits/2026-12-26-playtest-56.md), finding 8 (idea) · **Severity:** feature · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 56](../../../reports/audits/2026-12-26-playtest-56.md), finding 8 (idea) · **Severity:** feature · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

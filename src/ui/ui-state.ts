@@ -11,6 +11,7 @@ import type { LogLine, VerminTaken } from './announcements';
 import { LOG_SAVED_LINES } from './constants';
 import type { DrinkTold, FoodTold } from './drink-low';
 import type { FireTold } from './fire-watch';
+import type { LooseGoods } from './loose-goods';
 
 export interface UiState {
   camX: number;
@@ -47,6 +48,8 @@ export interface UiState {
   hallHole: number | null;
   /** 24 § Announcements and the log: the lines told once in a hall that it has had: `bar`, `forged` (The great moments), `placed` (Placed and waiting). */
   onceTold: string[];
+  /** 24 § Announcements and the log, Loose and costly: the costly things that lie loose, since when, and when that was last told; null for none (saved). */
+  looseGoods: LooseGoods | null;
   /** Outdoor water froze or thawed (04's `TileFrozen`, `TileThawed`) since the last spring line, which then says the river runs again (06). */
   waterFroze: boolean;
   /** A farm of the fortress has borne (07's `CropHarvested`): from then the surplus rot note may say to farm less (24 § Announcements). */
@@ -67,6 +70,16 @@ export interface UiState {
    * cursor is, on its own level, while the cursor is not shown. Not saved.
    */
   mark: { x: number; y: number; z: number } | null;
+}
+
+type LineLinks = Pick<LogLine, 'idea' | 'feast' | 'traveller' | 'raiders' | 'tale' | 'goods'>;
+
+/** What a log line opens (its idea, feast, traveller, raiders, tale or stockpiles), and nothing else of it. */
+function linksOf(l: LineLinks): LineLinks {
+  return {
+    ...(typeof l.idea === 'number' ? { idea: l.idea } : {}), ...(l.feast === true ? { feast: true as const } : {}), ...(typeof l.traveller === 'number' ? { traveller: l.traveller } : {}),
+    ...(typeof l.raiders === 'number' ? { raiders: l.raiders } : {}), ...(typeof l.tale === 'number' ? { tale: l.tale } : {}), ...(l.goods === true ? { goods: true as const } : {}),
+  };
 }
 
 /** The `ui` save section (`save-format.md` § Sections: `ui`, JSON, `UiState`). */
@@ -90,6 +103,7 @@ export interface SavedUiState {
   readonly hallShut?: boolean;
   readonly hallHole?: number;
   readonly onceTold?: readonly string[];
+  readonly looseGoods?: { readonly since: readonly [number, number][]; readonly told?: number };
   readonly waterFroze?: boolean;
   readonly cropHarvested?: boolean;
   readonly verminTaken?: readonly VerminTaken[];
@@ -97,12 +111,12 @@ export interface SavedUiState {
   readonly foodTold?: { readonly food: number; readonly tick: number };
   readonly fires?: readonly FireTold[];
   readonly breaches?: readonly [number, number][];
-  readonly logTail: readonly { tick: number; severity: string; text: string; count?: number; focus?: number; category?: string; subject?: number; key?: string; days?: number; last?: number; named?: number[] }[];
+  readonly logTail: readonly { tick: number; severity: string; text: string; count?: number; focus?: number; category?: string; subject?: number; key?: string; days?: number; last?: number; named?: number[]; idea?: number; feast?: true; traveller?: number; raiders?: number; tale?: number; goods?: true }[];
 }
 
 export function defaultUiState(z: number): UiState {
   return { camX: 0, camY: 0, z, zoom: 1, panel: null, sidebar: true, overlays: ['designations', 'zones'],
-    hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, wealthStood: 0, hallShut: null, hallHole: null, onceTold: [], waterFroze: false, cropHarvested: false, verminTaken: [], drinkTold: null, foodTold: null, fires: null, breaches: [], cursor: null, mark: null };
+    hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, wealthStood: 0, hallShut: null, hallHole: null, onceTold: [], looseGoods: null, waterFroze: false, cropHarvested: false, verminTaken: [], drinkTold: null, foodTold: null, fires: null, breaches: [], cursor: null, mark: null };
 }
 
 /**
@@ -150,6 +164,7 @@ export function toSaved(ui: UiState, log: readonly LogLine[]): SavedUiState {
     ...(ui.hallShut === null ? {} : { hallShut: ui.hallShut }),
     ...(ui.hallHole === null ? {} : { hallHole: ui.hallHole }),
     ...(ui.onceTold.length === 0 ? {} : { onceTold: [...ui.onceTold] }),
+    ...(ui.looseGoods === null ? {} : { looseGoods: { ...ui.looseGoods, since: ui.looseGoods.since.map(([id, tick]): [number, number] => [id, tick]) } }),
     ...(ui.waterFroze ? { waterFroze: true } : {}),
     ...(ui.cropHarvested ? { cropHarvested: true } : {}),
     ...(ui.verminTaken.length === 0 ? {} : { verminTaken: ui.verminTaken.map((t) => ({ ...t, by: [...t.by] })) }),
@@ -165,7 +180,8 @@ export function toSaved(ui: UiState, log: readonly LogLine[]): SavedUiState {
       ...(l.key === undefined ? {} : { key: l.key }),
       ...(l.days === undefined || l.days <= 1 ? {} : { days: l.days }),
       ...(l.last === undefined ? {} : { last: l.last }),
-      ...(l.named === undefined || l.named.length === 0 ? {} : { named: [...l.named] }) })),
+      ...(l.named === undefined || l.named.length === 0 ? {} : { named: [...l.named] }),
+      ...linksOf(l) })),
   };
 }
 
@@ -192,6 +208,8 @@ export function fromSaved(ui: UiState, saved: SavedUiState): LogLine[] {
   ui.hallShut = typeof saved.hallShut === 'boolean' ? saved.hallShut : null;
   ui.hallHole = Number.isInteger(saved.hallHole) ? saved.hallHole as number : null;
   ui.onceTold = Array.isArray(saved.onceTold) ? saved.onceTold.filter((id) => typeof id === 'string') : [];
+  const loose = saved.looseGoods;
+  ui.looseGoods = loose !== undefined && Array.isArray(loose.since) ? { since: loose.since.map(([id, tick]) => [id, tick]), ...(Number.isInteger(loose.told) ? { told: loose.told as number } : {}) } : null;
   ui.waterFroze = saved.waterFroze === true;
   ui.cropHarvested = saved.cropHarvested === true;
   ui.verminTaken = (saved.verminTaken ?? []).map((t) => ({ species: t.species, by: [...t.by], n: t.n }));
@@ -218,6 +236,8 @@ export function fromSaved(ui: UiState, saved: SavedUiState): LogLine[] {
     ...(typeof l.last === 'number' ? { last: l.last } : {}),
     // The creatures a line names (the immigrants'); an older save's lines have none.
     ...(Array.isArray(l.named) && l.named.length > 0 ? { named: l.named.filter((id): id is number => typeof id === 'number') } : {}),
+    // What a line opens; an older save's lines open their places.
+    ...linksOf(l),
   }));
 }
 

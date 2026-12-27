@@ -8,6 +8,7 @@
 
 import { C } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
+import { numberWord } from './carvings';
 import { capitalize, itemPlace, materialItemName, nearestPlace, speciesPlural, withArticle, type MessageEnv } from './messages';
 import { sideWords } from './raid-lines';
 
@@ -60,6 +61,7 @@ export function habitParams(env: MessageEnv, e: Readonly<Record<string, unknown>
     const many = row.plural === undefined && row.name.endsWith('s');
     out['thing'] = n === 1 ? (many ? words : withArticle(strings, words)) : `${n} ${words}`;
   }
+  if (typeof e['there'] === 'number') out['there'] = numberWord(strings, e['there']);
   if (e['loose'] !== undefined) out['barrels'] = Math.max(1, Math.ceil((Number(e['loose']) || 0) / BARREL_UNITS));
   return out;
 }

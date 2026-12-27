@@ -1080,3 +1080,4 @@ Every new row of every table goes at the end of this table, including generated 
 | hints | hint_water |
 | jobTypes | cage_animal |
 | hints | hint_web |
+| hints | hint_straw |

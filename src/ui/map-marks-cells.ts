@@ -87,7 +87,7 @@ function paintMark(view: MarkCellsView, mark: MapMark): void {
     }
     case 'ghost': {
       const t = surface.theme;
-      const okGlyph = surface.glyphs.index('▒');
+      const okGlyph = surface.glyphs.index(mark.glyph ?? '▒');
       const badGlyph = surface.glyphs.index('x');
       const hingeGlyph = surface.glyphs.index('█');
       const fellGlyph = surface.glyphs.index('♣');

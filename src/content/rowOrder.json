@@ -4286,5 +4286,9 @@
   {
     "table": "hints",
     "id": "hint_web"
+  },
+  {
+    "table": "hints",
+    "id": "hint_straw"
   }
 ]

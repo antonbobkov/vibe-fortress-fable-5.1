@@ -284,6 +284,7 @@ describe('T-M1-14 announcements', () => {
       ConstructionCollapsed: 'alert',
       FossilFound: 'note',
       WaterStruck: 'alert',
+      WaterOverhead: 'note',
       MagmaLoose: 'alert',
       // T-829: 03 § Registrations, blasting.
       ChargePacked: 'note',
@@ -333,6 +334,7 @@ describe('T-M1-14 announcements', () => {
       WallBroken: 'danger',
       FortressShutOut: 'danger',
       AlertLocksHeld: 'note',
+      RoomPlanShort: 'note',
       AlertLocksCleared: 'note',
       Buried: 'note', RemainsBuried: 'note', SlabNamed: 'note',
       RoomQualityChanged: 'alert',
@@ -548,6 +550,7 @@ describe('T-M1-14 announcements', () => {
       WhimSet: 'note',
       WhimJudged: 'note',
       WhimWaiting: 'note',
+      WhimNone: 'note',
       MidwinterOffered: 'alert',
       MidwinterPutOff: 'note',
       MidwinterFeast: 'alert',

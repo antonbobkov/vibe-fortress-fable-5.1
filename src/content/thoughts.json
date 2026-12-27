@@ -1849,7 +1849,7 @@
     "group": "social",
     "trigger": {
       "event": "MidwinterFeast",
-      "target": "great, and none the winter before (everyone)"
+      "target": "great, and not again (everyone)"
     },
     "announce": false
   },
@@ -1864,7 +1864,7 @@
     "group": "social",
     "trigger": {
       "event": "MidwinterFeast",
-      "target": "fair, or great again (everyone)"
+      "target": "fair, or great and again (everyone)"
     },
     "announce": false
   },
@@ -2061,7 +2061,7 @@
     "group": "fear",
     "trigger": {
       "event": "RaidArrived",
-      "target": "(everyone)"
+      "target": "(everyone; not for a lone thief's party)"
     },
     "announce": false
   },
@@ -2265,7 +2265,7 @@
     "group": "comfort",
     "trigger": {
       "event": "SortieReturned",
-      "target": ": each of the party or the scouts who came home"
+      "target": ": each of the party or the scouts who came home, when none of them died"
     },
     "announce": false
   },

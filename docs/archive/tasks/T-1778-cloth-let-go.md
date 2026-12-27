@@ -1,6 +1,8 @@
 # T-1778 — Beds wait for cloth that is kept for wounds, and nothing says how to let it go
 
-**Source:** [play-test 56](../../reports/audits/2026-12-26-playtest-56.md), finding 7 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 56](../../../reports/audits/2026-12-26-playtest-56.md), finding 7 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

@@ -18,6 +18,9 @@ import { goodWorth } from './holds';
 import type { OldStory } from './old-story';
 import { holdBeats } from './tale-hold';
 
+/** The dead of a fallen hall, who lie as bones by day (`fight.ts` keeps the same; it is not wanted here whole). */
+const RESTLESS = 'restless_dead';
+
 /** One line, as it was told. It is text, so that it stays as it was told whatever becomes of the wordings. */
 export interface TaleLine {
   /** The tick of the fight it tells of; -1: before it. */
@@ -338,6 +341,8 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
     const n = band ? input.holders.length : many(main);
     if (input.ground.kind === 'hold') tell(0, wary ? 'in.wall.wary' : result.way === 'sneak' ? 'in.wall.night' : 'in.wall.day', MUST, () => ({ hour, n: w.number(came), foes: w.word('foes.hold') }));
     else tell(0, `in.${people === undefined ? how : how === 'steal' ? 'yard_steal' : how === 'wary' ? 'yard_wary' : 'yard'}.${n === 1 ? 'one' : 'many'}`, MUST, () => ({ hour, n: w.number(n), foes: band ? w.word('foes.hold') : w.beast(main, n), a_foe: w.a(w.beast(main, 1)) }));
+    // A party that crept in to sleepers and found them up is told why they were.
+    if (up && input.ground.kind !== 'hold') tell(0, main === RESTLESS ? 'awake.dead' : 'awake.other', 90);
     const others = input.holders.filter((h) => h.species !== main).map((h) => h.species);
     if (others.length > 0 && !band) tell(0, `among.${others.length === 1 ? 'one' : 'many'}`, input.ground.kind === 'hold' ? 40 : 66, () => ({ others: w.beasts(others) }));
   } else tell(0, 'in.nobody', MUST);

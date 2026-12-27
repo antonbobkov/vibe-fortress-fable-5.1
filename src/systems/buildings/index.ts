@@ -30,6 +30,7 @@ import { CandleStore } from './candles';
 import { PYRE_KEY, PyreStore } from './pyre';
 import { TombKeeper } from './tombs';
 import { RememberedStore } from './remembered';
+import { RoomPlans } from './room-plans';
 import { MOOD_BASELINE } from '@core/constants';
 import { breakTicksOf } from './breaking';
 import { LINK_DELAY_TICKS, RAM_STRIKES } from './constants';
@@ -41,7 +42,7 @@ export { BuildingStore, buildKey, buildTicksOf, deconstructKey, inputsOf, isLamp
 export { CONSTRUCTION_KIND, onRuleOf, onRuleHolds, type OnRule } from './constructions';
 export { RoomStore, ROOM_TYPES, type RoomScore, type RoomDiagnostics, type RoomGrowth } from './rooms';
 export type { MemorialDead, MemorialSoon, RemainsOrder, SlabCut, SlabTaken, StrangerHeld } from './burial';
-export type { BuildingsReader, ZoneView, BuildingView } from './reader';
+export type { BuildingsReader, RoomPlanView, ZoneView, BuildingView } from './reader';
 export { RackStore, RACK_TAG, type DryingRow, type HolderWantView, type RackItemView } from './racks';
 export { PYRE_TAG, type PyreLook, type PyreView } from './pyre';
 export { CandleStore, CANDLE_STAND, LANTERN, type StandView } from './candles';
@@ -89,6 +90,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     'CancelBuilding',
     'DeconstructBuilding',
     'SetBuildingPriority',
+    'UseKeptCloth',
     'SetDoorMode',
     'SetHatchMode',
     'AssignRoom',
@@ -101,6 +103,8 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     'NameSlab',
     'ReleaseHeld',
     'SetRackDrying',
+    'PlanRoom',
+    'CancelRoomPlan',
   ];
   readonly pendingToggles: { id: EntityId; on: boolean; atTick: number }[] = [];
 
@@ -115,6 +119,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
   private candlesRef: CandleStore | null = null;
   private pyresRef: PyreStore | null = null;
   private tombsRef: TombKeeper | null = null;
+  private plansRef: RoomPlans | null = null;
   readonly brokenFurniture: EntityId[] = [];
   readonly doorBreakProgress = new Map<EntityId, number>();
   /** The id of the zone the last accepted `CreateZone` made (for setup helpers and the UI). */
@@ -130,6 +135,11 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
   get buildings(): BuildingStore {
     if (this.buildingsRef === null) throw new Error('14 buildings: used before init');
     return this.buildingsRef;
+  }
+
+  get plans(): RoomPlans {
+    if (this.plansRef === null) throw new Error('14 buildings: room plans before init');
+    return this.plansRef;
   }
 
   get burial(): BurialStore {
@@ -258,6 +268,10 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     store.landingBeside = (b) => (pyres.isPyre(b) ? pyres.landing(b) : undefined);
     this.tombsRef = new TombKeeper(this.zones, store, (filter) =>
       readers.has('13') ? readers.of<{ countAvailable(f: Record<string, unknown>): number }>('13').countAvailable(filter) : 0);
+    const plans = new RoomPlans({ map: world.map, zones: this.zones, buildings: store, terrain: () => world.services.terrain, emit: (event) => world.emit(event) });
+    this.plansRef = plans;
+    // § Zones, A room in one order: what a plan could not do, once its digging is done.
+    ctx.register.announcement('RoomPlanShort', { severity: 'note', stringKey: 'announce.room_plan_short', keyField: 'missed', oneOf: { field: 'missed', values: ['door', 'piece', 'room'] } });
     const buildProducer = store.producer();
     const burial = this.burialRef;
     burial.outOfReach = (tile) => {
@@ -294,7 +308,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       const need = b === undefined || b.state !== 'built' ? 0 : breakTicksOf(b, true, ctx.registry) * RAM_STRIKES;
       return need === 0 ? null : { done: this.doorBreakProgress.get(id) ?? 0, need };
     }, this.rememberedRef, (id) => this.pendingToggles.reduce<{ on: boolean; atTick: number } | undefined>(
-      (last, next) => next.id === id && next.atTick >= (last?.atTick ?? 0) ? next : last, undefined)?.on, pyres);
+      (last, next) => next.id === id && next.atTick >= (last?.atTick ?? 0) ? next : last, undefined)?.on, pyres, plans);
   }
 
   override handle(event: GameEvent, _ctx: TickContext): void {
@@ -414,6 +428,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     this.buildings.destroyMagmaTouched();
     this.buildings.tickAlertDoors();
     this.buildings.tickLockedDoors();
+    this.plans.tick();
     this.rooms.recompute();
     this.pyresRef?.tick(_ctx);
   }
@@ -440,6 +455,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       CancelBuilding: () => buildings.cancel(cmd),
       DeconstructBuilding: () => buildings.deconstruct(cmd),
       SetBuildingPriority: () => buildings.setPriority(cmd),
+      UseKeptCloth: () => buildings.useKeptCloth(cmd),
       SetDoorMode: () => buildings.setMode(cmd, 'door'),
       SetHatchMode: () => buildings.setMode(cmd, 'hatch'),
       AssignRoom: () => this.rooms.assign(cmd),
@@ -452,6 +468,8 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       NameSlab: () => this.burial.nameSlab(cmd, _ctx),
       ReleaseHeld: () => buildings.releaseHeld(cmd),
       SetRackDrying: () => this.racks.setDrying(cmd),
+      PlanRoom: () => this.plans.plan(cmd),
+      CancelRoomPlan: () => this.plans.cancel(cmd),
     };
     const handler = handlers[cmd.type];
     return handler === undefined ? reject('not_found') : handler();
@@ -500,6 +518,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       ...(this.burial.cuts.size > 0 ? { slabNames: Array.from(this.burial.cuts.entries()).sort((a, b) => a[0] - b[0]) } : {}),
       ...(this.racks.day === null ? {} : { rackDay: { ...this.racks.day } }),
       ...this.remembered.serialize(),
+      ...this.plans.serialize(),
       ...(this.buildings.alertUnheard() === null ? {} : { alertHandled: this.buildings.alertUnheard() as string }),
     };
   }
@@ -532,6 +551,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       }
     }
     this.racks.day = state.rackDay === undefined ? null : { ...state.rackDay };
+    this.plans.deserialize(state.roomPlans);
     this.rng?.setState(state.rng);
     this.buildings.alertAsHandled(state.alertHandled);
   }

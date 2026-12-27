@@ -36,6 +36,8 @@ export interface ForageDeps {
   isEgg(item: EntityId): boolean;
   /** A hoard laid in a tree, for the day it is felled. */
   hoard(tree: TileIndex, item: EntityId): void;
+  /** The things that lie in a nest tree now. */
+  hoarded(tree: TileIndex): number;
   /** A new nest: one in so many holds a trinket that was never the hall's. */
   newNest(ctx: TickContext, tree: TileIndex, oneIn: number): void;
   /** `HabitActed`'s bookkeeping: whether this is the day's first of the species. */
@@ -278,6 +280,9 @@ export class Foraging {
     const at = tileOf(host, id);
     if (at < 0) return false;
     w.forageAt = ctx.tick + FORAGE_LOOK_TICKS;
+    // Its nest is full: it is content until the tree is felled or the things are gone.
+    const { fill } = habit.params;
+    if (fill !== undefined && w.nest !== undefined && host.map.kindAt(w.nest) === TileKind.Tree && this.deps.hoarded(w.nest) >= fill) return false;
     const found = this.find(host, habit, id, at, ctx.tick);
     if (found === null) return false;
     w.state = 'forage';
@@ -408,11 +413,12 @@ export class Foraging {
       ...(item === undefined ? {} : { itemType: this.deps.registry.table('items').idOf(item.type), material: this.deps.registry.table('materials').idOf(item.material) }),
       ...(corpse === undefined ? {} : { of: host.facts.idOf(corpse.species), ...(corpse.dwarfName === null ? {} : { name: corpse.dwarfName }) }),
     } as const;
-    const tell = (extra: Record<string, unknown> = {}): void => {
+    const tell = (extra: Record<string, unknown> = {}, own?: string): void => {
       // One note a day a species, and none of vermin, whose line is the larder's; a dwarf's body taken is always an alert.
       const alert = said.act === 'carry_off' && 'name' in said;
       const told = alert ? 'alert' : !host.facts.isVermin(species) && this.deps.firstToday(species, ctx.tick) || (said.act === 'strip' && 'name' in said) ? said.act : 'none';
-      ctx.emit({ type: 'HabitActed', ...said, ...extra, told });
+      // The last thing its nest takes is told in any case.
+      ctx.emit({ type: 'HabitActed', ...said, ...extra, told: own ?? told });
     };
     if (errand.target === 'metal_door') {
       const b = this.buildings(host)?.get(errand.id);
@@ -475,7 +481,9 @@ export class Foraging {
         if (to < 0) return done();
         const unit = habit.params.act === 'nest' && item.count > 1 ? api.split(errand.id, 1) : errand.id;
         api.attachToCarrier(unit, id);
-        tell(habit.params.act === 'nest' ? { count: 1, nest: w.nest } : { count: item.count });
+        const there = nest < 0 ? 0 : this.deps.hoarded(nest) + 1;
+        if (habit.params.act === 'nest') tell({ count: 1, nest: w.nest, there }, habit.params.fill !== undefined && there >= habit.params.fill ? 'nest_full' : undefined);
+        else tell({ count: item.count });
         w.forage = { target: errand.target, id: unit, to, carrying: true };
         w.stateUntil = ctx.tick + FORAGE_MAX_TICKS;
         this.walk(host, ctx, id, to);

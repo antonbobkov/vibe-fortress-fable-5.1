@@ -25,7 +25,7 @@ import { WORLD_RIVER_KEY, WORLD_RUIN_KEY, worldBiomeKey, worldHomeKey } from '@r
 import type { RoostCount } from '@systems/terrain/generate/roost-survey';
 import { localMapSpec, SIGNATURE_LIKELY, siteFrostbite, siteLacks, siteSummary, type LocalMapSpec, type SiteSummary } from '@systems/embark';
 import { CIVS, hasLandRoute, matchesFilter, type RegionFilter, type RegionRecord, type WorldMap } from '@systems/worldgen';
-import { COMES_LABEL_COLS, FRONT_WIDE_COLS, FRONT_WIDE_ROWS, SITE_LABEL_COLS, SITE_LIST_NAMES, SITE_SURVEY_REST_MS, START_SITE_EASY_BIOMES, START_SITE_HARD_BIOMES, START_SITE_REACH_DIVISOR } from '../constants';
+import { COMES_LABEL_COLS, FRONT_WIDE_COLS, FRONT_WIDE_ROWS, SITE_LABEL_COLS, SITE_LIST_NAMES, SITE_SURVEY_REST_MS, START_SITE_EASY_BIOMES, START_SITE_HARD_BIOMES, START_SITE_PERIL_MAX, START_SITE_REACH_DIVISOR } from '../constants';
 import { beastAimText, beastName, regionBeasts } from '../beast-lines';
 import type { KeyContext, Keymap } from '../keymap';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
@@ -95,7 +95,7 @@ type TriState = 'any' | 'yes' | 'no';
 export type PanelTone = 'key' | 'text' | 'dim' | 'alert';
 
 /** One line of the region panel: words in a tone, or a rating with its bar. */
-export type PanelLine = { readonly text: string; readonly fg: PanelTone; /** The species whose picture stands in the line's first cell. */ readonly icon?: string } | { readonly rating: string; readonly value: number };
+export type PanelLine = { readonly text: string; readonly fg: PanelTone; /** The species whose picture stands in the line's first cell. */ readonly icon?: string; /** What a click on the line does; its key is drawn as one. */ readonly go?: () => void } | { readonly rating: string; readonly value: number };
 
 /** A row of the filter panel; `range` marks a rating bound, stepped by its `[-]` and `[+]`. */
 export interface FilterRow {
@@ -201,39 +201,75 @@ export class WorldMapScreen implements Screen, ScreenPictures {
 
   /**
    * Where the cursor starts: the region nearest the centre where a fortress can embark (and that the
-   * filter keeps, when one is set), by Chebyshev distance, ties to the lowest id. It prefers a site
-   * with no frostbite from the first night (02 § Site summary) and no missing essential (§ What a
-   * site has and lacks) within the world's size / `START_SITE_REACH_DIVISOR` of the centre: of those,
-   * the nearest of an easy start's biome (`START_SITE_EASY_BIOMES`), else the nearest of a biome that
-   * is no hard start's (`START_SITE_HARD_BIOMES`), else the nearest; else the nearest with no
-   * frostbite from the first night; else the nearest. The centre on a world with none.
+   * filter keeps, when one is set), by Chebyshev distance, ties to the lowest id. It prefers a good
+   * site (`good`) within the world's size / `START_SITE_REACH_DIVISOR` of the centre: of those, one of
+   * an easy start's biome (`START_SITE_EASY_BIOMES`), else of a biome that is no hard start's
+   * (`START_SITE_HARD_BIOMES`), else any; among sites of that ease one of peril 1 or 2 that goblins
+   * visit, else a quiet one, else one of a higher peril (`START_SITE_PERIL_MAX`); and of those the nearest. With no good site,
+   * the nearest with no frostbite from the first night; else the nearest. The centre on a world with none.
    */
   private startCursor(): { x: number; y: number } {
     const size = this.world.size;
     const mid = Math.floor(size / 2);
-    const reach = Math.floor(size / START_SITE_REACH_DIVISOR);
     const matches = this.matches();
-    const distance = (id: number): number => Math.max(Math.abs((id % size) - mid), Math.abs(Math.floor(id / size) - mid));
-    // An easy start's biome first, a hard start's last (`START_SITE_EASY_BIOMES`, `START_SITE_HARD_BIOMES`).
-    const ease = (r: RegionRecord): number => (START_SITE_EASY_BIOMES.includes(r.biome) ? 0 : START_SITE_HARD_BIOMES.includes(r.biome) ? 2 : 1);
     const nearest = (keep: (r: RegionRecord) => boolean): RegionRecord | null => {
-      // Regions come in id order, and the sort is stable, so ties go to the lowest id.
-      const sites = this.world.regions.filter(keep).sort((a, b) => distance(a.id) - distance(b.id));
-      const spec = (r: RegionRecord): LocalMapSpec => localMapSpec(this.world, r.id, this.registry);
-      const thaws = (r: RegionRecord): boolean => siteFrostbite(spec(r), this.registry)?.arrival !== true;
-      // The nearest good site of the easiest ease: the sites come nearest first, so the first of an
-      // ease is its nearest, and a site no easier than the best found so far needs no look.
-      let easiest: RegionRecord | null = null;
+      const sites = this.byDistance(mid, mid, keep);
+      // An easy start's biome first, a hard start's last; then who comes there.
+      const rank = (r: RegionRecord): number => (START_SITE_EASY_BIOMES.includes(r.biome) ? 0 : START_SITE_HARD_BIOMES.includes(r.biome) ? 6 : 3) + this.perilRank(r);
+      // The sites come nearest first, so the first of a rank is its nearest, and a site of no better
+      // rank than the best found so far needs no look.
+      let best: RegionRecord | null = null;
       for (const r of sites) {
-        if (distance(r.id) > reach) break;
-        if (easiest !== null && ease(r) >= ease(easiest)) continue;
-        if (thaws(r) && siteLacks(spec(r), this.registry).length === 0) easiest = r;
-        if (easiest !== null && ease(easiest) === 0) break;
+        if (this.distance(r.id, mid, mid) > Math.floor(size / START_SITE_REACH_DIVISOR)) break;
+        if (best !== null && rank(r) >= rank(best)) continue;
+        if (this.good(r)) best = r;
+        if (best !== null && rank(best) === 0) break;
       }
-      return easiest ?? sites.find(thaws) ?? sites[0] ?? null;
+      return best ?? sites.find((r) => this.thaws(r)) ?? sites[0] ?? null;
     };
     const site = (matches === undefined ? null : nearest((r) => this.embarkable(r) && matches(r.id))) ?? nearest((r) => this.embarkable(r));
     return site === null ? { x: mid, y: mid } : { x: site.id % size, y: Math.floor(site.id / size) };
+  }
+
+  /** Regions between a region and a place, by Chebyshev distance. */
+  private distance(id: number, x: number, y: number): number {
+    const size = this.world.size;
+    return Math.max(Math.abs((id % size) - x), Math.abs(Math.floor(id / size) - y));
+  }
+
+  /** The regions kept, nearest a place first; they come in id order and the sort is stable, so ties go to the lowest id. */
+  private byDistance(x: number, y: number, keep: (r: RegionRecord) => boolean): RegionRecord[] {
+    return this.world.regions.filter(keep).sort((a, b) => this.distance(a.id, x, y) - this.distance(b.id, x, y));
+  }
+
+  /** No frostbite from the first night (02 § Site summary). */
+  private thaws(r: RegionRecord): boolean {
+    return siteFrostbite(localMapSpec(this.world, r.id, this.registry), this.registry)?.arrival !== true;
+  }
+
+  /** A good site: no frostbite from the first night and no missing essential (§ What a site has and lacks). */
+  private good(r: RegionRecord): boolean {
+    return this.thaws(r) && siteLacks(localMapSpec(this.world, r.id, this.registry), this.registry).length === 0;
+  }
+
+  /** 0 for a place that goblins visit at a peril a first hall can bear, 1 for a quiet one, 2 for a worse one. */
+  private perilRank(r: RegionRecord): number {
+    if (firstRaidYear(this.registry, r.peril, r.traits) === null) return 1;
+    return r.peril <= START_SITE_PERIL_MAX ? 0 : 2;
+  }
+
+  /** The place `[n]` goes to from a quiet one with no filter set, by the region it was looked for from. */
+  private visitedCache: { readonly from: number; readonly to: number | null } | null = null;
+
+  /** From a quiet site, with no filter set: the nearest good site of an easy start's biome that goblins visit (`perilRank` 0); null for any other site and with none. */
+  private visitedNear(): number | null {
+    const at = this.region();
+    if (this.matches() !== undefined || at === undefined || !this.embarkable(at) || this.perilRank(at) !== 1) return null;
+    if (this.visitedCache?.from !== at.id) {
+      const sites = this.byDistance(this.cursor.x, this.cursor.y, (r) => START_SITE_EASY_BIOMES.includes(r.biome) && this.perilRank(r) === 0);
+      this.visitedCache = { from: at.id, to: sites.find((r) => this.good(r))?.id ?? null };
+    }
+    return this.visitedCache.to;
   }
 
   /** Put the cursor on a region: a new embark after an abandoned fortress starts on its site. */
@@ -279,9 +315,16 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     return this.sites().length;
   }
 
-  /** `[n]`: the cursor on the next site the filter keeps, row by row over the map, and round again; nothing with no filter set. */
+  /**
+   * `[n]`: the cursor on the next site the filter keeps, row by row over the map, and round again. With
+   * no filter set, from a quiet site to the nearest easy one that goblins visit, and from any other nowhere.
+   */
   nextMatch(): void {
-    if (this.matches() === undefined) return;
+    if (this.matches() === undefined) {
+      const to = this.visitedNear();
+      if (to !== null) this.focus(to);
+      return;
+    }
     const sites = this.sites();
     const next = sites.find((r) => r.id > this.regionId) ?? sites[0];
     if (next !== undefined) this.focus(next.id);
@@ -585,6 +628,8 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     out.push({ rating: 'ui.worldmap.wealth', value: r.wealth });
     out.push({ rating: 'ui.worldmap.peril', value: r.peril });
     for (const t of wrapText(s.get(firstRaidYear(this.registry, r.peril, r.traits) === null ? 'ui.worldmap.peril_note_quiet' : 'ui.worldmap.peril_note'), width, 5)) text(t, 'dim');
+    // On a quiet site, the way to one that is not.
+    if (this.visitedNear() !== null) for (const t of wrapText(s.get('ui.worldmap.quiet_next'), width, 3)) out.push({ text: t, fg: 'text', go: () => this.nextMatch() });
     out.push({ rating: 'ui.worldmap.temper', value: r.temper });
     for (const t of wrapText(s.get('ui.worldmap.temper_note'), width, 3)) text(t, 'dim');
     // Each trait on its own line, and under it what the trait does.
@@ -647,7 +692,8 @@ export class WorldMapScreen implements Screen, ScreenPictures {
         bar(surface, panel.col + 9, row, l.value, RATING_BAR_CELLS, RATING_BAR_CELLS);
         label(surface, panel.col + 9 + RATING_BAR_CELLS + 1, row, String(l.value), { fg: t.value });
       } else {
-        label(surface, panel.col + 1, row, l.text, { fg: tone[l.fg], width: panel.cols - 2 });
+        label(surface, panel.col + 1, row, l.text, { fg: tone[l.fg], width: panel.cols - 2, keys: l.go !== undefined });
+        if (l.go !== undefined) surface.hit({ col: panel.col + 1, row, cols: panel.cols - 2, rows: 1 }, l.go);
         const icon = l.icon === undefined || !creatures.has(l.icon) ? null : creatureIcon(this.registry, creatures.index(l.icon));
         if (icon !== null && surface.mode === 'graphics') drawIcon(surface, panel.col + 1, row, icon);
         else if (icon !== null) surface.put(panel.col + 1, row, surface.glyphs.index(icon.glyph), surface.color(icon.fg), surface.theme.black);

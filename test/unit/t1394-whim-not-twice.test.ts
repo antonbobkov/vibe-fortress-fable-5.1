@@ -43,7 +43,7 @@ describe('T-1394 a whim not met is not wished the next season', () => {
     expect(w.events('WhimSet')).toEqual([expect.objectContaining({ whimId: 'whim_statue_hall' })]);
   });
 
-  it('not met, and the only row possible: no whim this season, and the season after it may be wished again', () => {
+  it('not met, and the only row possible: no whim this season, nor the season after while it is no nearer (T-1774)', () => {
     const { w, thane } = world('t1394-none');
     expect(possible(w, thane)).toEqual(['whim_hall_tier']);
     w.dwarves.whim = { id: 'whim_hall_tier', setTick: 0, target: 5 };
@@ -53,7 +53,8 @@ describe('T-1394 a whim not met is not wished the next season', () => {
     expect(w.readers.of<DwarvesReader>('10').whim()).toBeNull();
     w.newSeason(2);
     w.step(1);
-    expect(w.events('WhimSet')).toEqual([expect.objectContaining({ whimId: 'whim_hall_tier' })]);
+    expect(w.events('WhimSet')).toEqual([]);
+    expect(w.events('WhimNone')).toContainEqual(expect.objectContaining({ whimId: 'whim_hall_tier' }));
   });
 });
 

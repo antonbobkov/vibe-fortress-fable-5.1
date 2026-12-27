@@ -69,12 +69,10 @@ describe('T-1381 the Thane\'s whim asks for what the fortress lacks', () => {
     w.items.setFlag(stack, ItemFlag.Forbidden, true);
     w.newSeason(0);
     expect(w.readers.of<DwarvesReader>('10').whim()).toMatchObject({ id: 'whim_cheese', have: 4, count: 10, met: false });
-    // T-1394: not met, it is not wished the season after, then it is again: every other season.
+    // T-1774: not met, and no more cheese than then: it is not wished again.
     const judged = (): boolean[] => w.events('WhimJudged').map((e) => e['met'] === true);
-    expect(drawn(w)).toEqual(['whim_cheese', 'whim_cheese']);
-    expect(judged()).toEqual([false, false]);
-    w.step(1);
-    expect(w.events('WhimSet')).toHaveLength(3);
+    expect(drawn(w)).toEqual(['whim_cheese']);
+    expect(judged()).toEqual([false]);
   });
 
   it('a dwarf\'s own cheese is not the fortress\'s: 4 in stock and 6 owned, the whim is drawn', () => {

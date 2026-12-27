@@ -82,6 +82,8 @@ describe('T-1686 the small lines', () => {
     expect(thinks(went)).toContain('one_short_on_the_road');
     expect(thinks(went)).not.toContain('one_short_at_the_gate');
     expect(thinks(stayed)).toContain('one_short_at_the_gate');
+    // T-1781: and it was no outing.
+    expect(thinks(went)).not.toContain('saw_another_valley');
   }, LONG);
 
   it('hides have one "hide" in their name', () => {

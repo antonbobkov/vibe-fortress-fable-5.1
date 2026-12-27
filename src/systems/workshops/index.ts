@@ -6,7 +6,7 @@ import type { EventType } from '@core/event-types';
 import type { GameEvent } from '@core/events';
 import { BaseSystem, type InitContext, type TickContext } from '@core/system';
 import { CLOTH_KEPT, FOOD_KEPT, WorkshopOperator } from './operate';
-import { applyOrderCommand, applyWorkerCommand, dropMemorialOrders } from './orders';
+import { applyOrderCommand, applyWorkerCommand, dropMemorialOrders, dropWishOrders } from './orders';
 import { makeReader, type WorkshopsReader } from './reader';
 import { keepTombOrders } from './tomb-orders';
 import type { WorkshopsStateV1 } from './state';
@@ -15,7 +15,7 @@ import { bringWorkshops, fortressDwarves } from './bring';
 export { meanQuality, qualityForRoll, rollQuality } from './quality';
 export { civilianProfession, isWeaponSkill, militaryTitle } from './professions';
 export { mealName } from './meals';
-export { brewByMaterial, CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, leaveNamed, MATERIAL_KEPT, recipeInputFilter, outputFilter, resolveMaterial, resolveOutputMaterial, WorkshopOperator, type RecipeRow } from './operate';
+export { brewByMaterial, cheapestMaterials, CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, leaveNamed, MATERIAL_KEPT, recipeInputFilter, outputFilter, resolveMaterial, resolveOutputMaterial, WorkshopOperator, type RecipeRow } from './operate';
 export type { WorkshopsReader, StudyView } from './reader';
 export { TRIAL_PREFIX, bringsOf, startingWorkshops, type StudyRow } from './studies';
 
@@ -25,7 +25,7 @@ export class WorkshopsSystem extends BaseSystem<WorkshopsStateV1> {
   readonly id = WORKSHOPS_ID;
   readonly order = 12;
   override readonly ownsCommands: readonly CommandType[] = ['AddWorkOrder', 'EditWorkOrder', 'RemoveWorkOrder', 'ReorderWorkOrder', 'SetWorkshopWorker', 'SuspendWorkshop'];
-  override readonly subscribes: readonly EventType[] = ['BuildingCompleted', 'BuildingRemoved', 'JobCancelled', 'JobCompleted', 'SkillLevelUp', 'CreatureDied', 'BuildingStateChanged', 'DayPassed', 'Embarked', 'ImmigrantsArrived', 'Buried'];
+  override readonly subscribes: readonly EventType[] = ['BuildingCompleted', 'BuildingRemoved', 'JobCancelled', 'JobCompleted', 'SkillLevelUp', 'CreatureDied', 'BuildingStateChanged', 'DayPassed', 'Embarked', 'ImmigrantsArrived', 'Buried', 'SeasonChanged', 'WhimJudged'];
   private op: WorkshopOperator | null = null;
   private readerRef: WorkshopsReader | null = null;
   private ticked = false;
@@ -96,6 +96,7 @@ export class WorkshopsSystem extends BaseSystem<WorkshopsStateV1> {
       op.ctx.world.entities.remove(id, C.Workshop);
     }
     else if (event.type === 'CreatureDied') {
+      dropWishOrders(op, event['id'] as number);
       for (const id of op.ctx.world.entities.with(C.Workshop)) {
         if (op.workshop(id)?.assignedWorker === event['id'])
           applyWorkerCommand(op, { type: 'SetWorkshopWorker', workshopId: id, dwarfId: 0 });
@@ -111,6 +112,8 @@ export class WorkshopsSystem extends BaseSystem<WorkshopsStateV1> {
     // 12 § Operation 2: a door, hatch or bridge that changes may bring inputs back within reach.
     else if (event.type === 'BuildingStateChanged') op.clearOutOfReach();
     else if (event.type === 'Buried') dropMemorialOrders(op, event['dwarfId'] as number);
+    // 12 § Work orders, For the Thane's wish: its orders end with the season, or as soon as the wish is judged.
+    else if (event.type === 'SeasonChanged' || event.type === 'WhimJudged') dropWishOrders(op);
     // 12 § Work orders, Coffins for a tomb: the tombs' standing coffin orders, once a day.
     else if (event.type === 'DayPassed') keepTombOrders(op);
   }

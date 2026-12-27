@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
-import type { WorkOrder } from '@core/components';
+import { C, type WorkOrder } from '@core/components';
 import type { TileIndex } from '@core/types';
 import { computeLayout } from '@render/cellbuffer';
 import { HOSPITAL_DEFAULT_SUPPLIES } from '@systems/health/constants';
@@ -53,6 +53,22 @@ describe('T-778 cloth kept for dressings', () => {
     expect(f.items.count('cloth')).toBe(5);
     expect(f.items.count('bed')).toBe(0);
     expect(f.w.events('WorkshopBlocked').some((e) => e['workshopId'] === f.id && e['reason'] === CLOTH_KEPT)).toBe(true);
+  });
+
+  it('T-1778: an order let take the kept cloth makes its bed; the edit back leaves it', () => {
+    const f = fortress('t1778-order', 5);
+    f.w.step(200);
+    expect(f.items.count('bed')).toBe(0);
+    const edit = (takesKept: boolean) => f.w.game.world.applyCommand({ type: 'EditWorkOrder', workshopId: f.id, index: 0, patch: { takesKept } });
+    const order = () => f.w.game.world.entities.get(f.id, C.Workshop)?.orders[0];
+    expect(edit(true)).toEqual({ ok: true });
+    expect(order()?.takesKept).toBe(true);
+    expect(edit(false)).toEqual({ ok: true });
+    expect('takesKept' in (order() ?? {})).toBe(false);
+    edit(true);
+    f.w.until(() => f.items.count('bed') >= 1, 3000);
+    expect(f.items.count('bed')).toBe(1);
+    expect(f.items.count('cloth')).toBe(3);
   });
 
   it('a bed takes raw wool while the cloth is kept', () => {

@@ -381,6 +381,8 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
   if (def.id === 'woken_by_geese') return dwarvesNear(ctx, n(event, 'tile'), GEESE_WAKE_RADIUS).filter((id) => liesAsleep(ctx.world.entities, ctx.world.map, id));
   if (def.id === 'buried_a_stranger') return all.includes(n(event, 'byId')) ? [n(event, 'byId')] : [];
   if (def.id === 'lit_the_fuse' || def.id === 'opened_a_grave') return all.includes(n(event, 'byId')) ? [n(event, 'byId')] : [];
+  // 18 § Party composition: a thief comes alone and unseen, and no line of the log tells of it.
+  if (def.id === 'raid_arrived' && event['kind'] === 'thief') return [];
   const dead = n(event, 'id') || n(event, 'dwarfId');
   if (def.id === 'dwarf_died' || def.id === 'child_died') return all.filter((id) => id !== dead);
   if (['hearth_lit', 'the_fire_came_too', 'new_hearth_hall_tier', 'raid_arrived', 'raid_repelled', 'caravan_arrived',
@@ -450,6 +452,8 @@ function partyHearers(def: ThoughtDef, event: GameEvent, ctx: TickContext, all: 
     case 'counted_them_home': return all.filter((id) => !home.includes(id));
     case 'one_short_at_the_gate': return tied(ids('dead'), 'friends').filter((id) => !home.includes(id));
     case 'one_short_on_the_road': return tied(ids('dead'), 'friends').filter((id) => home.includes(id));
+    // No outing for those who carried one of their own home, or left one there.
+    case 'saw_another_valley': return ids('dead').length > 0 ? [] : all.filter((id) => home.includes(id));
     case 'cold_side_of_the_bed': return tied(ids('dwarves'), 'spouse');
     case 'empty_chair': return tied(ids('dwarves'), 'friends');
     case 'they_are_late': return tied(ids('dwarves'), 'both');

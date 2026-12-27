@@ -1,6 +1,8 @@
 # T-1777 — "It is running in", said of a pond with a sound bed
 
-**Source:** [play-test 56](../../reports/audits/2026-12-26-playtest-56.md), finding 6 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 56](../../../reports/audits/2026-12-26-playtest-56.md), finding 6 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

@@ -98,17 +98,30 @@ export class Mourning {
 
   /** § Mourning: who a wake leaves alone: a soldier on duty, a dwarf in danger, hurt, in want, or at work that will not wait. */
   private mayMourn(ctx: TickContext, id: EntityId, dwarves: DwarvesReader): boolean {
-    const entities = ctx.world.entities;
-    if (!conscious(ctx, id) || this.threatOf(id) !== 0 || dwarves.avoidsFire(id)) return false;
     if (ctx.readers.has('16') && ctx.readers.of<CombatReader>('16').onDuty(id)) return false;
+    return this.well(ctx, id, dwarves) && this.atLeisure(ctx, id) && this.workWaits(ctx, id, false);
+  }
+
+  /** Up, in no danger, no patient and in no pressing want. */
+  private well(ctx: TickContext, id: EntityId, dwarves: DwarvesReader): boolean {
+    if (!conscious(ctx, id) || this.threatOf(id) !== 0 || dwarves.avoidsFire(id)) return false;
     if (ctx.readers.has('17') && ctx.readers.of<HealthReader>('17').isPatient(id)) return false;
-    const needs = entities.get(id, C.Needs);
-    if (needs === undefined || firstCritical(needs) !== null) return false;
-    const brain = entities.get(id, C.Brain);
+    const needs = ctx.world.entities.get(id, C.Needs);
+    return needs !== undefined && firstCritical(needs) === null;
+  }
+
+  /** Idle, at work, or on an errand for company or comfort. */
+  private atLeisure(ctx: TickContext, id: EntityId): boolean {
+    const brain = ctx.world.entities.get(id, C.Brain);
     if (brain?.behavior === 'need' || brain?.behavior === 'social') {
       const plan = this.activities.plans.get(id);
       if (plan !== undefined && !LEISURE_NEEDS.includes(plan.need)) return false;
     } else if (brain?.behavior !== 'idle' && brain?.behavior !== 'work') return false;
+    return true;
+  }
+
+  /** The work in hand may be broken off; for the feast (`feast`) the player's own first and second priority too, but never a patient's care. */
+  private workWaits(ctx: TickContext, id: EntityId, feast: boolean): boolean {
     if (!ctx.readers.has('11')) return true;
     const jobs = ctx.readers.of<JobsReader>('11');
     // One waiting for 11's answer would be handed a job it then leaves standing.
@@ -116,16 +129,28 @@ export class Mourning {
     const job = jobs.forWorker(id);
     if (job === undefined) return true;
     const type = ctx.registry.table<{ id: string; interruptible?: boolean }>('jobTypes').byIndex(job.type);
-    return type?.interruptible === true && type.id !== BURY && job.priority > NEED_DEFER_PRIORITY && !jobs.holdsPatientCare(id);
+    return type?.interruptible === true && type.id !== BURY && (feast || job.priority > NEED_DEFER_PRIORITY) && !jobs.holdsPatientCare(id);
   }
 
   private callToWake(ctx: TickContext, id: EntityId, name: string): boolean {
     return this.callAway(ctx, id, (next) => this.activities.startHallErrand(ctx, id, next, undefined, name));
   }
 
-  /** § The midwinter feast: calls a dwarf a wake would call; whether it set out. */
+  /** § The midwinter feast: calls a dwarf from its work, its rounds, its leisure or its way to bed; whether it set out. */
   call(ctx: TickContext, id: EntityId, dwarves: DwarvesReader, start: (next: Brain) => boolean): boolean {
-    return this.mayMourn(ctx, id, dwarves) && this.callAway(ctx, id, start);
+    const free = ctx.world.entities.get(id, C.Brain)?.behavior === 'duty' || this.toBed(id) || this.atLeisure(ctx, id);
+    return free && this.mayComeNow(ctx, id, dwarves) && this.callAway(ctx, id, start);
+  }
+
+  /** § The midwinter feast: whether nothing about a dwarf that is choosing what to do keeps it from the table. */
+  mayComeNow(ctx: TickContext, id: EntityId, dwarves: DwarvesReader): boolean {
+    return this.well(ctx, id, dwarves) && this.workWaits(ctx, id, true);
+  }
+
+  /** On the way to bed and not there yet. */
+  private toBed(id: EntityId): boolean {
+    const plan = this.activities.plans.get(id);
+    return plan?.need === 'rest' && plan.phase === 'travel';
   }
 
   private callAway(ctx: TickContext, id: EntityId, start: (next: Brain) => boolean): boolean {

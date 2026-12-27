@@ -131,11 +131,12 @@ interface Building { type: Idx<BuildingDef>; material: Idx<MaterialDef>; state: 
                      burnDays?: number /* a candle stand's days burned of its burning candle (14 § Candle stands and lanterns); absent: none */,
                      pyre?: { burning?: true; until: Tick; bodies: number; great?: Tick; seenSince?: Tick; seen?: EntityId[]; match?: EntityId } /* a pyre's fire (14 § The pyre): on fire until then, its bodies, when a great one was last lit, who has watched since when, who has set the match for the next; absent: never lit, no match */,
                      number?: number /* its number among the buildings of its type, fixed at placing (14 § Names and numbers); absent: an older save, numbered at load */ }
-interface WorkOrder { serial?: number /* stable global identity */; recipe: Idx<RecipeDef> /* a study order: minus its Idx<StudyDef> (12 § Studies) */; remaining: number; mode: 'once'|'maintain'; threshold: number;
+interface WorkOrder { serial?: number /* stable global identity */; recipe: Idx<RecipeDef> /* a study order: minus its Idx<StudyDef> (12 § Studies) */; remaining: number; mode: 'once'|'maintain'; threshold: number; forWish?: { by: EntityId; quality: number } /* 12 § Work orders, For the Thane's wish; absent: an ordinary order */;
                       priority: Priority; materialFilter: Idx<MaterialDef> | string | null;
                       targetType?: Idx<ItemTypeDef> /* a transform recipe's input 0 narrowed to one type; absent: any */;
                       forZoneId?: EntityId /* the tomb a standing coffin order makes coffins for (12 § Work orders); absent: none */;
-                      waitingSince?: Tick /* a workshop has started other orders before it since then (12 § Work orders, Turns); absent: it waits for nobody */ }
+                      waitingSince?: Tick /* a workshop has started other orders before it since then (12 § Work orders, Turns); absent: it waits for nobody */;
+                      takesKept?: true /* it takes the cloth kept for wounds too (12 § Cloth kept for dressings, Let go); absent: it leaves it */ }
 interface OutOfReach { recipe: string /* recipe id */; material?: Idx<MaterialDef> | string /* the order's materialFilter; absent: null */;
                        target?: Idx<ItemTypeDef> /* the order's targetType; absent: none */; input: string /* item ids, '|'-joined */;
                        until: Tick /* skipped until; kept after it until such an order starts or none is left */ }

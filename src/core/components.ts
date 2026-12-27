@@ -446,8 +446,12 @@ export interface WorkOrder {
   targetType?: Idx<'ItemTypeDef'>;
   /** The tomb a standing coffin order makes coffins for (`12` § Work orders, Coffins for a tomb); absent: none. */
   forZoneId?: EntityId;
+  /** Made for the Thane's wish (`12` § Work orders, For the Thane's wish): by this dwarf alone, and only a piece of this quality or better counts; absent: an ordinary order. */
+  forWish?: { by: EntityId; quality: number };
   /** The tick from which a workshop has started other orders before this one (`12` § Work orders, Turns); absent: it waits for nobody. */
   waitingSince?: number;
+  /** It takes the cloth kept for wounds too (`12` § Cloth kept for dressings, Let go); absent: it leaves it. */
+  takesKept?: true;
 }
 
 export interface Workshop {
