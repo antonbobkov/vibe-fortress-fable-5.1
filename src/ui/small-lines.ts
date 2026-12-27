@@ -4,13 +4,16 @@
  * what stands ready for rotten food, and what is done about an infection.
  */
 
+import { C } from '@core/components';
 import { TileKind } from '@core/map3d';
+import { landingTile } from '@core/movement';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
+import { cavernOver } from '@systems/terrain/api';
 import type { WorkshopsReader } from '@systems/workshops';
 import type { Strings } from './strings';
 
@@ -50,6 +53,32 @@ export function pileFull(readers: ReaderSet, zoneId: EntityId): 'lies' | 'coming
     if (stands && !buildings.blocksMovementAt(tile, 'walker')) return 'coming';
   }
   return 'lies';
+}
+
+/** Whether something lies about for want of room on this stockpile (13 `waitsForRoom`). */
+export function wantsRoom(readers: ReaderSet, zoneId: EntityId): boolean {
+  return !readers.has('13') || readers.of<ItemsReader>('13').waitsForRoom(zoneId);
+}
+
+/** Whether a creature is the quarry of a hunt somebody is on. */
+export function quarry(readers: ReaderSet, id: unknown): boolean {
+  return typeof id === 'number' && readers.has('11') && readers.of<JobsReader>('11').isHuntQuarry(id);
+}
+
+/** A `CreatureDied` of a wild animal that one of our dwarves killed. */
+export function killedByOurs(readers: ReaderSet, died: Readonly<Record<string, unknown>>): boolean {
+  return died['faction'] === 'wild' && typeof died['killerId'] === 'number' && died['killerId'] !== 0 && readers.entities.has(died['killerId'], C.Brain);
+}
+
+/** Whether a tile lies in a cavern that no dwarf of the hall can walk to; for what hangs in the air, the ground under it. */
+export function inClosedCavern(readers: ReaderSet, tile: TileIndex): boolean {
+  if (cavernOver(readers.map, tile) === 0 || !readers.has('pathing')) return false;
+  const area = readers.pathing.labelOf(landingTile(readers.map, tile), 'walker');
+  if (area === 0) return false;
+  return !readers.entities.with(C.Brain, C.Position).some((id) => {
+    const at = readers.entities.get(id, C.Position);
+    return at !== undefined && readers.pathing.labelOf(readers.map.index(at.x, at.y, at.z), 'walker') === area;
+  });
 }
 
 /** Whether a tile is a doorway: miasma on its way through is in the halls, not "at Door #8". */

@@ -602,8 +602,8 @@ export class TileGraph implements ConnectivityGraph {
 
   /**
    * `22` § Line of sight: Bresenham on one z-level. The tiles strictly between `a` and `b` are the
-   * ones that may block; the endpoints never block their own sight line. A constructed glass wall
-   * does not block sight.
+   * ones that may block, and the two beside a diagonal step when both do (T-1789); the endpoints never
+   * block their own sight line. A constructed glass wall does not block sight.
    */
   lineOfSight(a: TileIndex, b: TileIndex): boolean {
     return this.line(a, b, true);
@@ -641,6 +641,8 @@ export class TileGraph implements ConnectivityGraph {
     let err = dx + dy;
     for (;;) {
       const e2 = 2 * err;
+      const x0 = x;
+      const y0 = y;
       if (e2 >= dy) {
         err += dy;
         x += sx;
@@ -649,18 +651,20 @@ export class TileGraph implements ConnectivityGraph {
         err += dx;
         y += sy;
       }
+      if (x !== x0 && y !== y0 && this.stopsLine(map.index(x, y0, z), a, b, throughGlass) && this.stopsLine(map.index(x0, y, z), a, b, throughGlass)
+        && map.kindAt(map.index(x0, y0, z)) !== K_FORTIFICATION && map.kindAt(map.index(x, y, z)) !== K_FORTIFICATION) return false;
       if (x === x1 && y === y1) return true;
-      const i = map.index(x, y, z);
-      const kind = map.kindAt(i);
-      if (kind === K_WALL && !(throughGlass && map.isGlassAt(i))) return false;
-      if (kind === K_TREE || kind === K_BOULDER) return false;
-      if (this.hooks.blocksSightAt(i)) return false;
-      if (kind === K_FORTIFICATION) {
-        const nearA = chebyshevBetween(map, i, a) <= 1;
-        const nearB = chebyshevBetween(map, i, b) <= 1;
-        if (!nearA && !nearB) return false;
-      }
+      if (this.stopsLine(map.index(x, y, z), a, b, throughGlass)) return false;
     }
+  }
+
+  /** Whether the tile `i` stops the line from `a` to `b`. */
+  private stopsLine(i: TileIndex, a: TileIndex, b: TileIndex, throughGlass: boolean): boolean {
+    const map = this.map;
+    const kind = map.kindAt(i);
+    if (kind === K_WALL) return !(throughGlass && map.isGlassAt(i)) || this.hooks.blocksSightAt(i);
+    if (kind === K_TREE || kind === K_BOULDER || this.hooks.blocksSightAt(i)) return true;
+    return kind === K_FORTIFICATION && chebyshevBetween(map, i, a) > 1 && chebyshevBetween(map, i, b) > 1;
   }
 }
 

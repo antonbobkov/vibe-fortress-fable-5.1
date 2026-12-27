@@ -45,7 +45,7 @@ describe('T-1731 the world map\'s filter', () => {
 describe('T-1731 the tutorial\'s rock', () => {
   it('step 4 names the hatched rock in glyphs and the grey in graphics', () => {
     const text = (mode: string): string => strings.get('tutorial.dig', { face: strings.get(`ui.tutorial.face.${mode}`) });
-    expect(text('glyphs')).toContain('a box in the hatched rock, right beside open ground');
-    expect(text('graphics')).toContain('a box in the grey, right beside open ground');
+    expect(text('glyphs')).toContain('click the hatched rock right beside open ground');
+    expect(text('graphics')).toContain('click the grey right beside open ground');
   });
 });

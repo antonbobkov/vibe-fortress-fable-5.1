@@ -102,8 +102,8 @@ describe('T-439 tutorial: the step checks', () => {
     expect(run('looked', [facts({ lookTile: 9, lookDwarf: true }), facts({ lookTile: 9, lookDwarf: true })])).toEqual([false, false]);
   });
 
-  it('dig_designated: a tile designated for digging', () => {
-    expect(run('dig_designated', [facts(), facts({ dig: 12 })])).toEqual([false, true]);
+  it('dig_designated: the room is marked, not the passage alone', () => {
+    expect(run('dig_designated', [facts(), facts({ dig: 3 }), facts({ dig: 28 })])).toEqual([false, false, true]);
   });
 
   it('stairs_designated: a stairs designation, or more stairs down than at the start', () => {
@@ -188,7 +188,7 @@ describe('T-439 tutorial: the box', () => {
     expect(t.step?.id).toBe('look');
     // A step whose check already holds goes by at once: here dig to farm all hold, labors waits for its start.
     t.index = 3;
-    expect(t.update(facts({ dig: 1, stairs: 1, stockpiles: 1, sown: 1, workshops: 1, studyOrders: 1, orders: 1 }))).toBe(7);
+    expect(t.update(facts({ dig: 9, stairs: 1, stockpiles: 1, sown: 1, workshops: 1, studyOrders: 1, orders: 1 }))).toBe(7);
     expect(t.step?.id).toBe('labors');
   });
 
@@ -358,6 +358,14 @@ describe('T-439 tutorial: the app', () => {
     await again.showMainMenu();
     again.handleKey(press('n'));
     expect(again.screen).toBe('world_gen');
+
+    // T-1791: whoever has started the tutorial from the menu is not asked either.
+    const played = game({ offer: true, store: new SettingsStore(new MemoryStorage()) });
+    await played.loadSettings('glyphs');
+    await played.startTutorial();
+    await played.showMainMenu();
+    played.handleKey(press('n'));
+    expect(played.screen).toBe('world_gen');
 
     // Without the offer (a test build), New world goes straight on.
     const quiet = game();

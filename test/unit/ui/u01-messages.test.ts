@@ -77,9 +77,9 @@ describe('U-01 rejections: status row for four seconds and the log as an alert (
     w.carve(origin, TileKind.Floor);
     w.submit({ type: 'PlaceBuilding', buildingType: 'door', origin, orientation: 0, materialChoice: 0, priority: 5 });
     stepInto(w, screen);
-    expect(screen.statusRow2()).toBe('Refused: Door needs walls on two opposite sides');
+    expect(screen.statusRow2()).toBe('Refused: Door needs walls on two opposite sides: hang it in a passage one tile wide');
     const line = screen.log.lines[screen.log.lines.length - 1];
-    expect(line).toMatchObject({ severity: 'alert', text: 'Refused: Door needs walls on two opposite sides', focus: origin });
+    expect(line).toMatchObject({ severity: 'alert', text: 'Refused: Door needs walls on two opposite sides: hang it in a passage one tile wide', focus: origin });
     clock.now += STATUS_HINT_SECONDS * 1000 - 1;
     expect(screen.statusRow2()).toContain('Refused');
     clock.now += 2;
@@ -147,6 +147,9 @@ describe('U-01 blocked jobs and workshops name the item, count and maker (Q4, §
     expect(stuckSummary(ctxOf(w), three, 31)).toBe('Stuck: 2 no path, 1 missing items · 31 set aside');
     expect(stuckSummary(ctxOf(w), [], 31)).toBe('Nothing is stuck · 31 set aside');
     expect(stuckSummary(ctxOf(w), [], 0)).toBe('');
+    // T-1790: what lies where nobody can walk makes no job; it is counted at the end.
+    expect(stuckSummary(ctxOf(w), three, 31, 122)).toBe('Stuck: 2 no path, 1 missing items · 31 set aside · 122 things lie where nobody can go');
+    expect(stuckSummary(ctxOf(w), [], 0, 1)).toContain('1 thing lies where nobody can go');
   });
 
   it('a workshop waiting line names its input, and fuel says where fuel is made', () => {

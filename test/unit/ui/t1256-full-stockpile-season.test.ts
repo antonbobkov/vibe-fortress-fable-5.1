@@ -27,6 +27,10 @@ function setup(seed: string): { w: TestWorld; log: AnnouncementLog; food: Entity
   w.step(1);
   expect(w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: food, filter: 'food' })).toMatchObject({ ok: true });
   expect(w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: wood, filter: 'wood' })).toMatchObject({ ok: true });
+  // And something of each kind lies outside for want of room (T-1793).
+  w.spawnItem('raw_meat', 'boar_meat', w.index(50, 30, z), 1);
+  w.spawnItem('log', 'pine', w.index(50, 34, z), 1);
+  w.step(20);
   const log = new AnnouncementLog(strings, w.game.registry);
   log.register(w.game.world.registrations.announcements);
   return { w, log, food, wood };

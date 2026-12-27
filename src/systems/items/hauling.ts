@@ -67,6 +67,8 @@ export interface HaulHost {
   sameArea?(a: TileIndex, b: TileIndex): boolean;
   /** The walkers' area of a tile (`sameArea` is the same non-zero area), 0 when none. */
   areaOf?(t: TileIndex): number;
+  /** The walkers' areas the hall's dwarves stand in (T-1790); null or absent: not told apart (no dwarf, or no labels). */
+  peopled?(): ReadonlySet<number> | null;
   emit(event: GameEvent): void;
   /** Ticks between two items ticks (the system's cadence); absent: 1. */
   readonly cadence?: number;
@@ -198,6 +200,11 @@ export class Hauling {
    * A waiting item is skipped while the stockpiles stand as they did (`epoch`) and no container could hold it.
    */
   private readonly parked = new Map<EntityId, { readonly epoch: number; readonly cls: string; readonly needs: number }>();
+  /**
+   * 13 § The "wants hauling" set (T-1790): the items of the set that lie where no dwarf of the hall can walk, so that no
+   * job is made for them. Each pass asks again (derived, never saved).
+   */
+  private readonly beyond = new Set<EntityId>();
   private roomCache: { readonly key: number; readonly rooms: Map<string, number> } | null = null;
   private passCache: PassCache | null = null;
   /** Each item's haul and dump job keys, made once (a pass asks thousands of items whether they have a job). */
@@ -256,6 +263,7 @@ export class Hauling {
   private leaveWants(id: EntityId): void {
     sortedRemove(this.wants, id);
     this.parked.delete(id);
+    this.beyond.delete(id);
   }
 
   /** Apply what a pass has held back to `wants` and `noHome`. */
@@ -299,6 +307,7 @@ export class Hauling {
   /** In a pass: an item leaves `wants` (it wants hauling no more, or it has no home and joins `noHome`). */
   private passLeaves(id: EntityId, homeless: boolean): void {
     this.parked.delete(id);
+    this.beyond.delete(id);
     this.left.add(id);
     if (id > this.leftMax) this.leftMax = id;
     if (id < this.leftMin) this.leftMin = id;
@@ -318,6 +327,7 @@ export class Hauling {
   /** After a load every waiting item is looked at again. */
   forgetParked(): void {
     this.parked.clear();
+    this.beyond.clear();
     this.foreignMaybe = null;
     this.roomCache = null;
     this.passCache = null;
@@ -400,6 +410,39 @@ export class Hauling {
   /** A walker gets from one tile to the other; what lies where none walks (in the wagon) is taken from beside it. */
   private reaches(from: TileIndex, to: TileIndex): boolean {
     return this.host.areaOf?.(from) === 0 || (this.host.sameArea?.(from, to) ?? true);
+  }
+
+  /** No dwarf of the hall can walk to the item: it lies in an area with none of them in it. What lies where none walks (in the wagon) is not told. */
+  private outOfTheHall(id: EntityId): boolean {
+    const peopled = this.host.peopled?.() ?? null;
+    if (peopled === null) return false;
+    const t = this.core.tileOf(id);
+    const area = t < 0 ? 0 : this.host.areaOf?.(t) ?? 0;
+    return area !== 0 && !peopled.has(area);
+  }
+
+  /** Whether a thing with no home would lie on this stockpile if it had room (`noHome`; T-1793). */
+  waitsForRoom(stockpileId: EntityId): boolean {
+    return this.noHome.some((id) => !this.refuseStays(id) && this.host.store.accepts(stockpileId, id));
+  }
+
+  /** How many items of the set lie where no dwarf can walk (T-1790). */
+  beyondCount(): number {
+    return this.beyond.size;
+  }
+
+  /**
+   * Each hour (T-1790): the blocked hauls to a stockpile, or aside, of what lies where no dwarf can walk now are called
+   * off. The items stay in the set, and get a job when there is a way.
+   */
+  letGoBeyond(): void {
+    for (const job of this.host.jobsView()?.list() ?? []) {
+      const id = job.target?.ref;
+      if (job.producer !== 'items' || id === undefined || (typeof job.data['stockpile'] !== 'number' && typeof job.data['aside'] !== 'number')) continue;
+      if (!this.core.isItem(id) || !this.outOfTheHall(id) || this.host.jobsView()?.get(job.id)?.state !== 'blocked') continue;
+      this.host.jobs().cancel(job.id, 'target_invalid');
+      this.examine(id);
+    }
   }
 
   /** The nearest strongroom that accepts the artifact, has a slot for it now and is reached from where it lies; or null. */
@@ -649,9 +692,10 @@ export class Hauling {
    * Why an item is where it is as hauling sees it (13's Reader `haulState`, T-681): `job` (a haul or dump job holds it),
    * `container` (waiting in the set for a wanted container), `wants` (in the set, a job to come), `no_stockpile` (no
    * home: no stockpile accepts it), `full` (no home: the stockpiles that accept it have no room), `none` (it wants no
-   * hauling: stored, forbidden, carried, in a container that goes with it). Presentation only: nothing is changed.
+   * hauling: stored, forbidden, carried, in a container that goes with it), `beyond` (in the set, and no dwarf can walk
+   * to it). Presentation only: nothing is changed.
    */
-  haulState(id: EntityId): 'job' | 'container' | 'wants' | 'no_stockpile' | 'full' | 'none' {
+  haulState(id: EntityId): 'job' | 'container' | 'wants' | 'no_stockpile' | 'full' | 'beyond' | 'none' {
     if (!this.core.isItem(id)) return 'none';
     if (this.hasJob(id)) return 'job';
     if ((this.core.item(id).flags & ItemFlag.Dump) === 0 && this.refuseStays(id)) return 'none';
@@ -659,7 +703,7 @@ export class Hauling {
       const store = this.host.store;
       return store.all().some((sp) => store.accepts(sp, id)) ? 'full' : 'no_stockpile';
     }
-    if (sortedHas(this.wants, id)) return this.parked.has(id) ? 'container' : 'wants';
+    if (sortedHas(this.wants, id)) return this.beyond.has(id) ? 'beyond' : this.parked.has(id) ? 'container' : 'wants';
     return 'none';
   }
 
@@ -1047,6 +1091,10 @@ export class Hauling {
     try {
       for (const id of this.wants.slice()) {
         if (created >= HAUL_JOBS_PER_TICK) break;
+        if (this.beyond.has(id)) {
+          if (this.outOfTheHall(id)) continue;
+          this.beyond.delete(id);
+        }
         const waiting = this.parked.get(id);
         if (waiting !== undefined) {
           // (Read again only when a waiting item is compared with them: nothing else reads them.)
@@ -1078,6 +1126,10 @@ export class Hauling {
         if (this.refuseStays(id)) {
           this.passLeaves(id, true);
           this.noteForeign(id);
+          continue;
+        }
+        if (this.outOfTheHall(id)) {
+          this.beyond.add(id);
           continue;
         }
         const best = this.bestFor(id, wants === 1);

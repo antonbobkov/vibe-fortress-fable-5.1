@@ -144,10 +144,10 @@ test('T-439 tutorial: every step played through by keyboard and mouse', async ({
   await page.keyboard.press('d');
   await expect.poll(() => textOf(page)).toContain('Tutorial · step 4 of 15');
   await page.screenshot({ path: 'reports/screenshots/t439-tutorial-2-dig.png' });
-  const rock = await patchNear(page, 2, 1, 'wall');
+  const rock = await patchNear(page, 3, 3, 'wall');
   await cursorTo(page, rock.x, rock.y);
   await page.keyboard.press('Enter');
-  await page.keyboard.press('ArrowRight');
+  await cursorTo(page, rock.x + 2, rock.y + 2);
   await page.keyboard.press('Enter');
   await expect.poll(() => step(page)).toBe('stairs');
 

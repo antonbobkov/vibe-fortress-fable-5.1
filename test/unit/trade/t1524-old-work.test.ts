@@ -151,7 +151,10 @@ describe('T-1524 at the depot', () => {
     const pay = bars(w, depot);
     expect(offer(w, [pay], [id])).toEqual({ ok: true });
     expect(w.events('ArtifactGained')).toMatchObject([{ itemId: id, name: 'Deephand', how: 'bought' }]);
-    expect(item(w, id)!.flags & (ItemFlag.Merchant | ItemFlag.AtDepot)).toBe(ItemFlag.AtDepot);
+    // T-1792: ordinary stock at once; to be sold it is brought to the depot again.
+    expect(item(w, id)!.flags & (ItemFlag.Merchant | ItemFlag.AtDepot)).toBe(0);
+    w.items.putIn(id, depot);
+    w.items.setFlag(id, ItemFlag.AtDepot, true);
     expect(offer(w, [id], [trade(w).reader().merchantItems()[0]!])).toEqual({ ok: true });
     expect(w.events('ArtifactLost')).toMatchObject([{ name: 'Deephand', how: 'sold', civ: 'hillfolk' }]);
     const gift = ours(w, w.items.layArtifact!({ ...PICK.design, name: 'Bluntnose' }, 2, { containerId: depot }, { road: 'vault', how: 'vault' }));
@@ -173,6 +176,8 @@ describe('T-1524 at the depot', () => {
     expect(w.events('ArtifactLost')).toMatchObject([{ name: 'Bluntnose', how: 'gifted' }]);
     expect(offer(w, [bars(w, depot)], [bin])).toEqual({ ok: true });
     expect(w.events('ArtifactGained').at(-1)).toMatchObject({ itemId: pick, how: 'regained' });
+    w.items.putIn(bin, depot); // Bought back it is ordinary stock (T-1792): carried to the depot again.
+    w.items.setFlag(bin, ItemFlag.AtDepot, true);
     expect(offer(w, [bin], [trade(w).reader().merchantItems()[0]!])).toEqual({ ok: true });
     expect(w.events('ArtifactLost').at(-1)).toMatchObject({ name: 'Bluntnose', how: 'sold' });
     depart(w);

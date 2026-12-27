@@ -182,8 +182,41 @@ export function blocksProjectile(
 }
 
 /**
+ * 22 § Line of sight, corners (T-1789): whether the step from (x0, y0) to (x1, y1) on level `z` is a diagonal one
+ * between two tiles that both stop a missile. They touch there, and nothing passes, as no walker does. A slit cut in
+ * a room's corner is made to be shot through: the steps onto it and off it are never shut.
+ */
+export function cornerShut(
+  map: Map3D, x0: number, y0: number, x1: number, y1: number, z: number,
+  from: TileIndex, to: TileIndex, buildings?: BuildingsReader, throughGlass = false,
+): boolean {
+  return x0 !== x1 && y0 !== y1
+    && map.kindAt(map.index(x0, y0, z)) !== TileKind.Fortification && map.kindAt(map.index(x1, y1, z)) !== TileKind.Fortification
+    && blocksProjectile(map, map.index(x1, y0, z), from, to, buildings, throughGlass)
+    && blocksProjectile(map, map.index(x0, y1, z), from, to, buildings, throughGlass);
+}
+
+/** {@link cornerShut} for one step of a missile's flight. A step down past a slit goes out first and then drops, so the higher level's corner counts. */
+export function stepShut(map: Map3D, prev: TileIndex, next: TileIndex, from: TileIndex, to: TileIndex, buildings?: BuildingsReader): boolean {
+  return cornerShut(map, map.xOf(prev), map.yOf(prev), map.xOf(next), map.yOf(next), Math.max(map.zOf(prev), map.zOf(next)), from, to, buildings);
+}
+
+/** Whether nothing stands on `line` between its two ends, and no corner shuts a step of it, on one level. */
+function clearLine(
+  map: Map3D, line: readonly Point2D[], z: number, from: TileIndex, to: TileIndex, buildings: BuildingsReader | undefined, throughGlass: boolean,
+): boolean {
+  for (let i = 1; i < line.length; i += 1) {
+    const was = line[i - 1] as Point2D;
+    const pt = line[i] as Point2D;
+    if (i < line.length - 1 && blocksProjectile(map, map.index(pt.x, pt.y, z), from, to, buildings, throughGlass)) return false;
+    if (cornerShut(map, was.x, was.y, pt.x, pt.y, z, from, to, buildings, throughGlass)) return false;
+  }
+  return true;
+}
+
+/**
  * Line of sight for ranged combat (`16` § Ranged resolution, `22` § Line of sight).
- * Same z-level: Bresenham ray with no blocking tiles in between.
+ * Same z-level: Bresenham ray with no blocking tiles in between, and no step of it between two that touch at a corner.
  * Cross z-level: only allowed if shooter is at target.z + 1 and shooter has an overlook
  * fortification (adjacent to a fortification overlooking the target).
  */
@@ -212,14 +245,7 @@ export function lineOfSightRanged(
   if (dist > range) return false;
 
   if (zFrom === zTo) {
-    const line = bresenham2D(xFrom, yFrom, xTo, yTo);
-    for (let i = 1; i < line.length - 1; i += 1) {
-      const pt = line[i];
-      if (!pt) continue;
-      const tile = map.index(pt.x, pt.y, zFrom);
-      if (blocksProjectile(map, tile, from, to, buildings, throughGlass)) return false;
-    }
-    return true;
+    return clearLine(map, bresenham2D(xFrom, yFrom, xTo, yTo), zFrom, from, to, buildings, throughGlass);
   }
 
   // 22 § Line of sight, the sky: up to a flier in the open air over a shooter with nothing roofing it, the line
@@ -228,13 +254,7 @@ export function lineOfSightRanged(
   if (foot >= 0) {
     const high = zTo > zFrom ? to : from;
     const line = bresenham2D(map.xOf(foot), map.yOf(foot), map.xOf(high), map.yOf(high));
-    const z = map.zOf(high);
-    for (let i = 1; i < line.length - 1; i += 1) {
-      const pt = line[i];
-      if (!pt) continue;
-      if (blocksProjectile(map, map.index(pt.x, pt.y, z), from, to, buildings, throughGlass)) return false;
-    }
-    return true;
+    return clearLine(map, line, map.zOf(high), from, to, buildings, throughGlass);
   }
 
   // Cross-level overlook rule:
@@ -257,14 +277,11 @@ export function lineOfSightRanged(
   if (line.length > 2 && blocksProjectile(map, tile1AtZFrom, from, to, buildings, throughGlass)) return false;
   const drop = line[2] ?? step1;
   if (map.kindAt(map.index(drop.x, drop.y, zFrom)) !== TileKind.Open) return false;
-  for (let i = 2; i < line.length - 1; i += 1) {
-    const pt = line[i];
-    if (!pt) continue;
-    const tileBelow = map.index(pt.x, pt.y, zTo);
-    if (blocksProjectile(map, tileBelow, from, to, buildings, throughGlass)) return false;
-  }
-
-  return true;
+  // The steps out and down are on the shooter's level, corners and all; the rest on the target's.
+  return clearLine(map, line.slice(0, 2), zFrom, from, to, buildings, throughGlass)
+    && (line.length < 3 || !cornerShut(map, step1.x, step1.y, drop.x, drop.y, zFrom, from, to, buildings, throughGlass))
+    && (line.length < 4 || !blocksProjectile(map, map.index(drop.x, drop.y, zTo), from, to, buildings, throughGlass))
+    && clearLine(map, line.slice(2), zTo, from, to, buildings, throughGlass);
 }
 
 const [UNREAD, CLEAR, SHUT, SLIT] = [0, 1, 2, 3];
@@ -292,6 +309,11 @@ export function linesOfSightFrom(map: Map3D, from: TileIndex, z: number, range: 
     const shut = kind === TileKind.Wall || kind === TileKind.Tree || kind === TileKind.Boulder || buildings?.blocksSightAt(tile) === true;
     return (read[at] = shut ? SHUT : kind === TileKind.Fortification ? SLIT : CLEAR);
   };
+  // A slit lets the shots of whoever stands beside it through, and those at him.
+  const stops = (x: number, y: number, xTo: number, yTo: number): boolean => {
+    const is = readAt(x, y);
+    return is === SHUT || (is === SLIT && Math.max(Math.abs(x - xFrom), Math.abs(y - yFrom)) > 1 && Math.max(Math.abs(x - xTo), Math.abs(y - yTo)) > 1);
+  };
   return (xTo, yTo) => {
     const dx = Math.abs(xTo - xFrom);
     const dy = Math.abs(yTo - yFrom);
@@ -300,17 +322,18 @@ export function linesOfSightFrom(map: Map3D, from: TileIndex, z: number, range: 
     if (far === 0) return below === 0;
     // From above the way is the missile's own, which goes out on the shooter's level and comes down past the slit.
     if (below !== 0) return lineOfSightRanged(map, from, map.index(xTo, yTo, z), range, buildings);
-    // `bresenham2D`, without its two ends.
+    // `bresenham2D`, without its two ends, and the corners of its diagonal steps, theirs too.
     const sx = xFrom < xTo ? 1 : -1;
     const sy = yFrom < yTo ? 1 : -1;
     let [x, y, err] = [xFrom, yFrom, dx - dy];
-    for (let step = 1; step < far; step += 1) {
+    for (let step = 1; step <= far; step += 1) {
+      const x0 = x;
+      const y0 = y;
       const e2 = 2 * err;
       if (e2 >= -dy) { err -= dy; x += sx; }
       if (e2 <= dx) { err += dx; y += sy; }
-      const is = readAt(x, y);
-      // A slit lets the shots of whoever stands beside it through, and those at him.
-      if (is === SHUT || (is === SLIT && step > 1 && step < far - 1)) return false;
+      if (step < far && stops(x, y, xTo, yTo)) return false;
+      if (x !== x0 && y !== y0 && stops(x, y0, xTo, yTo) && stops(x0, y, xTo, yTo) && readAt(x0, y0) !== SLIT && readAt(x, y) !== SLIT) return false;
     }
     return true;
   };
@@ -318,7 +341,8 @@ export function linesOfSightFrom(map: Map3D, from: TileIndex, z: number, range: 
 
 /**
  * Builds the sequence of tiles a projectile travels along from `from` towards `to`
- * up to Chebyshev distance `maxRange`. Does not include `from`.
+ * up to Chebyshev distance `maxRange`. Does not include `from`. What stops it on the way, a tile or a shut corner
+ * ({@link stepShut}), is read as it flies.
  */
 export function bresenhamRay(
   map: Map3D,
@@ -894,7 +918,7 @@ function advanceSingleProjectile(
     entities.add(projId, C.Position, map.unpack(nextTile));
 
     // Check if nextTile blocks projectile
-    if (blocksProjectile(map, nextTile, proj.from, proj.to, buildingsReader)) {
+    if (blocksProjectile(map, nextTile, proj.from, proj.to, buildingsReader) || stepShut(map, prevTile, nextTile, proj.from, proj.to, buildingsReader)) {
       igniteWhereItLands(ctx, proj.itemId, proj.shooterId, prevTile);
       breathLights(ctx, proj, prevTile);
       if (proj.itemId !== 0) dropOrBreakAmmo(ctx, rng, proj.itemId, prevTile);

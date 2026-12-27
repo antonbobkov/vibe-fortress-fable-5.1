@@ -264,7 +264,7 @@ function overlaps(a: Rect, b: Rect): boolean {
  * is gone; a new raid's line replaces it. It is a card across the map view's top, inside its edge:
  * the arrival's words, then the party, its count on the map, what it is doing, what it is made of and
  * its morale, then the artifact its captain carries, then its buttons: `[m] [3] Sound the alarm` (dim while the alert is Hearth), `Go
- * there` (the party where it is now, else the line's focus), `[Space] Pause` (hot while paused) and
+ * there` (the party where it is now, else the line's focus), `[Space] Pause` (`[Space] Go on`, hot, while paused) and
  * `[Esc] close`, on as many rows as they take.
  */
 export class RaidBanner {
@@ -359,7 +359,7 @@ export class RaidBanner {
     const specs: { caption: string; press: () => void; enabled: boolean; hot: boolean; tip: string | null }[] = [
       { caption: strings.get('ui.banner.alarm'), press: () => scene.alarm(), enabled: !hearth, hot: false, tip: hearth ? strings.get('ui.banner.alarm_sounded') : null },
       { caption: strings.get('ui.banner.go_there'), press: () => { if (tile !== null) scene.goTo(tile); }, enabled: tile !== null, hot: false, tip: strings.get('ui.banner.go_there_tip') },
-      { caption: strings.get('ui.banner.pause'), press: () => { if (!scene.paused) scene.pause(); }, enabled: true, hot: scene.paused, tip: null },
+      { caption: strings.get(scene.paused ? 'ui.banner.go_on' : 'ui.banner.pause'), press: () => scene.pause(), enabled: true, hot: scene.paused, tip: null },
       { caption: strings.get('ui.banner.close'), press: () => undefined, enabled: true, hot: false, tip: null },
     ];
     const placed: { col: number; line: number; spec: (typeof specs)[number] }[] = [];

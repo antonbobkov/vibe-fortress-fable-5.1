@@ -12,6 +12,7 @@ import { DAYS_PER_YEAR, PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, TICKS_PER_
 import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { DwarvesReader } from '@systems/dwarves';
+import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
 import { WANTS_SHOWN } from '../constants';
 import type { LogLine } from '../announcements';
@@ -509,17 +510,18 @@ function whoText(ctx: PanelContext, row: JobRow, placed: Placed | undefined): st
 /**
  * `11` § Player-facing behavior: the summary names the stuck jobs by reason and counts those set aside
  * ("Stuck: 4 no path, 2 missing items · 31 set aside"); "Nothing is stuck" when all that is blocked is
- * set aside, and '' with neither.
+ * set aside, and '' with neither. Last, the goods no dwarf can walk to, for which no job is made (13, `beyondReachCount`).
  */
-export function stuckSummary(ctx: Pick<PanelContext, 'strings'>, stuck: readonly Pick<JobLike, 'blockedReason'>[], aside: number): string {
+export function stuckSummary(ctx: Pick<PanelContext, 'strings'>, stuck: readonly Pick<JobLike, 'blockedReason'>[], aside: number, beyond = 0): string {
   const s = ctx.strings;
-  if (stuck.length === 0 && aside === 0) return '';
+  if (stuck.length === 0 && aside === 0) return beyond === 0 ? '' : s.get('ui.jobs.beyond_only', { n: beyond });
   const counts = new Map<string, number>();
   for (const j of stuck) counts.set(j.blockedReason ?? '', (counts.get(j.blockedReason ?? '') ?? 0) + 1);
   const parts = Array.from(counts).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([reason, n]) =>
     `${n} ${s.has(`ui.jobs.summary.${reason}`) ? s.get(`ui.jobs.summary.${reason}`) : s.get('ui.jobs.summary.other')}`);
   const text = parts.length === 0 ? s.get('ui.jobs.nothing_stuck') : s.get('ui.jobs.blocked_by', { parts: parts.join(', ') });
-  return aside === 0 ? text : s.get('ui.jobs.aside_count', { text, n: aside });
+  const line = aside === 0 ? text : s.get('ui.jobs.aside_count', { text, n: aside });
+  return beyond === 0 ? line : s.get('ui.jobs.beyond_count', { text: line, n: beyond });
 }
 
 /** What the hall's dwarves are doing, in the order the line names them. */
@@ -609,8 +611,9 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   cycle(filterRow + 2, strings.get('ui.jobs.filter.state', { key: acceleratorLabel('s', ctx.shiftLetters), state: strings.get(`ui.jobs.filter.${panel.state}`) }), () => panel.cycleState());
   const troubles = Array.from(placed.values());
   const stuck = troubles.filter((p) => p.trouble.part === 'stuck').map((p) => p.job);
-  const summary = stuckSummary(ctx, stuck, troubles.filter((p) => p.trouble.part === 'aside').length);
-  const summaryLines = summary === '' ? [] : wrapText(summary, width, 2);
+  const summary = stuckSummary(ctx, stuck, troubles.filter((p) => p.trouble.part === 'aside').length,
+    ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').beyondReachCount() : 0);
+  const summaryLines = summary === '' ? [] : wrapText(summary, width, 3);
   summaryLines.forEach((line, k) => label(s, rect.col + 1, filterRow + 3 + k, line, { fg: stuck.length > 0 ? t.alert : t.dim, width }));
   let wantRow = filterRow + 3 + summaryLines.length;
   // Who has the picks while the digs wait: a click opens the labor manager, where mining is put first.

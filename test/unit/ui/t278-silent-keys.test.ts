@@ -196,7 +196,7 @@ describe('T-278 saving', () => {
     expect(lines()[title + 1]).toBe('');
   });
 
-  it('Save in the game menu shows the line and writes it to the log; the menu stays open', async () => {
+  it('Save in the game menu shows the line, and the log none (T-1793); the menu stays open', async () => {
     const g = new Game({ canvas: new MockCanvas(), seed: 't278-save', registry: loadContent(), createCanvas: mockCanvasFactory(), devicePixelRatio: 1, width: 1280, height: 800, saves: new SaveManager(new MemoryStorage()) });
     await g.start({ embark: 'default' });
     g.openGameMenu('save');
@@ -206,7 +206,7 @@ describe('T-278 saving', () => {
     g.render();
     const rows = g.textRows().map((l) => l.trim());
     expect(rows.some((l) => /^Saved \S+, Day \d+ of \w+, Year \d+\.$/.test(l))).toBe(true);
-    expect(g.fortress.log.lines.some((l) => /^Saved /.test(l.text))).toBe(true);
+    expect(g.fortress.log.lines.some((l) => /^Saved /.test(l.text))).toBe(false);
     expect(rows.some((l) => l === 'Resume' || l.endsWith('[r] Resume'))).toBe(true);
   });
 

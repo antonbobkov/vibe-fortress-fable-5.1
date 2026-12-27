@@ -16,6 +16,7 @@ import { crowdEffort } from '@core/crowding';
 import type { TickContext } from '@core/system';
 import type { BuildingsReader } from '@systems/buildings';
 import { grantXp } from '@systems/dwarves';
+import { wasKilled } from '@systems/health/tick';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { itemEffect } from '@systems/items/item-effects';
 import { AMMO_FETCH, BUTCHER_TICKS, CARRY_MAX_SIZE, CORPSE_WAIT_TICKS, HUNT_ASIDE_LOOK_TICKS, HUNT_ASIDE_STEPS, HUNT_GIVE_UP_TICKS, HUNT_HELD_TICKS } from '@systems/foraging/constants';
@@ -353,6 +354,8 @@ function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
 
   // 09 § Hunting: a quarry gone without dying (it fled off the map) got away: no kill, no corpse to wait for.
   if (!entities.alive(targetId) && typeof job.data['diedTick'] !== 'number') {
+    // T-1793: struck dead and off the map in the same tick; the death is read at the end of this one, and it is a kill.
+    if (wasKilled(entities, targetId)) return;
     ctx.emit({ type: 'HuntAbandoned', hunterId: workerId, targetId, reason: 'escaped',
       species: typeof job.data['preySpecies'] === 'number' ? job.data['preySpecies'] : 0 });
     board.cancel(job.id, 'target_gone');
