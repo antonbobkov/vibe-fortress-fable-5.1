@@ -18,11 +18,7 @@ const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
 /** Crops by their material, as many: "turnips", "rye". */
 export function cropsWord(registry: Registry, strings: Strings, material: string): string {
   const key = `ui.harvest.many.${material}`;
-  return strings.has(key) ? strings.get(key) : cropWord(registry, material);
-}
-
-/** A crop by its material's name: "turnip". */
-function cropWord(registry: Registry, material: string): string {
+  if (strings.has(key)) return strings.get(key);
   return (registry.table<{ id: string; name: string }>('materials').byId(material)?.name ?? material.replace(/_/g, ' ')).toLowerCase();
 }
 
@@ -46,7 +42,7 @@ export function harvestParams(env: Env, e: Fields): Record<string, string | numb
   const missing = list(e['missing']);
   switch (e['type']) {
     case 'HarvestOffered':
-      return { n: Number(e['days'] ?? 0), wants: view === null ? '' : listText(strings, view.wants.map((w) => harvestWantWord(registry, strings, w)), 'and') };
+      return { n: Number(e['days'] ?? 0), wants: view === null ? '' : plain(view.wants.map((w) => (w.kind === undefined ? w.id : `${w.id}:${w.kind}`))) };
     case 'HarvestBrought':
       return {
         kind: e['kind'] === '' ? '' : capitalize(cropsWord(registry, strings, String(e['kind']))),
@@ -64,7 +60,7 @@ export function harvestParams(env: Env, e: Fields): Record<string, string | numb
       if (e['line'] === 'scene') {
         const who = String(e['who'] ?? '');
         const text = strings.get(`ui.harvest.scene.${String(e['scene'])}${e['scene'] === 'dog' && (who === '' || who.toLowerCase() === 'dog') ? '_unnamed' : ''}`, {
-          name: e['id'] === undefined ? '' : name(e['id']), who, kind: cropWord(registry, String(e['kind'] ?? '')),
+          name: e['id'] === undefined ? '' : name(e['id']), who, kinds: e['kind'] === undefined ? '' : cropsWord(registry, strings, String(e['kind'])),
         });
         return { scene: text };
       }

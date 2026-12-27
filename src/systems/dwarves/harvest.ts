@@ -115,12 +115,12 @@ export interface HarvestView {
   readonly full: boolean;
 }
 
-/** A kind of crop within reach: how much of it the hall has, in store and in its fields; how much more there is to be had, in the fields, of its seed and on the bushes; and whether it is only on the bushes. */
-interface Reach { readonly kind: string; readonly wild: boolean; readonly has: number; readonly gives: number }
+/** A kind of crop within reach: how much of it the hall has, in store and in its fields; how much more there is to be had in the fields, with its seed for the plots that will be free, and on the bushes. */
+interface Reach { readonly kind: string; has: number; field: number; bush: number }
 
 interface PlantLike {
   readonly id: string; readonly kind: string; readonly stageDays?: number; readonly seasons?: readonly number[];
-  readonly yield?: readonly [number, number]; readonly yieldItem?: string; readonly yieldMaterial?: string;
+  readonly minC?: number; readonly yield?: readonly [number, number]; readonly yieldItem?: string; readonly yieldMaterial?: string;
 }
 
 /** What one plant gives, about. */
@@ -189,41 +189,54 @@ export class HarvestEvening {
 
   /** The kinds a hall may still bring in within `days`: what stands in its fields and will be ripe, what it has seed and ground for that ripens in time, and the bushes of the open ground; and whether a tree stands there. */
   private within(ctx: TickContext, days: number): { reach: Reach[]; trees: boolean } {
-    const out = new Map<string, { kind: string; wild: boolean; has: number; gives: number }>();
+    const out = new Map<string, Reach>();
     let trees = false;
     if (!ctx.readers.has('07')) return { reach: [], trees };
     const plants = ctx.readers.of<PlantsReader>('07');
     const growth = seasonGrowthOf(ctx.readers);
-    // The days of growth a surface crop has to the eve of the evening, in hundredths, of the seasons it grows in.
+    const weather = ctx.readers.has('06') ? ctx.readers.of<WeatherReader>('06') : undefined;
+    // The growth a crop has from `from` days on to the eve of the evening, in hundredths of a day; a surface crop has it in the seasons it grows in, where the nights are not too cold for it.
     const summer = Math.max(0, days - HARVEST_DAY);
     const has = (row: PlantLike, from: number): number => {
-      if (row.kind === 'cave_crop') return Math.max(0, days - from - 1) * 100;
-      const [warm, late] = [Math.max(0, summer - from), Math.min(HARVEST_DAY - 1, Math.max(0, days - from - 1))];
-      return (row.seasons?.includes(SUMMER) !== false ? warm * growth(SUMMER) : 0) + (row.seasons?.includes(AUTUMN) !== false ? late * growth(AUTUMN) : 0);
+      const left = Math.max(0, days - from - 1);
+      if (row.kind === 'cave_crop') return left * 100;
+      const grows = (season: number): number => (row.seasons?.includes(season) !== false && (weather === undefined || weather.seasonDayTempsC(season)[0] >= (row.minC ?? -99)) ? growth(season) : 0);
+      const warm = Math.max(0, summer - from);
+      return warm * grows(SUMMER) + Math.min(HARVEST_DAY - 1, left) * grows(AUTUMN);
     };
-    const add = (kind: string, wild: boolean, n: number, gives: number): void => {
-      const at = out.get(kind);
-      if (at === undefined) out.set(kind, { kind, wild, has: n, gives });
-      else { at.has += n; at.gives += gives; if (!wild) at.wild = false; }
+    const at = (kind: string): Reach => {
+      let reach = out.get(kind);
+      if (reach === undefined) out.set(kind, reach = { kind, has: 0, field: 0, bush: 0 });
+      return reach;
     };
-    for (const id of plants.crops()) {
-      const crop = plants.cropInfo(id);
-      const row = crop === undefined ? undefined : plants.def(crop.species) as PlantLike | undefined;
-      if (crop === undefined || row === undefined || row.yieldItem !== RAW) continue;
-      if ((row.stageDays ?? 0) * (400 - crop.stage * 100 - crop.percent) <= has(row, 0)) add(kindOf(row), false, givesOf(row), givesOf(row));
+    // The days until each tile of a plot is free, by the plot's ground; a crop that will not ripen keeps its tile.
+    const free: Record<'cave' | 'surface', number[]> = { cave: [], surface: [] };
+    const zones = ctx.readers.of<BuildingsReader>('14');
+    for (const plot of plants.plots()) for (const tile of zones.zone(plot)?.tiles ?? []) {
+      const ground = plants.plotKind(plot) === 'cave' ? 'cave' : 'surface';
+      const crop = plants.cropInfo(plants.cropAt(tile));
+      if (crop === undefined) { if (plants.unplantableReason(tile) === null) free[ground].push(0); continue; }
+      const row = plants.def(crop.species) as PlantLike | undefined;
+      const wants = (row?.stageDays ?? 0) * (400 - crop.stage * 100 - crop.percent);
+      if (row === undefined || wants > has(row, 0)) continue;
+      free[ground].push(Math.ceil(wants / 100));
+      if (row.yieldItem === RAW) { at(kindOf(row)).has += givesOf(row); at(kindOf(row)).field += givesOf(row); }
     }
-    const ground = new Set(plants.plots().map((zone) => plants.plotKind(zone)));
     const items = ctx.registry.table('items');
     const [seed, raw] = [items.has('seed') ? items.index('seed') : -1, items.has(RAW) ? items.index(RAW) : -1];
     const materials = ctx.registry.table('materials');
-    const stored: [string, number][] = [];
+    const [seeds, stored] = [new Map<number, number>(), new Map<number, number>()];
     for (const id of ctx.world.entities.with(C.Item)) {
       const it = ctx.world.entities.get(id, C.Item) as Item;
       if ((it.type !== seed && it.type !== raw) || (it.flags & HELD) !== 0) continue;
-      if (it.type === raw) { stored.push([materials.idOf(it.material), it.count]); continue; }
-      const row = plants.def(materials.idOf(it.material)) as PlantLike | undefined;
-      if (row === undefined || row.yieldItem !== RAW || !ground.has(row.kind === 'cave_crop' ? 'cave' : 'surface')) continue;
-      if ((row.stageDays ?? 0) * 400 <= has(row, SOWING_MARGIN_DAYS)) add(kindOf(row), false, 0, it.count * givesOf(row));
+      const by = it.type === seed ? seeds : stored;
+      by.set(it.material, (by.get(it.material) ?? 0) + it.count);
+    }
+    for (const [material, n] of seeds) {
+      const row = plants.def(materials.idOf(material)) as PlantLike | undefined;
+      if (row === undefined || row.yieldItem !== RAW) continue;
+      const tiles = free[row.kind === 'cave_crop' ? 'cave' : 'surface'].filter((from) => (row.stageDays ?? 0) * 400 <= has(row, from + SOWING_MARGIN_DAYS)).length;
+      at(kindOf(row)).field += Math.min(n, tiles) * givesOf(row);
     }
     const { map } = ctx.world;
     for (let y = 0; y < map.h; y += 1) for (let x = 0; x < map.w; x += 1) {
@@ -234,10 +247,10 @@ export class HarvestEvening {
       if (kind === TileKind.Tree) trees = true;
       if (kind !== TileKind.Shrub || !plants.shrubReady(tile)) continue;
       const row = plants.def(plants.speciesAt(tile)) as PlantLike | undefined;
-      if (row !== undefined && row.yieldItem === RAW) add(kindOf(row), true, 0, givesOf(row));
+      if (row !== undefined && row.yieldItem === RAW) at(kindOf(row)).bush += givesOf(row);
     }
-    for (const [kind, n] of stored) if (out.has(kind)) add(kind, true, n, 0);
-    return { reach: Array.from(out.values()).sort((a, b) => (a.kind < b.kind ? -1 : 1)), trees };
+    for (const [material, n] of stored) { const reach = out.get(materials.idOf(material)); if (reach !== undefined) reach.has += n; }
+    return { reach: Array.from(out.values()).filter((reach) => reach.field + reach.bush > 0).sort((a, b) => (a.kind < b.kind ? -1 : 1)), trees };
   }
 
   /** The drinks in store, by material. */
@@ -253,7 +266,7 @@ export class HarvestEvening {
     const drinks = brewByMaterial(ctx.registry);
     const can: Readonly<Record<string, () => boolean>> = {
       // Something in reach or in store makes a drink the cellar has not.
-      brew: () => this.stands(ctx, 'still') && [...reach.map((r) => r.kind), ...(this.stock(ctx).get(RAW) ?? []).map((r) => r.material)].some((kind) => drinks.has(kind) && !cellar.includes(drinks.get(kind) as string)),
+      brew: () => this.stands(ctx, 'still') && [...reach.filter((r) => r.field + r.bush >= basket).map((r) => r.kind), ...(this.stock(ctx).get(RAW) ?? []).map((r) => r.material)].some((kind) => drinks.has(kind) && !cellar.includes(drinks.get(kind) as string)),
       roast: () => this.stands(ctx, 'butcher') && (this.herd(ctx, hall) || this.hunts(ctx, dwarves)),
       yard: () => this.stands(ctx, 'nest_box') || this.stands(ctx, 'beehive'),
       fish: () => ctx.readers.of<BuildingsReader>('14').zonesOfType('fishing').length > 0,
@@ -266,15 +279,15 @@ export class HarvestEvening {
     // The field's first, what it is short of; between them one off the bushes; last what last year's table had, and what there is plenty of.
     const last = this.now?.table ?? [];
     const plenty = (r: Reach): number => (last.includes(r.kind) ? 2 : 0) + (r.has >= 2 * basket ? 1 : 0);
-    const sorted = reach.filter((r) => r.gives >= basket * (r.wild ? HARVEST_WILD_SPARE : 1)).sort((a, b) => plenty(a) - plenty(b) || a.has - b.has || (a.kind < b.kind ? -1 : 1));
-    const [field, wild] = [sorted.filter((r) => !r.wild), sorted.filter((r) => r.wild)];
+    const sorted = reach.slice().sort((a, b) => plenty(a) - plenty(b) || a.has - b.has || (a.kind < b.kind ? -1 : 1));
+    const [field, wild] = [sorted.filter((r) => r.field >= basket), sorted.filter((r) => r.field < basket && r.bush >= HARVEST_WILD_SPARE * basket)];
     const pick: Reach[] = [];
     const kinds = (hall > HARVEST_LARGE_HALL ? HARVEST_KINDS_LARGE : HARVEST_KINDS) + HARVEST_OTHERS - rest.length;
     while (pick.length < kinds && field.length + wild.length > 0) {
       const from = pick.length % 2 === 0 && field.length > 0 && (plenty(field[0] as Reach) === 0 || wild.length === 0 || plenty(wild[0] as Reach) > plenty(field[0] as Reach)) ? field : wild.length > 0 ? wild : field;
       pick.push(from.shift() as Reach);
     }
-    const out: HarvestWant[] = [...pick.map((r) => ({ id: 'crop' as const, kind: r.kind, need: basket, ...(r.wild ? { wild: true as const } : {}) })), ...rest];
+    const out: HarvestWant[] = [...pick.map((r) => ({ id: 'crop' as const, kind: r.kind, need: basket, ...(r.field < basket ? { wild: true as const } : {}) })), ...rest];
     if (out.length < 2 && trees) out.push({ id: 'wood', need: HARVEST_LOGS + half });
     return out;
   }

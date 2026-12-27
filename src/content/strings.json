@@ -67,7 +67,7 @@
   "announce.midwinter.great_more": "The midwinter feast: {ale} drinks, {meals} good meals, and a seat for everyone. {who}Better than last winter's, they say. They will talk of it till spring.",
   "announce.midwinter.fair": "The midwinter feast: {ale} drinks and {meals} good meals. {who}A good evening. {short}",
   "announce.midwinter.poor": "The midwinter feast: {ale} drinks and {meals} good meals. {who}{short} It was a short evening.",
-  "announce.harvest.offered": "Shall the hall keep a harvest evening in {n|day|days}? [u] [f] answers. It asks for {wants}.",
+  "announce.harvest.offered": "Shall the hall keep a harvest evening in {n|day|days}? It asks for {wants}: [u] [f].",
   "announce.harvest.brought.crop": "{kind} for the harvest evening: a basket is in. {left}",
   "announce.harvest.brought.brew": "A new barrel for the harvest evening, of a kind the cellar had not. {left}",
   "announce.harvest.brought.roast": "There is something for the spit at the harvest evening. {left}",

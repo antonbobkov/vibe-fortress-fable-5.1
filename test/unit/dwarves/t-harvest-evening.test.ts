@@ -83,7 +83,7 @@ describe('the harvest evening', () => {
     // Barley and strawberries are no crops of autumn, and cabbages sown in autumn come too late: rye first, which the hall has none of. A wine would be new.
     expect(reader(w).harvest()).toEqual({ state: 'offered', days: 32, cellar: ['ale'], drinks: 12, logs: 4, full: false, wants: [
       { id: 'crop', kind: 'rye', need: 4, have: 0, met: false }, { id: 'crop', kind: 'turnip', need: 4, have: 0, met: false }, { id: 'brew', need: 12, have: 0, met: false }] });
-    expect(say(w, w.events('HarvestOffered')[0]!)).toBe('! Shall the hall keep a harvest evening in 32 days? [u] [f] answers. It asks for 4 rye, 4 turnips and 12 drinks of a new kind.');
+    expect(say(w, w.events('HarvestOffered')[0]!)).toBe('! Shall the hall keep a harvest evening in 32 days? It asks for rye, turnips and a new barrel: [u] [f].');
     expect(answer(w, 'maybe')).toEqual({ ok: false, reason: 'bad_setting' });
     expect(answer(w, 'yes')).toEqual({ ok: true });
     const make = (type: string, material: string, count: number): void => {
