@@ -9,7 +9,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { Job, JobBoard, JobSink, ItemFilter } from '@systems/jobs';
 import type { JobsReader } from '@systems/jobs';
 import type { ItemsReader } from '@systems/items';
-import { HALF_FUELS_PER_JOB, MAGMA_POWER_LEVEL } from './constants';
+import { HALF_FUELS_PER_JOB, MAGMA_POWER_LEVEL, METAL_MADE_AS } from './constants';
 import { MELT_RETURN_PERCENT, ORDER_AHEAD_TICKS, OUT_OF_REACH_RETRY_TICKS } from './constants';
 import { MAGMA_C } from '@systems/fluids/constants';
 import { rollQuality } from './quality';
@@ -851,7 +851,7 @@ export class WorkshopOperator {
     for (const m of out) {
       const metal = materials.byIndex(m);
       if (metal?.class !== 'metal') continue;
-      const ways = Array.from(this.recipes.values()).filter((r) => r.outputs.some((o) => o.item === 'bar' && recipeMadeMaterial(r, o.material) === metal.id)).map((r) => lacks(r, NO_ORDER));
+      const ways = Array.from(this.recipes.values()).filter((r) => r.outputs.some((o) => o.item === METAL_MADE_AS && recipeMadeMaterial(r, o.material) === metal.id)).map((r) => lacks(r, NO_ORDER));
       if (ways.every((way) => way.length > 0)) for (const way of ways) for (const next of way) out.add(next);
     }
     return out;
