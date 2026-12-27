@@ -480,6 +480,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The mothers talk | The second goblin mother knows how we answered the first: "The last one has told her to ask politely." The Thanes next door talk as well, and a maker is looked at twice after one who left in the night | 24 § Announcements and the log, *More than one voice* | Keep |
 | The first one in | The wall gives, the clock stops, and the whole chamber lies there: the crown on the coffin, the gold, and what wakes beside it. It glints, and none of it is ours until somebody has walked in: "Dagny Coldfist is the first to stand in the king's tomb since the old folk shut it" (T-1809) | 03 § Sealed vaults, *Nobody's yet* | `vaults[].unentered` |
 | Nobody goes down there | A beast is about below, and the hall may be told to stay out until it is gone: ten put down their axes and come up the long way round, and the mushroom wood waits. Whoever has the thing between him and the stair sits still in the dark (T-1810) | 18 § Cavern monsters, *Keep out* | the `h` key; `threats.keptOut` |
+| A hand on the wound | Down in the dark, with the beast between them and the stair, somebody kneels by the one who lies there and holds the wound shut, for hours if need be. Another looks for a rag. She is still alive when the way is clear, unless the one who holds her gets too thirsty (T-1815) | 18 § Cavern monsters, *The wounded* | `Brain.holds`, `WOUND_LOOK_TICKS` |
 
 ## Declined
 
