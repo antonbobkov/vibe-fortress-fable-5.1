@@ -447,7 +447,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Steel for cows | Play-test 54: each people pays for what it lacks. Steel bought of the mountain in spring goes to the hills in summer, and comes home as three cows, a sheep and five hens | 20 § The scarcity price | Keep: it is trade doing what trade does |
 | Gone when a goblin falls | Play-test 52: an archer who fell in a siege walked as a ghost in the middle of it, and left when a goblin was struck down. Nobody had to know his wish | 10 § The lingering, Its wish | The `my_killer` row |
 | It tries the door | What lives in a cavern comes up the stair by ones and twos, finds the door shut, goes home and comes back another day (T-1762). Leave the door open once and it is in the dormitory | 18 § Cavern monsters | `CAVE_BALK_TICKS`; the counts in [threat-schedules.md](03-content/threat-schedules.md) § Cavern monsters |
-| Its fill of us | A crawler that nobody answers wounds three or four, has had its fill of us and goes home, and lets the hall be for two weeks (T-1782). Then it is hungry again | 18 § Cavern monsters, *It has its fill* | `CAVE_FILL`, `CAVE_ENOUGH_DAYS` |
+| Its fill of us | A crawler that nobody answers wounds three or four, has had its fill of us and goes home, and lets the hall be for a season (T-1782). Then it is hungry again | 18 § Cavern monsters, *It has its fill* | `CAVE_FILL`, `CAVE_ENOUGH_DAYS` |
 | The price of a plank | Somebody at the water's edge says what shines over there and how few floors would reach it, and Threats says what lives there. Lay the last one, and "Now it can walk to us, too" (T-1785) | 03 § Discovery, *The far shore* | `FAR_SHORE_MOST` |
 
 ## Declined

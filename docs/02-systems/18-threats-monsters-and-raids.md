@@ -595,7 +595,7 @@ While the fortress alert is Calm (16 § Alerts), the danger line of `RaidArrived
 | `CAVE_SLEEP_HOURS` | 24 to 96 | Hours that a sleeper in the hall's own piece sleeps on once its cavern is open: the time to hang a door (§ Cavern monsters; measured) |
 | `CAVE_HEARS_LEVELS` | 2 | Levels up and down within which such a sleeper hears a dwarf near it (§ Cavern monsters; measured: at any level a hall eight levels above woke it in the hour of the breach) |
 | `CAVE_FILL` | 1, 3, 3, 4, 4 | The dwarves that a cavern's creature wounds before it goes home, by the region's peril (§ Cavern monsters; measured) |
-| `CAVE_ENOUGH_DAYS` | 14 | How long it lets the hall be then (§ Cavern monsters; *unmeasured*) |
+| `CAVE_ENOUGH_DAYS` | 28 | How long it lets the hall be then: a season (§ Cavern monsters; measured: at 14 the same blind stalker came back within the season, and one hall of twelve in four that never answered lost half its people) |
 | `CAVE_WAY_TICKS` | 600 | How long one goes for nobody out of its sight after the alert that it can walk in (*unmeasured*) |
 | `CAVE_BALK_TICKS` | 100 | How long one lets it be after it found no way to whom it went for (*unmeasured*) |
 | `VAULT_GUARDIAN_REACH` | 12 | A guardian (a king's tomb's, the sunken halls' stalker) hunts fortress creatures this near its home, and walks home without one (§ Cavern monsters; *unmeasured*) |
