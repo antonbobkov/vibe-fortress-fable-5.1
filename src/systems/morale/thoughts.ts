@@ -267,6 +267,14 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'traveller_tale': return s(event, 'pay') === 'tale';
     case 'traveller_same_tale': return s(event, 'flaw') === 'same_tale';
     case 'traveller_died': return event['guest'] === true;
+    // 28: what came of a guest.
+    case 'guest_at_the_grave': return ['sat', 'stayed'].includes(s(event, 'end'));
+    case 'guest_took_the_dead': return ['took', 'without'].includes(s(event, 'end'));
+    case 'guest_robbed_us': return s(event, 'end') === 'robbed';
+    case 'guest_feast_great': return s(event, 'end') === 'great';
+    case 'guest_feast_poor': return s(event, 'end') === 'poor';
+    case 'guest_fought': return s(event, 'end') === 'fought';
+    case 'goblin_said_thanks': return ['bones', 'earth'].includes(s(event, 'end'));
     case 'thane_grumbled': return event['met'] === false;
     // 10 § Inspiration: an idea nobody answered or the hall never fed, and one refused.
     case 'inspiration_faded': return s(event, 'why') !== 'maker_gone';
@@ -386,7 +394,7 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
   const dead = n(event, 'id') || n(event, 'dwarfId');
   if (def.id === 'dwarf_died' || def.id === 'child_died') return all.filter((id) => id !== dead);
   if (['hearth_lit', 'the_fire_came_too', 'new_hearth_hall_tier', 'raid_arrived', 'raid_repelled', 'caravan_arrived',
-    'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'the_captain_rests', 'saw_wisp', 'held_a_feast', 'thane_pleased', 'midwinter_great', 'midwinter_kept', 'midwinter_poor', 'traveller_tale', 'traveller_same_tale', 'traveller_died', 'night_of_names', 'the_mere_is_quiet', 'laid_to_rest',
+    'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'the_captain_rests', 'saw_wisp', 'held_a_feast', 'thane_pleased', 'midwinter_great', 'midwinter_kept', 'midwinter_poor', 'traveller_tale', 'traveller_same_tale', 'traveller_died', 'guest_at_the_grave', 'guest_took_the_dead', 'guest_robbed_us', 'guest_feast_great', 'guest_feast_poor', 'guest_fought', 'guest_died', 'goblin_said_thanks', 'night_of_names', 'the_mere_is_quiet', 'laid_to_rest',
     'beast_went_away', 'beast_driven_off', 'beast_slain'].includes(def.id)) return all;
   if (def.id === 'grudge_struck') return all;
   // 27 § The settlement: whoever likes owning fine things has less to say against it.

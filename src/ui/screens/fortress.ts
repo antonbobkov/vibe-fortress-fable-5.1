@@ -42,6 +42,7 @@ import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constant
 import { type BatchReach, besideDeepWater, besideMagma, boxLevels, boxTiles, type DesignatePlan, DesignateTool, drawDesignatePanel, fortressReach, letsMagmaOut, letsWaterIn, priorityWithWord, rampTopped, rectTiles, stairOverAir, type TilePoint } from '../panels/designate';
 import { ideaOf } from '../inspiration';
 import { midwinterOf } from '../panels/units-midwinter';
+import { guestAsked } from '../panels/units-guest';
 import { travellerAsked } from '../panels/units-traveller';
 import { bayView } from '../bay-lines';
 import { BuildTool, drawBuildPanel } from '../panels/build';
@@ -602,6 +603,7 @@ export class FortressScreen implements Screen {
       : panel === 'units' && this.units.openedIdea(this.host) !== undefined ? 'inspiration'
       : panel === 'units' && this.units.openedFeast(this.host) !== null ? 'midwinter'
       : panel === 'units' && this.units.openedTraveller(this.host) !== null ? 'traveller'
+      : panel === 'units' && this.units.openedGuest(this.host) !== null ? 'guest'
       : panel === null || panel === 'threats' ? undefined : PANEL_CONTEXTS[panel];
     if (own !== undefined) out.push(own);
     if (panel === 'threats') {
@@ -811,7 +813,7 @@ export class FortressScreen implements Screen {
     if (event.type === 'SortieShort' && (this.settings.autoPauseDanger || this.settings.autoPauseAlert)) this.host.openMuster?.();
     // 27 § The tale: somebody died on a raid. The hall stops for it, with the tale a key away.
     const fell = event.type === 'SortieReturned' && done.line.tale !== undefined && Array.isArray(event['dead']) && event['dead'].length > 0;
-    if (event.type !== 'CavernBreached' && event.type !== 'MidwinterFeast' && event.type !== 'TravellerOffered' && event.type !== 'RaidersOffer' && !fell) return;
+    if (event.type !== 'CavernBreached' && event.type !== 'MidwinterFeast' && event.type !== 'TravellerOffered' && event.type !== 'GuestCame' && event.type !== 'RaidersOffer' && !fell) return;
     if (this.settings.autoPauseDanger || this.settings.autoPauseAlert) {
       // 21 § The traveller snowed in; 18 § Party AI, Shut in: a question that only the player can answer, and a life hangs on it.
       if (event.type !== 'MidwinterFeast') {
@@ -1123,6 +1125,11 @@ export class FortressScreen implements Screen {
     return line.traveller !== undefined && travellerAsked(this.host.readers)?.id === line.traveller;
   }
 
+  /** Whether a log line is the coming of a guest who is still here, or to come (28). */
+  private guestLine(line: LogLine): boolean {
+    return line.guest !== undefined && guestAsked(this.host.readers)?.name === line.guest;
+  }
+
   /** Whether a log line is the offer of raiders shut in, and it stands (18 § Party AI, Shut in). */
   private raidersLine(line: LogLine): boolean {
     const readers = this.host.readers;
@@ -1162,6 +1169,11 @@ export class FortressScreen implements Screen {
     if (this.travellerLine(line)) {
       this.openPanel('units');
       this.units.openTraveller();
+      return true;
+    }
+    if (this.guestLine(line)) {
+      this.openPanel('units');
+      this.units.openGuest();
       return true;
     }
     if (this.raidersLine(line)) {
@@ -1582,7 +1594,7 @@ export class FortressScreen implements Screen {
       // A click centres on the entry's place; a click on the chosen entry goes there (T-679).
       if (again) this.goToLine(line);
       else if (line.focus !== undefined) this.focusLine(line.focus);
-    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null, idea: (line) => this.ideaLine(line), feast: (line) => this.feastLine(line), traveller: (line) => this.travellerLine(line), raiders: (line) => this.raidersLine(line), tale: (line) => this.taleLine(line) !== 0 }, ctx,
+    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null, idea: (line) => this.ideaLine(line), feast: (line) => this.feastLine(line), traveller: (line) => this.travellerLine(line), guest: (line) => this.guestLine(line), raiders: (line) => this.raidersLine(line), tale: (line) => this.taleLine(line) !== 0 }, ctx,
     (filter) => ctx.ownKey?.(String(filter + 1)));
     if (panel.id !== 'help') this.drawShiftNote(surface, body);
     // A cut panel that drew past the cap's rows cannot lay itself out in them.

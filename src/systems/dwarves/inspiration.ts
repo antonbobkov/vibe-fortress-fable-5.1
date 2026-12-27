@@ -11,7 +11,7 @@ import { C, ItemFlag, type Building, type Item, type WorkOrder } from '@core/com
 import { TICKS_PER_DAY } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import type { Registry } from '@core/registry';
-import type { RngStream } from '@core/rng';
+import { RngStream } from '@core/rng';
 import type { InitContext, JobProducer, TickContext } from '@core/system';
 import type { EntityId, Quality, Tick, TileIndex } from '@core/types';
 import { LESSER } from '@content/artifacts';
@@ -197,6 +197,15 @@ export class Inspirations {
     const idea = this.idea(maker.id, maker.skill, maker.level, rng);
     if (idea === null) return;
     this.offer(idea, ctx);
+  }
+
+  /** 28 § The maker: a guest's lesson moves a master who has a place free; on a stream of its own, so the season's roll is as it was. */
+  moved(dwarfId: EntityId, ctx: TickContext): void {
+    if (!ctx.readers.has('13') || !this.dwarves.adults().includes(dwarfId) || this.all.some((i) => i.state === 'offered')) return;
+    const { skill, level } = this.skillOf(dwarfId);
+    if (level < INSPIRE_MIN_LEVEL || this.all.filter((i) => i.dwarfId === dwarfId).length >= places(level) || (this.rest.get(dwarfId) ?? 0) > ctx.tick) return;
+    const idea = this.idea(dwarfId, skill, level, RngStream.forStream(ctx.world.seed, `28.idea.${ctx.tick}`));
+    if (idea !== null) this.offer(idea, ctx);
   }
 
   private offer(idea: Omit<Inspiration, 'id' | 'state' | 'answerBy'>, ctx: TickContext): void {

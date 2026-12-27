@@ -4292,6 +4292,38 @@
     "id": "hint_straw"
   },
   {
+    "table": "thoughts",
+    "id": "guest_at_the_grave"
+  },
+  {
+    "table": "thoughts",
+    "id": "guest_took_the_dead"
+  },
+  {
+    "table": "thoughts",
+    "id": "guest_robbed_us"
+  },
+  {
+    "table": "thoughts",
+    "id": "guest_feast_great"
+  },
+  {
+    "table": "thoughts",
+    "id": "guest_feast_poor"
+  },
+  {
+    "table": "thoughts",
+    "id": "guest_fought"
+  },
+  {
+    "table": "thoughts",
+    "id": "guest_died"
+  },
+  {
+    "table": "thoughts",
+    "id": "goblin_said_thanks"
+  },
+  {
     "table": "sounds",
     "id": "horn_out"
   },

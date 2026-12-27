@@ -107,6 +107,7 @@ export const COMMAND_TYPES = [
   'AnswerMuster',
   'CallInSortie',
   'AnswerTraveller',
+  'AnswerGuest',
   'AnswerRaiders',
 ] as const;
 
@@ -241,6 +242,7 @@ export const COMMAND_OWNERS: Readonly<Record<CommandType, string>> = Object.free
   AnswerMuster: '27',
   CallInSortie: '27',
   AnswerTraveller: '21',
+  AnswerGuest: '21',
   AnswerRaiders: '18',
 });
 
@@ -349,6 +351,7 @@ export const COMMAND_FIELDS: Readonly<Record<CommandType, string>> = Object.free
   AnswerMuster: "sortieId, answer, without[]",
   CallInSortie: "sortieId",
   AnswerTraveller: "answer",
+  AnswerGuest: "answer",
   AnswerRaiders: "partyId, answer",
 });
 
@@ -416,6 +419,7 @@ export const REJECT_REASONS = [
   'no_inspiration',
   'no_feast',
   'no_traveller',
+  'no_guest',
   'already_held',
   'already_deferred',
   'out_of_reach',

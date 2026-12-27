@@ -7,7 +7,7 @@
 import { dayOfSeasonOf, seasonOf, yearOf } from '@core/calendar';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import { C } from '@core/components';
-import { TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
+import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import { RngStream } from '@core/rng';
@@ -18,9 +18,7 @@ import type { BuildingsReader } from '@systems/buildings/reader';
 import { equipStartingClothes } from '@systems/dwarves/clothing';
 import { calm } from '@systems/dwarves/mourning';
 import type { DwarvesReader } from '@systems/dwarves/reader';
-import { dwarfComponents } from '@systems/dwarves/rules/components';
-import { LIKES_STREAM } from '@systems/dwarves/rules/likes';
-import { makeDwarf, uniqueName, type NamesTable } from '@systems/dwarves/rules/make-dwarf';
+import { uniqueName, type NamesTable } from '@systems/dwarves/rules/make-dwarf';
 import { grantXp } from '@systems/dwarves/skills';
 import type { LocalMapSpec } from '@systems/embark/spec';
 import { removeLeavingEquipment } from '@systems/items/leaving';
@@ -37,6 +35,7 @@ import {
   TRAVELLER_PERMILLE, TRAVELLER_REST_YEARS, TRAVELLER_SEATS, TRAVELLER_SKILL_MAX, TRAVELLER_SKILL_MIN, TRAVELLER_SUPPER_HOUR, TRAVELLER_TEACH_XP,
   TRAVELLER_WAIT_HOURS, TRAVELLER_WHYS,
 } from './constants';
+import { joinHall } from './newcomer';
 
 const WINTER = 3;
 /** The day of winter, from 1, that spring comes after. */
@@ -142,6 +141,11 @@ export class Traveller {
   private who: TravellerState | null = null;
 
   constructor(private readonly spec: LocalMapSpec | null, private readonly danger: (ctx: InitContext) => boolean) {}
+
+  /** Whether they are on the map. */
+  here(): boolean {
+    return this.who !== null && this.who.phase !== 'gone';
+  }
 
   // ---------- what the player sees ----------
 
@@ -327,21 +331,8 @@ export class Traveller {
 
   /** The dwarf the guest is from now on; false when the hall takes no more. */
   private stay(ctx: TickContext, who: TravellerState, base: Readonly<Record<string, string | number>>): boolean {
-    const dwarves = ctx.readers.of<DwarvesReader>('10');
-    if (dwarves.population() >= ctx.world.fortress.populationCap) return false;
-    const at = ctx.world.services.movement?.tileOf(who.id) ?? -1;
-    if (at < 0) return false;
-    const rng = RngStream.forStream(ctx.world.seed, `${travellerStream(who.year)}.self`);
-    const secondary = KEY_PROFESSIONS.find((p) => p.primary === who.skill)?.secondary;
-    const made = makeDwarf(rng, ctx.registry, { skills: { [who.skill]: who.level, ...(secondary === undefined ? {} : { [secondary]: Math.ceil(who.level / 3) }) } });
-    const record = { ...made, name: who.name, sex: who.sex };
-    removeLeavingEquipment(ctx.world, who.id);
-    ctx.world.entities.destroy(who.id);
-    const id = ctx.spawn.creature(ctx.registry.table('creatures').index('dwarf'), at, 'fortress', {
-      name: record.name, sex: record.sex, ageTicks: record.ageYears * TICKS_PER_YEAR, child: false,
-      dwarf: dwarfComponents(record, ctx.registry, rng, 'none', RngStream.forStream(ctx.world.seed, `${travellerStream(who.year)}.${LIKES_STREAM}`)),
-    });
-    equipStartingClothes(ctx.world as World, id, at);
+    const id = joinHall(ctx, travellerStream(who.year), who);
+    if (id === 0) return false;
     this.who = { ...this.kept(who), phase: 'gone', id };
     ctx.emit({ type: 'TravellerPaid', ...base, id, pay: 'stay' });
     ctx.emit({ type: 'ImmigrantsArrived', ids: [id], count: 1, children: 0, guaranteed: false, traveller: true });
