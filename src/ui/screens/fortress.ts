@@ -503,7 +503,7 @@ export class FortressScreen implements Screen {
     private readonly keymap: Keymap,
     private readonly strings: Strings,
   ) {
-    this.log = new AnnouncementLog(strings, host.registry, this.ui);
+    this.log = new AnnouncementLog(strings, host.registry, this.ui, () => host.debug?.seed() ?? '');
     this.hints = new HintEngine(host.registry, host.ui, this.log);
     this.help = new HelpPanel(host.registry, keymap, strings, host.legendCells);
   }

@@ -1,4 +1,5 @@
 /** The permanent record of a finished fortress (24 § The legend record). */
+import { otherWordings } from '@ui/voices';
 import { dayIndexOf, formatDate } from '@core/calendar';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import type { Registry } from '@core/registry';
@@ -183,7 +184,7 @@ function escapeRegExp(text: string): string {
 class LineKinds {
   private readonly kinds: readonly LineKind[];
   private readonly deaths: readonly LineKind[];
-  private readonly byKey = new Map<string, LineKind>();
+  private readonly byKey = new Map<string, readonly LineKind[]>();
 
   constructor(private readonly strings: Strings) {
     const all = lineKinds(strings);
@@ -209,10 +210,10 @@ class LineKinds {
   foldKey(line: LogLine): string | null {
     if (this.isDeath(line)) return null;
     if (line.key !== undefined) {
-      const kind = this.kindOf(line.key);
-      if (!kind.fields.some((field) => SUBJECT_FIELDS.has(field))) return `${kind.key}|`;
-      const named = who(kind, kind.re.exec(line.text)) ?? (line.subject === undefined ? `text|${line.text}` : `#${line.subject}`);
-      return `${kind.key}|${named}`;
+      const kinds = this.kindsOf(line.key);
+      if (!kinds.some((kind) => kind.fields.some((field) => SUBJECT_FIELDS.has(field)))) return `${line.key}|`;
+      const named = kinds.reduce<string | null>((found, kind) => found ?? who(kind, kind.re.exec(line.text)), null) ?? (line.subject === undefined ? `text|${line.text}` : `#${line.subject}`);
+      return `${line.key}|${named}`;
     }
     for (const kind of this.kinds) {
       const named = who(kind, kind.re.exec(line.text));
@@ -222,23 +223,25 @@ class LineKinds {
   }
 
   /**
-   * A key's template as a pattern, made once; `get` with no params gives the template as written.
-   * It ignores case, as the log capitalizes a line's first letter.
+   * A key's template and its other wordings (24 § Announcements and the log, More than one voice) as patterns, the most
+   * literal first, made once; `get` with no params gives the template as written.
+   * They ignore case, as the log capitalizes a line's first letter.
    */
-  private kindOf(key: string): LineKind {
-    let kind = this.byKey.get(key);
-    if (kind === undefined) {
-      kind = lineKind(key, this.strings.get(key), 0, 'si');
-      this.byKey.set(key, kind);
+  private kindsOf(key: string): readonly LineKind[] {
+    let kinds = this.byKey.get(key);
+    if (kinds === undefined) {
+      kinds = [this.strings.get(key), ...otherWordings(key)].map((text) => lineKind(key, text, text.replace(PLACEHOLDER, '').length, 'si')).sort((a, b) => b.literal - a.literal);
+      this.byKey.set(key, kinds);
     }
-    return kind;
+    return kinds;
   }
 }
 
 /** The creature a line read back by its template names, '' for a template that names none; null when the text is not the template's. */
 function who(kind: LineKind, match: RegExpExecArray | null): string | null {
   if (match === null) return null;
-  return kind.fields.map((field, i) => SUBJECT_FIELDS.has(field) ? match[i + 1] : '').join('|');
+  // By the field, once each: a line's wordings name the same ones in another order.
+  return [...new Map(kind.fields.flatMap((field, i): [string, string][] => (SUBJECT_FIELDS.has(field) ? [[field, match[i + 1] ?? '']] : [])))].sort(([a], [b]) => a.localeCompare(b)).map(([, name]) => name).join('|');
 }
 
 /**
