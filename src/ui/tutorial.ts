@@ -23,7 +23,7 @@ import type { PlantRow, PlantsReader } from '@systems/plants';
 import { seasonAllows } from '@systems/plants/growth';
 import type { WorkshopsReader } from '@systems/workshops';
 import type { WorldMap } from '@systems/worldgen';
-import { TUTORIAL_BOX_COLS, TUTORIAL_LOGS } from './constants';
+import { TUTORIAL_BOX_COLS, TUTORIAL_DIG_TILES, TUTORIAL_LOGS } from './constants';
 import { PANEL_CONTEXTS, type KeyContext, type Keymap } from './keymap';
 import { wrapText } from './messages';
 import type { Speed } from './status';
@@ -117,7 +117,7 @@ export function tutorialCheck(check: string, f: TutorialFacts, memo: TutorialMem
       if (f.lookTile !== null) memo[f.lookDwarf ? 'dwarf' : 'tile'] = true;
       return memo['tile'] === true && memo['dwarf'] === true;
     case 'dig_designated':
-      return f.digDesignations() > 0;
+      return f.digDesignations() >= TUTORIAL_DIG_TILES;
     case 'stairs_designated':
       if (first) memo['stairs'] = f.downStairs();
       return f.stairDesignations() > 0 || f.downStairs() > (memo['stairs'] as number);

@@ -558,7 +558,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.tutorial.skip': '[F1] skip step',
   'ui.tutorial.end': '[Shift+F1] end tutorial',
   'ui.tutorial.close': '[F1] close',
-  'ui.tutorial.done': 'The hearth is lit. This is a deepholm now, and it is yours. A door for it comes next: [?] has a page, Start, on what to do first, and lists every key.',
+  'ui.tutorial.done': 'The hearth is lit. This is a deepholm now, and it is yours. A door in the passage comes next: order one with [o], set it with [b], and choose Lock on alert in its panel. [?] has a page, Start, on what to do first, and lists every key.',
   'ui.tutorial.done_skipped': 'That is the tutorial. The fortress is yours. Lost? [?] has a page, Start, on what to do first, and lists every key.',
   // What the inside of the hill looks like in each mode, for `{undug}` in a step's text; and the rock beside open ground, for `{face}`.
   'ui.tutorial.undug.graphics': 'grey',
@@ -1970,6 +1970,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.build.rule.floor_over_open': 'needs a floor over open space, or open space over stairs',
   'ui.build.rule.stair_in_air': 'nothing holds it there: build it from below, up stairs first and the next on them',
   'ui.build.rule.floor_between_walls': 'needs walls on two opposite sides',
+  // T-1791: the refusal's own end, which says where it can go.
+  'ui.build.rule_way.floor_between_walls': '{rule}: hang it in a passage one tile wide',
   'ui.build.rule.on_stair': 'cannot stand on a stair: a locked hatch [b > Furniture] shuts it',
   'ui.build.rule.on_stair_foot': 'cannot stand on a stair: a locked hatch [b > Furniture] on its upper end shuts it',
   'ui.build.rule.on_ramp': 'cannot stand on a ramp: level it with Dig [d] first, or build on the tile inside it',

@@ -1992,12 +1992,18 @@ export class Game {
       this.openWorldGen();
       return;
     }
-    this.userSettings.tutorialOffered = true;
-    this.persistSettings();
+    this.tutorialKnown();
     this.confirm('c_tutorial', {}, (yes) => {
       if (yes) void this.startTutorial();
       else this.openWorldGen();
     });
+  }
+
+  /** The player has heard of the tutorial, asked or by the menu: New world asks no more (T-1791). */
+  private tutorialKnown(): void {
+    if (this.userSettings.tutorialOffered) return;
+    this.userSettings.tutorialOffered = true;
+    this.persistSettings();
   }
 
   /**
@@ -2006,6 +2012,7 @@ export class Game {
    * and the tutorial's box over the fortress screen.
    */
   async startTutorial(): Promise<void> {
+    this.tutorialKnown();
     await this.working(this.strings.get('ui.busy.tutorial'));
     let world: WorldMap;
     let regionId: number;

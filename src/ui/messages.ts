@@ -6,7 +6,7 @@
  *   `reject.<reason>` line; where the command tells more (which building, which kind of thing went
  *   missing) a more specific line is chosen: `ui.reject.<reason>.<CommandType>` for a reason whose
  *   cause depends on the command, `ui.reject.not_found.<subject>` for a thing that is gone, and the
- *   building's own placement rule for `bad_placement` ("Door needs walls on two opposite sides").
+ *   building's own placement rule for `bad_placement` ("Door needs walls on two opposite sides: hang it in a passage one tile wide").
  * - Job and workshop blocks: `11` § Player-facing behavior ("the jobs panel names the reason"),
  *   `12` § Operation 3 ("waiting for <input>"): the missing item and count, and the workshop that
  *   makes it when the recipes name one to three.
@@ -1260,7 +1260,7 @@ export function rejectionText(env: MessageEnv, command: Command | undefined, rea
   return s.get('ui.reject.unknown');
 }
 
-/** "Door needs walls on two opposite sides": the building's rule where a placement failed. */
+/** "Door needs walls on two opposite sides: hang it in a passage one tile wide": the building's rule where a placement failed. */
 function placementRule(env: MessageEnv, command: Command): string | null {
   const b = buildingsOf(env.readers);
   const type = command['buildingType'];
@@ -1273,7 +1273,10 @@ function placementRule(env: MessageEnv, command: Command): string | null {
   const rule = blockedText(env, type, ghost);
   if (rule === null) return null;
   const name = capitalize(env.registry.table<NamedRow>('buildings').byId(type)?.name ?? type.replace(/_/g, ' '));
-  return env.strings.get('ui.reject.bad_placement.building', { name, rule });
+  // T-1791: a refusal has room for the way out of it (a door: "hang it in a passage one tile wide").
+  const way = `ui.build.rule_way.${ghost.rule}`;
+  const said = ghost.bad.length > 0 && env.strings.has(way) && rule === env.strings.get(`ui.build.rule.${ghost.rule}`) ? env.strings.get(way, { rule }) : rule;
+  return env.strings.get('ui.reject.bad_placement.building', { name, rule: said });
 }
 
 /**
