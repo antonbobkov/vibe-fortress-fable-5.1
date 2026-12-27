@@ -20,7 +20,7 @@ import type { CombatReader } from '@systems/combat/reader';
 import { wentAstray } from '@systems/combat/factions';
 import { weaponOf } from '@systems/combat/melee';
 import { ARTIFACT_STREAMS } from '@systems/items/artifacts';
-import { removeLeavingEquipment } from '@systems/items/leaving';
+import { heldByAll, removeLeavingEquipment, type HeldByAll } from '@systems/items/leaving';
 import type { ItemsReader } from '@systems/items/reader';
 import type { Job, JobsReader } from '@systems/jobs';
 import { grantXp } from '@systems/dwarves/skills';
@@ -1214,6 +1214,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     };
     // § Old work: shown once and still the merchants', it goes home to come again; one left on the map does not.
     const unsold = a.oldWork?.last === true ? undefined : a.oldWork?.itemId;
+    const held = heldByAll(ctx.world);
     for (const id of a.goods) {
       const it = ctx.world.entities.get(id, C.Item);
       if (!it) continue;
@@ -1228,13 +1229,13 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       if ((it.flags & ItemFlag.Merchant) !== 0) {
         const kept = id === unsold ? ctx.world.services.items?.artifactOf?.(id) : undefined;
         if (kept !== undefined) this.heldArtifact[a.civ] = kept;
-        if (it.occupantId && ctx.world.entities.alive(it.occupantId)) this.sellOccupant(ctx, it.occupantId, a.civ);
+        if (it.occupantId && ctx.world.entities.alive(it.occupantId)) this.sellOccupant(ctx, it.occupantId, a.civ, held);
         ctx.world.services.items?.destroy(id, 'caravan_departed');
       }
     }
     for (const id of [...a.merchants, ...a.guards, ...a.animals]) {
       if (!ctx.world.entities.alive(id) || a.dead.includes(id)) continue;
-      removeLeavingEquipment(ctx.world, id);
+      removeLeavingEquipment(ctx.world, id, [], held);
       ctx.world.entities.destroy(id);
     }
     if (ctx.world.entities.alive(a.partyId)) ctx.world.entities.destroy(a.partyId);
@@ -1267,11 +1268,11 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   }
 
   /** 19 § Caged creatures: what a creature sold in its cage wears goes with it; an artifact among it is `sold`. */
-  private sellOccupant(ctx: TickContext, id: EntityId, civ: Civ): void {
+  private sellOccupant(ctx: TickContext, id: EntityId, civ: Civ, held?: HeldByAll): void {
     for (const { itemId } of ctx.readers.of<ItemsReader>('13').artifacts()) {
       if (itemId !== 0 && ctx.world.entities.get(itemId, C.Item)?.carriedBy === id) ctx.world.services.items?.loseArtifact?.(itemId, 'sold', civ);
     }
-    removeLeavingEquipment(ctx.world, id);
+    removeLeavingEquipment(ctx.world, id, [], held);
     ctx.world.entities.destroy(id);
   }
 

@@ -14,7 +14,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { ItemsReader } from '@systems/items/reader';
 import { water } from '@systems/dwarves/activities';
-import { supplyPlaces } from '@systems/dwarves/foe-ground';
+import { supplyPlaces, type SupplyPlace } from '@systems/dwarves/foe-ground';
 import { grantXp } from '@systems/dwarves/skills';
 import type { Job, JobsReader, JobSink } from '@systems/jobs';
 import { estDistance } from '@systems/jobs/assign';
@@ -262,20 +262,30 @@ export class HealthProducer implements JobProducer {
       if (places === undefined) placesFor.set(forId, places = supplyPlaces(ctx, forId, tileOf(forId)));
       return places;
     };
+    // One search, nearest first, one of a tile (a place takes tiles).
+    const tilesOf = (bandage: boolean, at: TileIndex, most: number): TileIndex[] => items === null || at < 0 ? [] :
+      items.findItems(bandage ? BANDAGE_FILTER : CLOTH_FILTER, most, at, 'walker', { reservable: true, onePerTile: true }).map((id) => items.tileOf(id));
     const lies = (bandage: boolean, forId: EntityId): { place: number; far: number } | null => {
       const at = tileOf(forId);
       if (items === null || at < 0) return null;
       const map = ctx.world.map;
       const places = placesOf(forId) ?? [];
-      // One search, nearest first, one of a tile (a place takes tiles): the first in the best place that has any (T-1595).
-      const tiles = items.findItems(bandage ? BANDAGE_FILTER : CLOTH_FILTER, places.length === 0 ? 1 : Number.POSITIVE_INFINITY, at, 'walker', { reservable: true, onePerTile: true })
-        .map((id) => items.tileOf(id));
+      // The first in the best place that has any (T-1595).
+      const tiles = tilesOf(bandage, at, places.length === 0 ? 1 : Number.POSITIVE_INFINITY);
       for (let k = 0; k <= places.length; k += 1) {
         const allowed = places[k];
         const found = allowed === undefined ? tiles[0] : tiles.find((t) => allowed(t));
         if (found !== undefined) return { place: k, far: estDistance(map.unpack(at), map.unpack(found)) };
       }
       return null;
+    };
+    // The place alone, one past the last for none at all: asked of each waiting dressing each tick of a raid, while the way
+    // to the nearest of them round the foe is far shorter than to each in turn (the slow ticks of 2026-12-27).
+    const placeOf = (bandage: boolean, forId: EntityId, places: readonly SupplyPlace[]): number => {
+      const tiles = tilesOf(bandage, tileOf(forId), Number.POSITIVE_INFINITY);
+      if (tiles.length === 0) return places.length + 1;
+      const k = places.findIndex((place) => place.any(tiles));
+      return k < 0 ? places.length : k;
     };
     // A bandage while one is to be had, unless a cloth lies in a better place, or, for a wound that bleeds until it is
     // bandaged (`nearest`), much nearer: a cloth at ten tiles is on before the bandage at fifty is fetched.
@@ -295,10 +305,10 @@ export class HealthProducer implements JobProducer {
       const bandage = job.data['bandage'] === true;
       if (bandage ? bandagesToHave() === 0 && clothCount() > 0 : clothCount() === 0 && bandageCount() > 0) return true;
       // T-1556: with a raid on, one waiting for a dressing in a worse place than the other's takes the other.
-      if (placesOf(job.target.ref) !== null && (bandage ? clothCount() : bandageCount()) > 0) {
-        const other = lies(!bandage, job.target.ref);
-        const own = other === null ? null : lies(bandage, job.target.ref);
-        if (other !== null && (own === null || other.place < own.place)) return true;
+      const places = placesOf(job.target.ref);
+      if (places !== null && (bandage ? clothCount() : bandageCount()) > 0) {
+        const own = placeOf(bandage, job.target.ref, places);
+        if (own > 0 && placeOf(!bandage, job.target.ref, places) < own) return true;
       }
       if (job.state !== 'blocked' || job.blockedReason !== 'missing_input' || (bandage ? clothCount() : bandageCount()) <= 0) return false;
       const at = tileOf(job.target.ref);

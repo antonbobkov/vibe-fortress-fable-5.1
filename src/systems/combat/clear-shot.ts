@@ -56,6 +56,15 @@ function sparesGuests(ctx: TickContext, shooterId: EntityId): boolean {
   });
 }
 
+/** Whom {@link alliesOn} counts as the shooter's own; null for a shooter of no faction. */
+function ownOf(ctx: TickContext, shooterId: EntityId, guests: boolean): ((id: EntityId) => boolean) | null {
+  const entities = ctx.world.entities;
+  const faction = entities.get(shooterId, C.Creature)?.faction;
+  if (faction === undefined) return null;
+  return (id) => id !== shooterId && !isBodiless(entities, id) && (entities.get(id, C.Creature)?.faction === faction ||
+    (guests && faction === 'fortress' && isGuest(entities, id) && sparesGuests(ctx, shooterId)));
+}
+
 /**
  * The creatures of the shooter's own faction (for a fortress shooter, any fortress creature, and with
  * `guests` those of a caravan at its depot: {@link sparesGuests}) that
@@ -63,16 +72,11 @@ function sparesGuests(ctx: TickContext, shooterId: EntityId): boolean {
  * `ray` is 16's projectile ray from the shooter toward the target and a little past it ({@link RayTo}).
  */
 function* alliesOn(ctx: TickContext, shooterId: EntityId, targetTile: TileIndex, ray: readonly TileIndex[], guests = true): Generator<{ id: EntityId; tile: TileIndex }> {
-  const entities = ctx.world.entities;
-  const faction = entities.get(shooterId, C.Creature)?.faction;
-  if (faction === undefined) return;
+  const own = ownOf(ctx, shooterId, guests);
+  if (own === null) return;
   for (const tile of ray) {
     if (tile === targetTile) continue;
-    for (const id of ctx.readers.spatial.at(tile)) {
-      if (id === shooterId || isBodiless(entities, id)) continue;
-      if (entities.get(id, C.Creature)?.faction === faction ||
-        (guests && faction === 'fortress' && isGuest(entities, id) && sparesGuests(ctx, shooterId))) yield { id, tile };
-    }
+    for (const id of ctx.readers.spatial.at(tile)) if (own(id)) yield { id, tile };
   }
 }
 
@@ -109,7 +113,19 @@ export function meleeOnLine(ctx: TickContext, shooterId: EntityId, target: Entit
 
 /** Whether {@link allyOn} finds one. */
 export function allyOnLine(ctx: TickContext, shooterId: EntityId, targetTile: TileIndex, ray: readonly TileIndex[]): boolean {
-  return allyOn(ctx, shooterId, targetTile, ray) !== 0;
+  const own = ownOf(ctx, shooterId, true);
+  return own !== null && ray.some((tile) => tile !== targetTile && ctx.readers.spatial.someAt(tile, own));
+}
+
+/**
+ * The creatures within `reach` of a tile that a held shot of the shooter could go to instead: hostile to it, and not the
+ * one it holds. For {@link nearestClearTarget}'s `among`: a soldier that weighs the steps around it asks this once, not at
+ * each of them (T-1797). Good while nobody moves, dies or takes another target: within one call, never kept.
+ */
+export function otherFoes(ctx: TickContext, shooterId: EntityId, heldTarget: EntityId, at: TileIndex, reach: number,
+  isHostile: (a: EntityId, b: EntityId) => boolean): readonly EntityId[] {
+  return ctx.readers.spatial.inRadius(at, reach, 'creature')
+    .filter((id) => id !== shooterId && id !== heldTarget && ctx.world.entities.alive(id) && isHostile(shooterId, id));
 }
 
 /**
@@ -117,7 +133,8 @@ export function allyOnLine(ctx: TickContext, shooterId: EntityId, targetTile: Ti
  * other than `heldTarget`, within `range` (Chebyshev on the level, each level between counting
  * two), that `canTake` allows, in line of sight (`rayTo` not null), and, when `keepLineClear`, with
  * no ally on its line. 0 when there is none. Distances are from `from` when given (a tile the shooter
- * weighs stepping to, with `rayTo` from it), else from where the shooter stands.
+ * weighs stepping to, with `rayTo` from it), else from where the shooter stands. `among`, when given, are {@link otherFoes}
+ * of a place whose reach holds all of this one's.
  */
 export function nearestClearTarget(
   ctx: TickContext,
@@ -129,6 +146,7 @@ export function nearestClearTarget(
   rayTo: RayTo,
   keepLineClear: boolean,
   from?: TileIndex,
+  among?: readonly EntityId[],
 ): EntityId {
   const entities = ctx.world.entities;
   const map = ctx.world.map;
@@ -138,8 +156,7 @@ export function nearestClearTarget(
   const origin = from ?? map.index(pos.x, pos.y, pos.z);
   let best = 0;
   let bestDist = Infinity;
-  for (const id of ctx.readers.spatial.inRadius(origin, range, 'creature')) {
-    if (id === shooterId || id === heldTarget || !entities.alive(id) || !isHostile(shooterId, id)) continue;
+  for (const id of among ?? otherFoes(ctx, shooterId, heldTarget, origin, range, isHostile)) {
     const p = entities.get(id, C.Position);
     if (p === undefined) continue;
     const dist = Math.max(Math.abs(p.x - pos.x), Math.abs(p.y - pos.y)) + Math.abs(p.z - pos.z) * 2;

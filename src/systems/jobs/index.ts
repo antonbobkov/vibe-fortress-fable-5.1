@@ -150,15 +150,7 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
       board.trigger('missing_input');
       board.trigger('no_tool');
     } else if (type === 'ItemDestroyed') {
-      const itemId = event['id'] as EntityId;
-      for (const id of board.ids) {
-        const job = board.jobs.get(id);
-        for (const input of job?.inputs ?? []) {
-          if (job !== undefined && (input.reserved.includes(itemId) || input.delivered.includes(itemId))) job.data['inputsInvalidated'] = true;
-          input.reserved = input.reserved.filter((id) => id !== itemId);
-          input.delivered = input.delivered.filter((id) => id !== itemId);
-        }
-      }
+      board.letGo(event['id'] as EntityId, true);
       board.trigger('missing_input');
     } else if (type === 'ItemMerged') {
       // T-684: a stack a job lists merged into another. Stacks merge only under one reservation, so

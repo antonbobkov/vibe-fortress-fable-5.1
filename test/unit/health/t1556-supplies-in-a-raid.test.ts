@@ -8,6 +8,7 @@ import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { C, type Motion } from '@core/components';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { EntityId } from '@core/types';
+import { supplyPlaces } from '@systems/dwarves/foe-ground';
 import type { JobsSystem } from '@systems/jobs';
 import { TestWorld } from '../../scenarios/test-world';
 
@@ -85,5 +86,19 @@ describe('T-1556 supplies in a raid', () => {
     expect(beside.bandaged()).toBe(true);
     const light = scene('t1556-light', { raiders: 0, wound: 3 });
     expect(light.bandaged(), 'a light wound').toBe(true);
+  });
+
+  it('a place holds one of several tiles when it holds any of them, asked in one search', () => {
+    const { w, patient } = scene('t1556-any');
+    const from = w.index(22, 21, ROOM);
+    const places = supplyPlaces({ world: w.game.world, readers: w.readers }, patient, from)!;
+    expect(places).toHaveLength(2);
+    const cloth = w.index(32, 26, ROOM); // indoors
+    const near = w.index(24, 20, TOP); // up the stair, off the raiders' ground
+    const pen = w.index(60, 20, TOP); // past the raiders
+    for (const tiles of [[], [cloth], [near], [pen], [pen, near], [pen, cloth], [near, cloth, pen]]) {
+      for (const place of places) expect(place.any(tiles)).toBe(tiles.some((t) => place(t)));
+    }
+    expect(places.map((place) => [place(cloth), place(near), place(pen)])).toEqual([[true, false, false], [true, true, false]]);
   });
 });
