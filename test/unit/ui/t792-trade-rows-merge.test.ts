@@ -61,6 +61,11 @@ describe('T-792 the trade session merges like stacks', () => {
     // T-1312: the finer row names its quality.
     expect(lines[6]).toMatch(/ 8 easy meals \(superior\) +40$/);
     expect(lines.filter((l) => /easy meals? /.test(l))).toHaveLength(2);
+    // The figures end under the last letter of their heading.
+    const end = (l: string, word: string): number => l.indexOf(word) + word.length;
+    expect(end(lines[4]!, ' 100')).toBe(end(lines[3]!, ' price'));
+    expect(lines[4]).toHaveLength(lines[3]!.length);
+    expect(lines[6]).toHaveLength(lines[3]!.length);
   });
 
   it('+ takes one unit and Shift ten, from the row\'s stacks in their order; [a] takes all of the row, then none', () => {
