@@ -108,7 +108,7 @@ Re-equipping considers only fortress items: exclude `merchant`, `at_depot`, `for
 for id in union(wounded, admittedPatients) (ascending, once each):
   B = Body[id]; for w in wounds: if w.severity == light and tick - w.createdTick >= CLOT_TICKS: w.bleed = 0
   bleed = Σ w.bleed for w in wounds where not w.bandaged
-  if bleed > 0: B.blood -= bleed else B.blood = min(B.maxBlood, B.blood + BLOOD_REGEN_PER_TICK) unless infected
+  if bleed > 0: B.blood -= bleed unless a carer is at work on id's stop_bleeding / bandage_animal (state working) else B.blood = min(B.maxBlood, B.blood + BLOOD_REGEN_PER_TICK) unless infected
   B.pain = Σ w.pain * (100 - wil(id)/2)/100 (+10 if any infected)
   wasConscious = B.conscious
   B.conscious = (B.pain < PAIN_UNCONSCIOUS or greatBeast(id)) and B.blood >= B.maxBlood * BLOOD_UNCONSCIOUS_PERCENT/100

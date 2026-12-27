@@ -17,7 +17,7 @@ import { TileFlag } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { hourOf } from '@core/calendar';
-import { ADULT_AGE_YEARS, CIVILIAN_COMBAT_TIMEOUT_TICKS, CIVILIAN_FLEE_NODE_LIMIT, COLD_WORK_HOURS, HIDE_LOOK_TICKS, IDLE_TICKS, NEED_DEFER_PRIORITY, SLEEP_NEED_MIN, THREAT_RADIUS, WATCH_FOE_TILES, WATCH_HOURS, WAY_UP_LOOK_TICKS } from './constants';
+import { ADULT_AGE_YEARS, CIVILIAN_COMBAT_TIMEOUT_TICKS, CIVILIAN_FLEE_NODE_LIMIT, COLD_WORK_HOURS, HIDE_LOOK_TICKS, IDLE_TICKS, NEED_DEFER_PRIORITY, SLEEP_NEED_MIN, THREAT_RADIUS, WATCH_FOE_TILES, WATCH_HOURS, WAY_UP_LOOK_TICKS, WOUND_LOOK_TICKS } from './constants';
 import { CRITICAL, NEED_NAMES, pastHoldMark, WANT, type NeedName } from './needs';
 import { Activities, isMiserable, leisureMark } from './activities';
 import { avoidsFire, BLAST_FLEE_ACTIVITY, burnsNear, DREAD_FLEE_ACTIVITY, FIRE_FLEE_ACTIVITY, findFireRefuge, findWaterRefuge, fireDanger, WATER_FLEE_ACTIVITY, waterDanger } from './fire';
@@ -25,7 +25,8 @@ import { PRIORITY_MAX, TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@co
 import { atArmsLength } from '@core/pathfinding';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { HealthReader } from '@systems/health/reader';
-import { awaitsBandage, roofTile } from '@systems/health/wounds';
+import { WayRoundFoe } from './foe-ground';
+import { awaitsBandage, bleedsOn, roofTile } from '@systems/health/wounds';
 import type { JobsReader } from '@systems/jobs';
 import { PATIENT_SUMMON_PRIORITY } from '@systems/jobs/constants';
 import type { CombatReader } from '@systems/combat/reader';
@@ -57,6 +58,8 @@ export const MARCHING_ACTIVITY = 'Marching';
 /** § Behavior selection step 6: on the way up out of a cavern that is kept out of, and waiting below while a beast stands on every way. */
 export const COMING_UP_ACTIVITY = 'Coming up';
 export const WAITING_BELOW_ACTIVITY = 'Waiting below';
+/** The same, for whoever holds the wound of one who lies down there, or is on the way to it (`Brain.holds`). */
+export const HOLDING_WOUND_ACTIVITY = 'Holding a wound';
 /** The activity text of a civilian gone under a roof from the cold (10 § Behavior selection, step 7). */
 export const WARMING_ACTIVITY = 'Warming up';
 /**
@@ -111,6 +114,7 @@ export interface BrainHost {
 }
 
 function write(ctx: TickContext, id: EntityId, brain: Brain): void {
+  if (brain.behavior !== 'march') delete brain.holds;
   ctx.world.entities.add(id, C.Brain, brain);
 }
 
@@ -370,6 +374,11 @@ function bringsPatient(ctx: TickContext, id: EntityId): boolean {
   return ctx.readers.of<JobsReader>('11').carriedBy(id) !== 0 && !(ctx.readers.has('17') && ctx.readers.of<HealthReader>('17').isPatient(id));
 }
 
+/** Whether a dwarf that is no patient itself has the bandage of one who bleeds in hand (17's `stop_bleeding`, from the claim on): that comes before a need of its own (T-1815). */
+function bandages(ctx: TickContext, id: EntityId): boolean {
+  return ctx.readers.of<JobsReader>('11').bandages(id) && !(ctx.readers.has('17') && ctx.readers.of<HealthReader>('17').isPatient(id));
+}
+
 /** A conscious patient goes to its hospital bed under any alert (step 3); an unconscious one is carried. */
 function walksToHospital(ctx: TickContext, id: EntityId): boolean {
   if (!ctx.readers.has('17')) return false;
@@ -426,16 +435,80 @@ function upCall(ctx: TickContext, id: EntityId, b: Brain): TileIndex {
   const shut = keptOutOf(ctx, id);
   if (shut === null) return -1;
   const at = ctx.world.services.movement?.tileOf(id) ?? -1;
-  const onTheWay = b.behavior === 'march' && b.activity === COMING_UP_ACTIVITY;
+  const comes = b.behavior === 'march' && ofBelow(b);
+  const onTheWay = comes && b.activity === COMING_UP_ACTIVITY;
   if (at < 0 || !(shut(at) || onTheWay) || ctx.world.entities.has(id, C.Patient)) return -1;
   // His own cavern is free again, though another is not: he goes back to what he does.
   const cavern = shut(at) ? 0 : cavernOver(ctx.world.map, at);
   if (cavern !== 0 && !ctx.readers.of<ThreatsReader>('18').keptOutOf().includes(cavern)) return -1;
-  if (b.behavior === 'march' && b.targetTile >= 0 && ctx.tick % WAY_UP_LOOK_TICKS !== 0 && (b.targetTile !== at || b.activity === WAITING_BELOW_ACTIVITY)) return b.targetTile;
-  // A wounded friend beside him first.
-  if (ctx.readers.has('11') && canWorkNow(ctx, id) && ctx.readers.of<JobsReader>('11').careBelow(id)) return -1;
+  const stays = comes && b.targetTile >= 0 && (b.targetTile !== at || b.activity !== COMING_UP_ACTIVITY);
+  if (stays && ctx.tick % WOUND_LOOK_TICKS !== 0) return b.targetTile;
+  // A wounded friend beside him first: the bandage, unless he holds the wound and another down there can bring it, and else the hand.
+  if (shut(at) && ctx.readers.has('11') && canWorkNow(ctx, id) && ctx.world.entities.with(C.Patient).length > 0) {
+    const jobs = ctx.readers.of<JobsReader>('11');
+    if (jobs.careBelow(id, comes ? b.holds : undefined) && !(comes && b.holds !== undefined && handsBelow(ctx, shut).some((w) => w !== id && jobs.careBelow(w)))) return -1;
+    const beside = woundToHold(ctx, id, b, at, shut);
+    if (beside >= 0) return beside;
+  }
+  const held = b.holds !== undefined;
+  delete b.holds;
+  if (stays && !held && ctx.tick % WAY_UP_LOOK_TICKS !== 0) return b.targetTile;
   const leg = ctx.readers.of<ThreatsReader>('18').wayUp(at);
   return leg >= 0 ? leg : shut(at) ? at : -1;
+}
+
+/** Whether a march is one of those of {@link upCall}: on the way up, waiting, or at a wound. */
+function ofBelow(b: Brain): boolean {
+  return b.activity === COMING_UP_ACTIVITY || b.activity === WAITING_BELOW_ACTIVITY || b.activity === HOLDING_WOUND_ACTIVITY;
+}
+
+/** What one called by {@link upCall} to `tile` is at. */
+function belowActivity(b: Brain, waits: boolean): string {
+  return b.holds !== undefined ? HOLDING_WOUND_ACTIVITY : waits ? WAITING_BELOW_ACTIVITY : COMING_UP_ACTIVITY;
+}
+
+/** Those down in a cavern that is kept out of with nothing to do there: who wait or come up, or are about to look for work, and hold no wound. */
+function handsBelow(ctx: TickContext, shut: (tile: TileIndex) => boolean): EntityId[] {
+  const { entities, services } = ctx.world;
+  return entities.with(C.Brain).filter((w) => {
+    const b = entities.get(w, C.Brain);
+    return b !== undefined && ((b.behavior === 'march' && ofBelow(b)) || ((b.behavior === 'idle' || b.behavior === 'work') && b.activity !== FIGHTING_ACTIVITY)) && b.holds === undefined && jobIdOf(ctx, w) === 0 && entities.alive(w) && !entities.has(w, C.Patient) && canWorkNow(ctx, w) && shut(services.movement?.tileOf(w) ?? -1);
+  });
+}
+
+/**
+ * 18 § Cavern monsters, Keep out, *The wounded* (T-1815): the tile from which this dwarf holds the wound of one who lies in
+ * the cavern too and bleeds until it is bound, and `Brain.holds` with it; -1 for none. The nearest of those below goes, by
+ * the ways that keep clear of the beasts, one to each; it is left as soon as somebody binds it.
+ */
+function woundToHold(ctx: TickContext, id: EntityId, b: Brain, at: TileIndex, shut: (tile: TileIndex) => boolean): TileIndex {
+  const { entities, map, services } = ctx.world;
+  const jobs = ctx.readers.of<JobsReader>('11');
+  const foe = ctx.readers.of<ThreatsReader>('18').keptBeastGround() ?? new Set<TileIndex>();
+  if (foe.has(at)) return -1;
+  const tileOf = (w: EntityId): TileIndex => services.movement?.tileOf(w) ?? -1;
+  const open = (p: EntityId): boolean => {
+    const t = tileOf(p);
+    if (t < 0 || !shut(t) || foe.has(t) || jobs.carrierOf(p) !== 0 || jobs.stateByKey(`stop_bleeding:${p}`) === 'working') return false;
+    const goes = entities.get(p, C.Brain);
+    if (entities.get(p, C.Body)?.conscious === true && goes !== undefined && goes.targetTile >= 0 && goes.targetTile !== t) return false;
+    return bleedsOn(entities.get(p, C.Body));
+  };
+  for (const p of [...(b.holds === undefined ? [] : [b.holds]), ...entities.with(C.Patient, C.Brain)]) {
+    if (p === id || !open(p)) continue;
+    const lies = tileOf(p);
+    if (b.holds !== p) {
+      if (entities.with(C.Brain).some((w) => w !== id && entities.get(w, C.Brain)?.holds === p)) continue;
+      const free = [id, ...handsBelow(ctx, shut).filter((w) => w !== id && !foe.has(tileOf(w)))].sort((x, y) => x - y);
+      if (free[new WayRoundFoe(ctx, id, lies, foe).nearest(free.map(tileOf))] !== id) continue;
+    }
+    const near = map.neighbors8(lies).filter((t) => t >= 0 && !foe.has(t) && ctx.readers.pathing.labelOf(t, 'walker') !== 0);
+    const beside = at === lies || near.includes(at) ? at : near[new WayRoundFoe(ctx, id, at, foe).nearest(near)] ?? -1;
+    if (beside < 0) continue;
+    b.holds = p;
+    return beside;
+  }
+  return -1;
 }
 
 /** 18 § Cavern monsters, Keep out: a dwarf who can wait no longer goes for food or drink past the beast, and the player is told, once a day for each. */
@@ -462,9 +535,11 @@ function patientGoal(ctx: TickContext, id: EntityId, b: Brain): TileIndex {
 
 /** Starts or goes on with the way up to `tile`; the dwarf's own tile is a wait. */
 function comeUp(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain, tile: TileIndex): void {
+  const holds = b.holds;
   startMarch(host, ctx, id, b, tile);
+  if (holds !== undefined) b.holds = holds;
   const waits = tile === ctx.world.services.movement?.tileOf(id);
-  b.activity = waits ? WAITING_BELOW_ACTIVITY : COMING_UP_ACTIVITY;
+  b.activity = belowActivity(b, waits);
 }
 
 /** Noncritical targets stay outside the remembered danger around `avoidTile`, and out of a cavern that is kept out of. */
@@ -790,6 +865,7 @@ function startMarch(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain, t
   host.setCombatTarget(id, 0);
   b.behavior = 'march';
   b.activity = MARCHING_ACTIVITY;
+  delete b.holds;
   b.targetTile = tile;
 }
 
@@ -899,8 +975,9 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
       avoidTile = remembered;
     }
   }
-  // One with a fallen dwarf in its arms brings it to its bed first, whatever it needs (17 § Patients and hospitals, *The carry*).
-  if (civ && host.hasJobs && bringsPatient(ctx, id)) {
+  // One with a fallen dwarf in its arms brings it to its bed first, whatever it needs (17 § Patients and hospitals, *The carry*),
+  // and one with a bleeding dwarf's bandage puts it on.
+  if (civ && host.hasJobs && (bringsPatient(ctx, id) || bandages(ctx, id))) {
     host.clearIdle(id);
     b.behavior = 'work';
     b.activity = host.jobName(id);
@@ -1476,6 +1553,14 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
     write(ctx, id, b);
     return;
   }
+  // 11 § Assignment, *Who brings the bandage* (T-1815): the board gave it one to bring while it idled, ate, slept or sat.
+  if (((b.behavior === 'idle' && b.activity !== FIGHTING_ACTIVITY) || b.behavior === 'need' || b.behavior === 'social') && host.hasJobs && bandages(ctx, id)) {
+    host.activities.cancel(ctx, id);
+    movement?.stopWalking(id);
+    select(host, ctx, id, b);
+    write(ctx, id, b);
+    return;
+  }
   // Alert/shelter changes interrupt even a running activity or job; flee still wins in select. An errand
   // to eat or drink at a critical need, or past its hold mark (T-1178), is not one of them: the need
   // overrides the retreat (step 2), and restarting it at every interrupt (a need crossing its want mark)
@@ -1494,7 +1579,7 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
     return;
   }
   // 27 § The muster: work, a watch, a talk and idling are left for the call; a meal or a sleep begun is finished first.
-  if ((b.behavior === 'work' || b.behavior === 'duty' || b.behavior === 'idle' || b.behavior === 'social') && !(host.hasJobs && bringsPatient(ctx, id))) {
+  if ((b.behavior === 'work' || b.behavior === 'duty' || b.behavior === 'idle' || b.behavior === 'social') && !(host.hasJobs && (bringsPatient(ctx, id) || bandages(ctx, id)))) {
     const call = marchCall(ctx, id);
     if (call >= 0) {
       host.activities.cancel(ctx, id);
@@ -1517,7 +1602,7 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
     const called = interrupted ? -1 : marchCall(ctx, id);
     const up = interrupted || called >= 0 ? -1 : upCall(ctx, id, b);
     const call = called >= 0 ? called : up;
-    if (up >= 0) b.activity = up === movement?.tileOf(id) ? WAITING_BELOW_ACTIVITY : COMING_UP_ACTIVITY;
+    if (up >= 0) b.activity = belowActivity(b, up === movement?.tileOf(id));
     if (call < 0) reselect = true;
     else {
       b.targetTile = call;

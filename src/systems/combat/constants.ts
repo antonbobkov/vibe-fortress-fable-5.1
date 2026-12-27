@@ -103,6 +103,9 @@ export const MUSTER_WAIT_TICKS = 200;
 /** § Squads, standing by the wounded: how near its wounded a squad stands (*unmeasured*). */
 export const STAND_BY_TILES = 2;
 
+/** § Squads, a medic leaves the post (T-1815): how long a bandaging waits for somebody off duty before a soldier goes. */
+export const CALLED_FROM_POST_TICKS = 20;
+
 /** A creature under a `flee` effect walks to a tile this far from the effect's source (25 § Effects). */
 export const FLEE_EFFECT_TILES = 12;
 /** `16`: Added to a kit score for each trait point of an artifact the kit look may take. */

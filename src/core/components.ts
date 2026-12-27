@@ -176,6 +176,8 @@ export interface Brain {
   fireFlight?: Tick;
   /** When this dwarf last went for food or drink past a beast that the hall keeps out of a cavern for (10 § Behavior selection, step 4); absent before the first and in older saves. */
   wentPast?: Tick;
+  /** The wounded dwarf whose wound this one goes to hold, or holds, below in a cavern that is kept out of (18 § Cavern monsters, Keep out, *The wounded*); absent: none. */
+  holds?: EntityId;
   /** The last tick a view over a cavern moved this dwarf (10 § Needs); absent before the first and in older saves. */
   viewSeen?: Tick;
   /** The hostile this civilian last ran or hid from, and when (10 § Behavior selection, step 1); absent before its first flight and in older saves. */

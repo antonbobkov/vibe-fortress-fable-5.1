@@ -213,8 +213,8 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   if (brain?.behavior === 'need' && brain.activity === 'sleep' && !liesAsleep(readers.entities, readers.map, id)) return 'to_bed';
   if (brain?.behavior === 'need') return NEED_STATES[brain.activity] ?? 'on_break';
   const combat = readers.of<CombatReader>('16');
-  // 16 § Squads: a medic who left the drill for the wounded.
-  if (drillsOnly(squad, id, combat.alert(), readers.calendar.tick) && !combat.onDuty(id)) return 'with_wounded';
+  // 16 § Squads: a medic who left the drill, or his post, for the wounded.
+  if (!combat.onDuty(id) && (drillsOnly(squad, id, combat.alert(), readers.calendar.tick) || (readers.has('11') && readers.of<JobsReader>('11').bandages(id)))) return 'with_wounded';
   if (combat.targetOf(id) === 0 && standsBy(readers, squad, id)) return 'standing_by';
   const first = squad.orders[0];
   const held = first?.kind === 'kill' ? heldBack(readers, ctx.registry, id, first.targetId) : null;

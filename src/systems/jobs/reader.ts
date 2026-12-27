@@ -58,13 +58,15 @@ export interface JobsReader {
   /** True while a worker waits in the assignment queue. */
   isQueued(dwarfId: EntityId): boolean;
   /** Whether a dwarf in a cavern that is kept out of (18) could take up the care of a patient who lies there too. */
-  careBelow(dwarfId: EntityId): boolean;
+  careBelow(dwarfId: EntityId, holding?: EntityId): boolean;
   /** `jobs.hasUrgent(id, priority)` of the dwarf brain. */
   hasUrgent(dwarfId: EntityId, priority: number): boolean;
   /** True when an open job is available that this worker could take (F-11). */
   hasWork(dwarfId: EntityId): boolean;
   /** True while the dwarf holds a job for a patient (a health job whose target is a patient). */
   holdsPatientCare(dwarfId: EntityId): boolean;
+  /** True while the dwarf has the bandage of a bleeding patient in hand, from the claim on (T-1815). */
+  bandages(dwarfId: EntityId): boolean;
   /** How many jobs of a patient's care are open and wait for somebody. */
   careWaiting(): number;
   /** The dwarf that has this creature in its arms (17's `carry_patient`, from the lift to the bed), or 0. */
@@ -157,7 +159,7 @@ export function makeReader(board: JobBoard): JobsReader {
       return j === undefined ? null : board.typeId(j);
     },
     isQueued: (dwarfId) => board.isQueued(dwarfId),
-    careBelow: (dwarfId) => board.careBelow(dwarfId),
+    careBelow: (dwarfId, holding) => board.careBelow(dwarfId, holding),
     hasUrgent: (dwarfId, priority) => board.hasUrgent(dwarfId, priority),
     hasWork: (dwarfId) => board.hasWork(dwarfId),
     farFromHall: (dwarfId) => board.farFromHall(dwarfId),
@@ -176,6 +178,7 @@ export function makeReader(board: JobBoard): JobsReader {
     carriedBy: (dwarfId) => board.carriedBy(dwarfId),
     partyByPatient: (patientId) => board.partyByPatient(patientId),
     careWaiting: () => board.careWaiting(),
+    bandages: (dwarfId) => board.bandages(dwarfId),
     holdsPatientCare: (dwarfId) => {
       const job = board.jobs.get(board.workerOf(dwarfId).jobId);
       return job !== undefined && board.isPatientCare(job);

@@ -851,7 +851,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   CavernKeptOut: "cavern, id",
   CavernFreed: "cavern, how",
   WentPastBeast: "dwarfId, need",
-  WoundedCutOff: "dwarfId",
+  WoundedCutOff: "dwarfId[, friendId]",
   GraveRobbed: "place, graves",
   GraveWalkerCame: "id, place, tile, goods, nights",
   GraveWalkerGone: "id, place, grave, how, took, left, again[, killerId]",

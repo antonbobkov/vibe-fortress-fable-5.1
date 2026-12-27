@@ -34,6 +34,8 @@ describe('T-1629 the wounded who wait', () => {
     run({ type: 'CreateSquad', name: 'The Yard', leaderId: medic });
     const squadId = w.readers.of<CombatReader>('16').squads()[0]!.id;
     run({ type: 'SetSquadMode', squadId, mode: 'active' });
+    // She stops the bleeding from her post (T-1815); the suture waits for her.
+    w.spawnItem('thread', 'flax_thread', w.index(31, 31, Z), 5);
     w.step(5);
     hit();
     w.step(50);
