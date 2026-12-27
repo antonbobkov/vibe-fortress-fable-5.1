@@ -21,8 +21,8 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1810 | [Keep out of the cavern, and the wounded below](work/T-1810-keep-out-of-the-cavern.md) | [play-test 59](../reports/audits/2026-12-27-playtest-59.md) | — | open |
 | T-1822 | [The hall eats the Thane's supper, and the harvest sheet does not say when to sow](work/T-1822-the-supper-is-eaten-before-the-guests.md) | [play-test 60](../reports/audits/2026-12-27-playtest-60.md) | — | open |
 | T-1823 | [A garden, and flowers that one can see](work/T-1823-a-garden.md) | [play-test 60](../reports/audits/2026-12-27-playtest-60.md) | — | open |
+| T-1828 | [A lighter first load](work/T-1828-a-lighter-first-load.md) | hand-back of t-what-the-hall-knows | — | open |
 | T-1824 | [Whoever fetches the dead dies on the same spot](work/T-1824-the-way-to-the-dead.md) | [play-test 60](../reports/audits/2026-12-27-playtest-60.md) | — | open |
 | T-1825 | [On a break while a spider stands in the street](work/T-1825-on-a-break-in-a-fight.md) | [play-test 60](../reports/audits/2026-12-27-playtest-60.md) | — | open |
-| T-1827 | [Small things of play-test 60](work/T-1827-small-things-of-play-test-60.md) | [play-test 60](../reports/audits/2026-12-27-playtest-60.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
