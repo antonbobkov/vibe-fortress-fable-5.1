@@ -4,7 +4,7 @@
 
 ## Purpose
 
-When nothing is the matter, somebody comes to the door who wants something and leaves something behind. It is rare, it is one question, and what comes of it is due to the hall: what it has made, whom it has lost, what it can put on a table. The traveller snowed in ([21](21-immigration.md) § The traveller snowed in) is the oldest of them and keeps its own rules; these are the others.
+When nothing is the matter, somebody comes to the door who wants something and leaves something behind. It is rare, it is one question, and what comes of it is due to the hall: what it has made, whom it has lost, what it can put on a table. The traveller snowed in ([21](21-immigration.md) § The traveller snowed in) is the oldest of them and the pattern for the rest: the knock, the page, the place by the hearth and at the table. It keeps its own rules; these are the others.
 
 ## Concepts
 
@@ -21,7 +21,7 @@ When nothing is the matter, somebody comes to the door who wants something and l
 - Once a day, at ten, with a chance of `GUEST_PERMILLE`. It takes an adult at home, a hearth under a roof with a way in from their people's edge as the doors stand on a quiet day (18's `findHallWay`), the alert `calm`, and nothing newcomers would wait for (21 § Arrival). It takes `GUEST_REST_DAYS` since the last of them went, and `GUEST_QUIET_DAYS` since a raid came or ended or an ambush sprang. A hall that always has somebody to be asked for sees one or two a year; one in a valley that is never quiet sees few or none.
 - None comes before day `GUEST_FIRST_DAY` of Year 1, and only kin before Year `GUEST_LATER_YEAR` and in any winter. So a first year has one at the most, and only if somebody has died.
 - Who comes is drawn, by `GUEST_WEIGHTS`, among the kinds that have a reason to, never the kind that came last while another could. With no reason nobody comes. All of it is drawn on streams of its own, `28.guest.<day>` and for later draws `28.<what>.<whom>`, from the world seed: a hall that has no guest is as it was, and nothing of the draw is saved.
-- One visitor at a time: no guest comes while a traveller is here, nor a traveller while a guest is. A Thane on the road holds nobody up but other guests.
+- The traveller snowed in counts among them, and changes for none of them: no guest comes while one is here, and the rest of `GUEST_REST_DAYS` runs from the day they went. One guest at a time; a Thane on the road holds nobody up but other guests.
 
 ### At the door
 

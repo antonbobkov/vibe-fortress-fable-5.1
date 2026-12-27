@@ -70,8 +70,8 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
 
   constructor(private readonly spec: LocalMapSpec | null = null) {
     super();
-    // One visitor at a time: a traveller comes to a door where no guest stands, and the other way about.
-    this.traveller = new Traveller(spec, (ctx) => this.danger(ctx) !== null, () => this.guests.here());
+    this.traveller = new Traveller(spec, (ctx) => this.danger(ctx) !== null);
+    // A traveller is one of those who come to the door: no other while one is here, nor soon after.
     this.guests = new Guests(spec, (ctx) => this.danger(ctx) !== null, () => this.traveller.here());
   }
 

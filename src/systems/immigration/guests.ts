@@ -125,11 +125,6 @@ export class Guests {
 
   constructor(private readonly spec: LocalMapSpec | null, private readonly danger: (ctx: InitContext) => boolean, private readonly traveller: () => boolean) {}
 
-  /** Whether one of them is on the map: another visitor waits. */
-  here(): boolean {
-    return (this.state.now?.ids.length ?? 0) > 0;
-  }
-
   // ---------- what the player sees ----------
 
   view(ctx: InitContext): GuestView | null {
@@ -207,7 +202,9 @@ export class Guests {
   /** § When: the chance of a day that may bring somebody. */
   private knock(ctx: TickContext): void {
     const { last, stirred, lastKind, asked = [], seen = [] } = this.state;
-    if (ctx.tick < (GUEST_FIRST_DAY - 1) * TICKS_PER_DAY || this.traveller()) return;
+    // Who was snowed in counts among them: the rest from one to the next runs from the day they went.
+    if (this.traveller()) { this.state = { ...this.state, last: ctx.tick }; return; }
+    if (ctx.tick < (GUEST_FIRST_DAY - 1) * TICKS_PER_DAY) return;
     if (last !== undefined && ctx.tick - last < GUEST_REST_DAYS * TICKS_PER_DAY) return;
     if (stirred !== undefined && ctx.tick - stirred < GUEST_QUIET_DAYS * TICKS_PER_DAY) return;
     const stream = `28.guest.${Math.floor(ctx.tick / TICKS_PER_DAY)}`;

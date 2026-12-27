@@ -140,7 +140,7 @@ export function drawTraveller(seed: string, year: number, registry: Registry, ta
 export class Traveller {
   private who: TravellerState | null = null;
 
-  constructor(private readonly spec: LocalMapSpec | null, private readonly danger: (ctx: InitContext) => boolean, private readonly another: () => boolean = () => false) {}
+  constructor(private readonly spec: LocalMapSpec | null, private readonly danger: (ctx: InitContext) => boolean) {}
 
   /** Whether they are on the map. */
   here(): boolean {
@@ -206,7 +206,7 @@ export class Traveller {
     const year = yearOf(ctx.tick);
     const day = dayOfSeasonOf(ctx.tick);
     if (seasonOf(ctx.tick) !== WINTER || year < TRAVELLER_FIRST_YEAR || day < TRAVELLER_DAY_MIN || day > TRAVELLER_LAST_DAY) return;
-    if ((this.who !== null && year - this.who.year < TRAVELLER_REST_YEARS) || this.another()) return;
+    if (this.who !== null && year - this.who.year < TRAVELLER_REST_YEARS) return;
     if (!ctx.readers.has('06') || ctx.readers.of<WeatherReader>('06').state() !== 'snow') return;
     const dwarves = ctx.readers.of<DwarvesReader>('10');
     if (dwarves.adults().length === 0 || !this.quiet(ctx)) return;

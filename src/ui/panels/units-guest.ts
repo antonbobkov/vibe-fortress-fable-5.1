@@ -11,9 +11,9 @@ import { dayOfSeasonOf, seasonOf, SEASON_NAMES } from '@core/calendar';
 import type { GuestView, ImmigrationReader } from '@systems/immigration';
 import { capitalize, listText } from '../messages';
 import type { Surface } from '../surface';
-import { button, separator } from '../widgets';
 import type { PanelContext } from './context';
-import { drawRows, type IdeaRow } from './units-ideas';
+import type { IdeaRow } from './units-ideas';
+import { drawVisitorPage, type PageAnswer } from './units-traveller';
 
 type Ctx = Pick<PanelContext, 'readers' | 'registry' | 'strings'>;
 export type GuestAnswer = 'yes' | 'no' | 'sell';
@@ -94,25 +94,16 @@ function leaves(ctx: Ctx, who: GuestView, words: Record<string, string | number>
 
 /** The page in the panel's place, the answers under it as buttons. */
 export function drawGuestPage(s: Surface, whole: Rect, ctx: Ctx, who: GuestView, keys: { answer(answer: GuestAnswer): void; back(): void }): void {
-  const col = whole.col + 1;
-  const cols = whole.cols - 2;
   const words = wordsOf(ctx, who);
   const door = who.phase === 'door' || who.phase === 'word';
-  const answers: readonly (readonly [string, string, () => void])[] = [
+  const answers: readonly PageAnswer[] = [
     ...(door ? [['y', ctx.strings.get(who.kind === 'thane' ? 'ui.guest.yes.thane' : 'ui.guest.yes'), () => keys.answer('yes')] as const] : []),
     ...(guestBuys(who) ? [['s', ctx.strings.get('ui.guest.sell', { ...words, n: who.offer?.bars ?? 0 }), () => keys.answer('sell')] as const] : []),
     ['x', ctx.strings.get(who.phase === 'guest' ? 'ui.guest.send_on' : who.kind === 'thane' ? 'ui.guest.no.thane' : 'ui.guest.no'), () => keys.answer('no')],
     ['Esc', ctx.strings.get('ui.inspiration.back'), keys.back],
   ];
-  const end = whole.row + whole.rows - answers.length;
-  let row = whole.row;
   const title: IdeaRow = { text: ctx.strings.get(`ui.guest.title.${door ? 'door' : who.phase === 'road' ? 'road' : 'guest'}`), tone: 'key' };
-  [[title, ...wants(ctx, who, words)], takes(ctx, who, words), leaves(ctx, who, words)].forEach((group, k) => {
-    if (row >= end) return;
-    if (k > 0) { separator(s, col, row, cols); row += 1; }
-    row += drawRows(s, { col, row, cols, rows: Math.max(0, end - row) }, group);
-  });
-  answers.forEach(([key, text, run], k) => button(s, col, row + k, key, text, run));
+  drawVisitorPage(s, whole, [[title, ...wants(ctx, who, words)], takes(ctx, who, words), leaves(ctx, who, words)], answers);
 }
 
 /** What their log lines fill in. */
