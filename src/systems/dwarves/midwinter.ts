@@ -11,7 +11,7 @@ import { DAYS_PER_SEASON, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants'
 import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
 import type { ReaderSetLike, TickContext } from '@core/system';
-import type { EntityId, Tick } from '@core/types';
+import type { EntityId, Tick, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import type { HealthReader } from '@systems/health';
@@ -22,8 +22,9 @@ import type { Activities } from './activities';
 import { hasHostileInSight } from './brain';
 import {
   FEAST_ALE_EACH, FEAST_CALL_TICKS, FEAST_DAY, FEAST_FAIR_PERCENT, FEAST_HOURS, FEAST_LARGE_HALL, FEAST_LARGE_OFFER_DAY, FEAST_LAST_DAY, FEAST_MOURN_DAYS, FEAST_NEW_DRINKS, FEAST_OFFER_DAY,
-  FEAST_OFFER_LAST_DAY, FEAST_SEATS_MAX, FEAST_TIPSY_TICKS, FEAST_TOLD_HOURS, FEAST_TOLD_LAST_HOURS, MIST_JOY, NEED_DEFER_PRIORITY, SIT_TICKS,
+  FEAST_OFFER_LAST_DAY, FEAST_SEATS_MAX, FEAST_TIPSY_TICKS, FEAST_TOLD_HOURS, FEAST_TOLD_LAST_HOURS, HARVEST_TOLD_HOURS, HARVEST_TOLD_LAST_HOURS, MIST_JOY, NEED_DEFER_PRIORITY, SIT_TICKS,
 } from './constants';
+import type { HarvestIndoors } from './harvest';
 import { quiet, type Mourning } from './mourning';
 import type { DwarvesReader } from './reader';
 import { HELD } from './whims';
@@ -74,6 +75,9 @@ export interface FeastEvening {
   told?: true;
   /** No midwinter: the hall sits down with guests (28 § The Thane next door), and 21 tells how it goes. */
   readonly guests?: true;
+  /** No midwinter: the harvest evening (`harvest.ts`), which lasts `hours`: the fire's tile and the places round it, none by the hearth, and why it is there. */
+  readonly harvest?: { readonly ring: readonly TileIndex[]; readonly hours: number };
+  readonly indoors?: HarvestIndoors | '';
 }
 
 /** `MidwinterView.more`: what makes a feast great the winter after a great one: either of the two. */
@@ -333,6 +337,45 @@ export class Midwinter {
     } };
   }
 
+  // ---------- the harvest evening ----------
+
+  /** The harvest evening's own part: the hall sits there, and it is over (`harvest.ts`). */
+  harvestTold: (ctx: TickContext, evening: FeastEvening, alarm: boolean, dwarves: DwarvesReader) => void = () => undefined;
+  harvestOver: (ctx: TickContext) => void = () => undefined;
+
+  /** `10` § The harvest evening: the hall sits down round `ring`'s first tile, or by its hearth with an empty one; false when nobody can come. */
+  gather(ctx: TickContext, dwarves: DwarvesReader, harvest: { readonly ring: readonly TileIndex[]; readonly hours: number }): boolean {
+    if (ctx.tick < this.until) return false;
+    this.until = ctx.tick + harvest.hours * TICKS_PER_HOUR;
+    const before = this.feast;
+    this.feast = { ...(before ?? { year: 0, state: 'passed' }), evening: { since: ctx.tick, grade: 'fair', again: false, ale: 0, meals: 0, short: '', tipsy: false, came: [], harvest } };
+    if (this.call(ctx, dwarves, []) > 0) return true;
+    this.until = 0;
+    this.feast = before;
+    return false;
+  }
+
+  /** What was laid out for it: food for so many, and drinks. */
+  setTable(food: number, ale: number, indoors: HarvestIndoors | ''): void {
+    const evening = this.feast?.evening;
+    if (evening !== undefined) this.feast = { ...(this.feast as MidwinterState), evening: { ...evening, meals: food, ale, indoors } };
+  }
+
+  /** Whether a party that was warned of is due within a day. */
+  threatened(ctx: TickContext): boolean {
+    return raidBefore(ctx, ctx.tick + TICKS_PER_DAY);
+  }
+
+  watching(ctx: TickContext, dwarves: DwarvesReader): EntityId[] {
+    return Array.from(this.watch(ctx, dwarves));
+  }
+
+  /** The places of the evening under way that are not at a table: round the fire, or (empty) in the hearth hall; undefined at any feast. */
+  private places(): readonly TileIndex[] | undefined {
+    const harvest = this.feast?.evening?.harvest;
+    return harvest === undefined ? undefined : harvest.ring.slice(1);
+  }
+
   /** The tick the feast under way ends; 0 with none (rebuilt at load). */
   until = 0;
 
@@ -357,6 +400,7 @@ export class Midwinter {
       for (const id of dwarves.list()) if (this.activities.plans.get(id)?.feast === true) this.release(ctx, id);
       const { evening: _over, ...rest } = this.feast as MidwinterState;
       this.feast = rest;
+      if (evening.harvest !== undefined) this.harvestOver(ctx);
       return;
     }
     const watch = this.watch(ctx, dwarves);
@@ -368,8 +412,9 @@ export class Midwinter {
   /** Whether it is time to look at the hall: everyone but the sick and the watch sits there, or it grows late. */
   private seated(ctx: TickContext, evening: FeastEvening, dwarves: DwarvesReader): boolean {
     const ticks = ctx.tick - evening.since;
-    if (ticks < FEAST_TOLD_HOURS * TICKS_PER_HOUR) return false;
-    if (ticks >= FEAST_TOLD_LAST_HOURS * TICKS_PER_HOUR) return true;
+    const [soon, late] = evening.harvest === undefined ? [FEAST_TOLD_HOURS, FEAST_TOLD_LAST_HOURS] : [HARVEST_TOLD_HOURS, HARVEST_TOLD_LAST_HOURS];
+    if (ticks < soon * TICKS_PER_HOUR) return false;
+    if (ticks >= late * TICKS_PER_HOUR) return true;
     const watch = this.watch(ctx, dwarves);
     const health = ctx.readers.has('17') ? ctx.readers.of<HealthReader>('17') : null;
     return dwarves.list().every((id) => evening.came.includes(id) || watch.has(id) || health?.isPatient(id) === true);
@@ -392,6 +437,7 @@ export class Midwinter {
   /** `MidwinterFeast`: who has sat down to it by now. */
   private tell(ctx: TickContext, evening: FeastEvening, dwarves: DwarvesReader, alarm: boolean): void {
     evening.told = true;
+    if (evening.harvest !== undefined) { this.harvestTold(ctx, evening, alarm, dwarves); return; }
     if (evening.guests === true) return;
     const hall = dwarves.list();
     const came = evening.came.length;
@@ -408,7 +454,7 @@ export class Midwinter {
     let n = 0;
     for (const id of dwarves.list()) {
       if (came.includes(id) || this.atTable(id) || !this.freeOf(ctx, id, watch) || hasHostileInSight(ctx, id)) continue;
-      if (this.mourning.call(ctx, id, dwarves, (brain) => this.activities.startFeastErrand(ctx, id, brain))) n += 1;
+      if (this.mourning.call(ctx, id, dwarves, (brain) => this.activities.startFeastErrand(ctx, id, brain, this.places()))) n += 1;
     }
     return n;
   }
@@ -419,7 +465,7 @@ export class Midwinter {
     if (evening === undefined || ctx.tick >= this.until || evening.came.includes(id) || !quiet(ctx) || !this.freeOf(ctx, id, this.watch(ctx, dwarves))) return false;
     if (!this.mourning.mayComeNow(ctx, id, dwarves) || this.careWaitsFor(ctx, id) || !this.activities.canStartHallErrand(ctx, id)) return false;
     if ((ctx.world.entities.get(id, C.Worker)?.jobId ?? 0) !== 0) ctx.jobs.interrupt(id, true);
-    return this.activities.startFeastErrand(ctx, id, b);
+    return this.activities.startFeastErrand(ctx, id, b, this.places());
   }
 
   // ---------- the squads that evening ----------
@@ -503,6 +549,6 @@ export class Midwinter {
   restore(state: MidwinterState | undefined): void {
     const evening = state?.evening;
     this.feast = state === undefined ? null : { ...state, ...(evening === undefined ? {} : { evening: { ...evening, came: evening.came.slice() } }) };
-    this.until = evening === undefined ? 0 : evening.since + FEAST_HOURS * TICKS_PER_HOUR;
+    this.until = evening === undefined ? 0 : evening.since + (evening.harvest?.hours ?? FEAST_HOURS) * TICKS_PER_HOUR;
   }
 }

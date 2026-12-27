@@ -4366,5 +4366,17 @@
   {
     "table": "confirmations",
     "id": "c_slaughter_herd"
+  },
+  {
+    "table": "buildings",
+    "id": "harvest_fire"
+  },
+  {
+    "table": "thoughts",
+    "id": "harvest_evening"
+  },
+  {
+    "table": "thoughts",
+    "id": "named_at_harvest"
   }
 ]

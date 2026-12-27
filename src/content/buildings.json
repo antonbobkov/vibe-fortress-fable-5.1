@@ -804,6 +804,27 @@
     "glyph": "╬"
   },
   {
+    "id": "harvest_fire",
+    "name": "harvest fire",
+    "category": "special",
+    "footprint": {
+      "w": 1,
+      "h": 1,
+      "rotatable": false
+    },
+    "on": "lit for a harvest evening only",
+    "inputs": [],
+    "labor": "none",
+    "tags": [
+      "bonfire"
+    ],
+    "roomValue": 0,
+    "passable": false,
+    "blocksFluid": false,
+    "value": 0,
+    "glyph": "▲"
+  },
+  {
     "id": "hatch",
     "name": "hatch",
     "category": "furniture",

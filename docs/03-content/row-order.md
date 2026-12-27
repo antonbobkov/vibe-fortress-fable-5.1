@@ -1100,3 +1100,6 @@ Every new row of every table goes at the end of this table, including generated 
 | sounds | ghost |
 | hints | hint_ore_sign |
 | confirmations | c_slaughter_herd |
+| buildings | harvest_fire |
+| thoughts | harvest_evening |
+| thoughts | named_at_harvest |

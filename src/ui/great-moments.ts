@@ -230,7 +230,7 @@ export function feastTile(readers: ReaderSet): TileIndex | undefined {
   const levels = new Map<number, TileIndex[]>();
   for (const id of readers.entities.with(C.Brain)) {
     const brain = readers.entities.get(id, C.Brain);
-    if (brain?.activity !== 'feast' || brain.targetTile < 0) continue;
+    if ((brain?.activity !== 'feast' && brain?.activity !== 'harvest') || brain.targetTile < 0) continue;
     const z = map.unpack(brain.targetTile).z;
     levels.set(z, [...(levels.get(z) ?? []), brain.targetTile]);
   }

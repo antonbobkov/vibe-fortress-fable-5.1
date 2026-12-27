@@ -50,7 +50,7 @@ const own = (id: string): SpriteDef => SPRITES.get(`building:${id}`) as SpriteDe
 
 describe('T-947 furniture art', () => {
   it('draws every one-tile building that is not a construction, and nothing else', () => {
-    expect(rows.length).toBe(35);
+    expect(rows.length).toBe(36);
     expect([...FURNITURE_IDS].sort()).toEqual(rows.map((r) => r.id).sort());
   });
 

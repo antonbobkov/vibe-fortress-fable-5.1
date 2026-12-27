@@ -43,6 +43,8 @@ import {
 import { clearPlantTransition, cutsWardstone, iceDesignationHolds, levelsRamp, precondition, transition, type DropSpec, type TransitionRolls } from './rules/transitions';
 import { chooseScene, type Carved, type Scene } from './rules/carving';
 import { rollQuality } from './rules/engrave';
+import { HARVEST_SEED_BONUS } from '@systems/dwarves/constants';
+import { goodSeed } from '@systems/dwarves/good-seed';
 import type { Engraving } from './state';
 import { GIANT_BONE } from './generate/boneyards';
 
@@ -404,7 +406,8 @@ export class TerrainProducer implements JobProducer {
         const row = facts.plant(species);
         if (row === undefined || row.yieldItem === undefined || row.yieldMaterial === undefined) return null;
         const [lo, hi] = row.yield ?? [1, 1];
-        const count = this.rng.int(lo, hi);
+        // 10 § The harvest evening, The seed: the bushes the best came from.
+        const count = this.rng.int(lo, hi) + (goodSeed(this.readers, row.yieldMaterial) ? HARVEST_SEED_BONUS : 0);
         // `07` § Shrubs: "and, with `wildSeedPermille`, one seed" of the crop the shrub sows.
         const permille = row.wildSeedPermille ?? 0;
         const sows = row.seedOf;

@@ -1420,6 +1420,21 @@
     "announce": false
   },
   {
+    "id": "harvest_evening",
+    "name": "harvest evening",
+    "text": "Sat by the harvest fire, and stayed too long.",
+    "value": 3,
+    "hours": 192,
+    "decay": "linear",
+    "cap": 1,
+    "group": "social",
+    "trigger": {
+      "event": "HarvestEvening",
+      "target": "of any grade but bare (everyone)"
+    },
+    "announce": false
+  },
+  {
     "id": "harvest_in",
     "name": "harvest in",
     "text": "The harvest is in.",
@@ -2012,6 +2027,21 @@
     "trigger": {
       "event": "MidwinterFeast",
       "target": "poor (everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "named_at_harvest",
+    "name": "named at harvest",
+    "text": "They said my name at the harvest. Twice.",
+    "value": 5,
+    "hours": 672,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "HarvestEvening",
+      "target": "that names this dwarf"
     },
     "announce": false
   },
