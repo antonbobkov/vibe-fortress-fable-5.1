@@ -442,8 +442,18 @@ export const ISO_VEIL_SLOW = 4;
 /** A veil's opacity: neighbouring veils overlap, so each is drawn thin. */
 export const ISO_VEIL_ALPHA = 0.7;
 
-/** The graphical map draws the outdoors' light in parts of a step this fine (dusk, dawn, a day's gloom). */
+/** The graphical map's steady lights are whole numbers of parts of a lighting step this fine (a day's gloom is two). */
 export const ISO_LIGHT_PARTS = 4;
+
+/** The game hours dusk and dawn take on the graphical map, and the share of them after sunset (dawn, its mirror: before sunrise). */
+export const ISO_TWILIGHT_HOURS = 4;
+export const ISO_TWILIGHT_AFTER = 0.25;
+
+/** The game hours before dusk or dawn begins in which the view is built ahead in the light it goes to. */
+export const ISO_TWILIGHT_AHEAD_HOURS = 2;
+
+/** The least time, ms, the graphical map takes from one light to another: a change of the weather's light takes it, dusk at a high speed no less. */
+export const ISO_LIGHT_SHIFT_MS = 1500;
 
 /** Lighting steps the outdoors is darkened by day, by 06's weather state (a gloomy day); none for the rest. */
 export const ISO_GLOOM_STEPS: Readonly<Record<string, number>> = Object.freeze({ overcast: 0.5, rain: 0.5, storm: 1 });

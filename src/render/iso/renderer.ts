@@ -21,7 +21,7 @@ import type { Registry } from '@core/registry';
 import { CHUNK_SIZE } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
-import { ISO_AHEAD_BUILD_MS, ISO_BELOW_LEVEL_STEPS, ISO_BELOW_STEPS_MAX, ISO_CUT_SKY_LEVELS, ISO_FIRE_LIGHT_DAY, ISO_FIRE_LIGHT_PARTS, ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LEVEL_PX, ISO_LEVELS_BELOW, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN, ISO_TILE_H, ISO_TILE_W, SPRITE_TINT_CACHE } from '../constants';
+import { ISO_AHEAD_BUILD_MS, ISO_BELOW_LEVEL_STEPS, ISO_BELOW_STEPS_MAX, ISO_CUT_SKY_LEVELS, ISO_FIRE_LIGHT_DAY, ISO_FIRE_LIGHT_PARTS, ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LEVEL_PX, ISO_LEVELS_BELOW, ISO_SILHOUETTE_MIN_HIDDEN, ISO_TILE_H, ISO_TILE_W, SPRITE_TINT_CACHE } from '../constants';
 import type { MapMark } from '../map-marks';
 import type { Palette, Rgb } from '../palette';
 import { type Mutable, SceneLayers } from '../scene/scene';
@@ -32,10 +32,10 @@ import { SurfaceVariety } from '../surface';
 import { IsoCamera } from './camera';
 import { CUT_BLOCK, CUT_SEEN, CUT_SECTION, CUT_U_FACE, CUT_UNDER_SEEN, CUT_UNDISCOVERED, CUT_V_FACE, IsoCut, isBlock, levelsDrawn, type CutMap } from './cut';
 import { boundsOf, type FlashArea, opBounds, opBoundsInto, opOverlaps, sameOp, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp, type Shade, shadeOf, type SilhouetteOp, type SpriteOp } from './draw-list';
-import { layerKey, LayerCache, layerPlace } from './layer-cache';
+import { ANY_LIGHT, layerKey, LayerCache } from './layer-cache';
 import { layerEvents } from './layer-events';
 import { FireLight, Lit, litSteps, nightVeil, warmth } from './fire-light';
-import { outdoorSteps } from './light';
+import { LightShown, nightOf, shareOf, type SkyLight, skyNow, stepsOf } from './light';
 import { drawBuildings } from './layers/buildings';
 import { beastMarkTiles, damTiles, drawBeastMarks, drawDam, drawNest, drawOreSign, nestTiles, oreSignTiles } from './layers/beast-marks';
 import { creatureTiles, drawCreatures } from './layers/creatures';
@@ -151,6 +151,8 @@ export interface LayerContext {
   readonly fromZ: number;
   readonly animMs: number;
   readonly reducedMotion: boolean;
+  /** Whether the light drawn in has the night's sky (`light.ts`); absent, the scene's. */
+  readonly night?: boolean;
   /** The creature Look shows, selected or followed (the frame's `focus` mark), or null. */
   readonly focus?: EntityId | null;
   /** The camera's zoom, a level of `ISO_ZOOM_LEVELS`; absent, 1. */
@@ -291,6 +293,8 @@ interface BuiltLayer {
    * and its end. A layer whose items alone changed is built again from them.
    */
   readonly segs: Int32Array;
+  /** Whether no tile of it lies under the sky: its pictures are the same in every light, and it is keyed so. */
+  readonly lightless: boolean;
 }
 
 /** The views whose chunk columns are kept (a camera still or panned back keeps finding its own). */
@@ -358,21 +362,28 @@ interface Slot {
   readonly key: string;
   readonly version: number;
   readonly distance: number;
-  /** The chunk, level, turn and view level ({@link layerPlace}), and the layer last built for it, which stands in while this one is built. */
+  /** The light it is drawn in. */
+  readonly light: SkyLight;
+  /** Its key were it the same in every light (`BuiltLayer.lightless`). */
+  readonly bare: string;
+  /** The chunk, level, turn, light and view level ({@link layerPlace}), and the layer last built for it, which stands in while this one is built. */
   readonly place: string;
+  readonly barePlace: string;
   readonly older: BuiltLayer | undefined;
   layer: BuiltLayer | undefined;
 }
 
-/** A chunk column's layer key (without its overlays') and place on a level under a turn, for a light step and a view level. */
+/** A chunk column's place on a level under a turn, in a light and in any ({@link ANY_LIGHT}), for a view level: its layer's keys without its overlays'. */
 interface LayerNames {
-  light: number;
   viewZ: number;
-  key: string;
   place: string;
+  barePlace: string;
   /** T-1115: the overlays' part of the key last added and the whole key made of them, kept so a frame of the same overlays makes no string (a string made anew is hashed again by each lookup). */
   overlay: string | null;
   full: string;
+  bare: string;
+  /** Whether its layer was the same in every light when last asked for: which key is asked first. */
+  lightless: boolean;
 }
 
 /** A view a frame draws or builds for: a camera's turn and level, its cut, and its layers in view by level. */
@@ -384,6 +395,7 @@ interface View {
   readonly turn: Turn;
   readonly z: number;
   readonly from: number;
+  readonly light: SkyLight;
   readonly slots: readonly (readonly Slot[])[];
   /** Its slots with no layer built at their version, nearest the view's centre first. */
   readonly missing: readonly Slot[];
@@ -627,6 +639,7 @@ class Context implements LayerContext {
   animMs = 0;
   reducedMotion = false;
   focus: EntityId | null = null;
+  night = false;
   zoom = 1;
   /** Where ops go: a static layer's standing and flat lists, or the moving pass's keyed list. */
   out: DrawOp[] = [];
@@ -777,6 +790,9 @@ class Context implements LayerContext {
   }
 }
 
+/** The lights a view is drawn in: its own, and the one it passes to. */
+const lightsOf = (view: View, over: View | null): string => `${view.light},${over?.light ?? ''}`;
+
 /** A built layer's ops, flat and standing. */
 const opsOf = (b: BuiltLayer): number => b.flat.ops.length + b.layer.ops.length;
 
@@ -833,8 +849,14 @@ export class IsoRenderer {
   private heldCamera: IsoCamera | null = null;
   /** The layer whose build a frame's budget ran out in, which the next frame goes on with. */
   private partial: PartialBuild | null = null;
-  /** The outdoor tiles' lighting steps this frame: night or a gloomy day, and fog (`light.ts`). */
+  /** The light shown, and the one it passes to (`light.ts`). */
+  private readonly sun = new LightShown();
+  /** The outdoor tiles' lighting steps in the light being drawn: night or a gloomy day, and fog ({@link useLight}). */
   private outdoor = 0;
+  /** Whether the tile last lit ({@link lit}) is lit by the sky: its pictures change with the light. */
+  private underSky = false;
+  /** The view and light whose every layer was handed to the backend before the light passes to it. */
+  private readied: string | null = null;
   /** The fire light, or null when the renderer draws none (`IsoRendererOptions.fireLight`). */
   private readonly fire: FireLight | null;
   /** A floor's corners' light, in parts, as {@link FireLight.corners} gives them. */
@@ -850,8 +872,9 @@ export class IsoRenderer {
   private levelBuilt: readonly (readonly BuiltLayer[])[] = [];
   /** While a frame's levels are listed: the view (world px, a pixel round it); a moving picture wholly outside it is left out. */
   private viewBox: Bounds = { x0: -Infinity, y0: -Infinity, x1: Infinity, y1: Infinity };
-  /** The movers' redraws of the last frame, by level. */
-  private readonly redraws = new Map<number, LevelRedraws>();
+  /** The movers' redraws of the last frame, by level, in each light it was drawn in; and those of the light being listed. */
+  private readonly redrawsBy = new Map<SkyLight, Map<number, LevelRedraws>>();
+  private redraws = new Map<number, LevelRedraws>();
   /**
    * The tinted frames the static layers built have asked for (each frame's colours, by its id), as
    * many as the canvas backend's tint cache keeps (then forgotten), and how many of those the tile
@@ -866,12 +889,12 @@ export class IsoRenderer {
    * the frame it is first drawn.
    */
   private firstTinted: DrawOp[] = [];
-  /** Each chunk column's layer key and place by level and turn, for the light step and view level last asked ({@link namesOf}). */
-  private readonly names = new Map<number, LayerNames>();
+  /** Each chunk column's layer keys and place by level and turn, in each light asked for, for the view level last asked ({@link namesOf}). */
+  private readonly names = new Map<SkyLight, Map<number, LayerNames>>();
   /** The chunk columns found in view, by turn, level and view box, for the map drawn. */
   private readonly inView = new Map<string, readonly (readonly [number, number, number])[]>();
   /** The list last built and the turn and level of the view it drew: a held view's frames draw it as it was. */
-  private last: { readonly list: DrawList; readonly turn: Turn; readonly z: number } | null = null;
+  private last: { readonly list: DrawList; readonly turn: Turn; readonly z: number; readonly lights: string } | null = null;
   /**
    * The turn and level of the held-back view whose list was handed to the backend as `next` (null: none while it is held), and
    * of the one whose list was handed again once the backend had made the first ready: its moving pictures as they are now.
@@ -952,7 +975,8 @@ export class IsoRenderer {
   reset(): void {
     this.cache = null;
     this.fire?.reset();
-    this.redraws.clear();
+    this.sun.reset();
+    this.redrawsBy.clear();
     this.partial = null;
     this.cut = null;
     this.heldCut = null;
@@ -983,7 +1007,9 @@ export class IsoRenderer {
       this.order = new DrawOrder(map.w, map.h);
       this.inView.clear();
       this.names.clear();
-      this.redraws.clear();
+      this.redrawsBy.clear();
+      this.sun.reset();
+      this.readied = null;
       this.shown = null;
       this.partial = null;
       this.last = null;
@@ -1004,11 +1030,14 @@ export class IsoRenderer {
     ctx.reducedMotion = frame.view.reducedMotion === true;
     ctx.focus = focusOf(frame.marks);
     ctx.zoom = camera.zoom;
-    // The outdoors' light in parts of a step (dusk, dawn, a gloomy day), each part a key of the layers.
-    const sky = outdoorSteps(readers, scene.daylight, scene.weather, ctx.reducedMotion);
-    const fog = scene.weather === 'fog' ? 1 : 0;
-    this.outdoor = sky + fog;
-    const light = Math.round(sky * ISO_LIGHT_PARTS) * 2 + fog;
+    // The outdoors' light: a steady one, a key of the layers; or two, the view drawn in both and the one it passes to (dusk, dawn,
+    // a change of the weather) laid over the other, at a share that grows frame by frame (T-1832).
+    const sky = skyNow(readers, scene.daylight, scene.weather, ctx.reducedMotion);
+    const sun = this.sun;
+    sun.aim(sky, !this.paced || ctx.reducedMotion);
+    const light = sun.from as SkyLight;
+    const toward = sun.to;
+    const passing = toward !== null && sun.t > 0;
 
     // The view the camera asks for. A turn or a level change whose layers are not all built (none of
     // their places has an older layer to stand in), or not all drawn by the backend yet, holds the
@@ -1018,8 +1047,10 @@ export class IsoRenderer {
     const pending: DrawLayer[] = [];
     const going = this.partial;
     const want = this.viewOf(frame, camera, this.cut, light);
+    const wantOver = toward === null ? null : this.viewOf(frame, camera, this.cut, toward);
     let drawn = want;
-    const lacking = this.partialFirst(want.missing.filter((s) => s.older === undefined));
+    let over = passing ? wantOver : null;
+    const lacking = this.partialFirst([...want.missing, ...(over?.missing ?? [])].filter((s) => s.older === undefined));
     const held = this.shown;
     if (held !== null && held.z !== camera.z) this.lastDz = camera.z > held.z ? 1 : -1;
     let next: DrawList | undefined;
@@ -1029,9 +1060,11 @@ export class IsoRenderer {
     // Held too until the new view's list has been handed to the backend (`next`), made ready, handed again and made ready again.
     if (this.paced && (lacking.length > 0 || frame.behind === true || this.freshOf !== wanted) && held !== null && (held.turn !== want.turn || held.z !== want.z)) {
       const heldCamera = this.heldCameraOf(camera, held);
-      const old = this.viewOf({ ...frame, camera: heldCamera }, heldCamera, this.heldCut, light);
+      const heldFrame = { ...frame, camera: heldCamera };
+      const old = this.viewOf(heldFrame, heldCamera, this.heldCut, light);
+      const oldOver = over === null ? null : this.viewOf(heldFrame, heldCamera, this.heldCut, over.light);
       // Held only when the held view is whole from what is kept (a jump elsewhere is built at once).
-      if (old.missing.every((s) => s.older !== undefined)) {
+      if (old.missing.every((s) => s.older !== undefined) && oldOver?.missing.every((s) => s.older !== undefined) !== false) {
         if (lacking.length > 0) {
           this.use(want);
           spent.held = true;
@@ -1047,14 +1080,15 @@ export class IsoRenderer {
           // layer's older one standing in where it has one); once that is ready, its list again, its moving pictures as they are
           // now, for the frame drawn ahead from it, so the frame that shows the view draws again only what moved since.
           for (const slot of want.missing) slot.layer ??= slot.older;
-          this.use(want);
-          next = this.listOf(want, frame);
+          for (const slot of over?.missing ?? []) slot.layer ??= slot.older;
+          next = this.listed(want, over, frame);
           nextShows = this.nextOf === wanted;
           if (nextShows) this.freshOf = wanted;
           this.nextOf = wanted;
         }
         drawn = old;
-        frozen = this.frozenFor(old);
+        over = oldOver;
+        frozen = this.frozenFor(old, over);
       }
     }
     if (drawn === want) {
@@ -1071,9 +1105,12 @@ export class IsoRenderer {
     this.use(drawn);
     let settled = drawn === want;
     let list: DrawList;
-    if (frozen !== null) list = { ...frozen, top: this.marksOf(frame) };
+    if (frozen !== null) {
+      const top = this.marksOf(frame);
+      list = { ...frozen, top, ...(frozen.over === undefined ? {} : { over: { ...frozen.over, list: { ...frozen.over.list, top } } }) };
+    }
     else {
-      for (const slot of this.partialFirst(drawn.missing)) {
+      for (const slot of this.partialFirst(over === null ? drawn.missing : [...drawn.missing, ...over.missing])) {
         if (slot.layer !== undefined) continue;
         const older = slot.older;
         if (this.paced && older !== undefined) {
@@ -1086,19 +1123,39 @@ export class IsoRenderer {
         }
         this.buildSlot(slot, spent);
       }
-      list = this.listOf(drawn, frame);
+      list = this.listed(drawn, over, frame);
     }
+    // The light the view is about to pass to: its layers built and drawn out of sight, within the frame's budget, and only then does
+    // the light move, so none of it changes before the rest can.
+    let ready = passing;
+    if (!passing && wantOver !== null && drawn === want && frozen === null) {
+      const todo = this.partialFirst(wantOver.missing);
+      for (const slot of todo) {
+        const built = this.budgetLeft(spent) ? this.buildPaced(slot, spent) : null;
+        if (built === null) break;
+        pending.push(built.flat, built.layer);
+      }
+      const name = `${wanted},${wantOver.light}`;
+      if (wantOver.missing.every((s) => s.layer !== undefined)) {
+        if (this.readied === name) ready = frame.behind !== true && pending.length === 0;
+        else {
+          this.readied = name;
+          for (const level of wantOver.slots) for (const s of level) pending.push((s.layer as BuiltLayer).flat, (s.layer as BuiltLayer).layer);
+        }
+      }
+    }
+    sun.advance(sky, frame.animMs, ready);
     // A build begun for a layer no longer wanted is dropped.
     if (this.partial === going && going !== null && !spent.resumed) this.partial = null;
     this.shown = { turn: drawn.turn, z: drawn.z };
-    this.isSettled = settled;
-    this.last = { list, turn: drawn.turn, z: drawn.z };
+    this.isSettled = settled && sun.settled(sky);
+    this.last = { list, turn: drawn.turn, z: drawn.z, lights: lightsOf(drawn, over) };
     const warm = this.firstTinted;
     if (warm.length > 0) this.firstTinted = [];
     // A settled frame's spare time, from the second in a row: the views a level up and down built ahead, and listed for the backend to draw.
     const quiet = this.ahead && settled && drawn === want && frozen === null && spent.builds === 0 && pending.length === 0 && next === undefined && warm.length === 0 && frame.behind !== true && this.partial === null;
     this.quiet = quiet ? this.quiet + 1 : 0;
-    if (this.quiet > 1) return { ...list, ahead: this.buildAhead(frame, camera, light) };
+    if (this.quiet > 1) return { ...list, ahead: this.buildAhead(frame, camera, toward ?? light, sky.coming) };
     return pending.length === 0 && next === undefined && warm.length === 0
       ? list
       : { ...list, ...(pending.length > 0 ? { pending } : {}), ...(next === undefined ? {} : nextShows ? { next, nextShows } : { next }), ...(warm.length > 0 ? { warm } : {}) };
@@ -1108,23 +1165,26 @@ export class IsoRenderer {
    * The layers of the views a level up and a level down (the way the level last changed first) that
    * no layer of their places stands in for, built a tile at a time within ISO_AHEAD_BUILD_MS (a step at
    * least) and ISO_HELD_BUILD_OPS_PER_FRAME, nearest the view's centre first, going on in the next
-   * settled frame: the layers finished in this one. Once both views are found built for the camera's
+   * settled frame: the layers finished in this one. Before them, in the hours before dusk or dawn, those
+   * of the view itself in the light it will pass to (`coming`). Once all are found built for the camera's
    * view, nothing more is asked until it changes.
    */
-  private buildAhead(frame: IsoFrame, camera: IsoCamera, light: number): DrawLayer[] {
+  private buildAhead(frame: IsoFrame, camera: IsoCamera, light: SkyLight, coming: SkyLight | null): DrawLayer[] {
     const out: DrawLayer[] = [];
     const map = this.map as CutMap;
     const origin = camera.origin();
-    const done = `${camera.turn},${camera.z},${light},${camera.zoom},${camera.viewW},${camera.viewH},${origin.x},${origin.y}`;
+    const done = `${camera.turn},${camera.z},${light},${coming ?? ''},${camera.zoom},${camera.viewW},${camera.viewH},${origin.x},${origin.y}`;
     if (this.aheadDone === done) return out;
     const spent: Spent = this.clock === null ? { builds: 0, ops: 0, held: true, ahead: true } : { builds: 0, ops: 0, held: true, ahead: true, t0: this.clock() };
     this.aheadCut ??= new IsoCut(map);
     let left = false;
-    for (const dz of this.lastDz > 0 ? [1, -1] : [-1, 1]) {
+    const views: (readonly [number, SkyLight])[] = this.lastDz > 0 ? [[1, light], [-1, light]] : [[-1, light], [1, light]];
+    if (coming !== null && coming !== light) views.unshift([0, coming]);
+    for (const [dz, at] of views) {
       const z = camera.z + dz;
       if (z < 0 || z >= map.d) continue;
       const c = this.aheadCameraOf(camera, z);
-      const view = this.viewOf({ ...frame, camera: c }, c, this.aheadCut, light);
+      const view = this.viewOf({ ...frame, camera: c }, c, this.aheadCut, at);
       const todo = view.missing.filter((s) => s.older === undefined);
       if (todo.length === 0) continue;
       left = true;
@@ -1160,9 +1220,33 @@ export class IsoRenderer {
     return c;
   }
 
-  /** A view's list: its levels (each with its moving pass) and the marks; every slot of the view has its layer. */
+  /**
+   * A view's list, and while the light passes, the same view in the light it goes to (`over`), laid over
+   * it at the passage's share: but for a view no light changes (every layer of it the same in both).
+   */
+  private listed(view: View, over: View | null, frame: IsoFrame): DrawList {
+    for (const light of this.redrawsBy.keys()) if (light !== view.light && light !== over?.light) this.redrawsBy.delete(light);
+    const list = this.listOf(view, frame);
+    if (over === null || view.slots.every((level, n) => level.every((s, c) => s.layer === over.slots[n]?.[c]?.layer))) return list;
+    return { ...list, over: { list: this.listOf(over, frame), share: this.shareNow() } };
+  }
+
+  /** The share the light being passed to is laid over the other at, this frame. */
+  private shareNow(): number {
+    const { from, to, t } = this.sun;
+    return from === null || to === null ? 0 : shareOf(from, to, t);
+  }
+
+  /** A view's list in its light: its levels (each with its moving pass) and the marks; every slot of the view has its layer. */
   private listOf(view: View, frame: IsoFrame): DrawList {
     const ctx = this.ctx;
+    this.use(view);
+    let redraws = this.redrawsBy.get(view.light);
+    if (redraws === undefined) {
+      redraws = new Map();
+      this.redrawsBy.set(view.light, redraws);
+    }
+    this.redraws = redraws;
     // Each layer's tiles once a frame: one asked for two of its parts answers once.
     ctx.freeKeyed();
     const asked = new Map<MovingTilesFn, TileSet | 'marked' | null>();
@@ -1199,7 +1283,7 @@ export class IsoRenderer {
     this.above.clear();
     const dc = view.camera;
     const origin = dc.origin();
-    const list: DrawList = { viewW: dc.viewW, viewH: dc.viewH, originX: origin.x, originY: origin.y, zoom: dc.zoom, background: this.background, levels, top: this.marksOf(frame) };
+    const list: DrawList = { viewW: dc.viewW, viewH: dc.viewH, originX: origin.x, originY: origin.y, zoom: dc.zoom, background: this.background, levels, top: this.marksOf(frame), light: view.light };
     return flash !== null && flash.length > 0 ? { ...list, flash } : list;
   }
 
@@ -1216,16 +1300,18 @@ export class IsoRenderer {
   /**
    * The list last drawn, when it drew this view at the same place, size and zoom: a held view is
    * drawn as it was while the new one is made ready (its moving pictures still), so a held frame
-   * spends its time on the new view. Its pending layers and next list are not its own.
+   * spends its time on the new view; while the light passes it goes on passing. Its pending layers and
+   * next list are not its own.
    */
-  private frozenFor(view: View): DrawList | null {
+  private frozenFor(view: View, over: View | null): DrawList | null {
     const last = this.last;
-    if (last === null || last.turn !== view.turn || last.z !== view.z) return null;
+    if (last === null || last.turn !== view.turn || last.z !== view.z || last.lights !== lightsOf(view, over)) return null;
     const l = last.list;
     const c = view.camera;
     const origin = c.origin();
     if (l.originX !== origin.x || l.originY !== origin.y || l.zoom !== c.zoom || l.viewW !== c.viewW || l.viewH !== c.viewH) return null;
-    return { viewW: l.viewW, viewH: l.viewH, originX: l.originX, originY: l.originY, zoom: l.zoom, background: l.background, levels: l.levels, top: l.top };
+    const still = (d: DrawList): DrawList => ({ viewW: d.viewW, viewH: d.viewH, originX: d.originX, originY: d.originY, zoom: d.zoom, background: d.background, levels: d.levels, top: d.top, ...(d.light === undefined ? {} : { light: d.light }) });
+    return l.over === undefined ? still(l) : { ...still(l), over: { list: still(l.over.list), share: this.shareNow() } };
   }
 
   /** A camera at the frame's camera's centre, size and zoom, with the held view's turn and level. */
@@ -1245,7 +1331,12 @@ export class IsoRenderer {
   }
 
   /** A view's layers in view, each with its kept layer at its version, or the older one of its place. */
-  private viewOf(frame: IsoFrame, camera: IsoCamera, cut: IsoCut, light: number): View {
+  private viewOf(frame: IsoFrame, camera: IsoCamera, cut: IsoCut, light: SkyLight): View {
+    let named = this.names.get(light);
+    if (named === undefined) {
+      named = new Map();
+      this.names.set(light, named);
+    }
     const cache = this.cache as LayerCache<BuiltLayer>;
     cut.setView(camera.z, camera.turn);
     const { from, to } = levelsDrawn(camera.z);
@@ -1264,48 +1355,54 @@ export class IsoRenderer {
         const cy = chunk[1];
         const distance = chunk[2];
         const version = cache.levelVersion(cx, cy, k);
-        const names = this.namesOf(cx, cy, k, camera.turn, light, camera.z);
+        const names = this.namesOf(named, cx, cy, k, camera.turn, light, camera.z);
         const overlay = overlayKey(frame, cx, cy, k);
         if (names.overlay !== overlay) {
           names.overlay = overlay;
-          names.full = names.key + overlay;
+          names.full = names.place + overlay;
+          names.bare = names.barePlace + overlay;
         }
-        const key = pass8Switch.keysOff ? names.key + overlay : names.full;
-        const layer = cache.get(key, version);
-        const place = names.place;
-        const slot: Slot = { cx, cy, k, key, version, distance, place, older: layer === undefined ? cache.standIn(place) : undefined, layer };
+        const key = pass8Switch.keysOff ? names.place + overlay : names.full;
+        // One with nothing under the sky is kept once for every light.
+        let layer = cache.get(names.lightless ? names.bare : key, version);
+        if (layer === undefined) {
+          layer = cache.get(names.lightless ? key : names.bare, version);
+          if (layer !== undefined) names.lightless = !names.lightless;
+        }
+        const { place, barePlace } = names;
+        const slot: Slot = { cx, cy, k, key, version, distance, light, bare: names.bare, place, barePlace, older: layer === undefined ? (cache.standIn(place) ?? cache.standIn(barePlace)) : undefined, layer };
         if (layer === undefined) missing.push(slot);
         level.push(slot);
       }
       slots.push(level);
     }
     missing.sort((a, b) => a.distance - b.distance);
-    return { frame, camera, cut, projection: camera.projection, turn: camera.turn, z: camera.z, from, slots, missing };
+    return { frame, camera, cut, projection: camera.projection, turn: camera.turn, z: camera.z, from, light, slots, missing };
   }
 
   /**
-   * A chunk column's layer key (but its overlays') and place on level `k` under a turn, light step and
-   * view level: kept by column, level and turn, so a frame of the same view makes no strings.
+   * A chunk column's place on level `k` under a turn, light and view level, its layer's key but its
+   * overlays': kept by column, level and turn (`named`, the light's), so a frame of the same view makes no strings.
    */
-  private namesOf(cx: number, cy: number, k: number, turn: Turn, light: number, viewZ: number): LayerNames {
+  private namesOf(named: Map<number, LayerNames>, cx: number, cy: number, k: number, turn: Turn, light: SkyLight, viewZ: number): LayerNames {
     const cache = this.cache as LayerCache<BuiltLayer>;
     // Kept by depth below the view's level too, so the views built ahead do not make the view's names again.
     const at = (((k * 4 + turn) * cache.rows + cy) * cache.cols + cx) * (ISO_LEVELS_BELOW + 1) + Math.max(0, Math.min(ISO_LEVELS_BELOW, viewZ - k));
-    let n = this.names.get(at);
-    if (n === undefined) {
-      n = { light, viewZ, key: layerKey(cx, cy, k, turn, light, viewZ), place: layerPlace(cx, cy, k, turn, viewZ), overlay: null, full: '' };
-      this.names.set(at, n);
-    } else if (n.light !== light || n.viewZ !== viewZ) {
-      if (n.viewZ !== viewZ) n.place = layerPlace(cx, cy, k, turn, viewZ);
-      n.light = light;
-      n.viewZ = viewZ;
-      n.key = layerKey(cx, cy, k, turn, light, viewZ);
-      n.overlay = null;
+    let n = named.get(at);
+    if (n === undefined || n.viewZ !== viewZ) {
+      n = { viewZ, place: layerKey(cx, cy, k, turn, light, viewZ), barePlace: layerKey(cx, cy, k, turn, ANY_LIGHT, viewZ), overlay: null, full: '', bare: '', lightless: n?.lightless ?? false };
+      named.set(at, n);
     }
     return n;
   }
 
-  /** The context and the static pass set to a view. */
+  /** The light the pictures are drawn in from here on. */
+  private useLight(light: SkyLight): void {
+    this.outdoor = stepsOf(light);
+    this.ctx.night = nightOf(light);
+  }
+
+  /** The context and the static pass set to a view, in its light. */
   private use(view: View): void {
     const ctx = this.ctx;
     ctx.turn = view.turn;
@@ -1313,17 +1410,25 @@ export class IsoRenderer {
     ctx.viewZ = view.z;
     ctx.fromZ = view.from;
     this.building = view.cut;
+    this.useLight(view.light);
+  }
+
+  /** Keep a layer built for a slot, as the one that stands in at its place: one that no light changes at its place in every light. */
+  private keep(slot: Slot, built: BuiltLayer): void {
+    const cache = this.cache as LayerCache<BuiltLayer>;
+    slot.layer = built;
+    if (!built.lightless) cache.dropPlace(slot.barePlace);
+    cache.put(built, built.lightless ? slot.barePlace : slot.place);
   }
 
   /** Build a slot's layer, keep it and count it. */
   private buildSlot(slot: Slot, spent: Spent): BuiltLayer {
-    const cache = this.cache as LayerCache<BuiltLayer>;
     const mark = this.firstTinted.length;
-    const built = this.buildLayer(slot.cx, slot.cy, slot.k, slot.key, slot.version);
+    this.useLight(slot.light);
+    const built = this.buildLayer(slot);
     // Built at once and drawn in this frame: its tinted frames are made as it is drawn.
     this.firstTinted.length = mark;
-    slot.layer = built;
-    cache.put(built, slot.place);
+    this.keep(slot, built);
     spent.builds += 1;
     spent.ops += opsOf(built);
     return built;
@@ -1355,10 +1460,11 @@ export class IsoRenderer {
    * earlier frame began for it: the layer, kept and counted, once built; null while it goes on.
    */
   private buildPaced(slot: Slot, spent: Spent): BuiltLayer | null {
+    this.useLight(slot.light);
     let p = this.partial;
     if (p !== null && p.key === slot.key && p.version === slot.version && p.place === slot.place) spent.resumed = true;
     else {
-      p = { key: slot.key, version: slot.version, place: slot.place, steps: this.layerSteps(slot.cx, slot.cy, slot.k, slot.key, slot.version) };
+      p = { key: slot.key, version: slot.version, place: slot.place, steps: this.layerSteps(slot.cx, slot.cy, slot.k, slot.key, slot.version, slot.bare) };
       if (spent.held === true) spent.ops += ISO_LAYER_BEGIN_OPS;
     }
     this.partial = null;
@@ -1367,8 +1473,7 @@ export class IsoRenderer {
       const step = p.steps.next();
       if (step.done === true) {
         const built = step.value;
-        slot.layer = built;
-        (this.cache as LayerCache<BuiltLayer>).put(built, slot.place);
+        this.keep(slot, built);
         return built;
       }
       // A held view's layers are drawn by the backend over the frames after, its tinted frames weighed there.
@@ -1444,8 +1549,8 @@ export class IsoRenderer {
    * since (its level's items alone have: 13's render-dirty signal) is built again from it: each
    * tile's pictures before, between and after its items as they were, its items drawn again.
    */
-  private buildLayer(cx: number, cy: number, k: number, key: string, version: number): BuiltLayer {
-    const steps = this.layerSteps(cx, cy, k, key, version);
+  private buildLayer(slot: Slot): BuiltLayer {
+    const steps = this.layerSteps(slot.cx, slot.cy, slot.k, slot.key, slot.version, slot.bare);
     for (;;) {
       const step = steps.next();
       if (step.done === true) return step.value;
@@ -1454,16 +1559,18 @@ export class IsoRenderer {
 
   /**
    * {@link buildLayer} a tile at a time: after each tile it yields the ops it drew for it (not those
-   * kept from the old layer), and it may go on in a later frame of the same view.
+   * kept from the old layer), and it may go on in a later frame of the same view and light. One with no
+   * tile under the sky is keyed by `bare`, the same in every light.
    */
-  private *layerSteps(cx: number, cy: number, k: number, key: string, version: number): Generator<number, BuiltLayer, void> {
+  private *layerSteps(cx: number, cy: number, k: number, lit: string, version: number, bare: string): Generator<number, BuiltLayer, void> {
     const ctx = this.ctx;
     const cut = this.building as IsoCut;
     const cache = this.cache as LayerCache<BuiltLayer>;
     const map = ctx.readers.map;
     const proj = ctx.projection;
     const column = cache.wholeVersion(cx, cy, k);
-    const kept = cache.peek(key);
+    const kept = cache.peek(lit) ?? cache.peek(bare);
+    let lightless = true;
     const old = kept !== undefined && kept.column === column && kept.version !== version ? kept : undefined;
     const oldOps = old?.layer.ops;
     const oldFlats = old?.flat.ops;
@@ -1498,6 +1605,7 @@ export class IsoRenderer {
       const { u, v } = proj.viewOf(x, y);
       const p = proj.projectView(u + 0.5, v + 0.5, k);
       const tile: LayerTile = this.lit({ x, y, z: k, u, v, i, mask, sx: p.sx, sy: p.sy, steps: 0 });
+      if (this.underSky) lightless = false;
       const own: StandingOp[] = [];
       ctx.standingOut = own;
       ctx.tileIndex = i;
@@ -1565,6 +1673,7 @@ export class IsoRenderer {
     ctx.standingOut = null;
     ctx.flatOut = null;
     ctx.marked = null;
+    const key = lightless ? bare : lit;
     const flatKey = `flat:${key}`;
     // Flat pictures that came out as they were (an item moved on the chunk's floors) keep their layer
     // and its version, so a backend keeps what it drew of them.
@@ -1582,7 +1691,7 @@ export class IsoRenderer {
           ? sibling.flat
           : { key: flatKey, version, ops: flats, bounds: boundsOf(flats) };
     const layer = sibling !== undefined && sameOps(sibling.layer.ops, ops) ? sibling.layer : { key, version, ops, bounds: boundsOf(ops) };
-    return { key, version, chunk: cy * cache.cols + cx, flat, layer, tiles, standing, marked, blocks, column, segs: Int32Array.from(segs) };
+    return { key, version, chunk: cy * cache.cols + cx, flat, layer, tiles, standing, marked, blocks, column, segs: Int32Array.from(segs), lightless };
   }
 
   /** The tinted frames the ops from `from` on ask for (as the canvas backend draws them) that no layer built has asked for before. */
@@ -1669,6 +1778,7 @@ export class IsoRenderer {
   private litHere(tile: Mutable<LayerTile>): LayerTile {
     const outdoor = this.outdoorTile(tile.i, tile.mask);
     const fire = this.fire;
+    this.underSky = outdoor;
     if (fire === null) {
       tile.steps = outdoor ? this.outdoor : 0;
       return tile;
@@ -1686,6 +1796,7 @@ export class IsoRenderer {
         || (x > 0 && map.isOutdoor(i - 1)) || (x + 1 < map.w && map.isOutdoor(i + 1))
         || (y > 0 && map.isOutdoor(i - map.w)) || (y + 1 < map.h && map.isOutdoor(i + map.w));
       how = exposed ? Lit.Exposed : Lit.Underground;
+      this.underSky = exposed;
     }
     const part = fire.at(i, plane);
     tile.steps = litSteps(this.outdoor, how, part);

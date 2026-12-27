@@ -773,8 +773,8 @@ export class FrameComposer {
     return { fx0, fy0, fw, fh, inView, last, boxes, split, baseLayers };
   }
 
-  /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. */
-  draw(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
+  /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px; its frame blitted at `share` (a view laid over the same in another light). */
+  draw(ctx: IsoCtx, list: DrawList, x: number, y: number, share = 1): void {
     const z = list.zoom;
     const ox = x + list.originX;
     const oy = y + list.originY;
@@ -857,7 +857,7 @@ export class FrameComposer {
     ctx.rect?.(x, y, list.viewW, list.viewH);
     ctx.clip?.();
     ctx.imageSmoothingEnabled = false;
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = share;
     // The rect filled first, as the backend drawing op by op does, unless the frame's blit covers it
     // (the frame is opaque: its every pixel comes from the base, filled with the background first).
     if (!(ox + fx0 * z <= x && oy + fy0 * z <= y && ox + (fx0 + fw) * z >= x + list.viewW && oy + (fy0 + fh) * z >= y + list.viewH)) {
@@ -865,6 +865,7 @@ export class FrameComposer {
       ctx.fillRect(x, y, list.viewW, list.viewH);
     }
     this.blit(ctx, frame, fw, fh, ox + fx0 * z, oy + fy0 * z, z);
+    ctx.globalAlpha = 1;
     if (list.flash !== undefined && list.flash.length > 0) this.flash(ctx, list.flash, frame, fx0, fy0, fw, fh, ox, oy, z);
     ctx.restore?.();
   }

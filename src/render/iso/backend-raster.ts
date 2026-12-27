@@ -32,6 +32,7 @@ export class RasterBackend {
     }
     for (const op of list.top) this.op(out, list, op);
     if (list.flash !== undefined && list.flash.length > 0) flashRaster(out, list);
+    if (list.over !== undefined) overRaster(out, this.draw(list.over.list), list.over.share);
     return out;
   }
 
@@ -134,6 +135,19 @@ export class RasterBackend {
         }
         return;
       }
+    }
+  }
+}
+
+/** A view in the light being passed to (`DrawList.over`) laid over the same view, every pixel at `share`. */
+export function overRaster(out: Raster, over: Raster, share: number): void {
+  const w = Math.min(out.width, over.width);
+  const h = Math.min(out.height, over.height);
+  for (let y = 0; y < h; y += 1) {
+    let p = y * out.width * 4;
+    let q = y * over.width * 4;
+    for (let x = 0; x < w; x += 1, p += 4, q += 4) {
+      for (let c = 0; c < 3; c += 1) out.data[p + c] = Math.round((out.data[p + c] as number) * (1 - share) + (over.data[q + c] as number) * share);
     }
   }
 }
