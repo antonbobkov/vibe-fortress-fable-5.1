@@ -75,6 +75,14 @@ export function wordsOf(text: string): string[] {
 /** A wrapped line with the blanks of its menu paths and pairs of keys given back ({@link wordsOf}); a caller's own {@link HOLD} stays, and is drawn as a blank. */
 export const unheld = (line: string): string => (line.includes(HOLD) ? line.replace(HELD, (part) => part.replaceAll(HOLD, ' ')) : line);
 
+/**
+ * A text that names another panel's letter, shown in a panel that binds the letter itself (`own`): "Labors [l]" in Jobs, where `l`
+ * turns the labor filter, is "Labors [Esc] [l]" there (24 § Key bindings: the open panel's own letters come first).
+ */
+export function elsewhere(text: string, own: string): string {
+  return text.replace(/(?<!\[Esc\] (?:then )?)\[([a-z])\]/g, (key, letter: string) => (own.includes(letter) ? `[Esc] ${key}` : key));
+}
+
 /** The text of a label with its `[k]` keys named as the live keymap binds them. */
 function named(s: Surface, text: string, options: LabelOptions): string {
   const relabel = options.relabel;

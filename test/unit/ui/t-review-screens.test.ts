@@ -21,7 +21,7 @@ import { inputLack, inputNamed, lackItemName, wrapText } from '@ui/messages';
 import { activityLabel } from '@ui/panels/units';
 import { hospitalPatientLines } from '@ui/panels/zones';
 import { LoadScreen } from '@ui/screens/load';
-import { wrapHang } from '@ui/widgets/label';
+import { elsewhere, wrapHang } from '@ui/widgets/label';
 import { CursorHold } from '@ui/widgets/list';
 import { buildTree } from '@ui/widgets/tree';
 import { MemoryStorage } from '@platform/storage';
@@ -83,6 +83,11 @@ describe('what a panel says is whole, and in words', () => {
     expect(wrapText('Dwarves need drink. Build a still [b > Workshops] and brew.', 40, 3)).toEqual(['Dwarves need drink. Build a still', '[b > Workshops] and brew.']);
     // Nor is one key left alone on a line whose first key was on the line before.
     expect(wrapHang('The beast is gone: [m] [1] lowers the alert.', 23, 0)).toEqual(['The beast is gone:', '[m] [1] lowers the', 'alert.']);
+  });
+
+  it('a letter that means another panel says Esc first where the open panel binds it itself', () => {
+    expect(elsewhere('Turn it on in Labors [l].', 'los')).toBe('Turn it on in Labors [Esc] [l].');
+    expect(elsewhere('order one ([Esc] then [o]) or build [b]', 'o')).toBe('order one ([Esc] then [o]) or build [b]');
   });
 
   it('the caps of the keys in a chosen row are drawn over its brass, not under it', () => {

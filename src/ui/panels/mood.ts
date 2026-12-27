@@ -18,7 +18,7 @@ import { miasmaSource } from '../messages';
 import { shutInFrom } from '../shut-in';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { captionButtons, CursorHold, label, separator, wrapHang, wrapLabel, type ListState } from '../widgets';
+import { captionButtons, CursorHold, elsewhere, label, separator, wrapHang, wrapLabel, type ListState } from '../widgets';
 import { dwarvesOf, fitName, nameOf } from './units';
 import { ownKeyRun, whileWorldStands, type PanelContext } from './context';
 import { cellIcon, cellPortrait, rowMark, scrollMark } from './gfx';
@@ -268,7 +268,7 @@ function layoutDwarves(ctx: PanelContext, morale: MoraleReader, ids: readonly En
       lines: shown.flatMap((t) => {
         const own = wrapHang(thoughtText(t), room, THOUGHT_INDENT);
         const helps = t.id === helped ? dwarfHelpsText(ctx.readers, ctx.strings, id, t.id, ctx.registry) : null;
-        return helps === null ? own : [...own, ...wrapHang(helps, room - HELPS_INDENT, THOUGHT_INDENT).map((line) => `${' '.repeat(HELPS_INDENT)}${line}`)];
+        return helps === null ? own : [...own, ...wrapHang(elsewhere(helps, 's'), room - HELPS_INDENT, THOUGHT_INDENT).map((line) => `${' '.repeat(HELPS_INDENT)}${line}`)];
       }),
     };
   });
@@ -303,7 +303,7 @@ export function drawMoodPanel(s: Surface, rect: Rect, panel: MoodPanel, ctx: Pan
     label(s, col, row, mark, { fg: t.value, width: 1, keys: false });
     let rows = wrapLabel(s, col + 1, row, thoughtText(thought), { width: room, indent: 2, keys: false });
     const helps = helped.includes(thought) ? hallHelpsText(ctx.readers, ctx.registry, ctx.strings, thought.id, thought.holders) : null;
-    if (helps !== null) rows += wrapLabel(s, col + 1 + HELPS_INDENT, row + rows, helps, { fg: t.dim, width: room - HELPS_INDENT, indent: 2, keys: false, caps: true });
+    if (helps !== null) rows += wrapLabel(s, col + 1 + HELPS_INDENT, row + rows, elsewhere(helps, 's'), { fg: t.dim, width: room - HELPS_INDENT, indent: 2, keys: false, caps: true });
     label(s, col + width - Array.from(count).length, row, count, { fg: t.value, keys: false });
     const cells = { col, row, cols: width, rows };
     if (k === panel.list.selected) s.invert(cells);
