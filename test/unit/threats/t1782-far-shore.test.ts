@@ -89,6 +89,10 @@ describe('T-1782 the hall\'s own piece', () => {
     w.game.world.entities.add(id, C.Hostile, { ...hostile(w, id), wakesAt: w.tick + 200 });
     w.step(2);
     mark(w);
+    // One who lives nine levels above it does not wake it.
+    const above = tileOf(w, id) + 9 * w.map.w * w.map.h;
+    w.carve(above, TileKind.Floor);
+    w.spawnDwarf({ at: above });
     w.step(188);
     expect(hostile(w, id).behaviorState).toBe('asleep');
     w.step(TICKS_PER_HOUR);

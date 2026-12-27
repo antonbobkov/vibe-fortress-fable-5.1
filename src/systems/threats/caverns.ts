@@ -22,6 +22,7 @@ import type { BuildingsReader } from '@systems/buildings/reader';
 import {
   CAVE_BALK_TICKS,
   CAVE_WAY_TICKS,
+  CAVE_HEARS_LEVELS,
   CAVE_ENOUGH_DAYS,
   CAVE_FAR_SHORE,
   CAVE_FILL,
@@ -730,7 +731,8 @@ export function checkProximityWake(
         Math.abs(dPos.y - mPos.y),
         Math.abs(dPos.z - mPos.z),
       );
-      if (dist <= MONSTER_WAKE_RADIUS) {
+      // One with an hour of its own hears who walks its ground, and not the hall above it.
+      if (dist <= MONSTER_WAKE_RADIUS && (H.wakesAt === undefined || Math.abs(dPos.z - mPos.z) <= CAVE_HEARS_LEVELS)) {
         breached ??= breachedOf(ctx);
         wakeMonster(ctx.world, id, info, H, breached, reachOf(ctx));
         break;

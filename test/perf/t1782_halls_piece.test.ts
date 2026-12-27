@@ -150,7 +150,9 @@ function newHall(seed: string, folk: number, peril: number, n: number): Headless
 
 async function played(hallName: string, arm: string, n: number): Promise<Record<string, unknown>> {
   const [kind, seed = '', folkSize = '12', perilText = '1'] = hallName.split(':');
-  const made = kind === 'new' ? newHall(seed, Number(folkSize), Number(perilText), n) : (await loadGame(new Uint8Array(readFileSync(hallName)), { now: () => 0 })).game;
+  // A map with no room for the hall beside this cavern gives way to the next.
+  const dug = (): HeadlessGame | null => { for (let k = 0; k < 10; k += 1) { const g = newHall(seed, Number(folkSize), Number(perilText), n + 100 * k); if (g !== null) return g; } return null; };
+  const made = kind === 'new' ? dug() : (await loadGame(new Uint8Array(readFileSync(hallName)), { now: () => 0 })).game;
   if (made === null) return { hall: hallName, arm, n, failed: 'no place' };
   const game = made;
   const { world } = game;
