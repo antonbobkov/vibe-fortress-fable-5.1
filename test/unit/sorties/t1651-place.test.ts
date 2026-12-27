@@ -126,7 +126,9 @@ describe('T-1651: how a tale ends and sounds', () => {
       game.updateSounds();
     }
     expect(heard.length).toBeGreaterThan(5);
-    expect(cues).toEqual([]);
+    // Of the hall's moments none; the pen that tells the tale writes a line at a time (T-1788).
+    expect(new Set(cues)).toEqual(new Set(['quill']));
+    expect(cues.length).toBeLessThanOrEqual(35 / 3 + 1);
     for (const id of [1, 2]) {
       const it = id === 1 ? { screen, show } : await seen(id);
       it.screen.seek(Infinity);

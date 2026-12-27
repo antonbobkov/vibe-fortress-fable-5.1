@@ -91,6 +91,9 @@ describe('T-1584 the midwinter feast', () => {
 
     wait(w, ids, () => w.events('MidwinterFeast').length > 0, 12);
     expect(dayOfSeasonOf(w.tick)).toBe(14);
+    // 26 § Ambience hears it from who sits there, to the evening's end.
+    expect(reader(w).feasting()?.guests.slice().sort((a, b) => a - b)).toEqual(ids);
+    expect((reader(w).feasting()?.until ?? 0) - w.tick).toBeLessThanOrEqual(6 * TICKS_PER_HOUR);
     // Told once the hall sits at the tables, two hours after its sunset at the soonest.
     expect(hourOf(w.tick)).toBeGreaterThanOrEqual(sunset(w) + 2);
     expect(hourOf(w.tick)).toBeLessThan(sunset(w) + 6);
@@ -192,6 +195,7 @@ describe('T-1773 the whole hall comes', () => {
       wait(w, ids, () => w.tick > end + 2, 1);
       expect(atFeast(w, ids)).toEqual([]);
       expect(system(w).midwinter.serialize().midwinter).not.toHaveProperty('evening');
+      expect(reader(w).feasting()).toBeNull();
     }
   });
 

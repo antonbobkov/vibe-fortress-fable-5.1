@@ -233,12 +233,12 @@ export class Lingerers {
     }
   }
 
-  /** `Buried`: a coffin or a slab always lets it go, at the next sunrise. One whose wish is granted goes by its wish. */
-  buried(dwarfId: EntityId, ctx: TickContext): void {
-    this.unlaid = this.unlaid.filter((d) => d.dwarfId !== dwarfId);
+  /** `Buried`: a coffin or a slab always lets it go, at the next sunrise. One whose wish is granted goes by its wish, and one whose kin came for it, or sat up with it (`laid` false), goes home (28 § Kin). */
+  buried(dwarfId: EntityId, ctx: TickContext, by: 'grave' | 'kin' = 'grave', laid = true): void {
+    if (laid) this.unlaid = this.unlaid.filter((d) => d.dwarfId !== dwarfId);
     for (const id of this.list(ctx)) {
       const l = ctx.world.entities.get(id, C.Lingering) as Lingering;
-      if (l.dwarfId === dwarfId && l.atRest === undefined) ctx.world.entities.add(id, C.Lingering, { ...l, atRest: 'grave' });
+      if (l.dwarfId === dwarfId && l.atRest === undefined) ctx.world.entities.add(id, C.Lingering, { ...l, atRest: by });
     }
   }
 

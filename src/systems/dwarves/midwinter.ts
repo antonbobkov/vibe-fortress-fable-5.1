@@ -71,6 +71,8 @@ export interface FeastEvening {
   came: EntityId[];
   /** `MidwinterFeast` is out. */
   told?: true;
+  /** No midwinter: the hall sits down with guests (28 § The Thane next door), and 21 tells how it goes. */
+  readonly guests?: true;
 }
 
 /** `MidwinterView.more`: what makes a feast great the winter after a great one: either of the two. */
@@ -95,6 +97,12 @@ export interface MidwinterView {
   readonly again: boolean;
   /** What another asks for on top; null when last winter had no great one. */
   readonly more: FeastMore | null;
+}
+
+/** `dwarves.feasting()`: the feast under way: the tick its evening ends, and who has sat down to it, in the order they came. */
+export interface Feasting {
+  readonly until: Tick;
+  readonly guests: readonly EntityId[];
 }
 
 interface ItemRow { readonly id: string; readonly category: string }
@@ -160,10 +168,10 @@ export class Midwinter {
     return { ale: ale.sort(order), meals: meals.sort(order) };
   }
 
-  private parts({ ale, meals }: Table, readers: ReaderSetLike, dwarves: Pick<DwarvesReader, 'list' | 'adults'>): MidwinterView['parts'] {
-    const guests = dwarves.list().length;
+  private parts({ ale, meals }: Table, readers: ReaderSetLike, dwarves: Pick<DwarvesReader, 'list' | 'adults'>, strangers = 0): MidwinterView['parts'] {
+    const guests = dwarves.list().length + strangers;
     return [
-      { part: 'ale', have: units(ale), need: dwarves.adults().length * FEAST_ALE_EACH },
+      { part: 'ale', have: units(ale), need: (dwarves.adults().length + strangers) * FEAST_ALE_EACH },
       { part: 'meals', have: units(meals), need: guests },
       { part: 'seats', have: readers.has('14') ? readers.of<BuildingsReader>('14').diningSeats().length : 0, need: Math.min(FEAST_SEATS_MAX, guests) },
     ];
@@ -210,6 +218,12 @@ export class Midwinter {
     const again = this.again(feast.year);
     return { state: feast.state as MidwinterView['state'], days: Math.max(0, FEAST_DAY - dayOfSeasonOf(tick)), guests, parts, grade: Midwinter.grade(parts), again,
       more: again ? this.more(table, guests) : null };
+  }
+
+  /** `dwarves.feasting()`: null at any time but the feast's evening. */
+  feasting(): Feasting | null {
+    const guests = this.feast?.evening?.came;
+    return guests === undefined ? null : { until: this.until, guests };
   }
 
   /** `21` § Evaluation: word of a great feast goes round in the spring after it. */
@@ -289,6 +303,25 @@ export class Midwinter {
     return true;
   }
 
+  /** `dwarves.guestTable(n)`: what a feast for the hall and `n` guests takes, and what of it there is (28 § The Thane next door). */
+  guestTable(entities: Pick<EntityStore, 'with' | 'get'>, registry: Registry, readers: ReaderSetLike, dwarves: DwarvesReader, strangers: number): MidwinterView['parts'] {
+    return this.parts(this.stock(entities, registry), readers, dwarves, strangers);
+  }
+
+  /** `GuestFeast`: the hall sits down with its guests, as at midwinter; the ale and the meals of all of them are set out. */
+  host(ctx: TickContext, strangers: number, grade: FeastGrade, dwarves: DwarvesReader): void {
+    if (ctx.tick < this.until) return;
+    const table = this.stock(ctx.world.entities, ctx.registry);
+    const [ale, meals] = this.parts(table, ctx.readers, dwarves, strangers).map((p) => p.need);
+    this.until = ctx.tick + FEAST_HOURS * TICKS_PER_HOUR;
+    this.call(ctx, dwarves, []);
+    const drunk = this.use(ctx, table.ale, ale ?? 0);
+    const eaten = this.use(ctx, table.meals, meals ?? 0);
+    this.feast = { ...(this.feast ?? { year: 0, state: 'passed' }), evening: {
+      since: ctx.tick, grade, again: false, ale: drunk, meals: eaten, short: '', tipsy: drunk * 100 >= (ale ?? 0) * FEAST_FAIR_PERCENT, came: [], guests: true,
+    } };
+  }
+
   /** The tick the feast under way ends; 0 with none (rebuilt at load). */
   until = 0;
 
@@ -348,6 +381,7 @@ export class Midwinter {
   /** `MidwinterFeast`: who has sat down to it by now. */
   private tell(ctx: TickContext, evening: FeastEvening, dwarves: DwarvesReader, alarm: boolean): void {
     evening.told = true;
+    if (evening.guests === true) return;
     const hall = dwarves.list();
     const came = evening.came.length;
     const since = ctx.tick - FEAST_MOURN_DAYS * TICKS_PER_DAY;

@@ -525,7 +525,7 @@ The fight reads none of it and comes to the same digest. Nothing that stands is 
 
 **Bound, and let go.** One of the party who was bound and dragged off, and is home all the same because no holder was left, has a line at the tick he is free (`loose`). All who come out of a cage are told in one line: ours by name, others by what they are.
 
-**Its sounds.** The fight is heard as a fight in view at home is ([26](26-audio.md) § Moments).
+**Its sounds.** The fight is heard as a fight in view at home is ([26](26-audio.md) § Moments), and a pen scratches as each new line is told under it (26 § Interface sounds).
 
 **The odds, measured.** Fights won of twelve, and dwarves dead or left behind in a raid. A raid that slips out with a load has won, as on the send screen. 48 fights a cell over caves of wolves, crawlers, bears and wargs, turning back at a third, one in four of the party with a crossbow, no hands along. Green is Novice, good is level 5, trained Skilled.
 
