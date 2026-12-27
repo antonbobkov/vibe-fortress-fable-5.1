@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { contentRegistry } from '@content/loader';
 import { jobXp, levelForXp } from '@systems/dwarves/rules/skills';
-import { bestQuality, qualityForRoll } from '@systems/workshops/quality';
+import { bestQuality, qualityForIdea, qualityForRoll } from '@systems/workshops/quality';
 
 const DRAWS = 41;
 /** Of the 41 draws, those that reach the tier. */
@@ -29,6 +29,12 @@ describe('T-1818 12 § Quality: a master, a journeyman and a legend', () => {
     expect(bestQuality(17)).toBe(4);
     expect(bestQuality(18)).toBe(5);
     expect(reach(20, 5)).toBe(6);
+  });
+
+  it('an idea counts every level whole (10 § Inspiration): a level 16 with the bonus of 20 makes nothing under exceptional', () => {
+    expect([0, 4, 5, 40].map((d) => qualityForIdea(16, 20 + d))).toEqual([4, 4, 5, 5]);
+    expect(qualityForIdea(8, 60)).toBe(4);
+    expect(qualityForIdea(9, 60)).toBe(5);
   });
 });
 

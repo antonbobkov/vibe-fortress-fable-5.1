@@ -45,7 +45,10 @@ const scenario: Scenario = {
     const crafted = w.events('ItemCrafted').filter((e) => e['recipeId'] === 'make_bed');
     expect(crafted).toHaveLength(100);
     const masterworks = w.events('MasterworkCreated').filter((e) => e['crafterId'] === maker);
-    expect(masterworks.length).toBeGreaterThanOrEqual(40);
+    // A legend makes one about one time in seven (12 § Quality).
+    expect(masterworks.length).toBeGreaterThanOrEqual(5);
+    expect(masterworks.length).toBeLessThanOrEqual(30);
+    expect(crafted.every((e) => Number(e['quality']) >= 2)).toBe(true);
     expect(w.readers.of<MoraleReader>('15').thoughts(maker).some((t) => t.id === 'made_masterwork')).toBe(true);
   },
 };

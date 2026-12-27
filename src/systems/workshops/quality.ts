@@ -5,7 +5,15 @@ import { QUALITY_PER_LEVEL, QUALITY_PER_LEVEL_ABOVE, QUALITY_STEEP_LEVEL } from 
 /** `12` § Quality; `economy.md` § Workshop operation. */
 export function qualityForRoll(level: number, draw: number): Quality {
   const steep = Math.min(level, QUALITY_STEEP_LEVEL);
-  const roll = steep * QUALITY_PER_LEVEL + (level - steep) * QUALITY_PER_LEVEL_ABOVE + draw;
+  return tierOf(steep * QUALITY_PER_LEVEL + (level - steep) * QUALITY_PER_LEVEL_ABOVE + draw);
+}
+
+/** An idea's quality: every level of its maker counts whole (`10` § Inspiration). */
+export function qualityForIdea(level: number, draw: number): Quality {
+  return tierOf(level * QUALITY_PER_LEVEL + draw);
+}
+
+function tierOf(roll: number): Quality {
   return (roll < 30 ? 0 : roll < 55 ? 1 : roll < 75 ? 2 : roll < 90 ? 3 : roll < 105 ? 4 : 5) as Quality;
 }
 

@@ -22,7 +22,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { Job, JobSink } from '@systems/jobs';
 import { HALF_FUELS_PER_JOB } from '@systems/workshops/constants';
 import { recipeInputFilter, type RecipeRow } from '@systems/workshops/operate';
-import { qualityForRoll } from '@systems/workshops/quality';
+import { qualityForIdea } from '@systems/workshops/quality';
 import type { WorkshopsReader } from '@systems/workshops/reader';
 import {
   INSPIRE_BASE_PERMILLE, INSPIRE_BUDGET_MAX, INSPIRE_HOLD_DAYS, INSPIRE_HOLD_PER_BUDGET, INSPIRE_HOLD_PER_LEVEL, INSPIRE_LEVEL_PERMILLE, INSPIRE_LIKE_PERMILLE,
@@ -637,7 +637,7 @@ export class Inspirations {
     const spent = this.consume(job, b, ctx);
     const rng = ctx.world.rngFor(ARTIFACT_STREAMS.inspired);
     const level = this.dwarves.skill(i.dwarfId, i.skill);
-    const quality = qualityForRoll(level, rng.int(0, 40) + INSPIRE_QUALITY_BONUS);
+    const quality = qualityForIdea(level, rng.int(0, 40) + INSPIRE_QUALITY_BONUS);
     const gem = this.gemOf(recipe);
     this.all.splice(this.all.indexOf(i), 1);
     const itemId = api.layArtifact(i.design, this.quality(i, level) === null ? 1 : quality, this.tileOf(b, 'outputTile', 7), {
@@ -701,7 +701,7 @@ export class Inspirations {
   /** The least and the best quality at a level, or null for a type with none. */
   private quality(i: Inspiration, level: number): readonly [Quality, Quality] | null {
     if (this.items.def(i.design.type)?.quality !== true) return null;
-    return [qualityForRoll(level, INSPIRE_QUALITY_BONUS), qualityForRoll(level, INSPIRE_QUALITY_BONUS + 40)];
+    return [qualityForIdea(level, INSPIRE_QUALITY_BONUS), qualityForIdea(level, INSPIRE_QUALITY_BONUS + 40)];
   }
 
   view(i: Inspiration): InspirationView {

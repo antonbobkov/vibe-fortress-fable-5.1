@@ -61,7 +61,7 @@ Six halls of the three-year script played five years, two at each peril (measure
 ## What was changed
 
 - Kitchen work teaches less: a job 2, a fine meal 3, a lavish meal 4, a feast 6 (6, 10, 15 and 20 before). For its time cooking taught as other crafts do; it is the number of jobs that made every cook a legend.
-- A level above 10 adds 2 to the quality roll, not 5. Up to 10 nothing moves. A masterwork at the bench comes from level 18, for a legend one time in seven; an idea can bring one from level 9.
+- A level above 10 adds 2 to the quality roll, not 5. Up to 10 nothing moves. A masterwork at the bench comes from level 18, for a legend one time in seven; an idea can bring one from level 9. Ideas roll as they did, every level counting 5: one or two a year are no flood. (The measured halls still rolled them by the new curve.)
 
 Both were needed: with the kitchen alone, the crafter's halls keep some 90 masterworks a year; with the curve alone, four meals in five stay fine. A lavish meal at 3 was tried in the same run: 33% fine or better, wealth 128k, renown 209, so 4 was kept.
 
