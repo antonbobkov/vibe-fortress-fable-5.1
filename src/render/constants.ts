@@ -449,7 +449,7 @@ export const ISO_LIGHT_PARTS = 4;
 
 /** The game hours dusk and dawn take on the graphical map, and the share of them after sunset (dawn, its mirror: before sunrise). */
 export const ISO_TWILIGHT_HOURS = 3;
-export const ISO_TWILIGHT_AFTER = 0.25;
+export const ISO_TWILIGHT_AFTER = 1 / 3;
 
 /** The game hours before dusk or dawn begins in which the view is built ahead in the light it goes to. */
 export const ISO_TWILIGHT_AHEAD_HOURS = 4;

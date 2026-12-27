@@ -350,7 +350,7 @@ export class CanvasBackend {
         }
       }
     }
-    else if (this.drawing.size > 0) this.drawQueued(this.drawing, this.atEase ? ISO_AHEAD_DRAW_MS : ISO_HELD_DRAW_MS, false);
+    else if (this.drawing.size > 0) this.drawHeld();
     else if (this.readying !== null) this.readyNext();
     else if (ahead !== undefined && this.aheadDrawing.size > 0) this.drawAhead();
     const over = list.over;
@@ -561,6 +561,11 @@ export class CanvasBackend {
     if (clock === null || budget - left <= 0) return;
     const now = (clock() - t0) / (budget - left);
     this.msPerOp = rate === null ? now : (rate + now) / 2;
+  }
+
+  /** The layers handed over as pending: a held view's within ISO_HELD_DRAW_MS, those of the light a view is about to pass to at ease. */
+  private drawHeld(): void {
+    this.drawQueued(this.drawing, this.atEase ? ISO_AHEAD_DRAW_MS : ISO_HELD_DRAW_MS, false);
   }
 
   /**

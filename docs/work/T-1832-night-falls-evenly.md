@@ -10,4 +10,4 @@ A level opened at night is dark in its first frame, and dusk and dawn change the
 
 ## Decision
 
-The map is drawn in steady lights only, and passes from one to another by laying the whole view in the new light over the view in the old one at a growing share. Taking the light out of the layers altogether and darkening by one value would be cheaper, but one value is wrong where fires light the dark, on glows, marks and tiles beside the outdoors; the blend is exact there, and day and night stay the pictures they were. Dusk takes three game hours, a quarter of them after sunset.
+The map is drawn in steady lights only, and passes from one to another by laying the whole view in the new light over the view in the old one at a growing share. Taking the light out of the layers altogether and darkening by one value would be cheaper, but one value is wrong where fires light the dark, on glows, marks and tiles beside the outdoors; the blend is exact there, and day and night stay the pictures they were. Dusk takes three game hours, one of them after sunset.

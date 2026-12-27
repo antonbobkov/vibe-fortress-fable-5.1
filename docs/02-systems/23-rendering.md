@@ -463,7 +463,7 @@ Everything visible, in the display mode the player chose. The overlay menu (24) 
 | `ISO_VEIL_ALPHA` | 0.7 | A veil's opacity (*unmeasured*) |
 | `ISO_LIGHT_PARTS` | 4 | The graphical map's steady lights are whole numbers of parts of a lighting step this fine (a day's gloom is two) (*unmeasured*) |
 | `ISO_TWILIGHT_HOURS` | 3 | Game hours dusk takes on the graphical map, and dawn: 7.5 s at speed 1, 1.9 s at speed 4 (*judged by eye*) |
-| `ISO_TWILIGHT_AFTER` | 0.25 | The share of dusk after sunset, and of dawn before sunrise |
+| `ISO_TWILIGHT_AFTER` | 1/3 | The share of dusk after sunset, and of dawn before sunrise: two hours after a sunrise at 6 the light is the day's, as a new game begins |
 | `ISO_TWILIGHT_AHEAD_HOURS` | 4 | Game hours before dusk or dawn in which settled frames build the view ahead in the light it goes to |
 | `ISO_LIGHT_SHIFT_MS` | 1500 | The least time the graphical map takes from one light to another; a change of the weather's light takes it (*judged by eye*) |
 | `ISO_GLOOM_STEPS` | overcast 0.5, rain 0.5, storm 1 | Lighting steps the outdoors is darkened by day, by weather state; none for the others (*unmeasured*) |
