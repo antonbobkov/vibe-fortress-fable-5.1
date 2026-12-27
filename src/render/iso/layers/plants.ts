@@ -39,6 +39,7 @@
  * layer's dirty rule marks those.
  */
 
+import { MOCK } from '../../mock-looks';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import { Designation, TileKind } from '@core/map3d';
@@ -141,6 +142,7 @@ export function drawPlants(ctx: LayerContext, tile: LayerTile, pass: LayerPass):
   if ((tile.mask & CUT_UNDISCOVERED) !== 0) return;
   if (pass === 'static') {
     wildPlant(ctx, tile);
+    if (MOCK.standing !== null) MOCK.standing(ctx as never, tile as never);
     return;
   }
   const m = memoryOn(ctx);

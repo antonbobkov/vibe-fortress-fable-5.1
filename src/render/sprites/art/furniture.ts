@@ -902,3 +902,6 @@ for (const [tag, id] of Object.entries(TAG_PICTURES)) {
   if (def === undefined) throw new Error(`furniture art: the tag ${tag} borrows ${id}, which has no drawing`);
   defineSprite({ ...def, key: `building-tag:${tag}` });
 }
+
+/** T-1823, MOCK-UP, NOT FOR MASTER. */
+export { Pen as MockPen, planks as mockPlanks };

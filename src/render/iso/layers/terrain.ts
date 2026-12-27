@@ -30,6 +30,7 @@
  * (`refinedTileKeys`). The choice is made once per atlas, base key and material and kept.
  */
 
+import { MOCK } from '../../mock-looks';
 import { FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, TileFlag, TileKind } from '@core/map3d';
 import { ISO_FIRE_LIGHT_ADD, ISO_FIRE_LIGHT_COLOR, ISO_LEVEL_PX, ISO_LIP_ALPHA, ISO_LIP_COLOR, ISO_PLANT_GRASS_SIDES, ISO_PUDDLE_ONE_IN, ISO_TILE_H, ISO_TILE_W, ISO_WET_GRASS_DARK } from '../../constants';
 import type { Registry } from '@core/registry';
@@ -492,7 +493,8 @@ function floor(ctx: LayerContext, tile: LayerTile, t: SceneTerrain, alpha: numbe
     if (night.veil !== null) ctx.push({ kind: 'diamond', x: tile.sx, y: tile.sy, w: ISO_TILE_W, h: ISO_TILE_H, color: 0x000000, alpha, fill: true, shade: night.veil });
   } else ctx.sprite(tile, key, tile.sx, tile.sy, glow === undefined ? { variant: variantOf(t), tint: s.color, alpha } : { variant: variantOf(t), tint: s.color, alpha, light: 0 });
   if (glow !== undefined) ctx.push({ kind: 'diamond', x: tile.sx, y: tile.sy, w: ISO_TILE_W, h: ISO_TILE_H, color: ISO_FIRE_LIGHT_COLOR, alpha: ISO_FIRE_LIGHT_ADD * alpha, fill: true, shade: glow });
-  if (s.flower !== null && !meadow) ctx.sprite(tile, 'tile:flowers/small', tile.sx, tile.sy, { variant: t.variant >>> 20, tint: s.wet === true ? wetGrass(s.flower) : s.flower, alpha });
+  if (MOCK.flora !== null) MOCK.flora(ctx as never, tile as never, t as never, meadow);
+  else if (s.flower !== null && !meadow) ctx.sprite(tile, 'tile:flowers/small', tile.sx, tile.sy, { variant: t.variant >>> 20, tint: s.wet === true ? wetGrass(s.flower) : s.flower, alpha });
   if (puddled(s, t, meadow)) {
     // T-1223: a flat pool darker than its ground (on wet grass the grass leaning toward the water; on mud the mud's own colour), and a glint.
     const c = colors(ctx.palette);

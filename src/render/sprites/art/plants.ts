@@ -1111,3 +1111,6 @@ function drawShrub(r: Raster, ctx: SpriteDrawContext, art: ShrubArt, index: numb
 SHRUBS.forEach((art, index) => {
   defineSprite({ key: `plant:${art.id}`, size: LOW_SIZE, anchor: LOW_ANCHOR, facings: 1, frames: SHRUB_FRAMES, tint: 'none', draw: (r, ctx) => drawShrub(r, ctx, art, index) });
 });
+
+/** T-1823, MOCK-UP, NOT FOR MASTER: the pen the mock-ups draw with. */
+export const MOCK_PEN = { mass, ell, tri, px, foot, shadow, spots, glow, snowOn, cropDraw, asIs, unitPx };

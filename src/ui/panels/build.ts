@@ -10,6 +10,7 @@
  * (D-073, D-077). Its validity is 14's own check (`readers.of('14').ghost`).
  */
 
+import { MOCK } from '@render/mock-looks';
 import { C, ItemFlag, type Item } from '@core/components';
 import type { Command } from '@core/commands';
 import { PRIORITY_DEFAULT } from '@core/constants';
@@ -1147,6 +1148,7 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
     label(s, rect.col + 1, row + 1, strings.get('ui.build.help_list2'), { fg: t.dim, width: rect.cols - 2 });
     return;
   }
+  for (const line of (MOCK.data['buildLines'] ?? []) as { text: string; good: boolean }[]) label(s, rect.col + 1, row++, line.text, { fg: line.good ? 0xffe070 : t.alert, width: rect.cols - 2 });
   label(s, rect.col + 1, row, strings.get('ui.build.help1'), { fg: t.dim, width: rect.cols - 2 });
   label(s, rect.col + 1, row + 1, strings.get(tool.multi(ctx) ? 'ui.build.help2_drag' : 'ui.build.help2'), { fg: t.dim, width: rect.cols - 2 });
 }
