@@ -23,6 +23,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `MineralMined` | `tile, material, minerId` | 03 (an ore, gem or bone tile dug) | 13 (item spawn is done by 03 via spawn API; 13 counts) |
 | `FossilFound` | `dwarfId, tile` | 03 (the first tile of class `bone` dug in a fortress, once) | 15, ui |
 | `WaterStruck` | `dwarfId, tile` | 03 (a tile dug under a roof lets deep water in) | ui |
+| `WaterOverhead` | `dwarfId, tile` | 03 (a tile dug under a roof below deep water whose bed is whole) | ui |
 | `DeepsilverMined` | `tile, minerId` | 03 | 18, ui |
 | `CavernBreached` | `cavern, tile, open` | 03 | 08, 18, 24 (milestone), ui |
 | `CavernOpened` | `cavern, tile` | 03 | ui |
@@ -170,6 +171,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BuildingRemoved` | `id, buildingType, value` | 14 | 12, 13, 14 (the remembered), 19, 20, 22, 24 (milestones), ui |
 | `BuildingStateChanged` | `id, state` | 14 | 04, 11, 12, 22, 23 |
 | `ZoneChanged` | `zoneId, zoneType, change, tiles[]` | 14 | 07, 08, 09, 13, 16, 17 |
+| `RoomPlanShort` | `zoneId, zoneType, tile, missed` | 14 (§ Zones, A room in one order: the digging is done and something of the plan could not be; `missed` is `door`, `piece` or `room`) | ui |
 | `RoomQualityChanged` | `zoneId, tier` | 14 | 15, 10 (thane), ui |
 | `RoomAssigned` | `zoneId, dwarfId[, beds]` | 14 (`beds`: the room's built beds, when the daily assignment gave it) | 10, ui |
 | `CarvingSeen` | `id, tile, scene, who, own` | 24's journal (03 § Engravings: a dwarf passed a carving that means something to it; `scene`: its kind; `who`: whom it shows, or empty; `own`: itself) | 15 |

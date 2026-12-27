@@ -52,6 +52,25 @@ describe('T-1324 a pallet\'s build keeps the cloth kept for wounds', () => {
     expect(jobBlockText(env, job!).short).toBe('cloth kept for wounds (5)');
   });
 
+  it('T-1778: let go, one pallet takes the kept linen, and the next still waits', () => {
+    const f = fortress('t1778-let-go', 5);
+    f.place();
+    f.w.step(300);
+    expect(f.pallets()).toBe(0);
+    const id = f.job()?.data['building'] as number;
+    const use = (on: unknown) => f.w.game.world.applyCommand({ type: 'UseKeptCloth', buildingId: id, on } as never);
+    expect(use(1)).toMatchObject({ ok: false, reason: 'bad_setting' });
+    expect(use(true)).toEqual({ ok: true });
+    f.w.until(() => f.pallets() >= 1, 1500);
+    expect(f.pallets()).toBe(1);
+    expect(f.items.count('cloth')).toBe(3);
+    expect(use(true)).toMatchObject({ ok: false, reason: 'precondition_failed' });
+    expect(f.w.game.world.applyCommand({ type: 'PlaceBuilding', buildingType: 'pallet', origin: f.w.index(27, 20, Z) } as never)).toMatchObject({ ok: true });
+    f.w.step(600);
+    expect(f.pallets()).toBe(1);
+    expect(f.items.count('cloth')).toBe(3);
+  });
+
   it('with raw wool in stock the pallet takes the wool and leaves the linen', () => {
     const f = fortress('t1324-wool', 5, 2);
     f.place();

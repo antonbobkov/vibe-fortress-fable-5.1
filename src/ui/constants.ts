@@ -126,6 +126,8 @@ export const NEWCOMERS_FOOD_DAYS = 14;
  */
 /** 08 § Player-facing behavior: a pasture whose grass lasts fewer days than this at its grazers is told of (an alert, its panel line in the alert colour). */
 export const PASTURE_BARE_WARN_DAYS = 7;
+/** From this many days before winter (the middle of summer) an outdoor pasture's grass line says that none regrows in it (08 § Player-facing behavior; *unmeasured*). */
+export const PASTURE_WINTER_NOTE_DAYS = 42;
 
 /** `ui-screens/panels.md` § Zones: the dead a tomb's panel names, the latest first; the rest are counted. */
 export const TOMB_NAMES = 5;
@@ -703,3 +705,16 @@ export const PLACED_WAIT_DAYS = 5;
 /** The same: the kinds of thing the line names at most, the most of a kind first (*unmeasured*). */
 export const PLACED_WAIT_KINDS = 3;
 export const HERD_NEWS_SIZE = 20;
+
+/** The line that says who has the picks or the axes (`panels.md` § Jobs): this many jobs that need one have been open for this many days (*unmeasured*). */
+export const TOOL_LINE_JOBS = 10;
+export const TOOL_LINE_DAYS = 2;
+/** The squad page says when a member keeps one of the hall's last this many picks or axes (*unmeasured*). */
+export const TOOL_LINE_FEW = 3;
+
+/** A room in one box (24 § Input model): rock dug at most between its door and the way, and how far out a way is looked for (*unmeasured*). */
+export const ROOM_WAY_MAX = 3;
+export const ROOM_WAY_LOOK = 12;
+/** Another room like it: rooms along the wall it looks at each way, and places in a row that will not do before it turns (*unmeasured*). */
+export const ROOM_REPEAT_STEPS = 16;
+export const ROOM_REPEAT_MISSES = 2;

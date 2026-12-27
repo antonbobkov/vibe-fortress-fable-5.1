@@ -1,6 +1,8 @@
 # T-1781 — Nine small lines from two ordinary years
 
-**Source:** [play-test 56](../../reports/audits/2026-12-26-playtest-56.md), finding 10 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 56](../../../reports/audits/2026-12-26-playtest-56.md), finding 10 · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen, and the pick
 

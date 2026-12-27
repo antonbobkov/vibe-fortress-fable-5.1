@@ -23,7 +23,7 @@ import type { KeyPress } from '@platform/input';
  */
 export const KEY_CONTEXTS = [
   'global', 'map', 'fortress_panel', 'panel', 'selection',
-  'designate_panel', 'build_panel', 'zones_panel', 'zone_inspector', 'units_panel', 'labors_panel', 'jobs_panel',
+  'designate_panel', 'build_panel', 'zones_panel', 'room_plan', 'zone_inspector', 'units_panel', 'labors_panel', 'jobs_panel',
   'orders_panel', 'workshop_panel', 'building_panel', 'stocks_panel', 'depot_panel', 'military_panel', 'animals_panel',
   'civilizations_panel', 'population_panel', 'mood_panel', 'log_panel', 'look_panel', 'help_panel', 'debug_panel', 'sorties_panel', 'threats_panel',
   'labor_manager', 'labor_templates', 'far_map', 'send_sortie', 'muster', 'tale', 'trade_session', 'game_menu', 'confirm', 'inspiration', 'midwinter', 'traveller', 'raiders_offer',
@@ -43,7 +43,7 @@ export const PANEL_CONTEXTS: Readonly<Record<string, KeyContext>> = Object.freez
 });
 
 /** The contexts that act on the fortress screen beside the global, map and panel-letter keys. */
-const FORTRESS_CONTEXTS: ReadonlySet<KeyContext> = new Set<KeyContext>(['selection', ...Object.values(PANEL_CONTEXTS), 'zone_inspector', 'inspiration', 'midwinter', 'traveller', 'raiders_offer']);
+const FORTRESS_CONTEXTS: ReadonlySet<KeyContext> = new Set<KeyContext>(['selection', ...Object.values(PANEL_CONTEXTS), 'room_plan', 'zone_inspector', 'inspiration', 'midwinter', 'traveller', 'raiders_offer']);
 
 /** The panel hotkeys named by ui-keymap-and-screens.md § Fortress panels. */
 export const FORTRESS_PANEL_KEYS: readonly { id: string; key: string }[] = [
@@ -309,6 +309,16 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   sanctum: 'sanctum',
   'compost heap': 'compost_zone',
   'back to the zones menu': 'zone_types',
+  'an order that waits for the cloth kept for wounds: take it, or leave it again': 'kept_cloth',
+  'a build that waits for the cloth kept for wounds: take it, or leave it again': 'kept_cloth',
+  'another room like the last one, beside it': 'room_again',
+  'the kind of bed': 'room_bed',
+  'one bed, two or none': 'room_beds',
+  'the side of the door': 'room_door',
+  'a box with floor in it: a zone alone, or the whole room': 'room_whole',
+  'take back the planned room chosen, or the last one given': 'room_back',
+  'order the beds or the doors that are short': 'room_order',
+  'a bedroom: another like it, beside it': 'room_like',
   'unlink a source of a stockpile, or remove the zone (confirm)': 'unlink_or_remove',
   'remove the stockpile zone (confirm)': 'remove_stockpile',
   'resize the zone': 'resize',

@@ -331,7 +331,7 @@ describe('U-03 work orders have a quantity (D-U5, M2, Q2)', () => {
     expect(order().threshold).toBe(11);
     expect(f.screen.key(press('P', { shift: true }))).toBe(true);
     f.w.step(1);
-    expect(order().priority).toBe(6);
+    expect(order().priority).toBe(4);
     expect(f.speeds).toEqual([]);
   });
 

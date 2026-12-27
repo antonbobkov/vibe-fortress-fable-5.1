@@ -97,6 +97,12 @@ export function brewByMaterial(registry: Registry): ReadonlyMap<string, string> 
   return out;
 }
 
+/** § Studies, Trials: the materials of which `filter` finds `count` units, the least worth first, equals in table order. */
+export function cheapestMaterials(registry: Registry, items: Pick<ItemsReader, 'availableByMaterial'>, filter: ItemFilter, count: number): number[] {
+  const worth = (m: number): number => (registry.table('materials').byIndex(m) as { value?: number } | undefined)?.value ?? 0;
+  return Array.from(items.availableByMaterial(filter)).filter(([m, units]) => m > 0 && units >= count).map(([m]) => m).sort((a, b) => worth(a) - worth(b) || a - b);
+}
+
 export function recipeInputFilter(registry: Registry, input: RecipeRow['inputs'][number], order: WorkOrder): ItemFilter {
   const items = registry.table<ItemRow>('items');
   const materials = registry.table<MaterialRow>('materials');
@@ -678,7 +684,7 @@ export class WorkshopOperator {
       if (this.foodKept(recipe, input, order)) return null;
       const cloth = this.clothTypes();
       const takesCloth = filter.type !== undefined ? cloth.includes(filter.type) : filter.types?.some((type) => cloth.includes(type)) === true;
-      if (takesCloth && this.clothKept(recipe, input.count)) {
+      if (takesCloth && order.takesKept !== true && this.clothKept(recipe, input.count)) {
         const others = filter.type !== undefined ? [] : (filter.types ?? []).filter((type) => !cloth.includes(type));
         if (others.length === 0) return null;
         filter.types = others;
@@ -705,6 +711,18 @@ export class WorkshopOperator {
     }
 
     if (input.sameMaterial === true && oneMaterial) return this.oneMaterialOf(filter, input.count);
+    return filter;
+  }
+
+  /** § Studies, Trials: a trial takes the cheapest material within reach that has units enough; any other recipe's filter as it is. */
+  private trialFilter(recipe: RecipeRow, count: number, filter: ItemFilter, from: TileIndex): ItemFilter {
+    if (recipe.study === undefined || filter.type === undefined || filter.materialId !== undefined) return filter;
+    for (const materialId of cheapestMaterials(this.ctx.registry, this.items, filter, count)) {
+      const choice: ItemFilter = { ...filter, materialId };
+      let units = 0;
+      for (const item of this.items.findItems(choice, count, from, 'walker', { reservable: true })) units += this.items.get(item)?.count ?? 1;
+      if (units >= count) return choice;
+    }
     return filter;
   }
 
@@ -1250,7 +1268,7 @@ export class WorkshopOperator {
           continue;
         }
         const inputs = recipe.inputs.map((input) => ({
-          filter: this.inputFilter(recipe, input, choice.order) as ItemFilter,
+          filter: this.trialFilter(recipe, input.count, this.inputFilter(recipe, input, choice.order) as ItemFilter, this.workTile(b)),
           count: input.count,
           ...(input.flagged !== undefined ? { wholeItem: true as const } : {}),
         }));

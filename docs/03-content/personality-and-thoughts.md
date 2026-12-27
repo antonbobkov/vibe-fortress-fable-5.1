@@ -234,7 +234,7 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `artifact_lost` | "{artifact} is gone." | −6 | 168 | halflife | 1 | none | `ArtifactLost` its maker and its last bearer; `{artifact}` is its name |
 | `was_wounded` | "I was hurt." | −4 | 72 | halflife | 1 | fear | `WoundInflicted` serious or worse |
 | `saw_hostile` | "Saw an enemy." | −3 | 24 | halflife | 1 | fear | `ThreatNearby` |
-| `raid_arrived` | "Raiders are at the gate." | −4 | 48 | halflife | 1 | fear | `RaidArrived` (everyone) |
+| `raid_arrived` | "Raiders are at the gate." | −4 | 48 | halflife | 1 | fear | `RaidArrived` (everyone; not for a lone thief's party) |
 | `thief_escaped_with_my_things` | "A thief took my things." | −5 | 72 | halflife | 1 | none | `ThiefEscaped` item owner |
 | `lost_limb` | "I lost a limb." | −12 | 336 | halflife | 1 | none | `LimbLost` |
 | `deep_stirred_dread` | "Something below has noticed us." | −4 | 48 | halflife | 1 | fear | `DeepStirred` (everyone) |
@@ -314,7 +314,7 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `cat_left_a_rat` | "Found a rat in the bed. The cat meant well." | +1 | 24 | linear | 1 | comfort | `VerminKilled` with a `gift`: the owner of the cat, whose bed it is |
 | `rats_in_the_larder` | "There are rats in the larder." | −2 | 24 | halflife | 1 | comfort | `MealEaten` while `LARDER_RATS` vermin or more live in the hall (08 § Vermin) |
 | `woken_by_geese` | "The geese woke me. It was the caravan." | −1 | 12 | halflife | 1 | comfort | `SentryCalled` for a stranger: each dwarf asleep within `GEESE_WAKE_RADIUS` of the animal |
-| `saw_another_valley` | "Saw another valley. Ours is better." | +4 | 336 | linear | 1 | comfort | `SortieReturned`: each of the party or the scouts who came home |
+| `saw_another_valley` | "Saw another valley. Ours is better." | +4 | 336 | linear | 1 | comfort | `SortieReturned`: each of the party or the scouts who came home, when none of them died |
 | `went_for_it` | "We went for {item}. We have it." | +5 | 336 | linear | 1 | pride | `SortieReturned` with a good that the order named first: each who came home; `{item}` is the good |
 | `left_one_there` | "We left {name} there." | −6 | 336 | halflife | 1 | loss | `SortieReturned` with one whose body was not brought, or whom a people kept: each who came home; `{name}` is their names |
 | `counted_them_home` | "They are back. I counted them twice." | +3 | 72 | linear | 1 | none | `SortieReturned` of a party with nobody missing: everyone who stayed |

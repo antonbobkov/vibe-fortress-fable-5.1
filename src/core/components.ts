@@ -448,6 +448,8 @@ export interface WorkOrder {
   forZoneId?: EntityId;
   /** The tick from which a workshop has started other orders before this one (`12` § Work orders, Turns); absent: it waits for nobody. */
   waitingSince?: number;
+  /** It takes the cloth kept for wounds too (`12` § Cloth kept for dressings, Let go); absent: it leaves it. */
+  takesKept?: true;
 }
 
 export interface Workshop {

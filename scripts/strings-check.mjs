@@ -302,6 +302,7 @@ export const LITERAL_ALLOWED = new Map([
   // The command type `Designate` (command-catalog.md), one word with one capital.
   ['src/ui/barrows.ts', ['Designate']],
   ['src/ui/panels/designate.ts', ['Designate']],
+  ['src/ui/panels/rooms.ts', ['Designate']],
   ['src/app/playground.ts', ['Designate']],
   ['src/ui/screens/fortress.ts', ['Designate', 'Buried', ...SETTING_VALUES]],
   // The end 10 gives a recipe job's activity text, read to find the recipe; never drawn.

@@ -29,7 +29,7 @@ import type { BuildGhost, BuildingsReader } from '@systems/buildings';
 import type { StudyRow, WorkshopsReader } from '@systems/workshops';
 import { MAGMA_POWER_LEVEL } from '@systems/workshops/constants';
 import { MINING_STONE_DROP_PERMILLE } from '@systems/terrain/constants';
-import { brewByMaterial, CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, leaveNamed, qualityForRoll, recipeInputFilter, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
+import { brewByMaterial, cheapestMaterials, CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, leaveNamed, qualityForRoll, recipeInputFilter, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
 import type { ItemFilter } from '@systems/items/search';
 import { keptDressings } from '@systems/health/supplies';
 import type { ItemsReader, RotOutlook } from '@systems/items';
@@ -1136,7 +1136,7 @@ const NOT_FOUND_SUBJECT: Readonly<Record<string, string>> = Object.freeze({
   SuspendWorkshop: 'workshop', ForbidItem: 'items', ClaimItem: 'items', DumpItem: 'items', MeltItem: 'items', ReturnGraveGood: 'items',
   SetStockpileFilter: 'zone', SetStockpileContainers: 'zone', SetStockpilePriority: 'zone', LinkStockpile: 'zone', SetStockpileCellar: 'zone', SetStockpileArtifacts: 'zone',
   PlaceBuilding: 'building_type', CancelBuilding: 'building', DeconstructBuilding: 'building',
-  SetBuildingPriority: 'building', ResizeZone: 'zone', RemoveZone: 'zone', SetZoneSetting: 'zone', AssignRoom: 'zone',
+  SetBuildingPriority: 'building', UseKeptCloth: 'building', ResizeZone: 'zone', RemoveZone: 'zone', SetZoneSetting: 'zone', AssignRoom: 'zone',
   LinkMechanism: 'building', UnlinkMechanism: 'building', SetDoorMode: 'building', SetHatchMode: 'building',
   SetPlateTrigger: 'building', ReleaseCage: 'building', AssignCoffin: 'building', BuryRemains: 'items', NameSlab: 'items', ReleaseHeld: 'building', DisbandSquad: 'squad',
   SetSquadMembers: 'squad', SetSquadLeader: 'squad', SetSquadMode: 'squad', SetSquadEquipment: 'squad',
@@ -1771,6 +1771,19 @@ export function inputNamed(env: MessageEnv, match: string, recipes: readonly (Wo
   const plain = matchName(env.registry, match, 1, env.strings);
   const names = new Set(recipes.flatMap((recipe) => (recipe?.inputs ?? []).filter((input) => input.match === match).map((input) => inputWords(env, input, 1, plain))));
   return names.size === 1 ? [...names][0] as string : plain;
+}
+
+/**
+ * 12 § Studies, Trials: a trial's input as it would be taken now, the cheapest material in stock named ("1 lead bar");
+ * the input as it is when it names its material or takes several kinds of item, or none is in stock.
+ */
+export function trialInput(readers: ReaderSet, registry: Registry, input: WorkshopRecipe['inputs'][number]): WorkshopRecipe['inputs'][number] {
+  if (!readers.has('13') || input.material !== undefined || input.materials !== undefined || input.match.includes('|') || !registry.table('items').has(input.match)) return input;
+  const filter = recipeInputFilter(registry, input, { recipe: 0 as WorkOrder['recipe'], remaining: 1, mode: 'once', threshold: 0, priority: 5, materialFilter: null });
+  const items = readers.of<ItemsReader>('13');
+  if (items.availableByMaterial(filter).size < 2) return input;
+  const [first] = cheapestMaterials(registry, items, filter, input.count);
+  return first === undefined ? input : { ...input, material: registry.table<NamedRow>('materials').byIndex(first)?.id ?? '' };
 }
 
 /** The units in stock an input takes, of the materials it names. */

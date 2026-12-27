@@ -526,16 +526,26 @@ export class TerrainCore implements TerrainApi {
   }
 
   /**
-   * `03` § Digging as a job, Water let in: a tile under a roof, dug and still dry, that has deep running water over it or
-   * at one of its four sides. Ice holds.
+   * `03` § Digging as a job, Water let in: a tile under a roof, dug and still dry, that has deep running water over it
+   * that nothing holds up, or at one of its four sides. Ice holds, and so does a floor over it.
    */
   letsDeepWaterIn(i: TileIndex): boolean {
     const map = this.map;
     if (isRock(map.kindAt(i)) || map.fluidLevelAt(i) > 0 || map.hasFlag(i, TileFlag.Outdoor)) return false;
-    return ([[0, 0, 1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]] as const).some(([dx, dy, dz]) => {
-      const t = map.offset(i, dx, dy, dz);
-      return t >= 0 && map.fluidLevelAt(t) >= FLUID_DEEP_LEVEL && map.fluidTypeAt(t) === FluidType.Water && !map.fluidFrozenAt(t);
-    });
+    return (this.deepWaterAt(map.above(i)) && !isSolidBottomed(map.kindAt(map.above(i))))
+      || ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).some(([dx, dy]) => this.deepWaterAt(map.offset(i, dx, dy, 0)));
+  }
+
+  /** `03` § Digging as a job, Water overhead: a dry tile under a roof, dug below deep running water whose bed is whole. */
+  underDeepWater(i: TileIndex): boolean {
+    const map = this.map;
+    if (isRock(map.kindAt(i)) || map.fluidLevelAt(i) > 0 || map.hasFlag(i, TileFlag.Outdoor)) return false;
+    return this.deepWaterAt(map.above(i)) && isSolidBottomed(map.kindAt(map.above(i)));
+  }
+
+  private deepWaterAt(t: TileIndex): boolean {
+    const map = this.map;
+    return t >= 0 && map.fluidLevelAt(t) >= FLUID_DEEP_LEVEL && map.fluidTypeAt(t) === FluidType.Water && !map.fluidFrozenAt(t);
   }
 
   /** True when a tile and all its neighbours are already discovered. */
@@ -583,7 +593,7 @@ export class TerrainCore implements TerrainApi {
       // `03` § Sealed vaults: opening a vault's chamber breaches no cavern.
       if (this.vaults.length > 0 && this.vaultAt(n) >= 0) continue;
       if (this.cavernBreached[cavern - 1] === true) {
-        this.seeHall(n, cavern, breached !== cavern);
+        this.seeHall(i, n, cavern, breached !== cavern);
         continue;
       }
       this.cavernBreached[cavern - 1] = true;
@@ -600,9 +610,27 @@ export class TerrainCore implements TerrainApi {
     return breached;
   }
 
-  /** `03` § Discovery: another hall of a cavern breached before is met at `n`: seen whole, and told if it is large and `told`; no breach, so nothing wakes. */
-  private seeHall(n: TileIndex, cavern: number, told: boolean): void {
-    if (this.discoverCavern(n, cavern) >= CAVERN_HALL_TILES && told) this.host.emit({ type: 'CavernHallSeen', cavern, tile: n });
+  /**
+   * `03` § Discovery: another hall of a cavern breached before is met at `n` by the dig at `i`: seen whole, and told if it
+   * is large and `told`; no breach, so nothing wakes. It is told at its dry ground nearest the dig, else where it was met.
+   */
+  private seeHall(i: TileIndex, n: TileIndex, cavern: number, told: boolean): void {
+    const map = this.map;
+    // The dig itself and the gallery behind it are no part of the hall.
+    const hall = new Set<number>([i]);
+    if (this.discoverCavern(n, cavern, hall) < CAVERN_HALL_TILES || !told) return;
+    const from = map.unpack(i);
+    let tile = n;
+    let near = Infinity;
+    for (const air of hall) {
+      // The ground may lie under the band itself.
+      const t = air === i ? -1 : this.landingTile(air);
+      if (t < 0 || t === i || !isSolidBottomed(map.kindAt(t)) || map.fluidLevelAt(t) > 0) continue;
+      const p = map.unpack(t);
+      const far = Math.abs(p.x - from.x) + Math.abs(p.y - from.y) + Math.abs(p.z - from.z);
+      if (far < near || (far === near && t < tile)) { near = far; tile = t; }
+    }
+    this.host.emit({ type: 'CavernHallSeen', cavern, tile });
   }
 
   /** `03` § The lanternwood grove: trees of the second cavern, far from the breach `from` (-1: none), turned to lanternwood, once. */

@@ -28,7 +28,7 @@ import type { ItemsReader } from '@systems/items';
 import type { Job, JobsReader } from '@systems/jobs';
 import { estDistance } from '@systems/jobs/assign';
 import { jobKey } from '@systems/terrain';
-import { JOB_THREAT_FLIGHTS } from './constants';
+import { JOB_THREAT_FLIGHTS, TOOL_LINE_DAYS, TOOL_LINE_FEW, TOOL_LINE_JOBS } from './constants';
 import { capitalize, freesSoldier, jobBlockText, jobThreatText, nothingToStandOn, noWayText, SURROUND, threatAtText, underWaterText, type MessageEnv } from './messages';
 import { activityLabel } from './panels/units';
 
@@ -379,6 +379,76 @@ function toolShort(env: MessageEnv, job: Job, workers: readonly EntityId[], avai
     others: s.get(`ui.job_wait.tool_others.${n === 1 ? 'one' : 'many'}`, { n, labor }),
   };
   return { reason: 'tool_short', text: s.get(`ui.job_wait.tool_short.${holders.length === 1 ? 'one' : 'many'}`, params) };
+}
+
+/** The two tools the hall's work stands or falls with, and the labor each is for. */
+const WORK_TOOLS = [['pick', 'mining'], ['axe', 'woodcutting']] as const;
+
+/** Who holds the hall's picks or axes, those out on a raid among them. */
+function holdersOf(env: MessageEnv, category: string): EntityId[] {
+  const items = env.readers.of<ItemsReader>('13');
+  const here = env.readers.has('10') ? env.readers.of<DwarvesReader>('10').list().filter((id) => holdsTool(env, items, id, category)) : [];
+  return [...here, ...awayWith(env, items, category).filter((id) => !here.includes(id))];
+}
+
+/**
+ * Who has the picks (or the axes) while many jobs that need one have waited for days and some of the
+ * tools are at no such job: "160 digs wait. 3 picks: Hrolf Runebrook has one, on duty; 2 are with dwarves
+ * at other work (hauling). Put mining first in Labors, or make another pick." No
+ * single job's reason says that sum (`panels.md` § Jobs). A holder who digs or rests is at its work.
+ */
+export function toolLines(env: MessageEnv, all: readonly Pick<Job, 'state' | 'tool' | 'createdTick'>[]): string[] {
+  if (!env.readers.has('13') || !env.readers.has('11')) return [];
+  const s = env.strings;
+  const jobs = env.readers.of<JobsReader>('11');
+  const items = env.readers.of<ItemsReader>('13');
+  const name = (id: EntityId): string => env.readers.entities.get(id, C.Creature)?.name ?? '';
+  const out: string[] = [];
+  for (const [tool, laborId] of WORK_TOOLS) {
+    const category = TOOL_CATEGORY[tool] as string;
+    const waiting = all.filter((j) => j.tool === tool && (j.state === 'open' || j.state === 'blocked'));
+    const old = waiting.filter((j) => j.state === 'open' && env.readers.calendar.tick - j.createdTick >= TOOL_LINE_DAYS * TICKS_PER_DAY);
+    if (old.length < TOOL_LINE_JOBS) continue;
+    const holders = holdersOf(env, category);
+    const free = items.countAvailable({ category });
+    const kept: EntityId[] = [];
+    const other: { id: EntityId; labor: string }[] = [];
+    for (const id of holders) {
+      const job = jobs.forWorker(id);
+      if (env.readers.entities.has(id, C.Away) || drafted(env, id) || env.readers.entities.get(id, C.Patient) !== undefined) kept.push(id);
+      else if (job !== undefined && job.tool !== tool) other.push({ id, labor: jobLabor(env, job) });
+    }
+    if (kept.length + other.length === 0) continue;
+    const labors = env.registry.table<{ id: string; name: string }>('labors');
+    const work = [...new Set(other.map((o) => labors.byId(o.labor)?.name.toLowerCase() ?? s.get('ui.jobs.tools.chores')))].slice(0, 2).join(', ');
+    const parts = [
+      ...kept.map((id) => s.get('ui.jobs.tools.kept', { name: name(id), where: whereAway(env, id) })),
+      ...(other.length === 0 ? [] : [other.length === 1 ? s.get('ui.jobs.tools.other_one', { name: name((other[0] as { id: EntityId }).id), work }) : s.get('ui.jobs.tools.other', { n: other.length, work })]),
+    ];
+    const n = holders.length + free;
+    out.push(s.get('ui.jobs.tools', {
+      jobs: s.get(`ui.jobs.tools.${tool}`, { n: waiting.length }), n, tool: s.get(`ui.job_wait.tool.${tool}.${n === 1 ? 'one' : 'many'}`),
+      parts: parts.join('; '), labor: labors.byId(laborId)?.name.toLowerCase() ?? laborId, one: s.get(`ui.job_wait.tool.${tool}.one`),
+    }));
+  }
+  return out;
+}
+
+/** "Hrolf Runebrook keeps one of our 3 picks.": the soldiers who hold one of the hall's last few picks or axes, which digs and fells nothing with them. */
+export function squadToolsText(env: MessageEnv, members: readonly EntityId[]): string {
+  if (!env.readers.has('13')) return '';
+  const items = env.readers.of<ItemsReader>('13');
+  const s = env.strings;
+  return WORK_TOOLS.flatMap(([tool]) => {
+    const category = TOOL_CATEGORY[tool] as string;
+    const keep = members.filter((id) => holdsTool(env, items, id, category));
+    if (keep.length === 0) return [];
+    const n = holdersOf(env, category).length + items.countAvailable({ category });
+    if (n > TOOL_LINE_FEW) return [];
+    return keep.map((id) => s.get(n === 1 ? 'ui.military.keeps_only_tool' : 'ui.military.keeps_tool', {
+      name: env.readers.entities.get(id, C.Creature)?.name ?? '', n, tools: s.get(`ui.job_wait.tool.${tool}.${n === 1 ? 'one' : 'many'}`),
+    }));
+  }).join(' ');
 }
 
 /** "Interrupted: dwarves flee a cave crawler at (18,29,z21)." for a job threats interrupted often today; null otherwise. */
