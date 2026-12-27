@@ -85,10 +85,16 @@ describe('Esc does something the player sees', () => {
     expect(game.ui.panel).toBe(null);
     // One in view is a step.
     keys(game, 'z');
-    game.fortress.selection = { a: { ...at, z: game.ui.z }, b: { x: 22, y: 22, z: game.ui.z } };
+    const mid = game.mapView.centre();
+    const by = { x: Math.round(mid.x), y: Math.round(mid.y), z: game.ui.z };
+    game.fortress.selection = { a: by, b: { ...by, x: by.x + 2 } };
     keys(game, 'Esc');
     expect(game.fortress.selection).toBe(null);
     expect(game.ui.panel).toBe('zones');
+    // One the view was moved away from is none.
+    game.fortress.selection = { a: { ...by, x: by.x - 300 }, b: { ...by, x: by.x - 290 } };
+    keys(game, 'Esc');
+    expect(game.ui.panel).toBe(null);
   });
 });
 
@@ -295,6 +301,23 @@ it('Load keeps a very long name on the screen', () => {
   const s = surface(160, 60);
   screen.draw(s);
   expect(s.lines().find((l) => l.includes('Hall Hall'))?.trimEnd().endsWith('»')).toBe(true);
+});
+
+it('Animals: with no animal there is nothing to name, and no letter goes into a field nobody sees', async () => {
+  const { game } = await hall('played-fortress');
+  keys(game, 'n');
+  expect(side(game).join(' ')).toContain('No tame animals');
+  keys(game, 'n');
+  expect(game.fortress.animals.name.focused).toBe(false);
+  keys(game, 's');
+  expect(game.ui.panel).toBe('stocks');
+});
+
+it('the choice of a worker goes with its workshop\'s panel', async () => {
+  const { game } = await hall('played-halls');
+  game.fortress.orders.workerPick.open = true;
+  game.fortress.openPanel('orders');
+  expect(game.fortress.orders.workerPick.open).toBe(false);
 });
 
 describe('what a panel tells the player to do is said to its end', () => {

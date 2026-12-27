@@ -343,8 +343,13 @@ export class AnimalsPanel {
     this.trainChoice = null;
     // T-1677: one with no name of its own begins empty, not with its species.
     const creature = ctx.readers.entities.get(this.selected(ctx), C.Creature);
-    const def = ctx.readers.of<AnimalsReader>('08').def(creature?.species ?? 0);
-    this.name.value = named(creature?.name ?? '', def) ? creature?.name ?? '' : '';
+    // With no animal in the list no field is drawn, and one nobody sees would take every letter.
+    if (creature === undefined) {
+      ctx.notice?.(rejectionText(ctx, { type: 'SetBreedingCap', species: 0, cap: 0 }, 'unknown_species'));
+      return;
+    }
+    const def = ctx.readers.of<AnimalsReader>('08').def(creature.species);
+    this.name.value = named(creature.name, def) ? creature.name : '';
     this.name.focused = true;
   }
   finishName(ctx: PanelContext): Command | null {

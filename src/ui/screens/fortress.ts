@@ -2668,6 +2668,7 @@ export class FortressScreen implements Screen {
     if (id === 'zones' && (this.ui.panel !== 'zones' || !this.ui.sidebar)) this.zones.menu();
     if (id === 'civilizations' && (this.ui.panel !== 'civilizations' || !this.ui.sidebar)) this.civilizations.open(this.ctx);
     if (id !== 'building') this.building.cancel();
+    if (id !== 'workshop') this.orders.workerPick.open = false;
     // Any panel puts the playground's erase tool away.
     this.disarmErase();
     // Orders opened from a workshop goes back to it on `Esc`, with the way back to Look the workshop had.
@@ -4044,6 +4045,13 @@ export class FortressScreen implements Screen {
     this.commit(this.tool.anchor, p);
   }
 
+  /** Whether nothing of a box on the map is on the screen: it lies on other levels, or wholly past one edge of the view. */
+  private outOfView(box: { readonly a: TilePoint; readonly b: TilePoint }): boolean {
+    if (this.ui.z < Math.min(box.a.z, box.b.z) || this.ui.z > Math.max(box.a.z, box.b.z)) return true;
+    const [a, b] = [box.a, box.b].map((p) => this.mapView().marginPan({ x: p.x, y: p.y, z: this.ui.z }, 0)) as [{ dx: number; dy: number }, { dx: number; dy: number }];
+    return a.dx * b.dx > 0 || a.dy * b.dy > 0;
+  }
+
   /**
    * "`Esc` cancels the current tool, then closes the panel, then opens the game menu"; with `menu`
    * false (the `Esc` that dismisses a danger line) the last step is left out.
@@ -4054,9 +4062,8 @@ export class FortressScreen implements Screen {
     // Only what the open panel shows is a step: one left open in a panel that is not on the screen is none.
     const shows = (id: string): boolean => this.ui.panel === id && this.ui.sidebar;
     const picking = this.military.settingStation || this.military.settingPatrol || this.military.settingKill || this.military.settingFollow;
-    // A selection left on a level that is not on the screen goes with the step, and is none of its own.
-    const left = this.selection;
-    if (left !== null && !this.erasing && (this.ui.z < Math.min(left.a.z, left.b.z) || this.ui.z > Math.max(left.a.z, left.b.z))) this.selection = null;
+    // A selection left on a level or a part of the map that is not on the screen goes with the step, and is none of its own.
+    if (this.selection !== null && !this.erasing && this.outOfView(this.selection)) this.selection = null;
     // A panel hidden with `Tab` closes whole, and with nothing of it on the map the same press goes on to the game menu.
     if (this.ui.panel !== null && !this.ui.sidebar && !this.toolActive && !this.erasing && !picking && this.selection === null) {
       const marked = this.ui.cursor !== null;
