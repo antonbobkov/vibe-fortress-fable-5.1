@@ -239,7 +239,7 @@ test('T-439 tutorial: every step played through by keyboard and mouse', async ({
   expect(await panelNow()).toBe('orders');
   await page.keyboard.press('Shift+N');
   await page.keyboard.type('craftsdwarf');
-  await expect.poll(() => textOf(page)).toContain('A study is ordered once');
+  await expect.poll(() => textOf(page)).toContain('Research is ordered once');
   await page.keyboard.press('Enter');
   await expect.poll(() => step(page)).toBe('order');
   expect(await page.evaluate(() => (window as unknown as { __deepholm: TutorialHook }).__deepholm.readers.of('12').study('ws_craftdwarf')?.orderedAt)).toBe(0);
