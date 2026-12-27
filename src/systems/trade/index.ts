@@ -619,9 +619,9 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       const beast = items.get(id)?.occupantId ?? 0;
       const occupant = ctx.world.entities.get(beast, C.Creature);
       if (occupant) ctx.world.entities.add(beast, C.Creature, { ...occupant, faction: toMerchant ? `trader:${a.civ}` : this.ownFaction(ctx, beast) });
-      // 08 § Cages, Sold: its mark is the old owner's.
+      // 08 § Cages, Sold: its marks are the old owner's.
       const tame = ctx.world.entities.get(beast, C.Tame);
-      if (tame?.forSale !== undefined) ctx.world.entities.add(beast, C.Tame, unmarkSale(tame));
+      if (tame !== undefined && (tame.forSale !== undefined || tame.slaughter || tame.pastureId !== 0)) ctx.world.entities.add(beast, C.Tame, { ...unmarkSale(tame), slaughter: false, pastureId: 0 });
     };
     // § Reputation effects: reckoned before the goods change hands, against what the caravan brought.
     const regard = this.tradeRegard(ctx, receivedValue);
@@ -1259,7 +1259,9 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   /** § Party: whose a caged creature is that comes from the merchants to the hall: a tame beast is the hall's, any other its own kind's still. */
   private ownFaction(ctx: TickContext, id: EntityId): string {
     if (ctx.world.entities.has(id, C.Tame)) return 'fortress';
-    return ctx.registry.table<{ id: string; factionDefault?: string }>('creatures').byIndex(ctx.world.entities.get(id, C.Creature)?.species ?? 0)?.factionDefault ?? 'wild';
+    const own = ctx.registry.table<{ id: string; factionDefault?: string }>('creatures').byIndex(ctx.world.entities.get(id, C.Creature)?.species ?? 0)?.factionDefault ?? 'wild';
+    // A yak of a wild herd is of a tame kind, and wild.
+    return own === 'fortress' ? 'wild' : own;
   }
 
   /** 19 § Caged creatures: what a creature sold in its cage wears goes with it; an artifact among it is `sold`. */

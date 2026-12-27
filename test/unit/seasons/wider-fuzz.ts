@@ -54,8 +54,8 @@ export interface WiderOptions {
   readonly spy?: (event: GameEvent, game: HeadlessGame) => void;
 }
 
-/** What the checker says of a hall made by hand, and not of these rules. */
-const NOT_OURS = /^(party\.active-over-10d|caravan\.present-over-20d|wealth\.|stock\.(?!available)|holder\.patient-bed-gone|patient\.zone-missing|item\.reserved-flag-mismatch (egg|rotten))/;
+/** What the checker says of a hall made by hand, and not of these rules; and one who hides from a wild beast at the door hides for as long as it is there (10 § Behavior selection). */
+const NOT_OURS = /^(party\.active-over-10d|caravan\.present-over-20d|wealth\.|stock\.(?!available)|holder\.patient-bed-gone|patient\.zone-missing|dwarf\.flee-1d-no-hostile-on-map|item\.reserved-flag-mismatch (egg|honeycomb|rotten))/;
 
 const FARM = Z - 1;
 const HALL = Z - 4;

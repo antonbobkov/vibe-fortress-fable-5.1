@@ -56,15 +56,26 @@ const bars = (w: TestWorld, depot: EntityId): EntityId => {
 };
 
 describe('whose a caged creature is that the merchants had', () => {
-  it('a goblin and a wolf bought back are no friends of the hall; a dog is', () => {
+  it('a goblin, a wolf and a yak of the wild herds bought back are no friends of the hall; a dog is', () => {
     const { w, depot } = hall('wider-bought-back');
     arrive(w, 'mountainhome');
-    const beasts = [w.spawnCreature('gloam_archer', w.index(20, 20, Z), 'hostile:gloam'), w.spawnCreature('wolf', w.index(22, 20, Z), 'wild'), w.spawnTame('dog', w.index(24, 20, Z))];
+    const beasts = [w.spawnCreature('gloam_archer', w.index(20, 20, Z), 'hostile:gloam'), w.spawnCreature('wolf', w.index(22, 20, Z), 'wild'), w.spawnTame('dog', w.index(24, 20, Z)), w.spawnCreature('yak', w.index(26, 20, Z), 'wild')];
     const cages = beasts.map((id) => { const cage = shut(w, id, { containerId: depot }); w.items.setFlag(cage, ItemFlag.AtDepot, true); return cage; });
     expect(offer(w, cages, []).ok).toBe(true);
-    expect(beasts.map((id) => faction(w, id))).toEqual(['trader:mountainhome', 'trader:mountainhome', 'trader:mountainhome']);
+    expect(beasts.map((id) => faction(w, id))).toEqual(beasts.map(() => 'trader:mountainhome'));
     expect(offer(w, [bars(w, depot)], cages).ok).toBe(true);
-    expect(beasts.map((id) => faction(w, id))).toEqual(['hostile:gloam', 'wild', 'fortress']);
+    expect(beasts.map((id) => faction(w, id))).toEqual(['hostile:gloam', 'wild', 'fortress', 'wild']);
+  });
+
+  it('one sold with the butcher\'s mark on it goes without it, and comes back without it', () => {
+    const { w, depot } = hall('wider-marked-sold');
+    arrive(w, 'mountainhome');
+    const cow = w.spawnTame('cow', w.index(20, 20, Z));
+    expect(w.game.world.applyCommand({ type: 'MarkSlaughter', animalId: cow } as unknown as Command).ok).toBe(true);
+    const cage = shut(w, cow, { containerId: depot });
+    w.items.setFlag(cage, ItemFlag.AtDepot, true);
+    expect(offer(w, [cage], []).ok).toBe(true);
+    expect(w.game.world.entities.get(cow, C.Tame)?.slaughter).toBe(false);
   });
 
   it('left behind by a lost caravan it is its own kind\'s too', () => {
