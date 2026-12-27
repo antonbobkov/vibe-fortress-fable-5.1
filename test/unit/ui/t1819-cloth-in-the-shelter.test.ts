@@ -41,7 +41,7 @@ describe('T-1819 the cloth on the wrong side of the door', () => {
   it('Military says it while there is none, while it lies outside, before the doors shut and after; not with a piece inside', () => {
     const { w, door, sidebar } = halves('t1819-military');
     w.step(1);
-    expect(sidebar()).toContain('No bandage or cloth in the fortress: whoever bleeds cannot be bandaged.');
+    expect(sidebar()).toContain('No bandage or cloth to be had: whoever bleeds cannot be bandaged.');
     w.spawnItem('cloth', 'wool', w.index(46, 26, z), 3);
     expect(shelterCloth(w.readers)).toBe('outside');
     expect(sidebar()).toContain('No bandage or cloth in the shelter: whoever bleeds behind the shut doors cannot be bandaged. Keep some in a hospital inside them.');

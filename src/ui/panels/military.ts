@@ -1178,7 +1178,8 @@ export function drawMilitaryPanel(
   // T-1819: whether whoever bleeds in the shelter can be bandaged there, before the doors are locked and after.
   const cloth = shelterCloth(ctx.readers);
   if (cloth !== 'inside') {
-    const key = cloth === 'none' ? 'ui.military.cloth.none' : alertDoors(ctx.readers) === 'held' ? 'ui.military.cloth.shut_out' : 'ui.military.cloth.outside';
+    const doors = alertDoors(ctx.readers);
+    const key = `ui.military.cloth.${cloth === 'none' ? 'none' : doors === 'none' ? 'away' : doors === 'held' ? 'shut_out' : 'outside'}`;
     for (const line of wrapHang(ctx.strings.get(key), width, 2)) {
       label(s, col, row, line, { fg: currentAlert === 'calm' ? t.dim : t.alert, width });
       row += 1;
