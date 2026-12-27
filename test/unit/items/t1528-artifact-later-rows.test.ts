@@ -153,7 +153,7 @@ describe('T-1528 the bearer\'s side', () => {
     }
   });
 
-  it('hidden_alert: a singing blade hums once for each foe that hides, at most once a day, and not for a monster in its lair', () => {
+  it('hidden_alert: a singing blade hums once for each foe or party that hides, of thieves once in a season, and not for a monster in its lair', () => {
     const w = arena('t1528-hum');
     const dwarf = fighter(w);
     const foe = w.spawnCreature('gloam_snatcher', w.index(60, 60, Z), 'hostile:gloam');
@@ -179,11 +179,27 @@ describe('T-1528 the bearer\'s side', () => {
     expect(hour()).toBe(1);
     expect(w.events('ArtifactHums')[0]).toMatchObject({ itemId: blade, dwarfId: dwarf, name: 'Relic axe singing' });
     expect(hour()).toBe(0);
-    ent.get(blade, C.Item)!.art!.humDay = -1;
-    // The next day it has nothing to say of the same foe; another is news.
-    expect(hour()).toBe(0);
+    // Another thief the same season is no news; one who comes for blood is, at once.
     hide(true);
+    expect(hour()).toBe(0);
+    hide(true, 'warrior');
+    expect([hour(), hour()]).toEqual([1, 0]);
+    hide(true);
+    ent.get(blade, C.Item)!.art!.humDay = -27;
+    expect(hour()).toBe(0);
+    ent.get(blade, C.Item)!.art!.humDay = -28;
+    expect([hour(), hour()]).toEqual([1, 0]);
+    // An ambush comes onto the map one by one: one hum for all of them, and of two artifacts one speaks.
+    const second = w.spawnCreature('gloam_snatcher', w.index(61, 60, Z), 'hostile:gloam');
+    wear(w, fighter(w, 33), { weapon: art(w, 'axe', ['singing']) });
+    const party = ent.create('party');
+    ent.add(party, C.Party, { purpose: 'ambush', state: 'approach', members: [foe] } as never);
+    const inParty = (id: EntityId): void => { ent.add(id, C.Hostile, { partyId: party, role: 'warrior', behaviorState: 'approach', stealthed: true, spotted: false, breakingDoorId: 0, breakingSince: 0 } as never); };
+    inParty(foe);
     expect(hour()).toBe(1);
+    ent.get(party, C.Party)!.members.push(second);
+    inParty(second);
+    expect(hour()).toBe(0);
   });
 
   it('stand_on: wounds that would fell it leave the wearer up for 300 ticks, once a day', () => {

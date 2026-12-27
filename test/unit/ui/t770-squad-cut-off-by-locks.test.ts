@@ -43,6 +43,8 @@ function airlock(seed: string, mode: 'off' | 'active', soldiers = 1) {
   for (const id of [civilian, ...members]) { w.setNeed(id, 'thirst', 0); w.setNeed(id, 'hunger', 0); }
   const barrel = w.spawnItem('barrel', 'oak', w.index(44, 16, z));
   w.spawnItem('drink', 'ale', { containerId: barrel }, 20);
+  // Something to bandage with, or the panel's line of that takes the rows below it (T-1819).
+  w.spawnItem('cloth', 'wool', w.index(45, 16, z));
   w.submit({ type: 'CreateSquad', name: 'The Gate Guard' });
   w.step(1);
   const combat = w.readers.of<CombatReader>('16');

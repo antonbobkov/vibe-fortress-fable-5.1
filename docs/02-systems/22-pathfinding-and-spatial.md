@@ -45,6 +45,7 @@ Answer "can this creature get there, and how" quickly and deterministically for 
 | Trap tile (own traps, dwarves) | +0 |
 | Tile in a hostile shooter's line of fire (19 `underFire`; a fortress mover's path of any urgency but `combat`) | +`FIRE_LINE_STEP_COST` |
 | Tile in reach of a beast that a cavern is kept out of for (18 `keptBeastGround`; the same movers) | +`FIRE_LINE_STEP_COST`, once with the line above |
+| Tile within `NOISE_RADIUS` (08) of a sleeping beast, on its level, that somebody lets lie (10 § Behavior selection, *Let it lie*; the same movers) | the same, once with the lines above |
 
 A `flier`'s steps are the aerial table: every step it takes costs the plain step (1000, 1414 diagonal), whatever lies under it (no water, snow, door or `restricted` cost), but `web` (×3); a climb up into the open tile above costs a step plus `FLIGHT_CLIMB_EXTRA`, a drop to the tile below a step.
 

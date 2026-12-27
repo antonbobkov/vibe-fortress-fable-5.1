@@ -400,6 +400,7 @@ describe('T-M1-14 announcements', () => {
       CavernKeptOut: 'note',
       CavernFreed: 'note',
       WentPastBeast: 'alert',
+      BeastLetLie: 'note',
       WoundedCutOff: 'alert',
       CaptainAnswered: 'alert',
       CaravanHeld: 'alert',

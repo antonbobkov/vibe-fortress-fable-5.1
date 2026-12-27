@@ -37,6 +37,7 @@ import { ASH_SOIL } from '@systems/plants/facts';
 import type { ItemsReader } from '@systems/items';
 import { HOSPITAL_BEDS_PER } from '@systems/health/constants';
 import { hospitalWants, noDressingToBeHad, zoneHolds } from '../hospital';
+import { outsideTheDoors } from '../shelter-cloth';
 import type { MagicReader } from '@systems/magic';
 import type { MaterialsReader } from '@systems/materials';
 import { ASH_DURATION_DAYS, NEAR_SURFACE_DEPTH } from '@systems/materials/constants';
@@ -1541,6 +1542,15 @@ function drawHospitalSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: Panel
   // 17: with no bandage or cloth to be had anywhere in the fortress, no bleeding wound can be bandaged.
   if (noDressingToBeHad(ctx)) {
     for (const line of wrapText(ctx.strings.get('ui.zone.hospital.no_dressing'), rect.cols - 2, 2)) {
+      if (row >= bottom) break;
+      label(s, rect.col + 1, row, line, { fg: t.alert, width: rect.cols - 2 });
+      row += 1;
+    }
+  }
+
+  // T-1819: why it should stand inside the shelter.
+  if (outsideTheDoors(ctx.readers, zone.id, zone.tiles)) {
+    for (const line of wrapText(ctx.strings.get('ui.zone.hospital.outside_doors'), rect.cols - 2, Infinity)) {
       if (row >= bottom) break;
       label(s, rect.col + 1, row, line, { fg: t.alert, width: rect.cols - 2 });
       row += 1;

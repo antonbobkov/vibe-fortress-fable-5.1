@@ -39,6 +39,7 @@ import { squadToolsText } from '../job-wait';
 import { listText, militaryNoSquad, wrapHang, wrapText, zoneName, zonesByNumber } from '../messages';
 import { chiefMedicJoins } from '../wounded-wait';
 import { SQUAD_NAME_MAX_CHARS } from '../constants';
+import { shelterCloth } from '../shelter-cloth';
 import { cutOff, SHUT_NEEDS, type ShutNeed } from '../shut-in';
 import type { BuildingsReader } from '@systems/buildings';
 import type { JobsReader } from '@systems/jobs';
@@ -1170,6 +1171,17 @@ export function drawMilitaryPanel(
   for (const need of SHUT_NEEDS) {
     for (const line of cutOffLines(ctx, need).flatMap((text) => wrapHang(text, width, 2))) {
       label(s, col, row, line, { fg: t.alert, width });
+      row += 1;
+    }
+  }
+
+  // T-1819: whether whoever bleeds in the shelter can be bandaged there, before the doors are locked and after.
+  const cloth = shelterCloth(ctx.readers);
+  if (cloth !== 'inside') {
+    const doors = alertDoors(ctx.readers);
+    const key = `ui.military.cloth.${cloth === 'none' ? 'none' : doors === 'none' ? 'away' : doors === 'held' ? 'shut_out' : 'outside'}`;
+    for (const line of wrapHang(ctx.strings.get(key), width, 2)) {
+      label(s, col, row, line, { fg: currentAlert === 'calm' ? t.dim : t.alert, width });
       row += 1;
     }
   }

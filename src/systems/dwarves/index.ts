@@ -24,6 +24,7 @@ import { fallIn, fallWater, type FallWater } from '@systems/fluids/falls';
 import type { FluidsReader } from '@systems/fluids/reader';
 import type { TerrainReader } from '@systems/terrain/reader';
 import { movementEffects, type MoveFacts } from './movement-effects';
+import { beastSleeps, hidesOn, letsLie, sleepersGround } from './sleeping-beast';
 import type { DwarvesStateV1, ThreatMemory, TitleName } from './state';
 import { TileFlag } from '@core/map3d';
 import type { WeatherReader } from '@systems/weather';
@@ -135,12 +136,14 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   readonly threatened = new Map<EntityId, ThreatMemory>();
   /** § Behavior selection: a dwarf that gave up a fight it could not win ignores that hostile until `until` (saved). */
   readonly gaveUp = new Map<EntityId, { hostileId: EntityId; until: number }>();
+  /** § *Let it lie*: the beasts somebody was told to let lie (saved). */
+  private readonly toldAsleep = new Set<EntityId>();
   readonly hungerMaxSince = new Map<EntityId, number>();
   readonly thirstMaxSince = new Map<EntityId, number>();
   readonly starvingAnnounced = new Map<EntityId, number>();
   readonly activities = new Activities();
   /** `10` § Mourning: the wake to hold and the graves visited. */
-  readonly mourning = new Mourning(this.activities, (id) => this.threatened.get(id)?.hostileId ?? 0);
+  readonly mourning = new Mourning(this.activities, (id) => this.minded(id)?.hostileId ?? 0);
 
   /** `10` § The midwinter feast. */
   readonly midwinter = new Midwinter(this.activities, this.mourning);
@@ -177,9 +180,34 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     return record.hostileId === hostileId;
   }
 
+  /** The hostile a dwarf remembers, but for a sleeping beast it lets lie (§ *Let it lie*). */
+  private minded(id: EntityId): ThreatMemory | undefined {
+    const memory = this.threatened.get(id);
+    return this.world !== null && letsLie(this.world.entities, memory) ? undefined : memory;
+  }
+
+  /** The ground the hall's ways lead round for the beasts that are let lie (22 § Costs); null while there is none. */
+  sleepersGround(): ReadonlySet<TileIndex> | null {
+    return this.world === null || this.threatened.size === 0 ? null : sleepersGround(this.world.entities, this.world.map, this.threatened.values());
+  }
+
+  /** § *Let it lie*: a dwarf about to hide; true when it goes about instead. The first to do so by a beast is told of. */
+  private letLie(ctx: TickContext, id: EntityId): boolean {
+    const memory = this.threatened.get(id);
+    if (memory === undefined) return false;
+    const next = hidesOn(ctx.world.entities, memory, ctx.tick);
+    this.threatened.set(id, next);
+    if (!letsLie(ctx.world.entities, next)) return false;
+    if (!this.toldAsleep.has(next.hostileId)) {
+      this.toldAsleep.add(next.hostileId);
+      ctx.emit({ type: 'BeastLetLie', dwarfId: id, id: next.hostileId, species: ctx.registry.table('creatures').idOf(ctx.world.entities.get(next.hostileId, C.Creature)?.species ?? 0) });
+    }
+    return true;
+  }
+
   private threatTile(id: EntityId): TileIndex {
     const world = this.world;
-    const memory = this.threatened.get(id);
+    const memory = this.minded(id);
     if (world === null || memory === undefined || !world.entities.alive(memory.hostileId)) return -1;
     const pos = world.entities.get(memory.hostileId, C.Position);
     if (pos === undefined) return -1;
@@ -596,7 +624,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
         if (!ctx.readers.has('17') || ctx.readers.of<HealthReader>('17').isConscious(id)) return null;
         return ctx.readers.has('11') && ctx.readers.of<JobsReader>('11').carrierOf(id) !== 0 ? CARRIED_ACTIVITY : UNCONSCIOUS_ACTIVITY;
       },
-      (id) => (ctx.world.entities.get(id, C.Soldier)?.onDuty || this.threatTile(id) < 0 ? 0 : this.threatened.get(id)?.hostileId ?? 0),
+      (id) => (ctx.world.entities.get(id, C.Soldier)?.onDuty || this.threatTile(id) < 0 ? 0 : this.minded(id)?.hostileId ?? 0),
       { lingerers: () => this.lingerers.list(ctx), bodyState: (dwarfId) => this.lingerers.bodyState(ctx, dwarfId), nightWatch: () => this.lingerers.watch(ctx), fallen: (corpseId) => this.lingerers.fallen(ctx, corpseId),
         inspirations: () => this.inspirations.views(), hasIdeaNamed: (name) => this.inspirations.all.some((i) => i.design.name === name), inspired: () => this.inspirations.marks(), restingMakers: () => this.inspirations.resting(), keptByInspirations: () => this.inspirations.kept(), inspiredJob: (benchId) => this.inspirations.jobAt(benchId),
         midwinter: () => this.midwinter.view(ctx.world.entities, ctx.registry, ctx.readers, this.reader(), ctx.world.calendar.tick), feasting: () => this.midwinter.feasting(), feastWord: (season, year) => this.midwinter.word(season, year),
@@ -655,9 +683,10 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       idleAnnounced: (id) => this.idleAnnounced.has(id),
       markIdle: (id) => { this.idleAnnounced.add(id); },
       clearIdle: (id) => { this.idleAnnounced.delete(id); },
-      threatOf: (id) => this.threatened.get(id)?.hostileId ?? 0,
+      threatOf: (id) => this.minded(id)?.hostileId ?? 0,
       threatTile: (id) => this.threatTile(id),
-      clearThreat: (id) => { this.threatened.delete(id); },
+      clearThreat: (id) => { if (!letsLie(ctx.world.entities, this.threatened.get(id))) this.threatened.delete(id); },
+      letLie: (tick, id) => this.letLie(tick, id),
       caught: (id) => this.threatened.get(id)?.caught === true,
       release: (id) => {
         const memory = this.threatened.get(id);
@@ -674,6 +703,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     // `10` § Registrations: "announcements: starving (alert), passed out (note), title assigned
     // (note), came of age (note), legendary (note)"; 17 owns "passed out" (`CreatureUnconscious`),
     // whose severity its own document gives (D-201).
+    ctx.register.announcement('BeastLetLie', { severity: 'note', stringKey: 'announce.beast_let_lie' });
     ctx.register.announcement('WentPastBeast', { severity: 'alert', stringKey: 'announce.went_past_beast', keyField: 'need' });
     ctx.register.announcement('Starving', { severity: 'alert', stringKey: 'announce.starving' });
     ctx.register.announcement('TitleAssigned', { severity: 'note', stringKey: 'announce.title_assigned', atLeast: { field: 'dwarfId', value: 1 } });
@@ -974,8 +1004,10 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       // § Behavior selection: a dwarf that gave up a fight it could not win ignores that hostile for a while.
       if ((!soldier || !soldier.onDuty) && !this.ignores(id, hostileId, ctx.tick)) {
         const pos = ctx.world.entities.get(hostileId, C.Position);
-        const memory: ThreatMemory = { hostileId, tick: ctx.tick, ...(pos === undefined ? {} : { tile: ctx.world.map.index(pos.x, pos.y, pos.z) }) };
         const held = this.threatened.get(id);
+        const asleep = held?.hostileId === hostileId && beastSleeps(ctx.world.entities, hostileId) ? held : undefined;
+        const memory: ThreatMemory = { hostileId, tick: ctx.tick, ...(pos === undefined ? {} : { tile: ctx.world.map.index(pos.x, pos.y, pos.z) }),
+          ...(asleep?.asleepSince === undefined ? {} : { asleepSince: asleep.asleepSince }), ...(asleep?.letLie === undefined ? {} : { letLie: asleep.letLie }) };
         // A caught civilian keeps its attacker in mind while the attacker lives.
         if (held?.caught === true && ctx.world.entities.alive(held.hostileId)) {
           if (held.hostileId === hostileId) this.threatened.set(id, { ...memory, caught: true });
@@ -1044,6 +1076,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
         ctx.jobs.workerDied?.(id, typeof event['tile'] === 'number' ? event['tile'] : undefined);
       }
       this.threatened.delete(id);
+      this.toldAsleep.delete(id);
       this.gaveUp.delete(id);
       for (const dwarfId of this.reader().list()) {
         if (this.threatened.get(dwarfId)?.hostileId === id) this.threatened.delete(dwarfId);
@@ -1229,6 +1262,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
 
   serialize(): DwarvesStateV1 {
     this.seedTitles();
+    const toldAsleep = Array.from(this.toldAsleep).filter((id) => this.world?.entities.alive(id) === true).sort((a, b) => a - b);
     return {
       stateVersion: 1,
       titles: { ...this.titles },
@@ -1238,6 +1272,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       wagonTile: this.wagonTile,
       interruptFlags: Array.from(this.interruptFlags).sort((a, b) => a - b),
       ...(this.threatened.size > 0 ? { threatened: Array.from(this.threatened).sort((a, b) => a[0] - b[0]) } : {}),
+      ...(toldAsleep.length > 0 ? { toldAsleep } : {}),
       ...(this.gaveUp.size > 0 ? { gaveUp: Array.from(this.gaveUp).sort((a, b) => a[0] - b[0]).map(([id, r]): [EntityId, EntityId, number] => [id, r.hostileId, r.until]) } : {}),
       hungerMaxSince: Array.from(this.hungerMaxSince).sort((a, b) => a[0] - b[0]),
       thirstMaxSince: Array.from(this.thirstMaxSince).sort((a, b) => a[0] - b[0]),
@@ -1287,6 +1322,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       const pos = ctx.world.entities.get(threat.hostileId, C.Position);
       this.threatened.set(id, { ...threat, ...(threat.tile === undefined && pos !== undefined ? { tile: ctx.world.map.index(pos.x, pos.y, pos.z) } : {}) });
     }
+    this.toldAsleep.clear();
+    for (const id of state.toldAsleep ?? []) this.toldAsleep.add(id);
     this.gaveUp.clear();
     for (const [id, hostileId, until] of state.gaveUp ?? []) this.gaveUp.set(id, { hostileId, until });
     this.interruptFlags.clear();

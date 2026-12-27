@@ -419,7 +419,12 @@ export class HeadlessGame {
     }
     // 18 § Cavern monsters, Keep out: so does the ground of the beasts the hall keeps away from.
     const threats = systems.find((s) => s instanceof ThreatsSystem) as ThreatsSystem | undefined;
-    if (threats !== undefined) this.pathing.graph.hooks.beastGround = () => threats.keptBeastGround();
+    // 10 § Behavior selection, *Let it lie*: and what lies in earshot of a sleeping beast that somebody goes about past.
+    const dwarves = systems.find((s) => s instanceof DwarvesSystem) as DwarvesSystem | undefined;
+    this.pathing.graph.hooks.beastGround = () => {
+      const [kept, sleepers] = [threats?.keptBeastGround() ?? null, dwarves?.sleepersGround() ?? null];
+      return kept === null || sleepers === null ? kept ?? sleepers : new Set([...kept, ...sleepers]);
+    };
     // 14's buildings block movement through 22's hook (T-M2-05), besides any hook the caller gave.
     const buildings = systems.find((s) => s instanceof BuildingsSystem) as BuildingsSystem | undefined;
     if (buildings !== undefined) {
@@ -446,7 +451,6 @@ export class HeadlessGame {
     // The arrival set the calendar to its hour after 06's `init`: 06 reads the hour again (D-103).
     if (this.arrival !== null) (systems.find((s) => s instanceof WeatherSystem) as WeatherSystem | undefined)?.refresh();
     // The idle anchor until there is a hearth hall: the wagon tile (`creature-brains.md`; D-057).
-    const dwarves = systems.find((s) => s instanceof DwarvesSystem) as DwarvesSystem | undefined;
     if (dwarves !== undefined && this.arrival !== null) {
       const w = this.arrival.wagon;
       dwarves.wagonTile = this.map.index(w.x, w.y, w.z);

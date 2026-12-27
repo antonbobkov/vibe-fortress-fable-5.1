@@ -2,7 +2,7 @@
 
 **Closed:** 2026-12-27.
 
-**Source:** [T-1800](../../work/T-1800-the-empty-weeks-of-autumn.md), idea 2 (play-tests 42, 48, 56 and 58) · **Kind:** feature · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
+**Source:** [T-1800](T-1800-the-empty-weeks-of-autumn.md), idea 2 (play-tests 42, 48, 56 and 58) · **Kind:** feature · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

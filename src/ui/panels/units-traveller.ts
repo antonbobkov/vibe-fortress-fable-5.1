@@ -14,11 +14,12 @@ import { beastName } from '../beast-lines';
 import { capitalize, listText } from '../messages';
 import { civWords } from '../raid-lines';
 import type { Surface } from '../surface';
+import { pageWords } from '../voices';
 import { button, label, separator } from '../widgets';
 import type { PanelContext } from './context';
 import { drawRows, type IdeaRow } from './units-ideas';
 
-type Ctx = Pick<PanelContext, 'readers' | 'registry' | 'strings'>;
+type Ctx = Pick<PanelContext, 'readers' | 'registry' | 'strings' | 'lastSaid'>;
 
 /** The traveller who is on the map, or null: on their way out too. */
 export function travellerOf(readers: ReaderSet): TravellerView | null {
@@ -49,12 +50,14 @@ const PAYS = ['tale', 'mark', 'stay'] as const;
 function travellerRows(ctx: Ctx, who: TravellerView): IdeaRow[][] {
   const s = ctx.strings;
   const door = who.phase === 'door';
+  // What is a voice goes with the line that told of their knock.
+  const said = (row: string, params: Record<string, string | number> = {}): string => pageWords(s, `ui.traveller.${row}`, ctx.lastSaid?.('announce.traveller.offered'), params);
   const first: IdeaRow[] = [
-    { text: s.get(door ? 'ui.traveller.title.door' : 'ui.traveller.title.guest'), tone: 'key' },
+    { text: door ? said('title.door') : s.get('ui.traveller.title.guest'), tone: 'key' },
     { text: capitalize(`${who.name}, ${travellerWho(ctx, who.skill, who.civ)}.`), tone: 'text' },
-    { text: s.get(`ui.traveller.why.${who.why}`), tone: 'text' },
-    ...(door && who.known !== null ? [{ text: s.get(`ui.traveller.known.${who.known}`), tone: 'dim' } as const] : []),
-    ...(who.flaw === null ? [] : [{ text: s.get(`ui.traveller.flaw.${who.flaw}`), tone: 'dim' } as const]),
+    { text: said(`why.${who.why}`), tone: 'text' },
+    ...(door && who.known !== null ? [{ text: said(`known.${who.known}`), tone: 'dim' } as const] : []),
+    ...(who.flaw === null ? [] : [{ text: said(`flaw.${who.flaw}`), tone: 'dim' } as const]),
     ...(door ? [{ text: s.get('ui.traveller.waits', { n: who.hours }), tone: 'value' } as const] : []),
   ];
   const takes: IdeaRow[] = [];
@@ -70,7 +73,7 @@ function travellerRows(ctx: Ctx, who: TravellerView): IdeaRow[][] {
   const skill = (ctx.registry.table<{ id: string; name: string }>('skills').byId(who.skill)?.name ?? who.skill).toLowerCase();
   takes.push({ text: pupil === undefined ? s.get('ui.traveller.sits') : s.get('ui.traveller.teaches', { name: pupil, skill }), tone: 'text' });
   takes.push({ text: s.get('ui.traveller.bare'), tone: who.hungry > 0 ? 'bad' : 'dim' });
-  return [first, takes, [{ text: s.get('ui.traveller.pays', { list: listText(s, PAYS.filter((pay) => who.pays.includes(pay)).map((pay) => s.get(`ui.traveller.pay.${pay}`)), 'or') }), tone: 'gold' }]];
+  return [first, takes, [{ text: said('pays', { list: listText(s, PAYS.filter((pay) => who.pays.includes(pay)).map((pay) => s.get(`ui.traveller.pay.${pay}`)), 'or') }), tone: 'gold' }]];
 }
 
 /** An answer of a page: its key, its words and what it does. */

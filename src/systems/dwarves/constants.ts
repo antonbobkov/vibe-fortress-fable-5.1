@@ -81,6 +81,8 @@ export const THREAT_RADIUS = 8;
 export const FLED_AVOID_TICKS = 200;
 /** Ticks between two looks of a civilian in hiding for a way the foe has found to it (§ Behavior selection, step 1). */
 export const HIDE_LOOK_TICKS = 10;
+/** Ticks a civilian hides from a wild beast that sleeps before he lets it lie and goes about (§ Behavior selection, step 1, *Let it lie*): three hours. */
+export const LET_LIE_TICKS = 150;
 /** Ticks without a melee or ranged attack opportunity before a civilian leaves combat. */
 export const CIVILIAN_COMBAT_TIMEOUT_TICKS = 200;
 /** Ticks a civilian ignores a hostile after giving up a fight with it that it cannot win (§ Behavior selection): a day. */

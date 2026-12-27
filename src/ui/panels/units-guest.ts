@@ -11,11 +11,12 @@ import { dayOfSeasonOf, seasonOf, SEASON_NAMES } from '@core/calendar';
 import type { GuestView, ImmigrationReader } from '@systems/immigration';
 import { capitalize, listText } from '../messages';
 import type { Surface } from '../surface';
+import { pageWords } from '../voices';
 import type { PanelContext } from './context';
 import type { IdeaRow } from './units-ideas';
 import { drawVisitorPage, type PageAnswer } from './units-traveller';
 
-type Ctx = Pick<PanelContext, 'readers' | 'registry' | 'strings'>;
+type Ctx = Pick<PanelContext, 'readers' | 'registry' | 'strings' | 'lastSaid'>;
 export type GuestAnswer = 'yes' | 'no' | 'sell';
 
 /** Who is here or to come, or null: on their way out too. */
@@ -44,6 +45,10 @@ function wordsOf(ctx: Ctx, who: GuestView): Record<string, string | number> {
   return { name: who.name, trade: tradeOf(ctx, who.skill), item: pieceOf(ctx, who.item), dead: who.deadName ?? '', relation: relationOf(ctx, who.relation), hall: who.hall ?? '', n: who.days };
 }
 
+/** A row of their page that is a voice: it goes with the line that told of their coming. */
+const said = (ctx: Ctx, who: GuestView, row: string, words: Record<string, string | number> = {}): string =>
+  pageWords(ctx.strings, `ui.guest.${row}`, ctx.lastSaid?.(`announce.guest.came.${who.kind}`), words);
+
 /** Their line in the panel. */
 export function guestLine(ctx: Ctx, who: GuestView): string {
   const words = wordsOf(ctx, who);
@@ -59,7 +64,7 @@ export const guestBuys = (who: GuestView): boolean => who.kind === 'maker' && wh
 function wants(ctx: Ctx, who: GuestView, words: Record<string, string | number>): IdeaRow[] {
   const s = ctx.strings;
   const door = who.phase === 'door' || who.phase === 'word';
-  const out: IdeaRow[] = [{ text: capitalize(s.get(`ui.guest.who.${who.kind}`, words)), tone: 'text' }, { text: s.get(`ui.guest.wants.${who.kind}`, words), tone: 'text' }];
+  const out: IdeaRow[] = [{ text: capitalize(said(ctx, who, `who.${who.kind}`, words)), tone: 'text' }, { text: said(ctx, who, `wants.${who.kind}`, words), tone: 'text' }];
   if (who.kind === 'kin') out.push({ text: s.get(who.grave === true ? 'ui.guest.kin.grave' : who.body === true ? 'ui.guest.kin.body' : 'ui.guest.kin.nothing', words), tone: who.grave === true ? 'good' : 'bad' });
   if (who.phase === 'road') out.push({ text: s.get('ui.guest.road', words), tone: 'value' });
   if (who.asks) out.push({ text: s.get('ui.guest.maker.asks', words), tone: 'bad' });
@@ -69,21 +74,21 @@ function wants(ctx: Ctx, who: GuestView, words: Record<string, string | number>)
 
 function takes(ctx: Ctx, who: GuestView, words: Record<string, string | number>): IdeaRow[] {
   const s = ctx.strings;
-  const out: IdeaRow[] = [{ text: s.get(`ui.guest.takes.${who.kind}`, words), tone: 'text' }];
+  const out: IdeaRow[] = [{ text: said(ctx, who, `takes.${who.kind}`, words), tone: 'text' }];
   for (const { part, have, need } of who.parts ?? []) {
     const tier = (n: number): string => s.get(`ui.room_tier.${ctx.registry.table<{ id: string; tier: number }>('roomTiers').ids().find((id) => ctx.registry.table<{ id: string; tier: number }>('roomTiers').byId(id)?.tier === n) ?? 'bare'}`);
     const text = s.get(`ui.guest.part.${part}`, { n: need, tier: tier(need) });
     const enough = have >= need;
     out.push({ text: s.get(enough ? 'ui.inspiration.has' : 'ui.inspiration.lacks', { text }), tone: enough ? 'text' : 'bad', hang: 2, right: part === 'hall' ? tier(have) : s.get('ui.inspiration.have', { have }), rightTone: enough ? 'good' : 'bad' });
   }
-  if (who.grade !== undefined) out.push({ text: s.get(`ui.guest.grade.${who.grade}`), tone: who.grade === 'poor' ? 'bad' : who.grade === 'great' ? 'good' : 'value' });
+  if (who.grade !== undefined) out.push({ text: said(ctx, who, `grade.${who.grade}`), tone: who.grade === 'poor' ? 'bad' : who.grade === 'great' ? 'good' : 'value' });
   if (who.hungry > 0) out.push({ text: s.get('ui.guest.hungry'), tone: 'bad' });
   return out;
 }
 
 function leaves(ctx: Ctx, who: GuestView, words: Record<string, string | number>): IdeaRow[] {
   const s = ctx.strings;
-  const out: IdeaRow[] = [{ text: s.get(`ui.guest.leaves.${who.kind}`, words), tone: 'gold' }];
+  const out: IdeaRow[] = [{ text: said(ctx, who, `leaves.${who.kind}`, words), tone: 'gold' }];
   if (who.offer !== undefined && who.phase === 'guest') {
     const bearer = who.offer.bearer === 0 ? undefined : ctx.readers.entities.get(who.offer.bearer, C.Creature)?.name;
     out.push({ text: s.get('ui.guest.offer', { ...words, n: who.offer.bars }), tone: 'text' });
