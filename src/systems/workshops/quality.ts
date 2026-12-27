@@ -1,10 +1,6 @@
 import type { RngStream } from '@core/rng';
 import type { Quality } from '@core/types';
-
-/** `12` § Quality: what a level adds to the roll, up to `QUALITY_STEEP_LEVEL` and above it. */
-const QUALITY_PER_LEVEL = 5;
-const QUALITY_PER_LEVEL_ABOVE = 2;
-const QUALITY_STEEP_LEVEL = 10;
+import { QUALITY_PER_LEVEL, QUALITY_PER_LEVEL_ABOVE, QUALITY_STEEP_LEVEL } from './constants';
 
 /** `12` § Quality; `economy.md` § Workshop operation. */
 export function qualityForRoll(level: number, draw: number): Quality {

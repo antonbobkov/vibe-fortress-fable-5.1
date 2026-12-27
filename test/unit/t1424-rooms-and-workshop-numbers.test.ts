@@ -31,7 +31,7 @@ describe('T-1424 12 § Tuning constants mirror the constants file', () => {
   });
 });
 
-describe('T-1424 one quality roll: skill × 5 + rng(0, 40), tiers at 30/55/75/90/105', () => {
+describe('T-1424 one quality roll: skill × 5 to level 10, × 2 above, + rng(0, 40), tiers at 30/55/75/90/105', () => {
   /** A stream whose next `int` is `draw`, checking it is asked for 0 … 40. */
   const fixed = (draw: number): { int(lo: number, hi: number): number } => ({
     int(lo: number, hi: number): number { expect([lo, hi]).toEqual([0, 40]); return draw; },
@@ -44,9 +44,10 @@ describe('T-1424 one quality roll: skill × 5 + rng(0, 40), tiers at 30/55/75/90
     expect([0, 4, 5, 29, 30, 40].map((d) => rollQuality(5, fixed(d)))).toEqual([0, 0, 1, 1, 2, 2]);
     // Level 10: 50 + the draw.
     expect([0, 4, 5, 24, 25, 39, 40].map((d) => rollQuality(10, fixed(d)))).toEqual([1, 1, 2, 2, 3, 3, 4]);
-    expect(qualityForRoll(11, 50)).toBe(5);
-    expect(qualityForRoll(13, 39)).toBe(4);
-    expect([0, 5, 10, 13, 20].map(bestQuality)).toEqual([1, 2, 4, 5, 5]);
+    // Level 17: 64 + the draw; level 18, 66 + the draw, is the first a masterwork comes to.
+    expect(qualityForRoll(17, 40)).toBe(4);
+    expect([38, 39].map((d) => qualityForRoll(18, d))).toEqual([4, 5]);
+    expect([0, 5, 10, 13, 17, 18, 20].map(bestQuality)).toEqual([1, 2, 4, 4, 4, 5, 5]);
   });
 
   it('engraving (03) and plants (07) roll by 12\'s function', () => {

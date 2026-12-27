@@ -29,7 +29,7 @@ onComplete(job):
      emit ItemCrafted; if quality == 5: emit MasterworkCreated
   if order.mode == 'once': order.remaining--; if 0: remove order; emit WorkOrderCompleted
   W.currentJobId = 0
-rollQuality(level): roll = level*5 + rng.int(0,40); return roll < 30 ? 0 : roll < 55 ? 1 : roll < 75 ? 2 : roll < 90 ? 3 : roll < 105 ? 4 : 5
+rollQuality(level): roll = min(level,10)*5 + max(0,level-10)*2 + rng.int(0,40); return roll < 30 ? 0 : roll < 55 ? 1 : roll < 75 ? 2 : roll < 90 ? 3 : roll < 105 ? 4 : 5
 resolveMaterial(out, delivered): from input i → material(delivered[i][0]); fixed → id; alloy → metal; plantDrink → def(plant of input 0).brew
 ```
 
