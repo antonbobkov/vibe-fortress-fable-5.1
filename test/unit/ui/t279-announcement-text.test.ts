@@ -55,6 +55,7 @@ function sample(type: EventType, ids: { dwarf: number; beast: number; item: numb
     else if (name === 'inTheWay') event[name] = ids.beast;
     else if (name === 'species' || /Species$/.test(name)) event[name] = 'wolf';
     else if (/^(count|children|n|amount|delta|tier|size|level|value|total|year|day|daysLeft|hour|tile|diedTick|due|dueTick|notBefore|until|sent)$/.test(name)) event[name] = 99;
+    else if (type === 'OreNoticed' && name === 'material') event[name] = 'hematite';
     else event[name] = 'other';
   }
   if (keyField !== undefined) event[keyField] = keyValue;

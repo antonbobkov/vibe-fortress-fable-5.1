@@ -127,7 +127,7 @@ describe('T-1643 and T-1642 how to look for stone and ore', () => {
     for (let i = 0; i < w.map.w * w.map.h * w.map.d; i += 1) if ((w.map.flagsAt(i) & TileFlag.Discovered) !== 0) seen.add(w.game.registry.table<{ id: string }>('materials').byIndex(w.map.materialAt(i))?.id ?? '');
     const idle = { type: 'WorkshopBlocked', workshopId: smelter, reason: 'missing_input', input: 'ore' };
     const text = tell(idle)[1] ?? '';
-    expect(text).toMatch(/^☼ Ore runs in veins through the rock, .+\[k\] names it\. .+ A dug tile shows the rock all round it/);
+    expect(text).toMatch(/^☼ Ore runs in veins, .+\[k\] names it\. .+ Cut a stair four levels down and a narrow tunnel from it to each side/);
     expect(text).not.toContain('{');
     for (const rock of ['sandstone', 'limestone', 'granite', 'basalt']) expect(text.includes(rock)).toBe(seen.has(rock));
     expect(tell({ ...idle, input: 'ore' })).toHaveLength(0);
