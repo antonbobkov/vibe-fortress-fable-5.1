@@ -340,7 +340,7 @@ describe('28: the door, the road and the save', () => {
       }
       return { came: came / years, waited: waited / came };
     };
-    // Something on ten days a year is the middle of the measured halls, 7 to 16 (T-1800).
+    // Something on ten days a year is the middle of the measured halls, 7 to 18 (T-1800).
     expect(count(11).came).toBeGreaterThan(1.5);
     expect(count(11).came).toBeLessThan(2.2);
     expect(count(5).waited).toBeGreaterThan(2 * count(28).waited);

@@ -26,7 +26,7 @@ The owner has chosen. For idea 1: over the arena's peaceful halls the longest ti
 
 The day's chance is no longer 4%: it is 0.6% for each quiet day behind it, at most 9%. A quiet day is one since the last guest went and since a raid, an ambush, a beast, a caravan, newcomers, an idea, the call for the feast or a party home from abroad asked something of the player.
 
-**Counted.** Five bot halls were played for four years with the new rule ([run](https://github.com/antonbobkov/vibe-fortress-fable-5.1/actions/runs/52074311203), `test/perf/t1800_quiet_weeks.test.ts`). They were asked for something on 7 to 16 days a year. On those same days both rules were then drawn 4,000 times a hall, with the ten days' rest after a fight, for a hall that always has somebody to be asked for:
+**Counted.** Six bot halls were played for four years with the new rule ([run](https://github.com/antonbobkov/vibe-fortress-fable-5.1/actions/runs/52074311203), `test/perf/t1800_quiet_weeks.test.ts`). They were asked for something on 7 to 18 days a year. On those same days both rules were then drawn 4,000 times a hall, with the ten days' rest after a fight, for a hall that always has somebody to be asked for:
 
 | Hall | Days a year with a question | Guests a year, before | after | Longest run of days with nothing, before | after |
 |---|---|---|---|---|---|
@@ -35,10 +35,11 @@ The day's chance is no longer 4%: it is 0.6% for each quiet day behind it, at mo
 | `three-years-p1-1`, peril 1 | 15.3 | 1.47 | 1.54 | 30 | 26 |
 | `three-years-p1-2`, peril 1 | 12.3 | 1.67 | 1.82 | 31 | 27 |
 | `three-years-p2-2`, peril 2 | 16.3 | 1.34 | 1.47 | 25 | 23 |
-| Mean | | 1.63 | 1.77 | 29 | 26 |
+| `three-years-p2-1`, peril 2 | 17.9 | 1.15 | 1.17 | 19 | 18 |
+| Mean | | 1.55 | 1.67 | 27 | 25 |
 
 In the halls as they were played 1.0 to 1.3 guests a year came from the second year on, since there is not always a reason for one to come. The old rule was not played, so what it would have given there is not known.
 
-**What it is worth.** The number of guests stays, and the longest empty run is some three days shorter: a small gain. A guest still rests 30 days after the last, and one in a year or two cannot fill a season.
+**What it is worth.** The number of guests stays: within 1.5 to 2.2 a year in quiet valleys, and under it at peril 2 as before, and the longest empty run is some two days shorter: a small gain. A guest still rests 30 days after the last, and one in a year or two cannot fill a season.
 
 **Open, for the owner:** ideas 2 and 3. The gain above is a reason for them.

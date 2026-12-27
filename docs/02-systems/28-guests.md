@@ -94,7 +94,7 @@ Every end has its worth with the guest's people ([20](20-trade-and-caravans.md) 
 
 ## Tuning constants
 
-Checked with `test/unit/immigration/guests.test.ts`, which walks each kind from the door home and counts how often they come: 1.5 to 2.2 a year for a hall that always has somebody to be asked for and is never at war. The days on which five bot halls of four years were asked for something, 7 to 16 a year, were measured with `test/perf/t1800_quiet_weeks.test.ts`.
+Checked with `test/unit/immigration/guests.test.ts`, which walks each kind from the door home and counts how often they come: 1.5 to 2.2 a year for a hall that always has somebody to be asked for and is never at war. The days on which six bot halls of four years were asked for something, 7 to 18 a year, were measured with `test/perf/t1800_quiet_weeks.test.ts`.
 
 | Name | Value | Meaning |
 |---|---|---|
