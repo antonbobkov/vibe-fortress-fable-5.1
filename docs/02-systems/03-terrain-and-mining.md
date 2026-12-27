@@ -455,7 +455,7 @@ Job producer `terrain` (designation jobs); overlay `designations`; inspector sec
 | `ORE_SIGN_EVERY_LEVEL` | 10 | The mining from which every ore and gem is noticed, and the tiles told (*unmeasured*) |
 | `ORE_SIGN_NEAR` | 3 | Within so many tiles a vein's tiles are told (*unmeasured*) |
 | `ORE_SIGN_VEIN_TILES` | 5 | A smaller vein leaves no sign (*unmeasured*) |
-| `ORE_SIGN_REST` / `ORE_SIGN_REST_OTHER` | 6 / 12 days | From one word to the first on another vein: iron and copper, and the rest. Measured in four bot halls ([the unmeasured](../../reports/audits/2026-12-27-the-unmeasured.md)): 12 to 16 words in Year 1, 3 to 7 of them in its first 28 days, the first on day 3; at half a day and 3 days, 27 to 30 and 15 to 17 |
+| `ORE_SIGN_REST` / `ORE_SIGN_REST_OTHER` | 7200 / 14400 | Ticks (6 and 12 days) from one word to the first on another vein: iron and copper, and the rest. Measured in four bot halls ([the unmeasured](../../reports/audits/2026-12-27-the-unmeasured.md)): 12 to 16 words in Year 1, 3 to 7 of them in its first 28 days, the first on day 3; at half a day and 3 days, 27 to 30 and 15 to 17 |
 | `HEARSAY_VEIN_TILES` / `HEARSAY_VEIN_ENOUGH` | 6 / 24 | The least tiles of a vein that is marked by hearsay, and past which more make it no better (*unmeasured*) |
 | `HEARSAY_FAR` | 24 | Tiles off at which such a vein is worth half of one beside the hearth (*unmeasured*) |
 | `VAULT_CLEARANCE` / `VAULT_CLEARANCE_MIN` | 3 / 1 | Natural dry rock every way round a vault's shell, and the least it falls to; measured, 3 is found on every map up to deepness 128 and on few at 255 ([vault arena](../../reports/audits/2026-11-29-t831-vault-arena.md)) |
