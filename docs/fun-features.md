@@ -194,6 +194,16 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | The horn tells who came home | A party blows three full notes at the gate when everyone is back, and two thin falling ones when somebody is not. The player knows before he reads it | [26](02-systems/26-audio.md) § Moments | The rows `horn_home` and `horn_thin` of [sounds.md](03-content/sounds.md) |
 | The crickets stop | A mist night has no sound. The wind, the birds and the insects fall silent at dusk, and that is how one hears it | 26 § Ambience, The hush of the mist | `AMBIENCE_MIST_HUSH` to 1 |
 | Heard before it is seen | By night something sighs near one of the dead who has not left, and more often while nobody has seen it yet | 26 § Ambience | The row `ghost` of sounds.md |
+| The front door locked against wolves | Play-test 55: for a season a hall kept its front door shut against wolves and lived from the cavern behind it. The deep was the safe side | 18 § Cavern monsters; doors | Keep |
+| Four dogs before the shelter | Play-test 55: the alert calls the dwarves in, and the first pups of the hall hold the door by themselves | 08 (dogs); 18 § Arrival and warning | Keep |
+| A Thane's fists | Play-test 55: a mason with a shield and nothing else is Thane, and meets the crawler on the stair at nine in the morning | 18 § Cavern monsters | Keep |
+| Emeralds in a fir tree | Play-test 56: the magpie's nest shines from the tree, with the hall's own stones in it | 08 § Habits | Keep |
+| Forty rotten cabbages | Play-test 57: the goblins got away with forty rotten cabbages, and the bandits with three rotten barley and a log. It takes the sting out of a lost fight | 18 § Looting | Keep |
+| "A poor trade for the days" | Play-test 57: the raid sheet tries a raid thirty times over and talks the player out of it | 27 § The order | Keep |
+| The mother with the white cloth | Play-test 58: a goblin's mother is let in to fetch her son from our trap, looks at the gate for a long time, and in spring the horde has "heard about your gateway" | 28 § At the door | Keep; more ways to say it, for the second time |
+| Everyone they went for | Play-test 58: the rescuers free both friends and bring everybody home, to a hall in which nobody is left | 27 § The taken; 18 | Keep: nobody wrote it |
+| Waiting by the bed | Play-test 58: a ghost stands by the bed of a friend who sits in a goblin cage, and waits | 10 § The lingering | Keep |
+| Nothing at all | Play-test 58: the Thane drinks the hall dry and in the morning "says nothing at all, which means a great deal" | 28 § The Thane next door | Keep |
 
 ## Candidates, not yet planned
 
