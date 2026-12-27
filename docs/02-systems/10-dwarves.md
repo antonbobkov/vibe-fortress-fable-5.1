@@ -544,7 +544,7 @@ Panel `units`; inspector section `creature › lingerer`; announcements of § Th
 | `FEAST_CALL_TICKS` | 10 | Ticks between two calls to whoever has not come |
 | `FEAST_NEW_DRINKS` | 20 | Drinks of a new kind that make the winter after a great feast great again (*unmeasured*) |
 | `FEAST_MOURN_DAYS` | 28 | Days back the buried it drinks to first are named |
-| `HARVEST_OFFER_DAY` | 15 | Day of summer the harvest evening is offered from (*unmeasured*) |
+| `HARVEST_OFFER_DAY` | 15 | Day of summer the harvest evening is offered from |
 | `HARVEST_OFFER_LAST_DAY` | 3 | Last day of autumn on which it is still offered |
 | `HARVEST_DAY` | 19 | Day of autumn at whose sunset it begins |
 | `HARVEST_LAST_DAY` | 21 | Last day it is put off to |
@@ -557,7 +557,7 @@ Panel `units`; inspector section `creature › lingerer`; announcements of § Th
 | `HARVEST_LARGE_HALL` | 30 | Dwarves beyond which it asks for more kinds, and for each of which it burns a log more |
 | `HARVEST_KINDS` | 2 | Kinds of crop it asks for |
 | `HARVEST_KINDS_LARGE` | 3 | The same in a large hall |
-| `HARVEST_SHARE` | 2 | Dwarves to a unit of a basket (*unmeasured*) |
+| `HARVEST_SHARE` | 2 | Dwarves to a unit of a basket |
 | `HARVEST_BASKET_MIN` | 4 | Units of the smallest basket |
 | `HARVEST_BASKET_MAX` | 30 | Units of the largest |
 | `HARVEST_PART` | 4 | A basket to what is asked of meat, fish or the yard (*unmeasured*) |

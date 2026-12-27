@@ -289,7 +289,7 @@ export const HARVEST_OTHERS = 2;
 export const HARVEST_LARGE_HALL = 30;
 export const HARVEST_KINDS = 2;
 export const HARVEST_KINDS_LARGE = 3;
-/** `10` § The harvest evening: a basket is a unit for each so many dwarves, and at least and at most so many (*unmeasured*). */
+/** `10` § The harvest evening: a basket is a unit for each so many dwarves, and at least and at most so many. */
 export const HARVEST_SHARE = 2;
 export const HARVEST_BASKET_MIN = 4;
 export const HARVEST_BASKET_MAX = 30;
