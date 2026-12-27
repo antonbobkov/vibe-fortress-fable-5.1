@@ -1241,8 +1241,8 @@ export interface Lingering {
   seen?: true;
   /** The dwarves who have seen it tonight. Absent: none. */
   tonight?: EntityId[];
-  /** Laid to rest by its grave or its wish: it goes at the next sunrise. Absent: no. */
-  atRest?: 'grave' | 'wish';
+  /** Laid to rest by its grave, its wish or its kin (28): it goes at the next sunrise. Absent: no. */
+  atRest?: 'grave' | 'wish' | 'kin';
   /** What granted the wish, for its last line: a species or an item type by id, or a dwarf's name. */
   granted?: string;
   /** Its habit has had its night's company (`keeps_company`). Absent: not tonight. */

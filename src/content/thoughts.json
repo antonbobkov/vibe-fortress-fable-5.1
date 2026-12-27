@@ -1179,6 +1179,23 @@
     "announce": true
   },
   {
+    "id": "goblin_said_thanks",
+    "name": "goblin said thanks",
+    "text": "She said thank you. That made it worse.",
+    "value": {
+      "formula": "−1"
+    },
+    "hours": 72,
+    "decay": "linear",
+    "cap": 1,
+    "group": "none",
+    "trigger": {
+      "event": "GuestGone",
+      "target": "by a captain's mother (everyone)"
+    },
+    "announce": false
+  },
+  {
     "id": "got_it_out",
     "name": "got it out",
     "text": "Feel better after that.",
@@ -1269,6 +1286,119 @@
     "trigger": {
       "event": "GrudgeStruck",
       "target": "a line struck, not sold (everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "guest_at_the_grave",
+    "name": "guest at the grave",
+    "text": "They came all that way to sit by one of ours.",
+    "value": 3,
+    "hours": 168,
+    "decay": "linear",
+    "cap": 1,
+    "group": "social",
+    "trigger": {
+      "event": "GuestGone",
+      "target": "by who sat by a grave (everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "guest_died",
+    "name": "guest died",
+    "text": "They came as a guest, and died here.",
+    "value": {
+      "formula": "−3"
+    },
+    "hours": 96,
+    "decay": "linear",
+    "cap": 1,
+    "group": "social",
+    "trigger": {
+      "event": "GuestDied",
+      "target": "(everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "guest_feast_great",
+    "name": "guest feast great",
+    "text": "The neighbours found nothing to say.",
+    "value": 5,
+    "hours": 336,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "GuestGone",
+      "target": "after a great evening (everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "guest_feast_poor",
+    "name": "guest feast poor",
+    "text": "The neighbours were very polite about it.",
+    "value": {
+      "formula": "−3"
+    },
+    "hours": 168,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "GuestGone",
+      "target": "after a poor evening (everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "guest_fought",
+    "name": "guest fought",
+    "text": "They put down the cup and stood with us.",
+    "value": 5,
+    "hours": 336,
+    "decay": "linear",
+    "cap": 1,
+    "group": "social",
+    "trigger": {
+      "event": "GuestGone",
+      "target": "by a Thane who fought for the hall (everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "guest_robbed_us",
+    "name": "guest robbed us",
+    "text": "We gave them supper, and they took it with them.",
+    "value": {
+      "formula": "−3"
+    },
+    "hours": 120,
+    "decay": "linear",
+    "cap": 1,
+    "group": "social",
+    "trigger": {
+      "event": "GuestGone",
+      "target": "by a thief who got away (everyone)"
+    },
+    "announce": false
+  },
+  {
+    "id": "guest_took_the_dead",
+    "name": "guest took the dead",
+    "text": "They had to come and fetch their own dead.",
+    "value": {
+      "formula": "−3"
+    },
+    "hours": 168,
+    "decay": "linear",
+    "cap": 1,
+    "group": "grief",
+    "trigger": {
+      "event": "GuestGone",
+      "target": "by who found no grave (everyone)"
     },
     "announce": false
   },

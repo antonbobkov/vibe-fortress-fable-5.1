@@ -27,6 +27,7 @@ import { AMMO_FETCH } from '@systems/foraging/constants';
 import { ARRIVAL_INTERVAL_TICKS, FEAST_WORD_PERMILLE, FEAST_WORD_SIZE, FEAST_WORD_SPIRIT, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, ROOM_WORD, ROOM_WORD_HALLS, TOOL_STOCK_MIN, WAVE_MAX, WAVE_SHUT_OUT_TICKS, WAVE_WAIT_DAYS, WAVE_WAITS_FOR, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
 import type { HeardRoom, ImmigrationReader, WealthBar } from './reader';
 import type { ImmigrationStateV1, PendingWave, PlannedImmigrant } from './state';
+import { Guests } from './guests';
 import { Traveller } from './traveller';
 import { coverage, guaranteedSize, planWave, seasonRoll, waveSize } from './waves';
 
@@ -34,15 +35,20 @@ export * from './constants';
 export * from './waves';
 export type { ImmigrationReader } from './reader';
 export type { ImmigrationStateV1 } from './state';
+export type { GuestKind, GuestPart, GuestView } from './guests';
 export type { TravellerView } from './traveller';
 
 /** `ImmigrantsWaiting.kind` of a wave that finds no way in (§ Arrival). */
 const NO_WAY = 'no_way';
 
+/** `28`: every `GuestLine.line` and `GuestGone.end`, each with a line of the log. */
+const GUEST_LINES = ['asks', 'sat_up', 'soon', 'late', 'arrived', 'left'] as const;
+const GUEST_ENDS = ['declined', 'refused', 'unanswered', 'sent', 'hungry', 'unseen', 'lesson', 'sold', 'caught', 'robbed', 'sat', 'stayed', 'took', 'without', 'bones', 'earth', 'great', 'fair', 'poor', 'fought', 'turned_back', 'bereft'] as const;
+
 export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
   readonly id = '21';
   readonly order = 21;
-  override readonly ownsCommands = ['SetPopulationCap', 'AnswerTraveller'] as const;
+  override readonly ownsCommands = ['SetPopulationCap', 'AnswerTraveller', 'AnswerGuest'] as const;
   override readonly subscribes: readonly EventType[] = ['SeasonChanged', 'DayPassed', 'RaidArrived', 'AmbushSprung', 'RaidEnded', 'HourPassed', 'CreatureDied'];
   private rng!: RngStream;
   private wavesSoFarState = 0;
@@ -59,10 +65,14 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
   private readerRef!: ImmigrationReader;
   /** § The traveller snowed in. */
   readonly traveller: Traveller;
+  /** `28`: who else comes to the door. */
+  readonly guests: Guests;
 
   constructor(private readonly spec: LocalMapSpec | null = null) {
     super();
-    this.traveller = new Traveller(spec, (ctx) => this.danger(ctx) !== null);
+    // One visitor at a time: a traveller comes to a door where no guest stands, and the other way about.
+    this.traveller = new Traveller(spec, (ctx) => this.danger(ctx) !== null, () => this.guests.here());
+    this.guests = new Guests(spec, (ctx) => this.danger(ctx) !== null, () => this.traveller.here());
   }
 
   override init(ctx: InitContext): void {
@@ -103,6 +113,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       },
       lastSkipWealth: () => this.lastSkipWealthState && { ...this.lastSkipWealthState },
       traveller: () => this.traveller.view(ctx),
+      guest: () => this.guests.view(ctx),
     };
     ctx.register.announcement('ImmigrantsArrived', { severity: 'alert', stringKey: 'announce.immigrants_arrived' });
     ctx.register.announcement('ImmigrationSkipped', { severity: 'note', stringKey: 'announce.immigration_skipped' });
@@ -117,6 +128,15 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     for (const pay of ['tale', 'mark']) ctx.register.announcement('TravellerPaid', { severity: 'alert', stringKey: `announce.traveller.${pay}`, oneOf: { field: 'pay', values: [pay] } });
     for (const guest of [true, false]) ctx.register.announcement('TravellerDied', { severity: 'note', stringKey: `announce.traveller.died.${guest ? 'guest' : 'gone'}`, oneOf: { field: 'guest', values: [guest] } });
     for (const fate of ['home', 'snow']) ctx.register.announcement('TravellerWord', { severity: 'note', stringKey: `announce.traveller.word.${fate}`, oneOf: { field: 'fate', values: [fate] } });
+    // 28: who comes is an alert, and so is what a Thane's evening came to; the rest are notes.
+    for (const kind of ['maker', 'kin', 'mother', 'thane']) {
+      ctx.register.announcement('GuestCame', { severity: 'alert', stringKey: `announce.guest.came.${kind}`, oneOf: { field: 'kind', values: [kind] } });
+      ctx.register.announcement('GuestLetIn', { severity: 'note', stringKey: `announce.guest.let_in.${kind}`, oneOf: { field: 'kind', values: [kind] } });
+    }
+    for (const line of GUEST_LINES) ctx.register.announcement('GuestLine', { severity: line === 'arrived' ? 'alert' : 'note', stringKey: `announce.guest.${line}`, oneOf: { field: 'line', values: [line] } });
+    for (const grade of ['great', 'fair', 'poor']) ctx.register.announcement('GuestFeast', { severity: 'alert', stringKey: `announce.guest.feast.${grade}`, oneOf: { field: 'grade', values: [grade] } });
+    for (const end of GUEST_ENDS) ctx.register.announcement('GuestGone', { severity: end === 'robbed' ? 'alert' : 'note', stringKey: `announce.guest.gone.${end}`, oneOf: { field: 'end', values: [end] } });
+    ctx.register.announcement('GuestDied', { severity: 'alert', stringKey: 'announce.guest.died' });
   }
 
   override reader(): ImmigrationReader { return this.readerRef; }
@@ -409,14 +429,16 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
 
   override tick(ctx: TickContext): void {
     this.traveller.tick(ctx);
+    this.guests.tick(ctx);
     if (this.pending === null || ctx.tick < this.pending.nextSpawnTick) return;
     this.comeOn(ctx, this.pending);
   }
 
   override handle(event: GameEvent, ctx: TickContext): void {
-    if (event.type === 'HourPassed') { this.traveller.hour(ctx, event['hour'] as number); return; }
-    if (event.type === 'CreatureDied') { this.traveller.died(ctx, event['id'] as EntityId); return; }
+    if (event.type === 'HourPassed') { this.traveller.hour(ctx, event['hour'] as number); this.guests.hour(ctx, event['hour'] as number); return; }
+    if (event.type === 'CreatureDied') { this.traveller.died(ctx, event['id'] as EntityId); this.guests.died(ctx, event['id'] as EntityId, String(event['name'] ?? '')); return; }
     if (event.type === 'DayPassed') this.traveller.day(ctx);
+    if (event.type === 'RaidArrived' || event.type === 'AmbushSprung' || event.type === 'RaidEnded') this.guests.stirred(ctx.tick);
     if (event.type === 'RaidArrived' || event.type === 'AmbushSprung') this.raidOngoing = true;
     else if (event.type === 'RaidEnded') this.raidOngoing = this.battle(ctx) !== null;
     else if (event.type === 'SeasonChanged') this.evaluate(ctx, event['season'] as number, event['year'] as number);
@@ -425,6 +447,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
 
   override applyCommand(cmd: Command, ctx: TickContext): CommandResult {
     if (cmd.type === 'AnswerTraveller') return this.traveller.answer(cmd, ctx);
+    if (cmd.type === 'AnswerGuest') return this.guests.answer(cmd, ctx);
     if (cmd.type !== 'SetPopulationCap') return reject('not_found');
     const n = cmd['n'];
     if (!Number.isInteger(n)) return reject('bad_setting');
@@ -438,7 +461,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       lastWave: this.lastWaveState && { ...this.lastWaveState }, deferredUntilTick: this.deferredUntilTick,
       deferredSeason: this.deferredSeason, deferredYear: this.deferredYear, lastSkipReason: this.lastSkip,
       ...(this.lastSkipWealthState === null ? {} : { lastSkipWealth: { ...this.lastSkipWealthState } }),
-      pending: this.pending && structuredClone(this.pending), raidOngoing: this.raidOngoing, ...this.traveller.serialize(), rng: this.rng.state() };
+      pending: this.pending && structuredClone(this.pending), raidOngoing: this.raidOngoing, ...this.traveller.serialize(), ...this.guests.serialize(), rng: this.rng.state() };
   }
 
   deserialize(state: ImmigrationStateV1, ctx: InitContext): void {
@@ -454,6 +477,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     this.pending = state.pending && structuredClone(state.pending);
     this.raidOngoing = state.raidOngoing ?? false;
     this.traveller.restore(state.traveller);
+    this.guests.restore(state.guests);
     this.rng.setState(state.rng);
   }
 }

@@ -273,7 +273,7 @@ An action applies to every marked dwarf when the cursor's row is marked, otherwi
 | `[p]` | build with the piece in stock that the Thane's wish waits for |
 | `[o]` | order what the Thane wishes for from the best craftsman |
 | `[f]` | the midwinter feast, while it is offered |
-| `[h]` | the traveller at the door or by the hearth |
+| `[h]` | the guest at the door, in the hall or to come |
 | `[g]` | all creatures: show one kind / all |
 
 ### Labors panel
@@ -669,6 +669,16 @@ The page of the traveller snowed in, in the units panel, and its answer (`ui-scr
 | `y` | let them in |
 | `x` | turn them away, or send them on |
 
+### Guest
+
+The page of a guest, in the units panel, and its answer (`ui-screens/panels.md` § Units, Guests). While it is open its keys come in place of the units panel's; `Esc` or `Backspace` goes back.
+
+| Key | Action |
+|---|---|
+| `y` | let them in, or let them come |
+| `s` | sell them the piece they came to see |
+| `x` | turn them away, or send them on |
+
 ### Raiders shut in
 
 The offer of raiders shut in on their way home, in the Threats panel (18 § Party AI, Shut in; `ui-screens/panels.md` § Threats). These are keys of the panel only while such an offer stands.
@@ -844,6 +854,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.laid_to_rest.my_killer` | "{name} has gone. {victim} is dead." |
 | `announce.laid_to_rest.my_work` | "{name} has gone. The {what} was good enough." |
 | `announce.laid_to_rest.my_friend` | "{name} has gone. {what} came." |
+| `announce.laid_to_rest.kin` | "{name} has gone. Somebody came from home." |
 | `announce.laid_to_rest.my_grudge` | "{name} has gone. {what} poured one out." |
 | `announce.wish_changed` | "{name}'s wish cannot be granted now. A grave will do." |
 | `announce.habit.puts_away` | "Something was put away in the night near ({x},{y},z{z}). {name} was tidy." |
@@ -876,6 +887,46 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.traveller.died.gone` | "{name} got no further than this valley." |
 | `announce.traveller.word.home` | "Word from the road: {name} got home.{told}" |
 | `announce.traveller.word.snow` | "The snow is off the road, and {name} was under it.{told}" |
+| `announce.guest.came.maker` | "{name}, a {trade} of the Mountainhome, stands at the door. They have walked for nine days to look at {item}." |
+| `announce.guest.came.kin` | "{name} stands at the door, {relation} of {dead}, and asks where the grave is." |
+| `announce.guest.came.mother` | "An old goblin stands at the door with a white cloth. Her son was a captain, and she asks for what is left of him." |
+| `announce.guest.came.thane` | "A rider has come. Thane {name} of {hall} hears that one eats well here, and means to see for themselves on {date}, with four of their people." |
+| `announce.guest.let_in.maker` | "{name} is let in, and asks for more light." |
+| `announce.guest.let_in.kin` | "{name} is let in, and does not want to sit down." |
+| `announce.guest.let_in.mother` | "The goblin is let in. She says thank you, which nobody was ready for." |
+| `announce.guest.let_in.thane` | "The rider is sent home with a yes. Thane {name} of {hall} comes on {date}." |
+| `announce.guest.asks` | "{name} has asked again where {item} is kept at night." |
+| `announce.guest.sat_up` | "{name} and {dead} sat up the night together. In the morning there was one of them." |
+| `announce.guest.soon` | "Thane {name} of {hall} is three days off. {short}" |
+| `announce.guest.late` | "The road is not quiet, and Thane {name} of {hall} is not a fool. They wait a few days." |
+| `announce.guest.arrived` | "Thane {name} of {hall} is here with four of their people, all of them hungry. The hall sits down this evening." |
+| `announce.guest.left` | "They have counted themselves in {hall}, and are one short. {name} was under the table." |
+| `announce.guest.feast.great` | "The hall sits down with Thane {name} of {hall}. They look for something to find fault with, and are still looking." |
+| `announce.guest.feast.fair` | "The hall sits down with Thane {name} of {hall}. It is a good evening. {short}" |
+| `announce.guest.feast.poor` | "The hall sits down with Thane {name} of {hall}, who says that they were not very hungry. {short}" |
+| `announce.guest.gone.declined` | "The rider is sent home with a no. Thane {name} of {hall} will not ask again soon." |
+| `announce.guest.gone.refused` | "{name} is turned away, looks at the door for a while, and goes." |
+| `announce.guest.gone.unanswered` | "Nobody has answered the door. {name} goes home." |
+| `announce.guest.gone.sent` | "{name} is asked to leave, and does." |
+| `announce.guest.gone.hungry` | "Two evenings with nothing on the table. {name} goes home, to eat." |
+| `announce.guest.gone.unseen` | "{name} has not got to see {item}, and says that nobody at home will believe that there is one." |
+| `announce.guest.gone.lesson` | "{name} has looked at {item} for three days, and shows {pupil} what they would have done otherwise. Then they go home and do it." |
+| `announce.guest.gone.sold` | "{name} pays {bars\|gold bar\|gold bars} for {item}, and does not wait for supper." |
+| `announce.guest.gone.caught` | "{by} met {name} in the night, with {item} under their coat. They say that they were going to ask." |
+| `announce.guest.gone.robbed` | "{name} was gone before breakfast. So was {item}." |
+| `announce.guest.gone.sat` | "{name} has sat by {dead} for two days. They leave their own silver mug, and say that somebody ought to drink from it." |
+| `announce.guest.gone.stayed` | "{name} has sat by {dead} for two days, and has asked if there is a bed." |
+| `announce.guest.gone.took` | "{name} has waited long enough, and takes {dead} home." |
+| `announce.guest.gone.without` | "There is nothing here to sit by. {name} goes home without {dead}." |
+| `announce.guest.gone.bones` | "She wraps {dead} in the white cloth and carries him home. On the way out she looks at our gate for a long time." |
+| `announce.guest.gone.earth` | "Nobody can show her where {dead} lies. She takes a handful of earth, and looks at our gate for a long time." |
+| `announce.guest.gone.great` | "Thane {name} goes home to {hall} and says nothing at all, which they say means a great deal. They leave a gift of steel." |
+| `announce.guest.gone.fair` | "Thane {name} goes home to {hall}, and leaves a barrel of black ale, to show how it is done." |
+| `announce.guest.gone.poor` | "Thane {name} thanks the hall, and goes home to {hall}. They stop to eat at the first bend of the road." |
+| `announce.guest.gone.fought` | "Thane {name} goes home to {hall}. They came for a supper and got a fight, and say it was the better of the two. They leave a gift of steel." |
+| `announce.guest.gone.turned_back` | "The road was no road for a Thane. {name} has gone home to {hall}, and has eaten there." |
+| `announce.guest.gone.bereft` | "They carry the word home to {hall}, and nothing else." |
+| `announce.guest.died` | "{name} came here as a guest, and is dead. Their people will want to know how." |
 | `announce.inspiration.offered` | "{dwarf} is inspired: {name}, {thing}." |
 | `announce.inspiration.waiting.offered` | "{dwarf} still waits for an answer about {name}: {n\|day\|days}." |
 | `announce.inspiration.waiting.held` | "{dwarf}'s {name} will fade in {n\|day\|days}. It still wants {missing}." |
