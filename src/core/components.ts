@@ -984,7 +984,7 @@ export interface Hostile {
   leftBehind?: Tick;
   /** 18 § Party AI, Left behind: the hours it has lain senseless in a cold that wounds since its party left it; absent: none. */
   frostHours?: number;
-  /** 18 § Stealth, the hum: an artifact has hummed of this one; absent: no. */
+  /** 18 § Stealth, the hum: an artifact has hummed of this one, and so of all its party; absent: no. */
   hummed?: true;
   /** Stable exit and progress clock for the current retreat; absent in older saves. */
   retreat?: { stateSince: Tick; goalTile: TileIndex; bestDistance: number; progressSince: Tick };
