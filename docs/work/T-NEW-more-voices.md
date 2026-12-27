@@ -37,7 +37,7 @@ News that is read at a glance stays as it was: kills, deaths, burials (105), car
 
 ## Built
 
-By [24](../02-systems/24-ui-and-input.md) § Announcements and the log, *More than one voice*: other wordings for the lines above and for the guests, the traveller, the feasts, the captives and strangers, and what the dead do in a week (`src/ui/voices-lines.ts`); some hold only when something has happened (the last mother was let in; the wish before this one was missed; others of the dead are still here). The choice is by turns and saved, and draws from no stream of the simulation.
+By [24](../02-systems/24-ui-and-input.md) § Announcements and the log, *More than one voice*: 310 other wordings for 131 lines, 45 of them true only at times, for the lines above and for the guests, the traveller, the feasts, the captives and strangers, and what the dead do in a week (`src/ui/voices-lines.ts`); some hold only when something has happened (the last mother was let in; the wish before this one was missed; others of the dead are still here). The choice is by turns and saved, and draws from no stream of the simulation.
 
 ## Left
 
