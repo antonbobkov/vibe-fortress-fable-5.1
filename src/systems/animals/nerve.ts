@@ -16,6 +16,12 @@ export function timorous(host: BrainHost, id: EntityId): boolean {
   return (host.facts.row(host.entities.get(id, C.Creature)?.species ?? 0)?.biomes ?? []).length > 0;
 }
 
+/** Whether a creature is one of a cavern's that has its share of the quiet (18 § Cavern monsters, T-1782): no guardian, no keeper, no wyrm. */
+export function ofACavern(host: BrainHost, id: EntityId): boolean {
+  const hostile = host.entities.get(id, C.Hostile);
+  return hostile?.role === 'cavern_monster' && hostile.home === undefined && hostile.keeper === undefined && host.facts.idOf(host.entities.get(id, C.Creature)?.species ?? 0) !== 'magma_wyrm';
+}
+
 /**
  * A blow of a wild animal has wounded somebody. If it was a dwarf, the animal lets go and runs, though it was
  * struck first; the first time, its whole pack loses its nerve with it, and those at a dwarf run too. Emits

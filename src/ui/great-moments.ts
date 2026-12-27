@@ -11,6 +11,7 @@ import type { ReaderSet } from '@core/readers';
 import type { TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { Registry } from '@core/registry';
+import { cavernOver } from '@systems/terrain/api';
 import { GROVE_CAVERN } from '@systems/terrain/grove';
 import { BRINK_HERE, BRINK_LONG, BRINK_STIRS, BRINK_THINGS, CAVERN_WONDER_SHROOMS } from './constants';
 import type { Strings } from './strings';
@@ -54,18 +55,39 @@ export function wonderKey(readers: ReaderSet, cavern: unknown): string | null {
   return `announce.cavern_wonder.${cavern}.${cavern === 3 && sight !== 'fire' ? 'dark' : sight}`;
 }
 
+/** The first line's sight of a cavern in words; where the land has no water of its own and the cavern shows some, that too (T-1786). */
+export function wonderText(readers: ReaderSet, strings: Strings, cavern: unknown, breach: TileIndex): string {
+  const key = wonderKey(readers, cavern);
+  if (key === null) return strings.get('announce.cavern_breached_unplaced');
+  const said = strings.get(key, { where: groveFrom(readers, strings, breach) });
+  const band = BANDS[Number(cavern)] as readonly [number, number];
+  return waterIn(readers, band[0] - 2, band[1], true) && !waterIn(readers, band[1] + 1, readers.map.d - 1, false) ? `${said} ${strings.get('announce.cavern_wonder.water')}` : said;
+}
+
+/** Whether there is water, liquid or frozen, on the levels from `low` to `high`; `seen`: only what is discovered, else only under the open sky. */
+function waterIn(readers: ReaderSet, low: number, high: number, seen: boolean): boolean {
+  const map = readers.map;
+  const level = map.w * map.h;
+  for (let i = Math.max(0, low) * level; i < Math.min(map.d, high + 1) * level; i += 1) {
+    const fluid = map.fluidAt(i);
+    if ((fluid & FLUID_LEVEL_MASK) === 0 || (fluid & FLUID_TYPE_BIT) !== 0) continue;
+    if (seen ? (map.flagsAt(i) & TileFlag.Discovered) !== 0 : map.isOutdoor(i)) return true;
+  }
+  return false;
+}
+
 /** The standing trees of the lanternwood grove (03). */
 function groveOf(readers: ReaderSet): readonly TileIndex[] {
   return readers.has('03') ? readers.of<{ lanternGrove?(): readonly TileIndex[] }>('03').lanternGrove?.() ?? [] : [];
 }
 
-/** The way from one tile to another as a word's key: `north`, `north_east`, …; `here` within `BRINK_HERE` tiles. */
-function wayTo(readers: ReaderSet, from: TileIndex, to: TileIndex): string {
+/** The way from one tile to another as a word's key: `north`, `north_east`, …; `here` within `near` tiles. */
+function wayTo(readers: ReaderSet, from: TileIndex, to: TileIndex, near = BRINK_HERE): string {
   const a = readers.map.unpack(from);
   const b = readers.map.unpack(to);
   const dx = b.x - a.x;
   const dy = b.y - a.y;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) <= BRINK_HERE) return 'here';
+  if (Math.max(Math.abs(dx), Math.abs(dy)) <= near) return 'here';
   const ns = Math.abs(dy) * 2 > Math.abs(dx) ? (dy < 0 ? 'north' : 'south') : '';
   const ew = Math.abs(dx) * 2 > Math.abs(dy) ? (dx < 0 ? 'west' : 'east') : '';
   return [ns, ew].filter((w) => w !== '').join('_');
@@ -153,6 +175,50 @@ export function brinkWords(readers: ReaderSet, registry: Registry, strings: Stri
   });
   if (lives) things.push(strings.get('ui.brink.stirs'));
   return things.length === 0 ? strings.get('ui.brink.dark') : listText(strings, things.slice(0, BRINK_THINGS), 'and');
+}
+
+/**
+ * 03 § Discovery, the far shore (T-1785): the way to it, what would reach it, and one thing worth it that has been seen
+ * near its bank: the grove that shines, an ore or a gem by its colour, a wood of mushrooms.
+ */
+export function farShoreParams(readers: ReaderSet, registry: Registry, strings: Strings, e: Readonly<Record<string, unknown>>): Record<string, string> {
+  const [at, shore, floors] = [Number(e['tile']), Number(e['shore']), Number(e['floors'])];
+  return {
+    across: strings.get(floors > 0 ? 'ui.far_shore.water' : 'ui.far_shore.rock'),
+    way: strings.get(`ui.brink.way.${wayTo(readers, at, shore, 0)}`),
+    price: farShorePrice(strings, floors, Number(e['rock'])),
+    thing: overThere(readers, registry, strings, Number(e['cavern']), shore),
+  };
+}
+
+/** "2 floors", "2 tiles of rock dug away", "1 floor and 2 tiles of rock dug away". */
+export function farShorePrice(strings: Strings, floors: number, rock: number): string {
+  const [f, r] = [strings.get('ui.far_shore.floors', { n: floors }), strings.get('ui.far_shore.dig', { n: rock })];
+  return rock === 0 ? f : floors === 0 ? r : strings.get('ui.far_shore.both', { floors: f, rock: r });
+}
+
+function overThere(readers: ReaderSet, registry: Registry, strings: Strings, cavern: number, shore: TileIndex): string {
+  const { map } = readers;
+  const label = readers.pathing.labelOf(shore, 'walker');
+  const steps = readers.pathing.searchEdges('walker');
+  const ground = new Set<TileIndex>([shore]);
+  for (const t of ground) steps(t, (to) => { if (cavernOver(map, to) === cavern && readers.pathing.labelOf(to, 'walker') === label) ground.add(to); });
+  const beside = new Set<TileIndex>();
+  for (const t of ground) for (const n of map.neighbors(t)) if (!ground.has(n) && (map.flagsAt(n) & TileFlag.Discovered) !== 0) beside.add(n);
+  if (cavern === GROVE_CAVERN && groveOf(readers).some((t) => beside.has(t))) return strings.get('ui.far_shore.grove');
+  const materials = registry.table<{ id: string; class?: string; value?: number; color?: string }>('materials');
+  let trees = 0;
+  let vein: { value: number; color: string } | null = null;
+  for (const t of beside) {
+    if (map.kindAt(t) === TileKind.Tree) trees += 1;
+    if (map.kindAt(t) !== TileKind.Wall) continue;
+    const row = materials.byIndex(map.materialAt(t));
+    if (row === undefined || (row.class !== 'ore' && row.class !== 'gem') || (row.value ?? 0) <= (vein?.value ?? 0)) continue;
+    const color = /_([a-z]+)$/.exec(row.color ?? '')?.[1] ?? '';
+    if (strings.has(`ui.brink.color.${color}`)) vein = { value: row.value ?? 0, color };
+  }
+  if (vein !== null) return strings.get('ui.far_shore.vein', { color: strings.get(`ui.brink.color.${vein.color}`) });
+  return trees >= CAVERN_WONDER_SHROOMS ? strings.get('ui.far_shore.shrooms') : '';
 }
 
 /** Where the feast is: the seat in the middle of those its guests go to, on the level most of them are on; with none, the hearth. */

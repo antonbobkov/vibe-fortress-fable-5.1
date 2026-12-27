@@ -8,6 +8,7 @@ import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { C, type Hostile, type Party } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { PanelContext } from '@ui/panels/context';
+import { CAVERN_BANDS } from '@systems/terrain/api';
 import { drawThreatsPanel, ThreatsPanel } from '@ui/panels/threats';
 import { TestWorld } from '../../scenarios/test-world';
 import { registry, strings, surface } from './ui-fixture';
@@ -71,5 +72,15 @@ describe('T-727 the Threats panel counts only the members the map shows', () => 
     const { line, focused } = f.draw();
     expect(line).toBe('Active: ambush, 3, attacking');
     expect(focused).toEqual([f.w.index(20, 20, z)]);
+  });
+});
+
+describe('T-1786 the Threats panel says how deep the first cavern lies', () => {
+  it('under the grass, while it is sealed', () => {
+    const w = new TestWorld({ seed: 't1786', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const s = surface(80, 30);
+    drawThreatsPanel(s, { col: 0, row: 0, cols: 80, rows: 30 }, new ThreatsPanel(), ctxOf(w.readers, []));
+    const [low] = CAVERN_BANDS[1]!;
+    expect(s.lines().join('\n')).toContain(`1: sealed, its floor some ${z - (low - 1)} levels under the grass`);
   });
 });

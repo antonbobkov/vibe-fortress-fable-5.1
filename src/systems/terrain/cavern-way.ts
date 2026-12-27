@@ -26,8 +26,11 @@ export function onCavernGround(map: Map3D, tile: TileIndex, cavern: number): boo
     && map.kindAt(tile + 2 * level) === TileKind.Open && map.zOf(tile) < (CAVERN_BANDS[cavern] as readonly [number, number])[0] && cavernOver(map, tile) === cavern;
 }
 
-/** The walker labels of a cavern's ground, those with `CAVERN_GROUND_LEAST` tiles of it or more: a nook between two walls is none. */
-export function cavernGround(map: Map3D, pathing: PathingReader, cavern: number): ReadonlySet<number> {
+/**
+ * The pieces of a cavern's ground: the walker labels with `CAVERN_GROUND_LEAST` tiles of it or more (a nook between two
+ * walls is none), each with its tiles counted. Lakes and rock cut a cavern into four to eleven of them (T-1782).
+ */
+export function cavernGround(map: Map3D, pathing: PathingReader, cavern: number): ReadonlyMap<number, number> {
   const level = map.w * map.h;
   const [low] = CAVERN_BANDS[cavern] as readonly [number, number];
   const count = new Map<number, number>();
@@ -36,9 +39,8 @@ export function cavernGround(map: Map3D, pathing: PathingReader, cavern: number)
     const label = pathing.labelOf(t, 'walker');
     if (label !== 0 && onCavernGround(map, t, cavern)) count.set(label, (count.get(label) ?? 0) + 1);
   }
-  const out = new Set<number>();
-  for (const [label, n] of count) if (n >= CAVERN_GROUND_LEAST) out.add(label);
-  return out;
+  for (const [label, n] of count) if (n < CAVERN_GROUND_LEAST) count.delete(label);
+  return count;
 }
 
 /** The hall, as a walk: the walker label most of the dwarves stand on (the first met of equals), 0 with none. */

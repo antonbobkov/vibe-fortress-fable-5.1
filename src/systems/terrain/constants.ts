@@ -103,6 +103,11 @@ export const ROOST_PERMILLE = 1;
 export const CAVE_LOAM_PERMILLE = 600;
 /** § Discovery: the tiles of its own ground that a walk must hold for a cavern to lie open to it; fewer are a nook, from which nothing comes. */
 export const CAVERN_GROUND_LEAST = 20;
+/** § Discovery, the far shore: the tiles of ground another piece of a cavern must have to be worth a word, and the most tiles of water and rock between. */
+export const FAR_SHORE_LEAST = 60;
+export const FAR_SHORE_MOST = 6;
+/** Days between one word on a far shore and the next. */
+export const FAR_SHORE_REST_DAYS = 3;
 /** Cavern lakes: the share of a band's floor (percent, lowest `noise3(..., [10], [100])`) that may be sunk into lake; `deep_well` cavern 1: 60. */
 export const CAVERN_LAKE_PERCENT = 18;
 export const DEEP_WELL_LAKE_PERCENT = 60;

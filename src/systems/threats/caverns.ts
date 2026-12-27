@@ -5,12 +5,13 @@
  */
 
 import { isBodiless } from '@core/species-flags';
-import { C } from '@core/components';
+import { C, type Hostile } from '@core/components';
+import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { TickContext, WorldLike } from '@core/system';
-import type { EntityId, TileIndex } from '@core/types';
+import type { EntityId, Tick, TileIndex } from '@core/types';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { CAVERN_BANDS, CAVERN_GROUND_BELOW, cavernAt, cavernOver } from '@systems/terrain/api';
 import { cavernGround, onCavernGround } from '@systems/terrain/cavern-way';
@@ -20,9 +21,15 @@ import type { PathingReader } from '@core/readers';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import {
   CAVE_BALK_TICKS,
+  CAVE_WAY_TICKS,
+  CAVE_HEARS_LEVELS,
+  CAVE_ENOUGH_DAYS,
   CAVE_FAR_SHORE,
+  CAVE_FILL,
+  CAVE_HOME_LEAST,
   CAVE_RETURN_TICKS,
   CAVE_SEEK_RADIUS,
+  CAVE_SLEEP_HOURS,
   MONSTER_WAKE_RADIUS,
   VAULT_GUARDIAN_REACH,
   WEB_TICKS,
@@ -399,12 +406,15 @@ export function reachOf(ctx: TickContext): ReachFn {
   };
 }
 
+/** How a cavern monster comes to be told: by its cavern's breach, by a way that was made to it (at a tile, when it is known), by waking, or by coming to the cavern. */
+type Heard = 'breach' | 'way' | 'woke' | 'came';
+
 /**
  * 18 § Cavern monsters: emits a cavern monster's `MonsterSpawned`. One that cannot walk to the fortress
  * now makes no line by it (24 drops it), so it is `unheralded` until it can ({@link heraldReached}).
  */
-function herald(world: WorldLike, id: EntityId, tier: number, H: { unheralded?: boolean }, reach: ReachFn): void {
-  world.emit({ type: 'MonsterSpawned', id, cavern: tier });
+function herald(world: WorldLike, id: EntityId, tier: number, H: { unheralded?: boolean }, reach: ReachFn, how: Heard, tile: TileIndex = -1): void {
+  world.emit({ type: 'MonsterSpawned', id, cavern: tier, how, ...(tile < 0 ? {} : { tile }) });
   if (reach(id)) delete H.unheralded;
   else H.unheralded = true;
 }
@@ -419,13 +429,14 @@ function wakeMonster(
   world: WorldLike,
   id: EntityId,
   info: CavernMonsterInfo,
-  H: { behaviorState: string; unheralded?: boolean },
+  H: { behaviorState: string; unheralded?: boolean; wakesAt?: Tick },
   breached: BreachedFn,
   reach: ReachFn,
 ): void {
   H.behaviorState = 'wander';
+  delete H.wakesAt;
   if (info.tier <= 0) return;
-  if (breached(info.tier)) herald(world, id, info.tier, H, reach);
+  if (breached(info.tier)) herald(world, id, info.tier, H, reach, 'woke');
   else H.unheralded = true;
 }
 
@@ -472,6 +483,113 @@ export function clearTheBreach(ctx: TickContext, rng: RngStream, tier: number, b
   }
 }
 
+/** A creature of a cavern laid at a tile; a spider's webs round it. Returns its id, or 0. */
+function layMonster(ctx: TickContext, tier: number, species: string, tile: TileIndex, how: Pick<Hostile, 'behaviorState'> & Partial<Hostile>, monsterInfo: Map<EntityId, CavernMonsterInfo>, webs?: Map<TileIndex, EntityId>): EntityId {
+  const { world } = ctx;
+  const table = ctx.registry.table<{ id: string; flags?: { stealth?: boolean } }>('creatures');
+  const row = table.index(species);
+  const id = world.services.spawn.creature(row, tile, 'hostile:cavern');
+  if (id === 0) return 0;
+  world.entities.add(id, C.Hostile, { partyId: 0, role: 'cavern_monster', stealthed: table.byIndex(row)?.flags?.stealth === true, spotted: false, breakingDoorId: 0, breakingSince: 0, ...how });
+  monsterInfo.set(id, { tier, species, lairTile: tile, noTargetTicks: 0 });
+  if (species === SPIDER && webs !== undefined) {
+    for (const n of world.map.neighbors8(tile)) {
+      if (world.map.kindAt(n) !== TileKind.Floor || world.map.fluidLevelAt(n) !== 0) continue;
+      world.map.setFlag(n, TileFlag.Web, true);
+      webs.set(n, id);
+    }
+  }
+  return id;
+}
+
+/** The hall as a walk (03 § Discovery), 0 with no terrain to ask. It keeps no answer, so a screen that asked before does not matter. */
+function hallWalk(ctx: TickContext): number {
+  return ctx.readers.has('03') ? ctx.readers.of<TerrainReader>('03').hallWalk() : 0;
+}
+
+/** The kinds of a cavern that walk its ground and come again: all but the spider, who keeps her shelf, and the wyrm. */
+function walkers(ctx: TickContext, tier: number): CavernSpawnRow[] {
+  return ctx.registry.derived<readonly CavernSpawnRow[]>('cavernSpawns').filter((r) => r.tier === tier && r.species !== SPIDER && r.respawnPermille > 0);
+}
+
+/** The living monsters of a kind in a cavern, not in a cage, each with the walk it stands on. */
+function kindOf(ctx: TickContext, tier: number, species: string, monsterInfo: Map<EntityId, CavernMonsterInfo>): { id: EntityId; walk: number }[] {
+  const { map, entities } = ctx.world;
+  const out: { id: EntityId; walk: number }[] = [];
+  for (const [id, info] of monsterInfo) {
+    if (info.tier !== tier || info.species !== species || !entities.alive(id) || isCaged(ctx.world, id)) continue;
+    const at = entities.get(id, C.Position);
+    out.push({ id, walk: at === undefined ? 0 : ctx.readers.pathing.labelOf(map.index(at.x, at.y, at.z), 'walker') });
+  }
+  return out;
+}
+
+/**
+ * 18 § Cavern monsters, the hall's own piece (T-1782). Lakes and rock cut a cavern into pieces, and what lies in another
+ * than the hall's can never come. So of each kind that walks, one lies in the piece the hall came down to, asleep at its
+ * far end; it wakes `CAVE_SLEEP_HOURS` after the way is open, or when a dwarf comes near. The others keep their shores.
+ *
+ * `breach`: the cavern has just been seen, so one of those there is laid over; with the way not open yet, in the piece
+ * nearest under the breach. Else a new one comes, since all there are have been seen. A piece under `CAVE_HOME_LEAST`
+ * tiles, or none of whose tiles lies out of a sleeper's hearing, gets none.
+ */
+export function settleHallPiece(ctx: TickContext, rng: RngStream, tier: number, way: TileIndex, open: boolean, breach: boolean, monsterInfo: Map<EntityId, CavernMonsterInfo>): void {
+  if (CAVERN_BANDS[tier] === undefined || !(way >= 0)) return;
+  const { map, entities, services } = ctx.world;
+  const { pathing } = ctx.readers;
+  const ground = cavernGround(map, pathing, tier);
+  const home = (label: number): boolean => (ground.get(label) ?? 0) >= CAVE_HOME_LEAST;
+  const hall = hallWalk(ctx);
+  const sleep = (): Tick => ctx.tick + rng.int(...CAVE_SLEEP_HOURS) * TICKS_PER_HOUR;
+  // Whatever sleeps there already sleeps on as they do, each to its own hour, and so does one that waited for the way.
+  if (open && home(hall)) for (const [id, info] of monsterInfo) {
+    const H = entities.get(id, C.Hostile);
+    const at = entities.get(id, C.Position);
+    if (info.tier !== tier || H?.behaviorState !== 'asleep' || at === undefined || (H.wakesAt ?? 0) !== 0 || (H.wakesNear === true && H.wakesAt === undefined)
+      || pathing.labelOf(map.index(at.x, at.y, at.z), 'walker') !== hall) continue;
+    Object.assign(H, { wakesNear: true, wakesAt: sleep() });
+    delete H.unheralded;
+  }
+  for (const { species } of walkers(ctx, tier)) {
+    const tiles = layingTiles(map, pathing, tier, species);
+    const piece = open ? hall : nearestPiece(map, pathing, tiles.filter((t) => home(pathing.labelOf(t, 'walker'))), way);
+    if (!home(piece)) continue;
+    const wakesAt = open ? sleep() : 0;
+    const kind = kindOf(ctx, tier, species, monsterInfo);
+    if (kind.some((m) => m.walk === piece)) continue;
+    const far = farEnd(map, tiles.filter((t) => pathing.labelOf(t, 'walker') === piece), way);
+    if (far.length === 0) continue;
+    const bed = far[rng.int(0, far.length - 1)] as TileIndex;
+    // A creature of the spawn list keeps its place.
+    const over = breach ? kind.find(({ id }) => entities.get(id, C.Hostile)?.wakesNear !== true)?.id : undefined;
+    if (over === undefined) { layMonster(ctx, tier, species, bed, { behaviorState: 'asleep', wakesNear: true, wakesAt }, monsterInfo); continue; }
+    services.movement?.teleport(over, bed);
+    (monsterInfo.get(over) as CavernMonsterInfo).lairTile = bed;
+    const H = entities.get(over, C.Hostile) as Hostile;
+    Object.assign(H, { behaviorState: 'asleep', wakesNear: true, wakesAt });
+    delete H.unheralded;
+  }
+}
+
+/** The far end of a piece of ground, seen from the way in: the far shore, else what lies `SPAWN_MIN_DISTANCE` off, else its farthest tiles out of a sleeper's hearing. */
+function farEnd(map: Map3D, tiles: readonly TileIndex[], way: TileIndex): TileIndex[] {
+  const off = tiles.map((t) => tilesApart(map, t, way));
+  const most = off.reduce((a, b) => Math.max(a, b), 0);
+  const from = most >= CAVE_FAR_SHORE ? CAVE_FAR_SHORE : most >= SPAWN_MIN_DISTANCE ? SPAWN_MIN_DISTANCE : Math.max(MONSTER_WAKE_RADIUS + 1, most - 2);
+  return tiles.filter((_, k) => (off[k] as number) >= from);
+}
+
+/** The walk of the tile nearest to a place, the lowest of equals; 0 with none. */
+function nearestPiece(map: Map3D, pathing: PathingReader, tiles: readonly TileIndex[], to: TileIndex): number {
+  let best = 0;
+  let least = Infinity;
+  for (const t of tiles) {
+    const d = tilesApart(map, t, to);
+    if (d < least) { least = d; best = pathing.labelOf(t, 'walker'); }
+  }
+  return best;
+}
+
 /**
  * 18 § Cavern monsters, `CavernBreached`: wakes every sleeping monster of the cavern and heralds it
  * ({@link herald}: one in a pocket the breach did not open is unheralded), and heralds every
@@ -487,11 +605,11 @@ export function wakeCavernMonsters(
     if (!world.entities.alive(id)) continue;
     if (info.tier === tier) {
       const H = world.entities.get(id, C.Hostile);
-      if (H && H.behaviorState === 'asleep') {
+      if (H && H.behaviorState === 'asleep' && H.wakesAt === undefined) {
         H.behaviorState = 'wander';
-        herald(world, id, tier, H, reach);
+        herald(world, id, tier, H, reach, 'breach');
       } else if (H && H.unheralded === true && reach(id)) {
-        herald(world, id, tier, H, reach);
+        herald(world, id, tier, H, reach, 'breach');
       }
     }
   }
@@ -499,9 +617,10 @@ export function wakeCavernMonsters(
 
 /**
  * 18 § Cavern monsters, on `TilesChanged`: each `unheralded` cavern monster that can now walk to the
- * fortress (a dug tile joined its sealed pocket to the halls) has its `MonsterSpawned`, once, ascending id.
+ * fortress (a dug tile joined its sealed pocket to the halls) has its `MonsterSpawned`, once, ascending id, with the
+ * tile of those changed that lets it in.
  */
-export function heraldReached(ctx: TickContext, monsterInfo: Map<EntityId, CavernMonsterInfo>): void {
+export function heraldReached(ctx: TickContext, monsterInfo: Map<EntityId, CavernMonsterInfo>, changed: readonly TileIndex[] = []): void {
   const entities = ctx.world.entities;
   const waiting: [EntityId, number][] = [];
   for (const [id, info] of monsterInfo) {
@@ -511,8 +630,41 @@ export function heraldReached(ctx: TickContext, monsterInfo: Map<EntityId, Caver
   const reach = reachOf(ctx);
   for (const [id, tier] of waiting.sort((a, b) => a[0] - b[0])) {
     const H = entities.get(id, C.Hostile);
-    if (H !== undefined && reach(id)) herald(ctx.world, id, tier, H, reach);
+    if (H === undefined || !reach(id)) continue;
+    takesItsTime(monsterInfo.get(id));
+    herald(ctx.world, id, tier, H, reach, 'way', letsIn(ctx, id, changed));
   }
+}
+
+/** One that the hall is told of as able to come goes for nobody out of its sight for `CAVE_WAY_TICKS`: the time to shut a door on it. */
+function takesItsTime(info: CavernMonsterInfo | undefined): void {
+  if (info !== undefined) info.noTargetTicks = -CAVE_WAY_TICKS;
+}
+
+/** The tile of `changed` by which a monster's walk and the hall are one, the nearest to it: without them it could not come. -1 when it can all the same, or there is none. */
+function letsIn(ctx: TickContext, id: EntityId, changed: readonly TileIndex[]): TileIndex {
+  const { map, entities } = ctx.world;
+  const { pathing } = ctx.readers;
+  const at = entities.get(id, C.Position);
+  if (at === undefined || changed.length === 0) return -1;
+  const from = map.index(at.x, at.y, at.z);
+  const label = pathing.labelOf(from, 'walker');
+  const gone = new Set(changed);
+  const on = (t: TileIndex): boolean => pathing.labelOf(t, 'walker') === label;
+  const hall = new Set<TileIndex>();
+  for (const d of entities.with(C.Brain, C.Position)) {
+    const p = entities.get(d, C.Position);
+    if (p !== undefined && entities.get(d, C.Creature)?.faction === 'fortress' && on(map.index(p.x, p.y, p.z))) hall.add(map.index(p.x, p.y, p.z));
+  }
+  const steps = pathing.searchEdges('walker');
+  const met = new Set<TileIndex>([from]);
+  for (const t of met) {
+    if (hall.has(t)) return -1;
+    steps(t, (to) => { if (!gone.has(to)) met.add(to); });
+  }
+  let best = -1;
+  for (const t of gone) if (on(t) && (best < 0 || tilesApart(map, t, from) < tilesApart(map, best, from))) best = t;
+  return best;
 }
 
 /**
@@ -558,6 +710,13 @@ export function checkProximityWake(
     if (!entities.alive(id)) continue;
     const H = entities.get(id, C.Hostile);
     if (!H || H.behaviorState !== 'asleep' || H.wakesNear !== true) continue;
+    // One in the hall's own piece has slept its time.
+    if (H.wakesAt !== undefined && H.wakesAt > 0 && ctx.tick >= H.wakesAt) {
+      breached ??= breachedOf(ctx);
+      takesItsTime(info);
+      wakeMonster(ctx.world, id, info, H, breached, reachOf(ctx));
+      continue;
+    }
 
     const mPos = entities.get(id, C.Position);
     if (!mPos) continue;
@@ -572,7 +731,8 @@ export function checkProximityWake(
         Math.abs(dPos.y - mPos.y),
         Math.abs(dPos.z - mPos.z),
       );
-      if (dist <= MONSTER_WAKE_RADIUS) {
+      // One with an hour of its own hears who walks its ground, and not the hall above it.
+      if (dist <= MONSTER_WAKE_RADIUS && (H.wakesAt === undefined || Math.abs(dPos.z - mPos.z) <= CAVE_HEARS_LEVELS)) {
         breached ??= breachedOf(ctx);
         wakeMonster(ctx.world, id, info, H, breached, reachOf(ctx));
         break;
@@ -598,75 +758,38 @@ export function dailyCavernRespawn(
 ): void {
   if (!ctx.readers.has('03')) return;
   const terrain = ctx.readers.of<TerrainReader>('03');
-  const registry = ctx.registry;
-  const spawns = registry.derived<readonly CavernSpawnRow[]>('cavernSpawns');
-  const speciesTable = registry.table<{
-    id: string;
-    flags?: { stealth?: boolean; breaksDoors?: boolean };
-  }>('creatures');
-
-  // Collect dwarf positions
+  const { map, entities } = ctx.world;
+  const { pathing } = ctx.readers;
   const dwarfTiles: TileIndex[] = [];
-  for (const d of ctx.world.entities.with(C.Brain, C.Position)) {
-    const p = ctx.world.entities.get(d, C.Position);
-    if (p) dwarfTiles.push(ctx.world.map.index(p.x, p.y, p.z));
+  for (const d of entities.with(C.Brain, C.Position)) {
+    const p = entities.get(d, C.Position);
+    if (p) dwarfTiles.push(map.index(p.x, p.y, p.z));
   }
-
   for (let tier = 1; tier <= 3; tier++) {
     if (!terrain.cavernBreached(tier)) continue;
-
-    const rows = spawns.filter((r) => r.tier === tier);
-    for (const r of rows) {
-      if (r.respawnPermille <= 0) continue;
-
+    const hall = hallWalk(ctx);
+    const homely = hall !== 0 && (cavernGround(map, pathing, tier).get(hall) ?? 0) >= CAVE_HOME_LEAST;
+    for (const r of ctx.registry.derived<readonly CavernSpawnRow[]>('cavernSpawns').filter((row) => row.tier === tier && row.respawnPermille > 0)) {
+      // The cap counts those who can walk to the hall, and as many again may live where they cannot.
       const cap = cavernCap(r.cap, traits);
-
-      // Count living monsters of this species in this tier
-      let currentCount = 0;
-      for (const [id, info] of monsterInfo) {
-        if (ctx.world.entities.alive(id) && !isCaged(ctx.world, id) && info.tier === tier && info.species === r.species) {
-          currentCount++;
-        }
-      }
-
-      if (currentCount >= cap) continue;
-
+      const kind = kindOf(ctx, tier, r.species, monsterInfo);
+      const near = kind.filter((m) => m.walk !== 0 && m.walk === hall).length;
+      const room = (own: boolean): boolean => (own ? near : kind.length - near) < cap;
+      if (!room(true) && !room(false)) continue;
       if (!rng.chance(r.respawnPermille)) continue;
-
-      const tiles = layingTiles(ctx.world.map, ctx.readers.pathing, tier, r.species);
-      if (tiles.length === 0) continue;
-      const candidates = tiles.filter((t) => farFromDwarves(ctx.world.map, t, dwarfTiles));
-
+      // While none of its kind lives in the hall's piece, the next one comes there; else to any shore with room.
+      const own = homely && near === 0 && r.species !== SPIDER;
+      const tiles = layingTiles(map, pathing, tier, r.species).filter((t) => {
+        const here = pathing.labelOf(t, 'walker') === hall;
+        return own ? here : room(here);
+      });
+      const candidates = tiles.filter((t) => farFromDwarves(map, t, dwarfTiles));
       const spawnTiles = candidates.length > 0 ? candidates : tiles;
-      const spawnTile = spawnTiles[rng.int(0, spawnTiles.length - 1)] ?? spawnTiles[0] ?? 0;
-
-      const spIdx = speciesTable.index(r.species);
-      const id = ctx.world.services.spawn.creature(spIdx, spawnTile, 'hostile:cavern');
-      if (id !== 0) {
-        const hasStealth = speciesTable.byIndex(spIdx)?.flags?.stealth === true;
-        ctx.world.entities.add(id, C.Hostile, {
-          partyId: 0,
-          role: 'cavern_monster',
-          behaviorState: 'wander',
-          stealthed: hasStealth,
-          spotted: false,
-          breakingDoorId: 0,
-          breakingSince: 0,
-        });
-        monsterInfo.set(id, { tier, species: r.species, lairTile: spawnTile, noTargetTicks: 0 });
-
-        if (r.species === 'giant_cave_spider') {
-          for (const n of ctx.world.map.neighbors8(spawnTile)) {
-            if (ctx.world.map.kindAt(n) === TileKind.Floor && ctx.world.map.fluidLevelAt(n) === 0) {
-              ctx.world.map.setFlag(n, TileFlag.Web, true);
-              webs.set(n, id);
-            }
-          }
-        }
-
-        const H = ctx.world.entities.get(id, C.Hostile);
-        if (H !== undefined) herald(ctx.world, id, tier, H, reachOf(ctx));
-      }
+      if (spawnTiles.length === 0) continue;
+      const id = layMonster(ctx, tier, r.species, spawnTiles[rng.int(0, spawnTiles.length - 1)] as TileIndex, { behaviorState: 'wander' }, monsterInfo, webs);
+      const H = entities.get(id, C.Hostile);
+      takesItsTime(monsterInfo.get(id));
+      if (H !== undefined) herald(ctx.world, id, tier, H, reachOf(ctx), 'came');
     }
   }
 }
@@ -805,6 +928,29 @@ function pickRandomCavernTile(myTile: TileIndex, tier: number, ctx: TickContext,
 }
 
 /**
+ * 18 § Cavern monsters, it has its fill (T-1782): a blow of a cavern's creature has wounded a dwarf. When that is the last of
+ * `CAVE_FILL` by the region's peril it lets go, goes home, and for `CAVE_ENOUGH_DAYS` goes for nobody who does not go for it.
+ * Soldiers on duty are none of them, but in a region of peril 0, where the first blood of anybody is enough, as it is for a
+ * wild animal of the surface (08 § Wild behavior, *Loses its nerve*). The wyrm is never filled.
+ */
+export function cavernDrewBlood(ctx: TickContext, id: EntityId, victim: EntityId, peril: number, monsterInfo: Map<EntityId, CavernMonsterInfo>): void {
+  const { entities, services } = ctx.world;
+  const info = monsterInfo.get(id);
+  const H = entities.get(id, C.Hostile);
+  if (info === undefined || H === undefined || info.tier === 0 || info.species === 'magma_wyrm' || !entities.has(victim, C.Brain)) return;
+  if (peril > 0 && entities.get(victim, C.Soldier)?.onDuty === true) return;
+  const first = H.hadEnough === undefined;
+  if (first && H.bloodied?.includes(victim) !== true) H.bloodied = [...(H.bloodied ?? []), victim];
+  if (first && (H.bloodied?.length ?? 0) < (CAVE_FILL[Math.min(peril, CAVE_FILL.length - 1)] as number)) return;
+  delete H.bloodied;
+  H.hadEnough = ctx.tick;
+  services.combat?.setTarget(id, 0);
+  services.movement?.stopWalking(id);
+  info.noTargetTicks = CAVE_RETURN_TICKS;
+  if (first) ctx.emit({ type: 'AnimalLostNerve', id, dwarfId: victim, species: info.species, count: 1, how: peril === 0 ? 'one' : 'fill' });
+}
+
+/**
  * Steps cavern monsters: seeking fortress creatures, wandering in band, or returning to band.
  */
 export function stepCavernMonsters(
@@ -854,6 +1000,11 @@ export function stepCavernMonsters(
     const spRow = creature ? spTable.byIndex(creature.species) : undefined;
     const breaksDoors = spRow?.flags?.breaksDoors === true || spRow?.breaksDoors === true;
 
+    // One that has had enough goes for nobody but who goes for it.
+    if (H.hadEnough !== undefined && ctx.tick - H.hadEnough >= CAVE_ENOUGH_DAYS * TICKS_PER_DAY) delete H.hadEnough;
+    const combat = ctx.world.services.combat;
+    if (H.hadEnough !== undefined && combat !== null && combat.targetOf(m) !== 0 && combat.targetOf(combat.targetOf(m)) !== m) combat.setTarget(m, 0);
+
     // 1. Check current combat target
     const currentTarget = ctx.world.services.combat?.targetOf(m) ?? 0;
     if (currentTarget !== 0 && entities.alive(currentTarget)) {
@@ -882,7 +1033,7 @@ export function stepCavernMonsters(
 
     // 3. An aggressive one goes for the nearest fortress creature on its own walk within CAVE_SEEK_RADIUS tiles of it, any
     // level; not again for a while after no way led there (a shut door, a stair for the large).
-    if (spRow?.temper === 'aggressive' && info.noTargetTicks > 0) {
+    if (spRow?.temper === 'aggressive' && info.noTargetTicks > 0 && H.hadEnough === undefined) {
       let bestTarget = 0;
       let bestDist = CAVE_SEEK_RADIUS + 1;
       const label = ctx.readers.pathing.labelOf(myTile, 'walker');

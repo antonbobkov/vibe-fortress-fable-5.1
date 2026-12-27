@@ -10,6 +10,7 @@ import type { LocalMapSpec } from '@systems/embark';
 import { POWDER_KEG_ITEM, type IntendedDrop, type TerrainCore } from './api';
 import type { BlastDirection } from '@core/system';
 import { cavernStranded, hallLabel } from './cavern-way';
+import type { FarShore } from './far-shore';
 import { hasDeepsilver } from './hearsay';
 import { vaultCarving, type VaultArtClass } from './generate/vault-artifacts';
 import type { MaterialClass } from './rules/transitions';
@@ -60,6 +61,8 @@ export interface TerrainReader {
   cavernEntered(n: number): boolean;
   /** The dwarves cut off from the hall on the far side of a cavern's way, ascending. */
   cavernStranded(n: number): EntityId[];
+  /** The way a dwarf has named to another piece of a cavern's ground (`03` § Discovery, the far shore), while the hall does not walk there; null with none. */
+  farShore(n: number): FarShore | null;
   /** A tile of rock has been mined in this fortress (`03` § State `rockDug`). */
   rockDug(): boolean;
   materialClassAt(i: TileIndex): MaterialClass;
@@ -195,6 +198,13 @@ export function makeReader(
     },
     cavernWay: (n) => core.cavernWayNow(n, core.wayShown),
     cavernEntered: (n) => core.cavernBreached[n - 1] === true && !core.cavernWatch.some(([c]) => c === n),
+    farShore: (n) => {
+      const view = core.hallView();
+      if (view === null) return null;
+      const hall = hallLabel(view);
+      const far = core.farShores.filter((f) => f.cavern === n).pop();
+      return far === undefined || view.pathing.labelOf(far.shore, 'walker') === hall ? null : far;
+    },
     cavernStranded: (n) => {
       const view = core.hallView();
       return view === null || core.cavernBreached[n - 1] !== true ? [] : cavernStranded(view, n);
