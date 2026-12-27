@@ -168,7 +168,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `InspirationReady` | `inspirationId, dwarfId, name, itemType, material, benchId, bench` | 10 (the job of the work is made; `bench` its workshop type) | ui |
 | `InspirationLapsed` | `inspirationId, dwarfId, name, itemType, material, why` | 10 (`why`: unanswered, unmade, maker_gone) | 15, ui |
 | `ArtifactMade` | `itemId, name, makerId, quality, inspirationId, recipeId` | 10 (the last tick of an inspired work, after `ArtifactGained`) | 10 (a wish), 15, 24 (milestone, legend), ui |
-| `ArtifactHums` | `itemId, dwarfId, name` | 18 (an artifact that hums of a foe that hides, once for each foe) | 13 (`art.humDay`), ui |
+| `ArtifactHums` | `itemId, dwarfId, name` | 18 (an artifact that hums of a foe that hides, once for each foe or party; of a thief at most once in `HUM_REST_DAYS`) | 13 (`art.humDay`), ui |
 | `ArtifactStood` | `itemId, dwarfId, name` | 17 (a last stand: it keeps its wearer up, once a day) | 13 (`art.stoodDay`), ui |
 | `ItemRotStage` / `ItemRotted` | `id, stage` / `id` | 13 | ui (none) |
 | `PowderSpoiled` | `tile, itemType, count` | 13 (water or rain spoiled blasting powder or a keg to wet powder), 19 (water spoiled a blast trap's keg) | ui |
@@ -388,6 +388,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CavernKeptOut` | `cavern, id` | 18 (§ Cavern monsters, Keep out; `id`: the first of the monsters about) | 10, 11, ui |
 | `CavernFreed` | `cavern, how` | 18 (§ Cavern monsters, Keep out; `how`: `gone` or `lifted`) | 11, ui |
 | `WentPastBeast` | `dwarfId, need` | 10 (§ Behavior selection, step 4: at a critical `hunger` or `thirst` he goes past a beast that the hall keeps away from; once a day for each dwarf) | ui |
+| `BeastLetLie` | `dwarfId, id, species` | 10 (§ Behavior selection, *Let it lie*: a dwarf who has hidden for `LET_LIE_TICKS` from a wild beast `id` that sleeps goes about past it; once for each beast) | ui |
 | `WoundedCutOff` | `dwarfId[, friendId]` | 18 (§ Cavern monsters, Keep out: a wounded dwarf lies in a cavern that is kept out of, and every way to him leads past a beast; `friendId`: who is with him and binds or holds the wound; once a day for each) | ui |
 | `GraveRobbed` | `place, graves` | 27 (`graves`: `{ grave, things[] }` for each mound whose own dead was left; 18 § What a grave wants back) | 18, ui |
 | `GraveWalkerCame` | `id, place, tile, goods, nights` | 18 (§ What a grave wants back; `goods`: `{ type, material, quality }` each; `nights`: how often it has come) | ui |

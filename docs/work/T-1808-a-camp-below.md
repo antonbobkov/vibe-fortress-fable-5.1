@@ -38,6 +38,8 @@ Idea 1 is 11 § Assignment, *The tile behind*. A tunnel of one tile's width, des
 
 The highest thirst of any digger was 77 before and 77 after (critical is 85), and near the hall it fell. With only the first offer and no rule for the far face it was 9 tiles in 8 days at z4: at the fourth tile he went home for a chair.
 
+A tunnel at z10 of `d10-winter` stayed at 0 tiles before and after: that save stands under the Hearth alert, so everybody is indoors, and the tile spoke of a barrel and beds. Since branch t-loose-ends it says that its diggers are in shelter. At Calm it is dug, a tile in six days: 18 hours of walk, no camp, and a foe that turned one digger back.
+
 Who climbs home for company after all: the Miserable. Let nobody go, and `d01` digs its 15 in 3.5 days, and lonely; let the Unhappy go too, and it is 5 in 8 days as before, for its miners are Unhappy to begin with.
 
 Idea 3 is `panels.md` § Jobs, *Far to dig*.

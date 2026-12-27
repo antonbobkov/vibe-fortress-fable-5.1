@@ -129,7 +129,9 @@ export const GUEST_HUNGRY_DAYS = 2;
 /** Days a leave may take. */
 export const GUEST_LEAVE_DAYS = 3;
 /** Who comes, by weight, of those who can. */
-export const GUEST_WEIGHTS = Object.freeze({ kin: 3, mother: 3, maker: 2, thane: 2 } as const);
+export const GUEST_WEIGHTS = Object.freeze({ kin: 6, mother: 6, maker: 4, thane: 2 } as const);
+/** A Thane's in summer. It is 2 in spring, so that over both it is as if it were 4 in each: a Thane comes in no other season but for a day. */
+export const GUEST_THANE_SUMMER = 7;
 
 /** `28` § The maker: what a piece that is no artifact is worth at the least to be heard of (*unmeasured*). */
 export const MAKER_PIECE_WORTH = 250;

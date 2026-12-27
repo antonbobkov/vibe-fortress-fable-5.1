@@ -150,6 +150,8 @@ export const RETREAT_GIVE_UP_DAYS = 2;
 /** 18 § Party AI, Left behind: hours one left behind lies senseless in a cold that wounds before it dies of it. */
 export const LEFT_FROST_HOURS = 240;
 export const SPOT_RADIUS = 6;
+/** 18 § Stealth, the hum: days without a hum before an artifact tells of a thief, or of a party that goes home. */
+export const HUM_REST_DAYS = 28;
 export const SPOT_RADIUS_DOG = 10;
 export const WEB_TICKS = 100;
 /** § Cavern monsters, *Webs in the hall*: so many dwarves held in a day are told of (unmeasured). */

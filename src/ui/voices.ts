@@ -8,7 +8,7 @@ import { C } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import { hashString } from '@core/rng';
 import type { GameEvent } from '@core/events';
-import { fill } from './strings';
+import { fill, type Strings } from './strings';
 import { VOICES } from './voices-lines';
 
 /** How a maker's visit ended who had a piece of ours under their coat. */
@@ -64,6 +64,14 @@ export class Voices {
     this.memory().told[key] = [...told.filter((id) => id !== pick.id), pick.id];
     return fill(pick.text, params);
   }
+}
+
+/** The words of a row of a page, for whom the line was told whose latest wording is `said`: the page speaks as the line did, and as often as it is drawn. */
+export function pageWords(strings: Strings, key: string, said: string | undefined, params: Readonly<Record<string, string | number>> = {}): string {
+  const [, when = '', n = '0'] = /^(\D*)(\d+)$/.exec(said ?? '') ?? [];
+  const only = when === '' ? [] : VOICES[`${key}@${when}`] ?? [];
+  const texts = only.length > 0 ? only : [strings.get(key), ...(VOICES[key] ?? [])];
+  return fill(texts[Number(n) % texts.length] as string, params);
 }
 
 /** What is true of a line's moment that a wording may turn on, the most telling first. `n` counts what `more` counts. */

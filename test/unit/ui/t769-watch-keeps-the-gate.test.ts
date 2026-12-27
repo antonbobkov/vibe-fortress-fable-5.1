@@ -27,6 +27,8 @@ function gate(seed: string, withDoor = true) {
   const doorTile = w.index(40, 20, z);
   const door = w.build('door', doorTile, 'oak');
   w.build('hearth', w.index(40, 16, z), 'granite');
+  // Something to bandage with: else a line of that stands under the alert's (T-1819).
+  w.spawnItem('cloth', 'wool', w.index(45, 16, z));
   if (withDoor) expect(w.game.world.applyCommand({ type: 'SetDoorMode', buildingId: door, mode: 'lock_on_alert' }).ok).toBe(true);
   for (let k = 0; k < 2; k += 1) w.spawnDwarf({ at: w.index(38 + 2 * k, 17, z), name: `Dwarf${String(k).padStart(2, '0')} Stone` });
 

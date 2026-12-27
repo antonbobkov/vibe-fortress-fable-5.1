@@ -571,6 +571,104 @@ export const VOICES: Readonly<Record<string, readonly string[]>> = Object.freeze
     '{dwarf} is a legendary {who}: "So that is what I was doing wrong."',
     '{dwarf} is a legendary {who}: "My old master would still find something."',
   ],
+  // The pages of the guests and the traveller in Units, each row by the wording of the line that told of their coming
+  // (`pageWords`): row for row the wordings of `wants` go with those of `announce.guest.came`.
+  'ui.guest.who.mother': [
+    'An old goblin. The white cloth has been washed for this.',
+    'An old goblin with a white cloth, who has come by herself.',
+  ],
+  'ui.guest.who.mother@took': ['An old goblin, with a white cloth like the last one.'],
+  'ui.guest.who.mother@sent': ['An old goblin, with a white cloth, and not much hope of it.'],
+  'ui.guest.wants.mother': [
+    'Her son was a captain, and had promised to be home by now. She asks for what is left of {dead}.',
+    '{dead} was a captain, and she says that he was a good boy. She asks for what is left of him.',
+  ],
+  'ui.guest.wants.mother@took': [
+    'She has heard that we let the last one in. Her son was a captain too. She asks for what is left of {dead}.',
+    'It is known by now how this is done here. Her son was a captain, and she asks for what is left of {dead}.',
+    'The last one has told her to ask politely, and she does. Her son was a captain. She asks for what is left of {dead}.',
+  ],
+  'ui.guest.wants.mother@sent': [
+    'She knows how we answered the last one, and has walked here all the same. Her son was a captain. She asks for what is left of {dead}.',
+    'The last one told her that it is a wasted walk, and she had nothing else to do. Her son was a captain. She asks for what is left of {dead}.',
+  ],
+  'ui.guest.leaves.mother': [
+    'She cannot pay. At home, she says, they do as she tells them, for a time.',
+    'She has nothing to give. She says that they listen to her at home, for a time, and that she will talk.',
+  ],
+  'ui.guest.leaves.mother@took': ['She has no money. They listened to the last one at home, for a time, and she says that they will to her.'],
+  'ui.guest.wants.kin': [
+    'They have come a long way to ask where the grave is. They want to sit by it.',
+    'They hold their hood in both hands. They want to sit by the grave.',
+    'They suppose that there is a grave. They want to sit by it.',
+  ],
+  'ui.guest.wants.kin@snow': [
+    'They have come through snow to the knees, for it could not wait for spring. They want to sit by the grave.',
+    'It is no weather to be out in, and they say that they had noticed. They want to sit by the grave.',
+  ],
+  'ui.guest.wants.kin@stayed': ['They want to sit by the grave, and are not staying. The last one was not staying either.'],
+  'ui.guest.leaves.kin': [
+    'Who has sat by a grave leaves something of theirs. Now and then it is themselves.',
+  ],
+  'ui.guest.leaves.kin@stayed': ['Who finds a grave leaves something of theirs. The last one did not leave at all.'],
+  'ui.guest.wants.maker': [
+    'They have heard of {item}, and do not believe it, and have walked for nine days to be sure. They would like to look at it for a while.',
+    'They have walked for nine days to look at {item}, with their own lamp. They would like to look at it for a while.',
+  ],
+  'ui.guest.wants.maker@again': ['The last one who came to look went home content. This one has walked for nine days to look at {item}, and would like to do so for a while.'],
+  'ui.guest.wants.maker@thief': ['They have walked for nine days to look at {item}. They would like to look at it for a while, which is what the last one said.'],
+  'ui.guest.takes.maker@thief': ['They stay about four days and eat with the hall. Nobody here knows them. Nobody knew the last one either, who had not come only to look.'],
+  'ui.guest.leaves.maker': [
+    'Before they go they show the best of us in their trade what they have seen in it, if they believe it by then.',
+    'Before they go they show the best of us in their trade what one sees in it by a good lamp.',
+  ],
+  'ui.guest.wants.thane': [
+    'They mean to come with four of their people, and see for themselves what is said of our table. They mean to be fed.',
+    'They would sup with us, with four of their people. The letter is very clean, and so will the plates have to be. They mean to be fed.',
+  ],
+  'ui.guest.wants.thane@well': [
+    'Another Thane has told them of our supper. They mean to come with four of their people, and to be fed the same.',
+    'Thanes talk, and they have talked of us. They mean to come with four of their people, and to be fed as the last one was.',
+  ],
+  'ui.guest.wants.thane@poorly': ['They have heard how the last Thane was fed here. They mean to come with four of their people and see it, and to be fed better.'],
+  'ui.guest.wants.thane@unasked': ['They have heard that Thanes are not asked in here, and ask. They mean to come with four of their people, and to be fed.'],
+  'ui.guest.leaves.thane': [
+    'A Thane brings something, and tells everything. A good evening is told of for years. So is a bad one.',
+  ],
+  'ui.guest.leaves.thane@well': ['A Thane does not come with empty hands, nor go home with a closed mouth. The last one spoke well of us, and this one will say whether it is so.'],
+  'ui.guest.leaves.thane@poorly': ['A Thane does not come with empty hands, nor go home with a closed mouth. What is said of us now could do with changing.'],
+  'ui.guest.grade.great': ['As things stand they would ask for the name of the cook.'],
+  'ui.guest.grade.fair': ['As things stand they would say that it is very nice.'],
+  'ui.guest.grade.poor': ['As things stand they would say that it is the company that matters.'],
+  'ui.traveller.title.door': [
+    'Somebody at the door, with cold feet',
+    'A heap of snow at the door',
+    'Somebody at the door who lost the road',
+  ],
+  'ui.traveller.title.door@home': ['A stranger who was told where to knock'],
+  'ui.traveller.title.door@snow': ['Another stranger at the door'],
+  'ui.traveller.why.songs': ['They collect songs. They have four hundred, and one of them is good.'],
+  'ui.traveller.why.wedding': ['They were on the way to a wedding, and have the cake with them.'],
+  'ui.traveller.why.bet': ['They bet that the pass stays open till midwinter, and want it known that it was close.'],
+  'ui.traveller.why.map': ['They have a map of these hills with a cross on it, and fold it when they are looked at.'],
+  'ui.traveller.why.hills': ['They are paid by the hill, and think that they have counted this one twice.'],
+  'ui.traveller.why.surveyor': ['Their map has a road here. They would like a word with who drew it, and they drew it.'],
+  'ui.traveller.why.hall': ['They have been home, and there is no hall there any more.'],
+  'ui.traveller.why.home': ['They have knocked at three halls before this one. One had a notice on the door.'],
+  'ui.traveller.why.road': ['They have been on the road for nine years, and it has not led anywhere.'],
+  'ui.traveller.known.shut': ['They were told on the road not to trouble with this door.'],
+  'ui.traveller.known.fire': ['They were told on the road to look for our smoke.'],
+  'ui.traveller.flaw.thirsty': ['They drink for two. It has been counted.'],
+  'ui.traveller.flaw.same_tale': ['They have one tale, about a goose, and tell it every evening.'],
+  'ui.traveller.pays': [
+    'They have turned out their pockets. In spring they pay with {list}.',
+    'They have no money, and say so first. In spring they pay with {list}.',
+  ],
+  // 10 § Behavior selection, Let it lie.
+  'announce.beast_let_lie': [
+    'There is {a_species} asleep outside, and {dwarf} has been very quiet about it for three hours. That will have to do.',
+    '{dwarf} waited three hours for {a_species} to wake up and go away. It did neither, and {dwarf} goes round it.',
+  ],
   // 13 § Artifacts.
   'announce.artifact.hums': [
     '{name} hums, and {dwarf} has stopped talking. Something is hiding.',

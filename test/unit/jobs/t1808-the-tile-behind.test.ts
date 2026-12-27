@@ -74,6 +74,15 @@ describe('T-1808 the tile behind', () => {
     expect(dugBefore(30)).toBe(1);
   });
 
+  it('under the Hearth alert the tile says that its diggers are in shelter, one who sleeps there too, and not how far it is', () => {
+    const { w, miners, tiles } = hall('t1808-alert', 80, 2);
+    expect(w.game.world.applyCommand({ type: 'SetAlert', level: 'hearth' } as unknown as Command).ok).toBe(true);
+    w.setNeed(miners[0] as EntityId, 'rest', 90);
+    w.step(TICKS_PER_DAY + 10);
+    const said = designationWait({ readers: w.readers, registry: w.game.registry, strings }, tiles[0] as TileIndex);
+    expect(said).toBe('Nobody takes it: all 3 dwarves with the mining labor are in shelter under the Hearth alert. It waits until the alert is lowered [m].');
+  });
+
   it('T-1806: a soldier on the way to a far post does not turn back on it for a talk or a seat', () => {
     const turns = (x: number): boolean => {
       const { w, miners } = hall(`t1806-post-${x}`, 88, 1);

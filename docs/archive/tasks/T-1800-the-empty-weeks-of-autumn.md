@@ -1,6 +1,8 @@
 # T-1800 — The empty weeks of summer and autumn
 
-**Source:** [play-test 58](../../reports/audits/2026-12-27-playtest-58.md), finding 3; the same weeks in play-tests 42, 48 and 56 · **Kind:** idea · **Severity:** medium · **Size:** M · **Needs:** nothing (1 picked for now by the orchestrator; the rest waits for the owner) · **Status:** open
+**Closed:** 2026-12-27.
+
+**Source:** [play-test 58](../../../reports/audits/2026-12-27-playtest-58.md), finding 3; the same weeks in play-tests 42, 48 and 56 · **Kind:** idea · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** built
 
 ## What was seen
 
@@ -44,6 +46,18 @@ In the halls as they were played 1.0 to 1.3 guests a year came from the second y
 
 ## Built: idea 2
 
-The harvest evening, offered on Summer 15 and kept on Autumn 19: [a task of its own](../archive/tasks/T-1813-a-harvest-evening.md). No stranger comes to it.
+The harvest evening, offered on Summer 15 and kept on Autumn 19: [a task of its own](T-1813-a-harvest-evening.md). No stranger comes to it.
 
-**Open, for the owner:** idea 3.
+## Built: idea 3
+
+Of the guests who could come in summer the Thane's rider is now the likeliest (weight 7, beside kin 6, a mother 6, a maker 4), and in spring the least likely (2). Those are the only two seasons he comes in, but for a day, since no Thane travels in winter; at 4 in both he would be as he was before. The chance of a day that somebody comes is not touched.
+
+**Counted by the draw,** 3,000 years a row with something asked of the player every eleven days (`test/unit/immigration/guests.test.ts`), before and after:
+
+| Who has a reason to come | Guests a year | Thanes a year | Their riders in summer |
+|---|---|---|---|
+| maker, mother, Thane | 1.30, 1.29 | 0.32, 0.30 | 40%, 62% |
+| kin, maker, Thane | 1.59, 1.60 | 0.33, 0.35 | 56%, 71% |
+| all four | 1.64, 1.63 | 0.22, 0.21 | 54%, 74% |
+
+Where only two have a reason they come by turns, as before, and the season makes no difference.

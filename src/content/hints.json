@@ -72,7 +72,7 @@
   {
     "id": "hint_hospital",
     "trigger": "first serious wound to a dwarf of the fortress with no hospital",
-    "text": "A hospital zone needs a bed, a chest, cloth and thread. Brightleaf treats infection."
+    "text": "A hospital zone needs a bed, a chest, cloth and thread. Put it behind the doors that lock on alert: nobody fetches cloth through a locked door. Brightleaf treats infection."
   },
   {
     "id": "hint_immigration",

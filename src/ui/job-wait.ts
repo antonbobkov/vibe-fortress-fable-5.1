@@ -40,6 +40,8 @@ export type JobWaitReason = 'no_labor' | 'party' | 'on_duty' | 'hurt' | 'shelter
 
 export interface JobWait {
   readonly reason: JobWaitReason;
+  /** `away`: some of them are in shelter under the Hearth alert. */
+  readonly shut?: boolean;
   readonly text: string;
 }
 
@@ -57,13 +59,16 @@ export function jobLabor(env: Omit<MessageEnv, 'strings' | 'readers'>, job: Pick
  */
 export function jobWaitText(env: MessageEnv, job: Job): string | null {
   if (job.state === 'open') {
-    const wait = jobWait(env, job)?.text ?? null;
-    const far = farDigText(env, job);
-    return wait === null || far === '' ? wait : `${wait} ${far}`;
+    const wait = jobWait(env, job);
+    const far = wait === null || isShut(wait) ? '' : farDigText(env, job);
+    return wait === null || far === '' ? wait?.text ?? null : `${wait.text} ${far}`;
   }
   if (job.state === 'blocked' && job.blockedReason !== null) return jobBlockText(env, job).long;
   return null;
 }
+
+/** Whether it waits for the alert and for nothing else that could be done about it: how far it is says nothing then. */
+const isShut = (wait: JobWait): boolean => wait.reason === 'sheltering' || (wait.reason === 'away' && wait.shut === true);
 
 /** How many tiles a dwarf walks in an hour, on the ways of a hall. */
 const TILES_AN_HOUR = 8;
@@ -106,8 +111,8 @@ export function farDigText(env: MessageEnv, job: Job): string {
 
 /**
  * What Look says under a designation nobody can work on yet (`11` § Player-facing behavior): why its
- * job is blocked, as the Jobs panel says it, that no free dwarf can reach it, or
- * how far it is to dig ({@link farDigText}); '' for any other.
+ * job is blocked, as the Jobs panel says it, that no free dwarf can reach it, that who would work on it
+ * is in shelter under the Hearth alert or flees what is there, or how far it is to dig ({@link farDigText}); '' for any other.
  */
 export function designationWait(env: MessageEnv, tile: TileIndex): string {
   const { readers, strings } = env;
@@ -118,8 +123,13 @@ export function designationWait(env: MessageEnv, tile: TileIndex): string {
     const wet = underWaterText(env, job);
     if (wet !== null) return wet.long;
     const own = readers.of<JobsReader>('11').workersWithLabor(jobLabor(env, job));
-    if (own.length === 0 || own.some((id) => canReach(env, id, tile))) return farDigText(env, job);
+    if (own.length === 0) return farDigText(env, job);
+    const alert = readers.has('16') && readers.of<CombatReader>('16').alert() === 'hearth';
+    const reached = own.some((id) => canReach(env, id, tile));
+    if (reached && !alert) return fledText(env, job) ?? farDigText(env, job);
     const wait = jobWait(env, job);
+    if (wait !== null && isShut(wait)) return wait.text;
+    if (reached) return fledText(env, job) ?? farDigText(env, job);
     return wait?.reason === 'unreachable' ? wait.text : '';
   }
   if (job.state === 'claimed' || job.state === 'fetching' || job.state === 'travelling') return farDigText(env, job);
@@ -142,6 +152,13 @@ function jobTile(env: MessageEnv, job: Job): TileIndex {
   if (building) return building.origin;
   const p = env.readers.entities.get(job.target.ref, C.Position);
   return p === undefined ? -1 : env.readers.map.index(p.x, p.y, p.z);
+}
+
+/** Whether the job can be worked from a tile of the hearth hall, where the Hearth alert lets them work. */
+function inHall(env: MessageEnv, job: Job): boolean {
+  if (!env.readers.has('14')) return false;
+  const hall = new Set(env.readers.of<BuildingsReader>('14').hearthHallTiles());
+  return env.readers.of<JobsReader>('11').standTiles(job.id).some((t) => hall.has(t));
 }
 
 /** Whether a dwarf can walk to the job's tile or beside it (a dig's rock, a build's footprint). */
@@ -213,19 +230,24 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
   }
   if (lever !== null) return { reason: 'lever', text: s.get(`ui.job_wait.lever.${lever}`) };
   let duty = 0; let hurt = 0; let sheltering = 0;
+  // Under the Hearth alert whoever eats or sleeps in the shelter is in it as well, and what he does there comes to an end without this job.
+  const alert = combat?.alert() === 'hearth';
+  const outside = alert && DIGGING.includes(jobs.typeOf(job.id) ?? '') && !inHall(env, job);
   const available: EntityId[] = [];
   for (const id of workers) {
     const behavior = dwarves?.behavior(id) ?? '';
     if (combat?.onDuty(id) === true) duty += 1;
     else if ((health !== null && (!health.isConscious(id) || health.isPatient(id))) || behavior === 'patient') hurt += 1;
-    else if (behavior === 'retreat') sheltering += 1;
+    else if (behavior === 'retreat' || (alert && (outside || jobs.forWorker(id) === undefined) && dwarves?.isUnsheltered(id) !== true)) sheltering += 1;
     else available.push(id);
   }
   if (available.length === 0) {
     if (duty === workers.length) return say('on_duty', { free: capitalize(freesSoldier(env, workers)) });
     if (hurt === workers.length) return say('hurt');
     if (sheltering === workers.length) return say('sheltering');
-    return { reason: 'away', text: s.get('ui.job_wait.away', { whom, labor }) };
+    return sheltering > 0
+      ? { reason: 'away', shut: true, text: s.get('ui.job_wait.away_shelter', { whom }) }
+      : { reason: 'away', text: s.get('ui.job_wait.away', { whom, labor }) };
   }
 
   // 11 § Assignment, A bench keeps its hand.

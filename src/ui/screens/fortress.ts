@@ -545,6 +545,7 @@ export class FortressScreen implements Screen {
       orderMore: (recipeId, quantity, material) => this.openOrder({ recipeId, quantity, material }),
       paused: () => host.speed() === 0,
       noPathClock: () => this.hints.noPathClock(),
+      lastSaid: (line) => this.ui.voices.told[line]?.at(-1),
       ...(host.worldStamp === undefined ? {} : { worldStamp: () => host.worldStamp?.() ?? '' }),
       shiftLetters: this.keymap.shiftLetters(this.keyContexts()),
       ...(host.confirm === undefined ? {} : {

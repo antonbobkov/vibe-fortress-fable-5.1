@@ -23,6 +23,10 @@ export interface ThreatMemory {
   tick: number;
   tile?: TileIndex;
   caught?: true;
+  /** § *Let it lie*: since when the dwarf has hidden from it asleep; absent: it has not, or lets it lie. */
+  asleepSince?: number;
+  /** § *Let it lie*: the dwarf has hidden from it long enough, and minds it only awake. Absent: no. */
+  letLie?: true;
 }
 
 export interface ActivityPlan {
@@ -104,6 +108,8 @@ export interface DwarvesStateV1 extends InspirationState {
   threatened?: [EntityId, ThreatMemory][];
   /** § Behavior selection: each dwarf that gave up a fight it could not win, the hostile and the tick it stops ignoring it. Absent means none. */
   gaveUp?: [EntityId, EntityId, number][];
+  /** § *Let it lie*: the sleeping beasts that somebody was told to go about past, still on the map; absent: none. */
+  toldAsleep?: EntityId[];
   /** Talks in passing: the two dwarves, lower id first, and the tick the talk ends. Absent means none. */
   talks?: [EntityId, EntityId, number][];
   /** Ticks of eating, drinking and sitting in the hearth hall counted toward the next hearth visit. Absent means none. */

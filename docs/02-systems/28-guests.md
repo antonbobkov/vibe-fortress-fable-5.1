@@ -20,7 +20,7 @@ When nothing is the matter, somebody comes to the door who wants something and l
 
 - Once a day, at ten, with a chance that grows by `GUEST_PERMILLE_A_DAY` with each quiet day, up to `GUEST_PERMILLE_MAX`. A quiet day is one since the last guest went and since anything asked something of the player: a raid that came or ended, an ambush, a beast, a caravan, newcomers, an idea, the call for a midwinter feast, a party of ours that came home. So guests fall into the empty weeks, and about as many come in a year as at an even chance. It takes an adult at home, a hearth under a roof with a way in from their people's edge as the doors stand on a quiet day (18's `findHallWay`), the alert `calm`, and nothing newcomers would wait for (21 § Arrival). It takes `GUEST_REST_DAYS` since the last of them went, and `GUEST_QUIET_DAYS` since a raid came or ended or an ambush sprang. A hall that always has somebody to be asked for sees one or two a year; one in a valley that is never quiet sees few or none.
 - None comes before day `GUEST_FIRST_DAY` of Year 1, and only kin before Year `GUEST_LATER_YEAR` and in any winter. So a first year has one at the most, and only if somebody has died.
-- Who comes is drawn, by `GUEST_WEIGHTS`, among the kinds that have a reason to, never the kind that came last while another could. With no reason nobody comes. All of it is drawn on streams of its own, `28.guest.<day>` and for later draws `28.<what>.<whom>`, from the world seed: a hall that has no guest is as it was, and nothing of the draw is saved.
+- Who comes is drawn, by `GUEST_WEIGHTS`, among the kinds that have a reason to, never the kind that came last while another could. In summer a Thane's rider is the likeliest of them (`GUEST_THANE_SUMMER`), since a supper to make ready fills the empty weeks, and in spring the less likely for it, so that as many Thanes come in a year as before; in autumn it is too late in the year for one. With no reason nobody comes. All of it is drawn on streams of its own, `28.guest.<day>` and for later draws `28.<what>.<whom>`, from the world seed: a hall that has no guest is as it was, and nothing of the draw is saved.
 - The traveller snowed in counts among them, and changes for none of them: no guest comes while one is here, and the rest of `GUEST_REST_DAYS` runs from the day they went. One guest at a time; a Thane on the road holds nobody up but other guests.
 
 ### At the door
@@ -105,7 +105,8 @@ Checked with `test/unit/immigration/guests.test.ts`, which walks each kind from 
 | `GUEST_HUNGRY_DAYS` | 2 | Evenings with no food, and they go |
 | `GUEST_LEAVE_DAYS` | 3 | Days a leave may take |
 | `GUEST_FIND_DAYS` | 2 | Days they look for a way to what they came for |
-| `GUEST_WEIGHTS` | kin 3, mother 3, maker 2, thane 2 | Who comes, of those who can (*unmeasured*) |
+| `GUEST_WEIGHTS` | kin 6, mother 6, maker 4, thane 2 | Who comes, of those who can (*unmeasured*) |
+| `GUEST_THANE_SUMMER` | 7 | A Thane's weight in summer. Drawn for 3,000 years against a weight of 4 all year, for halls with three or four of the reasons: the same guests a year within 1 percent, the same Thanes within 5, and 62 to 74 percent of their riders in summer instead of 40 to 56 |
 | `MAKER_PIECE_WORTH` | 250 | Marks a masterwork must be worth to be heard of (*unmeasured*) |
 | `MAKER_LOOK_DAYS` | 3 | Days they look at it |
 | `MAKER_OFFER_PERCENT` | 160 | What they pay, of its worth (*unmeasured*) |
