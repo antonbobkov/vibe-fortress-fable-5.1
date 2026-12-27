@@ -79,7 +79,10 @@ export function whenOf(event: GameEvent, readers: ReaderSet, voices: Voices, tic
   }
   if (event.type === 'TravellerOffered') return [how('traveller')];
   if (event.type === 'Lingered') {
-    params['n'] = readers.entities.with(C.Lingering).length;
+    // Of two that stay on the same day the first is told first: those after it are not counted yet.
+    const since = (id: number): number => readers.entities.get(id, C.Lingering)?.since ?? 0;
+    const own = Number(e['id']);
+    params['n'] = readers.entities.with(C.Lingering).filter((id) => since(id) < since(own) || (since(id) === since(own) && id <= own)).length;
     return params['n'] > 1 ? ['more'] : [];
   }
   if (event.type === 'LaidToRest') {

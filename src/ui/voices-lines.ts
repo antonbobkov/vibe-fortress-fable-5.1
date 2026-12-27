@@ -11,13 +11,13 @@ export const VOICES: Readonly<Record<string, readonly string[]>> = Object.freeze
     'An old goblin with a white cloth stands well back from the door. She has come for what is left of a captain, and says that he was a good boy. Your answer: [u] [h].',
   ],
   'announce.guest.came.mother@took': [
-    'Another old goblin, with a white cloth. She has heard at home that we let the last one in. Her son was a captain too, and she asks for what is left of him. Your answer: [u] [h].',
-    'An old goblin has the white cloth out before the door is open. It is known by now how this is done here. Her son was a captain, and she asks for what is left of him. Your answer: [u] [h].',
-    'A white cloth again, and another old goblin behind it. The last one has told her to ask politely. Her son was a captain, and she asks for what is left of him. Your answer: [u] [h].',
+    'Another old goblin, another white cloth. She has heard that we let the last one in, and asks for what is left of her son, a captain. Your answer: [u] [h].',
+    'An old goblin has her white cloth out before the door is open. It is known how this is done here. She asks for what is left of her son, a captain. Your answer: [u] [h].',
+    'A white cloth, and an old goblin behind it. The last one has told her to ask politely. She asks for what is left of her son, a captain. Your answer: [u] [h].',
   ],
   'announce.guest.came.mother@sent': [
-    'Another old goblin, another white cloth. She knows how we answered the last one, and has come all the same. Her son was a captain, and she asks for what is left of him. Your answer: [u] [h].',
-    'An old goblin stands at the door with a white cloth. The last one has told her that it is a wasted walk. Her son was a captain, and she asks for what is left of him. Your answer: [u] [h].',
+    'Another old goblin, another white cloth. She knows how we answered the last one, and asks for what is left of her son, a captain. Your answer: [u] [h].',
+    'An old goblin with a white cloth. The last one has told her that it is a wasted walk. She asks for what is left of her son, a captain. Your answer: [u] [h].',
   ],
   'announce.guest.let_in.mother': [
     'The goblin is let in. She wipes her feet, and everybody looks at the floor.',
@@ -30,8 +30,8 @@ export const VOICES: Readonly<Record<string, readonly string[]>> = Object.freeze
     'She knows {dead} by his boots, and carries him home in the white cloth. She looks at our gate for a long time, and counts something on her fingers.',
   ],
   'announce.guest.gone.earth': [
-    'There is nothing of {dead} that anyone can show her. She ties a handful of earth into the white cloth, and looks at our gate for a long time.',
-    'She asks three dwarves where {dead} lies, and three dwarves look at their boots. She takes a handful of earth, and looks at our gate for a long time.',
+    'There is nothing of {dead} to show her. She ties a handful of earth into the white cloth, and looks at our gate for a long time.',
+    'She asks three dwarves where {dead} lies, and they look at their boots. She takes a handful of earth, and looks at our gate for a long time.',
   ],
   // 28: kin.
   'announce.guest.came.kin': [
@@ -40,11 +40,11 @@ export const VOICES: Readonly<Record<string, readonly string[]>> = Object.freeze
     'There is a knock, and it is {name}, {relation} of {dead}. They suppose that there is a grave. Your answer: [u] [h].',
   ],
   'announce.guest.came.kin@snow': [
-    '{name} stands at the door with snow to the knees, {relation} of {dead}, and asks where the grave is. It could not wait for spring. Your answer: [u] [h].',
+    '{name}, {relation} of {dead}, stands in snow to the knees and asks where the grave is. It could not wait for spring. Your answer: [u] [h].',
     'It is no weather to be out in, and {name} is out in it: {relation} of {dead}, asking where the grave is. Your answer: [u] [h].',
   ],
   'announce.guest.came.kin@stayed': [
-    '{name}, {relation} of {dead}, asks where the grave is, and says at once that they are not staying. The last one said nothing of the kind, and stayed. Your answer: [u] [h].',
+    '{name}, {relation} of {dead}, asks where the grave is, and is not staying. The last one was not staying either, and stayed. Your answer: [u] [h].',
   ],
   'announce.guest.let_in.kin': [
     '{name} is let in. Somebody takes their pack, and then does not know where to put it.',
@@ -181,20 +181,20 @@ export const VOICES: Readonly<Record<string, readonly string[]>> = Object.freeze
   ],
   // 28: any of them.
   'announce.guest.gone.refused': [
-    '{name} is told no at the door. They say that it is a good door, and go.',
-    '{name} is turned away. They had not put down their pack.',
+    '{name} is told no at the door, says that it is a good door, and goes.',
+    '{name} is turned away, and had not sat down yet.',
     'The door is shut on {name}, who stands there a little, in case, and then goes.',
   ],
   'announce.guest.gone.unanswered': [
-    '{name} has stood at the door for a day, and nobody came to it. They go home.',
+    '{name} has stood at the door for a day, has heard us all inside, and goes home.',
     'Everybody thought that somebody else had answered the door. {name} goes home.',
   ],
   'announce.guest.gone.sent': [
     '{name} is shown the way out, and takes it.',
-    'It is put to {name} that it is time to go. They fold their blanket, and go.',
+    'It is put to {name} that it is time to go. {name} had thought so too, and goes.',
   ],
   'announce.guest.gone.hungry': [
-    'Two evenings {name} has sat down to an empty table. They thank the hall for the chair, and go home to eat.',
+    '{name} has sat down to an empty table for two evenings, thanks us for the chair, and goes home to eat.',
   ],
   'announce.guest.died': [
     '{name} is dead, who had come here as a guest. Somebody will have to write to their people, and nobody can find a pen.',
@@ -207,10 +207,10 @@ export const VOICES: Readonly<Record<string, readonly string[]>> = Object.freeze
     '{name}, {who}, has lost the road in the snow and found our door. Shall they come in?',
   ],
   'announce.traveller.offered@home': [
-    'A stranger stands at the door in the snow: {name}, {who}. Somebody who once wintered here has told them where to knock. Shall they come in?',
+    '{name}, {who}, stands at the door in the snow. Somebody who wintered here has told them where to knock. Shall they come in?',
   ],
   'announce.traveller.offered@snow': [
-    'A stranger stands at the door in the snow: {name}, {who}. Everybody thinks of the last one, who did not get home. Shall they come in?',
+    '{name}, {who}, stands at the door in the snow. Everybody thinks of the last one, who did not get home. Shall they come in?',
   ],
   'announce.traveller.let_in': [
     '{name} is let in, stands in a puddle, and says that it is nothing.',
@@ -339,40 +339,58 @@ export const VOICES: Readonly<Record<string, readonly string[]>> = Object.freeze
   ],
   'announce.lingerer_week.by_tomb': [
     '{name} reads the names on the graves of the others these nights, gets to the end of them, and begins again.',
+    '{name} is among the graves again these nights, and stands where there would be room for one more.',
+    '{name} keeps to the graves of the others these nights. They do not seem to mind.',
+    'These nights {name} stands by the graves of the others, like a guest who has come on the wrong day.',
   ],
   'announce.lingerer_week.by_body': [
     '{name} stands by the body these nights, like somebody waiting for a cart.',
     'The body is where it was, and {name} stands by it these nights, and is very patient.',
+    'There are two of {name} these nights, and one of them is lying down.',
+    '{name} stands by the body these nights, and looks up when somebody goes past.',
   ],
   'announce.lingerer_week.takes_its_share': [
     '{n|more mug has|more mugs have} gone from the barrels. {name} walks as straight as ever.',
+    '{n|more mug is|more mugs are} missing. {name} was near the barrels, by chance.',
   ],
   'announce.lingerer_week.walks': [
     '{name} has been in every room this week, and stood in each as if there had been something to fetch.',
+    '{name} goes from place to place these nights, and shuts no doors behind.',
   ],
   'announce.lingerer_week.keeps_watch': [
     '{name} has stood watch all week, and has not been relieved.',
+    '{name} was on watch all week, and never once yawned.',
   ],
   'announce.lingerer_week.keeps_company': [
     '{by} has sat talking to {name} again, and stops for the answers.',
+    '{by} sat up with {name} again. One of them had a mug.',
   ],
   'announce.lingerer_week.moves_a_mug': [
     'The mugs have been moved again, all of them one place to the left. {name} must have a reason.',
+    'Somebody puts the mugs back every morning. {name} has moved them again.',
   ],
   'announce.lingerer_week.keeps_its_room': [
     '{name} was in the old bed again, and {by} had the edge of it.',
+    '{by} and {name} have shared the bed again. One of them was cold.',
   ],
   'announce.lingerer_week.weeps': [
     'There was weeping again, {n|night|nights} this week. It is {name}. Nobody has gone to see.',
+    '{name} wept again, {n|night|nights} of it this week. The hall has begun to sleep under its pillows.',
   ],
   'announce.lingerer_week.by_bed': [
     '{name} waits by the bed of {dwarf} these nights. {dwarf} sleeps facing the other way.',
+    '{name} stands by the bed of {dwarf} these nights. One of the two is asleep.',
+    '{name} has stood by the bed of {dwarf} all week, and is not there by morning.',
+    '{dwarf} has thought of another bed. {name} would stand by that one too, these nights, and wait.',
   ],
   'announce.lingerer_week.by_dwarf': [
     'Wherever {dwarf} is these nights, {name} is a few steps behind, and waits.',
+    '{dwarf} has company these nights. It is {name}, who says nothing, and waits.',
+    '{name} waits near {dwarf} these nights. {dwarf} has stopped turning round.',
   ],
   'announce.lingerer_week.by_barracks': [
     '{name} stands where the squads train these nights. Somebody swears to a sigh.',
+    'The squads are watched these nights. It is {name}, who stands straighter than any of them.',
   ],
   // 10 § Mourning.
   'announce.wake': [
@@ -481,7 +499,7 @@ export const VOICES: Readonly<Record<string, readonly string[]>> = Object.freeze
   ],
   // 10 § The harvest evening.
   'announce.harvest.offered': [
-    'The evenings are drawing in. Shall the hall keep a harvest evening in {n|day|days}? It asks for {wants}: [u] [f].',
+    'It has come up at supper again. Shall the hall keep a harvest evening in {n|day|days}? It asks for {wants}: [u] [f].',
   ],
   'announce.harvest.brought.crop': [
     '{kind} for the harvest evening: a basket is in, and somebody sits by it. {left}',

@@ -4,12 +4,14 @@
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
+import { lastWords } from '@app/legend';
 import { TICKS_PER_DAY } from '@core/constants';
 import { C } from '@core/components';
 import type { GameEvent } from '@core/events';
 import type { EntityId } from '@core/types';
 import { AnnouncementLog } from '@ui/announcements';
 import { defaultUiState, fromSaved, toSaved } from '@ui/ui-state';
+import { fill } from '@ui/strings';
 import { freshVoices, otherWordings, readVoices, Voices } from '@ui/voices';
 import { VOICES } from '@ui/voices-lines';
 import { TestWorld } from '../../scenarios/test-world';
@@ -93,6 +95,15 @@ describe('the choice', () => {
   });
 });
 
+describe('the legend', () => {
+  it('folds a line in another wording with the first, by whom it is about', () => {
+    const key = 'announce.traveller.offered';
+    const line = (template: string, name: string, tick: number) => ({ tick, severity: 'alert' as const, text: fill(template, { name, who: 'a miner' }), count: 1, key });
+    const [first, second] = [strings.get(key), otherWordings(key)[0] as string];
+    expect(lastWords([line(first, 'Orm Ashbrow', 0), line(second, 'Orm Ashbrow', 9), line(second, 'Liv Ironvein', 9)], strings)).toHaveLength(2);
+  });
+});
+
 describe('in the log', () => {
   function hall(seed: string, names: readonly string[] = []): { w: TestWorld; log: AnnouncementLog; ids: EntityId[] } {
     const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
@@ -114,7 +125,7 @@ describe('in the log', () => {
     expect(first?.line.text).toBe('An old goblin stands at the door with a white cloth. Her son was a captain, and she asks for what is left of him. Your answer: [u] [h].');
     log.announce(guest('GuestGone', { end: 'bones' }), w.readers, w.tick);
     const second = log.announce(came, w.readers, w.tick + 40 * TICKS_PER_DAY);
-    expect(second?.line.text).toContain('She has heard at home that we let the last one in.');
+    expect(second?.line.text).toContain('She has heard that we let the last one in');
     expect(second?.line.key).toBe('announce.guest.came.mother');
     log.announce(guest('GuestGone', { end: 'refused' }), w.readers, w.tick);
     expect(log.announce(came, w.readers, w.tick + 80 * TICKS_PER_DAY)?.line.text).toContain('She knows how we answered the last one');
