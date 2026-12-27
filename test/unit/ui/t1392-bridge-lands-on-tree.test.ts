@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
-import { TileKind } from '@core/map3d';
+import { TileFlag, TileKind } from '@core/map3d';
 import type { TileIndex } from '@core/types';
 import { computeLayout } from '@render/cellbuffer';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
@@ -113,7 +113,13 @@ describe('T-1392 a bridge floor that lands on a tree', () => {
     w.until(() => oaks.every((t) => jobs.byKey(`chop:${t}`)?.blockedReason === 'unreachable'), 2000);
     const chop = jobs.byKey(`chop:${oaks[0]}`);
     expect(chop).toBeDefined();
-    if (chop !== undefined) expect(jobBlockText(screen.ctx, chop).long).toBe('No path: the bridge at (45,10) lands on a willow: fell it [d] [t].');
+    // T-1807: a floor nobody built, over a hollow, is no bridge.
+    if (chop !== undefined) expect(jobBlockText(screen.ctx, chop).long).not.toContain('willow');
+    for (const y of CHANNEL) terrain.setFlag(w.index(45, y, z), TileFlag.Constructed, true);
+    // The bridges are read anew when the ways on the map change.
+    terrain.setKind(w.index(5, 5, z), TileKind.Wall, granite);
+    w.step(1);
+    if (chop !== undefined) expect(jobBlockText(screen.ctx, chop).long).toBe(`No path: the bridge at (45,10,z${z}) lands on a willow: fell it [d] [t].`);
     // Felled, the way is open and the help no longer names it.
     terrain.setKind(willow, TileKind.Floor, granite);
     w.step(1);
