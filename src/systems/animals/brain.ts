@@ -44,6 +44,7 @@ import type { GameEvent } from '@core/events';
 import { CHUNK_SIZE } from '@core/constants';
 import { HARMLESS_FIGHT_TICKS } from '@systems/combat/constants';
 import { TileFlag, type Map3D } from '@core/map3d';
+import { atArmsLength } from '@core/pathfinding';
 import { splitmix32, type RngStream } from '@core/rng';
 import type { MovementApi, ReaderSetLike, TickContext } from '@core/system';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
@@ -670,9 +671,7 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
         host.setTarget(id, 0);
         break;
       }
-      const dx = Math.abs(host.map.xOf(to) - host.map.xOf(at));
-      const dy = Math.abs(host.map.yOf(to) - host.map.yOf(at));
-      if (Math.max(dx, dy) <= 1) {
+      if (atArmsLength(host.map, host.readers.pathing, at, to)) {
         next.state = 'attack';
       } else {
         walk(host, ctx, id, to);

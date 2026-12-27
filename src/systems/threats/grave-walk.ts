@@ -7,6 +7,7 @@
 import { C } from '@core/components';
 import { MAX_CREATURES, TICKS_PER_DAY } from '@core/constants';
 import type { GameEvent } from '@core/events';
+import { atArmsLength } from '@core/pathfinding';
 import type { TickContext } from '@core/system';
 import type { Edge, EntityId, Tick, TileIndex } from '@core/types';
 import { isFleeing } from '@systems/combat/melee';
@@ -100,7 +101,7 @@ export function graveWalks(ctx: TickContext, d: GraveDebt): boolean {
     // The night is too short to walk home in: it goes down into the ground where it stands.
     if (next === undefined) return gone(ctx, d, d.things.some((id) => !w.has.includes(id) && farOff(ctx, id)) ? 'dawn' : 'has');
     w.goal = tileOfItem(ctx, next);
-    if (far(w.goal) <= 1 && map.zOf(w.goal) === map.zOf(at)) {
+    if (atArmsLength(map, ctx.readers.pathing, at, w.goal)) {
       // Out of a chest, off a pile or from the head of whoever wears it.
       services.items?.attachToCarrier(next, w.id);
       w.has.push(next);

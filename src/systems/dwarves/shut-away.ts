@@ -5,7 +5,7 @@
 import { C } from '@core/components';
 import { mayMind } from '@core/keeper';
 import type { Map3D } from '@core/map3d';
-import type { MoverOptions } from '@core/pathfinding';
+import { atArmsLength, type MoverOptions } from '@core/pathfinding';
 import type { TickContext } from '@core/system';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import type { CombatReader } from '@systems/combat/reader';
@@ -108,7 +108,7 @@ function shutFrom(ctx: TickContext, foe: EntityId, from: TileIndex): Tiles | 'pa
   const pos = entities.get(foe, C.Position);
   if (pos === undefined) return null;
   const at = map.index(pos.x, pos.y, pos.z);
-  if (pos.z === map.zOf(from) && Math.max(Math.abs(pos.x - map.xOf(from)), Math.abs(pos.y - map.yOf(from))) <= 1) return null;
+  if (atArmsLength(map, ctx.readers.pathing, at, from)) return null;
   // No door is trusted against one that breaks doors, nor while the hostile is at work on one.
   const row = doorRow(ctx, foe);
   if (row?.flags?.breaksDoors === true || row?.breaksDoors === true || (entities.get(foe, C.Hostile)?.breakingDoorId ?? 0) !== 0) return null;

@@ -22,6 +22,7 @@
 
 import { C, type BreachPlan, type Hostile, type Party } from '@core/components';
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
+import { atArmsLength } from '@core/pathfinding';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
@@ -349,9 +350,8 @@ export function ladderWatch(partyId: EntityId, P: Party, ctx: TickContext, targe
       continue;
     }
     const landing = plan.landing as TileIndex;
-    const z = map.zOf(landing);
     const label = pathing.labelOf(landing, 'walker');
-    const pusher = targets().find((t) => t.dwarf && t.z === z && chebyshevDist(t.tile, landing, map) <= 1 && pathing.labelOf(t.tile, 'walker') === label);
+    const pusher = targets().find((t) => t.dwarf && atArmsLength(map, pathing, t.tile, landing) && pathing.labelOf(t.tile, 'walker') === label);
     if (pusher === undefined) {
       plan.push = 0;
       continue;

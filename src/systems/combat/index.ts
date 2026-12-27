@@ -8,6 +8,7 @@ import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import type { CommandType } from '@core/command-types';
 import type { EventType } from '@core/event-types';
 import type { GameEvent } from '@core/events';
+import { atArmsLength } from '@core/pathfinding';
 import type { RngStream } from '@core/rng';
 import {
   BaseSystem,
@@ -496,10 +497,11 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
   private guestsLongEnough(ctx: TickContext, id: EntityId, target: EntityId, line: { tile: TileIndex; ray: readonly TileIndex[] }): boolean {
     const held = this.targets.guestHeld;
     const entities = ctx.world.entities;
+    const { map } = ctx.world;
     const a = entities.get(target, C.Position);
     const b = entities.get(this.targets.targetOf(target), C.Position);
     const foe = isFactionHostile('fortress', entities.get(target, C.Creature)?.faction ?? '') ||
-      (a !== undefined && b !== undefined && a.z === b.z && Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= 1);
+      (a !== undefined && b !== undefined && atArmsLength(map, ctx.readers.pathing, map.index(a.x, a.y, a.z), map.index(b.x, b.y, b.z)));
     if (!foe || allyOn(ctx, id, line.tile, line.ray, false) !== 0) {
       held.delete(id);
       return false;
@@ -774,7 +776,10 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
         this.targets.clearTarget(id);
         continue;
       }
-      const isAdjacent = dz === 0 && Math.max(dx, dy) <= 1;
+      const tileA = map.index(xA, yA, zA);
+      const tileT = map.index(xT, yT, zT);
+      // Past a corner that two walls close nobody strikes: he goes round, as for one farther off.
+      const inReach = atArmsLength(map, ctx.readers.pathing, tileA, tileT);
 
       // 16 § Training: a training weapon is for drill. A soldier on duty who holds one with a
       // hostile in hand takes up a real weapon from stock, as a look at its kit claims one.
@@ -799,8 +804,6 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
           ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').carriedItems(id) : undefined) !== 0;
       const isRanged = hasAmmo || naturalRanged !== undefined;
       const maxRangedDist = w?.weaponDef.launcher?.range ?? naturalRanged?.range ?? 12;
-      const tileA = map.index(xA, yA, zA);
-      const tileT = map.index(xT, yT, zT);
       const dist = Math.max(dx, dy) + dz * 2;
 
       if (launcher !== undefined && hasAmmo && entities.get(id, C.Soldier)?.onDuty === true) {
@@ -826,7 +829,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
         continue;
       }
 
-      if (isAdjacent) {
+      if (inReach) {
         this.targets.unreachableSince.delete(id);
         // § Attack cooldown, the front of a tile: whoever stands behind it goes round, or waits. A charge has come at a run and strikes.
         const behind = charging !== 'strikes' && !inFront(ctx.readers, id, tileA, (e) => this.targets.targetOf(e));

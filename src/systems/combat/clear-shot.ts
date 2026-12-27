@@ -14,6 +14,7 @@
 import { isBodiless } from '@core/species-flags';
 import { C } from '@core/components';
 import type { EntityStore } from '@core/entities';
+import { atArmsLength } from '@core/pathfinding';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
@@ -98,8 +99,7 @@ export function meleeOnLine(ctx: TickContext, shooterId: EntityId, target: Entit
   isHostile: (a: EntityId, b: EntityId) => boolean): boolean {
   const entities = ctx.world.entities;
   const map = ctx.world.map;
-  const beside = (a: TileIndex, b: TileIndex): boolean =>
-    map.zOf(a) === map.zOf(b) && Math.max(Math.abs(map.xOf(a) - map.xOf(b)), Math.abs(map.yOf(a) - map.yOf(b))) <= 1;
+  const beside = (a: TileIndex, b: TileIndex): boolean => atArmsLength(map, ctx.readers.pathing, a, b);
   for (const ally of alliesOn(ctx, shooterId, targetTile, ray)) {
     if (beside(ally.tile, targetTile)) return true;
     for (const id of ctx.readers.spatial.onLevel(ally.tile, 1, 'creature', 0)) {

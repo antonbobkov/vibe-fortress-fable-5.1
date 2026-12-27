@@ -5,7 +5,7 @@
  */
 import { C } from '@core/components';
 import type { EntityStore } from '@core/entities';
-import type { MoverOptions } from '@core/pathfinding';
+import { atArmsLength, type MoverOptions } from '@core/pathfinding';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { GO_ROUND_STEPS, STRIKERS_PER_TILE } from './constants';
@@ -15,7 +15,7 @@ type TargetOf = (id: EntityId) => EntityId;
 
 /** The ground about one foe as one side sees it. */
 interface Ground {
-  /** The tiles beside the foe, and how many of the side strike from each or were sent there this tick. */
+  /** The tiles beside the foe from which he can be struck, and how many of the side strike from each or were sent there this tick. */
   readonly ring: Map<TileIndex, number>;
   /** Where the side's foes stand on their feet: nobody goes through them. */
   readonly foes: ReadonlySet<TileIndex>;
@@ -67,7 +67,9 @@ function groundAbout(ctx: TickContext, id: EntityId, faction: string, to: TileIn
   const at = map.unpack(to);
   const ring = new Map<TileIndex, number>();
   for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
-    if ((dx !== 0 || dy !== 0) && map.inBounds(at.x + dx, at.y + dy, at.z)) ring.set(map.index(at.x + dx, at.y + dy, at.z), 0);
+    if ((dx === 0 && dy === 0) || !map.inBounds(at.x + dx, at.y + dy, at.z)) continue;
+    const tile = map.index(at.x + dx, at.y + dy, at.z);
+    if (atArmsLength(map, ctx.readers.pathing, tile, to)) ring.set(tile, 0);
   }
   const foes = new Set<TileIndex>();
   for (const other of ctx.readers.spatial.onLevel(to, steps + 1, 'creature', 0)) {
@@ -82,7 +84,7 @@ function groundAbout(ctx: TickContext, id: EntityId, faction: string, to: TileIn
     }
     const n = ring.get(tile);
     const q = n === undefined ? undefined : entities.get(targetOf(other), C.Position);
-    if (n !== undefined && q !== undefined && q.z === p.z && Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) <= 1) ring.set(tile, n + 1);
+    if (n !== undefined && q !== undefined && atArmsLength(map, ctx.readers.pathing, tile, map.index(q.x, q.y, q.z))) ring.set(tile, n + 1);
   }
   return { ring, foes, full: [...ring.values()].some((n) => n >= STRIKERS_PER_TILE) };
 }

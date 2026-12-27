@@ -14,6 +14,7 @@ import type { TickContext } from '@core/system';
 import { TICKS_PER_DAY } from '@core/constants';
 import { CROWD_FREE } from '@core/path-constants';
 import { entityIndex } from '@core/entities';
+import { atArmsLength } from '@core/pathfinding';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { removeLeavingEquipment } from '@systems/items/leaving';
 import type { ItemsReader } from '@systems/items/reader';
@@ -293,7 +294,7 @@ export function findAdjacentLockedDoor(pos: TileIndex, ctx: TickContext, except:
     if (!map.inBounds(nx, ny, z)) continue;
     const nTile = map.index(nx, ny, z);
     const bId = buildings.at(nTile);
-    if (bId !== 0 && bId !== except && buildings.doorAt(nTile)) {
+    if (bId !== 0 && bId !== except && buildings.doorAt(nTile) && atArmsLength(map, ctx.readers.pathing, pos, nTile)) {
       const state = buildings.mechanismState(bId);
       const b = buildings.get(bId);
       if (state === 'locked' || b?.mode === 'locked') {
@@ -377,7 +378,8 @@ export function canLootItem(m: EntityId, P: Party, ctx: TickContext): boolean {
   return true;
 }
 
-export function findUnattendedItemWithinRadius(pos: TileIndex, radius: number, ctx: TickContext, P?: Party): EntityId {
+/** The best item lying loose within `radius` of a tile on its level that can be walked to; `atOnce`: and that can be snatched from there, with no wall between. */
+export function findUnattendedItemWithinRadius(pos: TileIndex, radius: number, ctx: TickContext, P?: Party, atOnce = false): EntityId {
   const entities = ctx.world.entities;
   const map = ctx.world.map;
   const mx = map.xOf(pos);
@@ -423,7 +425,7 @@ export function findUnattendedItemWithinRadius(pos: TileIndex, radius: number, c
     if (dist > radius) continue;
 
     const itTile = map.index(p.x, p.y, p.z);
-    if (!ctx.readers.pathing.reachable(pos, itTile, 'walker')) continue;
+    if (!ctx.readers.pathing.reachable(pos, itTile, 'walker') || (atOnce && !ctx.readers.pathing.lineOfFire(pos, itTile))) continue;
 
     const zId = buildingsReader ? buildingsReader.zoneAt(itTile) : 0;
     const inStockpile = zId !== 0 && buildingsReader?.zone(zId)?.type === 'stockpile';
@@ -475,7 +477,7 @@ export function banditPartyLootStockpile(P: Party, ctx: TickContext): void {
     const mPos = positionOf(m, ctx);
     if (mPos < 0) continue;
 
-    const lootItem = findUnattendedItemWithinRadius(mPos, LOOT_RADIUS, ctx, P);
+    const lootItem = findUnattendedItemWithinRadius(mPos, LOOT_RADIUS, ctx, P, true);
     if (lootItem !== 0) {
       pickUpLoot(m, lootItem, P, ctx);
     }
@@ -1230,7 +1232,7 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
         P.stateSince = ctx.tick;
       } else if (!mindless) {
         const leaderPos = positionOf(P.leaderId, ctx);
-        const arrived = leaderPos >= 0 && P.goalTile !== 0 && chebyshevDist(leaderPos, P.goalTile, ctx.world.map) <= 1;
+        const arrived = P.goalTile !== 0 && atArmsLength(ctx.world.map, ctx.readers.pathing, leaderPos, P.goalTile);
         if (arrived) {
           P.goalIdleSince ??= ctx.tick;
           if (ctx.tick - P.goalIdleSince >= ENGAGE_IDLE_TICKS) {
@@ -1693,7 +1695,7 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
         if (curTile >= 0) targetTile = curTile;
       }
     }
-    if (pos === targetTile || (targetTile >= 0 && chebyshevDist(pos, targetTile, ctx.world.map) <= 1)) {
+    if (atArmsLength(ctx.world.map, ctx.readers.pathing, pos, targetTile)) {
       if (P.goalEntity !== 0) {
         pickUpLoot(m, P.goalEntity, P, ctx);
       }
@@ -1710,11 +1712,10 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
     // § Heard of the gateway: the captain waits at the edge for the one who goes ahead.
     if (P.wary === true && P.captainIds?.includes(m) === true && stillArriving(P, ctx)) return;
     const map = ctx.world.map;
-    const sameZ = map.zOf(pos) === map.zOf(P.goalTile);
-    const distToGoal = sameZ ? chebyshevDist(pos, P.goalTile, map) : Infinity;
-    const leaderArrivedAtGoal = pos === P.goalTile || (sameZ && distToGoal <= 1);
+    // At a corner that two walls close it has not arrived: it goes on round.
+    const arrived = (at: TileIndex): boolean => atArmsLength(map, ctx.readers.pathing, at, P.goalTile);
 
-    if (leaderArrivedAtGoal) {
+    if (arrived(pos)) {
       // Whoever a mindless party came for may have walked on.
       if (P.goalUnreachable || mindless) {
         if (P.state === 'approach') waitAtGoal(P, mindless, ctx);
@@ -1736,21 +1737,13 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
           // Its own goal back, though the walk failed: a door is shut to it and not locked.
           if (mindless && nearest === P.goalTile) nearest = beforeShutDoor(ctx, m, pos, P.goalTile);
           P.goalTile = nearest >= 0 ? nearest : pos;
-          const posAfter = positionOf(m, ctx);
-          const sameZNew = posAfter >= 0 && map.zOf(posAfter) === map.zOf(P.goalTile);
-          const distNew = sameZNew ? chebyshevDist(posAfter, P.goalTile, map) : Infinity;
-          if (posAfter === P.goalTile || (sameZNew && distNew <= 1)) waitAtGoal(P, mindless, ctx);
+          if (arrived(positionOf(m, ctx))) waitAtGoal(P, mindless, ctx);
         } else {
           waitAtGoal(P, mindless, ctx);
         }
       }
     } else {
-      const posAfter = positionOf(m, ctx);
-      const sameZAfter = posAfter >= 0 && map.zOf(posAfter) === map.zOf(P.goalTile);
-      const distAfter = sameZAfter ? chebyshevDist(posAfter, P.goalTile, map) : Infinity;
-      const arrivedAfter = outcome === 'arrived' || posAfter === P.goalTile || (sameZAfter && distAfter <= 1);
-
-      if (arrivedAfter) {
+      if (outcome === 'arrived' || arrived(positionOf(m, ctx))) {
         if (P.goalUnreachable) {
           if (P.state === 'approach') waitAtGoal(P, mindless, ctx);
         } else if (P.purpose === 'bandits') {

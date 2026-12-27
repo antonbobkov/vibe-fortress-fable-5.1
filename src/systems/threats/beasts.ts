@@ -8,7 +8,7 @@ import { dayIndexOf, hourOf } from '@core/calendar';
 import { C, type Body, type Hostile, type Party } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileKind } from '@core/map3d';
-import type { MoverOptions } from '@core/pathfinding';
+import { atArmsLength, type MoverOptions } from '@core/pathfinding';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
@@ -152,7 +152,7 @@ function hunt(b: Beast): boolean {
     return false;
   };
   if (at < 0 || (b.H.outdoors === true && !inOpen(ctx, at)) || ctx.tick - prey.since >= BEAST_CHASE_TICKS) return over();
-  if (map.zOf(at) !== map.zOf(b.pos) || chebyshevDist(b.pos, at, map) > 1) {
+  if (!atArmsLength(map, ctx.readers.pathing, b.pos, at)) {
     b.H.behaviorState = 'hunt';
     if (goTo(b, at) === 'unreachable') return over();
     return true;
@@ -341,7 +341,7 @@ function graze(b: Beast, aim: BeastAim | undefined): void {
   const { map } = ctx.world;
   if (P.goalEntity !== 0) {
     const tile = aim?.at(b, P.goalEntity) ?? -1;
-    if (tile >= 0 && map.zOf(tile) === map.zOf(pos) && chebyshevDist(pos, tile, map) <= 1 && (H.outdoors !== true || inOpen(ctx, tile))) {
+    if (atArmsLength(map, ctx.readers.pathing, pos, tile) && (H.outdoors !== true || inOpen(ctx, tile))) {
       if (P.state === 'approach') setState(P, 'loiter', ctx);
       H.behaviorState = aim?.doing ?? 'eat';
       ctx.world.services.movement?.stopWalking(b.id);
@@ -516,7 +516,7 @@ function comeDownOn(b: Beast, target: FortressTarget, range: number, targets: re
     if (goTo(b, held) !== 'unreachable') return;
   }
   delete visit.landing;
-  const close = targets.filter((t) => chebyshevDist(pos, t.tile, map) <= 1).map((t) => t.tile);
+  const close = targets.filter((t) => atArmsLength(map, ctx.readers.pathing, pos, t.tile)).map((t) => t.tile);
   if (close.length === 0) delete visit.closeSince;
   else if (ctx.tick - (visit.closeSince ??= ctx.tick) >= BEAST_HOP_TICKS) {
     delete visit.closeSince;

@@ -15,6 +15,7 @@
 
 import { C, type Building, type Hostile, type Party, type UselessBreaker, type WreckBand, type WreckKind, type WreckState } from '@core/components';
 import { TileFlag, TileKind } from '@core/map3d';
+import { atArmsLength } from '@core/pathfinding';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { pickTicksOf } from '@systems/buildings/breaking';
@@ -125,7 +126,7 @@ function standsFor(tiles: readonly TileIndex[], want: number, P: Party, ctx: Tic
   const out = new Set<TileIndex>();
   for (const t of tiles) {
     for (const j of beside(t, ctx)) {
-      if (!own.has(j) && !out.has(j) && pathing.passable(j, 'walker') && pathing.labelOf(j, 'walker') === want && outside(j, want, P, ctx)) out.add(j);
+      if (!own.has(j) && !out.has(j) && atArmsLength(map, pathing, j, t) && pathing.passable(j, 'walker') && pathing.labelOf(j, 'walker') === want && outside(j, want, P, ctx)) out.add(j);
     }
   }
   const from = P.goalTile;
@@ -435,7 +436,7 @@ export function wreckStep(m: EntityId, H: Hostile, P: Party, pos: TileIndex, ctx
     return true;
   }
   const map = ctx.world.map;
-  const at = !band.tiles.includes(pos) && band.tiles.some((t) => map.zOf(t) === map.zOf(pos) && chebyshevDist(t, pos, map) <= 1);
+  const at = !band.tiles.includes(pos) && band.tiles.some((t) => atArmsLength(map, ctx.readers.pathing, pos, t));
   if (!at) {
     if (band.stands.length === 0) return false;
     movement?.walkTo(m, band.stands[band.crew.indexOf(m) % band.stands.length] as TileIndex, 'combat', ctx);

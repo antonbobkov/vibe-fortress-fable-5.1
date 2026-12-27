@@ -5,6 +5,7 @@
  */
 import { C, type Squad } from '@core/components';
 import type { EntityStore } from '@core/entities';
+import { atArmsLength } from '@core/pathfinding';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { heldSpellKind, runeCovers } from '@systems/magic/cast';
@@ -75,7 +76,7 @@ function shootersAbout(ctx: TickContext, members: readonly Posted[], targets: Ta
     if (p === undefined || hostile?.stealthed === true || hostile?.role === 'engine' || entities.get(id, C.Body)?.conscious === false || (entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0) continue;
     if (!members.some((m) => isCreatureHostile(entities, m.id, id, (e) => targets.targetOf(e)))) continue;
     const tile = map.index(p.x, p.y, p.z);
-    if (members.some((m) => apart(ctx, m.post, tile) <= 1)) return null;
+    if (members.some((m) => atArmsLength(map, ctx.readers.pathing, m.post, tile))) return null;
     const range = shotRange(ctx, id);
     if (range === 0) {
       if (members.some((m) => apart(ctx, m.post, tile) <= PERCEPTION_RADIUS && ctx.readers.pathing.lineOfSight(m.post, tile) && walksTo(ctx.readers, entities, id, tile, m.post))) return null;
