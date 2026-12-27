@@ -55,7 +55,7 @@ export function choose(candidates: readonly Candidate[], limit: number = CANDIDA
   if (candidates.length === 0) return 0;
   const sorted = candidates
     .slice()
-    .sort((a, b) => a.eff - b.eff || a.distance - b.distance || b.skill - a.skill || a.jobId - b.jobId)
+    .sort((a, b) => a.eff - b.eff || Number(b.workshopWorker) - Number(a.workshopWorker) || a.distance - b.distance || b.skill - a.skill || a.jobId - b.jobId)
     .slice(0, limit);
   let best = sorted[0] as Candidate;
   let bestScore = score(best.eff, best.distance, best.skill, best.workshopWorker);

@@ -20,7 +20,9 @@ const QUIET = new Set(['EntitiesMoved']);
 
 export interface Infection { id: number; day: number; cleaned?: number; ended?: number; how?: 'cured' | 'died' | 'other'; wounds: number; medics: number; cure: number; buckets: number }
 export interface Visit { species: string; cavern: number; day: number; hits: number; kills: number }
-export interface YearLook { year: number; pop: number; renown: number; masters: number; best: number; open: number[]; wealth: number; fine: number[] }
+export interface YearLook { year: number; pop: number; renown: number; masters: number; best: number; open: number[]; wealth: number; fine: number[]; crafts: Record<string, CraftLook>; quality: number[] }
+/** T-1814: one craft of the benches in one year: the three best levels in it, the jobs done, by how many, how many of them by the one who did most, and the ticks from a job's making to its first taking, on the mean. */
+export interface CraftLook { best: number[]; jobs: number; hands: number; top: number; wait: number; name: string }
 export interface WatchFigures {
   from: number; to: number; pop0: number;
   counts: Record<string, number[]>;
@@ -30,6 +32,8 @@ export interface WatchFigures {
   visits: Visit[];
   openDays: number[];
   years: YearLook[];
+  /** The jobs done in each season, all and at the benches, and how many dwarves there were at its end. */
+  seasons: [number, number, number][];
   wreck: { day: number; purpose: string; left: Record<string, number>; total: number; percent: number }[];
 }
 
@@ -40,6 +44,11 @@ export class UnmeasuredWatch {
   private readonly ill = new Map<EntityId, Infection>();
   private readonly hitBy = new Map<EntityId, string>();
   private readonly out = new Map<EntityId, Visit & { back: number }>();
+  /** T-1814: the open bench jobs by id with their craft, and what each has done of each craft this year. */
+  private readonly craftOf = new Map<number, string>();
+  private readonly waited = new Map<string, [number, number]>();
+  private readonly done = new Map<string, Map<EntityId, number>>();
+  private quality: number[] = [0, 0, 0, 0, 0, 0];
   private readonly unsub: () => void;
   private last = -Infinity;
   private lookedYear: number;
@@ -47,7 +56,7 @@ export class UnmeasuredWatch {
   constructor(private readonly world: World, private readonly registry: Registry) {
     const tick = world.calendar.tick;
     this.lookedYear = Math.floor(tick / TICKS_PER_DAY / DAYS_PER_YEAR);
-    this.figures = { from: dayOf(tick), to: 0, pop0: this.folk().length, counts: {}, told: [], infections: [], deaths: [], visits: [], openDays: [0, 0, 0], years: [], wreck: [] };
+    this.figures = { from: dayOf(tick), to: 0, pop0: this.folk().length, counts: {}, told: [], infections: [], deaths: [], visits: [], openDays: [0, 0, 0], years: [], seasons: [], wreck: [] };
     this.unsub = world.onEvents((batch) => { for (const e of batch) this.see(e); });
   }
 
@@ -71,6 +80,7 @@ export class UnmeasuredWatch {
     const row = (f.counts[type] ??= []);
     row[year] = (row[year] ?? 0) + 1;
     const day = dayOf(world.calendar.tick);
+    this.seeWork(e);
     if (TOLD.test(type) && row[year] <= 400) {
       const more: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(e)) {
@@ -123,6 +133,49 @@ export class UnmeasuredWatch {
     }
   }
 
+  private seeWork(e: GameEvent): void {
+    const { figures: f, world } = this;
+    const jobs = world.readers.of<{ peek(id: number): { createdTick: number; claimedTick: number; data: Record<string, unknown> } | undefined }>('11');
+    const id = Number(e['jobId']);
+    if (e.type === 'JobCreated' && e['jobType'] === 'craft') {
+      const skill = jobs.peek(id)?.data['skill'];
+      if (typeof skill === 'string') this.craftOf.set(id, skill);
+    } else if (e.type === 'JobClaimed' && this.craftOf.has(id)) {
+      const job = jobs.peek(id);
+      const w = this.waited.get(this.craftOf.get(id) as string) ?? [0, 0];
+      if (job !== undefined) this.waited.set(this.craftOf.get(id) as string, [w[0] + job.claimedTick - job.createdTick, w[1] + 1]);
+    } else if (e.type === 'JobCancelled') this.craftOf.delete(id);
+    else if (e.type === 'ItemCrafted') { const q = Number(e['quality']); this.quality[q] = (this.quality[q] ?? 0) + 1; }
+    else if (e.type === 'JobCompleted') {
+      const season = Math.floor(world.calendar.tick / TICKS_PER_DAY / 28);
+      const row = (f.seasons[season] ??= [0, 0, 0]);
+      row[0] += 1;
+      const skill = this.craftOf.get(id);
+      if (skill === undefined) return;
+      row[1] += 1;
+      this.craftOf.delete(id);
+      const by = this.done.get(skill) ?? new Map<EntityId, number>();
+      const who = Number(e['workerId']);
+      by.set(who, (by.get(who) ?? 0) + 1);
+      this.done.set(skill, by);
+    }
+  }
+
+  private crafts(folk: readonly EntityId[]): Record<string, CraftLook> {
+    const table = this.registry.table<{ id: string }>('skills');
+    const out: Record<string, CraftLook> = {};
+    for (const [skill, by] of [...this.done].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+      const k = table.index(skill);
+      const best = folk.map((id) => this.world.entities.get(id, C.Skills)?.level[k] ?? 0).sort((a, b) => b - a).slice(0, 3);
+      const [most, top] = [...by].sort((a, b) => b[1] - a[1])[0] ?? [0, 0];
+      const [ticks, n] = this.waited.get(skill) ?? [0, 0];
+      out[skill] = { best, jobs: [...by.values()].reduce((a, b) => a + b, 0), hands: by.size, top, wait: n === 0 ? 0 : Math.round(ticks / n), name: this.world.entities.get(most, C.Creature)?.name ?? '' };
+    }
+    this.done.clear();
+    this.waited.clear();
+    return out;
+  }
+
   /** Called often; looks once an hour or so. */
   sample(): void {
     const { world, figures: f } = this;
@@ -145,6 +198,8 @@ export class UnmeasuredWatch {
       this.out.set(id, visit);
       f.visits.push(visit);
     }
+    const season = f.seasons[Math.floor(tick / TICKS_PER_DAY / 28)];
+    if (season !== undefined) season[2] = this.folk().length;
     const year = Math.floor(tick / TICKS_PER_DAY / DAYS_PER_YEAR);
     if (year !== this.lookedYear) { this.look(this.lookedYear + 1); this.lookedYear = year; }
   }
@@ -160,8 +215,9 @@ export class UnmeasuredWatch {
     const fine = world.entities.with(C.Item).filter((id) => world.entities.get(id, C.Item)?.quality === MASTERWORK).map((id) => Math.round(items.value(id))).sort((a, b) => b - a).slice(0, 12);
     f.years.push({
       year, pop: folk.length, renown: Math.round(world.readers.of<{ renown(): number }>('18').renown()), masters: best.filter((l) => l >= INSPIRE_MIN_LEVEL).length, best: Math.max(0, ...best),
-      open: f.openDays.map((d) => Math.round(d)), wealth: Math.round(items.wealth()), fine,
+      open: f.openDays.map((d) => Math.round(d)), wealth: Math.round(items.wealth()), fine, crafts: this.crafts(folk), quality: this.quality,
     });
+    this.quality = [0, 0, 0, 0, 0, 0];
   }
 
   stop(): WatchFigures {

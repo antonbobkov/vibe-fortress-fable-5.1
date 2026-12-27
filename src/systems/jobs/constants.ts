@@ -42,6 +42,10 @@ export const DIG_ON_TICKS = 5;
 export const FAR_FACE_STEPS = 56;
 /** § Assignment, *The tile behind*: a far digger who eats, drinks and sleeps this near his face finds it kept for him when he is done (unmeasured). */
 export const FACE_STAY_TILES = 24;
+/** § Assignment, *A bench keeps its hand*: how long an open bench job waits for the best hand who could come. */
+export const HAND_WAIT_TICKS = 200;
+/** § Assignment, *A bench keeps its hand*: who is farther than this from the bench is not waited for, in the distance of step 2 (unmeasured). */
+export const HAND_NEAR_TILES = 48;
 /** Hauling is below default work. */
 export const HAUL_PRIORITY = 6;
 export const HAUL_PRIORITY_FOOD = 5;
