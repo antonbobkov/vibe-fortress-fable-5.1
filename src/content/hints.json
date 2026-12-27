@@ -395,6 +395,11 @@
     "text": "A forge wants an anvil, and an anvil is made only at a forge. The hall has none. The Mountainhome's caravan comes early in spring, and no other brings one: [c] asks for it before they set out."
   },
   {
+    "id": "hint_master",
+    "trigger": "from the autumn of Year 2 on, in a hall of 12 dwarves or more in which nobody has level 5 in a making skill (10 § Inspiration), hourly",
+    "text": "Nobody here is on the way to master a craft, and only a dwarf who knows one well has ideas for great works. Work makes a master: a standing order at a workshop, the same craft day after day. [w] on the workshop gives it one worker."
+  },
+  {
     "id": "hint_ore_sign",
     "trigger": "the first OreNoticed, after its line",
     "text": "Follow the word: a stair to that level first, then a narrow tunnel to that side. Within three tiles a miner speaks again. [k] on the marked spot repeats the word."

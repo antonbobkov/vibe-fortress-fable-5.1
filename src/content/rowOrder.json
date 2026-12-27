@@ -4378,5 +4378,9 @@
   {
     "table": "thoughts",
     "id": "named_at_harvest"
+  },
+  {
+    "table": "hints",
+    "id": "hint_master"
   }
 ]
