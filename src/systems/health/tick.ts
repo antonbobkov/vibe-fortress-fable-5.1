@@ -918,12 +918,10 @@ export function handleDailyInfection(
       }
     }
 
-    // Daily death roll for infected creature
-    const allWounds = b.parts.flatMap((p) => p.wounds);
-    if (allWounds.some((w) => w.infected)) {
-      if (rng.int(0, 999) < INFECTION_DEATH_PERMILLE) {
-        killCreature(ctx, id, 'infection', lastAttacker.get(id) ?? 0);
-      }
+    // 17 § Infection: each midnight's roll. That of the midnight it began is drawn and spares it: nobody dies of an infection nobody could have treated.
+    const infected = b.parts.flatMap((p) => p.wounds).filter((w) => w.infected);
+    if (infected.length > 0 && rng.int(0, 999) < INFECTION_DEATH_PERMILLE && infected.some((w) => w.infectedSince < ctx.tick)) {
+      killCreature(ctx, id, 'infection', lastAttacker.get(id) ?? 0);
     }
   }
 }
