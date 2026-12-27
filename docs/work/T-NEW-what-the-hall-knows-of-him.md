@@ -21,7 +21,7 @@ Lines that came twice: "Could not sit still. Can now." and "Never found the same
 2. The coffin names the best craft, and Thane if he was one.
 3. The last of the first seven has a line of his own, and the Night of Names says it.
 4. No last sentence twice in one tomb; no tale's end twice in three years; a new Thane does not wish what one before him got.
-5. For quiet weeks one small line about a person every few days, out of what is true that day. T-1800 looks at the empty weeks of summer and autumn; these were spring and winter.
+5. For quiet weeks one small line about a person every few days, out of what is true that day. T-1800 looked at the empty weeks of summer and autumn; these were spring and winter.
 
 ## Done when
 

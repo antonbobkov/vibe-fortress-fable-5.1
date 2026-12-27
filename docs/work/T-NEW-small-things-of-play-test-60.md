@@ -2,7 +2,7 @@
 
 **Source:** [play-test 60](../../reports/audits/2026-12-27-playtest-60.md), finding 8 · **Kind:** bug · **Severity:** low · **Size:** M together · **Needs:** nothing · **Status:** open
 
-1. **A tomb of 50 tiles is "Full" with nine coffins.** Tile (59,21) was shut off between two coffins and a statue. `Tombs.site` (`src/systems/buildings/tombs.ts:204`) then refuses every tile, since it asks that each open tile of the tomb joins the way in, also one that did not before. It should compare with `before`. Save `s24-wi24-spider-in-the-street`: `tombFull` is true and some thirty tiles are free.
+1. **A tomb of 50 tiles is "Full" with nine coffins.** Tile (59,21) was shut off between two coffins and a statue. `Tombs.site` (`src/systems/buildings/tombs.ts:206`) then refuses every tile, since it asks that each open tile of the tomb joins the way in, also one that did not before. It should compare with `before`. Save `s24-wi24-spider-in-the-street`: `tombFull` is true and some thirty tiles are free.
 2. **Moments that pass by.** The carrying of the embers, the start of the harvest evening and of the feast, and a guest at the door are lines in the log and no more. Offer to look ("[v] watch") or pause once, as the settings say. Runa Brightfell stood at the door for a day and went home.
 3. "… is dying of thirst, shut in" did not stop the clock.
 4. "4 of 11 came" was said while eight sat round the harvest fire.

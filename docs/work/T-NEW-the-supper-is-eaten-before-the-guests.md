@@ -11,8 +11,8 @@
 ## Cause
 
 1. `keepsMeals` is set for the midwinter feast only (`src/systems/dwarves/midwinter.ts:147`; read at `activities.ts:1026`).
-2. `src/ui/strings.ts:6078` has no day. `Harvest.within` works out whether a crop can still ripen.
-3. `Harvest.outside` (`src/systems/dwarves/harvest.ts:490`) finds no tile and has one reason, `door`, for "no level ground" and "no way out".
+2. `src/ui/strings.ts:6085` has no day. `Harvest.within` works out whether a crop can still ripen.
+3. `Harvest.outside` (`src/systems/dwarves/harvest.ts:489`) finds no tile and has one reason, `door`, for "no level ground" and "no way out".
 
 ## Ideas
 

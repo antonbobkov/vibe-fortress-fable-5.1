@@ -11,7 +11,7 @@
 
 ## Cause
 
-1. A member whose brain serves a need is not led by the squad (`followsSquad`, `src/systems/combat/squads.ts:40`), and the muster does not wait for one asleep (`muster.ts:59`).
+1. A member whose brain serves a need is not led by the squad (`followsSquad`, `src/systems/combat/squads.ts:41`), and the muster does not wait for one asleep (`muster.ts:59`).
 3. The weapon is chosen by the squad's one preferred class (`equipment.ts:738`).
 
 ## Ideas

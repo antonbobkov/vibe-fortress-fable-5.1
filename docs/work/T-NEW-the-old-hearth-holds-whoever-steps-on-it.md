@@ -10,7 +10,7 @@ After the embers were carried to a new hearth hall, six dwarves (the Thane, the 
 
 `BuildingStore.hearthMoved` (`src/systems/buildings/build.ts:1031`) sets the old hearth to `ruined`, and with that its tile can be walked on. It marks the chunk with `markChunkDirty(t, true, false)` (line 1038): for the picture, not for the paths. The tile keeps connectivity label 0, so a dwarf may step on it, and no search finds a way off. Checked by playing on from the save: from the hour of the move the tile is passable and has label 0, until the building is removed or the game is loaded. A finished building uses `(t, true, true)`.
 
-`lightNext` (line 1056) has the same call for the new hearth: that tile can no longer be walked on and keeps its label.
+`lightNext` (line 1055) has the same call for the new hearth: that tile can no longer be walked on and keeps its label.
 
 ## Ideas
 
