@@ -2124,6 +2124,14 @@ export class AnnouncementLog {
     return { line, severity: spec.severity, focus };
   }
 
+  /** 24 § Announcements and the log, Quiet weeks: the evening's small line, with the way to whom it is about. */
+  quiet(said: { readonly id: string; readonly text: string; readonly who: readonly EntityId[] }, readers: ReaderSet): LogLine {
+    const about = said.who[0];
+    const line = this.append('note', said.text, readers.calendar.tick, about === undefined ? undefined : entityTile(readers, about), undefined, `announce.quiet.${said.id}`);
+    if (about !== undefined) line.subject = about;
+    return line;
+  }
+
   /** 10 § Mourning: a wake names the first of its dead and counts the others. */
   private announceWake(event: GameEvent, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
     const fields = event as unknown as Record<string, unknown>;

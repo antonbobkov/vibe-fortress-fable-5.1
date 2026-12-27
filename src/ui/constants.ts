@@ -766,3 +766,16 @@ export const PERSON_DEEDS = 8;
 export const PERSON_LINES = 5;
 /** The dead of whom craft, traits and deed are kept, for their epitaphs. */
 export const PERSON_DEAD = 300;
+
+/** 24 § Announcements and the log, Quiet weeks: the hour of the evening the line comes at. */
+export const QUIET_HOUR = 20;
+/** Days in which no line named anybody of the hall before one of these does. */
+export const QUIET_AFTER_DAYS = 3;
+/** Days without an alert that is news. */
+export const QUIET_ALERT_DAYS = 1;
+/** Days between two of them. */
+export const QUIET_EVERY_DAYS = 4;
+/** Days, three years, before a line is told again. */
+export const QUIET_AGAIN_DAYS = 336;
+/** Days before one who was named is named again. */
+export const QUIET_NAME_DAYS = 20;

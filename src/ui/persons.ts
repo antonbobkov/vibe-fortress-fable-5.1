@@ -306,7 +306,7 @@ function add(rec: PersonRecord, deed: Deed): void {
 export interface PersonEnv { readonly readers: ReaderSet; readonly registry: Registry; readonly strings: Strings }
 
 /** "this spring", "last winter", "in the summer of Year 1". */
-function whenWords(strings: Strings, day: number, today: number): string {
+export function whenWords(strings: Strings, day: number, today: number): string {
   const tick = day * TICKS_PER_DAY;
   const now = today * TICKS_PER_DAY;
   const season = SEASON_NAMES[seasonOf(tick)] as string;

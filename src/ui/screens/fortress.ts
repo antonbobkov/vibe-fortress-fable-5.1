@@ -37,6 +37,7 @@ import { creatureNameOf, hasOwnName } from '../creature-name';
 import { FightWatch } from '../fight-watch';
 import { HintEngine, type HintRow } from '../hints';
 import { Persons } from '../persons';
+import { DayWatch, quietEvening } from '../quiet-days';
 import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, SEAL_PART_TILES, SEAL_PREVIEW_TICKS, STATUS_HINT_SECONDS, TALE_LINE_ROWS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
@@ -676,6 +677,9 @@ export class FortressScreen implements Screen {
     this.registered = true;
   }
 
+  /** What the hours of the last days showed, for the lines of the quiet weeks (24 § Announcements and the log); begun anew by a load. */
+  private days = new DayWatch();
+
   /** What the hall tells of each of its dwarves (24 § Inspection), from these readers on. */
   readonly persons: Persons;
 
@@ -791,6 +795,12 @@ export class FortressScreen implements Screen {
     }
     // 14 § Burial, The remembered: the last of those who came with the wagon has a line of their own, after that of the death.
     if (lastOfFirst !== null) this.log.append('note', this.strings.get('announce.last_of_first', { name: lastOfFirst }), readers.calendar.tick, undefined, undefined, 'announce.last_of_first');
+    // The same section, Quiet weeks: once all else of the hour is told, and only if there was nothing of anybody.
+    if (events.some((event) => event.type === 'HourPassed')) {
+      this.days.hour(readers);
+      const said = quietEvening({ readers, registry: this.host.registry, strings: this.strings }, this.days, this.ui.quiet, this.log.lines, this.host.debug?.seed() ?? '');
+      if (said !== null) this.log.quiet(said, readers);
+    }
     // 24 § Announcements and the log, Shut outside: read once the batch is over, when the labels know of every lock.
     const shut = this.shutOut.check(events, readers);
     const line = shut === null ? null : this.log.shutOutAlert(readers, shut, readers.calendar.tick);
@@ -975,6 +985,7 @@ export class FortressScreen implements Screen {
     // A danger line pinned in the fortress before is not a line of this one: it would show twice.
     this.pinned = null;
     this.fights.reset();
+    this.days = new DayWatch();
     this.shutOut.reset();
     this.cutOff.reset();
     this.banner.reset();
