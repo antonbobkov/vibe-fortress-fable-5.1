@@ -92,7 +92,7 @@ describe('the card', () => {
     expect(readPersons({ of: { 1: { deeds: [['nonsense', 2], 7] } }, dead: { 2: 5 } })).toEqual({ of: { 1: { deeds: [] } }, dead: { 2: {} }, begun: false });
   });
 
-  it('in a hall older than this memory it tells what the hall\'s moments and tallies know, and no more', () => {
+  it('in a hall older than this memory it tells what the hall\'s moments know, and no more: its tallies count game too', () => {
     const w = new TestWorld({ seed: 't1826-old', world: 'flat-test', embark: 'none', surfaceWildlife: 'none', startTick: TICKS_PER_YEAR + 5 });
     const [leif, late] = ['Leif', 'Late'].map((name, k) => { const id = w.spawnDwarf({ at: w.index(10 + k, 10, Z), name }); w.game.world.entities.get(id, C.Creature)!.name = name; return id; }) as [EntityId, EntityId];
     w.step(1);
@@ -103,7 +103,7 @@ describe('the card', () => {
     const memory = freshPersons();
     new Persons(w.game.registry, () => memory, () => [leif]).attach(w.readers);
     const env = { readers: w.readers, registry: w.game.registry, strings };
-    expect(personLines(env, leif)).toEqual(['Has slain 3 enemies, a wolf among them.', 'Came with the first wagon.']);
+    expect(personLines(env, leif)).toEqual(['Slew a wolf in the spring of Year 1.', 'Came with the first wagon.']);
     expect(personLines(env, late)).toEqual(['Read the names on the Night of Names in the spring of Year 1.', 'Came to the hall in the summer of Year 1.']);
   });
 });

@@ -37,7 +37,7 @@ A player who opens a card after two years reads there what he remembers of that 
 
 Done as described, with these choices:
 
-- The card's lines come from a memory of deeds in the UI's state, begun with the hall (24 § Inspection, What the hall tells of him). It costs 135 to 285 bytes a dwarf, 27 to 56 compressed. A hall older than it knows only who came with the wagon, the day the others came, the hall's moments and the kills.
+- The card's lines come from a memory of deeds in the UI's state, begun with the hall (24 § Inspection, What the hall tells of him). It costs 135 to 285 bytes a dwarf, 27 to 56 compressed. A hall older than it knows only who came with the wagon, the day the others came and the hall's moments.
 - The section stands above the mood, not under it: the thoughts of a long life would push it out of sight.
 - The heaviest deed comes first and the newest among equals, not strictly the newest.
 - A new Thane may wish what one before him got when nothing else is left to wish.

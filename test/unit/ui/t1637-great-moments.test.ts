@@ -100,7 +100,7 @@ describe('T-1637 the midwinter feast', () => {
     f.screen.onEvents([f.called]);
     // T-1827: it stops once, and goes on at normal speed.
     expect([f.state.speeds, f.state.centred]).toEqual([[1, 0], [seats[1]]]);
-    expect([f.screen.log.lines.at(-1)!.severity, f.screen.log.lines.at(-1)!.text]).toEqual(['alert', 'The hall is called to the feast. [v] watches. [Space] goes on.']);
+    expect([f.screen.log.lines.at(-1)!.severity, f.screen.log.lines.at(-1)!.text]).toEqual(['alert', 'The hall is called to the feast. [v] watch, [Space] go on.']);
     // How it went is told hours later, and leaves the game as the player has it by then.
     f.state.speed = 4;
     f.screen.onEvents([f.feast(['Ketil Ironvein', 'Vera Runeshield'])]);

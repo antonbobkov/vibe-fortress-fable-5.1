@@ -135,7 +135,7 @@ export class Persons {
 
   /**
    * A save from before the memory was kept: who came with the wagon and on what day the others came, and those moments of the
-   * hall and tallies of its kills that name them. Whom they carried, sat with or came with is not known, and is not told.
+   * hall that name them. Its tallies of kills count game and vermin with the foes, so they are not told. Whom they carried, sat with or came with is not known, and is not told.
    */
   private begin(readers: ReaderSet): void {
     const memory = this.memory();
@@ -147,10 +147,6 @@ export class Persons {
     const deedsOf = (name: string): Deed[] => {
       const rec: PersonRecord = { deeds: [] };
       for (const m of legend.moments?.() ?? []) if (m.who === name && m.k in DEED_WEIGHT) add(rec, [m.k as DeedKind, dayIndexOf(m.t), m.what, COUNTED.has(m.k as DeedKind) ? undefined : m.n]);
-      const kills = legend.kills().find((k) => k.name === name)?.count ?? 0;
-      const at = rec.deeds.findIndex((d) => d[0] === 'kill');
-      const last = rec.deeds[at];
-      if (kills > 0) rec.deeds.splice(at < 0 ? 0 : at, at < 0 ? 0 : 1, tidy(['kill', last?.[1] ?? 0, last?.[2] ?? '', Math.max(kills, last?.[3] ?? 1)]));
       return rec.deeds;
     };
     for (const id of [...dwarves.list(), ...dwarves.away()]) {

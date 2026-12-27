@@ -44,7 +44,7 @@ describe('item 2: the chance to look', () => {
     f.screen.onEvents([ev({ type: 'EmbersLifted', dwarfId: id, tile: from, came: 0, walk: 'alone' })]);
     expect(f.state.speeds).toEqual([1, 0]);
     expect(f.screen.pinned).toBe(f.last());
-    expect(f.last().text).toContain('[v] watches. [Space] goes on.');
+    expect(f.last().text).toContain('[v] watch, [Space] go on.');
     expect(f.state.centred).toEqual([from]);
     f.screen.key(press('v'));
     expect(f.state.centred.length).toBe(2);
@@ -57,7 +57,7 @@ describe('item 2: the chance to look', () => {
     f.screen.settings.autoPauseDanger = false;
     f.screen.onEvents([ev({ type: 'HarvestCalled', hall: 3, where: 'fire', tile: fire })]);
     expect([f.state.speeds, f.state.centred, f.screen.pinned]).toEqual([[], [fire], null]);
-    expect(f.last().text).toBe('The harvest fire is lit, and the hall is called out to it. [v] watches.');
+    expect(f.last().text).toBe('The harvest fire is lit, and the hall is called out to it. [v] watch.');
     f.screen.settings.autoPauseDanger = true;
     const runa = f.w.spawnDwarf({ at: f.w.index(5, 5, Z), name: 'Runa Brightfell' });
     f.screen.onEvents([ev({ type: 'GuestLine', id: runa, line: 'waits', name: 'Runa Brightfell', hours: 6 })]);

@@ -19,6 +19,7 @@ import type { HealthReader } from '@systems/health';
 import type { ImmigrationReader } from '@systems/immigration';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
+import type { LegendReader } from '@systems/legend';
 import type { MoraleReader } from '@systems/morale';
 import type { WeatherReader } from '@systems/weather';
 import type { LogLine } from './announcements';
@@ -298,7 +299,7 @@ export const QUIET_LINES: Readonly<Record<string, Find>> = Object.freeze({
   likes: (e) => first(e.adults, (id) => { const m = liked(e, id); const n = m === undefined ? 0 : stock(e, m.index); return m === undefined || n < 5 ? null : e.one(id, { what: m.name, n }); }),
   likes_none: (e) => first(e.adults, (id) => { const m = liked(e, id); return m === undefined || stock(e, m.index) > 0 ? null : e.one(id, { what: m.name }); }),
   // Arms and offices.
-  no_foe_yet: some((e, id) => e.soldier(id) && e.deed(id, 'kill') === undefined && e.day >= 56 && (e.came(id)?.days ?? 0) >= 28),
+  no_foe_yet: some((e, id) => e.soldier(id) && e.env.readers.has('24') && !e.env.readers.of<LegendReader>('24').kills().some((k) => k.name === e.name(id)) && e.day >= 56 && (e.came(id)?.days ?? 0) >= 28),
   timid_soldier: some((e, id) => e.soldier(id) && e.trait(id, 'timid')),
   greedy_broker: some((e, id) => e.trait(id, 'greedy') && e.dwarves.titles(id).includes('broker')),
   kind_medic: some((e, id) => e.trait(id, 'sensitive') && e.dwarves.titles(id).includes('chief_medic')),

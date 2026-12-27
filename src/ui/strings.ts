@@ -5740,8 +5740,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.loose_goods.one': '{things} lies loose: no stockpile takes it. Zones [z] sets what each takes.',
   'announce.loose_goods.more': 'other things',
   // 24 § Announcements and the log, The great moments: the way to what the hall is at.
-  'announce.watch': ' [v] watches.',
-  'announce.watch_paused': ' [v] watches. [Space] goes on.',
+  'announce.watch': ' [v] watch.',
+  'announce.watch_paused': ' [v] watch, [Space] go on.',
   // 24 § Announcements and the log, Fine stone.
   'announce.fine_stone': '{stone} ({n|# piece|# pieces}) has come in, and the order "{order}" takes any stone there is{more}. [o], then [f] on the order, names its stone.',
   'announce.fine_stone.more': ', like {n|# other|# others}',
