@@ -30,6 +30,7 @@ Every command, its fields, its owning system, its validation and the events its 
 | `CancelJob` | `jobId` | 11 | job exists and is cancellable (not `completing`) | `JobCancelled` |
 | `SetJobPriority` | `jobId, priority` | 11 | job open, blocked or claimed | — |
 | `SetStandingOrder` | `name, on` | 11 | own table name; boolean on | — |
+| `FetchDead` | `dwarfId, how` | 11 | `how` is `leave`, `now` or `wait` (`bad_setting`); the place where the dwarf fell is kept in mind (`not_found`) (11 § Blocking and retry, *Where one of us fell*) | `DeadAwaited` when it changes something |
 | `AssignTitle` | `dwarfId \| 0, title` | 10 | adult; one holder per title | `TitleAssigned` |
 | `RenameDwarf` | `dwarfId, name` | 10 | 1–24 characters | — |
 | `SetSchedule` | `dwarfId, sleepStartHour` | 10 | 0–23 | — |

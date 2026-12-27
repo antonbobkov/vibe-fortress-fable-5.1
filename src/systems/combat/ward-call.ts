@@ -21,7 +21,7 @@ const NOBODY: ReadonlySet<EntityId> = new Set();
 
 /** Whether a member of the squad would now be on duty for its training alone: `train`, a calm alert, no order, no patrol, nobody to stand by, and no station shift. */
 export function drillsOnly(squad: Squad, id: EntityId, alert: Alert, tick: Tick): boolean {
-  return squad.mode === 'train' && alert === 'calm' && squad.orders.length === 0 && squad.standBy === undefined &&
+  return squad.mode === 'train' && alert === 'calm' && squad.modeBefore === undefined && squad.orders.length === 0 && squad.standBy === undefined &&
     (squad.patrol ?? []).length === 0 && !isOnStationShift(squad, id, tick);
 }
 

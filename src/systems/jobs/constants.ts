@@ -54,6 +54,16 @@ export const HAND_WAIT_LONG_TICKS = 600;
 export const HAND_SECOND_TICKS = 100;
 /** § Assignment, *A bench keeps its hand*: who is farther than this from the bench is not waited for, in the distance of step 2 (unmeasured). */
 export const HAND_NEAR_TILES = 48;
+/** § Blocking and retry, *Where one of us fell*: how long nobody is sent to where a beast killed a dwarf while the beast is about, with no word from the player (unmeasured). */
+export const DEATH_WAIT_DAYS = 4;
+/** The beast is about there within this many tiles, a level counting for two (unmeasured). */
+export const BEAST_ABOUT_TILES = 24;
+/** Work this near the place waits. */
+export const DEATH_PLACE_TILES = 8;
+/** The body, and what fell with it: this near (unmeasured). */
+export const BODY_TILES = 2;
+/** With a building of the hall this near the body alone waits, and only while the beast is beside it (unmeasured). */
+export const NEAR_HALL_TILES = 8;
 /** Hauling is below default work. */
 export const HAUL_PRIORITY = 6;
 export const HAUL_PRIORITY_FOOD = 5;

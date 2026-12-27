@@ -78,6 +78,8 @@ export interface FeastEvening {
   /** No midwinter: the harvest evening (`harvest.ts`), which lasts `hours`: the fire's tile and the places round it, none by the hearth, and why it is there. */
   readonly harvest?: { readonly ring: readonly TileIndex[]; readonly hours: number };
   readonly indoors?: HarvestIndoors | '';
+  /** What shuts the way out, when that is why. */
+  readonly blocker?: EntityId;
 }
 
 /** `MidwinterView.more`: what makes a feast great the winter after a great one: either of the two. */
@@ -144,7 +146,24 @@ export class Midwinter {
   constructor(private readonly activities: Activities, private readonly mourning: Mourning) {
     // Whoever sits down stays to the end.
     activities.feastUntil = (tick) => (this.until > tick ? this.until : tick + SIT_TICKS);
-    activities.keepsMeals = (tick) => this.standing(tick)?.state === 'called';
+    activities.keepsMeals = (ctx) => this.keptMeals(ctx);
+  }
+
+  /** The good meals that are kept, with the tick and the state of the store they were counted at. Derived. */
+  private kept: { readonly key: string; readonly ids: ReadonlySet<EntityId> | null } = { key: '', ids: null };
+
+  /** § The midwinter feast, What it takes: from the call to the evening the good meals are kept while there are no more than it takes, and so for a Thane who is to come (28), for the guests' share too; null while none are. */
+  private keptMeals(ctx: TickContext): ReadonlySet<EntityId> | null {
+    const strangers = ctx.readers.has('21') ? ctx.readers.of<{ supperGuests?(): number }>('21').supperGuests?.() ?? 0 : 0;
+    if (strangers === 0 && this.standing(ctx.tick)?.state !== 'called') return null;
+    const { entities } = ctx.world;
+    const key = `${ctx.tick}|${entities.revision(C.Item)}`;
+    if (this.kept.key !== key) {
+      const { meals } = this.stock(entities, ctx.registry);
+      const need = ctx.readers.of<DwarvesReader>('10').list().length + strangers;
+      this.kept = { key, ids: units(meals) > need ? null : new Set(meals.map((m) => m.id)) };
+    }
+    return this.kept.ids;
   }
 
   /** The day of winter; none, or less, in the autumn before it. */
@@ -356,9 +375,9 @@ export class Midwinter {
   }
 
   /** What was laid out for it: food for so many, and drinks. */
-  setTable(food: number, ale: number, indoors: HarvestIndoors | ''): void {
+  setTable(food: number, ale: number, indoors: HarvestIndoors | '', blocker?: EntityId): void {
     const evening = this.feast?.evening;
-    if (evening !== undefined) this.feast = { ...(this.feast as MidwinterState), evening: { ...evening, meals: food, ale, indoors } };
+    if (evening !== undefined) this.feast = { ...(this.feast as MidwinterState), evening: { ...evening, meals: food, ale, indoors, ...(blocker === undefined ? {} : { blocker }) } };
   }
 
   /** Whether a party that was warned of is due within a day. */

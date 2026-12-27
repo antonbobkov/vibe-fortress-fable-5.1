@@ -142,6 +142,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'with a designation or zone tool: set priority': 'priority',
   'with a building tool: rotate': 'rotate',
   'with a building tool: cycle material': 'cycle_material',
+  'with a building tool: cycle material; with none: leave the dead where a beast is about, or take that back': 'cycle_material',
   'with a selection: cancel designations / remove zone / cancel building': 'delete_selection',
   'move selection': 'select',
   scroll: 'scroll',
@@ -267,6 +268,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'add members': 'add_members',
   'remove members': 'remove_members',
   'ranged or melee': 'ranged',
+  'one kind of weapon for all': 'one_kind',
   'squad stance: pursue or hold': 'stance',
   // The map selection and the sidebar panels' own keys.
   'forbid everything on the selected tiles': 'forbid',

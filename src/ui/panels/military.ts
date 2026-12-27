@@ -18,6 +18,7 @@ import { SQUAD_MAX_COUNT, SQUAD_MAX_SIZE, TICKS_PER_YEAR } from '@core/constants
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { Rect } from '@render/cellbuffer';
 import { CARELESS_SAFE_SKILL } from '@systems/combat/constants';
+import { ownWeaponClass } from '@systems/combat/equipment';
 import { nearPrey } from '@systems/combat/muster';
 import { carriesHome, standsBy } from '@systems/combat/stand-by';
 import { drillsOnly } from '@systems/combat/ward-call';
@@ -112,7 +113,7 @@ export function armedLines(ctx: PanelContext, squad: SquadWithId): { readonly te
     const weapon = heldWeapon(readers, registry, id);
     const row = weapon === 0 ? undefined : weaponRowOf(readers, registry, weapon);
     if (row === undefined) unarmed.push(id);
-    else if (!isChannel(row) && ((wanted !== 'any' && row.weaponClass !== wanted) || (ranged && row.launcher === undefined))) without.push(id);
+    else if (!isChannel(row) && ((wanted !== 'any' && row.weaponClass !== wanted && row.weaponClass !== ownWeaponClass(readers.entities, registry, squad, id)) || (ranged && row.launcher === undefined))) without.push(id);
     if (row?.training === true) wooden += 1;
     // 16 § Training: a member fighting with a training weapon found no real one to take up.
     if (row?.training === true && (readers.entities.get(id, C.Soldier)?.targetId ?? 0) !== 0) harmless.push(id);
@@ -140,6 +141,19 @@ export function armedLines(ctx: PanelContext, squad: SquadWithId): { readonly te
     return strings.get(where === '' ? 'ui.military.no_ammo_stock_any' : 'ui.military.no_ammo_stock', { ammo: ammoWord(registry, d.ammo), where });
   });
   return { text: parts.join(' · '), alert: lacking || dry.length > 0, stock: stockText, ammo };
+}
+
+/** 16 § Equipment, his own weapon: who of the squad keeps to another kind than the squad's, and whether it is in the hand: "Katla B. keeps to the axe". */
+export function ownKindLines(ctx: PanelContext, squad: SquadWithId): string[] {
+  const { readers, registry, strings } = ctx;
+  if (squad.equipment.weaponClass === 'any') return [];
+  return squad.members.flatMap((id) => {
+    const own = ownWeaponClass(readers.entities, registry, squad, id);
+    if (own === '') return [];
+    const held = heldWeapon(readers, registry, id);
+    const has = held !== 0 && weaponRowOf(readers, registry, held)?.weaponClass === own;
+    return [strings.get(has ? 'ui.military.own_kind' : 'ui.military.own_kind_lacks', { name: shortDwarfName(readers.entities.get(id, C.Creature)?.name ?? ''), weapon: own })];
+  });
 }
 
 /**
@@ -255,7 +269,7 @@ function carriedHome(ctx: PanelContext, squad: SquadWithId, id: EntityId): Entit
 export function squadStatus(ctx: PanelContext, squad: SquadWithId): { readonly text: string; readonly alert: boolean } | null {
   if (squad.members.length === 0 || !ctx.readers.has('16')) return null;
   const strings = ctx.strings;
-  if (squad.mode === 'off' && ctx.readers.of<CombatReader>('16').alert() === 'calm' && !squad.orders.some((o) => o.kind === 'kill') &&
+  if (squad.mode === 'off' && squad.modeBefore === undefined && ctx.readers.of<CombatReader>('16').alert() === 'calm' && !squad.orders.some((o) => o.kind === 'kill') &&
     squad.standBy === undefined && !squad.members.some((id) => ctx.readers.entities.get(id, C.Soldier)?.duel !== undefined || carriesHome(ctx.readers, squad, id) || ctx.readers.entities.has(id, C.Away))) return { text: strings.get('ui.military.off_duty'), alert: false };
   const counts = new Map<SquadState, EntityId[]>();
   for (const id of squad.members) {
@@ -312,7 +326,7 @@ export function bestCombatSkill(ctx: PanelContext, id: EntityId): string {
  * goblin captain and 2 more; follow: Liv H."; '' with neither. A target gone from the map is not
  * named (16 drops its order).
  */
-export function squadOrdersText(ctx: PanelContext, squad: Pick<SquadWithId, 'orders'> & Partial<Pick<SquadWithId, 'members' | 'mode'>>): string {
+export function squadOrdersText(ctx: PanelContext, squad: Pick<SquadWithId, 'orders'> & Partial<Pick<SquadWithId, 'members' | 'mode' | 'modeBefore'>>): string {
   const alive = (id: EntityId): boolean => ctx.readers.entities.alive(id) && ctx.readers.entities.get(id, C.Creature) !== undefined;
   const kills = squad.orders.flatMap((o) => (o.kind === 'kill' && alive(o.targetId) ? [o.targetId] : []));
   const follow = squad.orders.flatMap((o) => (o.kind === 'follow' && alive(o.dwarfId) ? [o.dwarfId] : []));
@@ -322,7 +336,7 @@ export function squadOrdersText(ctx: PanelContext, squad: Pick<SquadWithId, 'ord
     const c = ctx.readers.entities.get(first, C.Creature);
     const target = creatureWords(ctx.strings, ctx.registry, c?.name, c?.species);
     const kill = kills.length === 1 ? ctx.strings.get('ui.military.orders_kill', { target }) : ctx.strings.get('ui.military.orders_kill_more', { target, n: kills.length - 1 });
-    parts.push(killGoers(ctx, squad.members ?? [], kill, squad.mode === undefined || calledForKill(ctx, { mode: squad.mode })));
+    parts.push(killGoers(ctx, squad.members ?? [], kill, squad.mode === undefined || calledForKill(ctx, { ...squad, mode: squad.mode })));
   }
   const whom = follow[follow.length - 1];
   if (whom !== undefined) parts.push(ctx.strings.get('ui.military.orders_follow', { dwarf: shortDwarfName(ctx.readers.entities.get(whom, C.Creature)?.name ?? '') }));
@@ -333,8 +347,8 @@ export function squadOrdersText(ctx: PanelContext, squad: Pick<SquadWithId, 'ord
  * 16 § Squads: whether a squad's kill orders call it from work (mode Off under the Calm alert), so
  * that only its armed members go; a squad already on duty takes them whole.
  */
-function calledForKill(ctx: PanelContext, squad: Pick<SquadWithId, 'mode'>): boolean {
-  return squad.mode === 'off' && (!ctx.readers.has('16') || ctx.readers.of<CombatReader>('16').alert() === 'calm');
+function calledForKill(ctx: PanelContext, squad: Pick<SquadWithId, 'mode' | 'modeBefore'>): boolean {
+  return squad.mode === 'off' && squad.modeBefore === undefined && (!ctx.readers.has('16') || ctx.readers.of<CombatReader>('16').alert() === 'calm');
 }
 
 /**
@@ -413,13 +427,13 @@ export function alertDoors(readers: ReaderSet): AlertDoors {
  * "Calm: everyone works.". While the fortress has a built Lock on alert door, the Calm and Watch
  * lines also say what those doors do: a Hearth alert's lock holds under Watch and opens at Calm.
  */
-export function alertLine(strings: Strings, alert: Alert, squads: readonly Pick<SquadWithId, 'name' | 'members' | 'mode'>[], doors: AlertDoors = 'none'): string {
+export function alertLine(strings: Strings, alert: Alert, squads: readonly Pick<SquadWithId, 'name' | 'members' | 'mode' | 'modeBefore'>[], doors: AlertDoors = 'none'): string {
   if (alert === 'hearth') return strings.get('ui.military.alert_hearth');
   if (alert === 'watchful') {
     return strings.get(doors === 'held' ? 'ui.military.alert_watchful_held' : doors === 'open' ? 'ui.military.alert_watchful_open' : 'ui.military.alert_watchful');
   }
-  const parts = squads.flatMap((sq) => (sq.mode === 'off' || sq.members.length === 0 ? [] : [
-    strings.get(sq.mode === 'train' ? 'ui.military.alert_calm_part_train' : 'ui.military.alert_calm_part_active', { n: sq.members.length, squad: sq.name }),
+  const parts = squads.flatMap((sq) => ((sq.mode === 'off' && sq.modeBefore === undefined) || sq.members.length === 0 ? [] : [
+    strings.get(sq.modeBefore !== undefined ? 'ui.military.alert_calm_part_kept' : sq.mode === 'train' ? 'ui.military.alert_calm_part_train' : 'ui.military.alert_calm_part_active', { n: sq.members.length, squad: sq.name }),
   ]));
   if (parts.length === 0) return strings.get(doors === 'none' ? 'ui.military.alert_calm' : 'ui.military.alert_calm_doors');
   return strings.get(doors === 'none' ? 'ui.military.alert_calm_but' : 'ui.military.alert_calm_but_doors', { list: listText(strings, parts, 'and') });
@@ -749,6 +763,14 @@ export class MilitaryPanel {
     return { type: 'SetSquadEquipment', squadId: squad.id, equipment: { ...squad.equipment, ranged: !squad.equipment.ranged } };
   }
 
+  /** `[u]`: every member takes the squad's kind of weapon, a master of another too, or each master keeps to his own (16 § Equipment). */
+  toggleOneKind(ctx: PanelContext): Command | null {
+    const squad = this.selectedSquad(ctx);
+    // With any weapon there is no one kind to keep to.
+    if (!squad || squad.equipment.weaponClass === 'any') return null;
+    return { type: 'SetSquadEquipment', squadId: squad.id, equipment: { ...squad.equipment, oneKind: squad.equipment.oneKind !== true } as SquadWithId['equipment'] };
+  }
+
   /** `[i]`: the squad's stance, `pursue` to `hold` and back (16 § Squads). */
   toggleStance(ctx: PanelContext): Command | null {
     const squad = this.selectedSquad(ctx);
@@ -1053,7 +1075,7 @@ export class MilitaryPanel {
     if ((k === 'PageUp' || k === 'PageDown') && scrollKey(this.detail, press)) return true;
 
     // Every key of the squad below needs one: with none, the key says so and does nothing else.
-    if (letter !== '' && 'scblnypkfqmotvarwgjxdi'.includes(letter) && this.selectedSquad(ctx) === undefined) {
+    if (letter !== '' && 'scblnypkfqmotvarwgjuxdi'.includes(letter) && this.selectedSquad(ctx) === undefined) {
       ctx.notice?.(militaryNoSquad(ctx));
       return true;
     }
@@ -1109,6 +1131,7 @@ export class MilitaryPanel {
     if (letter === 'w') { this.openChoice(ctx, 'weapon'); return true; }
     if (letter === 'g') { this.openChoice(ctx, 'armor'); return true; }
     if (letter === 'j') return submit(this.toggleRanged(ctx));
+    if (letter === 'u') return submit(this.toggleOneKind(ctx));
     if (letter === 'i') return submit(this.toggleStance(ctx));
     if (letter === 'd' && press.shift) { this.openChoice(ctx, 'draughts'); return true; }
 
@@ -1280,6 +1303,12 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
     label(s, col, row, part, { width });
     row += 1;
   }
+  // 16 § Squads, Standing down: the alert is calm again and a foe is still about.
+  const kept = currentAlert === 'calm' && squad.modeBefore !== undefined && squad.members.length > 0 ? ctx.strings.get('ui.military.mode_kept') : '';
+  for (const part of kept === '' ? [] : wrapHang(kept, width, 2)) {
+    label(s, col, row, part, { fg: t.alert, width });
+    row += 1;
+  }
   captionButtons(s, col, row, ctx.strings.get('ui.military.mode_keys'), [
     () => panel.changeMode(ctx, 'off', host),
     () => panel.changeMode(ctx, 'train', host),
@@ -1371,6 +1400,19 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
     if (cmd) ctx.submit(cmd);
   });
   row += 1;
+  // 16 § Equipment, his own weapon: the choice, and under it who keeps to another kind.
+  if (squad.equipment.weaponClass !== 'any') {
+    label(s, col, row, ctx.strings.get('ui.military.one_kind', { mark: squad.equipment.oneKind === true ? '■' : '□' }), { width });
+    s.hit({ col: col + 2, row, cols: width - 2, rows: 1 }, () => {
+      const cmd = panel.toggleOneKind(ctx);
+      if (cmd) ctx.submit(cmd);
+    });
+    row += 1;
+  }
+  for (const part of ownKindLines(ctx, squad).flatMap((line) => wrapHang(line, width, 4))) {
+    label(s, col, row, part, { fg: t.dim, width, keys: false });
+    row += 1;
+  }
   // 25 § Draughts: the squad's ordered list; each member carries one of each.
   const listed = (squad.equipment.draughts ?? []).map((d) => ctx.registry.table<{ id: string; name: string }>('items').byId(d)?.name ?? d);
   // The list wraps under its caption, so every draught on it is read.

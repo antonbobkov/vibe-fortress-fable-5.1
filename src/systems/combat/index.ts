@@ -3,7 +3,8 @@
  */
 
 import { dayIndexOf } from '@core/calendar';
-import { C } from '@core/components';
+import { C, type Squad } from '@core/components';
+import { TICKS_PER_HOUR } from '@core/constants';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import type { CommandType } from '@core/command-types';
 import type { EventType } from '@core/event-types';
@@ -30,11 +31,13 @@ import {
   GUEST_HOLD_TICKS,
   HELD_SHOT_TILES_PAST,
   REEQUIP_CHECK_DAYS,
+  TRAIN_IDLE_HOURS,
 } from './constants';
 import { isCreatureHostile, isFactionHostile } from './factions';
 import { bloodBelowPercent, getSkill, outOfPerception, resolveMelee, targetLost, weaponOf } from './melee';
 import { advanceProjectiles, blocksProjectile, bresenhamRay, findAmmoForShooter, fireRanged, lineOfSightRanged, shotCooldownTicks, stepShut } from './ranged';
 import { NOBODY, type ToComrade } from './to-comrade';
+import { insideCall, stepFoesInside, type FoesInside } from './foe-inside';
 import { raidCall, stepRaidWatch, type RaidWatch } from './raid-watch';
 import { makeCombatReader, type CombatReader } from './reader';
 import {
@@ -48,6 +51,7 @@ import {
   setSquadMembers,
   setSquadMode,
   standDown,
+  standDownLate,
   setSquadPatrol,
   setSquadStation,
   memberPost,
@@ -155,6 +159,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
   private comrades: ToComrade = NOBODY;
   /** § Squads, up for a raid. Saved, omitted when no raid is in view. */
   private raid: RaidWatch | null = null;
+  /** § Squads, a foe inside the doors. Saved, omitted when nobody is in. */
+  private inside: FoesInside | null = null;
   /**
    * § Training: the tick from which each member may start its next session. Saved (T-1448): the
    * entries still to come, which are all that a later tick can tell from an absent one.
@@ -224,6 +230,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       (tile) => this.brokenDoors.has(tile),
       (id) => this.comrades.aid.get(id) ?? null,
       () => raidCall(this.raid, this.world?.calendar.tick ?? 0),
+      (id) => insideCall(ctx, this.inside, id, this.world?.calendar.tick ?? 0),
     );
 
     // Registrations
@@ -244,6 +251,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     ctx.register.announcement('ArtifactTakenUp', { severity: 'note', stringKey: 'announce.artifact.taken_up' });
     // § Squads, giving ground (T-1593): the post is left, for a while.
     ctx.register.announcement('SquadGaveGround', { severity: 'alert', stringKey: 'announce.squad_gave_ground' });
+    ctx.register.announcement('SquadsStoodDown', { severity: 'note', stringKey: 'announce.squads_stood_down' });
+    ctx.register.announcement('TrainingIdle', { severity: 'alert', stringKey: 'announce.training_idle' });
     // A blow is a note of the Combat tab; the fortress's engagement line is the alert (16 § Combat log).
     ctx.register.announcement('AttackResolved', {
       severity: 'note',
@@ -942,9 +951,44 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     }
 
     // § Squads, up for a raid: a rule of the hall, as going to a comrade is.
-    if (this.options.toComrades !== false) this.raid = stepRaidWatch(ctx, this.raid, this.targets);
+    if (this.options.toComrades !== false) {
+      this.raid = stepRaidWatch(ctx, this.raid, this.targets);
+      this.inside = stepFoesInside(ctx, this.inside);
+      this.standDownLate(ctx);
+    }
 
     threatScan(ctx, this.threatThrottles, (e: EntityId) => this.targets.targetOf(e));
+  }
+
+  /**
+   * § Squads, Standing down: whether a foe is about for whom a squad stays on duty at a calm alert: one inside the doors or one it fights,
+   * and for a squad the player made `active` also a raid in view.
+   */
+  private foeAbout(squad: Squad): boolean {
+    return (this.inside?.foes.length ?? 0) > 0 || squad.members.some((m) => this.targets.targetOf(m) !== 0) || (squad.mode === 'active' && this.raid !== null);
+  }
+
+  private standDownLate(ctx: TickContext): void {
+    if (this.alertState !== 'calm') return;
+    const squads = standDownLate(ctx.world.entities, (squad) => this.foeAbout(squad));
+    if (squads.length === 0) return;
+    updateSquadDuty(ctx.world.entities, 'calm', ctx.registry, ctx.readers);
+    ctx.emit({ type: 'SquadsStoodDown', squads });
+  }
+
+  /** § Training: a squad set to train with no barracks is told of once, `TRAIN_IDLE_HOURS` after it could have begun. */
+  private watchTraining(ctx: TickContext): void {
+    if (this.alertState !== 'calm') return;
+    for (const squadId of ctx.world.entities.with(C.Squad)) {
+      const squad = ctx.world.entities.get(squadId, C.Squad);
+      if (squad === undefined) continue;
+      if (squad.mode !== 'train' || squad.members.length === 0 || (getBarracksForSquad(ctx, squadId, squad.barracksZoneId)?.tiles.length ?? 0) > 0) { delete squad.idleSince; continue; }
+      if (squad.idleSince === undefined) squad.idleSince = ctx.tick;
+      else if (squad.idleSince >= 0 && ctx.tick - squad.idleSince >= TRAIN_IDLE_HOURS * TICKS_PER_HOUR) {
+        squad.idleSince = -1;
+        ctx.emit({ type: 'TrainingIdle', squadId });
+      }
+    }
   }
 
   override handle(event: GameEvent, ctx: TickContext): void {
@@ -1028,6 +1072,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       return;
     }
     if (event.type === 'HourPassed') {
+      this.watchTraining(ctx);
       if (this.brokenDoors.size > 0 && ctx.readers.has('14')) {
         const buildings = ctx.readers.of<BuildingsReader>('14');
         for (const tile of [...this.brokenDoors]) if (buildings.doorAt(tile)) this.brokenDoors.delete(tile);
@@ -1073,9 +1118,9 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       const to = rawLevel as Alert;
       this.alertState = to;
       ctx.world.fortress.alert = to;
-      const back = standDown(ctx.world.entities, from, to);
+      const { back, stay } = standDown(ctx.world.entities, from, to, (squad) => this.foeAbout(squad));
       updateSquadDuty(ctx.world.entities, to, ctx.registry, ctx.readers);
-      ctx.emit({ type: 'AlertChanged', from, to, ...(back.length === 0 ? {} : { back }) });
+      ctx.emit({ type: 'AlertChanged', from, to, ...(back.length === 0 ? {} : { back }), ...(stay.length === 0 ? {} : { stay }) });
       return OK;
     }
 
@@ -1177,6 +1222,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       ...(this.threatThrottles.size > 0 ? { threatThrottles: Array.from(this.threatThrottles).sort((a, b) => a[0] - b[0]) } : {}),
       ...(this.charges.runs.size > 0 ? { charges: this.charges.save() } : {}),
       ...(this.raid !== null ? { raid: this.raid } : {}),
+      ...(this.inside !== null ? { inside: this.inside } : {}),
       alert: this.alertState,
       targets: this.targetManager ? Array.from(this.targetManager.targets.entries()) : [],
       cooldownUntil: this.targetManager ? Array.from(this.targetManager.cooldownUntil.entries()) : [],
@@ -1204,6 +1250,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     for (const tile of state.brokenDoors ?? []) this.brokenDoors.add(tile);
     this.charges.load(state.charges);
     this.raid = state.raid ?? null;
+    this.inside = state.inside ?? null;
     if (this.targetManager !== null) {
       this.targetManager.targets.clear();
       for (const [k, v] of state.targets ?? []) this.targetManager.targets.set(k, v);

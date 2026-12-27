@@ -108,7 +108,7 @@ The music key and the mute key act on every screen, not only the fortress: a scr
 | `Enter` | act at the map cursor |
 | `1`–`9` | with a designation or zone tool: set priority |
 | `r` | with a building tool: rotate |
-| `x` | with a building tool: cycle material |
+| `x` | with a building tool: cycle material; with none: leave the dead where a beast is about, or take that back |
 | `Delete` | with a selection: cancel designations / remove zone / cancel building |
 | `w` | playground: the erase tool |
 
@@ -401,6 +401,7 @@ The building panel's keys (`ui-screens/panels.md` § Building). The panel opens 
 | `[a]` | add members |
 | `[r]` | remove members |
 | `[j]` | ranged or melee |
+| `[u]` | one kind of weapon for all |
 | `[i]` | squad stance: pursue or hold |
 
 `1` and `2` lower the alert at once, except while a hostile party is on the map (from Hearth, also while one is announced as coming): then they ask first, default No (`c_lower_alert`, `c_lower_alert_coming`; `ui-screens/panels.md` § Military). Raising the alert never asks.
@@ -998,6 +999,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.miasma_advice` | "A refuse stockpile outdoors, or a dump, takes rotten food away." |
 | `announce.rot_soon` | "{n} food will rot within {days\|day\|days}; the largest stack is {stack} in {place}." |
 | `announce.unburied` | "{n\|dead dwarf waits\|dead wait} for burial and no coffin is free: build coffins [b > Furniture], best in a tomb [z]." |
+| `announce.unburied.awaited` | "{n\|dead dwarf waits\|dead wait} for burial: {beast} is still about where {who} lies, and nobody goes there." |
 | `announce.unburied.few` | "{n\|dead dwarf waits\|dead wait} for burial and only {free\|coffin is\|coffins are} free: build {more} more [b > Furniture]." |
 | `announce.unburied.free` | "{n\|dead dwarf waits\|dead wait} for burial: {free\|coffin is\|coffins are} free." |
 | `announce.unburied.shut` | "{n\|dead dwarf waits\|dead wait} for burial and {shut\|coffin stands\|coffins stand} empty where no one can reach, {shut\|!at\|!the first at} ({x},{y},z{z}): something shuts the way in." |

@@ -57,6 +57,8 @@ select(id):
     want = highest need with an errand (not purpose) over its want threshold, or scheduled sleep
     asks = combat.raidCall() for a squad on 'active' or under Watch, else 'none'   // 16 § Squads, Up for a raid
     if asks == 'up' or (asks == 'turns' and not squadSpares(id)): want = the highest of hunger, thirst and, at 'turns', a rest past its hold mark; no scheduled sleep
+    inside = combat.insideCall(id)                                  // 16 § Squads, A foe inside the doors: every soldier on duty; 'turns' as asks == 'turns'
+    if inside in ('up', 'near'): want = the highest of hunger, thirst and rest past its hold mark; no scheduled sleep; relieved = false
     active = squad.mode == 'active' or alert != 'calm'                 // an alert treats every squad as active
     pressing = a want of hunger, thirst or rest past its hold mark (HOLD_MARK_SHARE of the way from want to critical)
     ordered = alert != 'calm' and hasExplicitOrder(squad)           // a watch (T-1176); off it: watchSince = watchLeft = absent

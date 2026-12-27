@@ -121,10 +121,11 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `MidwinterFeast` | `grade, again, more?, came, hall, ale, meals, short, names, watch?, alarm?` | 10 (on its evening once those who come sit there, or at the alarm that ends it, once a winter at most: `again` a great one after a great one with nothing new, `more` with something new; `watch` those who kept a post; `grade` is `great`, `fair` or `poor`; `short` is `ale`, `meals`, `seats` or empty) | 15, ui |
 | `HarvestOffered` | `days` | 10 (on `DayPassed`, once a year at most: the days to its evening) | ui |
 | `HarvestBrought` | `want, kind, n, missing[]` | 10 (a want of an evening that is called is met; `kind` of a crop, else empty; `missing` the wants still open, `crop:turnip` or `roast`) | ui |
+| `HarvestPlace` | `indoors, tile[, blocker]` | 10 (the morning before a called harvest evening: where the fire will burn, or why the hall will sit by its hearth, `door`, `shut` or `wood`; `blocker`: the building that shuts the way out, 0 when no one of them does, and `tile` is then its place) | ui |
 | `HarvestPassed` | — | 10 (at sunset of the last day it could be put off to) | ui |
 | `HarvestCalled` | `hall, where[, tile]` | 10 (at the sunset of its evening, as the hall sets out: how many dwarves it has, and whether it goes to the `fire`, at `tile`, or the `hearth`) | ui |
 | `HarvestFire` | `tile, lit` | 10 (as the hall goes out to it, and at the evening's end) | 14 (places and removes `harvest_fire`) |
-| `HarvestEvening` | `grade, indoors, came, hall, kinds[], extras[], ale, best[, tile, watch[], alarm]` | 10 (once those who come sit there, or at the alarm that ends it: `grade` is `full`, `some` or `bare`; `indoors` is why they sit by the hearth, `rain`, `cold`, `wood` or `door`, or empty; `best` who brought in the most, or 0) | 15, ui |
+| `HarvestEvening` | `grade, indoors, came, hall, kinds[], extras[], ale, best[, tile, blocker, watch[], alarm]` | 10 (once those who come sit there, or at the alarm that ends it: `grade` is `full`, `some` or `bare`; `indoors` is why they sit by the hearth, `rain`, `cold`, `wood` or `door`, or empty; `best` who brought in the most, or 0) | 15, ui |
 | `HarvestLine` | `line[, by, k, who, what, n, again / scene, id, who, kind / kinds[], missing[]]` | 10 (that night the `tale` and the `scene`, in the `morning` the seed put by or what was wanting) | ui |
 | `DwarfOutdoorsIn` | `id, weather` | 10 | 15 |
 | `SawMasterwork` | `id, itemId` | 10 | 15 |
@@ -138,6 +139,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `TitleAssigned` | `dwarfId, title, previousId` | 10 | 16, 20, ui |
 | `DwarfBecameAdult` | `id` | 10 | 11, 15, ui |
 | `JobTurnedBack` | `jobId, jobType, danger, times, tile, target[, hostileId]` | 11 | ui |
+| `DeadAwaited` | `id, name, tile, beast, how` | 11 (`id`: the dead dwarf; `how`: `leave`, `now` or `wait` as the player said, or `over`: the days of the wait are over with the beast still about; `beast`: the one that is about, or 0) | ui |
 | `JobCreated` / `JobClaimed` / `JobStarted` / `JobCompleted` / `JobCancelled` / `JobBlocked` / `JobUnblocked` | `jobId, jobType[, workerId, target, reason]` | 11 | producers (03, 07, 08, 09, 12, 13, 14, 17, 19, 20), 10 (xp on completed), 15 (a big dig finished; an item stored, 15 § Likes), ui |
 | `ItemReserved` | `itemId, jobId` | 11 | 13 |
 | `ItemReleased` | `itemId, jobId` | 10, 11 | 13 |
@@ -163,6 +165,9 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BearerSet` | `itemId, dwarfId, prevId[, fell, name, bearer, tile]` | 13 (`dwarfId` 0: nobody now; `fell`, when no order took it: `death` or `dropped`, with its `name`, the last bearer's (`bearer`) and the `tile` it lies on) | ui |
 | `ArtifactTakenUp` | `itemId, dwarfId, name` | 16 (a squad's look at kit takes up a plain artifact, by no order) | ui |
 | `SquadGaveGround` | `squadId, targetId` | 16 (a squad on hold leaves its posts for a foe that strikes from where none of it can strike back; once a party, or a lone foe) | ui |
+| `SquadsStoodDown` | `squads[]` | 16 (the squads that stayed on duty under a calm alert for a foe who is gone, and are what they were before it) | ui |
+| `SoldierCalled` | `id, from` | 10 (a soldier on duty leaves what he is at for a foe inside the doors, 16 § Squads; `from`: `hunger`, `thirst`, `talk`, `seat`, `bed`, `sleep`) | ui |
+| `TrainingIdle` | `squadId` | 16 (a squad set to train has no barracks; once) | ui |
 | `InspirationOffered` | `inspirationId, dwarfId, name, itemType, material` | 10 (on a day of its own, at most one a season) | 24 (hint), ui |
 | `InspirationAnswered` | `inspirationId, dwarfId, name, itemType, material, answer` | 10 (`answer`: yes, later, no) | 15, 24 (hint), ui |
 | `InspirationWaiting` | `inspirationId, dwarfId, name, itemType, material, daysLeft, state, missing[]` | 10 (`INSPIRE_WAIT_ANSWER_DAYS` before an offer lapses, `INSPIRE_WAIT_HOLD_DAYS` before a hold does; `state`: offered, held; `missing`: `{ match, material?, count }` of each line short) | ui |
@@ -210,7 +215,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CreatureFled` | `id, from` | 16 | 18 |
 | `ThreatNearby` | `id, hostileId` | 16 | 10, 11, 15, 25 (the `fire` draughts) |
 | `SquadOrderIssued` | `squadId, order` | 16 | 10 (a kill order at Calm: those it sends choose afresh) |
-| `AlertChanged` | `from, to[, back[]]` | 16 (`back`: the squads that go back to the mode they had before the alert) | 08, 10, 11, 14, 19, ui |
+| `AlertChanged` | `from, to[, back[], stay[]]` | 16 (`back`: the squads that go back to the mode they had before the alert; `stay`: those that stay on duty while a foe is about) | 08, 10, 11, 14, 19, ui |
 | `KillRecorded` | `killerId, victimId, hostile, hunted, killerName, killerSpecies, victimName, victimSpecies[, mistake]` | 16 | 13 (`art.kills`), 15, 24 (milestones, legend) |
 | `TrainingSession` | `squadId, members[]` | 16 | 15 (barracks thought) |
 | `WoundInflicted` | `id, part, type, severity` | 17 | 15 |

@@ -57,13 +57,23 @@ function endDuel(entities: EntityStore, id: EntityId, squad: Squad): void {
   entities.add(id, C.Soldier, { ...rest, stance: squad.stance ?? 'pursue', targetId: 0 });
 }
 
+/** § Squads, Standing down: whether a squad is still on duty after the alert, for a foe who is about. */
+export function keptOnDuty(squad: Pick<Squad, 'modeBefore'>, alert: Alert): boolean {
+  return alert === 'calm' && squad.modeBefore !== undefined;
+}
+
+/** § Training: whether a squad drills now: `train` at a calm alert, with no foe about for whom it is still on duty. */
+export function trains(squad: Pick<Squad, 'mode' | 'modeBefore'>, alert: Alert): boolean {
+  return squad.mode === 'train' && alert === 'calm' && !keptOnDuty(squad, alert);
+}
+
 /**
  * Whether a squad's members are on duty (16 § Squads): in `train` or `active` mode, under a `watchful`
  * or `hearth` alert, or while a kill order stands in its queue (an `off` squad goes out for the kill
  * and back to work once its kills are done; on `hold` it goes for none, and stays at work).
  */
 export function isSquadEffectiveActive(squad: Squad, alert: Alert): boolean {
-  if (alert === 'watchful' || alert === 'hearth') return true;
+  if (alert === 'watchful' || alert === 'hearth' || keptOnDuty(squad, alert)) return true;
   return squad.mode === 'active' || squad.mode === 'train' || (squad.stance !== 'hold' && squad.orders.some((order) => order.kind === 'kill'));
 }
 
@@ -88,7 +98,7 @@ export function goesToKill(entities: EntityStore, registry: Registry, id: Entity
  */
 function memberOnDuty(entities: EntityStore, registry: Registry | undefined, squad: Squad, alert: Alert, id: EntityId, readers: ReaderSetLike | undefined, out: boolean): boolean {
   if (!isSquadEffectiveActive(squad, alert)) return false;
-  if (registry === undefined || alert === 'watchful' || alert === 'hearth' || squad.mode === 'active' || squad.mode === 'train') return true;
+  if (registry === undefined || alert !== 'calm' || keptOnDuty(squad, alert) || squad.mode === 'active' || squad.mode === 'train') return true;
   return goesToKill(entities, registry, id, readers, out);
 }
 
@@ -268,22 +278,39 @@ export function setSquadLeader(entities: EntityStore, cmd: Command): CommandResu
 
 /**
  * § Squads, Standing down: a squad's mode is kept while the alert is up, and one made `active` in it goes back to that mode
- * when the alert is calm again. Any other mode the player gave it meanwhile stays. The squads that went back.
+ * when the alert is calm again. With a foe still about (`busy`) it stays on duty until nobody is ({@link standDownLate}). Any
+ * other mode the player gave it meanwhile stays. The squads that went back, and those that stay on duty for now.
  */
-export function standDown(entities: EntityStore, from: Alert, to: Alert): EntityId[] {
+export function standDown(entities: EntityStore, from: Alert, to: Alert, busy: (squad: Squad) => boolean = () => false): { back: EntityId[]; stay: EntityId[] } {
   const back: EntityId[] = [];
-  if ((from === 'calm') === (to === 'calm')) return back;
+  const stay: EntityId[] = [];
+  if ((from === 'calm') === (to === 'calm')) return { back, stay };
   for (const id of [...entities.with(C.Squad)]) {
     const squad = entities.get(id, C.Squad);
     if (squad === undefined) continue;
-    if (to !== 'calm') { squad.modeBefore = squad.mode; continue; }
-    if (squad.modeBefore !== undefined && squad.mode === 'active' && squad.modeBefore !== 'active') {
-      squad.mode = squad.modeBefore;
-      back.push(id);
-    }
-    delete squad.modeBefore;
+    if (to !== 'calm') squad.modeBefore ??= squad.mode;
+    else if (squad.modeBefore !== undefined && squad.modeBefore !== 'active' && squad.members.length > 0 && busy(squad)) stay.push(id);
+    else if (goBack(squad)) back.push(id);
   }
+  return { back, stay };
+}
+
+/** The squad is what it was before the alert; whether that changed its mode. */
+function goBack(squad: Squad): boolean {
+  const back = squad.modeBefore !== undefined && squad.mode === 'active' && squad.modeBefore !== 'active';
+  if (back) squad.mode = squad.modeBefore as Squad['mode'];
+  delete squad.modeBefore;
   return back;
+}
+
+/** § Squads, Standing down: under a calm alert, the squads that stayed on duty for a foe who is gone now, and go back. */
+export function standDownLate(entities: EntityStore, busy: (squad: Squad) => boolean): EntityId[] {
+  return entities.with(C.Squad).filter((id) => {
+    const squad = entities.get(id, C.Squad);
+    if (squad?.modeBefore === undefined || busy(squad)) return false;
+    goBack(squad);
+    return squad.members.length > 0;
+  });
 }
 
 export function setSquadMode(entities: EntityStore, cmd: Command, alert: Alert): CommandResult {
@@ -296,6 +323,9 @@ export function setSquadMode(entities: EntityStore, cmd: Command, alert: Alert):
     return reject('bad_setting');
   }
   squad.mode = mode;
+  // Under a calm alert the player's word is the last one: there is nothing to go back to.
+  if (alert === 'calm') delete squad.modeBefore;
+  if (mode !== 'train') delete squad.idleSince;
   updateSquadDuty(entities, alert);
   return OK;
 }
@@ -315,6 +345,7 @@ export function setSquadEquipment(entities: EntityStore, cmd: Command, registry:
   const armor = equipment['armor'];
   if (armor !== undefined && armor !== 'metal' && armor !== 'leather' && armor !== 'any') return reject('bad_setting');
   if (equipment['ranged'] !== undefined && typeof equipment['ranged'] !== 'boolean') return reject('bad_setting');
+  if (equipment['oneKind'] !== undefined && typeof equipment['oneKind'] !== 'boolean') return reject('bad_setting');
   // 25 § Draughts: an ordered list of draught item ids, each one a soldier drinks, none twice.
   const draughts = equipment['draughts'];
   if (draughts !== undefined) {
@@ -322,14 +353,15 @@ export function setSquadEquipment(entities: EntityStore, cmd: Command, registry:
     const rows = registry.table<{ id: string; trigger: string }>('draughts');
     if (draughts.some((d) => typeof d !== 'string' || !rows.has(d) || !soldierTrigger(rows.byId(d)?.trigger))) return reject('bad_setting');
   }
-  const { draughts: listed, ...rest } = rawEquipment as Partial<Squad['equipment']>;
-  const { draughts: _old, ...kept } = squad.equipment;
+  const { draughts: listed, oneKind: _kind, ...rest } = rawEquipment as Partial<Squad['equipment']>;
+  const { draughts: _old, oneKind: hadKind, ...kept } = squad.equipment;
   const next = listed ?? squad.equipment.draughts;
   squad.equipment = {
     ...kept,
     ...rest,
     // An empty list is no list, so a squad that never had one saves as before.
     ...(next !== undefined && next.length > 0 ? { draughts: next.slice() } : {}),
+    ...((equipment['oneKind'] ?? hadKind) === true ? { oneKind: true as const } : {}),
   };
   return OK;
 }
@@ -577,7 +609,7 @@ function fixedPost(
   if (currentOrder) {
     return currentOrder.kind === 'station' ? postOf(currentOrder.tile) : null;
   }
-  if (squad.mode === 'train' && alert === 'calm') {
+  if (trains(squad, alert)) {
     const barracks = getBarracksForSquad(ctx, squadId, squad.barracksZoneId);
     const onStation = squad.station !== null && isOnStationShift(squad, m, ctx.tick);
     if (onStation && squad.station !== null) return postOf(squad.station);
@@ -639,7 +671,7 @@ export function stepSquads(
   const comrades = stepToComrades(ctx, !toComrades ? [] : entities.with(C.Squad).flatMap((squadId) => {
     const squad = entities.get(squadId, C.Squad);
     if (squad === undefined || !goesToComrades(squad, alert)) return [];
-    const drills = squad.mode === 'train' && alert === 'calm';
+    const drills = trains(squad, alert);
     if (drills) for (const m of squad.members) if (drillsOnly(squad, m, alert, ctx.tick)) drilling.add(m);
     return squad.members.filter((m) => (!drills || drilling.has(m)) && entities.alive(m) && entities.has(m, C.Position) && entities.get(m, C.Soldier)?.onDuty === true && followsSquad(entities, m) &&
       entities.get(m, C.Body)?.conscious !== false && targets.targetOf(m) === 0 && goesToKill(entities, ctx.registry, m, ctx.readers));
@@ -845,7 +877,7 @@ export function stepSquads(
         if (followPos) {
           destTile = map.index(followPos.x, followPos.y, followPos.z);
         }
-      } else if (currentOrder === undefined && !(squad.mode === 'train' && alert === 'calm') && squad.station === null &&
+      } else if (currentOrder === undefined && !trains(squad, alert) && squad.station === null &&
           squad.patrol !== null && squad.patrol.length > 0) {
         destTile = advancePatrol(m, squad.patrol, tileM, patrolIndices);
       } else {

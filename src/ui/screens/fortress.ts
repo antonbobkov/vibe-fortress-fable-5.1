@@ -31,6 +31,7 @@ import { nearestBeast } from '../beast-hunt';
 import { paintMapMarkCells } from '../map-marks-cells';
 import { AnnouncementLog, combatOnly, creatureWords, missileWord, taleTold, type Announced, type LogLine } from '../announcements';
 import { drinkNews, StockWatch } from '../drink-low';
+import { deathPlaceOfBody, fetchKey, fetchSaid, leaveKey } from '../death-places';
 import { keepOutKey } from '../keep-out';
 import { barrowDialog, barrowNotice, barrowOrders, graveGoodDialog, sparingBarrows } from '../barrows';
 import { creatureNameOf, hasOwnName } from '../creature-name';
@@ -3325,6 +3326,18 @@ export class FortressScreen implements Screen {
     return { type: 'BuryRemains', itemId, ...(order === null ? {} : { cancel: true }) };
   }
 
+  /** The body of one of ours whose view is open while a beast is about where it lies (11 § Blocking and retry, *Where one of us fell*), or 0. */
+  private lookBody(): EntityId {
+    const at = this.lookAt;
+    return at.kind === 'item' && this.lookGone() === null && deathPlaceOfBody(this.host.readers, at.id) !== undefined ? at.id : 0;
+  }
+
+  /** While the game is paused the log hears of an order at the next tick only: until then the status row says what is to become of the dead. */
+  private saidOfDead(orders: readonly Command[]): void {
+    const text = this.host.speed() === 0 ? fetchSaid({ readers: this.host.readers, registry: this.host.registry, strings: this.strings }, orders) : '';
+    if (text !== '') this.notice(text);
+  }
+
   /** The stranger's remains whose view is open, or 0. */
   private lookRemains(): EntityId {
     const at = this.lookAt;
@@ -3402,9 +3415,11 @@ export class FortressScreen implements Screen {
     if (slab !== 0) { this.lookSlabName.press(this.ctx, slab); return true; }
     const grave = this.lookInGrave();
     if (grave !== 0) { this.lookAllowGood(grave); return true; }
-    const cmd = this.lookBurial() ?? this.lookReturn();
+    const fetch = fetchKey(this.host.readers, this.lookBody());
+    const cmd = this.lookBurial() ?? this.lookReturn() ?? fetch;
     if (cmd !== null) this.host.submit(cmd);
-    return this.lookRemains() !== 0 || this.lookGraveGood() !== 0;
+    if (cmd !== null && cmd === fetch) this.saidOfDead([fetch]);
+    return cmd !== null || this.lookRemains() !== 0 || this.lookGraveGood() !== 0;
   }
 
   /** The keys at the foot of a creature's or an item's view, each a button; a tame grazer's adds its pasture, a stranger's remains their burial, a barrow's good the way back, an artifact its bearer. */
@@ -3415,6 +3430,7 @@ export class FortressScreen implements Screen {
     const back = this.lookReturn();
     const slab = this.lookSlab();
     const grave = this.lookInGrave();
+    const fetch = fetchKey(this.host.readers, this.lookBody());
     return {
       following: this.lookFollow,
       centre: () => void this.lookCentre(),
@@ -3424,6 +3440,7 @@ export class FortressScreen implements Screen {
       link: () => void this.lookView.cycle(1),
       ...(grazer ? { action: { text: pastureFootText(this.ctx, at.id), run: () => void this.lookPastureToggle() } } : {}),
       ...(burial === null ? {} : { action: { text: this.strings.get(burial['cancel'] === true ? 'ui.look.remains.withdraw' : 'ui.look.remains.bury'), run: () => void this.lookBury() } }),
+      ...(fetch === null ? {} : { action: { text: this.strings.get(fetch['how'] === 'now' ? 'ui.look.dead.fetch' : 'ui.look.dead.fetch_not'), run: () => void this.lookBury() } }),
       ...(back === null ? {} : { action: { text: this.strings.get(back['cancel'] === true ? 'ui.look.return.withdraw' : 'ui.look.return.order'), run: () => void this.lookBury() } }),
       ...(grave === 0 ? {} : { action: { text: this.strings.get(this.graveForbidden(grave) ? 'ui.look.return.allow' : 'ui.look.return.keep'), run: () => void this.lookBury() } }),
       ...(slab === 0 ? {} : { action: { text: this.strings.get(`ui.slab.look.${slabState(this.ctx, slab, false).action}`), run: () => void this.lookBury() } }),
@@ -4605,6 +4622,13 @@ export class FortressScreen implements Screen {
             this.build.cycleMaterial(this.ctx);
             return true;
           }
+          // 11 § Blocking and retry, *Where one of us fell*: the dead are left there for now, or no longer.
+          if (!this.toolActive) {
+            const orders = leaveKey(this.host.readers, this.ui.sidebar && this.ui.panel === 'look' ? this.lookBody() : 0);
+            for (const order of orders) this.ctx.submit(order);
+            this.saidOfDead(orders);
+            if (orders.length > 0) return true;
+          }
           break;
         case 'rect_point':
           if (this.picking() && !this.toolActive && this.pickAt(this.actionPoint(), true)) return true;
@@ -4682,7 +4706,7 @@ export class FortressScreen implements Screen {
   private lookViewOwns(press: KeyPress): boolean {
     if (!lookViewLetter(this.keymap, press)) return true;
     const id = this.keymap.resolve('look_panel', press)?.id;
-    if (id === 'bury') return this.lookRemains() !== 0 || this.lookGraveGood() !== 0 || this.lookInGrave() !== 0 || this.lookSlab() !== 0 || this.lookArtifact() !== 0;
+    if (id === 'bury') return this.lookRemains() !== 0 || this.lookGraveGood() !== 0 || this.lookInGrave() !== 0 || this.lookSlab() !== 0 || this.lookArtifact() !== 0 || fetchKey(this.host.readers, this.lookBody()) !== null;
     if (id !== 'pasture') return this.lookAt.kind !== 'tile';
     return this.lookAt.kind === 'creature' && this.lookGone() === null && pastureGrazer(this.host.readers, this.lookAt.id);
   }

@@ -4,6 +4,7 @@
  */
 
 import type { EntityId, Priority, Tick, TileIndex } from '@core/types';
+import type { DeathPlace } from './death-place';
 
 export type JobState =
   | 'open'
@@ -111,6 +112,8 @@ export interface JobsStateV1 {
   turnsTold?: [string, Tick][];
   /** § Assignment, *The tile behind*: per digger that has just dug a tile, the tile, until when he is asked first, the jobs kept for him, and whether it is far from the hall, ascending digger id; omitted when none. */
   faces?: [EntityId, TileIndex, Tick, number[], boolean][];
+  /** § Blocking and retry, *Where one of us fell*: the places kept in mind, in the order of the deaths; omitted when none. */
+  deaths?: DeathPlace[];
   /** 11 has ticked once: its producers and 13's items are connected (D-082). */
   ticked?: boolean;
 }

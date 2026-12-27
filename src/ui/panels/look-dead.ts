@@ -12,6 +12,7 @@ import type { EntityId } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import { GRAVE_WISH, type DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
+import { deathPlaceOfBody, deathWaitWords } from '../death-places';
 import { withArticle } from '../messages';
 import type { Strings } from '../strings';
 import { deathWords, lingeringOf, wishWords } from './look-lingerer';
@@ -35,13 +36,20 @@ export function deadRows(env: { readonly readers: ReaderSet; readonly registry: 
     rows.push({ text: who.profession === '' ? death : strings.get(title === '' ? 'ui.look.lingerer.was' : 'ui.look.dead.was_titled',
       { profession: withArticle(strings, who.profession.toLowerCase()), title, death }) });
   }
-  rows.push(burialRow(env, id, corpse.memorialized === true));
+  rows.push(awaitedRow(env, id) ?? burialRow(env, id, corpse.memorialized === true));
   const l = who === null || who.lingererId === 0 ? undefined : lingeringOf(readers, who.lingererId);
   if (l === undefined || who === null) return rows;
   rows.push({ text: strings.get(`ui.look.dead.lingers.${who.sex}`), tone: 'value' });
   if (l.atRest !== undefined) rows.push({ text: strings.get('ui.look.lingerer.at_rest'), tone: 'value' });
   else if (l.wish !== GRAVE_WISH) rows.push({ text: strings.get(`ui.look.dead.wish.${who.sex}`, { wish: wishWords(env, l) }), tone: 'value' });
   return rows;
+}
+
+/** 11 § Blocking and retry, *Where one of us fell*: why nobody goes for the body, and what the player has said of it; null with no beast about. */
+function awaitedRow(env: { readonly readers: ReaderSet; readonly registry: Registry; readonly strings: Strings }, id: EntityId): DeadRow | null {
+  const place = deathPlaceOfBody(env.readers, id);
+  if (place === undefined || (!place.waits && place.how !== 'now')) return null;
+  return { text: env.strings.get(`ui.look.dead.awaited.${place.how ?? 'wait'}`, deathWaitWords(env, place)), tone: 'alert' };
 }
 
 /** What its burial waits for, or who carries it. */

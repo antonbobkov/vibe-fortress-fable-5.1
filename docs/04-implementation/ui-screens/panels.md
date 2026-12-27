@@ -337,7 +337,7 @@ x 20 drinks other than last winter's
 
 ### The harvest evening
 
-From its offer to its evening (10 § The harvest evening) it has the same line, `[f]` and page: `A harvest evening in 32 days? Your answer: [f]. Still wanted: turnips, bramble berries and a new barrel.` The two are never offered at once. Its keys are the feast's (`midwinter`).
+From its offer to its evening (10 § The harvest evening) it has the same line, `[f]` and page: `A harvest evening in 32 days? Your answer: [f]. Still wanted: turnips, bramble berries and a new barrel.` The two are never offered at once. Its keys are the feast's (`midwinter`). Under a crop of the fields that is wanting, the last day to sow it, or that it is too late, and what stands in the plots; from the day before on, the place of the fire or what keeps the hall by its hearth.
 
 ```
 The harvest evening
@@ -345,8 +345,9 @@ At sunset, in 11 days.
 It is called. The hall is looking at its
 turnips in a new way.
 ──────────────────────────────────────
-It asks for:                 2 missing
-√ 9 turnips                    9 of 9
+It asks for:                 3 missing
+x 9 turnips                    0 of 9
+  From the fields: sow it by Summer 27.
 x 9 bramble berries            4 of 9
   Off the bushes: Designate [d],
   Gather plants.
@@ -876,6 +877,8 @@ A caravan whose stay ends with the request still waiting (`TradeMissed`) raises 
 │ Gear [w] weapon [axe ▾]             │
 │   [g] armor [metal ▾]               │
 │   [j] ranged □                   │
+│   [u] one kind for all □         │
+│     Halvar G. keeps to the mace. │
 │   [S-d] draughts: draught of mending│
 │ Station (60,28,z31)                 │
 │         [s] set  [c] clear      │
@@ -927,6 +930,8 @@ The line under the alert row says what the current alert does, wrapped whole ove
 - Under the armed line, in the alert colour and wrapped, the green archers (16 § Ranged resolution, Held shot; T-1626): the members with a bow or a crossbow whose skill with it is below `CARELESS_SAFE_SKILL`: "Green archers (below skill 10) may hit your own who cross their line. Post them on a wall: Bodil E., Ivar M.". No line with none.
 - Under that, in the alert colour, each member who holds one of the hall's last `TOOL_LINE_FEW` picks or axes: "Hrolf Runebrook keeps one of our 3 picks.", or "keeps our only pick".
 - `[w] weapon` and `[g] armor` (or their dropdown captions) replace the squad details with a single-choice list. The weapon list offers `any` and every weapon class in content but a channel's (25); armor offers `any`, `metal`, `leather`. Each row counts what is in stock and free for it (13's available count: not forbidden, reserved, owned, carried or at the depot): the weapons of the class (`any`: of every class, launchers only for a ranged squad and no launcher for another), saying which of them are tools (`axe (1, a tool)`, `pick (2, all tools)`, `axe (3, one a tool)`, `axe (4, 2 tools)`) and which are training weapons (16 § Training: `sword (1, wooden)`, `sword (2, all wooden)`, `sword (3, one wooden)`, `sword (4, 2 wooden)`), the tools first when a row has both (`any (4, 3 tools, one wooden)`), so a spare training sword does not read as a sword to fight with while the stock line says there is none; the armor pieces of the preference, shields aside (`metal`: of a metal; `leather`: of leather, and the scale pieces; `any`: all). The current value adds `current` (`spear (0, current)`) and is selected initially. `↑↓` moves, `Enter` or a clicked row sends `SetSquadEquipment`, preserving the other preferences; `Esc` or the cancel caption leaves them unchanged.
+- `[u] one kind for all`, there while the squad has a class of its own and not `any`, puts every member on that class. While it is off, a member much better with another class keeps to it (16 § Equipment, His own weapon), and a dim line under it names each: "Katla B. keeps to the axe.", or, while he holds none, "Katla B. is best with the axe, and none is free." The armed line does not count a weapon of his own class as one not of the squad's choice.
+- Under a calm alert, a squad that is still on duty for a foe who is about (16 § Squads, Standing down) has a line in the alert colour under its mode: "On duty while a foe is about, then as before the alert.", and the alert's line counts it: "Calm: everyone works but 4 in The Hearthguard (a foe is about)."
 - `[S-d] draughts` (or its caption) opens the squad's draught checklist (25 § Draughts): every draught a soldier drinks, in content order, each `■` with its place in the list or `□` ("draught of quickness (2)"), and under the list, wrapped in two rows, the selected draught's trigger in words ("Drunk when a raid or an ambush arrives.", "Drunk when hit while below half blood."). `Enter` or a clicked row adds the draught at the end of the list or takes it out, through `SetSquadEquipment`, and closes the checklist; `Esc` leaves the list unchanged. The line reads `none` while nothing is listed, and wraps under its caption when the list is longer than the panel.
 - The leader list sends `SetSquadLeader`; `[n]` opens the text input and sends `RenameSquad`.
 - The squad's lines, from its rule to its Stance row, take the rows under the squads table and scroll as a whole when they do not fit (a squad with many members, a long Now line, kill orders, or the panel cut above the corner boxes in graphics mode, 24 § Fortress screen layout): their last column is a scrollbar as a list's is, `PageUp` `PageDown` scroll them a page less one line, and the wheel over them three lines a notch, while `↑` `↓` keep choosing the squad. Another squad's lines start at their top.

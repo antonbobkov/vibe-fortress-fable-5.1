@@ -85,6 +85,7 @@ interface Brain { behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | '
                   watchSince?: Tick /* 10 § Behavior selection step 5: the tick the soldier's watch at its post began; absent off a watch and in older saves */;
                   watchLeft?: boolean /* left its post for a need since watchSince: its return begins a new watch; absent: no */;
                   raid?: 'up' | 'turns' /* 16 § Squads, Up for a raid: what a raid in view asks of this soldier, as it last heard; absent: none, and in older saves */;
+                  inside?: 'up' | 'near' | 'turns' /* 16 § Squads, A foe inside the doors: what he asks of this soldier on duty, as it last heard; absent: none is, and in older saves */;
                   shelterSince?: Tick /* 10 § Behavior selection step 2: the tick the civilian's stretch in shelter began (T-1178); absent out of shelter and in older saves */;
                   shelterLeft?: boolean /* left its shelter for a need or a job since shelterSince: its return begins a new stretch; absent: no */;
                   coldHours?: number /* 10 § Behavior selection step 7: hours in a row found outdoors below COLD_INJURY_C; absent under a roof, in milder air and in older saves */ }
@@ -160,12 +161,14 @@ interface Room { zoneId: EntityId; score: number; tier: RoomTier; ownerId: Entit
 interface Squad { name: string; leaderId: EntityId; members: EntityId[]; mode: 'off'|'train'|'active';
                   station: TileIndex | null; patrol: TileIndex[] | null;
                   equipment: { weaponClass: string | 'any'; armor: 'metal'|'leather'|'any'; ranged: boolean;
-                               draughts?: string[] /* draught item ids in the order they are drunk (25); absent: none */ };
+                               draughts?: string[] /* draught item ids in the order they are drunk (25); absent: none */;
+                               oneKind?: true /* every member takes the squad's class (16 § Equipment, His own weapon); absent: a master keeps to his own */ };
                   orders: SquadOrder[]; barracksZoneId: EntityId;
                   stance?: 'hold'|'pursue' /* every member's stance (16 § Squads); absent: pursue, which is not stored */;
                   cover?: { foe: EntityId; seen: Tick; tiles: [EntityId, TileIndex, TileIndex][] /* member, its post, where it stands instead */ } /* a squad on hold that gave ground (16 § Squads); absent: it keeps its posts */;
                   coverTold?: EntityId /* the party, or lone foe, it last gave ground to (told once each, whichever squad); absent: none */;
-                  modeBefore?: 'off'|'train'|'active' /* its mode when the alert was raised (16 § Squads, Standing down); absent: the alert is calm, or it was made since */;
+                  modeBefore?: 'off'|'train'|'active' /* its mode when the alert was raised (16 § Squads, Standing down), kept under a calm alert while a foe is about; absent: the alert is calm and nobody is, or it was made since */;
+                  idleSince?: Tick /* 16 § Training: since when it is set to train with no barracks, -1 once told; absent: it trains, or is not to */;
                   muster?: { targetId: EntityId; since: Tick; closed?: true } /* a kill order's squad waiting for its last members within sight of the creature (16 § Squads), closed once it has gone in; absent: nobody is there yet */;
                   standBy?: { memberId: EntityId; since: Tick; bearerId?: EntityId; over?: true } /* the member who lies hurt outdoors and whom the squad stands by, who of it carries him home, and `over` once it stands by no more (16 § Squads); absent: nobody lies out */ }
 type PartyAim = { kind: 'road'; tile: TileIndex; people: Civ }

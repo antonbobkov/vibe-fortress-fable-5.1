@@ -48,6 +48,7 @@ import type { Binding } from './keymap';
 import { figure } from './panels/context';
 import { actionText, contextTitle } from './panels/help';
 import { foodFor } from './larder-days';
+import { deathWaitWords } from './death-places';
 import { theBeasts } from './keep-out';
 import type { ThreatsReader } from '@systems/threats';
 import { otherBedsFor } from './other-beds';
@@ -1688,6 +1689,14 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): JobBlockText {
       return id !== undefined && !i.delivered.includes(id);
     });
     return { short, long: s.get(fetches ? 'ui.jobs.reason_long.threatened_fetch' : 'ui.jobs.reason_long.threatened', { what }) };
+  }
+  if (reason === 'death_place') {
+    // 11 § Blocking and retry, *Where one of us fell*.
+    const place = job.id === undefined || !env.readers.has('11') ? null : env.readers.of<JobsReader>('11').deathPlaceOf(job.id);
+    const short = s.get('ui.jobs.reason.death_place');
+    if (place === null) return { short, long: s.get('ui.jobs.reason_long.death_place_any') };
+    const left = place.how === 'leave' && place.until <= env.readers.calendar.tick;
+    return { short, long: s.get(left ? 'ui.jobs.reason_long.death_place_left' : 'ui.jobs.reason_long.death_place', deathWaitWords(env, place)) };
   }
   if (reason === 'kept_out') {
     const threats = env.readers.has('18') ? env.readers.of<ThreatsReader>('18') : null;
