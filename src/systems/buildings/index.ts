@@ -80,6 +80,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     'Buried',
     'BuildingRemoved',
     'PyreWatched',
+    'GuestGone',
   ];
   override readonly ownsCommands: readonly CommandType[] = [
     'CreateZone',

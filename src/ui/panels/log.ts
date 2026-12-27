@@ -51,6 +51,8 @@ export interface LogCreatures {
   readonly feast?: (line: LogLine) => boolean;
   /** Whether a line is the knock of a traveller who is still here, whose page `Enter` opens (21 § The traveller snowed in). */
   readonly traveller?: (line: LogLine) => boolean;
+  /** Whether a line is the coming of a guest who is still here or to come, whose page `Enter` opens (28). */
+  readonly guest?: (line: LogLine) => boolean;
   /** Whether a line is the offer of raiders shut in that still stands, which `Enter` answers in the Threats panel (18 § Party AI, Shut in). */
   readonly raiders?: (line: LogLine) => boolean;
   /** Whether a line is the return of a party whose tale the hall keeps, which `Enter` opens (27 § The tale). */
@@ -298,7 +300,7 @@ export function drawLogPanel(
 function drawLogFooter(s: Surface, at: Rect, line: LogLine | null, strings: Strings, creatures?: LogCreatures): void {
   const name = line === null || creatures?.subject === undefined ? null : creatures.subject(line);
   const place = line?.focus !== undefined;
-  const page = line === null ? null : creatures?.feast?.(line) === true ? 'ui.log.actions_feast' : creatures?.traveller?.(line) === true ? 'ui.log.actions_traveller' : creatures?.raiders?.(line) === true ? 'ui.log.actions_raiders' : creatures?.tale?.(line) === true ? 'ui.log.actions_tale' : line.goods === true ? 'ui.log.actions_goods' : null;
+  const page = line === null ? null : creatures?.feast?.(line) === true ? 'ui.log.actions_feast' : creatures?.traveller?.(line) === true || creatures?.guest?.(line) === true ? 'ui.log.actions_traveller' : creatures?.raiders?.(line) === true ? 'ui.log.actions_raiders' : creatures?.tale?.(line) === true ? 'ui.log.actions_tale' : line.goods === true ? 'ui.log.actions_goods' : null;
   const text = page !== null ? strings.get(page)
     : place && name !== null ? strings.get(line !== null && creatures?.idea?.(line) === true ? 'ui.log.actions_idea' : 'ui.log.actions_view', { name })
     : place ? strings.get('ui.log.actions')

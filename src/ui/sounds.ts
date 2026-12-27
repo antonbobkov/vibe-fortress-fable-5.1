@@ -18,14 +18,16 @@ import type { EntityId, TileIndex } from '@core/types';
 import { C } from '@core/components';
 import { CHUNK_SIZE } from '@core/constants';
 import { FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, FLUID_SETTLED_BIT, FLUID_TYPE_BIT } from '@core/map3d';
-import { SOUND_TRIGGER, type SoundDef } from '@content/schema';
+import { SOUND_TRIGGER, soundConditions, type SoundDef } from '@content/schema';
 import type { CueOut, MixOut, SoundOut } from '@platform/audio';
 import { renderSound } from '@platform/sound-synth';
 import type { TilePoint } from '@render/map-view';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { INSPIRED_JOB } from '@systems/dwarves';
 import type { DwarvesReader } from '@systems/dwarves/reader';
+import type { FluidsReader } from '@systems/fluids/reader';
 import type { JobsReader } from '@systems/jobs/reader';
+import type { ThreatsReader } from '@systems/threats/reader';
 import {
   AUDIO_DUCK_GAIN,
   AUDIO_DUCK_HOLD_S,
@@ -112,16 +114,21 @@ export interface SoundCue {
 }
 
 /**
- * An event trigger of a row: the row; the field and value the event must have, if any (`value` as
- * the event carries it, `raw` as the row writes it, and `species` the creature row it names, or -1);
- * and the field whose tile it is heard at, if any (sounds.md § Recipes).
+ * What an event must have for a trigger, or must not (`not`): the field and its value (`value` as the
+ * event carries it, `raw` as the row writes it, and `species` the creature row it names, or -1).
  */
+interface Condition {
+  readonly field: string;
+  readonly not: boolean;
+  readonly value: string;
+  readonly raw: string;
+  readonly species: number;
+}
+
+/** An event trigger of a row: the row, its conditions, and the field whose tile it is heard at, if any (sounds.md § Recipes). */
 interface EventTrigger {
   readonly def: SoundDef;
-  readonly field: string | null;
-  readonly value: string | null;
-  readonly raw: string | null;
-  readonly species: number;
+  readonly conditions: readonly Condition[];
   readonly at: string | null;
 }
 
@@ -177,14 +184,14 @@ export class SoundBoard {
         else if (m[1] === 'done' && m[2] !== undefined) this.done.set(m[2], def);
         else if (m[4] !== undefined && m[5] !== undefined) {
           const into = m[4] === 'moment' ? this.moments : this.events;
-          const field = m[6] ?? null;
-          const raw = m[7] ?? null;
-          // A species is named by its row's id, and an event carries the row's number (or its id); a
-          // creature's field (`attackerId`) names the species the creature must be.
-          const species = raw !== null && field !== null && (field === 'species' || CREATURE_FIELD.test(field)) ? this.speciesOf(raw) : -1;
-          const value = field === 'species' && species >= 0 ? String(species) : raw;
+          const conditions = soundConditions(entry).map(({ field, not, value: raw }): Condition => {
+            // A species is named by its row's id, and an event carries the row's number (or its id); a
+            // creature's field (`attackerId`) names the species the creature must be.
+            const species = field === 'species' || CREATURE_FIELD.test(field) ? this.speciesOf(raw) : -1;
+            return { field, not, raw, species, value: field === 'species' && species >= 0 ? String(species) : raw };
+          });
           const list = into.get(m[5]) ?? [];
-          list.push({ def, field, value, raw, species, at: m[8] ?? null });
+          list.push({ def, conditions, at: m[8] ?? null });
           into.set(m[5], list);
         } else if (m[9] === 'ui' && m[10] !== undefined) this.ui.set(m[10], def);
         else if (entry === 'door') this.door = def;
@@ -244,7 +251,7 @@ export class SoundBoard {
   }
 
   /**
-   * The interface sound `name` (`click`, `toggle`) at `now`, if its gap has passed: its row's id,
+   * The interface sound `name` (`click`, `toggle`, `quill`) at `now`, if its gap has passed: its row's id,
    * or null (26 § Interface sounds).
    */
   uiSound(name: string, now: number): string | null {
@@ -315,7 +322,7 @@ export class SoundBoard {
       this.ofFluids(event, readers, view, now, hear);
     }
     for (const trigger of this.events.get(event.type) ?? []) {
-      if (!matches(trigger, event, readers)) continue;
+      if (!matches(trigger, event, readers) || unseen(event, readers)) continue;
       hear(trigger.def, whereOf(event, readers, trigger.at));
     }
   }
@@ -343,6 +350,7 @@ export class SoundBoard {
     };
     if (!want.water && !want.magma) return;
     const map = readers.map;
+    const falls = readers.has('04') ? readers.of<FluidsReader>('04') : null;
     const cols = Math.ceil(map.w / CHUNK_SIZE);
     const rows = Math.ceil(map.h / CHUNK_SIZE);
     const { x0, y0, x1, y1 } = view.box;
@@ -367,6 +375,11 @@ export class SoundBoard {
           const kind = (fluid & FLUID_TYPE_BIT) !== 0 ? 'magma' : 'water';
           if (!want[kind]) continue;
           want[kind] = false;
+          // A fall has a sound that does not stop (26 § Ambience, `fall`): its water does not bubble too.
+          if (kind === 'water' && falls?.inFall(i) === true) {
+            this.lastPlayed.set((this.fluids.water as SoundDef).id, now);
+            break;
+          }
           hear(this.fluids[kind] as SoundDef, { x, y, z });
           break;
         }
@@ -441,16 +454,34 @@ function standing(readers: ReaderSet, id: EntityId): TilePoint | null {
   return readers.entities.get(id, C.Position) ?? null;
 }
 
+/** Whether an event is as every condition of a trigger has it. */
+function matches(trigger: EventTrigger, event: GameEvent, readers: ReaderSet): boolean {
+  return trigger.conditions.every((condition) => has(condition, event, readers) !== condition.not);
+}
+
 /**
- * Whether an event has a trigger's field and value: the value itself, the species row's number or
+ * Whether an event has a condition's field and value: the value itself, the species row's number or
  * id for a `species` field, or a creature of that species for a creature's field (`attackerId`).
  */
-function matches(trigger: EventTrigger, event: GameEvent, readers: ReaderSet): boolean {
-  if (trigger.field === null) return true;
-  const got = event[trigger.field];
-  if (String(got) === trigger.value || String(got) === trigger.raw) return true;
-  if (trigger.species < 0 || trigger.field === 'species' || typeof got !== 'number' || !(got > 0)) return false;
-  return readers.entities.get(got, C.Creature)?.species === trigger.species;
+function has(condition: Condition, event: GameEvent, readers: ReaderSet): boolean {
+  const got = condition.field === 'came' && event.type === 'SortieReturned' ? cameHome(event) : event[condition.field];
+  if (String(got) === condition.value || String(got) === condition.raw) return true;
+  if (condition.species < 0 || condition.field === 'species' || typeof got !== 'number' || !(got > 0)) return false;
+  return readers.entities.get(got, C.Creature)?.species === condition.species;
+}
+
+/** `came` of a party's return (sounds.md § Recipes): `all` who were sent, or `some`. */
+function cameHome(event: GameEvent): 'all' | 'some' {
+  const home = event['home'];
+  return Array.isArray(home) && home.length >= Number(event['sent'] ?? 0) ? 'all' : 'some';
+}
+
+/** Whether an event is of a foe that hides and that nobody has seen: heard, it would be given away. */
+function unseen(event: GameEvent, readers: ReaderSet): boolean {
+  const id = event['id'];
+  if (typeof id !== 'number' || !(id > 0) || !readers.has('18')) return false;
+  const threats = readers.of<ThreatsReader>('18');
+  return threats.isStealthed(id) && !threats.isSpotted(id);
 }
 
 /**
@@ -509,10 +540,10 @@ export class Sounds {
   }
 
   /**
-   * An interface sound (26 § Interface sounds): `click` or `toggle`, now, on the cue bus, unless
+   * An interface sound (26 § Interface sounds): `click`, `toggle` or `quill`, now, on the cue bus, unless
    * its gap has not passed, the sounds are off or the tab is hidden; nothing without an output.
    */
-  ui(name: 'click' | 'toggle', settings: SoundSettings): void {
+  ui(name: 'click' | 'toggle' | 'quill', settings: SoundSettings): void {
     const synth = this.output?.() ?? null;
     if (synth === null || this.hidden || !settings.sounds || settings.soundVolume <= 0) return;
     synth.setSoundAudible(true);

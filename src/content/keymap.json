@@ -697,7 +697,7 @@
   {
     "context": "units_panel",
     "key": "[h]",
-    "action": "the traveller at the door or by the hearth"
+    "action": "the guest at the door, in the hall or to come"
   },
   {
     "context": "units_panel",
@@ -1766,6 +1766,21 @@
   },
   {
     "context": "traveller",
+    "key": "x",
+    "action": "turn them away, or send them on"
+  },
+  {
+    "context": "guest",
+    "key": "y",
+    "action": "let them in, or let them come"
+  },
+  {
+    "context": "guest",
+    "key": "s",
+    "action": "sell them the piece they came to see"
+  },
+  {
+    "context": "guest",
     "key": "x",
     "action": "turn them away, or send them on"
   },

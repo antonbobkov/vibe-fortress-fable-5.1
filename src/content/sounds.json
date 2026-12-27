@@ -147,7 +147,8 @@
     "id": "crafted",
     "name": "a piece finished",
     "plays": [
-      "event:ItemCrafted"
+      "event:ItemCrafted",
+      "moment:ArtifactMade"
     ],
     "cadenceMs": 0,
     "gapMs": 300,
@@ -260,7 +261,8 @@
     "id": "magma",
     "name": "moving magma",
     "plays": [
-      "magma"
+      "magma",
+      "moment:MagmaLoose"
     ],
     "cadenceMs": 0,
     "gapMs": 2200,
@@ -422,7 +424,9 @@
     "name": "rock falls free",
     "plays": [
       "done:dig",
-      "done:channel"
+      "done:channel",
+      "event:TunnelHeard",
+      "event:TunnelClose"
     ],
     "cadenceMs": 0,
     "gapMs": 200,
@@ -622,7 +626,8 @@
       "work:craft@magma_smelter",
       "work:craft@wood_furnace",
       "work:craft@kiln",
-      "work:craft@magma_kiln"
+      "work:craft@magma_kiln",
+      "event:PyreLit"
     ],
     "cadenceMs": 1800,
     "gapMs": 60,
@@ -675,7 +680,8 @@
     "plays": [
       "work:craft@mason",
       "work:craft@jeweler",
-      "work:craft@mechanic"
+      "work:craft@mechanic",
+      "event:LockPickHeard"
     ],
     "cadenceMs": 950,
     "gapMs": 60,
@@ -810,7 +816,10 @@
     "plays": [
       "event:LadderPushed",
       "event:LadderDropped",
-      "event:EngineSmashed"
+      "event:EngineSmashed",
+      "event:DoorBroken",
+      "event:OutdoorWrecked.how=broken",
+      "event:OutdoorWrecked.how=torn_down"
     ],
     "cadenceMs": 0,
     "gapMs": 600,
@@ -835,7 +844,8 @@
     "id": "engine_set",
     "name": "a catapult wound",
     "plays": [
-      "event:EngineSet@from"
+      "event:EngineSet@from",
+      "event:MechanismToggled.newState!=fired"
     ],
     "cadenceMs": 0,
     "gapMs": 2000,
@@ -918,7 +928,8 @@
     "id": "stone_thud",
     "name": "a stone lands short",
     "plays": [
-      "event:EngineShot.hit=false"
+      "event:EngineShot.hit=false",
+      "event:DoorBreakAttempt.eaten!=true"
     ],
     "cadenceMs": 0,
     "gapMs": 1500,
@@ -943,7 +954,8 @@
     "id": "wall_break",
     "name": "a wall comes down",
     "plays": [
-      "event:WallBroken"
+      "event:WallBroken",
+      "event:Blasted"
     ],
     "cadenceMs": 0,
     "gapMs": 2000,
@@ -1053,8 +1065,9 @@
     "id": "war_horn",
     "name": "a war horn",
     "plays": [
-      "moment:RaidArrived",
-      "moment:AmbushSprung"
+      "moment:RaidArrived.kind!=thief",
+      "moment:AmbushSprung",
+      "moment:CaptainCalls"
     ],
     "cadenceMs": 0,
     "gapMs": 6000,
@@ -1085,7 +1098,7 @@
     "id": "distant_horn",
     "name": "a horn far off",
     "plays": [
-      "moment:ThreatWarning"
+      "moment:ThreatWarning.kind!=beast"
     ],
     "cadenceMs": 0,
     "gapMs": 6000,
@@ -1115,7 +1128,8 @@
     "name": "a monster's roar",
     "plays": [
       "moment:MonsterEmerged",
-      "moment:DeepStirred"
+      "moment:DeepStirred",
+      "moment:BeastArrived"
     ],
     "cadenceMs": 0,
     "gapMs": 5000,
@@ -1144,7 +1158,8 @@
     "id": "toll",
     "name": "a dwarf lost",
     "plays": [
-      "moment:CreatureDied.species=dwarf"
+      "moment:CreatureDied.species=dwarf.faction=fortress.cause!=abroad",
+      "moment:SortieLost"
     ],
     "cadenceMs": 0,
     "gapMs": 3000,
@@ -1469,5 +1484,321 @@
     "hits": 4,
     "hitGapMs": 60,
     "varyPercent": 15
+  },
+  {
+    "id": "horn_out",
+    "name": "a horn as a party sets out",
+    "plays": [
+      "moment:SortieLeft"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 8000,
+    "levelPercent": 42,
+    "toneHz": 196,
+    "partials": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "tonePercent": 100,
+    "toneDecayMs": 560,
+    "glidePercent": 0,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 900,
+    "noiseQ": 0.8,
+    "noisePercent": 8,
+    "noiseDecayMs": 400,
+    "hits": 2,
+    "hitGapMs": 430,
+    "varyPercent": 0,
+    "attackMs": 70,
+    "steps": [
+      1,
+      1.5
+    ]
+  },
+  {
+    "id": "horn_home",
+    "name": "a horn, and all are home",
+    "plays": [
+      "moment:SortieReturned.came=all"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 8000,
+    "levelPercent": 48,
+    "toneHz": 196,
+    "partials": [
+      1,
+      1.004,
+      2,
+      3,
+      4,
+      5
+    ],
+    "tonePercent": 100,
+    "toneDecayMs": 700,
+    "glidePercent": 0,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 900,
+    "noiseQ": 0.8,
+    "noisePercent": 8,
+    "noiseDecayMs": 400,
+    "hits": 3,
+    "hitGapMs": 380,
+    "varyPercent": 0,
+    "attackMs": 60,
+    "steps": [
+      1,
+      1.5,
+      2
+    ]
+  },
+  {
+    "id": "horn_thin",
+    "name": "a thin horn, and not all are home",
+    "plays": [
+      "moment:SortieReturned.came!=all"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 8000,
+    "levelPercent": 30,
+    "toneHz": 196,
+    "partials": [
+      1,
+      2
+    ],
+    "tonePercent": 100,
+    "toneDecayMs": 620,
+    "glidePercent": 3,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 1100,
+    "noiseQ": 0.8,
+    "noisePercent": 14,
+    "noiseDecayMs": 500,
+    "hits": 2,
+    "hitGapMs": 700,
+    "varyPercent": 0,
+    "attackMs": 140,
+    "steps": [
+      1.5,
+      1
+    ]
+  },
+  {
+    "id": "knock",
+    "name": "a knock at the door",
+    "plays": [
+      "moment:TravellerOffered",
+      "moment:GuestCame",
+      "moment:RaidersOffer"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 8000,
+    "levelPercent": 50,
+    "toneHz": 310,
+    "partials": [
+      1,
+      1.7,
+      2.6
+    ],
+    "tonePercent": 35,
+    "toneDecayMs": 32,
+    "glidePercent": 15,
+    "thudHz": 170,
+    "thudPercent": 60,
+    "thudDecayMs": 60,
+    "noiseHz": 900,
+    "noiseQ": 1.5,
+    "noisePercent": 30,
+    "noiseDecayMs": 25,
+    "hits": 3,
+    "hitGapMs": 300,
+    "varyPercent": 3,
+    "steps": [
+      1,
+      0.97,
+      1.03
+    ]
+  },
+  {
+    "id": "growl",
+    "name": "something below",
+    "plays": [
+      "moment:CavernBreached.open=true",
+      "moment:CavernOpened",
+      "moment:MonsterSpawned.how=way",
+      "moment:MonsterSpawned.how=woke",
+      "moment:MonsterSpawned.how=came",
+      "moment:ThreatWarning.kind=beast"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 20000,
+    "levelPercent": 46,
+    "toneHz": 138,
+    "partials": [
+      1,
+      1.08,
+      1.52,
+      2.13
+    ],
+    "tonePercent": 60,
+    "toneDecayMs": 480,
+    "glidePercent": 25,
+    "thudHz": 62,
+    "thudPercent": 45,
+    "thudDecayMs": 420,
+    "noiseHz": 420,
+    "noiseQ": 0.9,
+    "noisePercent": 75,
+    "noiseDecayMs": 420,
+    "hits": 2,
+    "hitGapMs": 520,
+    "varyPercent": 6,
+    "attackMs": 220,
+    "steps": [
+      1,
+      0.86
+    ]
+  },
+  {
+    "id": "bones",
+    "name": "bones get up",
+    "plays": [
+      "moment:RestlessRose",
+      "moment:RevenantRose",
+      "event:Raised"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 180000,
+    "levelPercent": 40,
+    "toneHz": 720,
+    "partials": [
+      1,
+      2.3
+    ],
+    "tonePercent": 45,
+    "toneDecayMs": 22,
+    "glidePercent": 0,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 1900,
+    "noiseQ": 4,
+    "noisePercent": 55,
+    "noiseDecayMs": 20,
+    "hits": 7,
+    "hitGapMs": 95,
+    "varyPercent": 8,
+    "steps": [
+      1,
+      1.2,
+      0.85,
+      1.3,
+      0.95,
+      1.1,
+      0.7
+    ]
+  },
+  {
+    "id": "quill",
+    "name": "a pen on a page",
+    "plays": [
+      "ui:quill"
+    ],
+    "cadenceMs": 0,
+    "gapMs": 3000,
+    "levelPercent": 16,
+    "toneHz": 0,
+    "partials": [],
+    "tonePercent": 0,
+    "toneDecayMs": 0,
+    "glidePercent": 0,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 2300,
+    "noiseQ": 1.8,
+    "noisePercent": 100,
+    "noiseDecayMs": 45,
+    "hits": 5,
+    "hitGapMs": 130,
+    "varyPercent": 12,
+    "attackMs": 25,
+    "steps": [
+      1,
+      1.25,
+      0.9,
+      1.15,
+      0.8
+    ]
+  },
+  {
+    "id": "clink",
+    "name": "mugs meet",
+    "plays": [
+      "ambient:feast"
+    ],
+    "cadenceMs": 2600,
+    "gapMs": 300,
+    "levelPercent": 14,
+    "toneHz": 1900,
+    "partials": [
+      1,
+      1.52
+    ],
+    "tonePercent": 80,
+    "toneDecayMs": 70,
+    "glidePercent": 0,
+    "thudHz": 240,
+    "thudPercent": 25,
+    "thudDecayMs": 30,
+    "noiseHz": 0,
+    "noiseQ": 1,
+    "noisePercent": 0,
+    "noiseDecayMs": 0,
+    "hits": 2,
+    "hitGapMs": 55,
+    "varyPercent": 18,
+    "steps": [
+      1,
+      1.12
+    ]
+  },
+  {
+    "id": "ghost",
+    "name": "somebody who is not there",
+    "plays": [
+      "ambient:ghost"
+    ],
+    "cadenceMs": 9000,
+    "gapMs": 6000,
+    "levelPercent": 26,
+    "toneHz": 330,
+    "partials": [
+      1,
+      1.012,
+      1.5
+    ],
+    "tonePercent": 70,
+    "toneDecayMs": 520,
+    "glidePercent": 9,
+    "thudHz": 0,
+    "thudPercent": 0,
+    "thudDecayMs": 0,
+    "noiseHz": 700,
+    "noiseQ": 2.5,
+    "noisePercent": 40,
+    "noiseDecayMs": 480,
+    "hits": 1,
+    "hitGapMs": 0,
+    "varyPercent": 10,
+    "attackMs": 650
   }
 ]

@@ -1,6 +1,7 @@
 import type { ReaderSetLike } from '@core/system';
 import type { EntityId } from '@core/types';
 
+import type { GuestView } from './guests';
 import type { TravellerView } from './traveller';
 
 export interface ImmigrationReader {
@@ -30,6 +31,8 @@ export interface ImmigrationReader {
   lastSkipWealth(): WealthBar | null;
   /** § The traveller snowed in: who is at the door, by the hearth or on their way out; null for nobody. */
   traveller(): TravellerView | null;
+  /** `28`: who else is at the door, in the hall, on the way here or going; null for nobody. */
+  guest(): GuestView | null;
 }
 
 export interface HeardRoom {
@@ -53,9 +56,13 @@ export interface GuestFare {
 
 const NO_GUEST: GuestFare = { aDay: 0, days: 0 };
 
-/** § The traveller snowed in: what the guest by the hearth takes of the hall's meals or drinks, till spring. */
+/** § The traveller snowed in, and 28: what a guest takes of the hall's meals or drinks, till they go. */
 export function guestFare(readers: ReaderSetLike, part: 'meals' | 'drinks'): GuestFare {
-  const guest = readers.has('21') ? readers.of<ImmigrationReader>('21').traveller() : null;
+  const reader = readers.has('21') ? readers.of<ImmigrationReader>('21') : null;
+  const guest = reader?.traveller() ?? null;
+  // 28: whoever else eats here; one visitor at a time.
+  const other = guest === null ? reader?.guest?.() ?? null : null;
+  if (other !== null && other.phase === 'guest' && other.aDay > 0) return { aDay: other.aDay, days: other.stays };
   if (guest === null || guest.phase !== 'guest' || guest.days <= 0) return NO_GUEST;
   const need = guest.parts.find((p) => p.part === part)?.need ?? 0;
   return need === 0 ? NO_GUEST : { aDay: need / guest.days, days: guest.days };

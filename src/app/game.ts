@@ -605,7 +605,7 @@ export class Game {
   }
 
   /** An interface sound (26 § Interface sounds): nothing without an output, off or muted. */
-  uiSound(name: 'click' | 'toggle'): void {
+  uiSound(name: 'click' | 'toggle' | 'quill'): void {
     this.sounds.ui(name, this.heardSettings);
   }
 
@@ -616,9 +616,10 @@ export class Game {
 
   /** The place of the fortress view for the ambience (26 § Ambience), or null when no fortress runs. */
   private ambiencePlace(): AmbiencePlace | null {
-    if (this.musicScene !== 'fortress') return null;
-    const map = this.fortress.mapView();
-    return placeOfView(this.host.readers, map.centre(), map.columns());
+    // The hall is silent while a tale's fight is watched (§ Moments), its bed too.
+    if (this.musicScene !== 'fortress' || (this.taleHeard !== null && this.top() === this.taleHeard.screen)) return null;
+    const { centre, box, across } = this.heardFrom(this.fortress.mapView());
+    return placeOfView(this.host.readers, centre, box, across);
   }
 
   /** Once a frame: the ambience follows the place in view (nothing without an audio output). */
@@ -1568,12 +1569,14 @@ export class Game {
         close();
         this.render();
       },
+      wrote: () => this.uiSound('quill'),
       other: (id) => {
         close();
         this.openTale(id);
       },
     }, sortieId);
     if (show !== null && picture !== null) this.taleHeard = { screen, readers: () => show.picture, map: () => picture.place };
+    else this.uiSound('quill');
     this.sounds.reset();
     this.pushScreen(screen);
     this.render();

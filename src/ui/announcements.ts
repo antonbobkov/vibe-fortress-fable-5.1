@@ -53,6 +53,7 @@ import { grassOutlook, overGrazed, pastureFeed, shutInOf, sparePasture } from '.
 import { fishingTrouble } from './fishing';
 import { inspirationParams } from './inspiration';
 import { midwinterLacks, midwinterOf } from './panels/units-midwinter';
+import { guestParams } from './panels/units-guest';
 import { travellerParams } from './panels/units-traveller';
 import { hasOwnName } from './creature-name';
 import { habitParams } from './habits';
@@ -138,6 +139,8 @@ export interface LogLine {
   feast?: true;
   /** The line is the knock of a traveller, by their id: while they are here it opens their page (21 § The traveller snowed in). Saved with the line. */
   traveller?: EntityId;
+  /** The line is the coming of a guest, by their name: while they are here or to come it opens their page (28). Saved with the line. */
+  guest?: string;
   /** The line is the offer of raiders shut in, by their party: while it stands it opens the Threats panel (18 § Party AI, Shut in). Saved with the line. */
   raiders?: EntityId;
   /** The line is the return of a party with a tale, by its raid's id: it opens the tale (27 § The tale). Saved with the line. */
@@ -651,6 +654,8 @@ export class AnnouncementLog {
     if (event.type === 'MidwinterFeast') out['who'] = this.feastCame(Number(e['came'] ?? 0), Number(e['hall'] ?? 0), e['grade'] === 'great') + this.feastWatch(readers, e);
     // 21 § The traveller snowed in: who they are, and what they paid with.
     if (/^Traveller/.test(event.type)) Object.assign(out, travellerParams({ readers, registry: this.registry, strings: this.strings }, e));
+    // 28: who comes, for what, and what it came to.
+    if (/^Guest/.test(event.type)) Object.assign(out, guestParams({ readers, registry: this.registry, strings: this.strings }, e));
     // 10 § Titles: a title reads by its name ("is now the Thane"); the line of a title taken away names who held it.
     if (event.type === 'TitleAssigned' && typeof e['title'] === 'string' && this.strings.has(`ui.title.${e['title']}`)) out['title'] = this.strings.get(`ui.title.${e['title']}`);
     const skill = e['skill'];
@@ -1114,6 +1119,7 @@ export class AnnouncementLog {
   private feastTail(fields: Record<string, unknown>, type: string, readers: ReaderSet): string | null {
     if (type !== 'ImmigrantsArrived') return null;
     if (fields['traveller'] === true) return this.strings.get('announce.immigrants_traveller');
+    if (typeof fields['guest'] === 'string') return this.strings.get(`announce.immigrants_guest.${fields['guest']}`);
     const feast = fields['feast'] === true;
     if (typeof fields['heard'] !== 'string') return feast ? this.strings.get('announce.immigrants_feast') : null;
     const room = this.heardRoom(readers, fields['heard'], Number(fields['zoneId']));
@@ -1192,6 +1198,7 @@ export class AnnouncementLog {
     if (typeof idea === 'number' && event.type !== 'ArtifactMade') line.idea = idea;
     if (event.type === 'MidwinterOffered') line.feast = true;
     if (event.type === 'TravellerOffered') line.traveller = event['id'] as EntityId;
+    if (event.type === 'GuestCame') line.guest = String(event['name']);
     const sortieId = (event as unknown as Record<string, unknown>)['sortieId'];
     if (event.type === 'SortieReturned' && taleTold(readers, sortieId)) line.tale = sortieId as number;
     if (event.type === 'RaidersOffer') line.raiders = event['partyId'] as EntityId;
@@ -1329,6 +1336,8 @@ export class AnnouncementLog {
     if (event.type === 'NamesRead') return this.announceNames(fields, readers, tick, spec);
     if (['Lingered', 'LingererSeen', 'LaidToRest', 'WishChanged', 'HabitDone', 'LingererWeek'].includes(event.type)) return this.announceLingerer(event, readers, tick, spec);
     if (event.type === 'ThiefSpotted' && typeof fields['byId'] === 'number') return this.announceWatch(fields['byId'], readers, tick, spec);
+    // 28 § Kin: a body that went home has the line of who took it.
+    if (event.type === 'Buried' && fields['home'] === true) return null;
     if (event.type === 'Buried') return this.announceBuried(fields, readers, tick, spec);
     if (event.type === 'ThiefEscaped') return this.announceTheft(fields, readers, tick, spec);
     // 16 § Announcements: a blow at one who is gone already is no news; its death has its own line.
@@ -2554,7 +2563,7 @@ export class AnnouncementLog {
       if (l !== undefined) line.subject = Number(e['id']);
       return { line, severity: spec.severity, focus: at >= 0 ? at : undefined };
     }
-    const key = event.type !== 'LaidToRest' || e['by'] === 'grave' ? spec.stringKey : `announce.laid_to_rest.${String(e['wish'])}`;
+    const key = event.type !== 'LaidToRest' || e['by'] === 'grave' ? spec.stringKey : `announce.laid_to_rest.${e['by'] === 'kin' ? 'kin' : String(e['wish'])}`;
     const at = event.type === 'Lingered' || event.type === 'WishChanged' ? lingererTile(readers, Number(e['id'])) : tile;
     const focus = at >= 0 ? at : undefined;
     const line = this.append(spec.severity, this.strings.get(key, params), tick, focus, spec.category, key);

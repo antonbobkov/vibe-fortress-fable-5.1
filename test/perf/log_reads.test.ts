@@ -108,6 +108,7 @@ async function play(hall: string): Promise<Record<string, unknown>> {
       const type = e.type as string;
       if (type === 'MidwinterOffered') todo.push(() => command({ type: 'AnswerMidwinter', answer: 'yes' }));
       if (type === 'TravellerOffered') todo.push(() => command({ type: 'AnswerTraveller', answer: 'yes' }));
+      if (type === 'GuestCame') todo.push(() => command({ type: 'AnswerGuest', answer: 'yes' }));
       if (type === 'RaidersOffer') todo.push(() => command({ type: 'AnswerRaiders', partyId: e['partyId'], answer: 'yes' }));
       if (type === 'InspirationOffered' || type === 'InspirationStruck') todo.push(() => command({ type: 'AnswerInspiration', inspirationId: e['inspirationId'], answer: 'yes' }));
       if (type === 'SortieShort') todo.push(() => command({ type: 'AnswerMuster', sortieId: e['sortieId'], answer: 'go', without: e['missing'] }));

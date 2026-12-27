@@ -52,6 +52,7 @@ import { HEALTH_PART_BAR_CELLS, LOOK_NUMBERED_ROWS } from '../constants';
 import { barCells } from '../widgets/bar';
 import { priorityWithWord } from './designate';
 import { creatureActivity, creatureActivitySpans } from './look-activity';
+import { guestOf } from './units-guest';
 import { travellerOf } from './units-traveller';
 import { carriedArtifacts } from '../raid-lines';
 import { artifactRows, bearerOf, userOf, type ArtifactRow } from './look-artifact';
@@ -768,7 +769,7 @@ export function tileListRows(readers: ReaderSet, registry: Registry, strings: St
       glyph: glyphOfCreature(registry, c),
       name: titles === null ? name : strings.get('ui.look.list_titled', { name, titles }),
       // Who was snowed in has a word for what they are here: the sentence of the view leaves no room for the name.
-      fact: travellerOf(readers)?.id === id ? strings.get('ui.units.fact.guest') : creatureActivity({ readers, registry, strings }, id),
+      fact: travellerOf(readers)?.id === id || guestOf(readers)?.ids.includes(id) === true ? strings.get('ui.units.fact.guest') : creatureActivity({ readers, registry, strings }, id),
       inner: false,
       notes: [],
     });

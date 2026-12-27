@@ -73,7 +73,7 @@ describe('T-1469: the siege and the fliers are heard', () => {
         checked += 1;
       }
     }
-    expect(checked).toBe(13);
+    expect(checked).toBe(19);
     // A blow by another species makes no bite.
     const board = new SoundBoard(SOUNDS, () => 0.5, (id) => creatures.index(id));
     board.onEvents([{ type: 'DamageDealt', defenderId: 7, attackerId: 7 } as unknown as GameEvent]);

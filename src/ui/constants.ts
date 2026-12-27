@@ -474,6 +474,25 @@ export const AUDIO_DUCK_GAIN = 0.4;
 export const AUDIO_DUCK_HOLD_S = 2.5;
 /** 26 § Ducking: seconds the ducked buses take to come back. */
 export const AUDIO_DUCK_RELEASE_S = 1.5;
+/** 26 § Ambience: a fall, a fire, a feast or one of the lingering dead this many tiles outside the columns in view is just not heard. */
+export const AMBIENCE_NEAR_TILES = 24;
+/** 26 § Ambience: nor one more than this many levels off the view's. */
+export const AMBIENCE_NEAR_LEVELS = 4;
+/** 26 § Ambience: the share of its loudness such a place keeps for each level it is off the view's. */
+export const AMBIENCE_NEAR_LEVEL_GAIN = 0.6;
+/** 26 § Ambience: how many tiles of falls and of fires are looked at, at most. */
+export const AMBIENCE_NEAR_LOOKS = 128;
+/** 26 § Ambience: burning tiles for a fire's full level; a pyre has it alone. */
+export const AMBIENCE_FIRE_TILES = 6;
+/** 26 § Ambience: guests at the table for the feast's full level. */
+export const AMBIENCE_FEAST_GUESTS = 8;
+/** 26 § Ambience: the hours at the evening's end over which the feast dies away, and what is left of it then. */
+export const AMBIENCE_FEAST_LAST_HOURS = 3;
+export const AMBIENCE_FEAST_LAST = 0.25;
+/** 26 § Ambience: the `ghost` layer's level for one of the dead whom somebody has seen; for one nobody has, 1. */
+export const AMBIENCE_GHOST_SEEN = 0.4;
+/** 26 § Ambience: what a mist night leaves of the wind, the rain, the birds and the insects. */
+export const AMBIENCE_MIST_HUSH = 0.15;
 /** 26 § Ambience: the loudness of the ambience at volume 100. */
 export const AMBIENCE_MASTER_GAIN = 0.5;
 /** 26 § Ambience: a loop's loudness at its layer's level 1. */

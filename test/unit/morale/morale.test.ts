@@ -67,6 +67,8 @@ function fixture(def: ThoughtDef): GameEvent | null {
   if (id === 'traveller_tale') e.pay = 'tale';
   if (id === 'traveller_same_tale') e.flaw = 'same_tale';
   if (id === 'traveller_died') e.guest = true;
+  const end = { guest_at_the_grave: 'sat', guest_took_the_dead: 'took', guest_robbed_us: 'robbed', guest_feast_great: 'great', guest_feast_poor: 'poor', guest_fought: 'fought', goblin_said_thanks: 'bones' }[id];
+  if (end !== undefined) e.end = end;
   if (id === 'thane_pleased') e.met = true;
   if (id === 'saw_myself_carved') e.own = true;
   if (id === 'saw_the_dead_carved') { e.scene = 'death'; e.who = 'Orm Ashbrow'; }
