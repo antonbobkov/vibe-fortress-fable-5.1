@@ -91,6 +91,8 @@ export const TRAVELLER_DRINKS = 1;
 export const TRAVELLER_HUNGRY_DAYS = 3;
 /** Evenings after which a flaw is told of. */
 export const TRAVELLER_FLAW_DAYS = 4;
+/** Within so many tiles of the hearth, east and west and north and south, a vault lies "right under it" in the tale. */
+export const TRAVELLER_UNDER_TILES = 5;
 export const TRAVELLER_FLAW_PERMILLE = 250;
 /** Their level in their trade, and what an evening of it teaches the best of the hall below it (*unmeasured*). */
 export const TRAVELLER_SKILL_MIN = 7;

@@ -1127,7 +1127,7 @@
   {
     "context": "animals_panel",
     "key": "[S-s]",
-    "action": "mark for slaughter (confirm)"
+    "action": "mark for slaughter: of a row of several first how many, then confirm; on a marked row, take the marks off"
   },
   {
     "context": "animals_panel",

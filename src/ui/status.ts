@@ -124,7 +124,7 @@ function statusFieldsBare(readers: ReaderSet, strings: Strings, z: number, speed
   }
   if (readers.has('20') && readers.of<TradeReader>('20').activeCaravan() !== null) fields.push('$');
   fields.push(strings.get('ui.status.z', { z }));
-  if (!viewOnly) fields.push(loadShedding ? `${speedText(speed)} ${strings.get('ui.status.slow')}` : speedText(speed));
+  if (!viewOnly) fields.push(loadShedding && speed !== 0 ? `${speedText(speed)} ${strings.get('ui.status.slow')}` : speedText(speed));
   return fields;
 }
 

@@ -4362,5 +4362,9 @@
   {
     "table": "hints",
     "id": "hint_ore_sign"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_slaughter_herd"
   }
 ]

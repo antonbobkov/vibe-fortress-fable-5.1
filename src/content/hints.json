@@ -146,7 +146,7 @@
   },
   {
     "id": "hint_no_miners",
-    "trigger": "a dig designation exists, the fortress has a living dwarf and none has mining enabled; hourly",
+    "trigger": "a dig designation exists, a grown dwarf of the fortress is on his feet and none has mining enabled; hourly",
     "text": "No one has mining enabled. Turn it on in Labors [l]."
   },
   {

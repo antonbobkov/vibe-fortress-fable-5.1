@@ -797,6 +797,25 @@ export function whimPlaceItem(registry: Registry, whimId: string, readers: Reade
   return item === undefined ? null : { item, material };
 }
 
+/** Where a `room` wish wants its piece: a free tile of that room, the nearest to its middle; -1 for no such room. */
+export function whimPlaceTile(registry: Registry, whimId: string, readers: ReaderSet): TileIndex {
+  const zone = whimRow(registry, whimId)?.zone;
+  if (zone === undefined || !readers.has('10') || !readers.has('14')) return -1;
+  const b = readers.of<BuildingsReader>('14');
+  const dwarves = readers.of<DwarvesReader>('10');
+  const thane = dwarves.list().find((id) => dwarves.titles(id).includes('thane'));
+  const ids = zone === 'bedroom' ? [thane === undefined ? 0 : b.bedroomOf(thane)] : b.zonesOfType(zone);
+  const own = ids.flatMap((id) => (id === 0 ? [] : b.zone(id)?.tiles ?? []));
+  // A hall with no dining hall eats, and one with none zoned sits, in the hearth's room.
+  const tiles = own.length > 0 || zone === 'bedroom' ? own : b.hearthHallTiles();
+  if (tiles.length === 0) return -1;
+  const at = tiles.map((t) => readers.map.unpack(t));
+  const mean = (k: 'x' | 'y'): number => at.reduce((n, p) => n + p[k], 0) / at.length;
+  const [mx, my] = [mean('x'), mean('y')];
+  const far = (t: TileIndex): number => { const p = readers.map.unpack(t); return Math.hypot(p.x - mx, p.y - my) + (b.at(t) === 0 ? 0 : readers.map.w); };
+  return tiles.reduce((best, t) => (far(t) < far(best) ? t : best));
+}
+
 /** Not in stock (available), as the judgement counts it. */
 const WHIM_HELD = ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.Merchant | ItemFlag.Foreign | ItemFlag.Installed;
 

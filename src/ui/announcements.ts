@@ -74,7 +74,7 @@ import { brinkWords, farShoreParams, feastTile, paleFrom, wonderText } from './g
 import { oreSignWords } from './ore-hint';
 import { longestOtherBeds } from './other-beds';
 import { placedWait } from './placed-wait';
-import { inClosedCavern, infectionCare, killedByOurs, orderWaitingFor, pileFull, quarry, rotPiles, wantsRoom } from './small-lines';
+import { inClosedCavern, infectionCare, killedByOurs, orderWaitingFor, othersWell, pileFull, quarry, rotPiles, wantsRoom } from './small-lines';
 import type { SortiesReader } from '@systems/sorties';
 import type { OpenHall } from '@systems/threats';
 import type { PocketTaking } from '@core/pocket';
@@ -1273,6 +1273,8 @@ export class AnnouncementLog {
     // 16 § Kills and loot: a fortress dwarf's death line that named its killer is the kill's only line.
     if (event.type === 'KillRecorded' && typeof fields['victimId'] === 'number' && this.killsTold.delete(fields['victimId'])) return null;
     if (this.ofVermin(event, readers)) return null;
+    // 17 § Registrations: with nobody left who could be a medic there is no labor to turn on.
+    if (event.type === 'NoMedic' && !othersWell(readers, Number(fields['id']))) return null;
     if (event.type === 'SeasonChanged') this.announceVerminTaken(tick);
     if (event.type === 'AlertChanged') this.shutIn.reset();
     // 06 § Registrations: the spring line says the river runs again only after outdoor water froze or thawed.
@@ -1484,7 +1486,7 @@ export class AnnouncementLog {
     if (typeof fields['barrow'] === 'number') Object.assign(params, barrowLineParams(readers, this.strings, this.registry, event.type, fields['barrow'], tick) ?? {});
     // 17 § Registrations: a death says how it came, by its cause ("Ketil Ironvein has bled to death.").
     // T-1364: a dwarf that bled to death unbandaged says why: no dressing, no medic, no way to it.
-    if (event.type === 'CreatureDied' && key !== 'announce.summon_faded') key = this.deathKey(fields['cause'], params['killer'], dwarfDeath ? fields['untreated'] : undefined) ?? key;
+    if (event.type === 'CreatureDied' && key !== 'announce.summon_faded') key = this.deathKey(fields['cause'], params['killer'], dwarfDeath && (fields['untreated'] !== 'no_medic' || othersWell(readers, Number(creatureId))) ? fields['untreated'] : undefined) ?? key;
     // 18 § Great beasts: an animal a beast eats is told as it is taken: "The roc has taken a goat."
     if (event.type === 'CreatureDied' && fields['cause'] === 'eaten' && typeof creatureId === 'number') {
       key = 'announce.beast.fed';
@@ -1576,10 +1578,16 @@ export class AnnouncementLog {
       params['zone'] = zoneName({ readers, strings: this.strings }, Number(fields['zoneId'] ?? 0) as EntityId);
       params['beds'] = this.strings.get(beds === 2 ? 'announce.bedroom_taken.two' : 'announce.bedroom_taken.all', { n: beds });
     }
+    // 16 § Squads, Standing down.
+    if (event.type === 'AlertChanged' && Array.isArray(fields['back'])) {
+      const names = (fields['back'] as EntityId[]).map((id) => readers.entities.get(id, C.Squad)?.name ?? '');
+      key = 'announce.alert_changed.back';
+      Object.assign(params, { n: names.length, squads: listText(this.strings, names, 'and') });
+    }
     // 17 § Registrations: what will be done about an infection (T-1643).
     if (event.type === 'InfectionStarted' && typeof creatureId === 'number' && readers.entities.has(creatureId, C.Attributes)) {
       const care = infectionCare(readers, creatureId);
-      if (care !== null) {
+      if (care !== null && (care.how !== 'no_medic' || othersWell(readers, creatureId))) {
         key = `announce.infection.${care.how}`;
         params['n'] = care.n;
         params['cure'] = itemName(this.registry, this.strings, care.item);
@@ -3153,8 +3161,8 @@ export class AnnouncementLog {
       text += ` ${this.strings.get(before === 0 ? 'announce.unburied.shut_too' : 'announce.unburied.shut_too_coffin',
         { shut: shut.length, ...readers.map.unpack(buildings.get(first)?.origin ?? 0), bx: at.x, by: at.y, bz: at.z })}`;
     }
-    // T-1672: nobody can bring such a body, so its line comes again only by the week.
-    if (this.collecting === null && key === 'announce.unburied.unreachable_slab' && this.lines.some((l) => l.key === key && l.subject === subject && l.text === text &&
+    // T-1672, T-1805: nobody can bring such a body, and a coffin may stand shut in for long, so either line comes again only by the week.
+    if (this.collecting === null && ['announce.unburied.unreachable_slab', 'announce.unburied.shut', 'announce.unburied.shut_coffin'].includes(key) && this.lines.some((l) => l.key === key && l.subject === subject && l.text === text &&
       tick - (l.last ?? l.tick) < 7 * TICKS_PER_DAY)) return null;
     const focus = tile >= 0 ? tile : undefined;
     const done = this.appendStanding('alert', text, tick, focus, undefined, key);

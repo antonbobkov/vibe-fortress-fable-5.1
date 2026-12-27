@@ -125,6 +125,11 @@
     "default": "no"
   },
   {
+    "id": "c_slaughter_herd",
+    "text": "Slaughter {animals}? They will be butchered for meat, hide and bone.",
+    "default": "no"
+  },
+  {
     "id": "c_suspend_workshop",
     "text": "Suspend {workshop}? Its current job stops and its orders wait until you resume it.",
     "default": "no"

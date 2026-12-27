@@ -410,7 +410,7 @@ The building panel's keys (`ui-screens/panels.md` § Building). The panel opens 
 |---|---|
 | `1` `2` `3` | tame / wild / bestiary tab |
 | `[p]` | choose the row's pasture from a list |
-| `[S-s]` | mark for slaughter (confirm) |
+| `[S-s]` | mark for slaughter: of a row of several first how many, then confirm; on a marked row, take the marks off |
 | `[c]` | edit the breeding cap |
 | `[a]` | assign the animal |
 | `[n]` | name the animal |
@@ -1103,7 +1103,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_magma` | first magma seen (`TilesDiscovered`) | "A forge over channeled magma needs no fuel. Build it of magma-safe stone." |
 | `hint_deep_cavern` | first cavern 3 breach on a map with deepsilver | "The third cavern lies open. Deepsilver lies within two tiles of magma, at the bottom of the world: the Sea of Fire's rim and the magma pools of the deep caverns." |
 | `hint_haulers` | DayPassed: more than IDLE_HAULER_WARNING items want hauling and fewer than HAULER_WARNING_MIN_WORKERS dwarves have hauling enabled | "Items are waiting to be hauled. Enable hauling for more dwarves in the labors panel." |
-| `hint_no_miners` | a dig designation exists, the fortress has a living dwarf and none has mining enabled; hourly | "No one has mining enabled. Turn it on in Labors [l]." |
+| `hint_no_miners` | a dig designation exists, a grown dwarf of the fortress is on his feet and none has mining enabled; hourly | "No one has mining enabled. Turn it on in Labors [l]." |
 | `hint_shelter` | from day 3 of the first spring, no squad exists | "Wild beasts will come. Dig a hall into rock, put a door on it, click the door and choose Lock on alert. Make a squad in [m] and arm it with iron spears: clubs lose to boars. Order a kill when a beast comes." |
 | `hint_predator` | first `AnimalSpawned` of a species that hunts dwarves (`animals.huntsDwarves`) while the fortress has a shelter (a hearth hall, a built door or a bedroom zone) | "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert: civilians go to the hearth and doors set to Lock on alert shut. [n] then [2] says where it is; a click on its row shows it." |
 | `hint_predator_open` | first `AnimalSpawned` of a species that hunts dwarves while the fortress has no shelter | "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert once your hall has a door: before that there is nowhere to shelter, and the dwarves work on in the open. [n] then [2] says where it is; a click on its row shows it." |
@@ -1249,6 +1249,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_dump_items` | "Mark {n\|unit\|units} of {what} for dumping? Dwarves will carry every one of them to a dump zone." | No |
 | `c_dump_selection` | "Dump everything on these {n} tiles? Dwarves will carry it to a dump zone." | No |
 | `c_slaughter_animal` | "Slaughter {animal}? It will be butchered for meat, hide and bone." | No |
+| `c_slaughter_herd` | "Slaughter {animals}? They will be butchered for meat, hide and bone." | No |
 | `c_suspend_workshop` | "Suspend {workshop}? Its current job stops and its orders wait until you resume it." | No |
 | `c_deconstruct_building` | "Take apart {building}? Its materials are left where it stood." | No |
 | `c_remove_zone` | "Remove {zone}? Its settings are lost." | No |

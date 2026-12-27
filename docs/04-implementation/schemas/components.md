@@ -161,7 +161,8 @@ interface Squad { name: string; leaderId: EntityId; members: EntityId[]; mode: '
                   orders: SquadOrder[]; barracksZoneId: EntityId;
                   stance?: 'hold'|'pursue' /* every member's stance (16 § Squads); absent: pursue, which is not stored */;
                   cover?: { foe: EntityId; seen: Tick; tiles: [EntityId, TileIndex, TileIndex][] /* member, its post, where it stands instead */ } /* a squad on hold that gave ground (16 § Squads); absent: it keeps its posts */;
-                  coverTold?: EntityId /* the party, or lone foe, the log last told of that for; absent: none */;
+                  coverTold?: EntityId /* the party, or lone foe, it last gave ground to (told once each, whichever squad); absent: none */;
+                  modeBefore?: 'off'|'train'|'active' /* its mode when the alert was raised (16 § Squads, Standing down); absent: the alert is calm, or it was made since */;
                   muster?: { targetId: EntityId; since: Tick; closed?: true } /* a kill order's squad waiting for its last members within sight of the creature (16 § Squads), closed once it has gone in; absent: nobody is there yet */;
                   standBy?: { memberId: EntityId; since: Tick; bearerId?: EntityId; over?: true } /* the member who lies hurt outdoors and whom the squad stands by, who of it carries him home, and `over` once it stands by no more (16 § Squads); absent: nobody lies out */ }
 type PartyAim = { kind: 'road'; tile: TileIndex; people: Civ }

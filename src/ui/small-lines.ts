@@ -11,6 +11,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
+import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
 import { cavernOver } from '@systems/terrain/api';
@@ -96,6 +97,12 @@ export function rotPiles(readers: ReaderSet): { readonly room: boolean; readonly
   const piles = readers.of<BuildingsReader>('14').zonesOfType('stockpile')
     .filter((id) => items.stockpile(id)?.filter.categories.some((c) => c === 'refuse' || c.startsWith('refuse/rotten')) === true);
   return { room: piles.some((id) => items.freeSlots(id) > 0), full: piles[0] ?? 0 };
+}
+
+/** Whether a grown dwarf but this one is on his feet: with none, there is nobody to turn a labor on for (T-1805). */
+export function othersWell(readers: ReaderSet, but: EntityId): boolean {
+  return !readers.has('10') || readers.of<DwarvesReader>('10').adults().some((id) => id !== but && readers.entities.has(id, C.Position) &&
+    readers.entities.get(id, C.Patient) === undefined && readers.entities.get(id, C.Body)?.conscious !== false);
 }
 
 /**

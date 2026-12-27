@@ -21,6 +21,7 @@ import { BUTCHER_ROT_LIMIT } from '@systems/foraging/constants';
 import type { WorkshopsReader } from '@systems/workshops';
 import type { UiState } from './ui-state';
 import type { AnnouncementLog } from './announcements';
+import { othersWell } from './small-lines';
 import { HINT_CHECK_HOURS, HINT_FOOD_DAYS, QUALITY_HINT_TIER, THANE_HINT_DWARVES, WALK_HINT_ERRANDS, WALK_HINT_TILES } from './constants';
 import { foodFor } from './larder-days';
 import { itemName, speciesPlural, studyHostOf, withArticle } from './messages';
@@ -672,8 +673,8 @@ export class HintEngine {
   }
 
   private noMiners(readers: ReaderSet): boolean {
-    // With no dwarf left the hall is silent: nobody is there to turn the labor on for.
-    if (!readers.entities.with(C.Creature).some((id) => readers.entities.alive(id) && this.fortressDwarf(readers, id))) return false;
+    // With no dwarf left on his feet the hall is silent: nobody is there to turn the labor on for.
+    if (!readers.entities.with(C.Creature).some((id) => readers.entities.alive(id) && this.fortressDwarf(readers, id)) || !othersWell(readers, 0)) return false;
     const enabled = this.laborEnabledByDwarf(readers, this.registry.table('labors').index('mining'));
     if (enabled) return false;
     const map = readers.map;

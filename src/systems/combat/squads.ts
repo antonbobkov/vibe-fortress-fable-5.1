@@ -261,6 +261,26 @@ export function setSquadLeader(entities: EntityStore, cmd: Command): CommandResu
   return OK;
 }
 
+/**
+ * § Squads, Standing down: a squad's mode is kept while the alert is up, and one made `active` in it goes back to that mode
+ * when the alert is calm again. Any other mode the player gave it meanwhile stays. The squads that went back.
+ */
+export function standDown(entities: EntityStore, from: Alert, to: Alert): EntityId[] {
+  const back: EntityId[] = [];
+  if ((from === 'calm') === (to === 'calm')) return back;
+  for (const id of [...entities.with(C.Squad)]) {
+    const squad = entities.get(id, C.Squad);
+    if (squad === undefined) continue;
+    if (to !== 'calm') { squad.modeBefore = squad.mode; continue; }
+    if (squad.modeBefore !== undefined && squad.mode === 'active' && squad.modeBefore !== 'active') {
+      squad.mode = squad.modeBefore;
+      back.push(id);
+    }
+    delete squad.modeBefore;
+  }
+  return back;
+}
+
 export function setSquadMode(entities: EntityStore, cmd: Command, alert: Alert): CommandResult {
   const squadId = cmd['squadId'] as EntityId;
   const squad = entities.get(squadId, C.Squad);

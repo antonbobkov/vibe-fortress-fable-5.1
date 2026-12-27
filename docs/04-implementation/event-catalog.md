@@ -201,7 +201,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CreatureFled` | `id, from` | 16 | 18 |
 | `ThreatNearby` | `id, hostileId` | 16 | 10, 11, 15, 25 (the `fire` draughts) |
 | `SquadOrderIssued` | `squadId, order` | 16 | 10 (a kill order at Calm: those it sends choose afresh) |
-| `AlertChanged` | `from, to` | 16 | 08, 10, 11, 14, 19, ui |
+| `AlertChanged` | `from, to[, back[]]` | 16 (`back`: the squads that go back to the mode they had before the alert) | 08, 10, 11, 14, 19, ui |
 | `KillRecorded` | `killerId, victimId, hostile, hunted, killerName, killerSpecies, victimName, victimSpecies[, mistake]` | 16 | 13 (`art.kills`), 15, 24 (milestones, legend) |
 | `TrainingSession` | `squadId, members[]` | 16 | 15 (barracks thought) |
 | `WoundInflicted` | `id, part, type, severity` | 17 | 15 |
@@ -308,7 +308,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `TravellerOffered` | `id, name, civ, skill, tile, hours` | 21 (on `HourPassed`, in the snow of one winter in three at most: who stands at the door, and how long) | ui |
 | `TravellerLetIn` | `id, name, civ` | 21 (on `AnswerTraveller`, a yes) | ui |
 | `TravellerFlaw` | `id, name, flaw` | 21 (at supper on `TRAVELLER_FLAW_DAYS`: `flaw` is `thirsty` or `same_tale`) | 15, ui |
-| `TravellerPaid` | `id, name, civ, ate, drank, pay[, what, of, n, tile]` | 21 (at the first quiet supper of spring: `pay` is `tale` (`what` `artifact`, `vault`, `beast` or `road`), `mark` (`what` `vault` or `vein`, at `tile`) or `stay`; `of` names it, `n` is a depth in levels or a season) | 15, ui |
+| `TravellerPaid` | `id, name, civ, ate, drank, pay[, what, of, n, tile, side]` | 21 (at the first quiet supper of spring: `pay` is `tale` (`what` `artifact`, `vault`, `beast` or `road`), `mark` (`what` `vault` or `vein`, at `tile`) or `stay`; `of` names it, `n` is a depth in levels or a season, `side` where a vault lies from the hearth: a compass point, or `under`) | 15, ui |
 | `TravellerLeft` | `id, name, civ, reason` | 21 (`reason` is `refused`, `unanswered`, `sent` or `hungry`) | ui |
 | `TravellerWord` | `name, civ, fate, refused` | 21 (on `DayPassed`, in the spring after a `TravellerLeft`: `fate` is `home` or `snow`) | ui |
 | `TravellerDied` | `id, name, civ, guest` | 21 (on their `CreatureDied`; `guest` when they had sat at the hearth) | 15, ui |

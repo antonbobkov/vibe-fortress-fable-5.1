@@ -114,6 +114,7 @@ export function travellerParams(ctx: Ctx, e: Readonly<Record<string, unknown>>):
     out['tale'] = s.get(what === 'vault' ? `ui.traveller.tale.vault.${of}` : `ui.traveller.tale.${what}`, {
       name: of, beast: what === 'beast' ? beastName(ctx.registry, of) : '', civ: civWords(ctx.registry, String(e['civ'] ?? '')),
       season: s.get(`ui.season.${SEASON_NAMES[Number(e['n'] ?? 0)] ?? 'spring'}`).toLowerCase(), n: Number(e['n'] ?? 0),
+      side: typeof e['side'] !== 'string' ? '' : e['side'] === 'under' ? s.get('ui.traveller.side.under') : s.get('ui.traveller.side', { way: s.get(`ui.sorties.way.${e['side']}`) }),
     });
   }
   if (e['pay'] === 'mark') {

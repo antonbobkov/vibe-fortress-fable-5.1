@@ -154,8 +154,9 @@ export function stepCover(ctx: TickContext, squadId: EntityId, squad: Squad, mem
   if (was === undefined && foe !== undefined) {
     const party = entities.get(foe.id, C.Hostile)?.partyId ?? 0;
     const to = party !== 0 ? party : foe.id;
-    if (squad.coverTold !== to) {
-      squad.coverTold = to;
+    const told = [...entities.with(C.Squad)].some((id) => entities.get(id, C.Squad)?.coverTold === to);
+    if (squad.coverTold !== to) squad.coverTold = to;
+    if (!told) {
       ctx.emit({ type: 'SquadGaveGround', squadId, targetId: foe.id });
     }
   }

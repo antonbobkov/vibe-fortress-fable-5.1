@@ -100,7 +100,7 @@ import { rowText, type ScrollRegion, type Surface } from '../surface';
 import { resetFortressState, type UiState } from '../ui-state';
 import { treeLanding } from '../bridge-landing';
 import { captionButtons, captionHits, drawTooltip, editText, keyCells, label, labelRow, scrollKey, typedChar, wrapHang } from '../widgets';
-import { blockedText, buildingName, commandFocus, dwarvesReach, pluralName, rejectionText, speciesPlural, unreachableFrom, whimOrder, whimPlaceItem, zoneName, zoneEditorMessage } from '../messages';
+import { blockedText, buildingName, commandFocus, dwarvesReach, pluralName, rejectionText, speciesPlural, unreachableFrom, whimOrder, whimPlaceItem, whimPlaceTile, zoneName, zoneEditorMessage } from '../messages';
 
 /** The panels the UI draws itself (24 § Panels: `designate` (03), `log`, `look`), by id and hotkey. */
 const UI_PANEL_KEYS: readonly (readonly [id: string, hotkey: string])[] = [
@@ -2819,7 +2819,11 @@ export class FortressScreen implements Screen {
     const waits = wish === null || wish.met ? null : whimPlaceItem(this.host.registry, wish.id, this.host.readers);
     if (waits === null) return false;
     this.openPanel('build');
-    return this.build.pickFor(this.ctx, waits.item, waits.material);
+    const picked = this.build.pickFor(this.ctx, waits.item, waits.material);
+    // The view and its cursor go to the room it is wished for in (T-1805).
+    const tile = wish === null ? -1 : whimPlaceTile(this.host.registry, wish.id, this.host.readers);
+    if (picked && tile >= 0) this.focusOn(tile);
+    return picked;
   }
 
   /**

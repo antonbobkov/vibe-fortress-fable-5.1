@@ -16,6 +16,7 @@ import type { ReaderSet } from '@core/readers';
 import type { EntityId } from '@core/types';
 import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
+import { othersWell } from './small-lines';
 import { DRESSING_TREATMENTS } from '@systems/health/constants';
 import type { ItemsReader } from '@systems/items';
 import type { Job, JobsReader } from '@systems/jobs';
@@ -172,6 +173,8 @@ export function woundedWait(env: MessageEnv, tick: number): WoundedWait | null {
     };
   };
   say('announce.wounded_wait.infected', waits.infected, { why: untaken });
+  const alone = Array.from(waits.labor).filter((id) => !othersWell(readers, id));
+  for (const id of alone) waits.labor.delete(id);
   say('announce.wounded_wait.labor', waits.labor);
   const only = soldiers.size === 1 ? Array.from(soldiers)[0] as EntityId : 0;
   say(only === 0 ? 'announce.wounded_wait.duty' : only === chief ? 'announce.wounded_wait.duty_chief' : 'announce.wounded_wait.duty_one', waits.duty, { medic: name(only), ...duty(soldiers) });
