@@ -20,7 +20,9 @@ export const UNTREATED_FRACTURE_PERCENT = 25;
 export const SUTURED_HEAL_PERCENT = 150;
 export const INFECTION_PERMILLE = 100;
 export const INFECTION_DEATH_PERMILLE = 50;
-export const INFECTION_CURE_DAYS = 3;
+export const INFECTION_CURE_DAYS = 2;
+/** § Infection: days after which the body has beaten an infection that nobody cleaned. */
+export const INFECTION_BEATEN_DAYS = 14;
 export const DROWN_DAMAGE = 8;
 export const FALL_DAMAGE_PER_LEVEL_SQ = 6;
 /** The damage of one hour's heat stroke or frostbite on a limb (§ Wound creation, Heat and cold). */

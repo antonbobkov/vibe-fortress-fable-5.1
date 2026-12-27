@@ -121,10 +121,10 @@ export const ORE_SIGN_EVERY_LEVEL = 10;
 export const ORE_SIGN_NEAR = 3;
 /** § Discovery, ore signs: a vein of fewer tiles leaves none. */
 export const ORE_SIGN_VEIN_TILES = 5;
-/** § Discovery, ore signs: ticks from one word to the first word on another vein (half a day). */
-export const ORE_SIGN_REST = TICKS_PER_DAY / 2;
+/** § Discovery, ore signs: ticks from one word to the first word on another vein. */
+export const ORE_SIGN_REST = 6 * TICKS_PER_DAY;
 /** The same, to the first word on an ore that is neither iron nor copper, or on a gem. */
-export const ORE_SIGN_REST_OTHER = 3 * TICKS_PER_DAY;
+export const ORE_SIGN_REST_OTHER = 12 * TICKS_PER_DAY;
 /** Cavern lakes: the share of a band's floor (percent, lowest `noise3(..., [10], [100])`) that may be sunk into lake; `deep_well` cavern 1: 60. */
 export const CAVERN_LAKE_PERCENT = 18;
 export const DEEP_WELL_LAKE_PERCENT = 60;

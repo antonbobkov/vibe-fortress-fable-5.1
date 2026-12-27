@@ -99,7 +99,7 @@ Checked with `test/unit/immigration/guests.test.ts`, which walks each kind from 
 | Name | Value | Meaning |
 |---|---|---|
 | `GUEST_FIRST_DAY` / `GUEST_LATER_YEAR` | 57 / 2 | The first day of all, for kin, and the year from which the others come |
-| `GUEST_REST_DAYS` / `GUEST_QUIET_DAYS` | 30 / 10 | Days since the last guest, and since the last fight (*unmeasured*) |
+| `GUEST_REST_DAYS` / `GUEST_QUIET_DAYS` | 30 / 10 | Days since the last guest, and since the last fight. Measured: about one guest a year in bot halls at every peril, 1.1 to 1.6 in saved ones ([the unmeasured](../../reports/audits/2026-12-27-the-unmeasured.md)) |
 | `GUEST_PERMILLE_A_DAY` / `GUEST_PERMILLE_MAX` | 6 / 90 | What each quiet day adds to the day's chance, and its most |
 | `GUEST_WAIT_HOURS` / `GUEST_REMIND_HOURS` | 24 / 6 | They wait for an answer, and are told of again so long before the end |
 | `GUEST_HUNGRY_DAYS` | 2 | Evenings with no food, and they go |

@@ -327,7 +327,7 @@ function goHungry(partyId: EntityId, P: Party, S: ShutInState, ctx: TickContext)
   if (!newDay || days < SHUT_IN_WEAK_DAYS) return true;
   const worse = days - SHUT_IN_WEAK_DAYS + 1;
   for (const m of S.who) {
-    addEffect(ctx.world.entities, m, { kind: 'numb', value: Math.min(100, SHUT_IN_NUMB * worse), until: ctx.tick + TICKS_PER_DAY, sourceId: partyId });
+    addEffect(ctx.world.entities, m, { kind: 'numb', value: SHUT_IN_NUMB * worse, until: ctx.tick + TICKS_PER_DAY, sourceId: partyId });
     addEffect(ctx.world.entities, m, { kind: 'slow', value: Math.min(45, SHUT_IN_SLOW * worse), until: ctx.tick + TICKS_PER_DAY, sourceId: partyId }, ctx.registry);
   }
   if (S.work !== undefined) return true;

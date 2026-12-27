@@ -107,15 +107,19 @@ export function othersWell(readers: ReaderSet, but: EntityId): boolean {
 
 /**
  * What is done about an infection (17 § Infection): a medic cleans it with brimstone salve, taken first,
- * or with brightleaf, `n` to be had; there is neither; or nobody but the patient has Medicine enabled.
+ * or with brightleaf, `n` to be had; there is neither; there is no bucket to bring the water in, neither lying
+ * ready nor in a hand at work; or nobody but the patient has Medicine enabled.
  */
-export function infectionCare(readers: ReaderSet, patientId: EntityId): { readonly how: 'cure' | 'no_cure' | 'no_medic'; readonly item: string; readonly n: number } | null {
+export function infectionCare(readers: ReaderSet, patientId: EntityId): { readonly how: 'cure' | 'no_cure' | 'no_bucket' | 'no_medic'; readonly item: string; readonly n: number } | null {
   if (!readers.has('11') || !readers.has('13')) return null;
-  if (!readers.of<JobsReader>('11').workersWithLabor('medicine').some((id) => id !== patientId)) return { how: 'no_medic', item: 'brightleaf', n: 0 };
+  const jobs = readers.of<JobsReader>('11');
+  if (!jobs.workersWithLabor('medicine').some((id) => id !== patientId)) return { how: 'no_medic', item: 'brightleaf', n: 0 };
   const items = readers.of<ItemsReader>('13');
   for (const item of ['salve', 'brightleaf']) {
     const n = items.available(item);
-    if (n > 0) return { how: 'cure', item, n };
+    if (n === 0) continue;
+    const bucket = items.countAvailable({ category: 'container/bucket' }) > 0 || jobs.list().some((job) => job.tool === 'bucket' && job.workerId !== 0);
+    return { how: bucket ? 'cure' : 'no_bucket', item, n };
   }
   return { how: 'no_cure', item: 'brightleaf', n: 0 };
 }

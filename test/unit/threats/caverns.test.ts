@@ -20,6 +20,7 @@ import {
 } from '@systems/threats/constants';
 import {
   handleWebEntangle,
+  spinSpiderWebs,
   stepCavernMonsters,
   wakeCavernMonsters,
   type CavernMonsterInfo,
@@ -164,6 +165,18 @@ describe('T-M6-10 Cavern monsters and webs', () => {
 
       expect(w.game.world.entities.get(spider, C.Motion)?.waitUntil).toBe(0);
     });
+  });
+
+  it('a spider away from its lair spins at the lair, and nothing where it stands', () => {
+    const w = new TestWorld({ world: 'flat-test', seed: 'web-lair' });
+    const z = FLAT_TEST_SURFACE_Z;
+    const [here, lair] = [w.index(20, 20, z), w.index(40, 40, z)];
+    const spider = w.spawnCreature('giant_cave_spider', here, 'hostile:cavern');
+    const webs = new Map<number, number>();
+    spinSpiderWebs(makeCtx(w), new Map([[spider, { tier: 1, species: 'giant_cave_spider', lairTile: lair, noTargetTicks: 0 } as CavernMonsterInfo]]), webs);
+    expect(webs.size).toBe(8);
+    for (const n of w.map.neighbors8(lair)) expect(w.map.hasFlag(n, TileFlag.Web)).toBe(true);
+    for (const n of w.map.neighbors8(here)) expect(w.map.hasFlag(n, TileFlag.Web)).toBe(false);
   });
 
   describe('magma wyrm fire breath', () => {
