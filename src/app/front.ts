@@ -23,7 +23,8 @@ import { hallFilm, IntroScreen } from '@ui/screens/intro';
 import { deepFilm } from '@ui/screens/intro_deep';
 import { MainMenuScreen } from '@ui/screens/main_menu';
 import type { UserSettings } from '@ui/settings';
-import { Strings } from '@ui/strings';
+import { StringTable } from '@ui/string-table';
+import { FIRST_STRINGS } from '@ui/strings-first';
 import { GlyphMap, Surface, themeOf } from '@ui/surface';
 import type { UiPointer } from '@ui/ui-marks';
 import type { Trouble } from './parts';
@@ -65,7 +66,7 @@ export class Front {
   pointerAt: PointerAction | null = null;
   private readonly surface: CanvasSurface;
   private readonly palette: Palette;
-  private readonly strings: Strings;
+  private readonly strings: StringTable;
   private readonly glyphs: GlyphMap;
   private readonly graphics: boolean;
   private atlas!: GlyphAtlas;
@@ -84,7 +85,7 @@ export class Front {
   constructor(private readonly options: FrontOptions) {
     const { registry, settings } = options;
     this.palette = new Palette(registry, { colorblind: settings.colorblind });
-    this.strings = new Strings(registry);
+    this.strings = new StringTable(registry, FIRST_STRINGS);
     this.glyphs = GlyphMap.of(registry);
     this.keymap = Keymap.fromRows(registry.derived<readonly KeymapRow[]>('keymap'));
     this.keymap.loadOverrides(options.keymapOverrides);

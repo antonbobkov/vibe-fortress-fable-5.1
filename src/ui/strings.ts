@@ -8,12 +8,21 @@
  * the screen wireframes (`04-implementation/ui-screens/*.md`) and the system documents, live in
  * this default table under the key names those documents use. A row of the content table with
  * the same key wins, so moving a row into `strings.json` needs no code change. docs/archive/decisions-archive.md D-061.
+ *
+ * A new word goes here: this file comes with the game, behind the main menu. The few words that are drawn before the
+ * game has come are in `strings-first.ts`; `strings:check` names a word that is on the wrong side
+ * (`01-architecture/content-pipeline.md` § Strings).
  */
 
 import type { Registry } from '@core/registry';
+import { StringTable } from './string-table';
+import { FIRST_STRINGS } from './strings-first';
+
+export { fill } from './string-table';
 
 /** The UI's default rows, by `StringKey`. */
 export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
+  ...FIRST_STRINGS,
   'ui.settings.binding_modifiers': 'Use a key with optional Ctrl or Shift.',
   'ui.settings.binding_conflict': 'Conflicts with {context}: {action}',
   'ui.settings.binding_fixed': '{key} is a fixed key and cannot be rebound.',
@@ -301,28 +310,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.creature.risen_named': 'the risen {name}',
   'ui.creature.unknown': 'creature',
   'ui.creature.unknown_animal': 'animal',
-  // Main menu (`ui-screens/menus-and-world.md` § Main menu).
-  'ui.menu.title': 'D E E P H O L M',
-  'ui.menu.subtitle': 'a hall beneath the world',
-  'ui.menu.new_world': 'New world',
-  'ui.menu.continue': 'Continue',
-  // The Continue button's sub-label: the newest playable save.
-  'ui.menu.continue_sub': '{fortress} · Year {year}',
-  'ui.menu.load': 'Load',
-  'ui.menu.legends': 'Legends',
-  'ui.menu.settings': 'Settings',
-  'ui.menu.about': 'About',
-  'ui.menu.intro': 'Intro',
-  'ui.menu.tutorial': 'Tutorial',
-  'ui.menu.playground': 'Playground',
-  'ui.menu.reload': 'Load the page again',
-  // The parts of the page (`01-architecture/architecture-overview.md`): the menu is up before the game has come.
-  'ui.part.coming': '{entry}: one moment, the rest of the game is still on its way.',
-  'ui.part.starting': 'One moment, the game is on its way...',
-  'ui.part.game.slow': 'The rest of the game is taking long to come. It is still being fetched; loading the page again may be quicker.',
-  'ui.part.game.offline': 'The rest of the game has not come: there seems to be no connection. It is tried again every few seconds.',
-  'ui.part.game.newer': 'A newer release of the game came out while this page was open. Load the page again to play it. Your saves are kept.',
-  'ui.part.game.broken': 'The rest of the game has not come, and the site does not say why. It is tried again every few seconds; loading the page again may help.',
+  // Graphics mode's art did not come (`01-architecture/architecture-overview.md` § The parts of the page).
   'ui.part.graphics.offline': 'The graphics have not come: there seems to be no connection. The game is drawn in glyphs; the display key tries again.',
   'ui.part.graphics.newer': 'The graphics have not come: a newer release of the game is out. The game is drawn in glyphs until the page is loaded again.',
   'ui.part.graphics.broken': 'The graphics have not come. The game is drawn in glyphs; the display key tries again, and loading the page again may help.',
@@ -347,8 +335,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.playground.erase_armed': 'Erase: drag a box; what it covers is erased when you let go · [Esc] cancel',
   'ui.playground.erase_drag': 'Erase {w}×{h} ({n} tiles): let go to erase · [Esc] cancel',
   'ui.playground.not_saved': 'A playground is not saved.',
-  // The intro (`ui-screens/menus-and-world.md` § Intro); its captions are `intro.*` rows of strings.json.
-  'ui.intro.skip': 'Any key or click to skip',
+  // The game menu's own entries of a fortress (`ui-screens/menus-and-world.md` § Game menu).
   'ui.menu.rename': 'Rename fortress',
   'ui.menu.abandon': 'Abandon fortress',
   'ui.menu.rename_title': 'Rename {fortress}',
@@ -7072,51 +7059,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.with_carving': '{summary} · {carving}',
 });
 
-/** A `StringKey`'s text with `{placeholders}` filled; the key itself when no row has it. */
-export class Strings {
-  private readonly content: Readonly<Record<string, string>>;
-
+/** The game's words: the table over every default. */
+export class Strings extends StringTable {
   constructor(registry?: Registry) {
-    this.content =
-      registry !== undefined && registry.hasDerived('strings')
-        ? registry.derived<Readonly<Record<string, string>>>('strings')
-        : {};
+    super(registry, UI_STRINGS);
   }
-
-  has(key: string): boolean {
-    return this.content[key] !== undefined || UI_STRINGS[key] !== undefined;
-  }
-
-  get(key: string, params: Readonly<Record<string, string | number>> = {}): string {
-    const raw = this.content[key] ?? UI_STRINGS[key] ?? key;
-    return fill(raw, params);
-  }
-
-  /** Every template whose key starts with `prefix`, the content's over the UI table's (T-720: the legend reads a line's key back from its text). */
-  templates(prefix: string): [string, string][] {
-    const out = new Map<string, string>();
-    for (const [key, value] of Object.entries(UI_STRINGS)) if (key.startsWith(prefix)) out.set(key, value);
-    for (const [key, value] of Object.entries(this.content)) if (key.startsWith(prefix)) out.set(key, value);
-    return [...out];
-  }
-}
-
-/**
- * `"{dwarf} has found {material}."` with the named values; unknown placeholders stay.
- * Plural forms `{count|singular|plural}` format as count and chosen noun (e.g. `{n|table|tables}`
- * yields "1 table" or "4 tables"; `!` prefix on singular yields only the noun).
- */
-export function fill(template: string, params: Readonly<Record<string, string | number>>): string {
-  return template.replace(/\{(\w+)(?:\|([^|}]+)\|([^|}]+))?\}/g, (whole, name: string, singular?: string, plural?: string) => {
-    const value = params[name];
-    if (value === undefined) return whole;
-    if (singular !== undefined && plural !== undefined) {
-      const isOne = Number(value) === 1;
-      const form = isOne ? singular : plural;
-      if (form.startsWith('!')) return form.slice(1);
-      if (form.includes('#')) return form.replace(/#/g, String(value));
-      return `${value} ${form}`;
-    }
-    return String(value);
-  });
 }
