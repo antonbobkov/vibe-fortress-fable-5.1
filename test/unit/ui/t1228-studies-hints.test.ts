@@ -141,7 +141,7 @@ describe('T-1228 the Build list and Add order with a study', () => {
     for (const ch of 'craftsdwarf') f.screen.key(press(ch));
     let text = f.draw();
     expect(f.screen.orders.pickerRecipe(f.screen.ctx)?.study).toBe('ws_craftdwarf');
-    expect(text).toContain('A study is ordered once');
+    expect(text).toContain('Research is ordered once');
     expect(text).not.toMatch(/Quantity|Material/);
     expect(text).toContain('Where');
     f.screen.key(press('Tab'));
@@ -154,7 +154,7 @@ describe('T-1228 the Build list and Add order with a study', () => {
     text = f.draw();
     expect(text).toMatch(/Quantity/);
     expect(text).toMatch(/Material/);
-    expect(text).not.toContain('A study is ordered once');
+    expect(text).not.toContain('Research is ordered once');
   });
 });
 

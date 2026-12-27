@@ -163,7 +163,7 @@ describe('T-1226 Orders and Add order', () => {
     expect(flat(text)).toContain('0/30 points · in progress');
     expect(text).toContain('A trial uses 1 stone.');
     f.screen.key(press('+'));
-    expect(f.screen.statusRow2()).toBe('A study is ordered once, of its trials: only its priority and place change.');
+    expect(f.screen.statusRow2()).toBe('Research is ordered once, for all its trials: only its priority and place change.');
   });
 
   it('Add order lists the studies under "Research" and orders one with Enter', () => {
