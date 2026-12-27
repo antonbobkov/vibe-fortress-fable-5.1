@@ -653,7 +653,13 @@ export function raidGone(readers: ReaderSet, partyId: number): boolean {
   const threats = readers.of<ThreatsReader>('18');
   const ended = threats.party(partyId);
   if (ended !== undefined && (ended.purpose === 'thief' || ended.purpose === 'caravan')) return false;
-  return threats.activeParties().every((id) => {
+  return nobodyRaids(readers, partyId);
+}
+
+/** Whether no threat party but a thief's is on the map, `partyId` aside. */
+export function nobodyRaids(readers: ReaderSet, partyId = 0): boolean {
+  const threats = readers.of<ThreatsReader>('18');
+  return (threats.activeParties?.() ?? []).every((id) => {
     if (id === partyId) return true;
     const p = threats.party(id);
     return p === undefined || p.state === 'gone' || p.purpose === 'thief' || p.purpose === 'caravan';

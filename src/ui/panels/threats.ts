@@ -14,7 +14,7 @@ import type { TradeReader } from '@systems/trade';
 import type { TerrainReader, VaultSeen } from '@systems/terrain';
 import { CAVERN_BANDS, cavernOver } from '@systems/terrain/api';
 import type { FarShore } from '@systems/terrain/far-shore';
-import { farShorePrice } from '../great-moments';
+import { farShorePrice, paleFrom } from '../great-moments';
 import type { Surface } from '../surface';
 import { bar, button, label, scrolledBody, scrollKey, scrollView, separator, wrapHang, wrapLabel, type ScrollView } from '../widgets';
 import type { Strings } from '../strings';
@@ -149,6 +149,13 @@ export function cavernMonstersText(ctx: PanelContext, threats: ThreatsReader | n
   return ctx.strings.get('ui.threats.cavern_monsters', { n: ids.length, reach: reach === 0 ? ctx.strings.get('ui.threats.reach_none') : reach });
 }
 
+/** The hearth's tile, or one in the middle of the map without one. */
+function hearthTile(ctx: PanelContext): TileIndex {
+  const { map } = ctx.readers;
+  const buildings = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null;
+  return buildings?.get(buildings.hearth())?.footprint[0] ?? map.index(map.w >> 1, map.h >> 1, 0);
+}
+
 /** The level of the ground over the hearth, or in the middle of the map without one. */
 function surfaceAtHearth(ctx: PanelContext): number {
   const { map } = ctx.readers;
@@ -158,14 +165,16 @@ function surfaceAtHearth(ctx: PanelContext): number {
   return map.columnSurfaceZ(at.x, at.y);
 }
 
-/** The far shore as an aim with its price: "Goes on: 2 floors at (70,24,z17). Across the water: 2 cave crawlers." */
+/** The far shore as an aim with its price: "Goes on: 2 floors at (70,24,z17). Across the water: 2 cave crawlers.", those of the cavern's who could then walk to the hall. */
 export function farShoreText(ctx: PanelContext, threats: ThreatsReader | null, far: FarShore): string {
   const labels = hallLabels(ctx);
+  const there = new Set([ctx.readers.pathing.labelOf(far.shore, 'walker')]);
   const creatures = ctx.registry.table<{ id: string; name: string; plural?: string }>('creatures');
   const kinds = new Map<number, number>();
   for (const id of threats?.cavernMonsters(far.cavern) ?? []) {
     const species = ctx.readers.entities.get(id, C.Creature)?.species;
-    if (species !== undefined && !reachesFortress(ctx.readers, id, labels)) kinds.set(species, (kinds.get(species) ?? 0) + 1);
+    // One on a shelf up the wall, or on a third shore, could not come over the way either.
+    if (species !== undefined && !reachesFortress(ctx.readers, id, labels) && reachesFortress(ctx.readers, id, there)) kinds.set(species, (kinds.get(species) ?? 0) + 1);
   }
   const monsters = listText(ctx.strings, Array.from(kinds, ([species, n]) => {
     const row = creatures.byIndex(species);
@@ -696,9 +705,18 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   // The Deep
   const deepsilverFound = deepFound || (threats !== null && (threats.deepPressure() > 0 || threats.deepLevel() > 0));
 
-  if (deepsilverFound) {
+  // 03 § Discovery, the pale metal: the word a dwarf brought of it stands here until the vein is seen.
+  const pale = terrain?.paleVein?.(hearthTile(ctx)) ?? -1;
+  if (pale >= 0 && row < rect.row + rect.rows) {
     separator(s, col, row, width, ctx.strings.get('ui.threats.deep'));
     row += 1;
+    row += wrapLabel(s, col, row, ctx.strings.get('ui.threats.pale', { way: paleFrom(ctx.readers, ctx.strings, pale) }), { width, maxRows: rect.row + rect.rows - row, keys: false });
+  }
+  if (deepsilverFound) {
+    if (pale < 0) {
+      separator(s, col, row, width, ctx.strings.get('ui.threats.deep'));
+      row += 1;
+    }
     const pressure = threats ? threats.deepPressure() : 0;
     const level = threats ? threats.deepLevel() : 0;
     const nextThresh = threats ? threats.deepNextThreshold() : 50;

@@ -33,7 +33,7 @@ import { TerrainProducer } from './producer';
 import { copyMere, makeReader, type TerrainReader } from './reader';
 import { wagonTileOf } from './shore';
 import { cutsUnderBuilding, precondition, SEEN_DESIGNATIONS } from './rules/transitions';
-import type { BarrowState, Engraving, TerrainStateV1, VaultState } from './state';
+import type { BarrowState, Engraving, FarShoreSaved, TerrainStateV1, VaultState } from './state';
 import type { BarrowRecord } from './generate/barrows';
 import type { MereRecord } from './generate/mere';
 import { VAULT_KINDS, type VaultRecord } from './generate/vaults';
@@ -43,7 +43,7 @@ import { BLAST_STREAM, misfirePermille, misfireShape, rollMisfire } from './blas
 import { chargeDrowned, fireTiles, powderIgnitesAt } from './powder';
 import { BURST_RUNE_LENGTH, FAR_SHORE_REST_DAYS, FUSE_TICKS, GROVE_AGAIN_DAYS, GROVE_SEEN, VAULT_CARVING_SKILL } from './constants';
 import { hallLabel } from './cavern-way';
-import { farShoreOf } from './far-shore';
+import { farShoreOf, onFarShore } from './far-shore';
 import { hiddenDeepsilver } from './hearsay';
 import { cavernFloor, GROVE_CAVERN, LANTERNWOOD } from './grove';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
@@ -217,7 +217,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     ctx.register.announcement('CavernOpened', { severity: 'alert', stringKey: 'announce.cavern_breached' });
     // § Discovery: a further hall of a cavern breached before (T-1764).
     ctx.register.announcement('CavernHallSeen', { severity: 'alert', stringKey: 'announce.cavern_hall', keyField: 'cavern' });
-    ctx.register.announcement('DeepsilverMined', { severity: 'danger', stringKey: 'announce.deepsilver_mined', once: true });
+    ctx.register.announcement('DeepsilverMined', { severity: 'alert', stringKey: 'announce.deepsilver_mined', once: true });
     ctx.register.announcement('ConstructionCollapsed', { severity: 'alert', stringKey: 'announce.construction_collapsed' });
     // "`FossilFound`: note, string key `announce.first_fossil`".
     // § Digging as a job, Water let in (T-1740).
@@ -233,8 +233,9 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     // `03` § Discovery, ore signs.
     ctx.register.announcement('OreNoticed', { severity: 'note', stringKey: 'announce.ore_noticed' });
     ctx.register.announcement('FarShoreSeen', { severity: 'note', stringKey: 'announce.far_shore' });
+    ctx.register.announcement('FarShoreReached', { severity: 'note', stringKey: 'announce.far_shore_reached' });
     ctx.register.announcement('CavernWord', { severity: 'note', stringKey: 'announce.cavern_word', keyField: 'cavern', oneOf: { field: 'cavern', values: [1, 2, 3] } });
-    ctx.register.announcement('DeepsilverWord', { severity: 'note', stringKey: 'announce.deepsilver_word' });
+    ctx.register.announcement('DeepsilverWord', { severity: 'alert', stringKey: 'announce.deepsilver_word' });
     ctx.register.announcement('GroveLit', { severity: 'note', stringKey: 'announce.grove_lit', oneOf: { field: 'late', values: [true] } });
     ctx.register.announcement('GroveSeen', { severity: 'note', stringKey: 'announce.grove_seen', oneOf: { field: 'first', values: [true] } });
     ctx.register.announcement('GroveDark', { severity: 'note', stringKey: 'announce.grove_dark', keyField: 'how', oneOf: { field: 'how', values: ['felled', 'blast'] } });
@@ -283,6 +284,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       if (to < 0 || !core.isFortressCreature(id)) continue;
       if (!core.allDiscoveredAround(to)) core.discoverAround(to, id);
       if (waiting) this.watchThreshold(id, to, ctx);
+      this.watchFarShore(id, to, ctx);
     }
     this.lookRound(moves, ctx);
   }
@@ -292,6 +294,16 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     const core = this.core;
     if (!ctx.world.entities.has(id, C.Worker)) return;
     core.vaults.forEach((v, k) => { if (v.unentered !== undefined && core.stepsIntoVault(v, to)) core.enterVault(k, id, to); });
+  }
+
+  /** `03` § Discovery, the far shore: the first dwarf to stand on one that was named. */
+  private watchFarShore(id: EntityId, to: TileIndex, ctx: TickContext): void {
+    const core = this.core;
+    for (const [k, f] of core.farShores.entries()) {
+      if (f.reached !== false || !onFarShore(core.host.map, f, to) || !ctx.world.entities.has(id, C.Worker)) continue;
+      core.farShores[k] = { ...f, reached: true };
+      ctx.emit({ type: 'FarShoreReached', cavern: f.cavern, dwarfId: id, tile: to, shore: f.shore });
+    }
   }
 
   /** `03` § Discovery, the word at the brink, and § The lanternwood grove: the first dwarf on a cavern's own floor, and the dwarves by the grove. */
@@ -338,12 +350,19 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
    */
   private lookAcross(ctx: TickContext): void {
     const core = this.core;
-    if (!ctx.readers.has('pathing') || core.farShores.some((f) => ctx.tick - f.tick < FAR_SHORE_REST_DAYS * TICKS_PER_DAY)) return;
+    if (!ctx.readers.has('pathing')) return;
     const { map } = ctx.world;
     const { pathing } = ctx.readers;
     const view = core.hallView();
     if (view === null) return;
     let hall = 0;
+    // An older save does not say whether anybody has been over there: where no walk leads yet, nobody has.
+    for (const [k, f] of core.farShores.entries()) {
+      if (f.reached !== undefined) continue;
+      hall ||= hallLabel(view);
+      core.farShores[k] = { ...f, reached: pathing.labelOf(f.shore, 'walker') === hall };
+    }
+    if (core.farShores.some((f) => ctx.tick - f.tick < FAR_SHORE_REST_DAYS * TICKS_PER_DAY)) return;
     for (const cavern of [1, 2, 3]) {
       if (core.cavernBreached[cavern - 1] !== true) continue;
       const below = view.dwarves().filter((id) => { const at = view.tileOf(id); return at >= 0 && cavernOver(map, at) === cavern; });
@@ -355,7 +374,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       const off = (id: EntityId): number => Math.max(Math.abs(map.xOf(view.tileOf(id)) - map.xOf(far.at)), Math.abs(map.yOf(view.tileOf(id)) - map.yOf(far.at)));
       const scout = below.filter((id) => pathing.labelOf(view.tileOf(id), 'walker') === hall).sort((a, b) => off(a) - off(b) || a - b)[0];
       if (scout === undefined) continue;
-      core.farShores.push({ ...far, tick: ctx.tick });
+      core.farShores.push({ ...far, tick: ctx.tick, reached: false });
       ctx.emit({ type: 'FarShoreSeen', cavern, dwarfId: scout, tile: far.at, shore: far.shore, floors: far.floors, rock: far.rock });
       return;
     }
@@ -630,7 +649,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       ...(core.groveSeen.size > 0 ? { groveSeen: Array.from(core.groveSeen).sort((a, b) => a[0] - b[0]) } : {}),
       ...(core.brinks.length > 0 ? { brinks: core.brinks.slice() } : {}),
       ...(core.paleWord ? { paleWord: true } : {}),
-      ...(core.farShores.length > 0 ? { farShores: core.farShores.map((f): [number, TileIndex, TileIndex, number, number, Tick] => [f.cavern, f.at, f.shore, f.floors, f.rock, f.tick]) } : {}),
+      ...(core.farShores.length > 0 ? { farShores: core.farShores.map((f): FarShoreSaved => (f.reached === undefined ? [f.cavern, f.at, f.shore, f.floors, f.rock, f.tick] : [f.cavern, f.at, f.shore, f.floors, f.rock, f.tick, f.reached ? 1 : 0])) } : {}),
       ...(core.oreSigns.length > 0 ? { oreSigns: core.oreSigns.map((s): [TileIndex, TileIndex, TileIndex, 0 | 1, Tick] => [s.tile, s.vein, s.to, s.plain ? 1 : 0, s.tick]) } : {}),
       spec: this.specValue,
       pendingMoves: this.pendingMoves.map((m) => [m[0], m[1], m[2]] as [EntityId, TileIndex, TileIndex]),
@@ -665,8 +684,9 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     core.brinks.length = 0;
     core.brinks.push(...(state.brinks ?? []));
     core.paleWord = state.paleWord === true;
+    core.paleShown = undefined;
     core.farShores.length = 0;
-    for (const [cavern, at, shore, floors, rock, tick] of state.farShores ?? []) core.farShores.push({ cavern, at, shore, floors, rock, tick });
+    for (const [cavern, at, shore, floors, rock, tick, reached] of state.farShores ?? []) core.farShores.push({ cavern, at, shore, floors, rock, tick, ...(reached === undefined ? {} : { reached: reached === 1 }) });
     core.oreSigns.length = 0;
     for (const [tile, vein, to, plain, tick] of state.oreSigns ?? []) core.oreSigns.push({ tile, vein, to, plain: plain === 1, tick });
     core.fossilFound = state.fossilFound === true;

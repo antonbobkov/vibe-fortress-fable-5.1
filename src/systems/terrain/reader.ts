@@ -10,8 +10,8 @@ import type { LocalMapSpec } from '@systems/embark';
 import { POWDER_KEG_ITEM, type IntendedDrop, type TerrainCore } from './api';
 import type { BlastDirection } from '@core/system';
 import { cavernStranded, hallLabel } from './cavern-way';
-import type { FarShore } from './far-shore';
-import { hasDeepsilver } from './hearsay';
+import { farShoreJoined, type FarShore } from './far-shore';
+import { hasDeepsilver, hiddenDeepsilver } from './hearsay';
 import { stepsTo } from './ore-signs';
 import { vaultCarving, type VaultArtClass } from './generate/vault-artifacts';
 import type { MaterialClass } from './rules/transitions';
@@ -71,6 +71,8 @@ export interface TerrainReader {
   materialClassAt(i: TileIndex): MaterialClass;
   spec(): LocalMapSpec | null;
   isForbidden(i: TileIndex): boolean;
+  /** A tile of the deepsilver vein nearest `near` that nobody has seen, once a dwarf has told of one (§ Discovery, the pale metal); -1 before, and once none is left unseen. */
+  paleVein(near: TileIndex): TileIndex;
   /** The map has deepsilver in its rock, seen or not: what the third cavern's hint speaks of. */
   hasDeepsilver(): boolean;
   /** The standing trees of the second cavern's lanternwood grove, ascending (`03` § The lanternwood grove). */
@@ -218,7 +220,7 @@ export function makeReader(
       if (view === null) return null;
       const hall = hallLabel(view);
       const far = core.farShores.filter((f) => f.cavern === n).pop();
-      return far === undefined || view.pathing.labelOf(far.shore, 'walker') === hall ? null : far;
+      return far === undefined || view.pathing.labelOf(far.shore, 'walker') === hall || farShoreJoined(map, view.pathing, far) ? null : far;
     },
     cavernStranded: (n) => {
       const view = core.hallView();
@@ -229,6 +231,13 @@ export function makeReader(
     materialClassAt,
     spec,
     isForbidden: (i) => core.isForbidden(i),
+    paleVein: (near) => {
+      if (!core.paleWord) return -1;
+      // The vein last answered with stands until it is seen; the rock is read over only then.
+      const known = core.paleShown;
+      if (known === undefined || (known >= 0 && core.veinsFound.includes(core.veinKey(known)))) core.paleShown = hiddenDeepsilver(core, near);
+      return core.paleShown as TileIndex;
+    },
     hasDeepsilver: () => hasDeepsilver(core),
     lanternGrove: () => core.standingGrove(),
     isBalcony: (i) => isBalcony(map, i),

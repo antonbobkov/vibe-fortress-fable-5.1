@@ -192,7 +192,7 @@ export function farShoreParams(readers: ReaderSet, registry: Registry, strings: 
     across: strings.get(floors > 0 ? 'ui.far_shore.water' : 'ui.far_shore.rock'),
     way: strings.get(`ui.brink.way.${wayTo(readers, at, shore, 0)}`),
     price: farShorePrice(strings, floors, Number(e['rock'])),
-    thing: overThere(readers, registry, strings, Number(e['cavern']), shore),
+    thing: thingWords(strings, 'ui.far_shore', overThere(readers, registry, strings, Number(e['cavern']), shore)),
   };
 }
 
@@ -202,7 +202,19 @@ export function farShorePrice(strings: Strings, floors: number, rock: number): s
   return rock === 0 ? f : floors === 0 ? r : strings.get('ui.far_shore.both', { floors: f, rock: r });
 }
 
-function overThere(readers: ReaderSet, registry: Registry, strings: Strings, cavern: number, shore: TileIndex): string {
+/** 03 § Discovery, the far shore: what the first dwarf to stand there finds: the grove, an ore or a gem by its colour, a wood of mushrooms, or nothing of note. */
+export function farShoreFinds(readers: ReaderSet, registry: Registry, strings: Strings, e: Readonly<Record<string, unknown>>): { finds: string } {
+  const words = thingWords(strings, 'ui.far_shore.here', overThere(readers, registry, strings, Number(e['cavern']), Number(e['shore'])));
+  return { finds: words === '' ? strings.get('ui.far_shore.here.nothing') : words };
+}
+
+function thingWords(strings: Strings, set: 'ui.far_shore' | 'ui.far_shore.here', { thing, color }: { readonly thing: string; readonly color?: string }): string {
+  if (thing === '') return '';
+  const params = color === undefined ? {} : { color: strings.get(`ui.brink.color.${color}`) };
+  return set === 'ui.far_shore' ? strings.get(`ui.far_shore.${thing}`, params) : strings.get(`ui.far_shore.here.${thing}`, params);
+}
+
+function overThere(readers: ReaderSet, registry: Registry, strings: Strings, cavern: number, shore: TileIndex): { readonly thing: '' | 'grove' | 'vein' | 'shrooms'; readonly color?: string } {
   const { map } = readers;
   const label = readers.pathing.labelOf(shore, 'walker');
   const steps = readers.pathing.searchEdges('walker');
@@ -210,7 +222,7 @@ function overThere(readers: ReaderSet, registry: Registry, strings: Strings, cav
   for (const t of ground) steps(t, (to) => { if (cavernOver(map, to) === cavern && readers.pathing.labelOf(to, 'walker') === label) ground.add(to); });
   const beside = new Set<TileIndex>();
   for (const t of ground) for (const n of map.neighbors(t)) if (!ground.has(n) && (map.flagsAt(n) & TileFlag.Discovered) !== 0) beside.add(n);
-  if (cavern === GROVE_CAVERN && groveOf(readers).some((t) => beside.has(t))) return strings.get('ui.far_shore.grove');
+  if (cavern === GROVE_CAVERN && groveOf(readers).some((t) => beside.has(t))) return { thing: 'grove' };
   const materials = registry.table<{ id: string; class?: string; value?: number; color?: string }>('materials');
   let trees = 0;
   let vein: { value: number; color: string } | null = null;
@@ -222,8 +234,8 @@ function overThere(readers: ReaderSet, registry: Registry, strings: Strings, cav
     const color = /_([a-z]+)$/.exec(row.color ?? '')?.[1] ?? '';
     if (strings.has(`ui.brink.color.${color}`)) vein = { value: row.value ?? 0, color };
   }
-  if (vein !== null) return strings.get('ui.far_shore.vein', { color: strings.get(`ui.brink.color.${vein.color}`) });
-  return trees >= CAVERN_WONDER_SHROOMS ? strings.get('ui.far_shore.shrooms') : '';
+  if (vein !== null) return { thing: 'vein', color: vein.color };
+  return { thing: trees >= CAVERN_WONDER_SHROOMS ? 'shrooms' : '' };
 }
 
 /** Where the feast is: the seat in the middle of those its guests go to, on the level most of them are on; with none, the hearth. */

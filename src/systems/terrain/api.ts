@@ -195,12 +195,14 @@ export class TerrainCore implements TerrainApi {
   readonly groveSeen = new Map<EntityId, Tick>();
   /** `03` § State `brinks`: the caverns a dwarf has given its word on, ascending. */
   readonly brinks: number[] = [];
-  /** `03` § State `farShores`: the far shores a dwarf has named, and when. */
-  readonly farShores: (FarShore & { readonly tick: Tick })[] = [];
+  /** `03` § State `farShores`: the far shores a dwarf has named, when, and whether anybody has stood there (unknown in an older save until the next hour). */
+  readonly farShores: (FarShore & { readonly tick: Tick; readonly reached?: boolean })[] = [];
   /** `03` § State `oreSigns`: the veins a miner has told of, in the order they were first. */
   readonly oreSigns: OreSign[] = [];
   /** `03` § State `paleWord`: a dwarf has said where the deepsilver lies, or there was none to tell of. */
   paleWord = false;
+  /** The reader's last answer to `paleVein`, undefined before the first. Derived; not saved. */
+  paleShown: TileIndex | undefined;
   /** The material index of the grove's wood; -1 with content that has none. Installed by the system. */
   lanternwood = -1;
   /** The fuse zones: tile → the key of the charge whose zone holds it (its tile + 1). */

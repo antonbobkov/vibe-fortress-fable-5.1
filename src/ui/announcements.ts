@@ -70,7 +70,7 @@ import { canBuildText } from './workshop-cost';
 import { newcomersHungry, wealthFell } from './wealth-mark';
 import type { ImmigrationReader } from '@systems/immigration/reader';
 import { carverText, firstMetal } from './first-metal';
-import { brinkWords, farShoreParams, feastTile, paleFrom, vaultHolds, vaultTaken, wonderText } from './great-moments';
+import { brinkWords, farShoreFinds, farShoreParams, feastTile, paleFrom, vaultHolds, vaultTaken, wonderText } from './great-moments';
 import { oreSignWords } from './ore-hint';
 import { longestOtherBeds } from './other-beds';
 import { placedWait } from './placed-wait';
@@ -99,7 +99,11 @@ import { cageArtifacts } from './full-cages';
 import { noCageFor, spentTraps } from './spent-traps';
 import { woundedWait } from './wounded-wait';
 import { coffinBefore, coffinLack, coffinReached, stairsCut } from './seal-check';
+import { hearthForNothing } from './status';
 import type { Strings } from './strings';
+
+/** The lines that say the alert can come down (18 § Player-facing behavior); the last is said once, the day after one of the others. */
+const LOWERS_THE_ALERT: ReadonlySet<string> = new Set(['announce.raid_gone', 'announce.raid_gone_left', 'announce.beast.gone_alert', 'announce.alert_still_up']);
 
 export type Severity = 'note' | 'alert' | 'danger';
 
@@ -651,6 +655,7 @@ export class AnnouncementLog {
     if (event.type === 'CavernBreached') out['wonder'] = wonderText(readers, this.strings, e['cavern'], Number(e['tile']));
     // 03 § Discovery, the word at the brink, and the pale metal in a hall that had its word before.
     if (event.type === 'FarShoreSeen') Object.assign(out, farShoreParams(readers, this.registry, this.strings, e));
+    if (event.type === 'FarShoreReached') Object.assign(out, farShoreFinds(readers, this.registry, this.strings, e));
     if (event.type === 'OreNoticed') Object.assign(out, oreSignWords(this.registry, this.strings, { material: this.registry.table('materials').index(String(e['material'])), dx: Number(e['dx']), dy: Number(e['dy']), dz: Number(e['dz']), plain: e['plain'] === true, z: readers.map.unpack(Number(e['tile'])).z }));
     if (event.type === 'CavernWord') out['things'] = brinkWords(readers, this.registry, this.strings, Number(e['cavern']), Number(e['tile']), Number(e['vein'] ?? -1));
     if (event.type === 'DeepsilverWord') out['way'] = paleFrom(readers, this.strings, Number(e['vein']));
@@ -3214,6 +3219,15 @@ export class AnnouncementLog {
     const done = this.appendStanding('alert', this.strings.get(key), tick, tile, undefined, key);
     if (hospital !== undefined) done.line.subject = hospital;
     return done;
+  }
+
+  /** 18 § Player-facing behavior, "The alert can come down": the day after the line that said so, once more while the alert is Hearth and no foe is about. */
+  alertStillUp(readers: ReaderSet, tick: number): Announced | null {
+    if (!hearthForNothing(readers)) return null;
+    const said = [...this.lines].reverse().find((line) => line.key !== undefined && LOWERS_THE_ALERT.has(line.key));
+    if (said === undefined || said.key === 'announce.alert_still_up' || dayIndexOf(tick) - dayIndexOf(said.tick) !== 1) return null;
+    const line = this.append('alert', this.strings.get('announce.alert_still_up'), tick, undefined, undefined, 'announce.alert_still_up');
+    return { line, severity: 'alert', focus: undefined };
   }
 
   /** 17 § Player-facing behavior, the wounded who wait ({@link woundedWait}): the caller asks once a day, on `DayPassed`. A standing alert: it folds by day. */
