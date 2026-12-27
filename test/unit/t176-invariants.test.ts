@@ -51,6 +51,29 @@ describe('T-176 invariant checker controls', () => {
     expect(checkInvariants(w.game).map((f) => f.inv)).toContain('container.content-mismatch');
   });
 
+  it('leaves an egg in its nest box alone, which is held by nobody, and reports another thing held so', () => {
+    const { w } = fixture();
+    const found = (): string[] => checkInvariants(w.game).map((f) => f.inv);
+    w.game.world.services.items?.reserve(w.spawnItem('egg', 'bone', w.index(12, 10, 32)), 0);
+    expect(found()).toEqual([]);
+    w.game.world.services.items?.reserve(w.spawnItem('pick', 'iron', w.index(13, 10, 32)), 0);
+    expect(found()).toEqual(['item.reserved-flag-mismatch']);
+  });
+
+  it('lets raiders wait six days who came for the road, and two who did not', () => {
+    const found = (days: number, aim?: { kind: 'road'; tile: number; people: string }): string[] => {
+      const { w } = fixture();
+      const { entities } = w.game.world;
+      const id = entities.create('party');
+      const p = { civ: 'gloam', purpose: 'raid', members: [], leaderId: 0, state: 'loiter', goalTile: 0, goalEntity: 0, arrivedTick: 0, stateSince: 0, loot: [], edge: 'n', size: 1, morale: 90, ...(aim === undefined ? {} : { aim }) };
+      entities.add(id, C.Party, p as never);
+      w.game.world.calendar.setTick(days * TICKS_PER_DAY);
+      return checkInvariants(w.game).map((f) => f.inv).filter((f) => f === 'party.loiter-past-limit');
+    };
+    const road = { kind: 'road', tile: 0, people: 'hillfolk' } as const;
+    expect([found(3), found(3, road), found(7, road)]).toEqual([['party.loiter-past-limit'], [], ['party.loiter-past-limit']]);
+  });
+
   it('detects an actually unchanged dwarf after two days', () => {
     const w = scriptedIdle(false);
     const findings: Finding[] = [];

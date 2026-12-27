@@ -11,7 +11,11 @@ import type { DwarvesSystem } from '@systems/dwarves';
 import type { DefenseSystem } from '@systems/defense';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { FAILED_WALK_RETRY_TICKS, JOB_HOLD_TICKS } from '@systems/jobs/constants';
+import { loiterDays } from '@systems/threats/ai';
 import { loiterHeld } from '@systems/threats/breakers';
+
+/** The products that wait where they were made, reserved by nobody (08 § Products; `hives.ts`). */
+const KEPT_IN_PLACE: ReadonlySet<string> = new Set(['egg', 'honeycomb']);
 
 /** The sampler looks at the board every 100 ticks, so an absence is seen up to that late. */
 const HELD_SAMPLE_TICKS = 100;
@@ -428,7 +432,9 @@ class Probe {
           `item ${id} ${name} carriedBy=${it.carriedBy} not alive; pos=${posOf(id)} flags=${it.flags}`,
         );
       const reservedFlag = (it.flags & ItemFlag.Reserved) !== 0;
-      if (reservedFlag !== (it.reservedBy !== 0))
+      // 08 § Products: an egg in its nest box, and honey in its hive, is kept from every other hand by the flag alone.
+      const keptInPlace = reservedFlag && it.reservedBy === 0 && KEPT_IN_PLACE.has(name);
+      if (reservedFlag !== (it.reservedBy !== 0) && !keptInPlace)
         this.hit(
           tick,
           'item.reserved-flag-mismatch',
@@ -803,7 +809,8 @@ class Probe {
       if (pt.purpose !== 'caravan') {
         if (pt.state === 'loiter') {
           // 18 § Siege breakers: breaker work holds the loiter clock (T-822).
-          const limit = (pt.purpose === 'siege' ? 5 : 2) * TICKS_PER_DAY + loiterHeld(pt);
+          // 18 § What an old hall is worth: one that came for the road waits there for six days.
+          const limit = loiterDays(pt.purpose, pt.aim) * TICKS_PER_DAY + loiterHeld(pt);
           // 18 § Great beasts: a beast let be loiters for its whole stay, and its stay is its clock.
           if (pt.beast === undefined ? tick - pt.stateSince > limit + 400 : tick > pt.beast.stayUntil + 400)
             this.hit(tick, 'party.loiter-past-limit', cls, info, `p${id}`);
