@@ -526,7 +526,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   WhimWaiting: "thaneId, whimId, daysLeft",
   MidwinterOffered: "days",
   MidwinterPutOff: "over",
-  MidwinterFeast: "grade, again, came, hall, ale, meals, short, names",
+  MidwinterFeast: "grade, again, more?, came, hall, ale, meals, short, names, watch?, alarm?",
   DwarfOutdoorsIn: "id, weather",
   SawMasterwork: "id, itemId",
   NeedCritical: "id, need",

@@ -2,7 +2,7 @@
  * `02-systems/10-dwarves.md` § The midwinter feast: offered in early winter, called or let go by the
  * player, and held at midwinter's sunset out of what the hall then has. How it goes is worked out from
  * three counts, the same the offer shows, so nothing is drawn. The evening lasts `FEAST_HOURS`: whoever
- * is free in any of them comes, the squads too but for a watch, and the hall is told halfway how it went.
+ * is free in any of them comes, the squads too but for a watch, and how it went is told once they sit there.
  */
 import { dayOfSeasonOf, seasonOf, yearOf } from '@core/calendar';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
@@ -22,7 +22,7 @@ import type { Activities } from './activities';
 import { hasHostileInSight } from './brain';
 import {
   FEAST_ALE_EACH, FEAST_CALL_TICKS, FEAST_DAY, FEAST_FAIR_PERCENT, FEAST_HOURS, FEAST_LAST_DAY, FEAST_MOURN_DAYS, FEAST_NEW_DRINKS, FEAST_OFFER_DAY,
-  FEAST_OFFER_LAST_DAY, FEAST_SEATS_MAX, FEAST_TIPSY_TICKS, FEAST_TOLD_HOURS, MIST_JOY, NEED_DEFER_PRIORITY, SIT_TICKS,
+  FEAST_OFFER_LAST_DAY, FEAST_SEATS_MAX, FEAST_TIPSY_TICKS, FEAST_TOLD_HOURS, FEAST_TOLD_LAST_HOURS, MIST_JOY, NEED_DEFER_PRIORITY, SIT_TICKS,
 } from './constants';
 import { quiet, type Mourning } from './mourning';
 import type { DwarvesReader } from './reader';
@@ -307,7 +307,7 @@ export class Midwinter {
     const alarm = !quiet(ctx);
     if (!over && !alarm && (ctx.tick - evening.since) % FEAST_CALL_TICKS !== 0) return;
     this.arrivals(ctx, evening, dwarves);
-    if (evening.told === undefined && (alarm || ctx.tick >= evening.since + FEAST_TOLD_HOURS * TICKS_PER_HOUR)) this.tell(ctx, evening, dwarves, alarm);
+    if (evening.told === undefined && (alarm || this.seated(ctx, evening, dwarves))) this.tell(ctx, evening, dwarves, alarm);
     if (over || alarm) {
       this.until = 0;
       for (const id of dwarves.list()) if (this.activities.plans.get(id)?.feast === true) this.release(ctx, id);
@@ -319,6 +319,16 @@ export class Midwinter {
     for (const id of watch) if (this.activities.plans.get(id)?.feast === true) this.release(ctx, id);
     this.sendToCare(ctx, dwarves);
     this.call(ctx, dwarves, evening.came, watch);
+  }
+
+  /** Whether it is time to look at the hall: everyone but the sick and the watch sits there, or it grows late. */
+  private seated(ctx: TickContext, evening: FeastEvening, dwarves: DwarvesReader): boolean {
+    const ticks = ctx.tick - evening.since;
+    if (ticks < FEAST_TOLD_HOURS * TICKS_PER_HOUR) return false;
+    if (ticks >= FEAST_TOLD_LAST_HOURS * TICKS_PER_HOUR) return true;
+    const watch = this.watch(ctx, dwarves);
+    const health = ctx.readers.has('17') ? ctx.readers.of<HealthReader>('17') : null;
+    return dwarves.list().every((id) => evening.came.includes(id) || watch.has(id) || health?.isPatient(id) === true);
   }
 
   /** Those who have sat down: fed and in drink, as far as both went round. */
@@ -335,11 +345,11 @@ export class Midwinter {
     }
   }
 
-  /** `MidwinterFeast`: who came by now, and those on their way. */
+  /** `MidwinterFeast`: who has sat down to it by now. */
   private tell(ctx: TickContext, evening: FeastEvening, dwarves: DwarvesReader, alarm: boolean): void {
     evening.told = true;
     const hall = dwarves.list();
-    const came = hall.filter((id) => evening.came.includes(id) || this.atTable(id)).length;
+    const came = evening.came.length;
     const since = ctx.tick - FEAST_MOURN_DAYS * TICKS_PER_DAY;
     const names = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14').remembered().filter((dead) => dead.tick >= since).map((dead) => dead.name) : [];
     const { grade, again, more, ale, meals, short } = evening;

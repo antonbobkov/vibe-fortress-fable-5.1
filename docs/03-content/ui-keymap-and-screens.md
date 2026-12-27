@@ -838,6 +838,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.midwinter.over` | "Midwinter has gone by with no feast. The hall had other things to see to." |
 | `announce.midwinter.great` | "The midwinter feast: {ale} drinks, {meals} good meals, and a seat for everyone. {who}They will talk of it till spring." |
 | `announce.midwinter.great_again` | "The midwinter feast: {ale} drinks, {meals} good meals, and a seat for everyone. {who}As good as last winter's, they say, and no better." |
+| `announce.midwinter.great_more` | "The midwinter feast: {ale} drinks, {meals} good meals, and a seat for everyone. {who}Better than last winter's, they say. They will talk of it till spring." |
 | `announce.midwinter.fair` | "The midwinter feast: {ale} drinks and {meals} good meals. {who}A good evening. {short}" |
 | `announce.midwinter.poor` | "The midwinter feast: {ale} drinks and {meals} good meals. {who}{short} It was a short evening." |
 | `announce.traveller.offered` | "A stranger stands at the door in the snow: {name}, {who}. Shall they come in?" |

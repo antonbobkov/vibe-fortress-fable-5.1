@@ -629,7 +629,7 @@ export class AnnouncementLog {
     if (event.type === 'CavernWord') out['things'] = brinkWords(readers, this.registry, this.strings, Number(e['cavern']), Number(e['tile']), Number(e['vein'] ?? -1));
     if (event.type === 'DeepsilverWord') out['way'] = paleFrom(readers, this.strings, Number(e['vein']));
     if (event.type === 'MidwinterFeast') out['short'] = e['short'] === '' ? '' : this.strings.get(`announce.midwinter.short.${String(e['short'])}`);
-    if (event.type === 'MidwinterFeast') out['who'] = this.feastCame(Number(e['came'] ?? 0), Number(e['hall'] ?? 0), e['grade'] === 'great');
+    if (event.type === 'MidwinterFeast') out['who'] = this.feastCame(Number(e['came'] ?? 0), Number(e['hall'] ?? 0), e['grade'] === 'great') + this.feastWatch(readers, e);
     // 21 § The traveller snowed in: who they are, and what they paid with.
     if (/^Traveller/.test(event.type)) Object.assign(out, travellerParams({ readers, registry: this.registry, strings: this.strings }, e));
     // 10 § Titles: a title reads by its name ("is now the Thane"); the line of a title taken away names who held it.
@@ -1361,7 +1361,7 @@ export class AnnouncementLog {
       if (this.strings.has(`announce.legendary.${String(fields['skill'])}`)) key = `announce.legendary.${String(fields['skill'])}`;
       else if ((skill?.military ?? null) !== null) key = 'announce.legendary.arms';
     }
-    if (event.type === 'MidwinterFeast' && fields['again'] === true) key = 'announce.midwinter.great_again';
+    if (event.type === 'MidwinterFeast' && fields['grade'] === 'great' && (fields['again'] === true || fields['more'] === true)) key = `announce.midwinter.great_${fields['more'] === true ? 'more' : 'again'}`;
     // 18 § Arrival and warning: a raid's warning by its size band, a siege's by its kind.
     if (event.type === 'ThreatWarning') {
       const which = fields['kind'] === 'siege' ? 'siege' : fields['kind'] === 'raid' ? String(fields['sizeBand']) : '';
@@ -2913,10 +2913,17 @@ export class AnnouncementLog {
     return { line: this.append(severity, text, tick, focus, undefined, key), severity, focus };
   }
 
-  /** 10 § The midwinter feast: how many of the hall came, "14 came, and drank for 65."; '' when all did, and for an event that does not say. */
+  /** 10 § The midwinter feast: how many of the hall came, "14 came, and drank for 65.", or that all did; '' for an event that does not say. */
   private feastCame(came: number, hall: number, enough: boolean): string {
-    if (came >= hall) return '';
+    if (hall === 0) return '';
+    if (came >= hall) return this.strings.get('announce.midwinter.came.all');
     return this.strings.get(`announce.midwinter.came.${enough && came * 2 < hall ? 'few' : 'some'}`, { came, hall });
+  }
+
+  /** The same: who stood the watch meanwhile, and whether an alarm broke the feast up. */
+  private feastWatch(readers: ReaderSet, e: Record<string, unknown>): string {
+    const names = (Array.isArray(e['watch']) ? (e['watch'] as EntityId[]) : []).map((id) => this.creatureLabel(readers, id, false));
+    return `${names.length === 0 ? '' : this.strings.get('announce.midwinter.came.watch', { names: listText(this.strings, names, 'and') })}${e['alarm'] === true ? this.strings.get('announce.midwinter.came.alarm') : ''}`;
   }
 
   /**
