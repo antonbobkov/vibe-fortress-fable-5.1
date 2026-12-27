@@ -218,6 +218,12 @@ export function jobTargetTile(readers: ReaderSet, job: { target: { kind: string;
 const NO_CREATURES: readonly SceneCreature[] = Object.freeze([]);
 const NO_OVERLAYS: readonly SceneOverlay[] = Object.freeze([]);
 const NO_RANKED: readonly { id: EntityId; rank: CreatureRank }[] = Object.freeze([]);
+/** 14 § The pyre, 10 § The harvest evening: the fires that burn out of doors: pyres alight, then the harvest's. */
+function outdoorFires(readers: ReaderSet): readonly EntityId[] {
+  const buildings = readers.of<BuildingsReader>('14');
+  return [...buildings.pyresBurning(), ...buildings.byType('harvest_fire')];
+}
+
 /** 14 § The pyre: how many tiles from its middle a pyre on fire keeps the night off the glyph map. */
 const PYRE_GLOW = 6;
 /** Step 9's records, by `night * 2 + fog`: shared, so the hot path allocates none. */
@@ -1149,6 +1155,8 @@ export class SceneLayers {
         return fire === null ? null : { pose: 'warm', face: fire };
       }
       case 'pyre': return { pose: 'warm', face: this.fireNear(readers, at) };
+      // 10 § The harvest evening: round its fire, or the hearth.
+      case 'harvest': return { pose: 'warm', face: this.fireNear(readers, at) ?? this.hearthNear(readers, at) };
       case 'social': return { pose: 'chat', face: this.talkPartner(readers, id, at) };
       default: return null;
     }
@@ -1210,7 +1218,7 @@ export class SceneLayers {
     const map = readers.map;
     const a = map.unpack(at);
     const far = (t: TileIndex): number => { const m = map.unpack(t); return Math.max(Math.abs(m.x - a.x), Math.abs(m.y - a.y)); };
-    return readers.of<BuildingsReader>('14').pyresBurning().map((id) => this.middleOf(readers, id)).filter((t): t is TileIndex => t !== null).sort((x, y) => far(x) - far(y))[0] ?? null;
+    return outdoorFires(readers).map((id) => this.middleOf(readers, id)).filter((t): t is TileIndex => t !== null).sort((x, y) => far(x) - far(y))[0] ?? null;
   }
 
   /** The built hearth's middle when it is on `at`'s level within `ISO_HEARTH_REACH` of it, else null. */
@@ -1415,7 +1423,7 @@ export class SceneLayers {
   private indexPyres(readers: ReaderSet): void {
     this.pyreLit = null;
     if (this.isDay || !readers.has('14')) return;
-    for (const id of readers.of<BuildingsReader>('14').pyresBurning()) {
+    for (const id of outdoorFires(readers)) {
       const mid = this.middleOf(readers, id);
       if (mid === null) continue;
       const { x, y, z } = readers.map.unpack(mid);

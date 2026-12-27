@@ -45,6 +45,7 @@ import { SMOKEHOUSE_HUNGER } from '@systems/workshops/constants';
 import { SMOKEHOUSE_RECIPES, dwarvesNear } from '@systems/morale/thoughts';
 import { WHIMS_STREAM, whimBed, whimFacts, whimMade, whimMet, whimPieces, whimProgress, whimRows, whimsToDraw, whimNear, whimNearer, type Whim, type WhimBed, type WhimFacts, type WhimRow } from './whims';
 import { Embers } from './embers';
+import { HarvestEvening } from './harvest';
 import { Midwinter, type FeastGrade } from './midwinter';
 import type { WhimView } from './reader';
 import { habitThoughts, keepCompany } from './habits';
@@ -54,6 +55,7 @@ import { Lingerers } from './lingering';
 export { makeReader, type DwarvesReader, type WhimView } from './reader';
 export { GRAVE_WISH, heldBack, LINGERER_SPECIES, type BodyState } from './lingering';
 export { habitOf, nightsOf } from './habits';
+export type { HarvestView, HarvestWantId, HarvestWantView } from './harvest';
 export type { MidwinterView } from './midwinter';
 export { INSPIRED_JOB, places, type InspirationMark, type InspirationView, type InspireKept, type InspireNeedView } from './inspiration';
 export { CARRIED_ACTIVITY, FIGHTING_ACTIVITY, FLEEING_ACTIVITY, HIDING_ACTIVITY, NO_JOB, RETREAT_ACTIVITY, select, tickDwarf, UNCONSCIOUS_ACTIVITY, type BrainHost } from './brain';
@@ -107,8 +109,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   readonly id = DWARVES_ID;
   readonly order = 10;
   override readonly subscribes: readonly EventType[] = ['HourPassed', 'DayPassed', 'YearPassed', 'JobCompleted', 'CreatureDied', 'CreatureUnconscious', 'PatientAdmitted', 'PatientDischarged', 'EntitiesMoved', 'SulkHappened', 'ThreatNearby', 'AttackResolved',
-    'AlertChanged', 'BuildingStateChanged', 'ItemCrafted', 'MasterworkCreated', 'ArtifactMade', 'SeasonChanged', 'TrainingSession', 'CorpseCreated', 'ItemDestroyed', 'Buried', 'Sat', 'SquadOrderIssued', 'GuestLine', 'GuestFeast', 'GuestGone'];
-  override readonly ownsCommands: readonly CommandType[] = ['AssignTitle', 'RenameDwarf', 'SetSchedule', 'AnswerInspiration', 'AnswerMidwinter'];
+    'AlertChanged', 'BuildingStateChanged', 'ItemCrafted', 'MasterworkCreated', 'ArtifactMade', 'SeasonChanged', 'TrainingSession', 'CorpseCreated', 'ItemDestroyed', 'Buried', 'Sat', 'SquadOrderIssued', 'GuestLine', 'GuestFeast', 'GuestGone', 'ItemCreated', 'CropHarvested'];
+  override readonly ownsCommands: readonly CommandType[] = ['AssignTitle', 'RenameDwarf', 'SetSchedule', 'AnswerInspiration', 'AnswerMidwinter', 'AnswerHarvest'];
 
   private world: WorldLike | null = null;
   private rng: RngStream | null = null;
@@ -142,6 +144,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
 
   /** `10` § The midwinter feast. */
   readonly midwinter = new Midwinter(this.activities, this.mourning);
+  /** `10` § The harvest evening. */
+  readonly harvest = new HarvestEvening(this.midwinter, this.mourning);
   /** `14` § Carry the hearth: the walk of the embers. */
   readonly embers = new Embers(this.activities, this.mourning);
   /** `10` § The lingering. */
@@ -596,6 +600,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       { lingerers: () => this.lingerers.list(ctx), bodyState: (dwarfId) => this.lingerers.bodyState(ctx, dwarfId), nightWatch: () => this.lingerers.watch(ctx), fallen: (corpseId) => this.lingerers.fallen(ctx, corpseId),
         inspirations: () => this.inspirations.views(), hasIdeaNamed: (name) => this.inspirations.all.some((i) => i.design.name === name), inspired: () => this.inspirations.marks(), restingMakers: () => this.inspirations.resting(), keptByInspirations: () => this.inspirations.kept(), inspiredJob: (benchId) => this.inspirations.jobAt(benchId),
         midwinter: () => this.midwinter.view(ctx.world.entities, ctx.registry, ctx.readers, this.reader(), ctx.world.calendar.tick), feasting: () => this.midwinter.feasting(), feastWord: (season, year) => this.midwinter.word(season, year),
+        harvest: () => this.harvest.view(this.reader(), ctx.world.calendar.tick), harvestFire: () => this.harvest.fire(), goodSeed: (kind) => this.harvest.goodSeed(kind, ctx.world.calendar.tick),
         guestTable: (n) => this.midwinter.guestTable(ctx.world.entities, ctx.registry, ctx.readers, this.reader(), n),
         embers: () => this.embers.view(), drinkingWater: (from) => drinkingWater(ctx, from) },
       () => this.whimBedView());
@@ -689,6 +694,12 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     ctx.register.announcement('MidwinterCalled', { severity: 'alert', stringKey: 'announce.midwinter.called' });
     for (const over of [false, true]) ctx.register.announcement('MidwinterPutOff', { severity: 'note', stringKey: over ? 'announce.midwinter.over' : 'announce.midwinter.waits', oneOf: { field: 'over', values: [over] } });
     for (const grade of ['great', 'fair', 'poor']) ctx.register.announcement('MidwinterFeast', { severity: 'alert', stringKey: `announce.midwinter.${grade}`, oneOf: { field: 'grade', values: [grade] } });
+    // `10` § The harvest evening: the offer and the evening are alerts, the rest notes.
+    ctx.register.announcement('HarvestOffered', { severity: 'alert', stringKey: 'announce.harvest.offered' });
+    ctx.register.announcement('HarvestBrought', { severity: 'note', stringKey: 'announce.harvest.brought', keyField: 'want' });
+    ctx.register.announcement('HarvestPassed', { severity: 'note', stringKey: 'announce.harvest.passed' });
+    ctx.register.announcement('HarvestEvening', { severity: 'alert', stringKey: 'announce.harvest.evening', keyField: 'grade' });
+    ctx.register.announcement('HarvestLine', { severity: 'note', stringKey: 'announce.harvest.line', keyField: 'line' });
     // `10` § Mourning: the wake and the Night of Names are notes.
     ctx.register.announcement('WakeHeld', { severity: 'note', stringKey: 'announce.wake' });
     // `14` § Carry the hearth: the embers lifted, and laid.
@@ -905,16 +916,20 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   override handle(event: GameEvent, ctx: TickContext): void {
     if (event.type === 'HourPassed') {
       this.hourly(ctx, event['hour'] as number);
+      const wake = this.harvest.wakeWaits();
       this.mourning.hour(ctx, event['hour'] as number, this.reader());
       this.lingerers.hour(ctx, event['hour'] as number, this.reader().list());
       if (this.mourning.reading?.since === ctx.tick) this.lingerers.hearNames(ctx, () => this.activities.hearthside(ctx, 0));
       this.callFromTraining(ctx);
       this.whimHour(ctx);
       this.midwinter.hour(ctx, event['hour'] as number, this.reader());
+      this.harvest.hour(ctx, event['hour'] as number, this.reader(), wake);
       this.embers.hour(ctx, event['hour'] as number, this.reader());
       return;
     }
-    if (event.type === 'DayPassed') { this.daily(ctx); this.newSeason(event, ctx); this.winterWhim(ctx); this.midwinter.day(ctx, this.reader()); return; }
+    if (event.type === 'DayPassed') { this.daily(ctx); this.newSeason(event, ctx); this.winterWhim(ctx); this.midwinter.day(ctx, this.reader()); this.harvest.offer(ctx, this.reader()); return; }
+    if (event.type === 'ItemCreated') { this.harvest.created(event, ctx); return; }
+    if (event.type === 'CropHarvested') { this.harvest.harvested(event, ctx.tick); return; }
     if (event.type === 'YearPassed') { this.yearly(ctx); return; }
     if (event.type === 'SeasonChanged') { this.seasonTurned(ctx); this.inspirations.season(ctx); return; }
     if (event.type === 'SulkHappened') {
@@ -1158,6 +1173,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     const reader = this.reader();
     const dwarfId = cmd['dwarfId'];
     if (cmd.type === 'AnswerMidwinter') return this.midwinter.answer(cmd, ctx);
+    if (cmd.type === 'AnswerHarvest') return this.harvest.answer(cmd, ctx);
     if (cmd.type === 'AnswerInspiration') return this.inspirations.answer(cmd, ctx);
     const isDwarf = (id: unknown): id is EntityId => typeof id === 'number' && entities.alive(id) && entities.has(id, C.Brain);
     if (cmd.type === 'AssignTitle') {
@@ -1236,6 +1252,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       ...this.mourning.serialize(),
       ...this.inspirations.serialize(),
       ...this.midwinter.serialize(),
+      ...this.harvest.serialize(),
       ...this.embers.serialize(),
       ...(this.lingerers.unlaid.length > 0 ? { unlaid: this.lingerers.serialize() } : {}),
       ...(this.lingerers.quietSince > 0 ? { lingerQuiet: this.lingerers.quietSince } : {}),
@@ -1284,6 +1301,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     this.craterEntered = state.craterEntered === true;
     this.inspirations.restore(state);
     this.midwinter.restore(state.midwinter);
+    this.harvest.restore(state.harvest);
     this.embers.restore(state.embers);
     this.whim = state.whim === undefined ? null : { ...state.whim };
     this.whimDue = state.whimDue === undefined ? null : { ...state.whimDue };

@@ -270,3 +270,40 @@ export const FEAST_CALL_TICKS = 10;
 export const FEAST_NEW_DRINKS = 20;
 /** `10` § The midwinter feast: days back a burial still has the hall drink to its dead first. */
 export const FEAST_MOURN_DAYS = 28;
+/** `10` § The harvest evening: the day of summer it is offered, and the last of autumn on which a hall that was not calm still hears of it. */
+export const HARVEST_OFFER_DAY = 20;
+export const HARVEST_OFFER_LAST_DAY = 3;
+/** `10` § The harvest evening: the day of autumn it is kept, and the last to which an alarm or a wake puts it off: before a large hall hears of midwinter. */
+export const HARVEST_DAY = 19;
+export const HARVEST_LAST_DAY = 21;
+/** `10` § The harvest evening: hours from its sunset to its end, and to the line that tells of it, at the soonest and at the latest. */
+export const HARVEST_HOURS = 5;
+export const HARVEST_TOLD_HOURS = 1;
+export const HARVEST_TOLD_LAST_HOURS = 2;
+/** `10` § The harvest evening: hours between the evening's line and the tale, and the tale and the scene; and the hour of the morning's. */
+export const HARVEST_LINE_HOURS = 1;
+export const HARVEST_MORNING_HOUR = 7;
+/** `10` § The harvest evening: how many things it asks for. */
+export const HARVEST_WANTS = 3;
+/** `10` § The harvest evening: a hall of more dwarves than this is asked for more kinds of crop, and burns another log for each so many (*unmeasured*). */
+export const HARVEST_LARGE_HALL = 30;
+export const HARVEST_KINDS = 3;
+export const HARVEST_KINDS_LARGE = 4;
+/** `10` § The harvest evening: a basket is a unit for each so many dwarves, and at least so many. */
+export const HARVEST_SHARE = 4;
+export const HARVEST_BASKET_MIN = 4;
+/** `10` § The harvest evening: the drinks it takes for each adult: too few to feel in the morning. */
+export const HARVEST_DRINKS_EACH = 2;
+/** `10` § The harvest evening: the logs of its fire. */
+export const HARVEST_LOGS = 4;
+/** `10` § The harvest evening: colder than this out there, and the hall stays by its hearth. */
+export const HARVEST_COLD_C = 1;
+/** `10` § The harvest evening: the fire stands so many steps from the way out, at the least and at the most, with the hall between so many tiles of it. */
+export const HARVEST_NEAR = 4;
+export const HARVEST_FAR = 16;
+export const HARVEST_RING_MIN = 2;
+export const HARVEST_RING_MAX = 5;
+/** `10` § The harvest evening: how many tiles the way out is looked for through. */
+export const HARVEST_SEARCH_TILES = 40000;
+/** `10` § The harvest evening, The seed: of a thousand plants of a kind whose best was put by, how many give one unit more (*unmeasured*). */
+export const HARVEST_SEED_PERMILLE = 500;

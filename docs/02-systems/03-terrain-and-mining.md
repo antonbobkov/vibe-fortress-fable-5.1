@@ -73,7 +73,7 @@ The generator runs synchronously with progress callbacks after each stage; budge
 | `engrave` | `smoothed` tile | sets `engraved`; quality from the economy `rollQuality(engraving skill)` using 03's stream, with what it shows (§ Engravings), is stored in a side table | None |
 | `remove` | `constructed` tile | the construction's material returns as an item; the tile becomes a `floor` of the wall under it, natural or built, where there is one, else `open` (below) | The block, log or bar used |
 | `chop` | `tree` or `sapling` | `floor` (grass if soil); logs by species size for a tree | A tree: 1–4 logs; a sapling: none |
-| `gather` | `shrub` | shrub stays; regrowth timer set (07) | The shrub's product, and its second product if its row has one (09 § Gathering) |
+| `gather` | `shrub` | shrub stays; regrowth timer set (07) | The shrub's product, one more now and then of a kind whose best was put by (10 § The harvest evening), and its second product if its row has one (09 § Gathering) |
 | `harvest_ice` | frozen outdoor water: an ice `wall` or ice `floor` of 04's frozen record, on an `outdoor` tile; not cut in the last `ICE_RECUT_DAYS` | the tile stays as it was: ice is cut, not dug out, and the water under it stays | One `stone_block` of `ice`, on the worker's tile |
 | `ignite` | a tile 05 calls burnable (`materials.burnableTile`), not `wet`, not `snow`, not `burning` | none here: `TileIgnited` and 05 light it | None (a `firebrand` is spent) |
 | `blast` | any tile but `open`, above the map's bottom level, not of deepsilver; no charge laid on it | none here: its job packs a charge, whose blast changes the tiles (§ Blasting) | None (its powder kegs are spent) |

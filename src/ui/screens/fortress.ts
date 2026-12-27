@@ -41,6 +41,7 @@ import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
 import { type BatchReach, besideDeepWater, besideMagma, boxLevels, boxTiles, type DesignatePlan, DesignateTool, drawDesignatePanel, fortressReach, letsMagmaOut, letsWaterIn, priorityWithWord, rampTopped, rectTiles, stairOverAir, type TilePoint } from '../panels/designate';
 import { ideaOf } from '../inspiration';
+import { harvestOf } from '../panels/units-harvest';
 import { midwinterOf } from '../panels/units-midwinter';
 import { guestAsked } from '../panels/units-guest';
 import { travellerAsked } from '../panels/units-traveller';
@@ -601,7 +602,7 @@ export class FortressScreen implements Screen {
       : panel === 'zones' && this.zones.planning ? 'room_plan'
       // An idea's page stands in the place of the Units table, whose keys wait (10 § Inspiration).
       : panel === 'units' && this.units.openedIdea(this.host) !== undefined ? 'inspiration'
-      : panel === 'units' && this.units.openedFeast(this.host) !== null ? 'midwinter'
+      : panel === 'units' && (this.units.openedFeast(this.host) !== null || this.units.openedHarvest(this.host) !== null) ? 'midwinter'
       : panel === 'units' && this.units.openedTraveller(this.host) !== null ? 'traveller'
       : panel === 'units' && this.units.openedGuest(this.host) !== null ? 'guest'
       : panel === null || panel === 'threats' ? undefined : PANEL_CONTEXTS[panel];
@@ -816,10 +817,10 @@ export class FortressScreen implements Screen {
     if (event.type === 'SortieShort' && (this.settings.autoPauseDanger || this.settings.autoPauseAlert)) this.host.openMuster?.();
     // 27 § The tale: somebody died on a raid. The hall stops for it, with the tale a key away.
     const fell = event.type === 'SortieReturned' && done.line.tale !== undefined && Array.isArray(event['dead']) && event['dead'].length > 0;
-    if (event.type !== 'CavernBreached' && event.type !== 'MidwinterCalled' && event.type !== 'TravellerOffered' && event.type !== 'GuestCame' && event.type !== 'RaidersOffer' && !fell) return;
+    if (event.type !== 'CavernBreached' && event.type !== 'MidwinterCalled' && event.type !== 'HarvestEvening' && event.type !== 'TravellerOffered' && event.type !== 'GuestCame' && event.type !== 'RaidersOffer' && !fell) return;
     if (this.settings.autoPauseDanger || this.settings.autoPauseAlert) {
       // 21 § The traveller snowed in; 18 § Party AI, Shut in: a question that only the player can answer, and a life hangs on it.
-      if (event.type !== 'MidwinterCalled') {
+      if (event.type !== 'MidwinterCalled' && event.type !== 'HarvestEvening') {
         this.pinned = done.line;
         this.host.setSpeed(0);
       } else if (this.host.speed() > 1) this.host.setSpeed(1);
@@ -1132,7 +1133,7 @@ export class FortressScreen implements Screen {
 
   /** Whether a log line is the offer of a feast that may still be answered (10 § The midwinter feast). */
   private feastLine(line: LogLine): boolean {
-    return line.feast === true && midwinterOf(this.host.readers) !== null;
+    return (line.feast === true && midwinterOf(this.host.readers) !== null) || (line.harvest === true && harvestOf(this.host.readers) !== null);
   }
 
   /** Whether a log line is the knock of a traveller who is still here (21 § The traveller snowed in). */
@@ -1178,7 +1179,8 @@ export class FortressScreen implements Screen {
   private openIdea(line: LogLine): boolean {
     if (this.feastLine(line)) {
       this.openPanel('units');
-      this.units.openFeast();
+      if (line.harvest === true) this.units.openHarvest();
+      else this.units.openFeast();
       return true;
     }
     if (this.travellerLine(line)) {

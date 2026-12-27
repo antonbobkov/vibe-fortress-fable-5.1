@@ -245,6 +245,7 @@ export function playDays(options: DaysOptions): DaysRun {
     const ideas = (world().scheduler.byId('10') as DwarvesSystem).inspirations.all;
     for (const i of ideas) if (i.state === 'offered' && roll(2) === 0) tell(`answeridea ${command({ type: 'AnswerInspiration', inspirationId: i.id, answer: some(['yes', 'yes', 'no', 'later']) })}`);
     if (roll(3) === 0) command({ type: 'AnswerMidwinter', answer: some(['yes', 'no']) });
+    if (roll(3) === 0) command({ type: 'AnswerHarvest', answer: some(['yes', 'no']) });
     if (roll(3) === 0) command({ type: 'AnswerTraveller', answer: some(['yes', 'no']) });
     const live = raids().current();
     if (live?.muster?.asks !== undefined) tell(`muster ${command({ type: 'AnswerMuster', sortieId: live.id, answer: some(['go', 'wait']), without: live.muster.asks })}`);

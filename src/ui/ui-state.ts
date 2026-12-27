@@ -72,12 +72,12 @@ export interface UiState {
   mark: { x: number; y: number; z: number } | null;
 }
 
-type LineLinks = Pick<LogLine, 'idea' | 'feast' | 'traveller' | 'guest' | 'raiders' | 'tale' | 'goods'>;
+type LineLinks = Pick<LogLine, 'idea' | 'feast' | 'harvest' | 'traveller' | 'guest' | 'raiders' | 'tale' | 'goods'>;
 
 /** What a log line opens (its idea, feast, traveller, guest, raiders, tale or stockpiles), and nothing else of it. */
 function linksOf(l: LineLinks): LineLinks {
   return {
-    ...(typeof l.idea === 'number' ? { idea: l.idea } : {}), ...(l.feast === true ? { feast: true as const } : {}), ...(typeof l.traveller === 'number' ? { traveller: l.traveller } : {}), ...(typeof l.guest === 'string' ? { guest: l.guest } : {}),
+    ...(typeof l.idea === 'number' ? { idea: l.idea } : {}), ...(l.feast === true ? { feast: true as const } : {}), ...(l.harvest === true ? { harvest: true as const } : {}), ...(typeof l.traveller === 'number' ? { traveller: l.traveller } : {}), ...(typeof l.guest === 'string' ? { guest: l.guest } : {}),
     ...(typeof l.raiders === 'number' ? { raiders: l.raiders } : {}), ...(typeof l.tale === 'number' ? { tale: l.tale } : {}), ...(l.goods === true ? { goods: true as const } : {}),
   };
 }
@@ -111,7 +111,7 @@ export interface SavedUiState {
   readonly foodTold?: { readonly food: number; readonly tick: number };
   readonly fires?: readonly FireTold[];
   readonly breaches?: readonly [number, number][];
-  readonly logTail: readonly { tick: number; severity: string; text: string; count?: number; focus?: number; category?: string; subject?: number; key?: string; days?: number; last?: number; named?: number[]; idea?: number; feast?: true; traveller?: number; guest?: string; raiders?: number; tale?: number; goods?: true }[];
+  readonly logTail: readonly { tick: number; severity: string; text: string; count?: number; focus?: number; category?: string; subject?: number; key?: string; days?: number; last?: number; named?: number[]; idea?: number; feast?: true; harvest?: true; traveller?: number; guest?: string; raiders?: number; tale?: number; goods?: true }[];
 }
 
 export function defaultUiState(z: number): UiState {

@@ -263,6 +263,9 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'midwinter_great': return s(event, 'grade') === 'great' && event['again'] !== true;
     case 'midwinter_kept': return s(event, 'grade') === 'fair' || event['again'] === true;
     case 'midwinter_poor': return s(event, 'grade') === 'poor';
+    // 10 § The harvest evening.
+    case 'harvest_evening': return s(event, 'grade') !== 'bare' && n(event, 'came') > 0;
+    case 'named_at_harvest': return n(event, 'best') !== 0;
     // 21 § The traveller snowed in.
     case 'traveller_tale': return s(event, 'pay') === 'tale';
     case 'traveller_same_tale': return s(event, 'flaw') === 'same_tale';
@@ -387,6 +390,7 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
   // 08 § Habits and § Vermin.
   if (def.id === 'cat_left_a_rat') return all.includes(n(event, 'gift')) ? [n(event, 'gift')] : [];
   if (def.id === 'woken_by_geese') return dwarvesNear(ctx, n(event, 'tile'), GEESE_WAKE_RADIUS).filter((id) => liesAsleep(ctx.world.entities, ctx.world.map, id));
+  if (def.id === 'named_at_harvest') return all.filter((id) => id === n(event, 'best'));
   if (def.id === 'buried_a_stranger') return all.includes(n(event, 'byId')) ? [n(event, 'byId')] : [];
   if (def.id === 'lit_the_fuse' || def.id === 'opened_a_grave') return all.includes(n(event, 'byId')) ? [n(event, 'byId')] : [];
   // 18 § Party composition: a thief comes alone and unseen, and no line of the log tells of it.
@@ -394,7 +398,7 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
   const dead = n(event, 'id') || n(event, 'dwarfId');
   if (def.id === 'dwarf_died' || def.id === 'child_died') return all.filter((id) => id !== dead);
   if (['hearth_lit', 'the_fire_came_too', 'new_hearth_hall_tier', 'raid_arrived', 'raid_repelled', 'caravan_arrived',
-    'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'the_captain_rests', 'saw_wisp', 'held_a_feast', 'thane_pleased', 'midwinter_great', 'midwinter_kept', 'midwinter_poor', 'traveller_tale', 'traveller_same_tale', 'traveller_died', 'guest_at_the_grave', 'guest_took_the_dead', 'guest_robbed_us', 'guest_feast_great', 'guest_feast_poor', 'guest_fought', 'guest_died', 'goblin_said_thanks', 'night_of_names', 'the_mere_is_quiet', 'laid_to_rest',
+    'immigrants_arrived', 'deep_stirred_dread', 'first_runecaster', 'summon_turned', 'the_captain_rests', 'saw_wisp', 'held_a_feast', 'thane_pleased', 'midwinter_great', 'midwinter_kept', 'midwinter_poor', 'harvest_evening', 'traveller_tale', 'traveller_same_tale', 'traveller_died', 'guest_at_the_grave', 'guest_took_the_dead', 'guest_robbed_us', 'guest_feast_great', 'guest_feast_poor', 'guest_fought', 'guest_died', 'goblin_said_thanks', 'night_of_names', 'the_mere_is_quiet', 'laid_to_rest',
     'beast_went_away', 'beast_driven_off', 'beast_slain'].includes(def.id)) return all;
   if (def.id === 'grudge_struck') return all;
   // 27 § The settlement: whoever likes owning fine things has less to say against it.

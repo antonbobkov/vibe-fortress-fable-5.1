@@ -335,6 +335,36 @@ x 20 drinks other than last winter's
   With neither, how it would go reads "As things stand: as good as last winter's, and no better." and "With nothing new on the table it is only a good evening, and brings nobody."; the Dwarves tab's line then ends "Last winter had one to remember: this one wants something new."
 - After `[y]` the page stays, goes on counting, and offers `[x] Call it off`. After `[x]` the list comes back; the line still opens the page, and `[y]` still calls it.
 
+### The harvest evening
+
+From its offer to its evening (10 § The harvest evening) it has the same line, `[f]` and page: `A harvest evening in 27 days? Your answer: [f]. Still wanted: the crops and new drink.` The two are never offered at once. Its keys are the feast's (`midwinter`).
+
+```
+The harvest evening
+At sunset, in 11 days.
+It is called. The hall is looking at its
+turnips in a new way.
+──────────────────────────────────────
+It asks for:                 1 missing
+x 3 kinds of crop               2 of 3
+  A basket is 4 of a kind.
+  In so far: 21 turnip and 6 cabbage.
+  There is time yet for dimcap.
+√ 14 new drinks               14 of 14
+Only what comes in from now on counts. …
+──────────────────────────────────────
+It eats a basket of each and the rest,
+drinks 14 and burns 4 logs.
+All of that is wanted again at midwinter.
+──────────────────────────────────────
+As things stand: a good fire, and no seed
+put by.
+With nothing wanting, the best is put by
+for seed: …
+[x] Call it off  costs nothing
+[Esc] Back
+```
+
 ### The traveller
 
 While somebody snowed in is at the door or by the hearth (21 § The traveller snowed in) the Dwarves tab has a line under the feast's, in the value colour until it is answered and dim after, and a click on it, `[h]`, or the knock's line in the log opens their page: `A stranger stands at the door in the snow: Meg, a brewer of the Hillfolk. Your answer: [h].`, `Meg, a brewer of the Hillfolk, has a place by the hearth [h].`
@@ -1249,6 +1279,7 @@ Opened with `y` or by a click on the date. Under the season, the day, the daylig
 
 - The next season, and winter with what it does: "Winter: crops freeze".
 - Each people's next caravan, as the span of days it keeps to (`CARAVAN_DAY_MIN` to `CARAVAN_DAY_MAX` of its season, 20 § Schedule), never the day drawn: "7-20 days", "any day now" within the span, "is here". A people that stays away is listed for the year it comes again, one whose standing is too low not at all.
+- The harvest evening (10), from its offer until it is held or declined; before the offer it is not listed.
 - The midwinter feast (10), until it is held or declined.
 - Each kind of crop in the farm plots, once: how many ripen and the days until the first plot's do, reckoned as the plot's panel does (§ Zones).
 

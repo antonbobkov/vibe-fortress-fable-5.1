@@ -290,6 +290,7 @@ export function playSeasons(options: WiderOptions): WiderRun {
   const answer = (): void => {
     for (const i of (world().scheduler.byId('10') as DwarvesSystem).inspirations.all) if (i.state === 'offered' && roll(2) === 0) tell(`answeridea ${command({ type: 'AnswerInspiration', inspirationId: i.id, answer: some(['yes', 'yes', 'no', 'later']) })}`);
     if (roll(3) === 0) command({ type: 'AnswerMidwinter', answer: some(['yes', 'yes', 'no']) });
+    if (roll(3) === 0) command({ type: 'AnswerHarvest', answer: some(['yes', 'yes', 'no']) });
     if (roll(3) === 0) command({ type: 'AnswerTraveller', answer: some(['yes', 'yes', 'no']) });
     if (roll(3) === 0) command({ type: 'SetAlert', level: 'calm' });
   };
