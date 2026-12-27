@@ -24,7 +24,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import type { ItemsReader } from '@systems/items';
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
-import { HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, WAY_WORD_TILES, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
+import { PLACED_WAIT_DAYS, HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, WAY_WORD_TILES, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { artifactFrom } from './panels/look-artifact';
 import { dayWords, deadNames, grantedWords, lingererTile, seekParams } from './panels/look-lingerer';
@@ -72,14 +72,15 @@ import type { ImmigrationReader } from '@systems/immigration/reader';
 import { carverText, firstMetal } from './first-metal';
 import { brinkWords, farShoreParams, feastTile, paleFrom, wonderText } from './great-moments';
 import { oreSignWords } from './ore-hint';
+import { longestOtherBeds } from './other-beds';
 import { placedWait } from './placed-wait';
-import { inClosedCavern, infectionCare, killedByOurs, orderWaitingFor, pileFull, quarry, rotPiles, wantsRoom } from './small-lines';
+import { inClosedCavern, infectionCare, killedByOurs, orderWaitingFor, othersWell, pileFull, quarry, rotPiles, wantsRoom } from './small-lines';
 import type { SortiesReader } from '@systems/sorties';
 import type { OpenHall } from '@systems/threats';
 import type { PocketTaking } from '@core/pocket';
 import { placeCalled, placeGoodText, placeHeldBy, placeRoad, placeTitle, rareWord, takingsText, takingsWorth } from './place-lines';
 import { calledNames, musterPlace } from './sorties/muster-words';
-import { placeWords } from './sorties/words';
+import { awayWarned, placeWords } from './sorties/words';
 import { grudgeSubject, struckText, thingsText, writtenText } from './sorties/grudge-words';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
@@ -1203,7 +1204,7 @@ export class AnnouncementLog {
     if (typeof idea === 'number' && event.type !== 'ArtifactMade') line.idea = idea;
     if (event.type === 'MidwinterOffered') line.feast = true;
     if (event.type === 'TravellerOffered') line.traveller = event['id'] as EntityId;
-    if (event.type === 'GuestCame') line.guest = String(event['name']);
+    if (event.type === 'GuestCame' || (event.type === 'GuestLine' && /waits$/.test(String(event['line'])))) line.guest = String(event['name']);
     const sortieId = (event as unknown as Record<string, unknown>)['sortieId'];
     if (event.type === 'SortieReturned' && taleTold(readers, sortieId)) line.tale = sortieId as number;
     if (event.type === 'RaidersOffer') line.raiders = event['partyId'] as EntityId;
@@ -1272,6 +1273,8 @@ export class AnnouncementLog {
     // 16 § Kills and loot: a fortress dwarf's death line that named its killer is the kill's only line.
     if (event.type === 'KillRecorded' && typeof fields['victimId'] === 'number' && this.killsTold.delete(fields['victimId'])) return null;
     if (this.ofVermin(event, readers)) return null;
+    // 17 § Registrations: with nobody left who could be a medic there is no labor to turn on.
+    if (event.type === 'NoMedic' && !othersWell(readers, Number(fields['id']))) return null;
     if (event.type === 'SeasonChanged') this.announceVerminTaken(tick);
     if (event.type === 'AlertChanged') this.shutIn.reset();
     // 06 § Registrations: the spring line says the river runs again only after outdoor water froze or thawed.
@@ -1483,7 +1486,7 @@ export class AnnouncementLog {
     if (typeof fields['barrow'] === 'number') Object.assign(params, barrowLineParams(readers, this.strings, this.registry, event.type, fields['barrow'], tick) ?? {});
     // 17 § Registrations: a death says how it came, by its cause ("Ketil Ironvein has bled to death.").
     // T-1364: a dwarf that bled to death unbandaged says why: no dressing, no medic, no way to it.
-    if (event.type === 'CreatureDied' && key !== 'announce.summon_faded') key = this.deathKey(fields['cause'], params['killer'], dwarfDeath ? fields['untreated'] : undefined) ?? key;
+    if (event.type === 'CreatureDied' && key !== 'announce.summon_faded') key = this.deathKey(fields['cause'], params['killer'], dwarfDeath && (fields['untreated'] !== 'no_medic' || othersWell(readers, Number(creatureId))) ? fields['untreated'] : undefined) ?? key;
     // 18 § Great beasts: an animal a beast eats is told as it is taken: "The roc has taken a goat."
     if (event.type === 'CreatureDied' && fields['cause'] === 'eaten' && typeof creatureId === 'number') {
       key = 'announce.beast.fed';
@@ -1575,10 +1578,16 @@ export class AnnouncementLog {
       params['zone'] = zoneName({ readers, strings: this.strings }, Number(fields['zoneId'] ?? 0) as EntityId);
       params['beds'] = this.strings.get(beds === 2 ? 'announce.bedroom_taken.two' : 'announce.bedroom_taken.all', { n: beds });
     }
+    // 16 § Squads, Standing down.
+    if (event.type === 'AlertChanged' && Array.isArray(fields['back'])) {
+      const names = (fields['back'] as EntityId[]).map((id) => readers.entities.get(id, C.Squad)?.name ?? '');
+      key = 'announce.alert_changed.back';
+      Object.assign(params, { n: names.length, squads: listText(this.strings, names, 'and') });
+    }
     // 17 § Registrations: what will be done about an infection (T-1643).
     if (event.type === 'InfectionStarted' && typeof creatureId === 'number' && readers.entities.has(creatureId, C.Attributes)) {
       const care = infectionCare(readers, creatureId);
-      if (care !== null) {
+      if (care !== null && (care.how !== 'no_medic' || othersWell(readers, creatureId))) {
         key = `announce.infection.${care.how}`;
         params['n'] = care.n;
         params['cure'] = itemName(this.registry, this.strings, care.item);
@@ -1597,13 +1606,16 @@ export class AnnouncementLog {
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     // 03 § Sealed vaults: a carving read names the artifact.
-    const tail = raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.spentTail(fields, readers) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type, readers) ?? this.depotTail(event, readers) ?? this.roomTail(event, readers);
+    const own = raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.spentTail(fields, readers) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type, readers) ?? this.depotTail(event, readers) ?? this.roomTail(event, readers);
+    // 27: who of ours is out and does not know of it.
+    const abroad = event.type === 'ThreatWarning' ? awayWarned({ readers, registry: this.registry, strings: this.strings }) : null;
+    const tail = own === null ? abroad : abroad === null ? own : `${abroad} ${own}`;
     const text = tail === null ? said : `${said} ${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
     const pet = event.type === 'PetAdopted' && typeof fields['animalId'] === 'number' ? fields['animalId'] : undefined;
     const focus = (pet === undefined ? undefined : entityTile(readers, pet)) ?? sulkPiece(event, readers)?.tile ?? focusOf(event, readers) ??
-      (event.type === 'StockpileFull' ? zoneFocus(readers, fields['id']) : event.type === 'MidwinterFeast' ? feastTile(readers) : undefined);
+      (event.type === 'StockpileFull' ? zoneFocus(readers, fields['id']) : event.type === 'MidwinterCalled' || event.type === 'MidwinterFeast' ? feastTile(readers) : undefined);
     const category = killTold ? 'combat' : spec.category;
     let severity = spec.severity;
     if (event.type === 'CreatureDied' && typeof creatureId === 'number' && !dwarfDeath) {
@@ -2382,6 +2394,20 @@ export class AnnouncementLog {
     return { line: this.append('alert', wait.text, tick, focus, undefined, wait.key), severity: 'alert', focus };
   }
 
+  /** 14 § Zones, Another kind of bed (T-1803): asked once a day, told once a season; its focus is the bed that has waited longest. */
+  bedsWaitAlert(readers: ReaderSet, told: string[], tick: number): Announced | null {
+    const beds = longestOtherBeds({ readers, registry: this.registry, strings: this.strings });
+    if (beds === null || tick - beds.since < PLACED_WAIT_DAYS * TICKS_PER_DAY) return null;
+    const season = `beds:${Math.floor(dayIndexOf(tick) / DAYS_PER_SEASON)}`;
+    if (told.includes(season)) return null;
+    told.splice(0, told.length, ...told.filter((key) => !key.startsWith('beds:')), season);
+    const n = beds.waiting.length;
+    const key = `announce.beds_wait.${n === 1 ? 'one' : 'many'}`;
+    const text = this.strings.get(key, { n, days: Math.floor((tick - beds.since) / TICKS_PER_DAY), lie: beds.text });
+    const focus = entityTile(readers, beds.waiting[0] ?? 0);
+    return { line: this.append('alert', text, tick, focus, undefined, key), severity: 'alert', focus };
+  }
+
   /** 07 § Player-facing behavior (T-1790): an empty plot nobody sows; asked once a day, told once a season for each plot. */
   plotWaitNote(readers: ReaderSet, told: string[], tick: number): Announced | null {
     const said = plotWaitNews({ readers, registry: this.registry, strings: this.strings }, told);
@@ -3135,8 +3161,8 @@ export class AnnouncementLog {
       text += ` ${this.strings.get(before === 0 ? 'announce.unburied.shut_too' : 'announce.unburied.shut_too_coffin',
         { shut: shut.length, ...readers.map.unpack(buildings.get(first)?.origin ?? 0), bx: at.x, by: at.y, bz: at.z })}`;
     }
-    // T-1672: nobody can bring such a body, so its line comes again only by the week.
-    if (this.collecting === null && key === 'announce.unburied.unreachable_slab' && this.lines.some((l) => l.key === key && l.subject === subject && l.text === text &&
+    // T-1672, T-1805: nobody can bring such a body, and a coffin may stand shut in for long, so either line comes again only by the week.
+    if (this.collecting === null && ['announce.unburied.unreachable_slab', 'announce.unburied.shut', 'announce.unburied.shut_coffin'].includes(key) && this.lines.some((l) => l.key === key && l.subject === subject && l.text === text &&
       tick - (l.last ?? l.tick) < 7 * TICKS_PER_DAY)) return null;
     const focus = tile >= 0 ? tile : undefined;
     const done = this.appendStanding('alert', text, tick, focus, undefined, key);

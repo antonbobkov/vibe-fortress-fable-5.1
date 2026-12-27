@@ -189,6 +189,9 @@ export class BurialStore {
       if (corpse?.dwarfName !== null && corpse?.dwarfName !== undefined) {
         this.dead.set(id, { id, name: corpse.dwarfName, corpseId, buried: false });
       }
+    } else if (event.type === 'CreatureDied') {
+      // One of the hall's who leaves no body: he fell on a raid and was left there, or died in a cage far away.
+      if (event['noCorpse'] === true && event['faction'] === 'fortress' && event['species'] === ctx.registry.table('creatures').index('dwarf')) this.withoutBody(event['id'] as EntityId, String(event['name'] ?? ''));
     } else if (event.type === 'ItemDestroyed') {
       const itemId = event['id'] as EntityId;
       for (const dead of Array.from(this.dead.values()).sort((a, b) => a.id - b.id)) {
@@ -211,6 +214,11 @@ export class BurialStore {
       const id = event['id'] as EntityId;
       if (this.buildings.typeIdOf(id) === 'memorial_slab') this.layToRest(id, ctx);
     }
+  }
+
+  /** § Burial, *Fallen far away*: known to the hall's dead with no body here. One known already stays as he is. */
+  withoutBody(id: EntityId, name: string): void {
+    if (!this.dead.has(id)) this.dead.set(id, { id, name, corpseId: 0, buried: false });
   }
 
   /** 28 § Kin: a dead dwarf whose kin carried the body home is at rest there, with no coffin and no slab here. */

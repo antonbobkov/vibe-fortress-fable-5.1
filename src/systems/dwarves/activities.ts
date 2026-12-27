@@ -58,6 +58,9 @@ function activityTargets(ctx: TickContext): ActivityTargets {
 /** 10 § Eating and drinking, Feasts: the feast's item type and its category leaf (13 § Category tree). */
 const FEAST = 'feast';
 const FEAST_CATEGORY = 'food/meal/feast';
+/** `10` § The midwinter feast: the good meals by type, which are kept for a feast that is called, and the plain one. */
+const GOOD_MEAL_TYPES: readonly string[] = ['fine_meal', 'lavish_meal', FEAST];
+const EASY_MEAL_CATEGORY = 'food/meal/easy';
 /** `15` § Tiers and effects: the Ecstatic tier (`morale/mood.ts` `tierOf`). */
 const ECSTATIC_TIER = 4;
 /** `10` § Needs, joy: the meals of these types are fine meals at any quality (T-1404). */
@@ -299,6 +302,12 @@ function socialTile(ctx: TickContext, from: TileIndex, allowed: (tile: TileIndex
   const places = activityTargets(ctx).social.filter((t) => reachable(ctx, from, t) && allowed(t));
   const together = places.filter((t) => company.some((c) => inTalkReach(ctx, t, c)));
   return nearest(ctx, from, together.length > 0 ? together : places);
+}
+
+/** Every food but the good meals, by type. */
+function plainFoodTypes(ctx: TickContext): readonly number[] {
+  const itemTypes = ctx.registry.table<{ id: string; category: string }>('items');
+  return itemTypes.where('plain-food', (row) => row.category.startsWith('food/') && !GOOD_MEAL_TYPES.includes(row.id)).map((row) => itemTypes.index(row.id));
 }
 
 /**
@@ -717,6 +726,8 @@ export class Activities {
 
   /** § The midwinter feast: until when a guest who sits down now stays; a feast of an older save, an hour or two. */
   feastUntil: (tick: number) => number = (tick) => tick + SIT_TICKS;
+  /** Whether a midwinter feast is called, for which the hall keeps its good meals; set by `midwinter.ts`. */
+  keepsMeals: (tick: number) => boolean = () => false;
 
   /** § The midwinter feast: sets out for a free seat at a table that nobody else is heading to, else a place in the hearth hall. */
   startFeastErrand(ctx: TickContext, id: EntityId, b: Brain): boolean {
@@ -994,6 +1005,11 @@ export class Activities {
     if (need === 'hunger') {
       if (stocked === null) return null;
       // A feast's serving is taken before any other meal (10 § Eating and drinking, Feasts).
+      if (this.keepsMeals(ctx.tick) && GOOD_MEAL_TYPES.reduce((n, type) => n + stocked.available(type), 0) <= ctx.readers.of<{ list(): readonly EntityId[] }>('10').list().length) {
+        // Kept for the midwinter feast that is called: anything else that feeds comes first (10 § The midwinter feast).
+        const other = find({ edible: true, category: EASY_MEAL_CATEGORY }, searchOptions) || find({ edible: true, types: plainFoodTypes(ctx) }, searchOptions);
+        if (other !== 0) return placed(other);
+      }
       const feast = stocked.available(FEAST) > 0 ? find({ edible: true, category: FEAST_CATEGORY }, searchOptions) : 0;
       return placed(feast
         || find({ edible: true, category: 'food/meal' }, searchOptions)

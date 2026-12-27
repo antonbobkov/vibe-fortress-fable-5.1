@@ -122,7 +122,8 @@ export class AnimalsPanel {
   readonly bestiary = new BestiaryTab();
   readonly name: TextFieldState = { value: '', focused: false, maxLength: 24 };
   trainChoice: { animalId: EntityId; selected: 0 | 1 } | null = null;
-  capEditor: { species: number; value: number; replace: boolean } | null = null;
+  /** A number being typed: the breeding cap of a species, or, with `herd`, how many of these animals to slaughter. */
+  capEditor: { species: number; value: number; replace: boolean; herd?: readonly EntityId[] } | null = null;
   /** `[p]`'s picker: Off pasture and every pasture, for the selected row's animals (T-1345). */
   readonly pastureChoice = new PastureChoice();
   /** The animal `[p]` last moved: the highlight stays on its row as the list re-sorts, until the player moves it. */
@@ -252,7 +253,14 @@ export class AnimalsPanel {
   slaughterAsk(ctx: PanelContext): void {
     const cmd = this.slaughter(ctx);
     if (cmd === null) return;
-    if (cmd.type !== 'MarkSlaughter') { ctx.submit(cmd); return; }
+    const herd = this.selectedGroup(ctx);
+    // Every animal of a marked row gets its mark off; of a row of several the player says how many.
+    if (cmd.type !== 'MarkSlaughter') { for (const animalId of herd) ctx.submit({ ...cmd, animalId }); return; }
+    if (herd.length > 1) {
+      this.name.focused = false; this.trainChoice = null;
+      this.capEditor = { species: ctx.readers.entities.get(herd[0] ?? 0, C.Creature)?.species ?? 0, value: 1, replace: true, herd };
+      return;
+    }
     const id = this.selected(ctx);
     const creature = ctx.readers.entities.get(id, C.Creature);
     const species = this.reader(ctx)?.def(creature?.species ?? 0)?.name ?? '';
@@ -298,26 +306,39 @@ export class AnimalsPanel {
     this.name.focused = false; this.trainChoice = null;
     this.capEditor = { species, value: r.breedingCap(species), replace: true };
   }
+  /** The least and the most the number may be. */
+  capRange(): { readonly min: number; readonly max: number } {
+    const herd = this.capEditor?.herd;
+    return herd === undefined ? { min: BREEDING_CAP_MIN, max: BREEDING_CAP_MAX } : { min: 1, max: herd.length };
+  }
   adjustCap(delta: number): void {
     if (this.capEditor === null) return;
-    this.capEditor.value = Math.max(BREEDING_CAP_MIN, Math.min(BREEDING_CAP_MAX, this.capEditor.value + delta));
+    const { min, max } = this.capRange();
+    this.capEditor.value = Math.max(min, Math.min(max, this.capEditor.value + delta));
     this.capEditor.replace = true;
   }
-  finishCap(): Command | null {
+  /** `Enter`: the cap is set, or so many of the herd are marked for slaughter once the player has said yes. */
+  finishCap(ctx: PanelContext): void {
     const editor = this.capEditor; this.capEditor = null;
-    return editor === null ? null : { type: 'SetBreedingCap', species: editor.species, cap: editor.value };
+    if (editor === null) return;
+    if (editor.herd === undefined) { ctx.submit({ type: 'SetBreedingCap', species: editor.species, cap: editor.value }); return; }
+    const r = this.reader(ctx);
+    const ids = editor.herd.filter((id) => ctx.readers.entities.get(id, C.Tame)?.slaughter === false).slice(0, Math.max(1, editor.value));
+    if (r === null || ids.length === 0) return;
+    confirmThen(ctx, ids.length === 1 ? 'c_slaughter_animal' : 'c_slaughter_herd', { animal: ctx.strings.get('ui.animals.one_of', { species: r.def(editor.species)?.name ?? '' }), animals: groupWords(ctx, r, ids) },
+      () => { for (const animalId of ids) ctx.submit({ type: 'MarkSlaughter', animalId }); });
   }
   capKey(ctx: PanelContext, press: KeyPress): boolean {
     const editor = this.capEditor;
     if (editor === null || press.ctrl || press.alt || press.meta) return false;
     if (press.key === 'Esc' || press.key === 'Escape') { this.capEditor = null; return true; }
-    if (press.key === 'Enter') { const cmd = this.finishCap(); if (cmd) ctx.submit(cmd); return true; }
+    if (press.key === 'Enter') { this.finishCap(ctx); return true; }
     if (['+', '=', '-', '_'].includes(press.key)) {
       this.adjustCap((press.key === '-' || press.key === '_' ? -1 : 1) * (press.shift || press.key === '_' ? BREEDING_CAP_BIG_STEP : 1));
       return true;
     }
     if (/^[0-9]$/.test(press.key)) {
-      editor.value = Math.min(BREEDING_CAP_MAX, Number(`${editor.replace ? '' : editor.value}${press.key}`));
+      editor.value = Math.min(this.capRange().max, Number(`${editor.replace ? '' : editor.value}${press.key}`));
       editor.replace = false; return true;
     }
     if (press.key === 'Backspace') { editor.value = Math.floor(editor.value / 10); editor.replace = false; return true; }
@@ -605,9 +626,9 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
       const editor = panel.capEditor;
       // The cap is a number field: its keys, and so its captions, are not rebound.
       asWritten(s, () => {
-        label(s, col, row, ctx.strings.get('ui.animals.cap'), { width }); row += 1;
-        numberField(s, col, row, editor.value, delta => panel.adjustCap(delta), { min: BREEDING_CAP_MIN, max: BREEDING_CAP_MAX, width: 3 }); row += 1;
-        const n = button(s, col, row, 'Enter', ctx.strings.get('ui.animals.cap_set'), () => { const cmd = panel.finishCap(); if (cmd) ctx.submit(cmd); });
+        label(s, col, row, editor.herd === undefined ? ctx.strings.get('ui.animals.cap') : ctx.strings.get('ui.animals.slaughter_how_many', { animals: groupWords(ctx, r, editor.herd) }), { width }); row += 1;
+        numberField(s, col, row, editor.value, delta => panel.adjustCap(delta), { ...panel.capRange(), width: 3 }); row += 1;
+        const n = button(s, col, row, 'Enter', ctx.strings.get(editor.herd === undefined ? 'ui.animals.cap_set' : 'ui.animals.slaughter'), () => panel.finishCap(ctx));
         button(s, col + n + 1, row, 'Esc', ctx.strings.get('ui.text_input.cancel'), () => { panel.capEditor = null; }); row += 1;
         label(s, col, row, ctx.strings.get('ui.animals.cap_keys'), { width });
       });

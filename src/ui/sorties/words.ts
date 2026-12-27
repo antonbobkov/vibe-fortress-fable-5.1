@@ -72,6 +72,22 @@ export function awayRoll(ctx: SortieWords): { readonly n: number; readonly rows:
   };
 }
 
+/**
+ * What a warning ends with while a party of ours is out (§ Player-facing behavior, T-1802): how many of ours are away, where,
+ * that they know nothing of it, and till when. Once their runner has told that it is done they are on the way home; those who
+ * wait in the hills know. Null with nobody out.
+ */
+export function awayWarned(ctx: SortieWords): string | null {
+  const out = ctx.readers.has('27') ? ctx.readers.of<SortiesReader>('27').current() : undefined;
+  if (out?.state !== 'away') return null;
+  const sorties = ctx.readers.of<SortiesReader>('27');
+  const n = [...out.members, ...out.hands].filter((id) => sorties.awayAt(id) !== undefined).length;
+  if (n === 0) return null;
+  const s = ctx.strings;
+  const late = out.due === undefined || out.overdue === true || out.due <= ctx.readers.calendar.tick;
+  return `${s.get(`announce.away_warned.${out.runner === undefined ? 'there' : 'road'}`, { n, place: placeWords(ctx, out.order.place) })} ${late ? s.get('announce.away_warned.late') : s.get('announce.away_warned.due', { date: sortieDate(s, out.due as Tick) })}`;
+}
+
 /** Some of the hall by name. */
 export const namesOf = (ctx: SortieWords, ids: readonly EntityId[]): string => listText(ctx.strings, ids.map((id) => nameOf(ctx, id)), 'and');
 

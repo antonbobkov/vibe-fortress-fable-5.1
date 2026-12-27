@@ -16,12 +16,14 @@ import type { ReaderSet } from '@core/readers';
 import type { EntityId } from '@core/types';
 import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
+import { othersWell } from './small-lines';
 import { DRESSING_TREATMENTS } from '@systems/health/constants';
 import type { ItemsReader } from '@systems/items';
 import type { Job, JobsReader } from '@systems/jobs';
 import type { PlantsReader } from '@systems/plants';
 import type { TradeReader } from '@systems/trade';
 import type { WorkshopsReader } from '@systems/workshops';
+import { jobWait } from './job-wait';
 import { sourceOf, type MessageEnv } from './messages';
 import { TRADE_CIVILIZATIONS } from './panels/civilizations';
 
@@ -33,7 +35,7 @@ const SUPPLIES: readonly { readonly id: string; readonly of: readonly string[]; 
   { id: 'cure', of: ['medical/brightleaf', 'medical/salve'], item: 'brightleaf' },
   { id: 'splint', of: ['medical/splint'], item: 'splint' },
   { id: 'thread', of: ['textile/thread'], item: 'thread' },
-  { id: 'bucket', of: ['tool/bucket'], item: 'bucket' },
+  { id: 'bucket', of: ['container/bucket'], item: 'bucket' },
   { id: 'crutch', of: ['tool/crutch'], item: 'crutch' },
 ];
 
@@ -110,7 +112,8 @@ export function woundedWait(env: MessageEnv, tick: number): WoundedWait | null {
   const down = (id: EntityId): boolean => readers.entities.has(id, C.Patient) || readers.entities.get(id, C.Body)?.conscious === false;
   const onDuty = (id: EntityId): boolean => combat?.onDuty(id) === true;
 
-  const waits = { labor: new Set<EntityId>(), duty: new Set<EntityId>(), diagnosis: new Set<EntityId>() };
+  const waits = { labor: new Set<EntityId>(), duty: new Set<EntityId>(), diagnosis: new Set<EntityId>(), infected: new Set<EntityId>() };
+  let untaken = '';
   const wanting = new Map<string, Set<EntityId>>();
   const soldiers = new Set<EntityId>();
   const since = new Map<EntityId, number>();
@@ -132,7 +135,16 @@ export function woundedWait(env: MessageEnv, tick: number): WoundedWait | null {
         continue;
       }
       const others = medics.filter((id) => id !== patient && !down(id));
-      if (others.some((id) => !onDuty(id))) continue;
+      if (others.some((id) => !onDuty(id))) {
+        // Somebody well could go, and nobody has: only an infection is worth a line, since it kills while it waits.
+        if (type !== 'clean_wound' || readers.entities.get(patient, C.Body)?.parts.some((p) => p.wounds.some((w) => w.infected && w.curedAt === undefined)) !== true) continue;
+        const why = jobWait(env, job)?.text ?? '';
+        if (why === '') continue;
+        if (untaken === '') untaken = why;
+        waits.infected.add(patient);
+        since.set(patient, Math.min(since.get(patient) ?? tick, job.createdTick));
+        continue;
+      }
       const told = readers.entities.get(patient, C.Patient)?.noMedicAlerted;
       if (others.length === 0 && told !== undefined && tick - told < TICKS_PER_DAY) continue;
       hers = others.length === 0 ? waits.labor : waits.duty;
@@ -160,6 +172,9 @@ export function woundedWait(env: MessageEnv, tick: number): WoundedWait | null {
       free: s.get(combat?.alert() === 'calm' ? 'announce.wounded_wait.free_mode' : 'announce.wounded_wait.free_calm'),
     };
   };
+  say('announce.wounded_wait.infected', waits.infected, { why: untaken });
+  const alone = Array.from(waits.labor).filter((id) => !othersWell(readers, id));
+  for (const id of alone) waits.labor.delete(id);
   say('announce.wounded_wait.labor', waits.labor);
   const only = soldiers.size === 1 ? Array.from(soldiers)[0] as EntityId : 0;
   say(only === 0 ? 'announce.wounded_wait.duty' : only === chief ? 'announce.wounded_wait.duty_chief' : 'announce.wounded_wait.duty_one', waits.duty, { medic: name(only), ...duty(soldiers) });
@@ -174,7 +189,7 @@ export function woundedWait(env: MessageEnv, tick: number): WoundedWait | null {
   const ids = Array.from(counted).sort((a, b) => (since.get(a) ?? tick) - (since.get(b) ?? tick) || a - b);
   const first = ids[0] as EntityId;
   // One who only wants for things is named by the sentence itself.
-  if (ids.length === 1 && waits.labor.size === 0 && waits.duty.size === 0) return { text: parts.join(' '), ids };
+  if (ids.length === 1 && waits.labor.size === 0 && waits.duty.size === 0 && waits.infected.size === 0) return { text: parts.join(' '), ids };
   const who = s.get(ids.length === 1 ? 'announce.wounded_wait.one' : 'announce.wounded_wait.many', { dwarf: name(first), n: ids.length });
   return { text: s.get('announce.wounded_wait', { who, why: parts.join(' ') }), ids };
 }

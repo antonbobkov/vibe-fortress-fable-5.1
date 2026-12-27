@@ -21,3 +21,11 @@ It was the best story of the play-test because they did not know. But the player
 ## How to reproduce
 
 `b10-sp15-horde-nobody-home` in the main checkout's `out/t-playtest-58-saves/`.
+
+## Built: idea 1
+
+Each warning (a raid, a siege, a great beast) given while a party of ours is out ends with who is not there. On `b10`: "A horde of goblin raiders has been seen at the northern edge. They will come tomorrow. 12 of ours are away at Wind's Rib, and know nothing of this. They are due on 19 Spring." Once their runner has told that it is done they are "on the way home from Wind's Rib"; once they are late, "Nobody knows when they will be back." Nothing is said of a party that waits in the hills: it knows.
+
+An enemy who comes with no warning has no such line.
+
+**Open, for the owner:** idea 2, the runner, and idea 3.

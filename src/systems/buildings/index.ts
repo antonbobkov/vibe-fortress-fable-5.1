@@ -106,6 +106,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     'SetRackDrying',
     'PlanRoom',
     'CancelRoomPlan',
+    'ChangePlannedBeds',
   ];
   readonly pendingToggles: { id: EntityId; on: boolean; atTick: number }[] = [];
 
@@ -469,6 +470,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       NameSlab: () => this.burial.nameSlab(cmd, _ctx),
       ReleaseHeld: () => buildings.releaseHeld(cmd),
       SetRackDrying: () => this.racks.setDrying(cmd),
+      ChangePlannedBeds: () => this.plans.changeBeds(cmd, _ctx.readers.has('11') ? _ctx.readers.of<JobsReader>('11') : null),
       PlanRoom: () => this.plans.plan(cmd),
       CancelRoomPlan: () => this.plans.cancel(cmd),
     };
@@ -522,6 +524,11 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       ...this.plans.serialize(),
       ...(this.buildings.alertUnheard() === null ? {} : { alertHandled: this.buildings.alertUnheard() as string }),
     };
+  }
+
+  /** Load step: a save from before 14 wrote down those who fell far away learns them from 27's book of what was left there. */
+  learnFallenAbroad(dead: readonly { readonly id: EntityId; readonly name: string }[]): void {
+    for (const { id, name } of dead) if (!this.buildings.host.entities.alive(id)) this.burial.withoutBody(id, name);
   }
 
   deserialize(state: BuildingsStateV1, ctx: InitContext): void {

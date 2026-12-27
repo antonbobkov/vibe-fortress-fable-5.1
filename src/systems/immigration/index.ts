@@ -27,7 +27,7 @@ import { AMMO_FETCH } from '@systems/foraging/constants';
 import { ARRIVAL_INTERVAL_TICKS, FEAST_WORD_PERMILLE, FEAST_WORD_SIZE, FEAST_WORD_SPIRIT, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, ROOM_WORD, ROOM_WORD_HALLS, TOOL_STOCK_MIN, WAVE_MAX, WAVE_SHUT_OUT_TICKS, WAVE_WAIT_DAYS, WAVE_WAITS_FOR, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
 import type { HeardRoom, ImmigrationReader, WealthBar } from './reader';
 import type { ImmigrationStateV1, PendingWave, PlannedImmigrant } from './state';
-import { Guests } from './guests';
+import { GUEST_ASKS, Guests } from './guests';
 import { Traveller } from './traveller';
 import { coverage, guaranteedSize, planWave, seasonRoll, waveSize } from './waves';
 
@@ -42,14 +42,14 @@ export type { TravellerView } from './traveller';
 const NO_WAY = 'no_way';
 
 /** `28`: every `GuestLine.line` and `GuestGone.end`, each with a line of the log. */
-const GUEST_LINES = ['asks', 'sat_up', 'soon', 'late', 'arrived', 'left'] as const;
-const GUEST_ENDS = ['declined', 'refused', 'unanswered', 'sent', 'hungry', 'unseen', 'lesson', 'sold', 'caught', 'robbed', 'sat', 'stayed', 'took', 'without', 'bones', 'earth', 'great', 'fair', 'poor', 'fought', 'turned_back', 'bereft'] as const;
+const GUEST_LINES = ['waits', 'rider_waits', 'asks', 'sat_up', 'soon', 'late', 'arrived', 'left'] as const;
+const GUEST_ENDS = ['declined', 'no_word', 'refused', 'unanswered', 'sent', 'hungry', 'unseen', 'lesson', 'sold', 'caught', 'robbed', 'sat', 'stayed', 'took', 'without', 'bones', 'earth', 'great', 'fair', 'poor', 'fought', 'turned_back', 'bereft'] as const;
 
 export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
   readonly id = '21';
   readonly order = 21;
   override readonly ownsCommands = ['SetPopulationCap', 'AnswerTraveller', 'AnswerGuest'] as const;
-  override readonly subscribes: readonly EventType[] = ['SeasonChanged', 'DayPassed', 'RaidArrived', 'AmbushSprung', 'RaidEnded', 'HourPassed', 'CreatureDied'];
+  override readonly subscribes: readonly EventType[] = ['SeasonChanged', 'DayPassed', 'RaidArrived', 'AmbushSprung', 'RaidEnded', 'HourPassed', 'CreatureDied', ...GUEST_ASKS.filter((type) => !['RaidArrived', 'AmbushSprung', 'RaidEnded'].includes(type))];
   private rng!: RngStream;
   private wavesSoFarState = 0;
   private guaranteedDone: [boolean, boolean] = [false, false];
@@ -133,7 +133,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       ctx.register.announcement('GuestCame', { severity: 'alert', stringKey: `announce.guest.came.${kind}`, oneOf: { field: 'kind', values: [kind] } });
       ctx.register.announcement('GuestLetIn', { severity: 'note', stringKey: `announce.guest.let_in.${kind}`, oneOf: { field: 'kind', values: [kind] } });
     }
-    for (const line of GUEST_LINES) ctx.register.announcement('GuestLine', { severity: line === 'arrived' ? 'alert' : 'note', stringKey: `announce.guest.${line}`, oneOf: { field: 'line', values: [line] } });
+    for (const line of GUEST_LINES) ctx.register.announcement('GuestLine', { severity: ['arrived', 'waits', 'rider_waits'].includes(line) ? 'alert' : 'note', stringKey: `announce.guest.${line}`, oneOf: { field: 'line', values: [line] } });
     for (const grade of ['great', 'fair', 'poor']) ctx.register.announcement('GuestFeast', { severity: 'alert', stringKey: `announce.guest.feast.${grade}`, oneOf: { field: 'grade', values: [grade] } });
     for (const end of GUEST_ENDS) ctx.register.announcement('GuestGone', { severity: end === 'robbed' ? 'alert' : 'note', stringKey: `announce.guest.gone.${end}`, oneOf: { field: 'end', values: [end] } });
     ctx.register.announcement('GuestDied', { severity: 'alert', stringKey: 'announce.guest.died' });
@@ -438,6 +438,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     if (event.type === 'HourPassed') { this.traveller.hour(ctx, event['hour'] as number); this.guests.hour(ctx, event['hour'] as number); return; }
     if (event.type === 'CreatureDied') { this.traveller.died(ctx, event['id'] as EntityId); this.guests.died(ctx, event['id'] as EntityId, String(event['name'] ?? '')); return; }
     if (event.type === 'DayPassed') this.traveller.day(ctx);
+    if (GUEST_ASKS.includes(event.type)) this.guests.asked(ctx.tick);
     if (event.type === 'RaidArrived' || event.type === 'AmbushSprung' || event.type === 'RaidEnded') this.guests.stirred(ctx.tick);
     if (event.type === 'RaidArrived' || event.type === 'AmbushSprung') this.raidOngoing = true;
     else if (event.type === 'RaidEnded') this.raidOngoing = this.battle(ctx) !== null;

@@ -47,6 +47,7 @@ import {
   setSquadLeader,
   setSquadMembers,
   setSquadMode,
+  standDown,
   setSquadPatrol,
   setSquadStation,
   memberPost,
@@ -1072,8 +1073,9 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       const to = rawLevel as Alert;
       this.alertState = to;
       ctx.world.fortress.alert = to;
+      const back = standDown(ctx.world.entities, from, to);
       updateSquadDuty(ctx.world.entities, to, ctx.registry, ctx.readers);
-      ctx.emit({ type: 'AlertChanged', from, to });
+      ctx.emit({ type: 'AlertChanged', from, to, ...(back.length === 0 ? {} : { back }) });
       return OK;
     }
 

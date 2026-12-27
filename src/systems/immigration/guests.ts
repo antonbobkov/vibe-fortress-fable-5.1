@@ -9,6 +9,7 @@ import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag } from '@core/map3d';
 import { RngStream } from '@core/rng';
+import type { EventType } from '@core/event-types';
 import type { InitContext, TickContext } from '@core/system';
 import type { Civ, EntityId, Tick, TileIndex } from '@core/types';
 import type { World } from '@core/world';
@@ -26,7 +27,7 @@ import { findHallWay, type HallWay } from '@systems/threats/open-hall';
 import { findEdgeTiles } from '@systems/threats/parties';
 import { equipGuard } from '@systems/trade/caravan';
 import {
-  GUEST_FIND_DAYS, GUEST_FIRST_DAY, GUEST_HUNGRY_DAYS, GUEST_LEAVE_DAYS, GUEST_PERMILLE, GUEST_QUIET_DAYS, GUEST_REST_DAYS, GUEST_WAIT_HOURS, KEY_PROFESSIONS,
+  GUEST_FIND_DAYS, GUEST_FIRST_DAY, GUEST_HUNGRY_DAYS, GUEST_LEAVE_DAYS, GUEST_PERMILLE_A_DAY, GUEST_PERMILLE_MAX, GUEST_QUIET_DAYS, GUEST_REMIND_HOURS, GUEST_REST_DAYS, GUEST_WAIT_HOURS, KEY_PROFESSIONS,
   KIN_SIT_DAYS, KIN_STAY_PERMILLE, KIN_WAIT_DAYS, MAKER_LOOK_DAYS, MAKER_THIEF_HOUR, MAKER_WATCH_TILES, MAKER_XP, THANE_FEAST_HOUR, THANE_FIGHT_TILES,
   THANE_HOUR, THANE_LAST_HOUR, THANE_LEAVE_HOUR, THANE_LEFT_PERMILLE, THANE_PARTY, THANE_PUT_OFF_DAYS, THANE_SOON_DAYS, THANE_WARN_DAYS, TRAVELLER_DRINKS,
   TRAVELLER_MEALS, TRAVELLER_SEATS, TRAVELLER_SUPPER_HOUR,
@@ -42,6 +43,10 @@ const KNOCK_HOUR = 10;
 const LOOK_HOURS: readonly number[] = [6, 12];
 const SEAT_HOURS: readonly number[] = [0, 18];
 const VIGIL_HOUR = 22;
+/** What gives the player something to see to, and so puts guests off (§ When). */
+export const GUEST_ASKS: readonly EventType[] = ['RaidArrived', 'AmbushSprung', 'RaidEnded', 'BeastArrived', 'CaravanArrived', 'ImmigrantsArrived', 'InspirationOffered', 'MidwinterOffered', 'SortieReturned'];
+/** `28` § When: the chance of a day, permille, so many days after anything was asked of the player. */
+export const guestPermille = (quietDays: number): number => Math.max(0, Math.min(GUEST_PERMILLE_MAX, GUEST_PERMILLE_A_DAY * Math.floor(quietDays)));
 /** Bars to a stack. */
 const BAR_STACK = 5;
 /** Ticks between two looks about them of who bears arms, or bears off what is not theirs. */
@@ -56,9 +61,9 @@ export interface GuestState extends GuestSelf {
   /** Those of them on the map, the first of them first; empty while they are on the road. */
   readonly ids: readonly EntityId[];
   readonly until?: Tick;
-  /** The day a Thane comes, and what was told of it by now. */
+  /** The day a Thane comes, and what was told by now: `waits`, that an answer is still wanting. */
   readonly due?: Tick;
-  readonly told?: 'soon' | 'late';
+  readonly told?: 'waits' | 'soon' | 'late';
   /** Since when they are in the hall. */
   readonly since?: Tick;
   /** Who is walking where. */
@@ -88,6 +93,8 @@ export interface GuestsState {
   readonly seen?: readonly EntityId[];
   /** The last time there was a fight. */
   readonly stirred?: Tick;
+  /** The last time anything was asked of the player (`GUEST_ASKS`); absent in older saves, where the day the last guest went stands for it. */
+  readonly busy?: Tick;
 }
 
 /** `immigration.guest()`: who it is, and what the player's answer turns on. */
@@ -166,9 +173,9 @@ export class Guests {
     const { now } = this.state;
     if (now === undefined) { if (hour === KNOCK_HOUR) this.knock(ctx); return; }
     switch (now.phase) {
-      case 'word': if (ctx.tick >= (now.until ?? 0)) this.close(ctx, now, 'declined'); return;
+      case 'word': if (ctx.tick >= (now.until ?? 0)) this.close(ctx, now, 'no_word'); else this.remind(ctx, now); return;
       case 'road': this.road(ctx, now, hour); return;
-      case 'door': if (ctx.tick >= (now.until ?? 0)) this.goOut(ctx, now, 'unanswered'); return;
+      case 'door': if (ctx.tick >= (now.until ?? 0)) this.goOut(ctx, now, 'unanswered'); else this.remind(ctx, now); return;
       case 'leaving': if ((now.walks ?? []).length === 0) this.set({ ...now, walks: this.waysOut(ctx, now) }); return;
       case 'guest': break;
     }
@@ -178,6 +185,13 @@ export class Guests {
     else if (at.kind === 'kin') this.kin(ctx, at, hour);
     else if (at.kind === 'mother') this.mother(ctx, at);
     else this.thane(ctx, at, hour);
+  }
+
+  /** § At the door: the wait is nearly over, and nobody has answered. */
+  private remind(ctx: TickContext, now: GuestState): void {
+    if (now.told !== undefined || ctx.tick < (now.until ?? 0) - GUEST_REMIND_HOURS * TICKS_PER_HOUR) return;
+    this.set({ ...now, told: 'waits' });
+    ctx.emit({ type: 'GuestLine', id: now.ids[0] ?? 0, line: now.phase === 'word' ? 'rider_waits' : 'waits', name: now.name, hours: GUEST_REMIND_HOURS, ...(now.hall === undefined ? {} : { hall: now.hall }) });
   }
 
   private set(now: GuestState): void {
@@ -209,7 +223,8 @@ export class Guests {
     if (stirred !== undefined && ctx.tick - stirred < GUEST_QUIET_DAYS * TICKS_PER_DAY) return;
     const stream = `28.guest.${Math.floor(ctx.tick / TICKS_PER_DAY)}`;
     const rng = RngStream.forStream(ctx.world.seed, stream);
-    if (!rng.chance(GUEST_PERMILLE) || !this.quiet(ctx) || ctx.readers.of<DwarvesReader>('10').adults().length === 0) return;
+    const quietDays = (ctx.tick - Math.max(this.state.busy ?? 0, last ?? 0)) / TICKS_PER_DAY;
+    if (!rng.chance(guestPermille(quietDays)) || !this.quiet(ctx) || ctx.readers.of<DwarvesReader>('10').adults().length === 0) return;
     const who = drawGuest(ctx, ctx.tick, rng, asked, seen, lastKind);
     if (who === null) return;
     this.comes(ctx, who);
@@ -255,10 +270,10 @@ export class Guests {
       return OK;
     }
     if (now.phase === 'word') {
-      const { until: _until, ...rest } = now;
+      const { until: _until, told: _told, ...rest } = now;
       this.set({ ...rest, phase: 'road' });
     } else if (now.phase === 'door') {
-      const { until: _until, ...rest } = now;
+      const { until: _until, told: _told, ...rest } = now;
       this.set({ ...rest, phase: 'guest', since: ctx.tick });
       this.sit(ctx, this.state.now as GuestState);
     } else return OK;
@@ -704,6 +719,11 @@ export class Guests {
   /** A raid, or an ambush that has sprung, or the end of one: the road is quiet again some days after. */
   stirred(tick: Tick): void {
     this.state = { ...this.state, stirred: tick };
+  }
+
+  /** One of `GUEST_ASKS`: the player has something else to see to. */
+  asked(tick: Tick): void {
+    this.state = { ...this.state, busy: tick };
   }
 
   /** `CreatureDied`: their people hear of it, and some day somebody comes to ask. */

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { KeptArtifact } from '@core/artifacts';
 import { C } from '@core/components';
-import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
+import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import type { EventType } from '@core/event-types';
 import { RngStream } from '@core/rng';
 import type { ItemsApi, TickContext } from '@core/system';
@@ -10,7 +10,8 @@ import type { EntityId } from '@core/types';
 import { killCreature } from '@systems/health/tick';
 import type { GuestView, ImmigrationReader } from '@systems/immigration';
 import { drawGuest, type GuestSelf } from '@systems/immigration/guest-kinds';
-import { GUEST_PERMILLE, GUEST_REST_DAYS, THANE_PARTY } from '@systems/immigration/constants';
+import { GUEST_REST_DAYS, THANE_PARTY } from '@systems/immigration/constants';
+import { guestPermille } from '@systems/immigration/guests';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import type { MoraleReader } from '@systems/morale';
@@ -59,7 +60,7 @@ describe('28: the maker', () => {
     const h = autumn('guests-maker');
     const who = maker(h);
     expect(who).toMatchObject({ kind: 'maker', phase: 'door', hours: 24, foundIt: false });
-    expect(said(h, 'GuestCame')).toMatch(/^! Orm Coldvein, a weaponsmith of the Mountainhome, stands at the door\. They have walked for nine days to look at Grimhammer\.$/);
+    expect(said(h, 'GuestCame')).toMatch(/^! Orm Coldvein, a weaponsmith of the Mountainhome, stands at the door\. They have walked for nine days to look at Grimhammer\. Your answer: \[u\] \[h\]\.$/);
     expect(answer(h, 'yes')).toMatchObject({ ok: true });
     expect(gone(h)).toBe(true);
     expect(last(h, 'GuestGone')).toMatchObject({ kind: 'maker', end: 'lesson', skill: 'weaponsmithing' });
@@ -179,6 +180,25 @@ describe('28: the captain\'s mother', () => {
 
 describe('28: the Thane next door', () => {
   const thane = (h: Hall): GuestView => comes(h, { kind: 'thane', hall: 'Coldhold' });
+
+  it('the rider says that he waits, says it again, and goes home without a word, which costs nothing; a no does', () => {
+    const h = autumn('guests-rider');
+    thane(h);
+    expect(said(h, 'GuestCame')).toMatch(/hears that one eats well here, and would come on \w+ \d+, five in all\. The rider waits a day for your answer: \[u\] \[h\]\.$/);
+    expect(wait(h, () => h.w.events('GuestLine').length > 0, 1)).toBe(true);
+    expect(said(h, 'GuestLine')).toMatch(/^! The rider of Thane Orm Coldvein of Coldhold still waits, and goes in 6 hours if nobody answers: \[u\] \[h\]\.$/);
+    expect(gone(h, 1)).toBe(true);
+    expect(h.w.events('GuestLine')).toHaveLength(1);
+    expect(last(h, 'GuestGone')).toMatchObject({ end: 'no_word' });
+    expect(said(h, 'GuestGone')).toContain('goes home without one. Thane Orm Coldvein of Coldhold will eat somewhere else.');
+    expect(rep(h)).toBe(0);
+    const other = autumn('guests-rider-no');
+    thane(other);
+    answer(other, 'no');
+    expect(gone(other, 1)).toBe(true);
+    expect(last(other, 'GuestGone')).toMatchObject({ end: 'declined' });
+    expect(rep(other)).toBe(-2);
+  });
 
   it('sends word, comes with company, is feasted, and says what they think', () => {
     const h = autumn('guests-thane');
@@ -305,17 +325,37 @@ describe('28: the door, the road and the save', () => {
     expect(drawn()).toMatchObject({ kind: 'maker', itemId: id });
   });
 
-  it('come about once or twice a year to a hall that always has somebody to ask for', () => {
-    let came = 0;
-    let free = 0;
-    const years = 200;
-    for (let day = 0; day < years * TICKS_PER_YEAR / TICKS_PER_DAY; day += 1) {
-      if (day < free || !RngStream.forStream('guests-count', `28.guest.${day}`).chance(GUEST_PERMILLE)) continue;
-      came += 1;
-      free = day + GUEST_REST_DAYS + 5;
-    }
-    expect(came / years).toBeGreaterThan(1.5);
-    expect(came / years).toBeLessThan(2.2);
+  it('come once or twice a year, whether much is asked of the player or nothing, and sooner in quiet weeks', () => {
+    /** The guests a year, and the days from the rest's end to the next, of a hall that something is asked of every so many days. */
+    const count = (every: number): { came: number; waited: number } => {
+      const [years, rng] = [400, RngStream.forStream('guests-count', `${every}`)];
+      let [came, waited, free, busy] = [0, 0, 0, 0];
+      for (let day = 0; day < years * DAYS_PER_YEAR; day += 1) {
+        if (day % every === 0) busy = day;
+        if (day < free || !rng.chance(guestPermille(day - busy))) continue;
+        came += 1;
+        waited += day - free;
+        free = day + GUEST_REST_DAYS + 5;
+        busy = day;
+      }
+      return { came: came / years, waited: waited / came };
+    };
+    // Something on ten days a year is the middle of the measured halls, 7 to 18 (T-1800).
+    expect(count(11).came).toBeGreaterThan(1.5);
+    expect(count(11).came).toBeLessThan(2.2);
+    expect(count(5).waited).toBeGreaterThan(2 * count(28).waited);
+    expect([0, 1, 5, 15, 40].map(guestPermille)).toEqual([0, 6, 30, 90, 90]);
+  });
+
+  it('whatever asks something of the player puts them off', () => {
+    const h = autumn('guests-busy');
+    const { guests } = immigration(h.w);
+    const busy = (): number | undefined => (guests.serialize().guests as { busy?: number } | undefined)?.busy;
+    const before = busy();
+    h.w.game.world.emit({ type: 'CaravanArrived', civ: 'hillfolk' } as never);
+    h.w.step(1);
+    expect(before ?? 0).toBeLessThan(h.w.tick - 1);
+    expect(busy()).toBeGreaterThanOrEqual(h.w.tick - 1);
   });
 
   it('a save in the middle is the same hall', () => {

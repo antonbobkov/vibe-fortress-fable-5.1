@@ -17,13 +17,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1734 | [The restless dead arm the hall in steel](work/T-1734-swords-of-the-restless-dead.md) | [play-test 50](../reports/audits/2026-12-26-playtest-50.md) | — | open |
 | T-1749 | [A day behind the door](work/T-1749-a-day-behind-the-door.md) | [play-test 52](../reports/audits/2026-12-26-playtest-52.md) | — | open |
 | T-1771 | [Raiders shut in: the days and the weakness, measured](work/T-1771-shut-in-days-measured.md) | [how the log reads](../reports/audits/2026-12-26-how-the-log-reads.md) | — | open |
-| T-1798 | [A slab cannot be carved for who fell abroad](work/T-1798-slab-for-the-fallen-abroad.md) | [play-test 58](../reports/audits/2026-12-27-playtest-58.md) | — | open |
-| T-1799 | [The rider waits for an answer, and does not say so](work/T-1799-the-rider-waits-for-an-answer.md) | [play-test 58](../reports/audits/2026-12-27-playtest-58.md) | — | open |
 | T-1800 | [The empty weeks of summer and autumn](work/T-1800-the-empty-weeks-of-autumn.md) | [play-test 58](../reports/audits/2026-12-27-playtest-58.md) | — | open |
-| T-1801 | [An infected wound stands in line like a scratch](work/T-1801-infected-wounds-first.md) | [play-test 58](../reports/audits/2026-12-27-playtest-58.md) | — | open |
 | T-1802 | [A runner to those abroad](work/T-1802-a-runner-to-those-abroad.md) | [play-test 58](../reports/audits/2026-12-27-playtest-58.md) | — | open |
-| T-1803 | [Rooms wait for a bed beside 13 beds](work/T-1803-beds-that-would-do.md) | [play-test 58](../reports/audits/2026-12-27-playtest-58.md) | — | open |
-| T-1804 | [The feast begins without a word](work/T-1804-the-feast-begins.md) | [play-test 58](../reports/audits/2026-12-27-playtest-58.md) | — | open |
-| T-1805 | [Small lines from play-test 58](work/T-1805-small-lines-58.md) | [play-test 58](../reports/audits/2026-12-27-playtest-58.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

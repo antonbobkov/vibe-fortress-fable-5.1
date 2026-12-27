@@ -13,6 +13,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
+import { otherBedsFor, type OtherBeds } from '../other-beds';
 import type { JobsReader } from '@systems/jobs';
 import { WANTS_SHOWN } from '../constants';
 import type { LogLine } from '../announcements';
@@ -342,15 +343,27 @@ export class JobsPanel {
    */
   useKept(ctx: PanelContext): Command[] | null {
     const row = this.selectedRow(ctx);
-    if (row === undefined || row.fold || this.keptLine(row.jobs[0]) === '') return null;
+    if (row === undefined || row.fold || keptKey(row.jobs[0]) === '') return null;
     const on = row.jobs[0]?.data['takesKept'] !== true;
     return row.jobs.map((job) => ({ type: 'UseKeptCloth', buildingId: job.target.ref, on }));
   }
 
-  /** The strings key of that key's caption for a job: it waits for the kept cloth, or may take it; '' for any other job. */
-  keptLine(job: JobLike | undefined): string {
-    if (job === undefined || job.state !== 'blocked') return '';
-    return job.data['clothKept'] === true ? 'ui.jobs.kept_off' : job.data['takesKept'] === true ? 'ui.jobs.kept_on' : '';
+  /** `[w]` on a bed that waits while beds of another kind lie in stock: those are used (14 § Zones, Another kind of bed); null for any other row. */
+  otherBeds(ctx: PanelContext): OtherBeds | null {
+    const row = this.selectedRow(ctx);
+    const job = row === undefined || row.fold ? undefined : row.jobs[0];
+    return job === undefined || job.target.kind === 'tile' || job.state !== 'blocked' ? null : otherBedsFor(ctx, job.target.ref);
+  }
+
+  private otherBedsCaption(ctx: PanelContext): string {
+    const beds = this.otherBeds(ctx);
+    return beds === null ? '' : `[w] ${beds.caption}`;
+  }
+
+  /** The caption of `[w]` for a job: it waits for the kept cloth, or may take it, or for a bed while others lie; '' for any other job. */
+  keptLine(ctx: PanelContext, job: JobLike | undefined): string {
+    const key = keptKey(job);
+    return key !== '' ? ctx.strings.get(key) : job === undefined ? '' : this.otherBedsCaption(ctx);
   }
 
   /** The tile a job is at: its target tile, or its target entity's tile. */
@@ -363,6 +376,12 @@ export class JobsPanel {
     const p = ctx.readers.entities.get(j.target.ref as EntityId, C.Position);
     return p === undefined ? null : ctx.readers.map.index(p.x, p.y, p.z);
   }
+}
+
+/** The strings key of the kept cloth's caption for a job; '' for one that has nothing to do with it. */
+function keptKey(job: JobLike | undefined): string {
+  if (job === undefined || job.state !== 'blocked') return '';
+  return job.data['clothKept'] === true ? 'ui.jobs.kept_off' : job.data['takesKept'] === true ? 'ui.jobs.kept_on' : '';
 }
 
 /** Whether a job builds a building still planned or being built. */
@@ -661,9 +680,9 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   const waitingShown = waiting.slice(list.scroll, list.scroll + WAITING_ROWS).map((o) => ({ ...o, lines: wrapHang(keepCounts(elsewhere(o.text, OWN_LETTERS)), width, 2) }));
   const waitingRows = waiting.length === 0 ? 0 : waitingShown.reduce((n, o) => n + o.lines.length, 0) + 1;
   // The reason wraps over as many rows as it needs, the list giving them up down to its header and one row.
-  const keptKey = panel.keptLine(chosen);
-  const detail = detailText === '' && keptKey === '' ? [] : wrapText(elsewhere(detailText, OWN_LETTERS), width, Math.max(2, rect.rows - top - 5 - priorities.length - waitingRows - 2));
-  if (keptKey !== '') detail.push(strings.get(keptKey));
+  const kept = panel.keptLine(ctx, chosen);
+  const detail = detailText === '' && kept === '' ? [] : wrapText(elsewhere(detailText, OWN_LETTERS), width, Math.max(2, rect.rows - top - 5 - priorities.length - waitingRows - 2));
+  if (kept !== '') detail.push(kept);
   const detailColor = waitText !== '' || (chosenRow !== undefined && chosenRow.part !== 'stuck') ? t.value : t.alert;
   const height = Math.max(2, rect.rows - top - 5 - priorities.length - detail.length - waitingRows);
   // The columns keep their widths and cut names only: a job too long for its column is named by its
@@ -727,7 +746,7 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   }
   let row = rect.row + top + height;
   for (const line of detail) {
-    if (keptKey !== '' && line === detail[detail.length - 1]) captionButtons(s, rect.col + 1, row, line, [ownKeyRun(ctx, 'w')], { width: rect.cols - 2 });
+    if (kept !== '' && line === detail[detail.length - 1]) captionButtons(s, rect.col + 1, row, line, [ownKeyRun(ctx, 'w')], { width: rect.cols - 2 });
     else label(s, rect.col + 1, row, line, { fg: detailColor, width: rect.cols - 2, keys: false, caps: true });
     row += 1;
   }

@@ -13,13 +13,14 @@ import { Designation, TileKind, type Map3D } from '@core/map3d';
 import type { GameEvent } from '@core/events';
 import type { TerrainApi } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
+import type { JobsReader } from '@systems/jobs';
 import type { BuildingStore } from './build';
 import { ROOM_PLAN_MAX_PIECES, ROOM_PLAN_MAX_TILES } from './constants';
 import type { ZoneStore } from './zones';
 
 export interface RoomPlanPiece {
   /** `buildings` table id (`bed`, `door`). */
-  readonly buildingType: string;
+  buildingType: string;
   origin: TileIndex;
   readonly orientation: number;
   /** The planned building it became; absent until its tile is cut. It is placed once: one the player cancels stays gone. */
@@ -125,6 +126,44 @@ export class RoomPlans {
       if (buildingId !== undefined && this.host.buildings.get(buildingId) !== undefined) this.host.buildings.cancel({ type: 'CancelBuilding', buildingId });
     }
     return OK;
+  }
+
+  /**
+   * `ChangePlannedBeds { from, to, count }` (§ Zones, Another kind of bed): of the beds planned as `from`, up to `count`
+   * become `to`: first those that wait for a bed, by id, then those of rooms not cut yet. One that a dwarf is at, and one
+   * planned with a piece of its own, stay as they are.
+   */
+  changeBeds(cmd: Command, jobs: Pick<JobsReader, 'byKey'> | null): CommandResult {
+    const { buildings } = this.host;
+    const [from, to, count] = [cmd['from'], cmd['to'], cmd['count']];
+    const bed = (type: unknown): type is string => typeof type === 'string' && buildings.typeOf(type) !== 0 && buildings.row(buildings.typeOf(type)).tags.includes('sleep');
+    if (!bed(from) || !bed(to) || from === to) return reject('not_found');
+    if (typeof count !== 'number' || !Number.isInteger(count) || count < 1) return reject('out_of_range');
+    const waiting = buildings.byType(from).filter((id) => {
+      const b = buildings.get(id);
+      const job = jobs?.byKey(`build:${id}`);
+      return b?.state === 'planned' && b.settings['pieceId'] === undefined && (job === undefined || job.workerId === 0);
+    });
+    let left = count;
+    for (const id of waiting.slice(0, count)) {
+      const b = buildings.get(id);
+      if (b === undefined) continue;
+      const { origin, orientation } = b;
+      const priority = b.settings['priority'] ?? PRIORITY_DEFAULT;
+      const piece = this.list.flatMap((plan) => plan.pieces).find((p) => p.buildingId === id);
+      buildings.cancel({ type: 'CancelBuilding', buildingId: id });
+      buildings.place({ type: 'PlaceBuilding', buildingType: to, origin, orientation, materialChoice: 0, priority }, (now) => {
+        if (piece !== undefined) { piece.buildingType = to; piece.buildingId = now; }
+      });
+      left -= 1;
+    }
+    for (const piece of this.list.flatMap((plan) => plan.pieces)) {
+      if (left === 0) break;
+      if (piece.buildingId !== undefined || piece.buildingType !== from) continue;
+      piece.buildingType = to;
+      left -= 1;
+    }
+    return left === count ? reject('precondition_failed') : OK;
   }
 
   /** 14's tick: every plan takes what was cut since. */

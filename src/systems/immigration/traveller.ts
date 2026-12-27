@@ -8,7 +8,7 @@ import { dayOfSeasonOf, seasonOf, yearOf } from '@core/calendar';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
-import { TileFlag } from '@core/map3d';
+import { TileFlag, type Map3D } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import { RngStream } from '@core/rng';
 import type { InitContext, TickContext } from '@core/system';
@@ -30,7 +30,7 @@ import { findEdgeTiles } from '@systems/threats/parties';
 import type { ThreatsReader } from '@systems/threats/reader';
 import type { WeatherReader } from '@systems/weather/reader';
 import {
-  KEY_PROFESSIONS, TRAVELLER_CIVS, TRAVELLER_DAY_MAX, TRAVELLER_DAY_MIN, TRAVELLER_DRINKS, TRAVELLER_DWARF_PAYS, TRAVELLER_FIRST_YEAR, TRAVELLER_FLAW_DAYS,
+  KEY_PROFESSIONS, TRAVELLER_CIVS, TRAVELLER_DAY_MAX, TRAVELLER_DAY_MIN, TRAVELLER_DRINKS, TRAVELLER_DWARF_PAYS, TRAVELLER_FIRST_YEAR, TRAVELLER_FLAW_DAYS, TRAVELLER_UNDER_TILES,
   TRAVELLER_FLAW_PERMILLE, TRAVELLER_HOME_PERMILLE, TRAVELLER_HUNGRY_DAYS, TRAVELLER_LAST_DAY, TRAVELLER_LEAVE_DAYS, TRAVELLER_MEALS, TRAVELLER_PAYS,
   TRAVELLER_PERMILLE, TRAVELLER_REST_YEARS, TRAVELLER_SEATS, TRAVELLER_SKILL_MAX, TRAVELLER_SKILL_MIN, TRAVELLER_SUPPER_HOUR, TRAVELLER_TEACH_XP,
   TRAVELLER_WAIT_HOURS, TRAVELLER_WHYS,
@@ -135,6 +135,16 @@ export function drawTraveller(seed: string, year: number, registry: Registry, ta
   const own = (names.travellers?.[civ] ?? []).filter((name) => !taken.has(name));
   const name = own.length > 0 ? rng.pick(own) : uniqueName(rng, names, sex, taken);
   return { day, civ, sex, skill: trade.primary, level, pay, why, name, ...(flaw === undefined || (flaw === 'same_tale' && pay !== 'tale') ? {} : { flaw }) };
+}
+
+/** The compass point of `to` from `from`, `under` within `TRAVELLER_UNDER_TILES` of it: a hint and no more, eight points for a whole map. */
+function sideOf(map: Map3D, from: TileIndex, to: TileIndex): string {
+  const [dx, dy] = [map.xOf(to) - map.xOf(from), map.yOf(to) - map.yOf(from)];
+  if (Math.max(Math.abs(dx), Math.abs(dy)) <= TRAVELLER_UNDER_TILES) return 'under';
+  // Past twice the other way it is that way alone.
+  const ns = 2 * Math.abs(dy) < Math.abs(dx) ? '' : dy < 0 ? 'n' : 's';
+  const ew = 2 * Math.abs(dx) < Math.abs(dy) ? '' : dx < 0 ? 'w' : 'e';
+  return ns + ew;
 }
 
 export class Traveller {
@@ -346,7 +356,7 @@ export class Traveller {
     const lost = ctx.readers.of<ItemsReader>('13').artifactList().filter((a) => a.away !== undefined && ['stolen', 'looted', 'carried_off', 'left_abroad'].includes(a.away.how));
     if (lost.length > 0) tales.push({ what: 'artifact', of: rng.pick(lost).name });
     const vault = ctx.world.services.terrain.hiddenVault?.() ?? null;
-    if (vault !== null) tales.push({ what: 'vault', of: vault.what, n: Math.max(1, ctx.world.map.zOf(hearth) - ctx.world.map.zOf(vault.tile)) });
+    if (vault !== null) tales.push({ what: 'vault', of: vault.what, n: Math.max(1, ctx.world.map.zOf(hearth) - ctx.world.map.zOf(vault.tile)), side: sideOf(ctx.world.map, hearth, vault.tile) });
     const sends = ctx.readers.has('18') ? ctx.readers.of<ThreatsReader>('18').beasts()?.sends ?? [] : [];
     const beast = sends.length === 0 ? undefined : greatBeastRow(ctx.registry, rng.pick(sends));
     if (beast !== undefined) tales.push({ what: 'beast', of: beast.species, n: rng.pick(beast.seasons) });

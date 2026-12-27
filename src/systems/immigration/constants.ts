@@ -91,6 +91,8 @@ export const TRAVELLER_DRINKS = 1;
 export const TRAVELLER_HUNGRY_DAYS = 3;
 /** Evenings after which a flaw is told of. */
 export const TRAVELLER_FLAW_DAYS = 4;
+/** Within so many tiles of the hearth, east and west and north and south, a vault lies "right under it" in the tale. */
+export const TRAVELLER_UNDER_TILES = 5;
 export const TRAVELLER_FLAW_PERMILLE = 250;
 /** Their level in their trade, and what an evening of it teaches the best of the hall below it (*unmeasured*). */
 export const TRAVELLER_SKILL_MIN = 7;
@@ -116,10 +118,12 @@ export const GUEST_LATER_YEAR = 2;
 /** Days from the end of one visit to the next at the least, and the quiet days before one (*unmeasured*). */
 export const GUEST_REST_DAYS = 30;
 export const GUEST_QUIET_DAYS = 10;
-/** The chance of one on a day that may bring one, permille (*unmeasured*). */
-export const GUEST_PERMILLE = 40;
+/** The chance of one on a day that may bring one, permille: so much for each day since anything was asked of the player, and at the most. */
+export const GUEST_PERMILLE_A_DAY = 6;
+export const GUEST_PERMILLE_MAX = 90;
 /** Hours they wait at the door, or a rider for his answer. */
 export const GUEST_WAIT_HOURS = 24;
+export const GUEST_REMIND_HOURS = 6;
 /** Evenings running with nothing on the table after which they go. */
 export const GUEST_HUNGRY_DAYS = 2;
 /** Days a leave may take. */

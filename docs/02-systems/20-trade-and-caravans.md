@@ -211,7 +211,7 @@ Job producer `trade` (`haul_to_depot`, `trade`); panel `civilizations` (reputati
 | `DEPOT_WAIT_DAYS` | 3 | *unmeasured* |
 | `ROAD_WAIT_DAYS` | 4 | Days a caravan waits short of the valley for its road |
 | `REP_ROAD_CLEARED` | 10 | Reputation for clearing it |
-| `GUEST_REP` | by end | What a guest says at home (28): declined −2, refused kin −2, kin sent home −1, hungry −2, lesson +1, sold +3, sat or stayed +2, took −2, without −3, great +10, fair +3, poor −5, fought +8 (*unmeasured*) |
+| `GUEST_REP` | by end | What a guest says at home (28): a Thane declined −2, refused kin −2, kin sent home −1, hungry −2, lesson +1, sold +3, sat or stayed +2, took −2, without −3, great +10, fair +3, poor −5, fought +8 (*unmeasured*) |
 | `REP_GUEST_DIED` | −5 | A guest who died here (*unmeasured*) |
 | `CARAVAN_GAP_SEARCH_TILES` | 40000 | Tiles the search for where a caravan's way breaks visits at most (*unmeasured*) |
 | `CARAVAN_STAY_DAYS` | 5 | *unmeasured* |

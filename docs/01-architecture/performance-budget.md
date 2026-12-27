@@ -113,7 +113,7 @@ Thresholds:
 - Interruptions: Pause, hidden browser tabs (`visibilitychange` resets the sampling clock even when requestAnimationFrame is suspended), frame reset, and requested speed changes interrupt continuous observation and reset the window. New games and loads initialize with clean policy flags (load shedding flags are unsaved runtime state).
 
 Rules:
-1. The status bar shows the speed indicator in yellow and adds the localized text "slow" for accessibility.
+1. The status bar shows the speed indicator in yellow and adds the localized text "slow" for accessibility; a paused game says only that it is paused.
 2. Pathfinding allocates a shared non-dwarf expansion pool capped at half of `PATH_NODES_PER_TICK` (`LOAD_SHEDDING_PATH_DIVISOR = 2`) within the unchanged global pool. Dwarf species (including merchants and hostiles without `Brain`) retain full eligibility, and interrupted searches preserve their queue state.
 3. Wild animal brains run every 20 ticks (`WILD_LOAD_SHEDDING_THINK_TICKS` in `animals/constants.ts`) instead of every 10 when far from dwarves. Near wild animals and tame animal cadence/movement remain unaffected.
 

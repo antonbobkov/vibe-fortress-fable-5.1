@@ -439,6 +439,9 @@ export function restoreGame(save: LoadedSave, registryIn?: Registry, now?: () =>
   }
   const systems = json<Record<string, { stateVersion: number; state: unknown }>>(save, 'systems');
   world.deserializeSystems(systems);
+  // T-1798: those who fell on a raid and were left there, for a save whose burials do not know them.
+  (world.scheduler.byId('14') as { learnFallenAbroad?(dead: readonly { id: number; name: string }[]): void } | undefined)?.learnFallenAbroad?.(
+    (world.scheduler.byId('27') as { fallenAbroad?(): { id: number; name: string }[] } | undefined)?.fallenAbroad?.() ?? []);
   game.arrival = worldSection.arrival;
 
   // Step 5: rebuild-on-load. The spatial buckets from the positions; the labels over the restored

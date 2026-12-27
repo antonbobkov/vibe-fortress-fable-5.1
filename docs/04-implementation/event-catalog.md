@@ -115,6 +115,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `WhimNone` | `thaneId, whimId` | 10 (on day `WISH_DAY` of a season with no wish because one missed before is no nearer: the row last missed) | ui |
 | `MidwinterOffered` | `days` | 10 (on `DayPassed`, once a winter: the days to its evening) | ui |
 | `MidwinterPutOff` | `over` | 10 (at sunset, for a feast that was called: the first evening it waits, and the last, `over`) | ui |
+| `MidwinterCalled` | `hall` | 10 (at the sunset of its evening, as the hall goes to the tables: how many dwarves it has) | ui |
 | `MidwinterFeast` | `grade, again, more?, came, hall, ale, meals, short, names, watch?, alarm?` | 10 (on its evening once those who come sit there, or at the alarm that ends it, once a winter at most: `again` a great one after a great one with nothing new, `more` with something new; `watch` those who kept a post; `grade` is `great`, `fair` or `poor`; `short` is `ale`, `meals`, `seats` or empty) | 15, ui |
 | `DwarfOutdoorsIn` | `id, weather` | 10 | 15 |
 | `SawMasterwork` | `id, itemId` | 10 | 15 |
@@ -200,7 +201,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CreatureFled` | `id, from` | 16 | 18 |
 | `ThreatNearby` | `id, hostileId` | 16 | 10, 11, 15, 25 (the `fire` draughts) |
 | `SquadOrderIssued` | `squadId, order` | 16 | 10 (a kill order at Calm: those it sends choose afresh) |
-| `AlertChanged` | `from, to` | 16 | 08, 10, 11, 14, 19, ui |
+| `AlertChanged` | `from, to[, back[]]` | 16 (`back`: the squads that go back to the mode they had before the alert) | 08, 10, 11, 14, 19, ui |
 | `KillRecorded` | `killerId, victimId, hostile, hunted, killerName, killerSpecies, victimName, victimSpecies[, mistake]` | 16 | 13 (`art.kills`), 15, 24 (milestones, legend) |
 | `TrainingSession` | `squadId, members[]` | 16 | 15 (barracks thought) |
 | `WoundInflicted` | `id, part, type, severity` | 17 | 15 |
@@ -307,13 +308,13 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `TravellerOffered` | `id, name, civ, skill, tile, hours` | 21 (on `HourPassed`, in the snow of one winter in three at most: who stands at the door, and how long) | ui |
 | `TravellerLetIn` | `id, name, civ` | 21 (on `AnswerTraveller`, a yes) | ui |
 | `TravellerFlaw` | `id, name, flaw` | 21 (at supper on `TRAVELLER_FLAW_DAYS`: `flaw` is `thirsty` or `same_tale`) | 15, ui |
-| `TravellerPaid` | `id, name, civ, ate, drank, pay[, what, of, n, tile]` | 21 (at the first quiet supper of spring: `pay` is `tale` (`what` `artifact`, `vault`, `beast` or `road`), `mark` (`what` `vault` or `vein`, at `tile`) or `stay`; `of` names it, `n` is a depth in levels or a season) | 15, ui |
+| `TravellerPaid` | `id, name, civ, ate, drank, pay[, what, of, n, tile, side]` | 21 (at the first quiet supper of spring: `pay` is `tale` (`what` `artifact`, `vault`, `beast` or `road`), `mark` (`what` `vault` or `vein`, at `tile`) or `stay`; `of` names it, `n` is a depth in levels or a season, `side` where a vault lies from the hearth: a compass point, or `under`) | 15, ui |
 | `TravellerLeft` | `id, name, civ, reason` | 21 (`reason` is `refused`, `unanswered`, `sent` or `hungry`) | ui |
 | `TravellerWord` | `name, civ, fate, refused` | 21 (on `DayPassed`, in the spring after a `TravellerLeft`: `fate` is `home` or `snow`) | ui |
 | `TravellerDied` | `id, name, civ, guest` | 21 (on their `CreatureDied`; `guest` when they had sat at the hearth) | 15, ui |
 | `GuestCame` | `id, kind, name, civ, hours[, tile, skill, item, dead, deadName, relation, hall, due, count]` | 21 (28 § At the door, on `HourPassed`: `kind` is `maker`, `kin`, `mother` or `thane`; a Thane's rider has `id` 0 and says when, `due`, and how many) | ui |
 | `GuestLetIn` | `id, kind, name, civ[, due, hall]` | 21 (on `AnswerGuest`, a yes) | ui |
-| `GuestLine` | `id, line, name[, item, dead, deadName, hall, due, short[], tile]` | 21 (`line` is `asks`, `sat_up`, `soon`, `late`, `arrived` or `left`: 28) | 10 (`sat_up`: the lingerer goes at sunrise), ui |
+| `GuestLine` | `id, line, name[, hours, item, dead, deadName, hall, due, short[], tile]` | 21 (`line` is `waits`, `rider_waits`, `asks`, `sat_up`, `soon`, `late`, `arrived` or `left`: 28) | 10 (`sat_up`: the lingerer goes at sunrise), ui |
 | `GuestFeast` | `id, name, hall, guests, grade, short[]` | 21 (28 § The Thane next door; `short` names what is wanting) | 10 (holds the evening), ui |
 | `GuestGone` | `id, kind, name, civ, end[, item, bars, byId, skill, pupil, dead, deadName, hall]` | 21 (how it came out, `end`: 28) | 10 (`lesson`: an idea), 14 (`took`: the dead is at rest), 15, 18 (`mother`), 20, ui |
 | `GuestDied` | `id, kind, name, civ, first` | 21 (on their `CreatureDied`; `first`: not one of a Thane's company) | 15, 20, ui |

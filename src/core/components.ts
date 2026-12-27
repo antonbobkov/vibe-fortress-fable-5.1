@@ -538,6 +538,8 @@ export interface Squad {
   leaderId: EntityId;
   members: EntityId[];
   mode: 'off' | 'train' | 'active';
+  /** `16` § Squads, standing down: its mode when the alert was raised; absent under a calm alert, and for a squad made since. */
+  modeBefore?: 'off' | 'train' | 'active';
   station: TileIndex | null;
   patrol: TileIndex[] | null;
   equipment: {
@@ -554,7 +556,7 @@ export interface Squad {
    * a post, and each member's post and the tile it stands on instead. Absent: it keeps its posts.
    */
   cover?: { foe: EntityId; seen: Tick; tiles: [member: EntityId, post: TileIndex, tile: TileIndex][] };
-  /** The party, or the lone foe, the log last told of the squad giving ground to; absent: none yet. */
+  /** The party, or the lone foe, the squad last gave ground to: the log tells of each once, whichever squad it is; absent: none yet. */
   coverTold?: EntityId;
   /**
    * `16` § Squads, going together: the creature of the kill order the squad gathers for, the tick the first of it came

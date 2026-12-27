@@ -7,7 +7,7 @@
 import { dayOfSeasonOf, seasonOf, yearOf } from '@core/calendar';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import { C, type Brain, type Item, type Needs, type Squad } from '@core/components';
-import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { DAYS_PER_SEASON, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
 import type { ReaderSetLike, TickContext } from '@core/system';
@@ -21,7 +21,7 @@ import type { WeatherReader } from '@systems/weather';
 import type { Activities } from './activities';
 import { hasHostileInSight } from './brain';
 import {
-  FEAST_ALE_EACH, FEAST_CALL_TICKS, FEAST_DAY, FEAST_FAIR_PERCENT, FEAST_HOURS, FEAST_LAST_DAY, FEAST_MOURN_DAYS, FEAST_NEW_DRINKS, FEAST_OFFER_DAY,
+  FEAST_ALE_EACH, FEAST_CALL_TICKS, FEAST_DAY, FEAST_FAIR_PERCENT, FEAST_HOURS, FEAST_LARGE_HALL, FEAST_LARGE_OFFER_DAY, FEAST_LAST_DAY, FEAST_MOURN_DAYS, FEAST_NEW_DRINKS, FEAST_OFFER_DAY,
   FEAST_OFFER_LAST_DAY, FEAST_SEATS_MAX, FEAST_TIPSY_TICKS, FEAST_TOLD_HOURS, FEAST_TOLD_LAST_HOURS, MIST_JOY, NEED_DEFER_PRIORITY, SIT_TICKS,
 } from './constants';
 import { quiet, type Mourning } from './mourning';
@@ -29,6 +29,7 @@ import type { DwarvesReader } from './reader';
 import { HELD } from './whims';
 
 const SPRING = 0;
+const AUTUMN = 2;
 const WINTER = 3;
 /** The hour it is held at with no weather to say when the sun sets. */
 const EVENING_HOUR = 18;
@@ -37,7 +38,7 @@ const FINE = 2;
 const DRINK_CATEGORY = 'drink';
 const MEAL_CATEGORY = 'food/meal';
 /** The good meals of any quality, the one that keeps least first; any other meal is one of fine quality or better. */
-const GOOD_MEALS = ['food/meal/feast', 'food/meal/fine', 'food/meal/lavish'];
+const GOOD_MEALS: readonly string[] = ['food/meal/feast', 'food/meal/fine', 'food/meal/lavish'];
 
 /** `great`: all it asks; `fair`; `poor`: under `FEAST_FAIR_PERCENT` of the ale or of the meals. */
 export type FeastGrade = 'great' | 'fair' | 'poor';
@@ -139,6 +140,12 @@ export class Midwinter {
   constructor(private readonly activities: Activities, private readonly mourning: Mourning) {
     // Whoever sits down stays to the end.
     activities.feastUntil = (tick) => (this.until > tick ? this.until : tick + SIT_TICKS);
+    activities.keepsMeals = (tick) => this.standing(tick)?.state === 'called';
+  }
+
+  /** The day of winter; none, or less, in the autumn before it. */
+  private static winterDay(tick: Tick): number {
+    return dayOfSeasonOf(tick) - (WINTER - seasonOf(tick)) * DAYS_PER_SEASON;
   }
 
   // ---------- what it takes ----------
@@ -202,7 +209,7 @@ export class Midwinter {
 
   /** This winter's feast while its evening is still to come. */
   private standing(tick: Tick): MidwinterState | null {
-    return this.feast !== null && this.feast.year === yearOf(tick) && seasonOf(tick) === WINTER && !['held', 'passed'].includes(this.feast.state) ? this.feast : null;
+    return this.feast !== null && this.feast.year === yearOf(tick) && !['held', 'passed'].includes(this.feast.state) ? this.feast : null;
   }
 
   private again(year: number): boolean {
@@ -216,7 +223,7 @@ export class Midwinter {
     const parts = this.parts(table, readers, dwarves);
     const guests = dwarves.list().length;
     const again = this.again(feast.year);
-    return { state: feast.state as MidwinterView['state'], days: Math.max(0, FEAST_DAY - dayOfSeasonOf(tick)), guests, parts, grade: Midwinter.grade(parts), again,
+    return { state: feast.state as MidwinterView['state'], days: Math.max(0, FEAST_DAY - Midwinter.winterDay(tick)), guests, parts, grade: Midwinter.grade(parts), again,
       more: again ? this.more(table, guests) : null };
   }
 
@@ -231,11 +238,14 @@ export class Midwinter {
     return season === SPRING && this.feast?.great === year - 1;
   }
 
-  /** `DayPassed`: the offer, on the first calm day from `FEAST_OFFER_DAY` on, to a hall with its hearth lit. */
+  /** `DayPassed`: the offer, on the first calm day from `FEAST_OFFER_DAY` on, or from `FEAST_LARGE_OFFER_DAY` of autumn to a large hall, with its hearth lit. */
   day(ctx: TickContext, dwarves: DwarvesReader): void {
-    const day = dayOfSeasonOf(ctx.tick);
+    const season = seasonOf(ctx.tick);
+    if (season !== WINTER && season !== AUTUMN) return;
+    const day = Midwinter.winterDay(ctx.tick);
     const year = yearOf(ctx.tick);
-    if (seasonOf(ctx.tick) !== WINTER || day < FEAST_OFFER_DAY || day > FEAST_OFFER_LAST_DAY || this.feast?.year === year) return;
+    const from = dwarves.list().length > FEAST_LARGE_HALL ? FEAST_LARGE_OFFER_DAY - DAYS_PER_SEASON : FEAST_OFFER_DAY;
+    if (day < from || day > FEAST_OFFER_LAST_DAY || this.feast?.year === year) return;
     if (dwarves.adults().length === 0 || !this.hearthLit(ctx) || !quiet(ctx)) return;
     const { evening: _over, ...last } = this.feast ?? {};
     this.feast = { ...last, year, state: 'offered' };
@@ -263,7 +273,7 @@ export class Midwinter {
   /** `HourPassed`: at sunset from `FEAST_DAY` on, the feast that was called is held, or waits for a calm evening. */
   hour(ctx: TickContext, hour: number, dwarves: DwarvesReader): void {
     const feast = this.standing(ctx.tick);
-    const day = dayOfSeasonOf(ctx.tick);
+    const day = Midwinter.winterDay(ctx.tick);
     if (feast === null || day < FEAST_DAY || hour !== (ctx.readers.has('06') ? ctx.readers.of<WeatherReader>('06').daylightHours()[1] : EVENING_HOUR)) return;
     if (feast.state !== 'called') { this.feast = { ...feast, state: 'passed' }; return; }
     if (quiet(ctx) && !raidBefore(ctx, ctx.tick + TICKS_PER_DAY) && this.sitDown(ctx, feast, dwarves)) return;
@@ -300,6 +310,7 @@ export class Midwinter {
         tipsy: drunk * 100 >= need('ale') * FEAST_FAIR_PERCENT, came: [],
       },
     };
+    ctx.emit({ type: 'MidwinterCalled', hall: dwarves.list().length });
     return true;
   }
 

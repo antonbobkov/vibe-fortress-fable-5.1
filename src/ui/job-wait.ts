@@ -273,7 +273,7 @@ function nearer(env: MessageEnv, job: Job, mine: number, effective: (j: Pick<Job
 }
 
 /** The item category of a job's tool, as 11 searches for it; absent for no tool or one the panel does not name. */
-const TOOL_CATEGORY: Readonly<Record<string, string>> = { pick: 'tool/pick', axe: 'tool/axe', ranged: 'weapon/ranged' };
+const TOOL_CATEGORY: Readonly<Record<string, string>> = { pick: 'tool/pick', axe: 'tool/axe', ranged: 'weapon/ranged', bucket: 'container/bucket' };
 
 /** Whether a dwarf holds a tool of that category: its `Worker.toolId` or its weapon slot, in its hands. */
 export function holdsTool(env: Pick<MessageEnv, 'readers'>, items: ItemsReader, id: EntityId, category: string): boolean {

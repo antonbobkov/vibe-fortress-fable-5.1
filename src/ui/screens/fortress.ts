@@ -100,7 +100,7 @@ import { rowText, type ScrollRegion, type Surface } from '../surface';
 import { resetFortressState, type UiState } from '../ui-state';
 import { treeLanding } from '../bridge-landing';
 import { captionButtons, captionHits, drawTooltip, editText, keyCells, label, labelRow, scrollKey, typedChar, wrapHang } from '../widgets';
-import { blockedText, buildingName, commandFocus, dwarvesReach, pluralName, rejectionText, speciesPlural, unreachableFrom, whimOrder, whimPlaceItem, zoneName, zoneEditorMessage } from '../messages';
+import { blockedText, buildingName, commandFocus, dwarvesReach, pluralName, rejectionText, speciesPlural, unreachableFrom, whimOrder, whimPlaceItem, whimPlaceTile, zoneName, zoneEditorMessage } from '../messages';
 
 /** The panels the UI draws itself (24 § Panels: `designate` (03), `log`, `look`), by id and hotkey. */
 const UI_PANEL_KEYS: readonly (readonly [id: string, hotkey: string])[] = [
@@ -732,7 +732,7 @@ export class FortressScreen implements Screen {
       const blows = event.type !== 'AttackResolved' || this.settings.combatLog === 'all' || (this.settings.combatLog === 'hits only' && event['outcome'] === 'hit');
       const lines = !blows ? []
         : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick, this.ui.cropHarvested), this.log.foodOrderAlert(readers, readers.calendar.tick, this.ui), this.log.unburiedAlert(readers, readers.calendar.tick),
-          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.newcomersAlert(readers, readers.calendar.tick), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.hiveAlerts(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick), this.log.looseGoodsNote(readers, this.ui, readers.calendar.tick), this.log.plotWaitNote(readers, this.ui.onceTold, readers.calendar.tick)]
+          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.newcomersAlert(readers, readers.calendar.tick), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), this.log.bedsWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.hiveAlerts(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick), this.log.looseGoodsNote(readers, this.ui, readers.calendar.tick), this.log.plotWaitNote(readers, this.ui.onceTold, readers.calendar.tick)]
         : event.type === 'HourPassed' ? [this.log.announce(event, readers, readers.calendar.tick), this.drinkLine()]
         : [this.log.announce(event, readers, readers.calendar.tick)];
       for (const done of fight === null ? lines : [fight]) {
@@ -805,8 +805,8 @@ export class FortressScreen implements Screen {
 
   /**
    * 24 § Announcements and the log, The great moments (T-1637): the first sight of a cavern pauses, holds its
-   * line and takes the view there, as does the knock of a stranger in the snow (T-1732); the midwinter feast slows the game to normal speed and takes the view to
-   * the hall. Either pauses or slows while one of the auto-pause settings is on, and the view stays where it is
+   * line and takes the view there, as does the knock of a stranger in the snow (T-1732); the call to the midwinter feast slows the game to normal speed and takes the view to
+   * the hall (T-1804: how it went is told hours later). Either pauses or slows while one of the auto-pause settings is on, and the view stays where it is
    * for a player in the middle of something ({@link occupied}).
    */
   private greatMoment(event: GameEvent, done: Announced): void {
@@ -816,10 +816,10 @@ export class FortressScreen implements Screen {
     if (event.type === 'SortieShort' && (this.settings.autoPauseDanger || this.settings.autoPauseAlert)) this.host.openMuster?.();
     // 27 § The tale: somebody died on a raid. The hall stops for it, with the tale a key away.
     const fell = event.type === 'SortieReturned' && done.line.tale !== undefined && Array.isArray(event['dead']) && event['dead'].length > 0;
-    if (event.type !== 'CavernBreached' && event.type !== 'MidwinterFeast' && event.type !== 'TravellerOffered' && event.type !== 'GuestCame' && event.type !== 'RaidersOffer' && !fell) return;
+    if (event.type !== 'CavernBreached' && event.type !== 'MidwinterCalled' && event.type !== 'TravellerOffered' && event.type !== 'GuestCame' && event.type !== 'RaidersOffer' && !fell) return;
     if (this.settings.autoPauseDanger || this.settings.autoPauseAlert) {
       // 21 § The traveller snowed in; 18 § Party AI, Shut in: a question that only the player can answer, and a life hangs on it.
-      if (event.type !== 'MidwinterFeast') {
+      if (event.type !== 'MidwinterCalled') {
         this.pinned = done.line;
         this.host.setSpeed(0);
       } else if (this.host.speed() > 1) this.host.setSpeed(1);
@@ -2821,7 +2821,11 @@ export class FortressScreen implements Screen {
     const waits = wish === null || wish.met ? null : whimPlaceItem(this.host.registry, wish.id, this.host.readers);
     if (waits === null) return false;
     this.openPanel('build');
-    return this.build.pickFor(this.ctx, waits.item, waits.material);
+    const picked = this.build.pickFor(this.ctx, waits.item, waits.material);
+    // The view and its cursor go to the room it is wished for in (T-1805).
+    const tile = wish === null ? -1 : whimPlaceTile(this.host.registry, wish.id, this.host.readers);
+    if (picked && tile >= 0) this.focusOn(tile);
+    return picked;
   }
 
   /**
@@ -4936,6 +4940,8 @@ export class FortressScreen implements Screen {
         }
         if (letter === 'x') return submit(this.jobs.cancel(ctx));
         if (letter === 'w' && !press.shift) {
+          const beds = this.jobs.otherBeds(ctx);
+          if (beds !== null) { this.notice(beds.done); return submit([beds.command]); }
           const cmds = this.jobs.useKept(ctx);
           if (cmds !== null) this.notice(this.strings.get(cmds[0]?.['on'] === true ? 'ui.orders.kept_taken' : 'ui.orders.kept_left'));
           return submit(cmds);

@@ -107,6 +107,41 @@ describe('T-1584 the midwinter feast', () => {
     expect([[0, 2], [1, 2], [0, 1], [0, 3]].map(([season, year]) => reader(w).feastWord(season!, year!))).toEqual([true, false, false, false]);
   });
 
+  it('the hall is called at sunset, hours before it is told how it went', () => {
+    const { w, ids } = called('t1804-called');
+    wait(w, ids, () => w.events('MidwinterCalled').length > 0, 2);
+    expect([dayOfSeasonOf(w.tick), hourOf(w.tick)]).toEqual([14, sunset(w)]);
+    expect(say(w, w.events('MidwinterCalled')[0]!)).toBe('! The hall is called to the feast.');
+    expect(w.events('MidwinterFeast')).toEqual([]);
+    wait(w, ids, () => w.events('MidwinterFeast').length > 0, 1);
+    expect(w.events('MidwinterCalled')).toHaveLength(1);
+  });
+
+  it('a hall of more than thirty is offered it in the last week of autumn, and it is held in winter', () => {
+    const { w, ids } = world('t1804-large', { ale: 0, meals: 0 }, 1, -7);
+    const hall = [...ids, ...Array.from({ length: 27 }, (_, k) => w.spawnDwarf({ at: w.index(15 + k, 25, Z), ageYears: 40 }))];
+    wait(w, hall, () => w.events('MidwinterOffered').length > 0, 1);
+    expect(w.events('MidwinterOffered')).toEqual([expect.objectContaining({ days: 20 })]);
+    expect(reader(w).midwinter()).toMatchObject({ state: 'offered', days: 20, guests: 31 });
+    expect(answer(w, 'yes')).toEqual({ ok: true });
+    // Its day of autumn is past the feast's day of winter, and no evening of autumn is the feast's.
+    const then = w.tick + 1.5 * TICKS_PER_DAY;
+    wait(w, hall, () => w.tick >= then, 2);
+    expect(reader(w).midwinter()).toMatchObject({ state: 'called', days: 19 });
+  });
+
+  it('once it is called the hall keeps its good meals, unless it has more than it needs or nothing else', () => {
+    for (const [seed, state, lavish, plain, eaten] of [['a', 'offered', 4, 4, 'lavish_meal'], ['b', 'called', 4, 4, 'easy_meal'], ['c', 'called', 5, 4, 'lavish_meal'], ['d', 'called', 4, 0, 'lavish_meal']] as const) {
+      const { w, ids } = world(`t1804-kept-${seed}`, { meals: lavish }, 1, 5);
+      (w.game.world.scheduler.byId('10') as DwarvesSystem).midwinter.restore({ year: 1, state });
+      if (plain > 0) w.spawnItem('easy_meal', 'boar_meat', w.index(42, 26, Z), plain);
+      const had = { lavish_meal: stock(w, 'lavish_meal'), easy_meal: stock(w, 'easy_meal') };
+      w.setNeed(ids[0]!, 'hunger', 80);
+      w.until(() => w.events('MealEaten').length > 0, TICKS_PER_DAY / 2);
+      expect([seed, had[eaten] - stock(w, eaten)]).toEqual([seed, 1]);
+    }
+  });
+
   it('short of seats it is a fair one, short of half the ale a poor one, and it says of what', () => {
     const fair = hold('t1584-fair', { seats: 1 });
     expect(fair.feast).toMatchObject({ grade: 'fair', short: 'seats', came: 4 });

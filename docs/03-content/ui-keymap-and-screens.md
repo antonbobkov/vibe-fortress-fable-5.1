@@ -866,6 +866,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.thane_whim_none` | "The Thane has no wish this season: {whim} is no nearer than last time.{how}" |
 | `announce.thane_whim_waiting` | "The Thane still waits for {whim}: {progress}, {n\|day\|days} left.{how}" |
 | `announce.midwinter.offered` | "Midwinter is {n\|day\|days} off. Shall the hall keep a feast? [u] [f] answers. {lacks}" |
+| `announce.midwinter.called` | "The hall is called to the feast." |
 | `announce.midwinter.waits` | "No feast with the enemy so near: it waits for a calm evening." |
 | `announce.midwinter.over` | "Midwinter has gone by with no feast. The hall had other things to see to." |
 | `announce.midwinter.great` | "The midwinter feast: {ale} drinks, {meals} good meals, and a seat for everyone. {who}They will talk of it till spring." |
@@ -887,14 +888,16 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.traveller.died.gone` | "{name} got no further than this valley." |
 | `announce.traveller.word.home` | "Word from the road: {name} got home.{told}" |
 | `announce.traveller.word.snow` | "The snow is off the road, and {name} was under it.{told}" |
-| `announce.guest.came.maker` | "{name}, a {trade} of the Mountainhome, stands at the door. They have walked for nine days to look at {item}." |
-| `announce.guest.came.kin` | "{name} stands at the door, {relation} of {dead}, and asks where the grave is." |
-| `announce.guest.came.mother` | "An old goblin stands at the door with a white cloth. Her son was a captain, and she asks for what is left of him." |
-| `announce.guest.came.thane` | "A rider: Thane {name} of {hall} hears that one eats well here, and will come on {date}, five in all." |
+| `announce.guest.came.maker` | "{name}, a {trade} of the Mountainhome, stands at the door. They have walked for nine days to look at {item}. Your answer: [u] [h]." |
+| `announce.guest.came.kin` | "{name} stands at the door, {relation} of {dead}, and asks where the grave is. Your answer: [u] [h]." |
+| `announce.guest.came.mother` | "An old goblin stands at the door with a white cloth. Her son was a captain, and she asks for what is left of him. Your answer: [u] [h]." |
+| `announce.guest.came.thane` | "A rider: Thane {name} of {hall} hears that one eats well here, and would come on {date}, five in all. The rider waits a day for your answer: [u] [h]." |
 | `announce.guest.let_in.maker` | "{name} is let in, and asks for more light." |
 | `announce.guest.let_in.kin` | "{name} is let in, and does not want to sit down." |
 | `announce.guest.let_in.mother` | "The goblin is let in. She says thank you, which nobody was ready for." |
 | `announce.guest.let_in.thane` | "The rider is sent home with a yes. Thane {name} of {hall} comes on {date}." |
+| `announce.guest.waits` | "{name} is still at the door, and goes in {hours} hours if nobody answers: [u] [h]." |
+| `announce.guest.rider_waits` | "The rider of Thane {name} of {hall} still waits, and goes in {hours} hours if nobody answers: [u] [h]." |
 | `announce.guest.asks` | "{name} has asked again where {item} is kept at night." |
 | `announce.guest.sat_up` | "{name} and {dead} sat up the night together. In the morning there was one of them." |
 | `announce.guest.soon` | "Thane {name} of {hall} is three days off. {short}" |
@@ -905,6 +908,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.guest.feast.fair` | "The hall sits down with Thane {name} of {hall}. It is a good evening. {short}" |
 | `announce.guest.feast.poor` | "The hall sits down with Thane {name} of {hall}, who says that they were not very hungry. {short}" |
 | `announce.guest.gone.declined` | "The rider is sent home with a no. Thane {name} of {hall} will not ask again soon." |
+| `announce.guest.gone.no_word` | "The rider has waited a day for an answer, and goes home without one. Thane {name} of {hall} will eat somewhere else." |
 | `announce.guest.gone.refused` | "{name} is turned away, looks at the door for a while, and goes." |
 | `announce.guest.gone.unanswered` | "Nobody has answered the door. {name} goes home." |
 | `announce.guest.gone.sent` | "{name} is asked to leave, and does." |
@@ -1099,7 +1103,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_magma` | first magma seen (`TilesDiscovered`) | "A forge over channeled magma needs no fuel. Build it of magma-safe stone." |
 | `hint_deep_cavern` | first cavern 3 breach on a map with deepsilver | "The third cavern lies open. Deepsilver lies within two tiles of magma, at the bottom of the world: the Sea of Fire's rim and the magma pools of the deep caverns." |
 | `hint_haulers` | DayPassed: more than IDLE_HAULER_WARNING items want hauling and fewer than HAULER_WARNING_MIN_WORKERS dwarves have hauling enabled | "Items are waiting to be hauled. Enable hauling for more dwarves in the labors panel." |
-| `hint_no_miners` | a dig designation exists, the fortress has a living dwarf and none has mining enabled; hourly | "No one has mining enabled. Turn it on in Labors [l]." |
+| `hint_no_miners` | a dig designation exists, a grown dwarf of the fortress is on his feet and none has mining enabled; hourly | "No one has mining enabled. Turn it on in Labors [l]." |
 | `hint_shelter` | from day 3 of the first spring, no squad exists | "Wild beasts will come. Dig a hall into rock, put a door on it, click the door and choose Lock on alert. Make a squad in [m] and arm it with iron spears: clubs lose to boars. Order a kill when a beast comes." |
 | `hint_predator` | first `AnimalSpawned` of a species that hunts dwarves (`animals.huntsDwarves`) while the fortress has a shelter (a hearth hall, a built door or a bedroom zone) | "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert: civilians go to the hearth and doors set to Lock on alert shut. [n] then [2] says where it is; a click on its row shows it." |
 | `hint_predator_open` | first `AnimalSpawned` of a species that hunts dwarves while the fortress has no shelter | "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert once your hall has a door: before that there is nowhere to shelter, and the dwarves work on in the open. [n] then [2] says where it is; a click on its row shows it." |
@@ -1245,6 +1249,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_dump_items` | "Mark {n\|unit\|units} of {what} for dumping? Dwarves will carry every one of them to a dump zone." | No |
 | `c_dump_selection` | "Dump everything on these {n} tiles? Dwarves will carry it to a dump zone." | No |
 | `c_slaughter_animal` | "Slaughter {animal}? It will be butchered for meat, hide and bone." | No |
+| `c_slaughter_herd` | "Slaughter {animals}? They will be butchered for meat, hide and bone." | No |
 | `c_suspend_workshop` | "Suspend {workshop}? Its current job stops and its orders wait until you resume it." | No |
 | `c_deconstruct_building` | "Take apart {building}? Its materials are left where it stood." | No |
 | `c_remove_zone` | "Remove {zone}? Its settings are lost." | No |

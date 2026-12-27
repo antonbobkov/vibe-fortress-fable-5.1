@@ -89,6 +89,7 @@ const previouslyUnaccepted = [
   'ReleaseHeld',
   'SetRackDrying',
   'UseKeptCloth',
+  'ChangePlannedBeds',
   'PlanRoom',
   'CancelRoomPlan',
   'SetBearer',
@@ -274,6 +275,8 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
       return { type, buildingId: b.byType('drying_rack')[0], rows: ['dry_peat', 'dry_meat'] };
     case 'UseKeptCloth':
       return { type, buildingId: e.with(C.Building).find((id) => e.get(id, C.Building)?.type === game.registry.table('buildings').index('pallet')), on: true };
+    case 'ChangePlannedBeds':
+      return { type, from: 'pallet', to: 'stone_bed', count: 1 };
     case 'PlanRoom': {
       const at = game.world.map.index(82, 60, Z);
       return { type, zoneType: 'bedroom', tiles: [at, at + 1], digs: [], pieces: [{ buildingType: 'bed', origin: at, orientation: 0 }], priority: 5 };
@@ -437,6 +440,7 @@ const OWN: Record<string, string[]> = {
   DeconstructBuilding: ['buildingId'],
   SetBuildingPriority: ['buildingId', 'priority'],
   UseKeptCloth: ['buildingId', 'on'],
+  ChangePlannedBeds: ['from', 'to', 'count'],
   CreateZone: ['zoneType', 'tiles'],
   ResizeZone: ['zoneId', 'tiles'],
   RemoveZone: ['zoneId'],
