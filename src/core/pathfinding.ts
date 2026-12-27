@@ -13,6 +13,8 @@
 import { FLUID_DEEP_LEVEL, FLUID_WADE_LEVEL } from './constants';
 import { Connectivity, type ConnectivityGraph } from './connectivity';
 import { FluidType, Map3D, TileFlag, TileKind } from './map3d';
+import { OpenSet } from './open-set';
+import type { RegionGuide } from './region-guide';
 import { LOAD_SHEDDING_PATH_DIVISOR } from './performance-constants';
 import * as PC from './path-constants';
 import type { ChunkIndex, EntityId, MovementClass, TileIndex } from './types';
@@ -103,6 +105,9 @@ const WEB_COST_MULTIPLIER = PC.WEB_COST_MULTIPLIER;
 const Z_HEURISTIC_COST = PC.Z_HEURISTIC_COST;
 const FLIGHT_CLIMB_EXTRA = PC.FLIGHT_CLIMB_EXTRA;
 const FLIGHT_NODE_LIMIT = PC.FLIGHT_NODE_LIMIT;
+const FAR_NODE_LIMIT = PC.FAR_NODE_LIMIT;
+/** `22` § Far walks: what the guess adds where the labels know no way on: such a tile is opened last. */
+const NO_WAY_KNOWN = 1e9;
 const SKY_SIGHT_LEVELS = PC.SKY_SIGHT_LEVELS;
 const FLIER: MovementClass = 'flier';
 const K_BOULDER = TileKind.Boulder;
@@ -741,104 +746,6 @@ export interface PathOptions {
 const PENDING: PathResult = Object.freeze({ state: 'pending' });
 
 /**
- * A binary min-heap keyed by `f`, ties broken by the lower tile index. Kept in typed arrays that grow by doubling, and
- * sifted with a hole rather than by swaps: the same comparisons put every entry where the swaps would.
- */
-class OpenSet {
-  private tiles = new Int32Array(256);
-  private keys = new Float64Array(256);
-  private n = 0;
-
-  get size(): number {
-    return this.n;
-  }
-
-  push(tile: TileIndex, key: number): void {
-    if (this.n === this.tiles.length) this.grow();
-    const tiles = this.tiles;
-    const keys = this.keys;
-    let i = this.n;
-    this.n += 1;
-    while (i > 0) {
-      const parent = (i - 1) >> 1;
-      const pk = keys[parent] as number;
-      if (key < pk || (key === pk && tile < (tiles[parent] as number))) {
-        tiles[i] = tiles[parent] as number;
-        keys[i] = pk;
-        i = parent;
-      } else break;
-    }
-    tiles[i] = tile;
-    keys[i] = key;
-  }
-
-  pop(): TileIndex {
-    const tiles = this.tiles;
-    const keys = this.keys;
-    const top = tiles[0] as number;
-    this.n -= 1;
-    const n = this.n;
-    if (n > 0) {
-      const tile = tiles[n] as number;
-      const key = keys[n] as number;
-      let i = 0;
-      for (;;) {
-        const l = 2 * i + 1;
-        if (l >= n) break;
-        const r = l + 1;
-        // The lesser child, the left one on a tie (as the swaps compared them).
-        let c = l;
-        let ck = keys[l] as number;
-        let ct = tiles[l] as number;
-        if (r < n) {
-          const rk = keys[r] as number;
-          const rt = tiles[r] as number;
-          if (rk < ck || (rk === ck && rt < ct)) {
-            c = r;
-            ck = rk;
-            ct = rt;
-          }
-        }
-        if (ck < key || (ck === key && ct < tile)) {
-          tiles[i] = ct;
-          keys[i] = ck;
-          i = c;
-        } else break;
-      }
-      tiles[i] = tile;
-      keys[i] = key;
-    }
-    return top;
-  }
-
-  private grow(): void {
-    const tiles = new Int32Array(this.tiles.length * 2);
-    tiles.set(this.tiles);
-    this.tiles = tiles;
-    const keys = new Float64Array(this.keys.length * 2);
-    keys.set(this.keys);
-    this.keys = keys;
-  }
-
-  /** The heap's arrays, in heap order, for a save (D-081). */
-  entries(): { tiles: number[]; keys: number[] } {
-    return { tiles: Array.from(this.tiles.subarray(0, this.n)), keys: Array.from(this.keys.subarray(0, this.n)) };
-  }
-
-  /** A heap restored from {@link entries}. */
-  static from(tiles: readonly number[], keys: readonly number[]): OpenSet {
-    const set = new OpenSet();
-    while (set.tiles.length < tiles.length) set.grow();
-    for (let k = 0; k < tiles.length; k += 1) {
-      set.tiles[k] = tiles[k] as number;
-      set.keys[k] = keys[k] as number;
-    }
-    set.n = tiles.length;
-    return set;
-  }
-}
-
-/**
  * Generation-stamped scratch arrays sized to the map, so a search never clears them
  * (`04-implementation/algorithms/pathfinding-and-connectivity.md` § A*). They are pooled; at most
  * `PATH_CONCURRENT` exist, and one is only allocated when a search actually starts.
@@ -898,6 +805,8 @@ interface PathRequest {
   path: TileIndex[] | null;
   scratch: Scratch | null;
   open: OpenSet | null;
+  /** `22` § Far walks: the first search met its limit, and the second runs, along the guide of the regions. */
+  far: boolean;
   expanded: number;
   bestNode: TileIndex;
   bestH: number;
@@ -924,6 +833,8 @@ export interface PathRequestState {
   state: 'pending' | 'running' | 'ready' | 'failed';
   reason: PathFailure | null;
   path: TileIndex[] | null;
+  /** The second search of a far walk; absent in the first. */
+  far?: true;
   expanded: number;
   bestNode: TileIndex;
   bestH: number;
@@ -957,6 +868,8 @@ interface CacheEntry {
 export interface LabelSource {
   label(i: TileIndex, cls: MovementClass): number;
   reachable(from: TileIndex, to: TileIndex, cls: MovementClass): boolean;
+  /** `22` § Far walks; labels without one leave a far walk at `too_far`. */
+  guideTo?(target: TileIndex, cls: MovementClass): RegionGuide;
 }
 
 export interface PathfinderOptions {
@@ -1047,6 +960,7 @@ export class Pathfinder {
       path: null,
       scratch: null,
       open: null,
+      far: false,
       expanded: 0,
       bestNode: from,
       bestH: this.heuristic(from, to),
@@ -1174,14 +1088,28 @@ export class Pathfinder {
       return false;
     }
     r.scratch = this.takeScratch();
-    r.scratch.begin();
-    r.scratch.relax(r.from, 0, -1);
+    r.state = 'running';
+    this.begin(r, r.scratch);
+    return true;
+  }
+
+  /** A search from the request's own tile, with nothing opened. */
+  private begin(r: PathRequest, scratch: Scratch): void {
+    scratch.begin();
+    scratch.relax(r.from, 0, -1);
     r.open = new OpenSet();
     r.open.push(r.from, this.heuristic(r.from, r.to));
-    r.state = 'running';
     r.expanded = 0;
     r.bestNode = r.from;
     r.bestH = this.heuristic(r.from, r.to);
+  }
+
+  /** `22` § Far walks: whether the search that met its limit begins again along the guide of the regions. */
+  private goFar(r: PathRequest, scratch: Scratch): boolean {
+    if (r.far || r.cls === FLIER || this.labels?.guideTo === undefined || !this.labels.reachable(r.from, r.to, r.cls)) return false;
+    r.far = true;
+    this.begin(r, scratch);
+    r.bestH = Infinity;
     return true;
   }
 
@@ -1212,6 +1140,8 @@ export class Pathfinder {
     // `22` § Costs: a fortress mover's path, but a soldier's to its foe, pays for each tile in a shooter's line of fire.
     const hooks = this.graph.hooks;
     const fire = this.avoidsFire(r);
+    const guide = r.far ? this.labels?.guideTo?.(target, r.cls) : undefined;
+    const limit = r.cls === FLIER ? FLIGHT_NODE_LIMIT : r.far ? FAR_NODE_LIMIT : PATH_NODE_LIMIT;
     const sink: EdgeSink = (to, stepCost, sx, sy) => {
       const ng = fire && hooks.underFire(to) ? g + stepCost + FIRE_LINE_STEP_COST : g + stepCost;
       if (sstamp[to] === gen && ng >= (sg[to] as number)) return;
@@ -1219,7 +1149,10 @@ export class Pathfinder {
       sg[to] = ng;
       sparent[to] = cur;
       let h: number;
-      if (sx !== undefined && sy !== undefined) {
+      if (guide !== undefined) {
+        h = guide.toGo(to);
+        if (h === Infinity) h = NO_WAY_KNOWN + this.heuristic(to, target);
+      } else if (sx !== undefined && sy !== undefined) {
         const dx = Math.abs(cx + sx - tx);
         const dy = Math.abs(cy + sy - ty);
         h = (dx > dy ? dx : dy) * STEP_COST + hz;
@@ -1244,7 +1177,8 @@ export class Pathfinder {
       scratch.close(cur);
       r.expanded += 1;
       used += 1;
-      if (r.expanded >= (r.cls === FLIER ? FLIGHT_NODE_LIMIT : PATH_NODE_LIMIT)) {
+      if (r.expanded >= limit) {
+        if (this.goFar(r, scratch)) return used + this.advance(r, budget - used);
         if (r.opts.nearest === true) this.succeed(r, this.reconstruct(r, r.bestNode));
         else this.fail(r, 'too_far');
         return used;
@@ -1257,7 +1191,7 @@ export class Pathfinder {
     }
     if (open.size === 0) {
       if (r.opts.nearest === true) this.succeed(r, this.reconstruct(r, r.bestNode));
-      else this.fail(r, 'unreachable');
+      else this.fail(r, r.far ? 'too_far' : 'unreachable');
     }
     return used;
   }
@@ -1443,6 +1377,7 @@ export class Pathfinder {
         state: r.state,
         reason: r.reason,
         path: r.path === null ? null : r.path.slice(),
+        ...(r.far ? { far: true } : {}),
         expanded: r.expanded,
         bestNode: r.bestNode,
         bestH: r.bestH,
@@ -1476,6 +1411,7 @@ export class Pathfinder {
         path: s.path === null ? null : s.path.slice(),
         scratch: null,
         open: null,
+        far: s.far === true,
         expanded: s.expanded,
         bestNode: s.bestNode,
         bestH: s.bestH,

@@ -1,6 +1,6 @@
 # T-1806 — The far deep is out of the hall's reach
 
-**Source:** [play-test 59](../../reports/audits/2026-12-27-playtest-59.md), finding 1 · **Kind:** fault · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** open
+**Source:** [play-test 59](../../reports/audits/2026-12-27-playtest-59.md), finding 1 · **Kind:** fault · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** done
 
 ## What was seen
 
@@ -28,6 +28,23 @@ From the foot of the stair, the same places take 300 to 5400. So it is not the l
 1. **They get there.** Where the labels say that a way exists, `too_far` must not be the end. My pick: walk by stages. The search already gives the nearest tile it opened (`nearest`); go there and ask again. A higher limit is simpler, and costs a long tick on large maps: measure it with T-1797's saves first.
 2. **They say so.** Until then the tile, the Jobs line and the squad tell the truth: "Too far to find a way from the hall", and not "no path" or "on the way".
 3. The far shore's word is only given for a crossing that the hall can use.
+
+## Decision
+
+**A second search, guided by the regions.** At its limit the request begins again with a guess that knows the stairs: a shortest way over the chunk components that the connectivity labels already keep (22 § Far walks). Measured from the hearth of `d07`, `d13` and `c16-sp19y8-siege`, to the places the search needed more than 8000 tiles for:
+
+| | Tiles opened, middle | Most | The way |
+|---|---|---|---|
+| as it was, without a limit | 9,600 to 10,500 | 13,025 | the shortest |
+| from both ends at once | 7,800 to 7,900 | 11,110 | the shortest |
+| by stages, to the nearest place found | 8,000 a stage | | 1.7 to 1.9 times as long; 8 places of 180 never reached, in circles |
+| **over the regions first** | **610 to 770** | **1,324** | at most 2.9 percent longer |
+
+A higher limit alone would have done for these maps (all are 96 × 96 × 48) at 9,000 to 13,000 tiles a walk, and 16,000 for one that is hopeless. Stages were the play-test's pick and are the worst of the four: the nearest place by the straight line is a gallery over the deep with no stair in it.
+
+- The first search is left as it is, so every walk that was found is found the same, and no other world's hash moves.
+- One who finds no way does not ask again for two hours (22 § Far walks): soldiers asked at every tick, and `d06-au14` opened 12 million tiles in a day for them.
+- Idea 3 needs nothing: the far shore is within the hall's reach now.
 
 ## Done when
 

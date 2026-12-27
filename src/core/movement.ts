@@ -16,7 +16,7 @@ import { C, type ComponentType, type Motion, type Position } from './components'
 import { crowdEffort, crowdPercent } from './crowding';
 import { effortUnderEffects } from './effects';
 import { isSolidBottomed, Map3D, TileKind } from './map3d';
-import { CROWD_FREE, FLUID_MAX_LEVEL, REPATH_LIMIT, STEP_COST } from './path-constants';
+import { CROWD_FREE, FAR_RETRY_TICKS, FLUID_MAX_LEVEL, REPATH_LIMIT, STEP_COST } from './path-constants';
 import type { EntityStore } from './entities';
 import type { MovementApi } from './system';
 import type { GameEvent } from './events';
@@ -124,6 +124,8 @@ export interface MovementState {
   /** `[mover, target, request, following, attempts]`, in the order the walks began, and a chase's own part. */
   walks: [EntityId, TileIndex, number, boolean, number, SavedChase?][];
   moves: MoveRecord[];
+  /** `[mover, target, until]`: places too far to find a way to, not searched for again before that tick; absent for none. */
+  tooFar?: [EntityId, TileIndex, number][];
 }
 
 export class MovementHelper implements MovementApi {
@@ -136,6 +138,8 @@ export class MovementHelper implements MovementApi {
    * The walks in progress, by mover. Saved with 22's requests (D-081).
    */
   private readonly walks = new Map<EntityId, Walk>();
+  /** 22 § Far walks: the last place each mover found no way to within the limits, and until when it does not search again. */
+  private readonly tooFar = new Map<EntityId, { target: TileIndex; until: number }>();
 
   constructor(map: Map3D, entities: EntityStore, spatial: SpatialIndex, pathing: PathingCore) {
     this.map = map;
@@ -158,7 +162,9 @@ export class MovementHelper implements MovementApi {
       else if (w.goal !== undefined) walks.push([id, w.target, w.request, w.following, w.attempts, [goal]]);
       else walks.push([id, w.target, w.request, w.following, w.attempts]);
     });
-    return { walks, moves: this.moves.map((m) => [m[0], m[1], m[2]] as MoveRecord) };
+    const tooFar: [EntityId, TileIndex, number][] = [];
+    this.tooFar.forEach((t, id) => tooFar.push([id, t.target, t.until]));
+    return { walks, moves: this.moves.map((m) => [m[0], m[1], m[2]] as MoveRecord), ...(tooFar.length === 0 ? {} : { tooFar }) };
   }
 
   loadState(state: MovementState): void {
@@ -171,6 +177,8 @@ export class MovementHelper implements MovementApi {
       }
       this.walks.set(id, walk);
     }
+    this.tooFar.clear();
+    for (const [id, target, until] of state.tooFar ?? []) this.tooFar.set(id, { target, until });
     this.moves.length = 0;
     for (const m of state.moves) this.moves.push([m[0], m[1], m[2]]);
   }
@@ -279,6 +287,7 @@ export class MovementHelper implements MovementApi {
     }
     if (walk === undefined || walk.target !== target) {
       this.stopWalking(id);
+      if (this.isTooFar(id, target, ctx.tick)) return 'unreachable';
       walk = { target, request: this.request(id, at, target, urgency), following: false, attempts: 0 };
       this.walks.set(id, walk);
       return 'pending';
@@ -289,6 +298,8 @@ export class MovementHelper implements MovementApi {
       if (result.state === 'failed') {
         if (walk.goal !== undefined) return this.askAgain(id, walk, urgency);
         this.stopWalking(id);
+        // A flier asks for another place each time, and its search is small (22 § Flight).
+        if (result.reason === 'too_far' && this.entities.get<Motion>(id, C.Motion)?.movementClass !== 'flier') this.giveUp(id, target, ctx.tick);
         return 'unreachable';
       }
       this.follow(id, walk.request);
@@ -377,6 +388,26 @@ export class MovementHelper implements MovementApi {
       walk.request = this.request(id, at, walk.target, urgency);
     }
     return 'pending';
+  }
+
+  /**
+   * 22 § Far walks: no way was found to this place (or one a step from it) within the limits a while ago. Whoever
+   * asks at every tick, as a soldier sent to a post does, is told so without a search.
+   */
+  private isTooFar(id: EntityId, target: TileIndex, tick: number): boolean {
+    const last = this.tooFar.get(id);
+    if (last === undefined) return false;
+    if (tick >= last.until) {
+      this.tooFar.delete(id);
+      return false;
+    }
+    return this.beside(last.target, target);
+  }
+
+  private giveUp(id: EntityId, target: TileIndex, tick: number): void {
+    // Those who asked no more leave no trace for long.
+    this.tooFar.forEach((t, other) => { if (tick >= t.until) this.tooFar.delete(other); });
+    this.tooFar.set(id, { target, until: tick + FAR_RETRY_TICKS });
   }
 
   /** Whether two tiles are one, or one step apart. */
