@@ -44,6 +44,7 @@ A higher limit alone would have done for these maps (all are 96 × 96 × 48) at 
 
 - The first search is left as it is, so every walk that was found is found the same, and no other world's hash moves.
 - One who finds no way does not ask again for two hours (22 § Far walks): soldiers asked at every tick, and `d06-au14` opened 12 million tiles in a day for them.
+- A soldier on duty far from the hall does not climb home for company, comfort or joy (10 § Behavior selection, step 5). The search alone brought 6 of the 11 of two squads of `d07` to (16,31,z10) in three days: they turned back on the way for a talk. Now 10 come, eight of them there at once after two days. The way is still 17 hours.
 - Idea 3 needs nothing: the far shore is within the hall's reach now.
 
 ## Done when
