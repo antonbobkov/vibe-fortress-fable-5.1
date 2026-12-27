@@ -4,7 +4,7 @@ import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { HealthSystem } from '@systems/health';
-import { INFECTION_CURE_DAYS, INFECTION_DEATH_PERMILLE } from '@systems/health/constants';
+import { INFECTION_BEATEN_DAYS, INFECTION_CURE_DAYS, INFECTION_DEATH_PERMILLE } from '@systems/health/constants';
 import { TestWorld } from '../../scenarios/test-world';
 
 function scratched(seed: string) {
@@ -36,5 +36,21 @@ describe('17 § Infection, how many live', () => {
 
   it('cleaned within the day, nine in ten live: a roll for each midnight of the cure', () => {
     expect(1 - (1 - INFECTION_DEATH_PERMILLE / 1000) ** INFECTION_CURE_DAYS).toBeLessThanOrEqual(0.1);
+  });
+
+  it('with nobody to clean it the body beats it in the end, and the wound is not infected again', () => {
+    const { w, id, cut, health, fed } = scratched('infection-beaten');
+    // An infection at the first roll, and then the best of rolls.
+    const roll = vi.spyOn(health.rng, 'int').mockImplementation(() => (cut.infected ? 999 : 0));
+    try {
+      w.until(() => cut.infected, 3 * TICKS_PER_DAY);
+      for (let day = 0; day < INFECTION_BEATEN_DAYS - 1; day += 1) { fed(); w.step(TICKS_PER_DAY); }
+      expect(cut.infected).toBe(true);
+      for (let day = 0; day < 4; day += 1) { fed(); w.step(TICKS_PER_DAY); }
+    } finally { roll.mockRestore(); }
+    expect(w.game.world.entities.alive(id)).toBe(true);
+    expect(cut.infected).toBe(false);
+    expect(w.events('InfectionCured')).toHaveLength(1);
+    expect(w.events('InfectionStarted')).toHaveLength(1);
   });
 });

@@ -15,6 +15,7 @@ import {
   COLD_GRACE_HOURS,
   DROWN_DAMAGE,
   FALL_DAMAGE_PER_LEVEL_SQ,
+  INFECTION_BEATEN_DAYS,
   INFECTION_DEATH_PERMILLE,
   INFECTION_PERMILLE,
   PAIN_DISCHARGE,
@@ -685,6 +686,7 @@ export function tickHealth(
       for (const w of part.wounds) {
         if (w.infected && w.curedAt !== undefined && ctx.tick >= w.curedAt) {
           w.infected = false;
+          w.cleaned = true;
           delete w.curedAt;
           ctx.emit({ type: 'InfectionCured', id });
         }
@@ -922,6 +924,9 @@ export function handleDailyInfection(
     const infected = b.parts.flatMap((p) => p.wounds).filter((w) => w.infected);
     if (infected.length > 0 && rng.int(0, 999) < INFECTION_DEATH_PERMILLE && infected.some((w) => w.infectedSince < ctx.tick)) {
       killCreature(ctx, id, 'infection', lastAttacker.get(id) ?? 0);
+      continue;
     }
+    // The body wins in the end where no medic came: the wound counts as clean, and is not rolled again.
+    for (const w of infected) if (w.curedAt === undefined && ctx.tick - w.infectedSince >= INFECTION_BEATEN_DAYS * TICKS_PER_DAY) w.curedAt = ctx.tick;
   }
 }
