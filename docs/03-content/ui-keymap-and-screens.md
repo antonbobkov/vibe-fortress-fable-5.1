@@ -254,6 +254,7 @@ An action applies to every marked dwarf when the cursor's row is marked, otherwi
 | `1` `2` | dwarves / all creatures tab |
 | `[v]` | the cursor to the ideas of the inspired, and back |
 | `[p]` | build with the piece in stock that the Thane's wish waits for |
+| `[o]` | order what the Thane wishes for from the best craftsman |
 | `[f]` | the midwinter feast, while it is offered |
 | `[h]` | the traveller at the door or by the hearth |
 | `[g]` | all creatures: show one kind / all |
@@ -832,6 +833,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.thane_whim` | "{dwarf}, Thane, wishes for {whim} by the end of the season: {progress}.{how}" |
 | `announce.thane_whim_met` | "The Thane's wish was met: {whim}." |
 | `announce.thane_whim_missed` | "The Thane wished for {whim}, and did not get it." |
+| `announce.thane_whim_none` | "The Thane has no wish this season: {whim} is no nearer than last time.{how}" |
 | `announce.thane_whim_waiting` | "The Thane still waits for {whim}: {progress}, {n\|day\|days} left.{how}" |
 | `announce.midwinter.offered` | "Midwinter is {n\|day\|days} off. Shall the hall keep a feast? [u] [f] answers. {lacks}" |
 | `announce.midwinter.waits` | "No feast with the enemy so near: it waits for a calm evening." |

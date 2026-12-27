@@ -636,6 +636,11 @@
   },
   {
     "context": "units_panel",
+    "key": "[o]",
+    "action": "order what the Thane wishes for from the best craftsman"
+  },
+  {
+    "context": "units_panel",
     "key": "[f]",
     "action": "the midwinter feast, while it is offered"
   },

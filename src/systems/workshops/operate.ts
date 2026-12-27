@@ -476,6 +476,7 @@ export class WorkshopOperator {
       if (this.items.countAvailable(stock) >= order.threshold && this.oneMaterialWait(recipe, order.threshold, stock) === 0) return 'stocked';
     }
     if (ws.assignedWorker !== 0 && !this.ctx.world.entities.alive(ws.assignedWorker)) return 'no_worker';
+    if (order.forWish !== undefined && !this.ctx.readers.of<JobsReader>('11').laborEnabled(order.forWish.by, this.laborFor(recipe))) return 'no_worker';
     if (this.row(this.ctx.world.entities.get(id, C.Building) as Building).magmaVariantOf && !this.isMagmaPowered(id)) return 'no_magma';
     for (const input of recipe.inputs) {
       const filter = this.inputFilter(recipe, input, order);
@@ -1259,13 +1260,13 @@ export class WorkshopOperator {
         const fuelWith = recipe.fuel && !powered ? this.addFuel(recipe, inputs) : -1;
         if (recipe.container) inputs.push({ filter: { emptyContainer: recipe.container }, count: 1 });
         const key = choice.global ? `craft:global:${choice.order.serial}` : `craft:${id}:${choice.index}`;
-        const labor = ctx.registry.table<{ id: string; labor: string | null }>('skills').byId(recipe.skill)?.labor ?? 'crafts';
+        const labor = this.laborFor(recipe);
         const jobId = sink.create(key, { type: 'craft', target: { kind: 'building', ref: id }, workTile: this.workTile(b),
           priority: choice.order.priority, inputs, data: { recipe: recipe.id, orderIndex: choice.index, globalOrder: choice.global,
             ...(choice.global ? { orderSerial: choice.order.serial } : {}),
             ...(fuelWith >= 0 ? { fuelWith } : {}),
             ...(choice.order.memorialDwarfId === undefined ? {} : { memorialDwarfId: choice.order.memorialDwarfId }),
-            labor, skill: recipe.skill, assignedWorker: this.holderFor(ctx, ws, labor), workshopWorker: ws.assignedWorker,
+            labor, skill: recipe.skill, assignedWorker: choice.order.forWish?.by ?? this.holderFor(ctx, ws, labor), workshopWorker: ws.assignedWorker,
             inputUnits: true,
             anchorTile: this.workTile(b) } });
         this.save(id, { ...this.withoutOutOfReach(this.workshop(id) as Workshop, recipe.id, choice.order), currentJobId: jobId, lastBlockedReason: null });
@@ -1341,6 +1342,11 @@ export class WorkshopOperator {
       this.save(host, { ...ws, orders: [local, ...ws.orders] });
       this.reindexGlobalJobs();
     }
+  }
+
+  /** The labor a recipe's jobs go by: its skill's. */
+  private laborFor(recipe: RecipeRow): string {
+    return this.ctx.registry.table<{ id: string; labor: string | null }>('skills').byId(recipe.skill)?.labor ?? 'crafts';
   }
 
   /**
@@ -1589,7 +1595,7 @@ export class WorkshopOperator {
       if (quality === 5) ctx.emit({ type: 'MasterworkCreated', itemId, crafterId: job.workerId });
     }
     if (smoky) ctx.emit({ type: 'SmokyFuelBurned', workshopId: id, tile: b.footprint[4] ?? b.origin });
-    this.finishOrder(job, ctx, recipe, id, ws);
+    this.finishOrder(job, ctx, recipe, id, ws, quality);
   }
 
   /** The item's type carries the tag. */
@@ -1672,7 +1678,7 @@ export class WorkshopOperator {
   }
 
   /** Experience for the work, and the order counted down (removed when a `once` order is done). */
-  private finishOrder(job: Job, ctx: TickContext, recipe: RecipeRow, id: EntityId, ws: Workshop): void {
+  private finishOrder(job: Job, ctx: TickContext, recipe: RecipeRow, id: EntityId, ws: Workshop, quality = 0): void {
     if (recipe.study !== undefined) {
       this.finishTrial(job, ctx, recipe, id, ws);
       return;
@@ -1684,7 +1690,9 @@ export class WorkshopOperator {
     const orders = global ? this.globalOrders : ws.orders;
     const order = orders[index];
     if (order !== undefined && order.recipe === this.recipeIndex(recipe.id) && order.mode === 'once') {
-      const next = { ...order, remaining: order.remaining - 1 };
+      // 12 § Work orders, For the Thane's wish: only a piece as good as the wish counts.
+      const counts = order.forWish === undefined || quality >= order.forWish.quality;
+      const next = { ...order, remaining: order.remaining - (counts ? 1 : 0) };
       if (next.remaining <= 0) {
         orders.splice(index, 1);
         ctx.emit({ type: 'WorkOrderCompleted', workshopId: id, recipeId: recipe.id, ...(order.memorialDwarfId === undefined ? {} : { memorialDwarfId: order.memorialDwarfId }) });

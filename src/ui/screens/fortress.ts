@@ -2,7 +2,7 @@ import { onRuleOf, type BuildingsReader } from '@systems/buildings';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { TerrainReader } from '@systems/terrain';
 import type { MoraleReader } from '@systems/morale';
-import { TICKS_PER_HOUR, LEVELS_VISIBLE_BELOW, MIN_VIEW_COLS } from '@core/constants';
+import { PRIORITY_DEFAULT, TICKS_PER_HOUR, LEVELS_VISIBLE_BELOW, MIN_VIEW_COLS } from '@core/constants';
 /**
  * The fortress screen: `ui-screens/fortress-screen.md`, `02-systems/24-ui-and-input.md`
  * § Fortress screen layout, § Input model, § Inspection, § Announcements and the log, and
@@ -97,7 +97,7 @@ import { rowText, type ScrollRegion, type Surface } from '../surface';
 import { resetFortressState, type UiState } from '../ui-state';
 import { treeLanding } from '../bridge-landing';
 import { captionButtons, captionHits, drawTooltip, editText, keyCells, label, labelRow, scrollKey, typedChar, wrapHang } from '../widgets';
-import { blockedText, buildingName, commandFocus, dwarvesReach, pluralName, rejectionText, speciesPlural, unreachableFrom, whimPlaceItem, zoneName, zoneEditorMessage } from '../messages';
+import { blockedText, buildingName, commandFocus, dwarvesReach, pluralName, rejectionText, speciesPlural, unreachableFrom, whimOrder, whimPlaceItem, zoneName, zoneEditorMessage } from '../messages';
 
 /** The panels the UI draws itself (24 § Panels: `designate` (03), `log`, `look`), by id and hotkey. */
 const UI_PANEL_KEYS: readonly (readonly [id: string, hotkey: string])[] = [
@@ -527,6 +527,7 @@ export class FortressScreen implements Screen {
       },
       openPanel: (id) => this.openPanel(id),
       placeWish: () => { this.placeWish(); },
+      orderWish: () => { this.orderWish(); },
       inspect: (id) => this.inspectCreature(id),
       inspectItem: (id) => {
         const tile = host.readers.has('13') ? host.readers.of<ItemsReader>('13').tileOf(id) : -1;
@@ -2700,6 +2701,28 @@ export class FortressScreen implements Screen {
     return this.build.pickFor(this.ctx, waits.item, waits.material);
   }
 
+  /**
+   * Units' `[o]` (10 § The Thane's whim, The order): what the Thane's wish still lacks is ordered from
+   * the best craftsman alone, first at its workshop, until each is as good as the wish asks. His labor
+   * is switched on when it is off. False when there is nothing to order.
+   */
+  private orderWish(): boolean {
+    const wish = this.host.readers.has('10') ? this.host.readers.of<DwarvesReader>('10').whim() : null;
+    const order = wish === null || wish.met ? null : whimOrder(this.host.registry, wish.id, this.host.readers);
+    if (order === null || order.pieces.length === 0) return false;
+    if (!order.laborOn) this.host.submit({ type: 'SetLabor', dwarfId: order.dwarfId, labor: order.labor, on: true });
+    // Commands are applied in turn: a second order at a workshop comes after the first.
+    const last = new Map<EntityId, number>();
+    for (const piece of order.pieces) {
+      const at = last.get(piece.workshopId) ?? this.host.readers.entities.get(piece.workshopId, C.Workshop)?.orders.length ?? 0;
+      last.set(piece.workshopId, at + 1);
+      this.host.submit({ type: 'AddWorkOrder', workshopId: piece.workshopId, order: { recipeId: piece.recipeId, mode: 'once', remaining: 1, priority: PRIORITY_DEFAULT, materialFilter: null, forWish: { by: order.dwarfId, quality: order.quality } } });
+      if (at > 0) this.host.submit({ type: 'ReorderWorkOrder', workshopId: piece.workshopId, index: at, from: at, to: 0 });
+    }
+    this.notice(this.strings.get('ui.units.whim_order_given', { dwarf: order.dwarf, quality: this.strings.get(`ui.item.quality.${order.quality}`) }));
+    return true;
+  }
+
   private moveGoods(): void {
     const id = this.depot.selectedDepot(this.ctx);
     if (!id) return;
@@ -4567,6 +4590,7 @@ export class FortressScreen implements Screen {
         // U-06: marks, titles, rename, squads, sleep hour, and the open chooser's keys.
         if (this.units.key(ctx, press)) return true;
         if (letter === 'p' && this.units.tab === 0 && this.placeWish()) return true;
+        if (letter === 'o' && this.units.tab === 0 && this.orderWish()) return true;
         if (k === '/') {
           this.units.editing = true;
           return true;

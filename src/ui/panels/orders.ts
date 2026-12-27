@@ -1601,6 +1601,10 @@ export class OrdersPanel {
     const name = this.recipeName(ctx, row.kind === 'done' ? row.done.recipeId : row.entry.order.recipe);
     // 12 § Work orders, Coffins for a tomb: a tomb's standing coffin order names its tomb.
     const zoneId = row.kind === 'done' ? undefined : row.entry.order.forZoneId;
+    // 12 § Work orders, For the Thane's wish: whose it is, and how good it must be.
+    const wish = row.kind === 'done' ? undefined : row.entry.order.forWish;
+    if (wish !== undefined) return ctx.strings.get('ui.orders.row', { qty: this.quantityText(ctx, row), status: this.status(ctx, row).short, recipe: ctx.strings.get('ui.orders.for_wish', { recipe: name,
+      dwarf: makerName(ctx.readers, ctx.strings, wish.by), quality: ctx.strings.get(`ui.item.quality.${wish.quality}`) }) });
     const recipe = zoneId === undefined ? this.forDead(ctx, name, this.memorialOf(row)) : ctx.strings.get('ui.orders.for_zone', { recipe: name, zone: zoneName(ctx, zoneId) });
     return ctx.strings.get('ui.orders.row', { qty: this.quantityText(ctx, row), recipe, status: this.status(ctx, row).short });
   }

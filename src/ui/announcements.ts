@@ -43,7 +43,7 @@ import { numberWord } from './carvings';
 import { standsInRooms } from './panels/look-artifact';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
 import { droveWords } from './drove-off';
-import { artifactWords, capitalize, enchantedName, finePiece, qualityWord, inputLackOf, inputNamed, inputWords, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimHowText, whimProgressText, withArticle, zonesByNumber, type NamedInput } from './messages';
+import { artifactWords, capitalize, enchantedName, finePiece, qualityWord, inputLackOf, inputNamed, inputWords, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimBackText, whimHowText, whimProgressText, withArticle, zonesByNumber, type NamedInput } from './messages';
 import { markFigure } from './panels/context';
 import { NAMES_LONG, NAMES_READ } from '@systems/dwarves/constants';
 import { moodTierName } from './panels/mood';
@@ -614,7 +614,7 @@ export class AnnouncementLog {
       out['progress'] = view?.id === whimId
         ? whimProgressText(this.strings, this.registry, String(whimId), view.have, view.count, view.made === true)
         : whimProgressText(this.strings, this.registry, String(whimId), 0);
-      out['how'] = whimHowText(this.registry, String(whimId), this.strings, readers);
+      out['how'] = event.type === 'WhimNone' ? whimBackText(this.registry, String(whimId), this.strings, readers) : whimHowText(this.registry, String(whimId), this.strings, readers);
       if (event.type === 'WhimWaiting') out['n'] = Number(e['daysLeft'] ?? 0);
     }
     // 10 § The midwinter feast: how long there is and what is wanting; what it had, and what it was shortest of.

@@ -2242,6 +2242,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 10 § The Thane's whim: a whim of a quality says what skill makes it and the fortress's best.
   'ui.units.whim_skill': '{quality} work comes half the time at skill {level}; your best {maker} has {best}.',
   'ui.units.whim_with_skill': '{text} {skill}',
+  'ui.units.whim_order': '{text} [o] orders it from {dwarf}, your best {maker}.',
+  'ui.units.whim_ordered': '{text} Ordered: {dwarf} alone makes it, again until it is {quality}.',
+  'ui.units.whim_order_given': 'Ordered: {dwarf} alone makes it, again until it is {quality} or the season ends.',
   'ui.units.whim_hall': '{text} {hall}: {raise}. Zones [z].',
   'ui.units.whim_hall_none': '{text} Zone a hearth hall round the hearth to raise it: Zones [z].',
   'ui.whim.in_stock': '{n} of {goal} in stock',
@@ -2779,6 +2782,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.group.global': 'Any workshop',
   'ui.orders.group.finished': 'Finished',
   'ui.orders.row': '{qty} {recipe} · {status}',
+  'ui.orders.for_wish': '{recipe} for the Thane, by {dwarf} until {quality}',
   'ui.orders.for_zone': '{recipe} for {zone}',
   'ui.orders.qty.once': '×{n}',
   'ui.orders.qty.keep': '≥{n}',
@@ -5857,6 +5861,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.traveller.told.home': ' They tell everyone there how our door looks from outside.',
   'ui.traveller.told.snow': ' It had been a long way to the next door.',
   // 10 § The Thane's whim: how to meet a wish, after its line in the log.
+  'announce.thane_whim_back.maker': ' A better {maker}, or a caravan with one to sell, would bring it back.',
+  'announce.thane_whim_back.any': ' A better craftsman, or a caravan with one to sell, would bring it back.',
   'announce.thane_whim_how.made': ' Made at {where}.',
   // A wish for any masterwork met by the one just made (T-1611).
   'announce.thane_whim_met_made': 'The Thane has seen {maker}\'s {item}. It will do: the wish was met.',

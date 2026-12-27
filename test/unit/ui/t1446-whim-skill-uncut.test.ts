@@ -61,7 +61,7 @@ describe('T-1446 the Thane\'s whim line shows its skill sentence whole', () => {
     it(`at 1920 x 1080 in ${mode}: the maker's workshop, the skill level and the best maker's, uncut`, async () => {
       const text = whimText(await units(mode));
       expect(text).not.toContain('»');
-      expect(text).toMatch(/not yet\. Made at a carpenter's workshop\. Fine work comes half the time at skill 7; your best carpenter has \d+\.$/);
+      expect(text).toMatch(/not yet\. Made at a carpenter's workshop\. Fine work comes half the time at skill 7; your best carpenter has \d+\. \[o\] orders it from .+, your best carpenter\.$/);
     });
   }
 
