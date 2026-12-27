@@ -14,6 +14,7 @@ import { Z_DISTANCE_WEIGHT } from '@systems/jobs/constants';
 import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, ECSTATIC_SOCIAL_BONUS, FINE_MEAL_JOY, THANE_SOCIAL_BONUS, DRINK_SEARCH_LEVELS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NAMES_RADIUS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, GRAVE_VISIT_TICKS, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
 import { foeGroundOf, WayRoundFoe } from './foe-ground';
 import { CRITICAL, WANT, type NeedName } from './needs';
+import type { ShelterArea } from './shelter';
 import type { ActivityPlan } from './state';
 import { talkedTogether } from './ties';
 import { TileMarks } from './tile-marks';
@@ -518,6 +519,26 @@ export function water(ctx: Ground, from: TileIndex, allowed: (tile: TileIndex) =
 }
 
 /**
+ * Whether some tile of an area is a stand tile {@link water} may take, by the water alone: drinkable water beside it, or
+ * beside it one level down (a bank). False: no search allowed only these tiles finds water (T-1796).
+ */
+export function besideWater(map: Ground['world']['map'], area: ReadonlySet<TileIndex>): boolean {
+  for (const t of area) {
+    const z = map.zOf(t);
+    for (let wz = z; wz >= Math.max(0, z - 1); wz -= 1) {
+      for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
+        const x = map.xOf(t) + dx;
+        const y = map.yOf(t) + dy;
+        if ((dx === 0 && dy === 0) || !map.inBounds(x, y, wz)) continue;
+        const f = map.fluid[map.index(x, y, wz)] as number;
+        if ((f & FLUID_LEVEL_MASK) !== 0 && (f & (FLUID_TYPE_BIT | FLUID_FROZEN_BIT)) === 0) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
  * Where a dwarf standing on `from` would drink water (10 § Eating and drinking): the nearest tile it reaches
  * beside a working well, else a stand tile by drinkable water, near or however deep; -1 for none. Reads only:
  * 24's drink line asks it of a hall short of drink, at most once a game hour.
@@ -949,16 +970,17 @@ export class Activities {
    * With `byPath`, the dwarf's id, a want-level need's: each kind of source in the order below is
    * the one of its kind the fewest legal steps away (`nearestByPath`): of the places of the
    * `NEED_PATH_CANDIDATES` nearest items by straight-line distance, and of the working wells. With `way`,
-   * so too, of the sources it has a way to round the foe.
+   * so too, of the sources it has a way to round the foe. With `area`, tiles outside which `allowed` takes none (a
+   * shelter's), what does not lie in it, or water no tile of it stands beside, is not searched for (T-1796).
    */
   private source(ctx: TickContext, from: TileIndex, need: 'hunger' | 'thirst', allowed: (tile: TileIndex) => boolean,
-    searchOptions: SearchOptions, byPath?: EntityId, way?: WayRoundFoe): { item: EntityId; target: TileIndex; plant?: boolean } | null {
+    searchOptions: SearchOptions, byPath?: EntityId, way?: WayRoundFoe, area?: ReadonlySet<TileIndex>): { item: EntityId; target: TileIndex; plant?: boolean } | null {
     const its = items(ctx);
     const stocked = its !== null && ctx.world.services.items !== null ? its : null;
     const pick = (choices: readonly TileIndex[]): number => (choices.length === 0 ? -1 : way !== undefined ? way.nearest(choices)
       : byPath === undefined ? 0 : nearestByPath(ctx, byPath, from, choices));
     const find = (filter: ItemFilter, opts: SearchOptions): EntityId => {
-      if (stocked === null) return 0;
+      if (stocked === null || (area !== undefined && !stocked.foundWithin(filter, 1, false, from, area))) return 0;
       if (byPath === undefined) return stocked.findItem(filter, from, 'walker', opts);
       // The places of the nearest items, one item each, nearest first: an item of a place already taken is skipped.
       const ids = stocked.findItems(filter, NEED_PATH_CANDIDATES, from, 'walker', { ...opts, onePerTile: true });
@@ -993,14 +1015,15 @@ export class Activities {
       const target = ranked.length === 0 ? -1 : byPath === undefined ? nearest(ctx, from, ranked) : ranked[pick(ranked)] ?? -1;
       if (target >= 0) return { item: 0, target };
     }
-    const w = water(ctx, from, allowed);
+    const dry = area !== undefined && !besideWater(ctx.world.map, area);
+    const w = dry ? -1 : water(ctx, from, allowed);
     if (w >= 0 && (way === undefined || pick([w]) === 0)) return { item: 0, target: w };
     // D-120: alcohol out of any barrel is still drinkable when no barrel, well or water exists.
     const any = stocked === null ? null : placed(find({ drinkable: true }, searchOptions));
     if (any !== null) return any;
     // 10 § Eating and drinking: with no drink in the near search, any water the dwarf can reach, however deep
     // (a cavern lake under a dry site), before a plant. The near search's levels held none (T-1395).
-    const deep = water(ctx, from, allowed, ctx.world.map.d, DRINK_SEARCH_LEVELS);
+    const deep = dry ? -1 : water(ctx, from, allowed, ctx.world.map.d, DRINK_SEARCH_LEVELS);
     if (deep >= 0 && (way === undefined || pick([deep]) === 0)) return { item: 0, target: deep };
     if (stocked === null) return null;
     // 10 § Eating and drinking: after every drink source, a plant whose material is `drinkable` (a cactus).
@@ -1029,11 +1052,12 @@ export class Activities {
    */
   private sourceInRaid(ctx: TickContext, id: EntityId, from: TileIndex, need: 'hunger' | 'thirst', foe: ReadonlySet<TileIndex>,
     allowTarget: ((tile: TileIndex) => boolean) | undefined, critical: boolean): { item: EntityId; target: TileIndex; plant?: boolean } | null {
+    const area = (allowTarget as ShelterArea | undefined)?.tiles;
     const hall = activityTargets(ctx).hallSet;
     const indoors = (t: TileIndex): boolean => !ctx.world.map.hasFlag(t, TileFlag.Outdoor) || hall.has(t);
     const within = (test: (t: TileIndex) => boolean, way?: WayRoundFoe): { item: EntityId; target: TileIndex; plant?: boolean } | null => {
       const allowed = (t: TileIndex): boolean => t >= 0 && (allowTarget === undefined || allowTarget(t)) && test(t);
-      return this.source(ctx, from, need, allowed, { reservable: true, allowedTile: allowed }, way === undefined && critical ? undefined : id, way);
+      return this.source(ctx, from, need, allowed, { reservable: true, allowedTile: allowed }, way === undefined && critical ? undefined : id, way, area);
     };
     const inIt = foe.has(from);
     const way = inIt ? undefined : new WayRoundFoe(ctx, id, from, foe);
@@ -1066,7 +1090,7 @@ export class Activities {
       const critical = level >= (CRITICAL[need] as number);
       const foe = this.foeGround(ctx);
       const found = foe !== null ? this.sourceInRaid(ctx, id, from, need, foe, allowTarget, critical)
-        : this.source(ctx, from, need, allowed, searchOptions, critical ? undefined : id);
+        : this.source(ctx, from, need, allowed, searchOptions, critical ? undefined : id, undefined, (allowTarget as ShelterArea | undefined)?.tiles);
       // Nothing it may go to past the foe: it looks again in an hour.
       if (found === null && foe !== null && !critical && allowTarget === undefined) this.setRetryUntil(id, need, ctx.tick + NEED_RETRY_TICKS);
       const its = items(ctx);
