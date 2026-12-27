@@ -81,10 +81,29 @@ function tradeOf(registry: Registry, type: number): string {
   return 'crafting';
 }
 
-/** The finest piece no maker has come for: an artifact of the hall's, else a masterwork worth the walk; 0 for none. */
+/** Whether somebody by the hearth could walk up to where a piece lies or is worn. */
+function inReach(ctx: InitContext, itemId: EntityId): boolean {
+  const tile = items(ctx).tileOf(itemId);
+  const { pathing } = ctx.readers;
+  const hearth = tile < 0 ? undefined : buildings(ctx).hearthHallTiles().find((t) => pathing.passable(t, 'walker'));
+  if (hearth === undefined) return false;
+  const { map } = ctx.world;
+  const { x, y, z } = map.unpack(tile);
+  for (let dx = -1; dx <= 1; dx += 1) {
+    for (let dy = -1; dy <= 1; dy += 1) {
+      const t = map.inBounds(x + dx, y + dy, z) ? map.index(x + dx, y + dy, z) : -1;
+      if (t >= 0 && pathing.passable(t, 'walker') && pathing.reachable(hearth, t, 'walker')) return true;
+    }
+  }
+  return false;
+}
+
+/** The finest piece no maker has come for that can be walked up to, and that is no goblin's work: an artifact of the hall's, else a masterwork worth the walk; 0 for none. */
 function finestPiece(ctx: InitContext, seen: readonly EntityId[]): EntityId {
   const reader = items(ctx);
-  const best = (ids: readonly EntityId[]): EntityId => ids.filter((id) => !seen.includes(id)).map((id) => ({ id, value: reader.value(id) })).sort((a, b) => b.value - a.value || a.id - b.id)[0]?.id ?? 0;
+  const best = (ids: readonly EntityId[]): EntityId => ids
+    .filter((id) => !seen.includes(id) && (ctx.world.services.items?.effect?.(id, 'no_trade') ?? 0) <= 0)
+    .map((id) => ({ id, value: reader.value(id) })).sort((a, b) => b.value - a.value || a.id - b.id).find(({ id }) => inReach(ctx, id))?.id ?? 0;
   const art = best(reader.artifactList().filter((r) => r.held === true && r.itemId !== 0).map((r) => r.itemId));
   if (art !== 0) return art;
   const fine: EntityId[] = [];

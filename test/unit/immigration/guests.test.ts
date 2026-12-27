@@ -187,12 +187,13 @@ describe('28: the Thane next door', () => {
     // Nobody eats lavish meals of last month.
     expect(wait(h, () => h.w.events('GuestLine').length > 1, 20)).toBe(true);
     h.w.spawnItem('lavish_meal', 'boar_meat', h.under(33, 21), 30);
+    const drinks = h.w.readers.of<ItemsReader>('13').count('drink');
     expect(wait(h, () => h.w.events('GuestFeast').length > 0, 1)).toBe(true);
     expect(guestOf(h)!.ids).toHaveLength(THANE_PARTY);
     expect(h.w.events('GuestLine').map((e) => (e as unknown as { line: string }).line)).toEqual(['soon', 'arrived']);
-    const drinks = h.w.readers.of<ItemsReader>('13').count('drink');
+    // Five drinks for each of the eight at the table.
+    expect(drinks - h.w.readers.of<ItemsReader>('13').count('drink')).toBeGreaterThanOrEqual(40);
     expect(gone(h, 2)).toBe(true);
-    expect(h.w.readers.of<ItemsReader>('13').count('drink')).toBeLessThan(drinks + 10);
     // No beds and no dining hall to show, and enough to eat and drink.
     expect(last(h, 'GuestGone')).toMatchObject({ end: 'fair' });
     expect(rep(h)).toBe(3);

@@ -31,7 +31,7 @@ A guest eats a meal and has a drink of an evening, and is in every count of how 
 
 ### The maker
 
-Someone of a trade, of the Mountainhome, who has heard of a piece here: the finest artifact of the hall's that no maker has come for, else a masterwork worth `MAKER_PIECE_WORTH`.
+Someone of a trade, of the Mountainhome, who has heard of a piece here: the finest artifact of the hall's that no maker has come for, else a masterwork worth `MAKER_PIECE_WORTH`; one that can be walked up to, and none that no trader would touch (a goblin captain's).
 
 - **Asks:** to look at it. They walk to where it stands or hangs, or to who bears it. With no way there in `GUEST_FIND_DAYS` they go home and tell that there is none (`unseen`).
 - **Leaves:** after `MAKER_LOOK_DAYS` with it, a lesson (`lesson`): `MAKER_XP` in their trade for the best of the hall who is still below them, who may have an idea of it (10 § Inspiration, if a place is free and nobody else has one on offer).
@@ -62,7 +62,7 @@ To a hall of `THANE_POPULATION` with a dining hall or a hearth hall, never for a
 
 - **Asks** for an evening: drink and good meals for the whole hall and themselves, and seats, as a midwinter feast does (10 § The midwinter feast), a hall to eat in, dining hall or hearth hall, of tier `THANE_HALL_TIER` or better, and a bed for each that nobody owns. The page counts it all afresh. `THANE_SOON_DAYS` before, a line says what is wanting still.
 - They come on foot from their edge at `THANE_HOUR`, armed as their people's caravan guards are. While the road is not quiet they put it off, a day at a time, to `THANE_PUT_OFF_DAYS` (`turned_back`).
-- **The evening.** At `THANE_FEAST_HOUR`, or to `THANE_LAST_HOUR` once it is quiet, everyone sits down (`GuestFeast`, which 10 holds as it holds midwinter: the drink and the meals of all are set out and used, who comes is fed, and nobody is late for a wound). All there: `great`; less than half the drink or the meals: `poor`; else `fair`.
+- **The evening.** They stand by the tables. At `THANE_FEAST_HOUR`, or up to `THANE_LAST_HOUR` once it is quiet and they are in, everyone sits down (`GuestFeast`, which 10 holds as it holds midwinter: the drink and the meals of all are set out and used, who comes is fed, and nobody is late for a wound). All there: `great`; less than half the drink or the meals: `poor`; else `fair`.
 - **Leaves** at `THANE_LEAVE_HOUR`: for a great evening a fine piece of steel, for a fair one a barrel of black ale, for a poor one their thanks. What they say at home is most of it.
 - **The surprises:** a foe who has been seen within `THANE_FIGHT_TILES` of any of them is theirs too, and then the evening does not matter (`fought`: steel, and the best of words). And where the drink did not run short, with `THANE_LEFT_PERMILLE`, they count themselves at home and are one short: the last of them was under the table and is a dwarf of the hall (`GuestLine` `left`).
 

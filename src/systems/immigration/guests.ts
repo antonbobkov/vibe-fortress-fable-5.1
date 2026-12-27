@@ -172,7 +172,7 @@ export class Guests {
       case 'leaving': if ((now.walks ?? []).length === 0) this.set({ ...now, walks: this.waysOut(ctx, now) }); return;
       case 'guest': break;
     }
-    if (hour === TRAVELLER_SUPPER_HOUR && now.kind !== 'mother' && (now.kind !== 'thane' || now.grade !== undefined) && this.supper(ctx, now)) return;
+    if (hour === TRAVELLER_SUPPER_HOUR && now.kind !== 'mother' && (now.kind !== 'thane' || this.daysSince(ctx, now.since) >= 1) && this.supper(ctx, now)) return;
     const at = this.state.now ?? now;
     if (at.kind === 'maker') this.maker(ctx, at, hour);
     else if (at.kind === 'kin') this.kin(ctx, at, hour);
@@ -297,7 +297,7 @@ export class Guests {
     return ctx.world.services.movement?.tileOf(id) ?? -1;
   }
 
-  /** Seats of the hearth hall near the fire for all of them, others every few hours. */
+  /** Seats of the hearth hall near the fire for all of them, others every few hours; a Thane's by the tables. */
   private sit(ctx: TickContext, now: GuestState): void {
     if (!ctx.readers.has('14')) return;
     const buildings = ctx.readers.of<BuildingsReader>('14');
@@ -305,10 +305,13 @@ export class Guests {
     if (hearth === undefined) return;
     const { map } = ctx.world;
     const { pathing } = ctx.readers;
-    const { x, y, z } = map.unpack(hearth.origin);
+    const chairs = now.kind === 'thane' ? buildings.diningSeats() : [];
+    const table = buildings.get(chairs[chairs.length >> 1] ?? 0)?.origin;
+    const room = table === undefined ? undefined : buildings.zone(buildings.zoneAt(table))?.tiles;
+    const { x, y, z } = map.unpack(table ?? hearth.origin);
     const far = (t: TileIndex): number => Math.max(Math.abs(map.xOf(t) - x), Math.abs(map.yOf(t) - y)) + map.w * Math.abs(map.zOf(t) - z);
     const here = this.standsAt(ctx, now.ids[0] ?? 0);
-    const seats = buildings.hearthHallTiles()
+    const seats = [...room ?? buildings.hearthHallTiles()]
       .filter((t) => !map.hasFlag(t, TileFlag.Outdoor) && buildings.at(t) === 0 && pathing.passable(t, 'walker') && pathing.reachable(here, t, 'walker'))
       .sort((a, b) => far(a) - far(b) || a - b).slice(0, TRAVELLER_SEATS + now.ids.length);
     const turn = Math.floor(ctx.tick / (6 * TICKS_PER_HOUR));
@@ -537,7 +540,9 @@ export class Guests {
   }
 
   private thane(ctx: TickContext, now: GuestState, hour: number): void {
-    if (now.grade === undefined && hour >= THANE_FEAST_HOUR && hour <= THANE_LAST_HOUR && this.quiet(ctx) && this.indoors(ctx, now.ids[0] ?? 0)) {
+    if (now.grade === undefined && hour >= THANE_FEAST_HOUR && hour <= THANE_LAST_HOUR && this.quiet(ctx) && this.indoors(ctx, now.ids[0] ?? 0) &&
+      // They are given time to find their seats.
+      ((now.walks ?? []).length === 0 || hour >= THANE_LAST_HOUR - 1)) {
       const parts = thaneParts(ctx);
       const grade = thaneGrade(parts);
       const short = parts.filter((p) => p.have < p.need).map((p) => p.part);
