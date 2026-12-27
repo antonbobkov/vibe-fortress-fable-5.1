@@ -41,3 +41,15 @@ And the later comers are few: cavern one starts with two crawlers of a cap of th
 ## Done when
 
 On eight new maps, with the way in at random, one beast at least can reach the hall in nine of ten caverns with a piece of 60 tiles or more. A season beside an open cavern sees one to three visits. `W03` gets a crawler on its ground within a year.
+
+## Decision
+
+As picked, 1 to 5, in 18 § Cavern monsters, *The hall's own piece*. More than was asked, each because the measure or a save showed the need:
+
+- **It sleeps on.** Everything asleep in the hall's piece sleeps 24 to 96 hours more once the cavern is open (`CAVE_SLEEP_HOURS`). Woken by the breach, one in ten was in a big hall within two hours.
+- **The hall above does not wake it.** A dwarf wakes such a sleeper only on its own ground (`CAVE_HEARS_LEVELS`). By the rule for the wyrm's roost, twelve tiles through rock, a hall dug eight levels above the cavern woke it in the hour of the breach.
+- **Half a day from the alert.** One that is told as able to come goes for nobody out of its sight for `CAVE_WAY_TICKS`. In U14 of play-test 55 the crawler stood in the tunnel four hours after the last tile was dug; now seventeen go by before it is in the dormitory.
+- **It has its fill.** After three or four dwarves wounded (one at peril 0) it goes home for two weeks (`CAVE_FILL`, `CAVE_ENOUGH_DAYS`). Before it, one crawler ended a played hall of 55 that did nothing, three times in six. A soldier on duty does not count, so a squad fights to the end.
+- **Peril 0** has half the harm, as the beasts of its surface.
+
+No world hash moves at worldgen: the beasts are laid at the breach, not at the start. Changed from 4: the least is `CAVE_HOME_LEAST`, 60 tiles, as proposed; nine ways in ten into such a piece have one that can come (978 of 1077).
