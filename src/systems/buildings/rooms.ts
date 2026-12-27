@@ -503,10 +503,10 @@ export class RoomStore {
    * `Zone` or `Building` is written and the hearth is the same. Derived, never saved.
    */
   private hall: { readonly rooms: number; readonly zones: number; readonly buildings: number; readonly hearth: EntityId;
-    readonly zoneId: EntityId; readonly tiles: readonly TileIndex[] } | null = null;
+    readonly zoneId: EntityId; readonly dining: EntityId; readonly tiles: readonly TileIndex[] } | null = null;
 
-  /** The first hearth-hall zone with the hearth inside (0: none) and the hall's tiles, ascending. */
-  private hearthHall(): { readonly zoneId: EntityId; readonly tiles: readonly TileIndex[] } {
+  /** The first hearth-hall zone with the hearth inside (0: none), with none of these the dining hall the hearth burns in, and the hall's tiles, ascending. */
+  private hearthHall(): { readonly zoneId: EntityId; readonly dining: EntityId; readonly tiles: readonly TileIndex[] } {
     const e = this.host.entities;
     const rooms = e.revision(C.Room);
     const zones = e.revision(C.Zone);
@@ -515,6 +515,7 @@ export class RoomStore {
     const kept = this.hall;
     if (kept !== null && kept.rooms === rooms && kept.zones === zones && kept.buildings === buildings && kept.hearth === hearth) return kept;
     let zoneId: EntityId = 0;
+    let dining: EntityId = 0;
     let tiles: TileIndex[] = [];
     for (const id of this.roomZones()) {
       if (this.host.zones.typeIdOf(id) !== 'hearth_hall') continue;
@@ -534,8 +535,10 @@ export class RoomStore {
         }
       }
       tiles.sort((a, c) => a - c);
+      dining = this.host.zones.zonesAt(b.origin).find((id) => this.host.zones.typeIdOf(id) === 'dining_hall'
+        && this.requirementsMet('dining_hall', this.buildingsWithin((this.host.zones.zone(id) as Zone).tiles))) ?? 0;
     }
-    this.hall = { rooms, zones, buildings, hearth, zoneId, tiles };
+    this.hall = { rooms, zones, buildings, hearth, zoneId, dining, tiles };
     return this.hall;
   }
 
@@ -544,11 +547,22 @@ export class RoomStore {
     return this.hearthHall().tiles.slice();
   }
 
-  /** The hearth hall's tier (the fortress-wide baseline); 0 without a hearth. */
+  /** The zone that counts as the hearth hall: the first hearth-hall zone with the hearth inside, else the dining hall it burns in (T-1827); 0 for neither. */
+  hearthHallZone(): EntityId {
+    const hall = this.hearthHall();
+    if (hall.zoneId !== 0) return hall.zoneId;
+    // One just zoned round the hearth counts as soon as the rooms are next reckoned.
+    const hearth = this.host.buildings.get(this.host.buildings.hearthId);
+    const own = hearth === undefined ? undefined : this.host.zones.zonesAt(hearth.origin).find((id) => this.host.zones.typeIdOf(id) === 'hearth_hall');
+    return own ?? hall.dining;
+  }
+
+  /** The hearth hall's tier (the fortress-wide baseline); 0 without a hearth. With no zone of its own, the better of the 5×5 and the dining hall round it. */
   hearthHallTier(): RoomTier {
     const hall = this.hearthHall();
     if (hall.zoneId !== 0) return (this.room(hall.zoneId) as Room).tier;
-    return hall.tiles.length === 0 ? 0 : this.score(hall.tiles, 'hearth_hall').tier;
+    const square = hall.tiles.length === 0 ? 0 : this.score(hall.tiles, 'hearth_hall').tier;
+    return hall.dining === 0 ? square : Math.max(square, (this.room(hall.dining) as Room).tier) as RoomTier;
   }
 
   // ---------- ownership ----------

@@ -43,6 +43,58 @@ export function cavernGround(map: Map3D, pathing: PathingReader, cavern: number)
   return count;
 }
 
+/** What of the largest piece of open air in a cavern's band another must hold to be the cavern's too: a two-storey hall that the fortress dug at that depth is none. */
+const CAVERN_AIR_SHARE = 4;
+
+/**
+ * The floors that lie under a cavern's own air (T-1821), ascending: its ground and the ledges up its walls, and nothing
+ * the fortress dug into the rock beside it, which has rock over it. The air is the largest piece of open tiles, side by
+ * side or one over the other, in the band and the levels of the ground under it, and every piece a quarter as large.
+ */
+export function cavernFloors(map: Map3D, cavern: number): TileIndex[] {
+  const level = map.w * map.h;
+  const [low, high] = CAVERN_BANDS[cavern] as readonly [number, number];
+  const from = Math.max(0, low - CAVERN_GROUND_BELOW) * level;
+  const to = Math.min(map.d, high + 2) * level;
+  const piece = new Int32Array(Math.max(0, to - from));
+  const size = [0];
+  const stack: TileIndex[] = [];
+  const visit = (t: TileIndex, id: number): void => {
+    if (t < from || t >= to || piece[t - from] !== 0 || map.kindAt(t) !== TileKind.Open) return;
+    piece[t - from] = id;
+    stack.push(t);
+  };
+  for (let t = from; t < to; t += 1) {
+    if (piece[t - from] !== 0 || map.kindAt(t) !== TileKind.Open) continue;
+    const id = size.length;
+    let n = 0;
+    visit(t, id);
+    for (let at = stack.pop(); at !== undefined; at = stack.pop()) {
+      n += 1;
+      const [x, y] = [at % map.w, Math.floor((at % level) / map.w)];
+      if (x > 0) visit(at - 1, id);
+      if (x < map.w - 1) visit(at + 1, id);
+      if (y > 0) visit(at - map.w, id);
+      if (y < map.h - 1) visit(at + map.w, id);
+      visit(at - level, id);
+      visit(at + level, id);
+    }
+    size.push(n);
+  }
+  const least = Math.max(1, size.reduce((a, b) => Math.max(a, b), 0) / CAVERN_AIR_SHARE);
+  const out: TileIndex[] = [];
+  for (let t = from; t < Math.min(to, (high + 1) * level); t += 1) {
+    if (map.kindAt(t) === TileKind.Floor && t + level < to && (size[piece[t + level - from] as number] as number) >= least) out.push(t);
+  }
+  return out;
+}
+
+/** The ledges of a cavern: its floors ({@link cavernFloors}) within the band, up its walls, where a walker can stand, dry; no vault's. */
+export function cavernLedges(map: Map3D, pathing: PathingReader, cavern: number): TileIndex[] {
+  const low = (CAVERN_BANDS[cavern] as readonly [number, number])[0] * map.w * map.h;
+  return cavernFloors(map, cavern).filter((t) => t >= low && map.fluidLevelAt(t) === 0 && !map.isVaultStoneAt(t) && pathing.passable(t, 'walker'));
+}
+
 /** The hall, as a walk: the walker label most of the dwarves stand on (the first met of equals), 0 with none. */
 export function hallLabel(view: HallView): number {
   const count = new Map<number, number>();
@@ -65,13 +117,27 @@ export function cavernWay(view: HallView, cavern: number): TileIndex {
   const { map, pathing } = view;
   const hall = hallLabel(view);
   if (hall === 0 || !cavernGround(map, pathing, cavern).has(hall)) return -1;
+  return firstMet(view, hall, cavern, (t) => onCavernGround(map, t, cavern));
+}
+
+/** Where a cavern lies open on a ledge up its wall (T-1821): the first floor under its air ({@link cavernFloors}) that a walk from the hall comes to, or -1 with none. */
+export function cavernLedgeWay(view: HallView, cavern: number): TileIndex {
+  const hall = hallLabel(view);
+  if (hall === 0) return -1;
+  const floors = new Set(cavernFloors(view.map, cavern).filter((t) => view.pathing.labelOf(t, 'walker') === hall));
+  return floors.size === 0 ? -1 : firstMet(view, hall, cavern, (t) => floors.has(t));
+}
+
+/** The first tile that `is` holds for on a walk from a dwarf of the hall, one who does not stand in the cavern if there is one; -1 with none. */
+function firstMet(view: HallView, hall: number, cavern: number, is: (t: TileIndex) => boolean): TileIndex {
+  const { map, pathing } = view;
   const there = view.dwarves().map((id) => view.tileOf(id)).filter((t) => t >= 0 && pathing.labelOf(t, 'walker') === hall);
   const from = there.find((t) => cavernOver(map, t) !== cavern) ?? there[0];
   if (from === undefined) return -1;
   const steps = pathing.searchEdges('walker');
   const met = new Set<TileIndex>([from]);
   for (const t of met) {
-    if (onCavernGround(map, t, cavern)) return t;
+    if (is(t)) return t;
     steps(t, (to) => { met.add(to); });
   }
   return -1;

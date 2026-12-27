@@ -509,7 +509,7 @@ export function worldPredicate(def: ThoughtDef, event: GameEvent, ctx: TickConte
   }
   if (def.id === 'new_hearth_hall_tier') {
     const buildings = ctx.readers.of<BuildingsReader>('14');
-    return buildings.zone(n(event, 'zoneId'))?.type === 'hearth_hall';
+    return buildings.zone(n(event, 'zoneId'))?.type === 'hearth_hall' || buildings.hearthHallZone() === n(event, 'zoneId');
   }
   if (def.id === 'thane_hall_grand' || def.id === 'thane_hall_bare') return false;
   if (def.id === 'child_died') {

@@ -229,13 +229,9 @@ function thaneBedroom(readers: ReaderSetLike, thaneId: EntityId): EntityId {
   return thaneId === 0 || !readers.has('14') ? 0 : readers.of<BuildingsReader>('14').bedroomOf(thaneId);
 }
 
-/** The hearth hall's zone, or 0 while the hall is only the hearth's square. */
+/** The hearth hall's zone (the dining hall the hearth burns in counts), or 0 while the hall is only the hearth's square. */
 function hallZone(readers: ReaderSetLike): EntityId {
-  if (!readers.has('14')) return 0;
-  const b14 = readers.of<BuildingsReader>('14');
-  const tile = b14.hearthHallTiles()[0];
-  const zone = tile === undefined ? 0 : b14.zoneAt(tile);
-  return zone !== 0 && b14.zone(zone)?.type === 'hearth_hall' ? zone : 0;
+  return readers.has('14') ? readers.of<BuildingsReader>('14').hearthHallZone() : 0;
 }
 
 /** What the walls and floors of a `smoothed` whim's room are, the hearth hall's zone or the Thane's bedroom, or undefined without one. */

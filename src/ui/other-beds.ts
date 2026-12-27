@@ -28,7 +28,7 @@ export interface OtherBeds {
 }
 
 /** The kinds of bed made as one thing at a workshop; a pallet is laid of what there is. */
-const madeBeds = (b: BuildingsReader): string[] => b.types()
+export const madeBeds = (b: BuildingsReader): string[] => b.types()
   .filter((row) => row.tags.includes('sleep') && row.inputs.length === 1 && row.inputs[0]?.count === 1).map((row) => row.id);
 
 /** What could be used in stead of the kind `from`; null when none of that kind waits, or nothing else lies in stock. */
