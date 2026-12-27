@@ -17,7 +17,7 @@ import { TestWorld } from '../../scenarios/test-world';
 const NEEDS = ['hunger', 'thirst', 'rest', 'social', 'comfort', 'purpose', 'joy'] as const;
 
 /** A dwarf at (10, 10) and medics about it, with cloth at hand; `cut` gives it a serious cut. */
-function ward(seed: string, medics: readonly (readonly [number, number])[]) {
+function ward(seed: string, medics: readonly (readonly [number, number])[], cloth: readonly [number, number] = [12, 11]) {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
   const world = w.game.world;
   const labors = w.game.registry.table<{ id: string }>('labors').ids();
@@ -27,7 +27,7 @@ function ward(seed: string, medics: readonly (readonly [number, number])[]) {
     for (const l of labors) w.setLabor(id, l, id !== patient && l === 'medicine');
     for (const need of NEEDS) w.setNeed(id, need, 0);
   }
-  w.spawnItem('cloth', 'flax_cloth', w.index(12, 11, Z), 3);
+  w.spawnItem('cloth', 'flax_cloth', w.index(cloth[0], cloth[1], Z), 3);
   const cut = (): void => {
     world.emit({ type: 'DamageDealt', defenderId: patient, attackerId: 0, part: 'torso', damageType: 'edge', amount: 21 });
     w.step(2);
@@ -61,6 +61,7 @@ describe('T-1815 one who bleeds', () => {
     const [medic] = a.medics as [EntityId];
     a.cut();
     a.w.until(() => a.job()?.workerId === medic, 50);
+    a.w.step(1);
     a.w.setNeed(medic, 'rest', 95);
     a.w.until(() => { expect(a.dressed() || a.behavior(medic) === 'work').toBe(true); return a.dressed(); }, 500);
     expect(a.w.events('TreatmentDone')[0]?.['medicId']).toBe(medic);
@@ -133,6 +134,28 @@ describe('T-1815 one who bleeds', () => {
     expect(a.board.jobs.get(a.world.entities.get(a.medics[0]!, C.Worker)!.jobId)?.key).toBe(`diagnose:${a.patient}`);
     a.w.until(() => (a.job()?.workerId ?? 0) !== 0, BLOCKED_RETRY_TICKS);
     expect(a.w.tick - from).toBeLessThanOrEqual(LIFELINE_RETRY_TICKS + 3);
+  });
+
+  it('gets his bandage from the one with the shorter way by the cloth, not from the one beside him', () => {
+    const a = ward('t1815-way', [[11, 10], [40, 12]], [44, 12]);
+    a.cut();
+    a.w.until(() => (a.job()?.workerId ?? 0) !== 0, 50);
+    expect(a.job()?.workerId).toBe(a.medics[1]);
+  });
+
+  it('goes to meet a far bandage when his bed lies that way, and waits for it when it is near', () => {
+    for (const [bed, goes] of [[40, true], [2, false]] as const) {
+      const a = ward(`t1815-halfway-${bed}`, [[56, 12]], [58, 12]);
+      a.w.build('bed', a.w.index(bed, 10, Z), 'oak');
+      a.cut();
+      a.w.until(() => (a.job()?.workerId ?? 0) !== 0, 50);
+      a.w.step(60);
+      const x = a.world.entities.get(a.patient, C.Position)!.x;
+      if (goes) expect(x).toBeGreaterThan(14);
+      else expect(x).toBe(10);
+      a.w.until(a.dressed, 600);
+      expect(a.w.tick).toBeLessThan(goes ? 300 : 600);
+    }
   });
 
   it('says who is on the way before it says there is no hospital', () => {

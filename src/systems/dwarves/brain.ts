@@ -1448,8 +1448,8 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
     write(ctx, id, b);
     return;
   }
-  // 11 § Assignment, *One who bleeds gets them up* (T-1815): the board gave it a bandage to bring while it ate, slept or sat.
-  if ((b.behavior === 'need' || b.behavior === 'social') && host.hasJobs && bandages(ctx, id)) {
+  // 11 § Assignment, *Who brings the bandage* (T-1815): the board gave it one to bring while it idled, ate, slept or sat.
+  if (((b.behavior === 'idle' && b.activity !== FIGHTING_ACTIVITY) || b.behavior === 'need' || b.behavior === 'social') && host.hasJobs && bandages(ctx, id)) {
     host.activities.cancel(ctx, id);
     movement?.stopWalking(id);
     select(host, ctx, id, b);

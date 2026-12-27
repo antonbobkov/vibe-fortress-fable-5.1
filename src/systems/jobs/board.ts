@@ -1775,7 +1775,7 @@ export class JobBoard implements JobsApi, JobSink {
    * in the queue could take it, the nearest worker to the patient (else to the job's anchor) at
    * interruptible work that is not itself such a call of a patient, and, for a call that is not for a patient,
    * less urgent than the calling job, is interrupted, progress kept, and claims the job at
-   * once (queued for this tick if the claim fails).
+   * once (queued for this tick if the claim fails). A bandage is brought by {@link callForBandage}.
    */
   private summonForPatients(): void {
     const map = this.world.map;
@@ -1792,6 +1792,15 @@ export class JobBoard implements JobsApi, JobSink {
       next = ascendingIndex(this.ids, id) + 1;
       const job = this.jobs.get(id);
       if (job === undefined || job.state !== 'open' || !this.summons(job)) continue;
+      workers ??= this.workers();
+      if (this.typeId(job) === 'stop_bleeding') {
+        // With no dressing to be found, it is called for as any other care, and blocks for want of one.
+        const dressing = this.dressingTile(job);
+        if (dressing >= 0) {
+          this.callForBandage(job, dressing, workers, (w) => onDuty?.onDuty(w) === true);
+          continue;
+        }
+      }
       if (this.assignQueue.some((w) => this.workerOf(w).jobId === 0 && !this.isDown(w) && this.eligible(job, w))) continue;
       const patient = this.isPatientCare(job);
       // Nearest to the patient itself; a call's nearest to its anchor.
@@ -1799,12 +1808,11 @@ export class JobBoard implements JobsApi, JobSink {
       const anchor = map.unpack(patientTile >= 0 ? patientTile : this.anchorTile(job));
       let best: EntityId = 0;
       let bestD = Number.POSITIVE_INFINITY;
-      workers ??= this.workers();
       for (const w of workers) {
         const held = this.jobs.get(this.workerOf(w).jobId);
         if (held === undefined || held.workerId !== w || this.isLifeline(held)) continue;
-        // T-1815: other care, a diagnosis of the one who bleeds too, waits for the bandage and the carry; another call takes no carer off it.
-        if (this.isPatientCare(held) ? !patient : !this.typeRow(held).interruptible) continue;
+        // T-1815: other care waits for the carry; a bandage there is no dressing for, and another call, take no carer off it.
+        if (this.isPatientCare(held) ? this.typeId(job) !== CARRY_PATIENT : !this.typeRow(held).interruptible) continue;
         // A call that is not for a patient takes no worker off work as urgent as itself.
         if (!patient && held.priority <= job.priority) continue;
         if (entities.get(w, C.Brain)?.behavior !== 'work' || entities.has(w, C.Patient) || onDuty?.onDuty(w) === true) continue;
@@ -1815,19 +1823,6 @@ export class JobBoard implements JobsApi, JobSink {
           bestD = d;
         }
       }
-      // T-1815: nobody at work to call, and he bleeds: the nearest who eats, sleeps or sits gets up for him.
-      if (best === 0 && this.typeId(job) === 'stop_bleeding') {
-        for (const w of workers) {
-          if (!this.risesFor(job, w) || onDuty?.onDuty(w) === true) continue;
-          const d = estDistance(map.unpack(this.workerTile(w)), anchor);
-          if (d < bestD) {
-            best = w;
-            bestD = d;
-          }
-        }
-        if (best !== 0) this.claim(best, job);
-        continue;
-      }
       if (best === 0) continue;
       this.interrupt(best, true);
       // The called worker takes the patient's job now: queued, it could choose its own job back by
@@ -1836,17 +1831,64 @@ export class JobBoard implements JobsApi, JobSink {
     }
   }
 
-  /** Whether a dwarf at a need or a talk of its own leaves it for a wound that bleeds until it is bandaged (`11` § Assignment, T-1815): one that no critical need holds, and to whom the job is open. */
+  /**
+   * `11` § Assignment, *Who brings the bandage* (T-1815): the one who has the shortest way to the dressing takes it, as every
+   * carer walks the same way from there to the patient. The nearest to the patient, down in the mine beside him, went up for
+   * the cloth and down again, twice the way of one in the hall. First whoever is free, or at work a call takes him from; when
+   * there is nobody, and the wound does not close by itself, whoever eats, sleeps or sits.
+   */
+  private callForBandage(job: Job, dressing: TileIndex, workers: readonly EntityId[], onDuty: (w: EntityId) => boolean): void {
+    const map = this.world.map;
+    const start = map.unpack(dressing);
+    for (const comes of [(w: EntityId) => this.comesFor(w), (w: EntityId) => this.risesFor(job, w)]) {
+      let best: EntityId = 0;
+      let bestD = Number.POSITIVE_INFINITY;
+      for (const w of workers) {
+        if (this.world.entities.has(w, C.Patient) || this.isDown(w) || !comes(w) || onDuty(w)) continue;
+        const d = estDistance(map.unpack(this.workerTile(w)), start);
+        if (d >= bestD || !this.eligible(job, w)) continue;
+        best = w;
+        bestD = d;
+      }
+      if (best === 0) continue;
+      const called = this.workerOf(best).jobId !== 0;
+      if (called) this.interrupt(best, true);
+      if (!this.claim(best, job) && called) this.assign(best);
+      return;
+    }
+  }
+
+  /** Where the dressing lies that a carer would fetch for this job: the nearest to its patient (step 4's search), or -1. */
+  private dressingTile(job: Job): TileIndex {
+    const input = job.inputs.find((i) => i.delivered.length === 0);
+    if (input === undefined) return -1;
+    const from = this.workerTile(job.target.ref);
+    const item = input.reserved[0] ?? this.items.findItems(input.filter, 1, from, this.searchAllowed(from, null) ?? undefined)[0];
+    return item === undefined ? -1 : this.items.tileOf(item);
+  }
+
+  /** Whether a dwarf is free for a call, waiting for work or idle, or at work that a patient's call takes it from. */
+  private comesFor(w: EntityId): boolean {
+    const brain = this.world.entities.get(w, C.Brain);
+    const held = this.jobs.get(this.workerOf(w).jobId);
+    if (held === undefined) return this.assignQueue.includes(w) || (brain?.behavior === 'idle' && brain.activity !== 'Fighting' && this.mayHelp(w));
+    return held.workerId === w && brain?.behavior === 'work' && !this.isLifeline(held) && (this.isPatientCare(held) || this.typeRow(held).interruptible);
+  }
+
+  /** Whether a dwarf at a need or a talk of its own leaves it for a wound that bleeds until it is bandaged (T-1815): one that no critical need holds. */
   private risesFor(job: Job, w: EntityId): boolean {
     const entities = this.world.entities;
     const behavior = entities.get(w, C.Brain)?.behavior;
-    if ((behavior !== 'need' && behavior !== 'social') || this.workerOf(w).jobId !== 0 || entities.has(w, C.Patient) || this.isDown(w)) return false;
-    const n = entities.get(w, C.Needs);
+    if ((behavior !== 'need' && behavior !== 'social') || this.workerOf(w).jobId !== 0 || !this.mayHelp(w)) return false;
+    return entities.get(job.target.ref, C.Body)?.parts.some((p) => p.wounds.some((x) => x.bleed > 0 && !x.bandaged && x.severity !== 'light')) === true;
+  }
+
+  /** What 10 asks of a dwarf before it offers it work, for one 11 calls itself: no critical need, no day off, and hands to work with. */
+  private mayHelp(w: EntityId): boolean {
+    const n = this.world.entities.get(w, C.Needs);
     if (n === undefined || (Object.keys(CRITICAL) as (keyof typeof CRITICAL)[]).some((need) => n[need] >= (CRITICAL[need] ?? Infinity))) return false;
     if (this.readers.has('15') && this.readers.of<{ dayOff(id: EntityId): boolean }>('15').dayOff(w)) return false;
-    if (this.readers.has('17') && !this.readers.of<{ canWork(id: EntityId): boolean }>('17').canWork(w)) return false;
-    if (entities.get(job.target.ref, C.Body)?.parts.some((p) => p.wounds.some((x) => x.bleed > 0 && !x.bandaged && x.severity !== 'light')) !== true) return false;
-    return this.eligible(job, w);
+    return !this.readers.has('17') || this.readers.of<{ canWork(id: EntityId): boolean }>('17').canWork(w);
   }
 
   /** Whether a claimed hunt job has this creature as its quarry after the quarry has died (the job's `animal` is set then). */
