@@ -35,7 +35,7 @@ export const FORAGING_ID = '09';
 export class ForagingSystem extends BaseSystem<ForagingStateV1> {
   readonly id = FORAGING_ID;
   readonly order = 9;
-  override readonly subscribes: readonly EventType[] = ['DayPassed', 'TilesChanged', 'FluidsChanged', 'ZoneChanged', 'CreatureDied', 'JobStarted', 'JobCompleted', 'JobCancelled', 'HuntKill', 'AnimalLeft', 'HabitActed'];
+  override readonly subscribes: readonly EventType[] = ['DayPassed', 'TilesChanged', 'FluidsChanged', 'ZoneChanged', 'CreatureDied', 'JobStarted', 'JobCompleted', 'JobCancelled', 'HuntKill', 'AnimalLeft', 'HabitActed', 'CreatureCaged'];
   override readonly ownsCommands: readonly CommandType[] = ['SetHuntable'];
   private world: WorldLike | null = null;
   private initCtx: InitContext | null = null;
@@ -196,7 +196,11 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     else if (event.type === 'JobStarted' && event['jobType'] === 'hunt') this.hunterAssignments.set(event['target'] as number, event['workerId'] as number);
     else if ((event.type === 'JobCompleted' || event.type === 'JobCancelled') && event['jobType'] === 'hunt') this.hunterAssignments.delete(event['target'] as number);
     else if (event.type === 'HuntKill') this.hunterAssignments.delete(event['targetId'] as number);
-    else if (event.type === 'CreatureDied' || event.type === 'AnimalLeft') this.hunterAssignments.delete(event['id'] as number);
+    else if (event.type === 'CreatureCaged' && ctx !== undefined && ctx.readers.has('11')) {
+      // § Hunting: one in a cage is no quarry; a hunter already after it finds that out himself.
+      const job = ctx.readers.of<JobsReader>('11').byKey(`hunt:${event['creatureId'] as number}`);
+      if (job !== undefined && job.workerId === 0) ctx.jobs.cancel(job.id, 'target_gone');
+    } else if (event.type === 'CreatureDied' || event.type === 'AnimalLeft') this.hunterAssignments.delete(event['id'] as number);
   }
 
   /**

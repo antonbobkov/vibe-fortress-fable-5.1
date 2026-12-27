@@ -359,6 +359,12 @@ function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
     return;
   }
 
+  // 09 § Hunting: a quarry caught in a cage (19) is hunted no more.
+  if ((entities.get(targetId, C.Creature)?.cagedIn ?? 0) !== 0) {
+    board.cancel(job.id, 'target_gone');
+    return;
+  }
+
   // Case 1: Target is dead -> haul corpse to butcher's workshop
   if (!entities.alive(targetId)) {
     if (!job.data['killEmitted']) {

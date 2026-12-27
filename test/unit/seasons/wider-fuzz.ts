@@ -74,7 +74,7 @@ const CAUGHT = ['wolf', 'fox', 'brown_bear', 'gloam_warrior', 'hillfolk_bandit',
 const CIVS = ['hillfolk', 'mountainhome', 'wildwood'] as const;
 const STORES: readonly (readonly [string, string, number])[] = [
   ['log', 'oak', 12], ['raw_stone', 'granite', 12], ['stone_block', 'granite', 12], ['cloth', 'flax_cloth', 8], ['leather_piece', 'leather', 6], ['barrel', 'oak', 8], ['bucket', 'oak', 2],
-  ['plant_food', 'barley', 30], ['plant_food', 'hops', 12], ['honeycomb', 'honey', 6], ['raw_meat', 'goat_meat', 20], ['raw_fish', 'fish_meat', 10], ['milk', 'milk', 6], ['raw_hide', 'leather', 4], ['thread', 'flax_thread', 6], ['potash', 'potash', 8], ['cage', 'oak', 3], ['mechanism', 'granite', 3], ['coffin', 'granite', 2], ['bandage', 'flax_cloth', 6], ['bone_pile', 'bone', 6], ['salt', 'salt', 6],
+  ['plant_food', 'barley', 30], ['plant_food', 'hops', 12], ['honeycomb', 'honey', 6], ['raw_meat', 'goat_meat', 20], ['raw_fish', 'trout_meat', 10], ['milk', 'milk', 6], ['raw_hide', 'leather', 4], ['thread', 'flax_thread', 6], ['potash', 'potash', 8], ['cage', 'oak', 3], ['mechanism', 'granite', 3], ['coffin', 'granite', 2], ['bandage', 'flax_cloth', 6], ['splint', 'oak', 3], ['statue', 'granite', 1], ['bone_pile', 'bone', 6], ['salt', 'salt', 6],
 ];
 
 const box = (x: number, y: number, w: number, h: number): [number, number][] => Array.from({ length: w * h }, (_, k) => [x + (k % w), y + Math.floor(k / w)]);
@@ -170,12 +170,21 @@ export function playSeasons(options: WiderOptions): WiderRun {
   const plotAt = (x: number, y: number, pw: number, ph: number, z: number, from: readonly string[]): void => { const tiles = box(x, y, pw, ph).map(([a, b]) => w.index(a, b, z)).filter((t) => homes().zoneAt(t) === 0 && homes().zoneTileQualifies('farm_plot', t)); if (tiles.length > 0) sow(w.zone('farm_plot', tiles), from); };
   plotAt(50, 41, 5, 7, FARM, cave); plotAt(58, 42, 6, 6, FARM, cave); plotAt(30, 26, 6, 5, Z, crops); plotAt(38, 26, 5, 5, Z, crops);
   for (const [x, y] of [[62, 24], [24, 60]] as const) { const tiles = box(x, y, 12, 12).map(([a, b]) => w.index(a, b, Z)).filter((t) => homes().zoneAt(t) === 0 && homes().zoneTileQualifies('pasture', t)); if (tiles.length > 0) w.zone('pasture', tiles); }
+  // A wood, its bushes and a pond.
+  const plantIds = (kind: string): string[] => plantsTable.ids().filter((id) => plantsTable.byId(id)!.kind === kind && materials.has(id));
+  const grow = (kind: TileKind, id: string, t: TileIndex): void => { if (homes().zoneAt(t) === 0 && w.map.kindAt(t) === TileKind.Floor && homes().at(t) === 0) world().services.terrain.setKind(t, kind, materials.index(id)); };
+  for (let k = 0; k < 40; k += 1) grow(TileKind.Tree, some(plantIds('tree')), w.index(66 + roll(12), 38 + roll(30), Z));
+  for (let k = 0; k < 60; k += 1) grow(TileKind.Shrub, some(plantIds('shrub')), w.index(20 + roll(56), 34 + roll(40), Z));
+  for (const [x, y] of box(44, 72, 7, 3)) { const t = w.index(x, y, Z); const under = w.index(x, y, Z - 1); w.carve(t, TileKind.Open); w.carve(under, TileKind.Floor); w.setFluid(under, 7, 'water', true); w.discover(under); }
+  w.zone('fishing', box(44, 71, 7, 1).map(([a, b]) => w.index(a, b, Z)).filter((t) => homes().zoneAt(t) === 0 && homes().zoneTileQualifies('fishing', t)));
   w.zone('meeting_area', box(47, 41, 3, 2).map(([a, b]) => w.index(a, b, HALL)));
-  const skills = ['brewing', 'cooking', 'farming', 'farming', 'butchery', 'animal_care', 'animal_training', 'carpentry', 'masonry', 'crafting', 'medicine', 'hunting', 'trading', 'mining'];
+  const skills = ['brewing', 'cooking', 'farming', 'farming', 'butchery', 'animal_care', 'animal_training', 'carpentry', 'masonry', 'crafting', 'medicine', 'hunting', 'trading', 'mining', 'fishing', 'herbalism', 'engraving', 'woodcutting'];
   /** Newcomers do not appear inside what has been built there since. */
   const free = (t: TileIndex): TileIndex => (walks(t) ? t : dug());
   const settle = (n: number): void => { for (let k = 0; k < n; k += 1) w.spawnDwarf({ at: roll(2) === 0 ? free(w.index(42 + roll(6), 43, HALL)) : yard(), ageYears: roll(6) === 0 ? 4 + roll(15) : 20 + roll(80), skills: { [skills[k % skills.length]!]: 2 + roll(6), [some(skills)]: 1 + roll(4) } }); };
   settle(16);
+  // Two masters, whose best work is looked at.
+  for (const skill of ['engraving', 'crafting']) w.spawnDwarf({ at: yard(), ageYears: 90, skills: { [skill]: 18 } });
   const herd = (kind: string, sex: 0 | 1): EntityId => { const id = w.spawnTame(kind, yard(), { sex }); if (creatures.byId(kind)?.diet === 'grazer') { const field = pick(zones('pasture')); if (field !== undefined) command({ type: 'AssignPasture', animalId: id, zoneId: field }); } return id; };
   for (const kind of [some(STOCK), some(STOCK), 'chicken', some(['dog', 'cat'])]) { herd(kind, 0); herd(kind, 0); herd(kind, 1); }
   w.step(1);
@@ -236,7 +245,7 @@ export function playSeasons(options: WiderOptions): WiderRun {
     [2, () => { const under = roll(2) === 0; const tiles = boxAt(under ? dug(FARM) : yard(), 6, 2).filter((t) => homes().zoneAt(t) === 0 && homes().zoneTileQualifies('farm_plot', t)); if (tiles.length === 0 || zones('farm_plot').length > 6) return; const said = command({ type: 'CreateZone', zoneType: 'farm_plot', tiles }); tell(`plot ${said}`); const id = homes().zoneAt(tiles[0]!); if (said === 'ok' && id !== 0) sow(id, under ? cave : crops); }],
     [2, () => { const id = pick(zones(some(['farm_plot', 'pasture', 'stockpile']))); if (id === undefined) return; const tiles = ents().get(id, C.Zone)!.tiles as TileIndex[]; tell(`resize ${homes().zone(id)?.type} ${command({ type: 'ResizeZone', zoneId: id, tiles: tiles.slice(0, 1 + roll(tiles.length)) })}`); }],
     [1, () => { const id = pick(zones(some(['farm_plot', 'pasture', 'meeting_area', 'bedroom', 'tomb', 'hospital']))); if (id !== undefined) tell(`unzone ${homes().zone(id)?.type} ${command({ type: 'RemoveZone', zoneId: id })}`); }],
-    [2, () => tell(`gather ${command({ type: 'Designate', kind: some(['chop', 'gather', 'harvest_ice']), priority: 5, tiles: boxAt(yard(), 12, 4) })}`)],
+    [2, () => { const [kind, on] = some([['chop', TileKind.Tree], ['gather', TileKind.Shrub]] as const); const tiles = boxAt(w.index(20 + roll(50), 30 + roll(40), Z), 16, 8).filter((t) => w.map.kindAt(t) === on); if (tiles.length > 0) tell(`${kind} ${command({ type: 'Designate', kind, priority: 5, tiles })}`); }],
     [2, () => { const t = pick(ents().with(C.Crop).map((id) => ents().get(id, C.Crop)!.tile)); if (t !== undefined) tell(`harvest ${command({ type: roll(4) === 0 ? 'UndoDesignation' : 'DesignateHarvest', tiles: [t] })}`); }],
     [1, () => { const type = some(['gather', 'fishing', 'compost', 'pasture', 'pasture', 'bedroom', 'tomb', 'dining_hall', 'meeting_area']); const out = ['gather', 'pasture', 'fishing'].includes(type); const tiles = boxAt(out ? yard() : dug(), 8, 2).filter((t) => homes().zoneAt(t) === 0 && homes().zoneTileQualifies(type, t)); if (tiles.length > 0) tell(`zone ${type} ${command({ type: 'CreateZone', zoneType: type, tiles })}`); }],
     [5, () => { const id = pick(ents().with(C.Workshop).filter((b) => ents().get(b, C.Building)?.state === 'built')); if (id === undefined) return; const recipe = pick(recipes.ids().map((r) => recipes.byId(r)!).filter((r) => r.workshop === typeOf(id))); if (recipe !== undefined) tell(`order ${recipe.id} ${command({ type: 'AddWorkOrder', workshopId: id, order: { recipeId: recipe.id, mode: 'once', remaining: 1 + roll(3), threshold: 0, priority: 1 + roll(9) } })}`); }],
@@ -314,7 +323,7 @@ export function playSeasons(options: WiderOptions): WiderRun {
       for (const t of mood?.thoughts ?? []) { const name = thoughtTable.byIndex(t.thought)?.id ?? '?'; thoughts[name] = (thoughts[name] ?? 0) + 1; }
       if (mood !== undefined && (!(mood.value >= 0) || mood.value > 100)) fault(`${id} has a mood of ${mood.value}`);
     }
-    for (const id of people()) { const b = ents().get(id, C.Brain)!; const at = ents().get(id, C.Position); const key = `${b.behavior} ${b.activity} ${at?.x},${at?.y},${at?.z}`; if (stood.get(id) !== key) { stood.set(id, key); since.delete(`same ${id}`); } const d = lasting(`same ${id}`, true); if (d > TICKS_PER_DAY) wait(`stands ${b.behavior}/${b.activity.replace(/[A-Z][a-z]+ [A-Z][a-z]+/g, 'X')}`, d, String(id)); }
+    for (const id of people()) { const b = ents().get(id, C.Brain)!; const at = ents().get(id, C.Position); const key = `${b.behavior} ${b.activity} ${at?.x},${at?.y},${at?.z}`; if (stood.get(id) !== key) { stood.set(id, key); since.delete(`same ${id}`); } const d = lasting(`same ${id}`, true); if (d > TICKS_PER_DAY) wait(`stands ${b.behavior}/${b.activity.replace(/[A-Z][a-z]+ [A-Z][a-z]+/g, 'X')}`, d, `${id} at ${at?.x},${at?.y},${at?.z} till day ${(w.tick / TICKS_PER_DAY).toFixed(1)} to ${b.targetTile} ${JSON.stringify(ents().get(id, C.Needs))} threat ${JSON.stringify((folk() as unknown as { threatened?: Map<EntityId, unknown> }).threatened?.get(id) ?? null)} conscious ${ents().get(id, C.Body)?.conscious} cage ${ents().get(id, C.Creature)?.cagedIn ?? 0}`); }
   };
   /** Once a day. */
   const look = (): void => {

@@ -190,7 +190,7 @@ describe('a thief who makes off with a cage', () => {
     (w.game.world.services.spatial as unknown as { remove(id: EntityId, at: number): void }).remove(beetle, at);
     ent(w).remove(beetle, C.Position);
     ent(w).add(beetle, C.Creature, { ...ent(w).get(beetle, C.Creature)!, cagedIn: cage });
-    w.items.setOccupant(cage, beetle);
+    w.items.setOccupant?.(cage, beetle);
     const partyId = ent(w).create('party');
     ent(w).add(partyId, C.Party, { civ: 'gloam', purpose: 'thief', members: [], leaderId: 0, state: 'retreat', outcome: 'looted',
       goalTile: 0, goalEntity: 0, arrivedTick: 0, stateSince: w.tick, loot: [cage], edge: 'n', size: 1 });
