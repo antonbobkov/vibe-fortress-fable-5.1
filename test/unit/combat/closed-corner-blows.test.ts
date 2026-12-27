@@ -90,6 +90,27 @@ describe('a corner that two walls close', () => {
     expect(from.has(near)).toBe(false);
   });
 
+  it('the restless dead, who go for the nearest, walk round and do not wait at the corner', () => {
+    const { w, near, far } = rooms('dead', true);
+    const ent = w.game.world.entities;
+    const dwarf = w.spawnDwarf({ at: far });
+    const partyId = ent.create('party');
+    ent.add(partyId, C.Party, { civ: 'gloam', purpose: 'restless', members: [], leaderId: 0, state: 'approach', stateSince: w.tick, arrivedTick: w.tick,
+      goalTile: 0, goalEntity: 0, loot: [], edge: 'n', size: 1 });
+    const dead = spawnHostileMember(w.game.world, w.game.registry, w.game.world.rngFor('18'), partyId, 'restless_dead', 'restless_dead', near, 1, false);
+    const whole = structuredClone(ent.get(dwarf, C.Body)!);
+    let struck = -1;
+    for (let k = 0; k < 600 && struck < 0; k += 1) {
+      ent.add(dwarf, C.Body, structuredClone(whole));
+      w.movement.stopWalking(dwarf);
+      w.movement.teleport(dwarf, far);
+      w.step(1);
+      if (w.events('AttackResolved').some((e) => e['attackerId'] === dead)) struck = w.movement.tileOf(dead);
+    }
+    expect(struck).toBeGreaterThanOrEqual(0);
+    expect(struck).not.toBe(near);
+  });
+
   it('a thief and a bandit take nothing through it, and a thief goes round for it', () => {
     const { w, near, far } = rooms('thief', true);
     const ent = w.game.world.entities;

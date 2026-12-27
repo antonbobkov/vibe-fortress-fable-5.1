@@ -1232,7 +1232,7 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
         P.stateSince = ctx.tick;
       } else if (!mindless) {
         const leaderPos = positionOf(P.leaderId, ctx);
-        const arrived = leaderPos >= 0 && P.goalTile !== 0 && chebyshevDist(leaderPos, P.goalTile, ctx.world.map) <= 1;
+        const arrived = P.goalTile !== 0 && atArmsLength(ctx.world.map, ctx.readers.pathing, leaderPos, P.goalTile);
         if (arrived) {
           P.goalIdleSince ??= ctx.tick;
           if (ctx.tick - P.goalIdleSince >= ENGAGE_IDLE_TICKS) {
@@ -1712,11 +1712,10 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
     // § Heard of the gateway: the captain waits at the edge for the one who goes ahead.
     if (P.wary === true && P.captainIds?.includes(m) === true && stillArriving(P, ctx)) return;
     const map = ctx.world.map;
-    const sameZ = map.zOf(pos) === map.zOf(P.goalTile);
-    const distToGoal = sameZ ? chebyshevDist(pos, P.goalTile, map) : Infinity;
-    const leaderArrivedAtGoal = pos === P.goalTile || (sameZ && distToGoal <= 1);
+    // At a corner that two walls close it has not arrived: it goes on round.
+    const arrived = (at: TileIndex): boolean => atArmsLength(map, ctx.readers.pathing, at, P.goalTile);
 
-    if (leaderArrivedAtGoal) {
+    if (arrived(pos)) {
       // Whoever a mindless party came for may have walked on.
       if (P.goalUnreachable || mindless) {
         if (P.state === 'approach') waitAtGoal(P, mindless, ctx);
@@ -1738,21 +1737,13 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
           // Its own goal back, though the walk failed: a door is shut to it and not locked.
           if (mindless && nearest === P.goalTile) nearest = beforeShutDoor(ctx, m, pos, P.goalTile);
           P.goalTile = nearest >= 0 ? nearest : pos;
-          const posAfter = positionOf(m, ctx);
-          const sameZNew = posAfter >= 0 && map.zOf(posAfter) === map.zOf(P.goalTile);
-          const distNew = sameZNew ? chebyshevDist(posAfter, P.goalTile, map) : Infinity;
-          if (posAfter === P.goalTile || (sameZNew && distNew <= 1)) waitAtGoal(P, mindless, ctx);
+          if (arrived(positionOf(m, ctx))) waitAtGoal(P, mindless, ctx);
         } else {
           waitAtGoal(P, mindless, ctx);
         }
       }
     } else {
-      const posAfter = positionOf(m, ctx);
-      const sameZAfter = posAfter >= 0 && map.zOf(posAfter) === map.zOf(P.goalTile);
-      const distAfter = sameZAfter ? chebyshevDist(posAfter, P.goalTile, map) : Infinity;
-      const arrivedAfter = outcome === 'arrived' || posAfter === P.goalTile || (sameZAfter && distAfter <= 1);
-
-      if (arrivedAfter) {
+      if (outcome === 'arrived' || arrived(positionOf(m, ctx))) {
         if (P.goalUnreachable) {
           if (P.state === 'approach') waitAtGoal(P, mindless, ctx);
         } else if (P.purpose === 'bandits') {
