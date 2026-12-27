@@ -1353,7 +1353,8 @@ export class JobBoard implements JobsApi, JobSink {
     this.invalidateWorkAvailability();
   }
 
-  private farFromHall(workerId: EntityId): boolean {
+  /** `jobs.farFromHall`: whether a dwarf stands `FAR_FACE_STEPS` steps of the way or more from the hearth hall. */
+  farFromHall(workerId: EntityId): boolean {
     const hall = this.readers.has('14') ? this.readers.of<{ hearthHallTiles(): TileIndex[] }>('14').hearthHallTiles()[0] : undefined;
     const from = this.workerTile(workerId);
     return hall !== undefined && from >= 0 && this.readers.pathing.wayLength(from, hall, 'walker') >= FAR_FACE_STEPS;

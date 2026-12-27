@@ -77,6 +77,8 @@ export interface JobsReader {
   holdsShelterWork(dwarfId: EntityId): boolean;
   /** § Assignment, *The tile behind*: true while the dwarf has more to dig where it just dug, far from the hall. */
   digsOn(dwarfId: EntityId): boolean;
+  /** True while the dwarf stands some eight hours' walk or more from the hearth hall. */
+  farFromHall(dwarfId: EntityId): boolean;
   /** True when a claimed hunt job has this creature as its quarry after the quarry has died. */
   isHuntQuarry(creatureId: EntityId): boolean;
   /** True when the dwarf, without the job's tool, leaves it to another worker with the labor who carries one, no free one being in its reach (§ Assignment). */
@@ -155,6 +157,7 @@ export function makeReader(board: JobBoard): JobsReader {
     isQueued: (dwarfId) => board.isQueued(dwarfId),
     hasUrgent: (dwarfId, priority) => board.hasUrgent(dwarfId, priority),
     hasWork: (dwarfId) => board.hasWork(dwarfId),
+    farFromHall: (dwarfId) => board.farFromHall(dwarfId),
     digsOn: (dwarfId) => board.digsOn(dwarfId),
     isHuntQuarry: (creatureId) => board.isHuntQuarry(creatureId),
     leavesForTool: (jobId, dwarfId) => {

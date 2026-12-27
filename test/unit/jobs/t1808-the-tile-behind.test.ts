@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { C } from '@core/components';
+import type { Command } from '@core/commands';
 import { TICKS_PER_DAY } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
@@ -71,6 +72,24 @@ describe('T-1808 the tile behind', () => {
     };
     expect(dugBefore(80)).toBe(5);
     expect(dugBefore(30)).toBe(1);
+  });
+
+  it('T-1806: a soldier on the way to a far post does not turn back on it for a talk or a seat', () => {
+    const turns = (x: number): boolean => {
+      const { w, miners } = hall(`t1806-post-${x}`, 88, 1);
+      const id = miners[0] as EntityId;
+      expect(w.game.world.applyCommand({ type: 'CreateSquad', name: 'Watch', leaderId: id, memberIds: [id] } as unknown as Command).ok).toBe(true);
+      const squadId = w.game.world.entities.with(C.Squad).at(-1) as EntityId;
+      expect(w.game.world.applyCommand({ type: 'SetSquadMode', squadId, mode: 'active' } as unknown as Command).ok).toBe(true);
+      expect(w.game.world.applyCommand({ type: 'SquadOrder', squadId, order: { kind: 'station', tile: w.index(86, 45, Z) } } as unknown as Command).ok).toBe(true);
+      const walked = w.until(() => (w.readers.entities.get(id, C.Position)?.x ?? 0) >= x, TICKS_PER_DAY);
+      expect(walked).toBeLessThan(TICKS_PER_DAY);
+      w.setNeed(id, 'comfort', 60);
+      w.step(60);
+      return w.readers.entities.get(id, C.Brain)?.activity === 'comfort';
+    };
+    expect(turns(75)).toBe(false);
+    expect(turns(30)).toBe(true);
   });
 
   it('Look says how far a tile is that has waited a day, and what would keep its diggers there', () => {
