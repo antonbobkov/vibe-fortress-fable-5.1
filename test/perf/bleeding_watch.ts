@@ -12,7 +12,7 @@ import type { World } from '@core/world';
 import type { CombatReader } from '@systems/combat';
 import { walksTo } from '@systems/combat/threats';
 import type { ItemsReader } from '@systems/items';
-import type { JobsReader } from '@systems/jobs';
+import type { Job, JobsReader } from '@systems/jobs';
 import type { BuildingsReader } from '@systems/buildings/reader';
 
 export interface Bleeding {
@@ -27,6 +27,8 @@ export interface Bleeding {
   waits: Record<string, number>;
   /** Who set out, and how often one gave it up. */
   setOut: number; gaveUp: string[]; first?: number;
+  /** Of each who set out: the steps to the dressing and on to the patient, and those of the free or working dwarf who had the fewest. */
+  ways: [number, number, string, string][];
   medics: number; bed: boolean; hospital: boolean;
   end?: number; how?: string;
   trace: [number, string, number, number][];
@@ -121,6 +123,21 @@ export class BleedingWatch {
     return false;
   }
 
+  /** The way of the one who set out, by the dressing he is to fetch, against the best way anybody free or at work had. */
+  private way(one: Bleeding, id: EntityId, job: Job, medics: readonly EntityId[]): void {
+    const dressing = job.inputs[0]?.reserved[0] ?? 0;
+    const at = this.tile(id);
+    const lies = dressing === 0 ? -1 : this.world.readers.of<ItemsReader>('13').tileOf(dressing);
+    if (lies < 0) return;
+    const { pathing } = this.world.readers;
+    const steps = (from: TileIndex, to: TileIndex): number => { const n = from < 0 ? -1 : pathing.wayLength(from, to, 'walker'); return n < 0 ? 9999 : n; };
+    const on = steps(lies, at);
+    const via = (m: EntityId): number => steps(this.tile(m), lies) + on;
+    const others = medics.filter((m) => m !== id && m !== job.workerId && ['idle', 'social', 'work'].includes(this.about(m))).map((m) => [via(m), this.about(m)] as const).sort((a, b) => a[0] - b[0]);
+    const own = via(job.workerId);
+    one.ways.push([own, Math.min(own, others[0]?.[0] ?? own), this.about(job.workerId), others[0]?.[1] ?? '']);
+  }
+
   /** What a medic is about, in one word. */
   private about(id: EntityId): string {
     const { entities, map, readers } = this.world;
@@ -159,7 +176,7 @@ export class BleedingWatch {
         one = {
           id, start: now, worker: 0, quietNow: false, day: dayOf(now), hour: Math.floor((now % TICKS_PER_DAY) / TICKS_PER_HOUR), soldier: readers.of<CombatReader>('16').onDuty(id),
           alert: readers.of<CombatReader>('16').alert(), out: readers.map.isOutdoor(at), by: this.hitBy.get(id) ?? '', blood, rate, wounds: [], hits: 0, foes: 0, quiet: 0,
-          waits: {}, setOut: 0, gaveUp: [], medics: medics.filter((m) => m !== id).length, bed: (patient?.bedId ?? 0) !== 0, hospital: buildings.zonesOfType('hospital').length > 0, trace: [],
+          waits: {}, setOut: 0, gaveUp: [], ways: [], medics: medics.filter((m) => m !== id).length, bed: (patient?.bedId ?? 0) !== 0, hospital: buildings.zonesOfType('hospital').length > 0, trace: [],
         };
         this.open.set(id, one);
       }
@@ -180,7 +197,7 @@ export class BleedingWatch {
       if (jobs.carrierOf(id) !== 0) state += '+carried';
       if (job !== undefined && job.workerId !== one.worker) {
         if (one.worker !== 0) one.gaveUp.push(`${entities.alive(one.worker) ? this.about(one.worker) : 'dead'}>${job.state}${job.blockedReason === null ? '' : `:${job.blockedReason}`}`);
-        if (job.workerId !== 0) { one.setOut += 1; one.first ??= now - one.start; }
+        if (job.workerId !== 0) { one.setOut += 1; one.first ??= now - one.start; this.way(one, id, job, medics ??= jobs.workersWithLabor('medicine')); }
         one.worker = job.workerId;
       }
       if (foe) { one.foes += since; one.quietNow = false; }

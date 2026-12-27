@@ -7,6 +7,7 @@
  *                                              coffins kept, and the doors shut while raiders are about; `n` moves 18's stream on
  *   bay:<foes>:<soldiers>:<day>:<from>:<n>     T-1771: raiders shut in behind a locked door, and soldiers sent in on that day (0: at
  *                                              once; `never`: nobody goes in; `6w`: a wall where the gate is)
+ *   cut:<name>:<times>:<n>                     T-1815: the hall of a save in peace, one dwarf of it cut every day and a half
  *
  *   gh workflow run measure.yml --ref <branch> -f suite=cases -f file=test/perf/t1771_unmeasured.test.ts -f cases='["U_GAMES=bot:three-years-p2-1:2:5"]'
  *
@@ -22,7 +23,7 @@ import { C } from '@core/components';
 import { DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { RngStream } from '@core/rng';
-import type { EntityId } from '@core/types';
+import { BODY_SLOTS, type EntityId } from '@core/types';
 import { spawnHostileMember } from '@systems/threats/parties';
 import { TestWorld } from '../scenarios/test-world';
 import { checkFortressCaveFarm, checkFortressDefense, checkFortressRooms, checkFortressWorkOrders, playThreeYears, setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
@@ -181,10 +182,40 @@ function bay(foes: number, soldiers: number, day: string, seed: number): Record<
   return { seed, foes, soldiers, day, dead: soldiers - living.length, hurt: scarred, foesAtGo, foesLeft: members.filter((id) => entities.alive(id) && entities.has(id, C.Position)).length, killed, said, hours, state: entities.get(partyId, C.Party)?.state ?? 'gone', loot: entities.has(loot, C.Position) };
 }
 
+/**
+ * T-1815: a hall in peace, and every day and a half one dwarf of it is cut, wherever he is and whatever he is at: a leg cut badly
+ * (serious, bleeds 3), then a leg cut to the bone (grievous, 6), then an arm struck off (6), and so on; how each of them fares.
+ */
+async function cut(name: string, times: number, n: number): Promise<Record<string, unknown>> {
+  const { game } = await loadGame(new Uint8Array(readFileSync(`${SAVES}/${name}.deepholm`)), { registry, now: () => 0 });
+  const { world } = game;
+  const { entities } = world;
+  world.applyCommand({ type: 'SetAlert', level: 'calm' });
+  const bleeding = new BleedingWatch(world, registry);
+  const cuts: { day: number; id: number; what: string; name: string }[] = [];
+  let seed = 7919 * (n + 1);
+  const pick = (of: number): number => { seed = (seed * 48271) % 2147483647; return seed % of; };
+  for (let k = 0; k < times; k += 1) {
+    const wait = 1500 + pick(600);
+    for (let t = 0; t < wait; t += 1) game.step();
+    const fit = entities.with(C.Labors).filter((id) => entities.alive(id) && entities.get(id, C.Creature)?.faction === 'fortress' && entities.has(id, C.Position) && !entities.has(id, C.Patient) && entities.get(id, C.Body)?.conscious === true);
+    if (fit.length < 4) break;
+    const id = fit[pick(fit.length)] as EntityId;
+    const what = ['serious', 'grievous', 'lost'][k % 3] as string;
+    const part = what === 'lost' ? 'left_arm' : 'left_leg';
+    const maxHp = entities.get(id, C.Body)?.parts[BODY_SLOTS.indexOf(part)]?.maxHp ?? 0;
+    world.emit({ type: 'DamageDealt', defenderId: id, attackerId: 0, part, damageType: 'edge', amount: Math.ceil(maxHp * (what === 'serious' ? 0.3 : what === 'grievous' ? 0.6 : 2)) });
+    cuts.push({ day: world.calendar.tick / TICKS_PER_DAY, id, what, name: entities.get(id, C.Creature)?.name ?? '' });
+  }
+  for (let t = 0; t < 1200; t += 1) game.step();
+  return { cuts, bleeding: bleeding.stop(), deaths: [] };
+}
+
 async function game(one: string): Promise<Record<string, unknown>> {
   const [kind, a = '', b = '', c = '', d = '0', e = '1'] = one.split(':');
   if (kind === 'bot') return bot(a, Number(b), Number(c));
   if (kind === 'save') return save(a, Number(b), Number(c === '' ? 0 : c));
+  if (kind === 'cut') return cut(a, Number(b), Number(c === '' ? 0 : c));
   return { games: Array.from({ length: Number(e) }, (_, k) => bay(Number(a), Number(b), c, Number(d) + k)) };
 }
 
