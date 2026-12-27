@@ -43,7 +43,7 @@ import { SMOKE_RADIUS } from '@systems/materials/constants';
 import { TALLOW_SMOKE_PERMILLE } from '@systems/buildings/constants';
 import { SMOKEHOUSE_HUNGER } from '@systems/workshops/constants';
 import { SMOKEHOUSE_RECIPES, dwarvesNear } from '@systems/morale/thoughts';
-import { WHIMS_STREAM, whimBed, whimFacts, whimMade, whimMet, whimPieces, whimProgress, whimRows, whimsToDraw, type Whim, type WhimBed } from './whims';
+import { WHIMS_STREAM, whimBed, whimFacts, whimMade, whimMet, whimPieces, whimProgress, whimRows, whimsToDraw, whimNear, whimNearer, type Whim, type WhimBed, type WhimFacts, type WhimRow } from './whims';
 import { Embers } from './embers';
 import { Midwinter } from './midwinter';
 import type { WhimView } from './reader';
@@ -156,6 +156,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   private whimDue: { id?: string; missed?: true } | null = null;
   /** `10` § The Thane's whim: the wishes of the seasons before, oldest first: the row and the tick it was set (saved; those older than `WISH_AGAIN_TICKS` go at the next draw). */
   private wished: [string, number][] = [];
+  /** `10` § The Thane's whim, A missed wish: the row, the tick it was missed and how near the fortress was then (saved). */
+  private missedWishes: [string, number, number][] = [];
 
   /** `10` § Inspiration. */
   readonly inspirations = new Inspirations();
@@ -297,8 +299,24 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   private seasonTurned(ctx: TickContext): void {
     this.whimHour(ctx);
     if (this.whim !== null) this.wished.push([this.whim.id, this.whim.setTick]);
+    if (this.whim !== null) this.rememberWish(ctx, this.whim);
     this.whimDue = this.whim === null ? {} : { id: this.whim.id, ...(this.whim.met === true ? {} : { missed: true as const }) };
     this.whim = null;
+  }
+
+  /** `10` § The Thane's whim, A missed wish: a wish judged missed is kept with how near it was; one met is a miss no more. */
+  private rememberWish(ctx: TickContext, whim: Whim): void {
+    const row = whimRows(ctx.registry).find((r) => r.id === whim.id);
+    this.missedWishes = this.missedWishes.filter(([id]) => id !== whim.id);
+    if (whim.met === true || row === undefined) return;
+    this.missedWishes.push([whim.id, ctx.tick, whimNear(ctx.readers, ctx.registry, row, whimFacts(this.reader(), ctx.world.entities), this.titles.thane)]);
+  }
+
+  /** `10` § The Thane's whim, A missed wish: the rows missed that are no nearer; one of no quality is let off after `WISH_AGAIN_TICKS`. */
+  private stuckWishes(ctx: TickContext, facts: WhimFacts, thane: EntityId): Set<string> {
+    const rows = new Map(whimRows(ctx.registry).map((row) => [row.id, row]));
+    this.missedWishes = this.missedWishes.filter(([id, tick]) => rows.has(id) && (rows.get(id)?.quality !== undefined || ctx.tick - tick < WISH_AGAIN_TICKS));
+    return new Set(this.missedWishes.filter(([id, , near]) => !whimNearer(ctx.readers, ctx.registry, rows.get(id) as WhimRow, facts, thane, near, (item) => ctx.world.entities.get(item, C.Item))).map(([id]) => id));
   }
 
   /**
@@ -318,8 +336,17 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     if (thane === 0) return;
     this.wished = this.wished.filter(([, tick]) => ctx.tick - tick < WISH_AGAIN_TICKS);
     const when = { winter: seasonOf(ctx.tick) === WINTER, first: yearOf(ctx.tick) === 1 };
-    const possible = whimsToDraw(ctx.readers, ctx.registry, whimFacts(this.reader(), ctx.world.entities), thane, when, { id: previous, missed }, new Set(this.wished.map((w) => w[0])));
-    if (possible.length === 0) return;
+    const facts = whimFacts(this.reader(), ctx.world.entities);
+    const stuck = this.stuckWishes(ctx, facts, thane);
+    const recent = new Set(this.wished.map((w) => w[0]));
+    const possible = whimsToDraw(ctx.readers, ctx.registry, facts, thane, when, { id: previous, missed }, recent, stuck);
+    if (possible.length === 0) {
+      // Wishes that would be possible but were missed and are no nearer: the Thane names the last of them, and wishes for nothing.
+      const held = stuck.size === 0 || (when.winter && when.first) ? [] : whimsToDraw(ctx.readers, ctx.registry, facts, thane, when, { id: null, missed: false }).map((row) => row.id);
+      const last = this.missedWishes.slice().reverse().find(([id]) => stuck.has(id) && held.includes(id));
+      if (last !== undefined) ctx.emit({ type: 'WhimNone', thaneId: thane, whimId: last[0] });
+      return;
+    }
     const row = possible[ctx.world.rngFor(WHIMS_STREAM).int(0, possible.length - 1)] as (typeof possible)[number];
     const target = row.kind === 'tier' ? whimProgress(ctx.readers, ctx.registry, row, thane).count : undefined;
     this.whim = { id: row.id, setTick: ctx.tick, ...(target === undefined ? {} : { target }) };
@@ -615,6 +642,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       visitGrave: (tick, id, b, safeTarget) => this.lingerers.visit(tick, id, b, safeTarget, this.activities) || this.mourning.visit(tick, id, b, safeTarget),
       watchPyre: (tick, id, b, safeTarget) => watchPyre(tick, id, b, safeTarget, this.activities),
       sitWithLingerer: (tick, id, b, safeTarget) => this.lingerers.callFor(tick, id) !== undefined && !hasHostileInSight(tick, id) && this.lingerers.visit(tick, id, b, safeTarget, this.activities),
+      feast: (tick, id, b) => tick.tick < this.midwinter.until && !hasHostileInSight(tick, id) && this.midwinter.choose(tick, id, b, this.reader()),
       dayOff: (id) => ctx.readers.has('15') && ctx.readers.of<{ dayOff(id: EntityId): boolean }>('15').dayOff(id),
       takeInterrupt: (id) => this.takeInterrupt(id),
       dwarfIds: () => this.reader().list(),
@@ -653,6 +681,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     ctx.register.announcement('WhimSet', { severity: 'note', stringKey: 'announce.thane_whim' });
     ctx.register.announcement('WhimJudged', { severity: 'note', stringKey: 'announce.thane_whim_met', oneOf: { field: 'met', values: [true] } });
     ctx.register.announcement('WhimJudged', { severity: 'note', stringKey: 'announce.thane_whim_missed', oneOf: { field: 'met', values: [false] } });
+    ctx.register.announcement('WhimNone', { severity: 'note', stringKey: 'announce.thane_whim_none' });
     ctx.register.announcement('WhimWaiting', { severity: 'note', stringKey: 'announce.thane_whim_waiting' });
     // `10` § The midwinter feast: the offer is an alert, and how it went (T-1637).
     ctx.register.announcement('MidwinterOffered', { severity: 'alert', stringKey: 'announce.midwinter.offered' });
@@ -736,6 +765,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     // § Mourning, The Night of Names: the dead that linger hear who is named, and they are not.
     if (this.mourning.tick(ctx, reader, () => this.lingerers.unnamed(ctx))) this.lingerers.quietSince = ctx.tick;
     this.embers.tick(ctx);
+    this.midwinter.tick(ctx, reader);
     for (const id of dwarves) {
       // `10` § Movement: species speed × (50 + Agility) / 100 (wounds and carrying from M4/M6).
       const creature = entities.get(id, C.Creature);
@@ -1195,6 +1225,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       ...(this.craterEntered ? { craterEntered: true } : {}),
       ...(this.whim !== null ? { whim: { ...this.whim } } : {}),
       ...(this.whimDue !== null ? { whimDue: { ...this.whimDue } } : {}),
+      ...(this.missedWishes.length > 0 ? { missedWishes: this.missedWishes.map((w) => [...w] as [string, number, number]) } : {}),
       ...(this.wished.length > 0 ? { wished: this.wished.map((w) => [...w] as [string, number]) } : {}),
       ...this.mourning.serialize(),
       ...this.inspirations.serialize(),
@@ -1250,6 +1281,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     this.embers.restore(state.embers);
     this.whim = state.whim === undefined ? null : { ...state.whim };
     this.whimDue = state.whimDue === undefined ? null : { ...state.whimDue };
+    this.missedWishes = (state.missedWishes ?? []).map((w) => [...w] as [string, number, number]);
     this.wished = (state.wished ?? []).map((w) => [...w] as [string, number]);
     this.mourning.restore(state.wake ?? [], state.visited ?? [], state.reading);
     this.lingerers.restore(state.unlaid ?? []);

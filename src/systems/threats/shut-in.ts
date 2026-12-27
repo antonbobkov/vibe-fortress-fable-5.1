@@ -453,7 +453,7 @@ function letGo(S: ShutInState): void {
 /** The party is off the map: the hall that kept its word is named for it. */
 export function wordKept(partyId: EntityId, P: Party, ctx: TickContext): void {
   const S = P.shutIn;
-  if (S?.paid === true && S.truce !== undefined && (P.despawnedCount ?? 0) > 0) tell('kept', partyId, P, { ...S, who: [] }, ctx, { count: P.despawnedCount });
+  if (S?.paid === true && S.truce !== undefined && (S.home ?? 0) > 0) tell('kept', partyId, P, { ...S, who: [] }, ctx, { count: S.home });
 }
 
 /** One of the hall struck one of a party it had given its word: the word is broken. */

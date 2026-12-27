@@ -67,8 +67,8 @@ describe('T-199 a brew waits for an empty barrel and the game says so', () => {
     expect(brew()).toEqual({ ok: true });
     w.step(TICKS_PER_DAY);
     expect(w.events('WorkshopBlocked').filter((e) => e['workshopId'] === still)).toHaveLength(2);
-    // The log merges identical lines within LOG_DEDUP_TICKS, so the second announcement raises the count.
+    // The second announcement, within a week of the first, folds into its line as one more day.
     const lines = log.lines.filter((line) => line.severity === 'alert' && /empty barrel/.test(line.text));
-    expect(lines.reduce((sum, line) => sum + line.count, 0)).toBe(2);
+    expect(lines.reduce((sum, line) => sum + (line.days ?? line.count), 0)).toBe(2);
   }, 60_000);
 });

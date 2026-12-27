@@ -66,7 +66,7 @@ describe('T-1764 another hall of the same cavern', () => {
     log.register(g.world.registrations.announcements);
     const line = log.announce(halls[0] as GameEvent, g.world.readers, g.tick)?.line;
     expect(line?.severity).toBe('alert');
-    expect(line?.text).toMatch(/^The second cavern goes on here: a hall we had not seen, by \(20,\d,z1\d\)\.$/);
+    expect(line?.text).toMatch(/^The second cavern goes on here: a hall we had not seen, by \(20,8,z10\)\.$/); // its dry ground nearest the dig (T-1777)
 
     // A nook is seen without a word, and a tile dug beside a hall already seen says nothing.
     core.checkBreach(put(16, 18, 11, TileKind.Floor));

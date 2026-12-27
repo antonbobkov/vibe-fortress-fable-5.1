@@ -23,6 +23,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `MineralMined` | `tile, material, minerId` | 03 (an ore, gem or bone tile dug) | 13 (item spawn is done by 03 via spawn API; 13 counts) |
 | `FossilFound` | `dwarfId, tile` | 03 (the first tile of class `bone` dug in a fortress, once) | 15, ui |
 | `WaterStruck` | `dwarfId, tile` | 03 (a tile dug under a roof lets deep water in) | ui |
+| `WaterOverhead` | `dwarfId, tile` | 03 (a tile dug under a roof below deep water whose bed is whole) | ui |
 | `DeepsilverMined` | `tile, minerId` | 03 | 18, ui |
 | `CavernBreached` | `cavern, tile, open` | 03 | 08, 18, 24 (milestone), ui |
 | `CavernOpened` | `cavern, tile` | 03 | ui |
@@ -107,11 +108,12 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `LingererWeek` | `id, dwarfId, name, deed, n, tile[, byId, doorId]` | 10 (the line of the week about one of the dead that linger: its habit's nights, or what it stands by) | ui |
 | `WishChanged` | `id, dwarfId, name, wish` | 10 (a lingerer's wish can no longer be granted) | ui |
 | `WhimSet` | `thaneId, whimId` | 10 (on day `WISH_DAY` of a season, the Thane's whim of the season: a `whims` row id) | ui |
-| `WhimJudged` | `thaneId, whimId, met[, itemId, byId]` | 10 (once a whim: at the hour it is met or the work that meets it is done, else, missed, on day `WISH_DAY` of the next season, before the next draw; `thaneId` the Thane then, 0 for none; `itemId` and `byId` the thing just made that met a wish for any item, and its maker) | 15, ui |
+| `WhimJudged` | `thaneId, whimId, met[, itemId, byId]` | 10 (once a whim: at the hour it is met or the work that meets it is done, else, missed, on day `WISH_DAY` of the next season, before the next draw; `thaneId` the Thane then, 0 for none; `itemId` and `byId` the thing just made that met a wish for any item, and its maker) | 12 (the orders for the wish go), 15, ui |
 | `WhimWaiting` | `thaneId, whimId, daysLeft` | 10 (on `DayPassed`, `WISH_REMIND_DAYS` before the end of a winter, for a whim not met) | ui |
+| `WhimNone` | `thaneId, whimId` | 10 (on day `WISH_DAY` of a season with no wish because one missed before is no nearer: the row last missed) | ui |
 | `MidwinterOffered` | `days` | 10 (on `DayPassed`, once a winter: the days to its evening) | ui |
 | `MidwinterPutOff` | `over` | 10 (at sunset, for a feast that was called: the first evening it waits, and the last, `over`) | ui |
-| `MidwinterFeast` | `grade, again, came, hall, ale, meals, short, names` | 10 (at sunset, once a winter at most: `grade` is `great`, `fair` or `poor`; `short` is `ale`, `meals`, `seats` or empty) | 15, ui |
+| `MidwinterFeast` | `grade, again, more?, came, hall, ale, meals, short, names, watch?, alarm?` | 10 (on its evening once those who come sit there, or at the alarm that ends it, once a winter at most: `again` a great one after a great one with nothing new, `more` with something new; `watch` those who kept a post; `grade` is `great`, `fair` or `poor`; `short` is `ale`, `meals`, `seats` or empty) | 15, ui |
 | `DwarfOutdoorsIn` | `id, weather` | 10 | 15 |
 | `SawMasterwork` | `id, itemId` | 10 | 15 |
 | `NeedCritical` | `id, need` | 10 | 11 |
@@ -170,6 +172,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BuildingRemoved` | `id, buildingType, value` | 14 | 12, 13, 14 (the remembered), 19, 20, 22, 24 (milestones), ui |
 | `BuildingStateChanged` | `id, state` | 14 | 04, 11, 12, 22, 23 |
 | `ZoneChanged` | `zoneId, zoneType, change, tiles[]` | 14 | 07, 08, 09, 13, 16, 17 |
+| `RoomPlanShort` | `zoneId, zoneType, tile, missed` | 14 (§ Zones, A room in one order: the digging is done and something of the plan could not be; `missed` is `door`, `piece` or `room`) | ui |
 | `RoomQualityChanged` | `zoneId, tier` | 14 | 15, 10 (thane), ui |
 | `RoomAssigned` | `zoneId, dwarfId[, beds]` | 14 (`beds`: the room's built beds, when the daily assignment gave it) | 10, ui |
 | `CarvingSeen` | `id, tile, scene, who, own` | 24's journal (03 § Engravings: a dwarf passed a carving that means something to it; `scene`: its kind; `who`: whom it shows, or empty; `own`: itself) | 15 |
@@ -334,7 +337,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `RisenReleased` | `casterId, count, reason` | 25 (`reason`: `caller_died`, `caller_caged` or `caller_left`) | ui |
 | `SentryCalled` | `id, species, cause, tile[, targetId][, who, civ]` | 08 (§ Habits, signal; `cause`: `hidden`, `dangerous` or `stranger`; `who`: `caravan` or `migrants`) | 18 (`hidden`: `targetId` is spotted), 15 (`stranger`), ui |
 | `HeraldGathered` | `species, edge` | 08 (§ Habits, signal: a war party due) | ui |
-| `HabitActed` | `id, species, habit, act, count, tile, told[, itemType, material][, of, name][, bodyId][, smell][, nest][, dwarfId]` | 08 (`nest`: the tree a thing is taken to, where the line's place is; § Habits, forage and works_terrain; `bodyId`: the water a fish came out of; `smell`: what drew it; `told`: the note's `act`, `alert` for a dwarf's body carried off, `eaten` for one eaten, `danger` with `act` `near` and the `dwarfId` when it comes close to a dwarf outdoors, or `none`; a hunter that eats its kill, a dwarf, emits it with `habit` `hunt`; `of`: a body's species, `name` a dwarf's) | 04 (`act` `dam`: `tile` is the dam's floor, and the water on the bed under it is gone), 09 (`bodyId`: one fish less), ui |
+| `HabitActed` | `id, species, habit, act, count, tile, told[, itemType, material][, of, name][, bodyId][, smell][, nest, there][, dwarfId]` | 08 (`there`: the things in that nest with this one; `nest`: the tree a thing is taken to, where the line's place is; § Habits, forage and works_terrain; `bodyId`: the water a fish came out of; `smell`: what drew it; `told`: the note's `act`, `alert` for a dwarf's body carried off, `eaten` for one eaten, `nest_full` for the thing that fills a nest, `danger` with `act` `near` and the `dwarfId` when it comes close to a dwarf outdoors, or `none`; a hunter that eats its kill, a dwarf, emits it with `habit` `hunt`; `of`: a body's species, `name` a dwarf's) | 04 (`act` `dam`: `tile` is the dam's floor, and the water on the bed under it is gone), 09 (`bodyId`: one fish less), ui |
 | `HerdMoved` | `species, how, from, to, count, tile, told` | 08 (§ Habits, herd_response: `how` is `run`, `from` one side of the map `to` another, or `ring`; `told`: `how`, or `none`) | ui |
 | `HerdPassage` | `species, from, to, when, count` | 08 (§ Habits, passage; `when`: `due` the day before, `begun` as the herd comes) | ui |
 | `VerminSeen` | `species, count, loose` | 08 (§ Vermin: the first of a season) | ui |

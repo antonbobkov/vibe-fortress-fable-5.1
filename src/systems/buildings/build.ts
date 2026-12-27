@@ -674,9 +674,9 @@ export class BuildingStore {
    * than the fortress keeps; its other alternatives only (the pallet's raw wool), or none, when the
    * build waits. Narrows `inputs` in place; true when it narrowed one.
    */
-  private keepCloth(ctx: TickContext, inputs: { filter: Record<string, unknown>; count: number }[]): boolean {
-    const cloth: number[] = [];
-    for (let t = 1; t < this.itemTypes.length; t += 1) if (this.itemTypes[t]?.category === CLOTH_CATEGORY) cloth.push(t);
+  private keepCloth(ctx: TickContext, b: Building, inputs: { filter: Record<string, unknown>; count: number }[]): boolean {
+    if (b.settings['takesKept'] === true) return false;
+    const cloth = this.clothTypes();
     const takes = inputs.filter((input) => (input.filter['types'] as readonly number[] | undefined)?.some((t) => cloth.includes(t)) === true);
     if (takes.length === 0 || !ctx.readers.has('13')) return false;
     const kept = keptDressings(ctx.readers.has('14') ? ctx.readers.of<HospitalZones>('14') : null);
@@ -690,6 +690,28 @@ export class BuildingStore {
       narrowed = true;
     }
     return narrowed;
+  }
+
+  private clothTypes(): number[] {
+    const cloth: number[] = [];
+    for (let t = 1; t < this.itemTypes.length; t += 1) if (this.itemTypes[t]?.category === CLOTH_CATEGORY) cloth.push(t);
+    return cloth;
+  }
+
+  /** `UseKeptCloth { buildingId, on }` (12 § Cloth kept for dressings, Let go): this one build may take the cloth kept for wounds, or leaves it again. */
+  useKeptCloth(cmd: Command): CommandResult {
+    const id = cmd['buildingId'];
+    const b = typeof id === 'number' ? this.get(id) : undefined;
+    if (b === undefined) return reject('not_found');
+    if (typeof cmd['on'] !== 'boolean') return reject('bad_setting');
+    const cloth = this.clothTypes();
+    if (b.state !== 'planned' || !inputsOf(this.row(b.type), isOfBlocks(b)).some((input) => this.typesOf(input.match).some((t) => cloth.includes(t)))) return reject('precondition_failed');
+    const settings = { ...b.settings };
+    delete settings['takesKept'];
+    this.write(id as EntityId, { settings: cmd['on'] ? { ...settings, takesKept: true } : settings });
+    // The next tick makes its job anew with the inputs it may take now, unless a dwarf is at it already.
+    this.addPending(id as EntityId);
+    return OK;
   }
 
   /** `labor` for the build job: the row's, "by material" from the chosen material's class, else `construction`. */
@@ -1309,7 +1331,12 @@ export class BuildingStore {
             else waiting.push(id);
           } else if (made?.data['clothKept'] === true) {
             const idle = made.workerId === 0 && made.inputs.every((input) => input.reserved.length === 0 && input.delivered.length === 0);
-            if (idle && !this.keepCloth(ctx, this.inputsFor(row, b.footprint.length, material, isOfBlocks(b)))) sink?.cancelKey(buildKey(id), 'cloth_spare');
+            if (idle && !this.keepCloth(ctx, b, this.inputsFor(row, b.footprint.length, material, isOfBlocks(b)))) sink?.cancelKey(buildKey(id), 'cloth_spare');
+            else waiting.push(id);
+          } else if (made?.data['takesKept'] === true) {
+            // 12 § Cloth kept for dressings, Let go: a build that is to leave the kept cloth again.
+            const idle = made.workerId === 0 && made.inputs.every((input) => input.reserved.length === 0 && input.delivered.length === 0);
+            if (idle && b.settings['takesKept'] !== true) sink?.cancelKey(buildKey(id), 'kept_cloth');
             else waiting.push(id);
           } else if (made?.data['piece'] === true) {
             // § Placement 2: the piece it was to be built of is no longer to be had: any other does.
@@ -1326,11 +1353,11 @@ export class BuildingStore {
           const pledged = this.pledgedCages();
           if (pledged.length > 0) for (const input of inputs) input.filter['excludeIds'] = pledged;
         }
-        const clothKept = this.keepCloth(ctx, inputs);
+        const clothKept = this.keepCloth(ctx, b, inputs);
         const leaves = row.tags.includes('memorial') ? this.slabsToLeave(material) : [];
         for (const input of leaves.length > 0 ? inputs : []) input.filter['excludeIds'] = leaves;
         const piece = typeof b.settings['pieceId'] === 'number' && this.chosenItem(b) !== 0;
-        if (clothKept || piece || row.tags.includes('memorial')) waiting.push(id);
+        if (clothKept || b.settings['takesKept'] === true || piece || row.tags.includes('memorial')) waiting.push(id);
         const plants = b.footprint.filter((t) => isClearablePlant(this.map.kindAt(t))).length;
         jobs.create(buildKey(id), {
           type: 'build',
@@ -1348,6 +1375,7 @@ export class BuildingStore {
             inputUnits: inputs.some((i) => i.count > 1),
             ...(plants > 0 ? { clearTicks: plants * CLEAR_PLANT_TICKS } : {}),
             ...(clothKept ? { clothKept: true } : {}),
+            ...(b.settings['takesKept'] === true ? { takesKept: true } : {}),
             ...(piece ? { piece: true } : {}),
             ...(leaves.length > 0 ? { leaves } : {}),
           },

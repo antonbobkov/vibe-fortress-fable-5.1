@@ -21,9 +21,10 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { AnimalsReader } from '@systems/animals';
 import { HIVE_FLOWERS_MIN, HIVE_FLOWER_RADIUS } from '@systems/animals/constants';
 import type { BuildingsReader } from '@systems/buildings';
+import type { CombatReader } from '@systems/combat';
 import type { ItemsReader } from '@systems/items';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
-import { HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
+import { HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { artifactFrom } from './panels/look-artifact';
 import { dayWords, deadNames, grantedWords, lingererTile, seekParams } from './panels/look-lingerer';
@@ -39,10 +40,11 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import { RESTLESS_LEASH } from '@systems/threats/constants';
 import { REVENANT_SPECIES } from '@systems/threats/revenant';
 import { numberWord } from './carvings';
+import { looseGoods, type LooseGoods } from './loose-goods';
 import { standsInRooms } from './panels/look-artifact';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
 import { droveWords } from './drove-off';
-import { artifactWords, capitalize, enchantedName, finePiece, qualityWord, inputLackOf, inputNamed, inputWords, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimHowText, whimProgressText, withArticle, zonesByNumber, type NamedInput } from './messages';
+import { artifactWords, capitalize, enchantedName, finePiece, qualityWord, inputLackOf, inputNamed, inputWords, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimBackText, whimHowText, whimProgressText, withArticle, zonesByNumber, type NamedInput } from './messages';
 import { markFigure } from './panels/context';
 import { NAMES_LONG, NAMES_READ } from '@systems/dwarves/constants';
 import { moodTierName } from './panels/mood';
@@ -81,6 +83,7 @@ import { fireNear, fireSays, firesFound, newFire, type FireTold } from './fire-w
 import type { MaterialsReader } from '@systems/materials';
 import { drinkWords, type DrinkStock, type FoodTold } from './drink-low';
 import { foodFor, foodGone } from './larder-days';
+import type { CutOff } from './cut-off';
 import type { ShutOut } from './shut-out';
 import { huntAmmo } from './hunt-ammo';
 import { isRisenDwarf } from './creature-name';
@@ -136,6 +139,10 @@ export interface LogLine {
   traveller?: EntityId;
   /** The line is the offer of raiders shut in, by their party: while it stands it opens the Threats panel (18 § Party AI, Shut in). Saved with the line. */
   raiders?: EntityId;
+  /** The line is the return of a party with a tale, by its raid's id: it opens the tale (27 § The tale). Saved with the line. */
+  tale?: number;
+  /** The line is of costly goods that no stockpile takes: it opens the Zones panel, where the stockpiles are (24 § Announcements and the log, Loose and costly). Saved with the line. */
+  goods?: true;
 }
 
 /** A line's words and the string key they were filled from (T-725). */
@@ -278,6 +285,11 @@ export interface VerminTaken {
 /** 05 § Player-facing behavior: the lines that keep up with a fire while it burns. */
 const FIRE_BURNS: ReadonlySet<string> = new Set(['announce.fire_started', 'announce.wildfire.forest', 'announce.wildfire.grass']);
 
+/** 27 § The tale: whether the hall keeps a tale of a raid of its own. */
+export function taleTold(readers: ReaderSet, sortieId: unknown): boolean {
+  return readers.has('27') && readers.of<SortiesReader>('27').sent().find((s) => s.id === sortieId)?.tale !== undefined;
+}
+
 /** Whether the last raid of the hall's own on a place brought anything away: else its people come for their dead alone. */
 function causeOf(readers: ReaderSet, place: string): 'cause' | 'cause_dead' | 'cause_seen' {
   const sorties = readers.has('27') ? readers.of<SortiesReader>('27') : undefined;
@@ -307,6 +319,7 @@ export class AnnouncementLog {
   private shutCoffins = '';
   /** The last day on which water let in by a dig was told of (not saved). */
   private waterDay = -1;
+  private bedDay = -1;
   /** The last sunrise's line of a kind of dead and its count (`announceDawn`; not saved). */
   private dawnLine: { kind: string; line: LogLine; n: number } | null = null;
   /** The open line of what each party escaped with (`announceTheft`). */
@@ -317,6 +330,8 @@ export class AnnouncementLog {
   private readonly shutIn = new ShutInWatch();
   /** The once-a-season lines of farm plots whose crops the heat has stopped (`announceHeat`; not saved). */
   private readonly heat = new HeatWatch();
+  /** The day's line of each kind of news that comes to one dwarf after another (`LOG_CROWDS`) and the dwarves it names (`announceCrowd`; not saved). */
+  private readonly crowds = new Map<string, { line: LogLine; ids: number[]; names: string[]; told: { readonly n: number; readonly tick: number } }>();
   /** The day's miserable line, the dwarves it names and the reasons each gave (`announceMiserable`). */
   private miserable: { line: LogLine; ids: number[]; names: string[]; reasons: Reason[][] } | null = null;
   /** The day's line of fortress animals bleeding with no dressing and the animals it names (`announceBleedingAnimal`). */
@@ -526,7 +541,9 @@ export class AnnouncementLog {
       out['when'] = warningWhen(this.strings, readers, e);
       // 18 § The answer: whom it comes for.
       // § What an old hall is worth: what else it comes for.
-      out['cause'] = e['aim'] !== undefined ? aimWarned(this.strings, this.registry, e) : typeof e['cause'] === 'string' ? this.strings.get(`announce.reprisal.${causeOf(readers, e['cause'])}`, { place: placeWords({ readers, registry: this.registry, strings: this.strings }, e['cause']) }) : '';
+      // Whom it calls out or what road it lies on comes after the day it comes; a reprisal's reason before it.
+      out['aim'] = e['aim'] !== undefined ? ` ${aimWarned(this.strings, this.registry, e).trim()}` : '';
+      out['cause'] = e['aim'] !== undefined ? '' : typeof e['cause'] === 'string' ? this.strings.get(`announce.reprisal.${causeOf(readers, e['cause'])}`, { place: placeWords({ readers, registry: this.registry, strings: this.strings }, e['cause']) }) : '';
       // 18 § Party AI, Heard of the gateway (T-1562): somebody else goes ahead of their captain.
       out['heard'] = e['wary'] === true ? this.strings.get('announce.threat_warning.heard') : '';
       // 18 § Siege breakers: ", with trollkin and a ram".
@@ -608,7 +625,7 @@ export class AnnouncementLog {
       out['progress'] = view?.id === whimId
         ? whimProgressText(this.strings, this.registry, String(whimId), view.have, view.count, view.made === true)
         : whimProgressText(this.strings, this.registry, String(whimId), 0);
-      out['how'] = whimHowText(this.registry, String(whimId), this.strings, readers);
+      out['how'] = event.type === 'WhimNone' ? whimBackText(this.registry, String(whimId), this.strings, readers) : whimHowText(this.registry, String(whimId), this.strings, readers);
       if (event.type === 'WhimWaiting') out['n'] = Number(e['daysLeft'] ?? 0);
     }
     // 10 § The midwinter feast: how long there is and what is wanting; what it had, and what it was shortest of.
@@ -623,7 +640,7 @@ export class AnnouncementLog {
     if (event.type === 'CavernWord') out['things'] = brinkWords(readers, this.registry, this.strings, Number(e['cavern']), Number(e['tile']), Number(e['vein'] ?? -1));
     if (event.type === 'DeepsilverWord') out['way'] = paleFrom(readers, this.strings, Number(e['vein']));
     if (event.type === 'MidwinterFeast') out['short'] = e['short'] === '' ? '' : this.strings.get(`announce.midwinter.short.${String(e['short'])}`);
-    if (event.type === 'MidwinterFeast') out['who'] = this.feastCame(Number(e['came'] ?? 0), Number(e['hall'] ?? 0), e['grade'] === 'great');
+    if (event.type === 'MidwinterFeast') out['who'] = this.feastCame(Number(e['came'] ?? 0), Number(e['hall'] ?? 0), e['grade'] === 'great') + this.feastWatch(readers, e);
     // 21 § The traveller snowed in: who they are, and what they paid with.
     if (/^Traveller/.test(event.type)) Object.assign(out, travellerParams({ readers, registry: this.registry, strings: this.strings }, e));
     // 10 § Titles: a title reads by its name ("is now the Thane"); the line of a title taken away names who held it.
@@ -680,7 +697,7 @@ export class AnnouncementLog {
     }
     // 18 § Player-facing behavior: a breach names its place ("Cavern 2 is open at (2,14,z13)."), as
     // does a vein seen and not dug (03 § Discovery: "Deepsilver has been seen at (20,21,z4)."), and the revenant's skull, his rising and his axe.
-    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened' || event.type === 'CavernHallSeen' || event.type === 'GroveLit' || event.type === 'VeinFound' || event.type === 'WaterStruck' || event.type === 'MagmaLoose' || REVENANT_PLACED.has(event.type)) && typeof e['tile'] === 'number' && e['tile'] >= 0) {
+    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened' || event.type === 'CavernHallSeen' || event.type === 'GroveLit' || event.type === 'VeinFound' || event.type === 'WaterStruck' || event.type === 'WaterOverhead' || event.type === 'MagmaLoose' || REVENANT_PLACED.has(event.type)) && typeof e['tile'] === 'number' && e['tile'] >= 0) {
       const at = readers.map.unpack(e['tile']);
       out['x'] = at.x;
       out['y'] = at.y;
@@ -874,7 +891,10 @@ export class AnnouncementLog {
    */
   private huntAmmoKey(hunter: EntityId, readers: ReaderSet, params: Record<string, string | number>): string | null {
     const where = huntAmmo(readers, this.registry, hunter);
-    if (where === null || where.loose + where.stocked === 0) return null;
+    if (where === null) return null;
+    // Named, since the stock bar's Ammo counts bolts, arrows and stones together.
+    params['ammo'] = itemName(this.registry, this.strings, where.ammo, 2);
+    if (where.loose + where.stocked === 0) return 'announce.hunt_no_ammo_named';
     params['loose'] = `${where.loose} ${itemName(this.registry, this.strings, where.ammo, where.loose)}`;
     params['stocked'] = `${where.stocked} ${itemName(this.registry, this.strings, where.ammo, where.stocked)}`;
     return where.stocked === 0 ? 'announce.hunt_no_ammo_loose' : where.loose === 0 ? 'announce.hunt_no_ammo_stocked' : 'announce.hunt_no_ammo_both';
@@ -1018,6 +1038,8 @@ export class AnnouncementLog {
       out['takings'] = takings.length > 0 ? this.strings.get('announce.sortie.takings', { goods: takingsText(this.strings, this.registry, takings), worth: takingsWorth(this.registry, takings).toLocaleString('en-US') })
         : Number(e['ours'] ?? 0) > 0 ? this.strings.get('announce.sortie.what_was_ours') : e['outcome'] === 'looked' || e['outcome'] === 'turned_back' ? '' : this.strings.get('announce.sortie.no_takings');
     }
+    // 27 § The tale: the line of a party's return offers it; when somebody died the game has stopped, and the line says how to go on.
+    if (e['type'] === 'SortieReturned') out['tale'] = !taleTold(readers, e['sortieId']) ? '' : this.strings.get(ids('dead').length > 0 ? 'announce.sortie.home_tale_dead' : 'announce.sortie.home_tale');
     out['beasts'] = ids('beasts').length === 0 ? '' : this.strings.get('announce.sortie.beasts', { n: ids('beasts').length });
     if (typeof e['dueTick'] === 'number') out['date'] = dayWords(e['dueTick']);
     if (typeof e['dwarfId'] === 'number') out['name'] = names([e['dwarfId']]);
@@ -1162,6 +1184,8 @@ export class AnnouncementLog {
     if (typeof idea === 'number' && event.type !== 'ArtifactMade') line.idea = idea;
     if (event.type === 'MidwinterOffered') line.feast = true;
     if (event.type === 'TravellerOffered') line.traveller = event['id'] as EntityId;
+    const sortieId = (event as unknown as Record<string, unknown>)['sortieId'];
+    if (event.type === 'SortieReturned' && taleTold(readers, sortieId)) line.tale = sortieId as number;
     if (event.type === 'RaidersOffer') line.raiders = event['partyId'] as EntityId;
     return line.focus === done.focus ? done : { ...done, focus: line.focus };
   }
@@ -1355,7 +1379,7 @@ export class AnnouncementLog {
       if (this.strings.has(`announce.legendary.${String(fields['skill'])}`)) key = `announce.legendary.${String(fields['skill'])}`;
       else if ((skill?.military ?? null) !== null) key = 'announce.legendary.arms';
     }
-    if (event.type === 'MidwinterFeast' && fields['again'] === true) key = 'announce.midwinter.great_again';
+    if (event.type === 'MidwinterFeast' && fields['grade'] === 'great' && (fields['again'] === true || fields['more'] === true)) key = `announce.midwinter.great_${fields['more'] === true ? 'more' : 'again'}`;
     // 18 § Arrival and warning: a raid's warning by its size band, a siege's by its kind.
     if (event.type === 'ThreatWarning') {
       const which = fields['kind'] === 'siege' ? 'siege' : fields['kind'] === 'raid' ? String(fields['sizeBand']) : '';
@@ -1386,6 +1410,12 @@ export class AnnouncementLog {
       const day = Math.floor(tick / TICKS_PER_DAY);
       if (this.waterDay === day) return null;
       this.waterDay = day;
+    }
+    // Water overhead: the same, for a bed that holds.
+    if (event.type === 'WaterOverhead') {
+      const day = Math.floor(tick / TICKS_PER_DAY);
+      if (this.bedDay === day) return null;
+      this.bedDay = day;
     }
     if (event.type === 'RestlessNear') {
       const night = Math.floor((tick - TICKS_PER_DAY / 2) / TICKS_PER_DAY);
@@ -1549,6 +1579,24 @@ export class AnnouncementLog {
     if (event.type === 'CreatureDied' && typeof creatureId === 'number' && !dwarfDeath) {
       severity = petDeath ? 'alert' : 'note';
     }
+    // 17 § Registrations: a foe's or a wild animal's lost limb is the fight's news (the Combat tab), a tame one's a note, and one's that is gone none; a foe's infection is its own affair.
+    if ((event.type === 'LimbLost' || event.type === 'InfectionStarted') && typeof creatureId === 'number' && !readers.entities.has(creatureId, C.Brain)) {
+      const faction = readers.entities.get(creatureId, C.Creature)?.faction;
+      const ours = faction === 'fortress';
+      if (event.type === 'InfectionStarted') {
+        if (faction === undefined || !ours) return null;
+      } else {
+        if (faction === undefined && fields['species'] === this.registry.table('creatures').index('dwarf')) return null;
+        if (!ours) return this.done(this.append('note', text, tick, focus, 'combat', key));
+      }
+      severity = 'note';
+    }
+    // 15 § Registrations: a quarrel says with whom; both dwarves' "Had an argument." is then no line of its own.
+    if (key === 'announce.sulk.argue' && Number(fields['partnerId'] ?? 0) !== 0 && readers.entities.has(Number(fields['partnerId']), C.Creature)) {
+      const one = this.strings.get('announce.sulk.argue.with', { ...params, other: this.creatureLabel(readers, Number(fields['partnerId']) as EntityId, false) });
+      if (typeof creatureId === 'number' && readers.entities.has(creatureId, C.Brain)) return this.announceCrowd(creatureId, key, params, one, severity, tick, focus);
+    }
+    if (LOG_CROWDS.includes(key) && typeof creatureId === 'number' && readers.entities.has(creatureId, C.Brain)) return this.announceCrowd(creatureId, key, params, text, severity, tick, focus);
     // 14 § Registrations: a room the log has already told as fine as this, or finer, is no news (a chair moved and put back).
     if (key === 'announce.room_quality' && this.roomTold(String(params['room'] ?? ''), Number(fields['tier']))) severity = 'note';
     // A blow that does no damage says so, rather than "0 edge".
@@ -1852,7 +1900,7 @@ export class AnnouncementLog {
     return { key, text: this.strings.get(key, params) };
   }
 
-  /** A side of an engagement by species, in the order they joined: one by its name or "a dog", more counted ("4 dwarves"). */
+  /** A side of an engagement by species, in the order they joined: one by its name or "a dog", more counted ("4 dwarves"); past `LOG_FIGHT_KINDS` kinds the rest are "14 others". */
   private fightersText(fighters: readonly Fighter[]): string {
     const groups = new Map<number, Fighter[]>();
     for (const f of fighters) groups.set(f.species, [...groups.get(f.species) ?? [], f]);
@@ -1862,6 +1910,11 @@ export class AnnouncementLog {
       if (group.length === 1) return creatureWords(this.strings, this.registry, first.name, first.species);
       return `${group.length} ${speciesPlural(table.byIndex(first.species))}`;
     });
+    // A siege of eleven kinds is no line: the first kinds, and how many others.
+    if (parts.length > LOG_FIGHT_KINDS + 1) {
+      const others = [...groups.values()].slice(LOG_FIGHT_KINDS).reduce((n, group) => n + group.length, 0);
+      parts.splice(LOG_FIGHT_KINDS, parts.length, this.strings.get('announce.engagement.others', { n: others }));
+    }
     if (parts.length <= 1) return parts[0] ?? '';
     return this.strings.get('announce.list_and', { list: parts.slice(0, -1).join(', '), last: parts[parts.length - 1] as string });
   }
@@ -2130,7 +2183,7 @@ export class AnnouncementLog {
     if (open !== undefined && this.lines.includes(open.line) && dayIndexOf(open.line.tick) === dayIndexOf(tick)) {
       if (!open.ids.includes(id)) { open.ids.push(id); open.names.push(name); }
       const said = this.starvingText(open.names, need, spec);
-      open.line.text = said.text;
+      open.line.text = this.underHearth(readers, said.text);
       open.line.key = said.key;
       open.line.tick = tick;
       const news = this.starvingNews(open.told, open.names.length, tick);
@@ -2139,10 +2192,15 @@ export class AnnouncementLog {
     }
     const focus = focusOf(event, readers);
     const said = this.starvingText([name], need, spec);
-    const line = this.append(spec.severity, said.text, tick, focus, spec.category, said.key);
+    const line = this.append(spec.severity, this.underHearth(readers, said.text), tick, focus, spec.category, said.key);
     const news = open === undefined || this.starvingNews(open.told, 1, tick);
     this.starving.set(need, { line, ids: [id], names: [name], told: news ? { n: 1, tick } : open.told });
     return { line, severity: spec.severity, focus, ...(news ? {} : { folded: true }) };
+  }
+
+  /** What keeps a hall from its still and its kitchen for weeks after the raiders are gone: "… Under the Hearth alert nobody works: [m] [1] lowers it." */
+  private underHearth(readers: ReaderSet, text: string): string {
+    return readers.has('16') && readers.of<CombatReader>('16').alert() === 'hearth' ? `${text} ${this.strings.get('announce.starving.hearth')}` : text;
   }
 
   /** Whether the starving line of `n` dwarves is news after it was last told. */
@@ -2212,6 +2270,33 @@ export class AnnouncementLog {
     return { line, severity, focus };
   }
 
+  /**
+   * 24 § Announcements and the log, Cut off: the thing that keeps dwarves from the drink or the food in the stores, its
+   * place, and who they are: "Weapon rack #1 at (12,30,z27) shuts 11 dwarves off from the drink and the food. [u]
+   * lists them first." Its focus is the thing, its subject the first of them.
+   */
+  cutOffAlert(readers: ReaderSet, cut: CutOff, tick: number): Announced {
+    const s = this.strings;
+    const names = cut.ids.map((id) => readers.entities.get(id, C.Creature)?.name ?? s.get('announce.unknown_dwarf'));
+    const who = names.length > LOG_CUT_OFF_NAMES ? s.get('announce.cut_off.many', { n: names.length }) : listText(s, names, 'and');
+    const goods = listText(s, cut.needs.map((need) => s.get(`announce.cut_off.goods.${need}`)), 'and');
+    const { x, y, z } = readers.map.unpack(cut.tile);
+    const key = `announce.cut_off.${cut.by}`;
+    const text = s.get(key, { what: cut.buildingId === 0 ? '' : buildingName({ readers, registry: this.registry }, cut.buildingId), x, y, z, who, have: s.get(names.length === 1 ? 'announce.cut_off.has' : 'announce.cut_off.have'), goods });
+    const line = this.append('alert', text, tick, cut.tile, undefined, key);
+    line.subject = cut.ids[0] as EntityId;
+    return { line, severity: 'alert', focus: cut.tile };
+  }
+
+  /** When the line above last named something on one of `tiles`, or anything with null, by the lines still in the log. */
+  cutOffTold(tiles: readonly TileIndex[] | null): number | undefined {
+    for (let k = this.lines.length - 1; k >= 0; k -= 1) {
+      const line = this.lines[k] as LogLine;
+      if (line.key?.startsWith('announce.cut_off.') === true && (tiles === null || (line.focus !== undefined && tiles.includes(line.focus)))) return line.tick;
+    }
+    return undefined;
+  }
+
   /** The great moments, the first bar and the first forged piece (T-1664): each once in a hall, its focus the thing made, else the workshop. */
   firstMetalAlerts(events: readonly GameEvent[], readers: ReaderSet, told: string[], tick: number): Announced[] {
     return firstMetal(events, { readers, registry: this.registry, strings: this.strings }, told).map(({ key, text, itemId, workshopId }) => {
@@ -2227,6 +2312,17 @@ export class AnnouncementLog {
     told.push('placed');
     const focus = entityTile(readers, wait.buildingId);
     return { line: this.append('alert', wait.text, tick, focus, undefined, wait.key), severity: 'alert', focus };
+  }
+
+  /** Loose and costly (T-1780): asked once a day, told once a season; its focus is the first of the things. */
+  looseGoodsNote(readers: ReaderSet, ui: { looseGoods: LooseGoods | null }, tick: number): Announced | null {
+    const { state, line: said } = looseGoods({ readers, registry: this.registry, strings: this.strings }, ui.looseGoods, tick);
+    ui.looseGoods = state;
+    if (said === null) return null;
+    const focus = entityTile(readers, said.itemId);
+    const line = this.append('note', said.text, tick, focus, undefined, 'announce.loose_goods');
+    line.goods = true;
+    return { line, severity: 'note', focus };
   }
 
   /** 18 § Player-facing behavior, The hall lies open: the way in that the Hearth alert's doors leave open, or would; its focus is the place. */
@@ -2296,8 +2392,47 @@ export class AnnouncementLog {
       const said = why === '' ? this.say(spec.stringKey, { dwarf }) : this.say('announce.mood_tier_why', { dwarf, why });
       return { key: said.key, text: capitalize(said.text) };
     }
-    const first = names.map((n) => n.split(' ')[0] ?? n).join(', ');
+    const first = this.firstNames(names);
     return this.say(why === '' ? 'announce.mood_tier_many' : 'announce.mood_tier_many_why', { n: names.length, names: first, why });
+  }
+
+  /**
+   * 24 § Announcements and the log: the news of `LOG_CROWDS`, which a fight brings to one dwarf after another, is one line a day,
+   * as the starving line is, and it moves to the newest place when it is news: "Ivar Coaleye is wounded and needs care.", then "3 dwarves are wounded and need care: Ivar, Asa, Liv."
+   * It goes to the latest dwarf, and it is news (a flash, a pause) by the starving line's rule. A dwarf it names already makes none.
+   */
+  private announceCrowd(id: number, key: string, params: Readonly<Record<string, string | number>>, one: string, severity: Severity, tick: number, focus: TileIndex | undefined): Announced | null {
+    const name = String(params['dwarf'] ?? '');
+    const open = this.crowds.get(key);
+    if (open === undefined || !this.lines.includes(open.line) || dayIndexOf(open.line.tick) !== dayIndexOf(tick)) {
+      const line = this.append(severity, one, tick, focus, undefined, key);
+      line.subject = id;
+      this.crowds.set(key, { line, ids: [id], names: [name], told: { n: 1, tick } });
+      return { line, severity, focus };
+    }
+    if (open.ids.includes(id)) return null;
+    open.ids.push(id);
+    open.names.push(name);
+    const said = this.say(`${key}.many`, { ...params, count: open.names.length, names: this.firstNames(open.names) });
+    open.line.text = said.text;
+    open.line.key = said.key;
+    open.line.tick = tick;
+    open.line.subject = id;
+    if (focus !== undefined) open.line.focus = focus;
+    const news = this.starvingNews(open.told, open.names.length, tick);
+    if (news) {
+      open.told = { n: open.names.length, tick };
+      this.lines.splice(this.lines.indexOf(open.line), 1);
+      this.lines.push(open.line);
+    }
+    return { line: open.line, severity, focus: open.line.focus, ...(news ? {} : { folded: true }) };
+  }
+
+  /** The first names of a day's line, at most `LOG_STARVING_NAMES`, and how many more: "Asa, Njal, Liv", "Jarl, Signe, Asa, Njal, Liv, Dain and 25 more". */
+  private firstNames(names: readonly string[]): string {
+    const first = names.slice(0, LOG_STARVING_NAMES).map((n) => n.split(' ')[0] ?? n).join(', ');
+    const more = names.length - LOG_STARVING_NAMES;
+    return more > 0 ? this.strings.get('announce.names_more', { names: first, more }) : first;
   }
 
   /**
@@ -2351,7 +2486,7 @@ export class AnnouncementLog {
    * habit of the night; a wish that cannot be granted; and that it has gone, by what let it go. The line
    * goes to the lingerer, by day to its haunt.
    */
-  private announceLingerer(event: GameEvent, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced {
+  private announceLingerer(event: GameEvent, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
     const e = event as unknown as Record<string, unknown>;
     const name = String(e['name'] ?? '');
     const tile = Number(e['tile'] ?? -1);
@@ -2368,6 +2503,8 @@ export class AnnouncementLog {
       if (l?.seek !== undefined) Object.assign(params, seekParams({ readers, registry: this.registry, strings: this.strings }, l.seek));
       params['n'] = Number(e['n'] ?? 0);
       const key = this.weekKey(e, readers);
+      // The plain line, that it is still here, is worth a smile once a season; what one of them does is told each week.
+      if (key === 'announce.lingerer_week.stands' && this.keyThisSeason(key, tick)) return null;
       const at = lingererTile(readers, Number(e['id']));
       const line = this.append(spec.severity, this.strings.get(key, params), tick, at >= 0 ? at : undefined, spec.category, key);
       if (l !== undefined) line.subject = Number(e['id']);
@@ -2464,6 +2601,9 @@ export class AnnouncementLog {
     if (row?.trigger?.event === 'MasterworkCreated' && (this.masterworks.get(id)?.n ?? 0) > 1) return null;
     const params = this.params(event, readers);
     const name = String(params['dwarf'] ?? '');
+    // One that is gone by the time its line is made (dead in the same ticks) says nothing.
+    if (name === '') return null;
+    if (thoughtId === 'argued' && this.lines.slice(-40).some((l) => l.key?.startsWith('announce.sulk.argue') === true && tick - l.tick <= 1)) return null;
     const did = thoughtId === 'raid_repelled' && this.drove !== null && tick - this.drove.tick <= 1 ? droveWords(this.strings, this.registry, this.drove.by, tick) : null;
     const thought = did?.thought ?? String(params['thought'] ?? '');
     const open = this.thoughtLines.get(thoughtId);
@@ -2808,10 +2948,17 @@ export class AnnouncementLog {
     return { line: this.append(severity, text, tick, focus, undefined, key), severity, focus };
   }
 
-  /** 10 § The midwinter feast: how many of the hall came, "14 came, and drank for 65."; '' when all did, and for an event that does not say. */
+  /** 10 § The midwinter feast: how many of the hall came, "14 came, and drank for 65.", or that all did; '' for an event that does not say. */
   private feastCame(came: number, hall: number, enough: boolean): string {
-    if (came >= hall) return '';
+    if (hall === 0) return '';
+    if (came >= hall) return this.strings.get('announce.midwinter.came.all');
     return this.strings.get(`announce.midwinter.came.${enough && came * 2 < hall ? 'few' : 'some'}`, { came, hall });
+  }
+
+  /** The same: who stood the watch meanwhile, and whether an alarm broke the feast up. */
+  private feastWatch(readers: ReaderSet, e: Record<string, unknown>): string {
+    const names = (Array.isArray(e['watch']) ? (e['watch'] as EntityId[]) : []).map((id) => this.creatureLabel(readers, id, false));
+    return `${names.length === 0 ? '' : this.strings.get('announce.midwinter.came.watch', { names: listText(this.strings, names, 'and') })}${e['alarm'] === true ? this.strings.get('announce.midwinter.came.alarm') : ''}`;
   }
 
   /**
@@ -2915,7 +3062,7 @@ export class AnnouncementLog {
     }
     // T-1672: nobody can bring such a body, so its line comes again only by the week.
     if (this.collecting === null && key === 'announce.unburied.unreachable_slab' && this.lines.some((l) => l.key === key && l.subject === subject && l.text === text &&
-      tick - l.tick < 7 * TICKS_PER_DAY)) return null;
+      tick - (l.last ?? l.tick) < 7 * TICKS_PER_DAY)) return null;
     const focus = tile >= 0 ? tile : undefined;
     const done = this.appendStanding('alert', text, tick, focus, undefined, key);
     done.line.subject = subject;
@@ -3076,6 +3223,12 @@ export class AnnouncementLog {
     const words = plain(text.length > 0 ? text.charAt(0).toUpperCase() + text.slice(1) : text);
     const season = Math.floor(dayIndexOf(tick) / DAYS_PER_SEASON);
     return this.lines.some((line) => line.key === key && plain(line.text) === words && line.tick !== tick && Math.floor(dayIndexOf(line.tick) / DAYS_PER_SEASON) === season);
+  }
+
+  /** Whether the log holds a line of the key from the season of `tick`, whatever its words. */
+  private keyThisSeason(key: string, tick: number): boolean {
+    const season = Math.floor(dayIndexOf(tick) / DAYS_PER_SEASON);
+    return this.lines.some((line) => line.key === key && Math.floor(dayIndexOf(line.tick) / DAYS_PER_SEASON) === season);
   }
 
   /** The condition a standing alert's line tells of: its key's naming placeholders as its text fills them ('' for the fortress's own). */

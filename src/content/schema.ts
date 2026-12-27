@@ -605,6 +605,7 @@ const habitParams = obj({
   trinket: opt(int),
   metals: opt(arr(materialRef, 1)),
   keeps: opt(int),
+  fill: opt(int),
   drawnBy: opt(int),
   drawnTimes: opt(int),
   stock: opt(enumOf(['loose_food'])),

@@ -19,7 +19,7 @@ import type { Surface } from '../surface';
 import { acceleratorLabel } from '../keymap';
 import { PanelFilter, drawPanelFilter } from './filter';
 import { buildingName, buildingNumber, capitalize, jobBlockText, keepCounts, type JobBlockText, wrapHang, wrapText } from '../messages';
-import { jobWait } from '../job-wait';
+import { jobWait, toolLines } from '../job-wait';
 import { byTrouble, jobTrouble, siteOf, type JobPart, type JobTrouble } from '../job-trouble';
 import { inspiredJobText } from '../inspiration';
 import { captionButtons, clampList, elsewhere, keyCells, label, separator, table, wrapLabel, type ListState } from '../widgets';
@@ -60,6 +60,8 @@ interface JobsView {
   readonly placed: ReadonlyMap<number, Placed>;
   /** What the dwarves are at ({@link dwarvesLine}). */
   readonly doing: string;
+  /** Who has the picks or the axes while many jobs wait for them ({@link toolLines}). */
+  readonly tools: readonly string[];
 }
 
 /**
@@ -210,7 +212,8 @@ export class JobsPanel {
   }
 
   private build(ctx: PanelContext): JobsView {
-    const jobs = this.jobs(ctx);
+    const all = this.allJobs(ctx);
+    const jobs = this.jobs(ctx, all);
     const clock = ctx.noPathClock?.() ?? null;
     const placed = new Map<number, Placed>();
     const parts: Record<JobPart, Placed[]> = { stuck: [], work: [], aside: [] };
@@ -227,7 +230,7 @@ export class JobsPanel {
     const fold = aside.length > 0 && this.filter.value === '';
     if (fold) rows.push({ jobs: aside.map((p) => p.job), part: 'aside', fold: true, key: FOLD_KEY });
     if (!fold || this.asideOpen) rows.push(...this.batches(ctx, 'aside', aside));
-    return { jobs, rows, placed, doing: dwarvesLine(ctx) };
+    return { jobs, rows, placed, doing: dwarvesLine(ctx), tools: toolLines(ctx, all) };
   }
 
   /** The rows of one part: each batch one row until `Enter` opens it, in the place of its first job. */
@@ -330,6 +333,23 @@ export class JobsPanel {
       : { type: 'CancelJob', jobId: job.id });
     const species = row.jobs.length > 1 ? huntedSpecies(ctx, row) : null;
     return species === null ? cancels : [{ type: 'SetHuntable', species, on: false }, ...cancels];
+  }
+
+  /**
+   * `[w]`: the build jobs of the row take the cloth kept for wounds, or leave it again (12 § Cloth kept for
+   * dressings, Let go); null when the row waits for no kept cloth.
+   */
+  useKept(ctx: PanelContext): Command[] | null {
+    const row = this.selectedRow(ctx);
+    if (row === undefined || row.fold || this.keptLine(row.jobs[0]) === '') return null;
+    const on = row.jobs[0]?.data['takesKept'] !== true;
+    return row.jobs.map((job) => ({ type: 'UseKeptCloth', buildingId: job.target.ref, on }));
+  }
+
+  /** The strings key of that key's caption for a job: it waits for the kept cloth, or may take it; '' for any other job. */
+  keptLine(job: JobLike | undefined): string {
+    if (job === undefined || job.state !== 'blocked') return '';
+    return job.data['clothKept'] === true ? 'ui.jobs.kept_off' : job.data['takesKept'] === true ? 'ui.jobs.kept_on' : '';
   }
 
   /** The tile a job is at: its target tile, or its target entity's tile. */
@@ -573,7 +593,7 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   const counts = wrapText(strings.get('ui.jobs.counts', { open: c.open, claimed: c.claimed, blocked: c.blocked }), width, 2);
   counts.forEach((line, k) => label(s, rect.col + 1, rect.row + k, line, { fg: t.value, width }));
   // The job list is read once for a world's stamp: every read copies the whole board.
-  const { jobs, rows, placed, doing } = panel.view(ctx);
+  const { jobs, rows, placed, doing, tools } = panel.view(ctx);
   // What the hall is doing: its dwarves by what they are at.
   const doingLines = doing === '' ? [] : wrapText(doing, width, 3);
   doingLines.forEach((line, k) => label(s, rect.col + 1, rect.row + counts.length + k, line, { width }));
@@ -592,9 +612,17 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   const summary = stuckSummary(ctx, stuck, troubles.filter((p) => p.trouble.part === 'aside').length);
   const summaryLines = summary === '' ? [] : wrapText(summary, width, 2);
   summaryLines.forEach((line, k) => label(s, rect.col + 1, filterRow + 3 + k, line, { fg: stuck.length > 0 ? t.alert : t.dim, width }));
+  let wantRow = filterRow + 3 + summaryLines.length;
+  // Who has the picks while the digs wait: a click opens the labor manager, where mining is put first.
+  for (const text of tools) {
+    const lines = wrapText(text, width, 7);
+    lines.forEach((line, k) => label(s, rect.col + 1, wantRow + k, line, { fg: t.alert, width }));
+    const manager = ctx.laborManager;
+    if (manager !== undefined) s.hit({ col: rect.col + 1, row: wantRow, cols: width, rows: lines.length }, () => manager({}));
+    wantRow += lines.length;
+  }
   // What waits for the player: the alerts that stay true, in the one place that does not scroll away.
   const wants = orders?.wants?.list ?? [];
-  let wantRow = filterRow + 3 + summaryLines.length;
   if (wants.length > 0) {
     separator(s, rect.col + 1, wantRow, width, strings.get('ui.jobs.wants', { n: wants.length }));
     wantRow += 1;
@@ -630,7 +658,9 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   const waitingShown = waiting.slice(list.scroll, list.scroll + WAITING_ROWS).map((o) => ({ ...o, lines: wrapHang(keepCounts(elsewhere(o.text, OWN_LETTERS)), width, 2) }));
   const waitingRows = waiting.length === 0 ? 0 : waitingShown.reduce((n, o) => n + o.lines.length, 0) + 1;
   // The reason wraps over as many rows as it needs, the list giving them up down to its header and one row.
-  const detail = detailText === '' ? [] : wrapText(elsewhere(detailText, OWN_LETTERS), width, Math.max(2, rect.rows - top - 5 - priorities.length - waitingRows - 2));
+  const keptKey = panel.keptLine(chosen);
+  const detail = detailText === '' && keptKey === '' ? [] : wrapText(elsewhere(detailText, OWN_LETTERS), width, Math.max(2, rect.rows - top - 5 - priorities.length - waitingRows - 2));
+  if (keptKey !== '') detail.push(strings.get(keptKey));
   const detailColor = waitText !== '' || (chosenRow !== undefined && chosenRow.part !== 'stuck') ? t.value : t.alert;
   const height = Math.max(2, rect.rows - top - 5 - priorities.length - detail.length - waitingRows);
   // The columns keep their widths and cut names only: a job too long for its column is named by its
@@ -694,7 +724,8 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   }
   let row = rect.row + top + height;
   for (const line of detail) {
-    label(s, rect.col + 1, row, line, { fg: detailColor, width: rect.cols - 2, keys: false, caps: true });
+    if (keptKey !== '' && line === detail[detail.length - 1]) captionButtons(s, rect.col + 1, row, line, [ownKeyRun(ctx, 'w')], { width: rect.cols - 2 });
+    else label(s, rect.col + 1, row, line, { fg: detailColor, width: rect.cols - 2, keys: false, caps: true });
     row += 1;
   }
   if (waiting.length > 0 && orders !== undefined) {

@@ -35,6 +35,7 @@ import type { FortressHost } from '../screens/fortress';
 import { creaturesAt } from './look';
 import { creatureWords } from '../announcements';
 import { gaveGroundText, heldBack, killHeldText } from '../held-back';
+import { squadToolsText } from '../job-wait';
 import { listText, militaryNoSquad, wrapHang, wrapText, zoneName, zonesByNumber } from '../messages';
 import { chiefMedicJoins } from '../wounded-wait';
 import { SQUAD_NAME_MAX_CHARS } from '../constants';
@@ -1329,6 +1330,11 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
   }
   const green = greenArchersText(ctx, squad);
   for (const part of green === '' ? [] : wrapHang(green, width, 2)) {
+    label(s, col, row, part, { fg: t.alert, width, keys: false });
+    row += 1;
+  }
+  const keeps = squadToolsText(ctx, squad.members);
+  for (const part of keeps === '' ? [] : wrapHang(keeps, width, 3)) {
     label(s, col, row, part, { fg: t.alert, width, keys: false });
     row += 1;
   }

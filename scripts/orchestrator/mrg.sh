@@ -22,6 +22,9 @@ mkdir -p "$NOTES/tmp"
 br=$1; head=$2; ids=$3; src=$4; shift 4
 git fetch -q origin "$br" && git merge --no-ff --no-commit "origin/$br" 2>&1 | grep -i "conflict\|went well"
 git status --short | grep -v '^[MADR] '
+# A conflict is resolved by hand: the steps below stage whole folders and would hide it.
+left=$(git diff --name-only --diff-filter=U)
+[ -n "$left" ] && { echo "STOPPED at conflicts; resolve and stage them, then number, close and check by hand:"; echo "$left"; exit 1; }
 nums=""; sedx=""
 for p in "$@"; do
   slug=${p%:*}; n=${p#*:}

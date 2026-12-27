@@ -131,11 +131,12 @@ interface Building { type: Idx<BuildingDef>; material: Idx<MaterialDef>; state: 
                      burnDays?: number /* a candle stand's days burned of its burning candle (14 § Candle stands and lanterns); absent: none */,
                      pyre?: { burning?: true; until: Tick; bodies: number; great?: Tick; seenSince?: Tick; seen?: EntityId[]; match?: EntityId } /* a pyre's fire (14 § The pyre): on fire until then, its bodies, when a great one was last lit, who has watched since when, who has set the match for the next; absent: never lit, no match */,
                      number?: number /* its number among the buildings of its type, fixed at placing (14 § Names and numbers); absent: an older save, numbered at load */ }
-interface WorkOrder { serial?: number /* stable global identity */; recipe: Idx<RecipeDef> /* a study order: minus its Idx<StudyDef> (12 § Studies) */; remaining: number; mode: 'once'|'maintain'; threshold: number;
+interface WorkOrder { serial?: number /* stable global identity */; recipe: Idx<RecipeDef> /* a study order: minus its Idx<StudyDef> (12 § Studies) */; remaining: number; mode: 'once'|'maintain'; threshold: number; forWish?: { by: EntityId; quality: number } /* 12 § Work orders, For the Thane's wish; absent: an ordinary order */;
                       priority: Priority; materialFilter: Idx<MaterialDef> | string | null;
                       targetType?: Idx<ItemTypeDef> /* a transform recipe's input 0 narrowed to one type; absent: any */;
                       forZoneId?: EntityId /* the tomb a standing coffin order makes coffins for (12 § Work orders); absent: none */;
-                      waitingSince?: Tick /* a workshop has started other orders before it since then (12 § Work orders, Turns); absent: it waits for nobody */ }
+                      waitingSince?: Tick /* a workshop has started other orders before it since then (12 § Work orders, Turns); absent: it waits for nobody */;
+                      takesKept?: true /* it takes the cloth kept for wounds too (12 § Cloth kept for dressings, Let go); absent: it leaves it */ }
 interface OutOfReach { recipe: string /* recipe id */; material?: Idx<MaterialDef> | string /* the order's materialFilter; absent: null */;
                        target?: Idx<ItemTypeDef> /* the order's targetType; absent: none */; input: string /* item ids, '|'-joined */;
                        until: Tick /* skipped until; kept after it until such an order starts or none is left */ }
@@ -184,7 +185,7 @@ interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush
 interface ShutInFace { id: EntityId; kind: 'door'|'hatch'|'bridge'|'gate'|'wall'; tile: TileIndex; stands: TileIndex[] /* square to it first */ }
 interface ShutInState { since: Tick /* put on by each day it was fed */; who: EntityId[] /* shut in now; empty: none */; lookedTick: Tick; face?: ShutInFace; at?: TileIndex /* where the chief of them stands */;
                         work?: { id: EntityId; role: 'breaker'|'picklock'|'ram'; done: number /* a picklock's ticks */; since: Tick }; given?: EntityId[] /* works given up */; told?: EntityId /* the work told of */; cornered?: true;
-                        day?: number; fed?: number; offer?: 'open'|'yes'|'no' /* absent: not made */; word?: Tick /* of the first yes */; truce?: Tick /* the same, while the word holds */; paid?: true; rush?: Tick }
+                        day?: number; fed?: number; offer?: 'open'|'yes'|'no' /* absent: not made */; word?: Tick /* of the first yes */; truce?: Tick /* the same, while the word holds */; paid?: true; home?: number /* how many went off the map by the hall's word; absent: none */; rush?: Tick }
 interface BeastTook { what: string /* food, drink, hoard, crops or animal */; id: string; material?: string; count: number; worth?: number /* the lot, in marks; absent: counted in units */ }
 interface BeastBurn { what: 'building'|'crops'; id: EntityId; typeId: string; number: number; tiles: TileIndex[]; stand: TileIndex; since?: Tick }
 interface BeastVisit { species: string; stayUntil: Tick; engaged?: Tick /* absent: let be */; quarrel?: { ground: TileIndex; last: Tick } /* let be, whom it went for on its ground: where it stood as it began, the last tick it held to it */; calmUntil?: Tick /* let be, a blow of its own went home: it minds nobody until then */; took: BeastTook[]; day?: BeastTook[] /* since its last note */;

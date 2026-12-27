@@ -558,10 +558,13 @@ export function raidEndedText(strings: Strings, registry: Registry, readers: Rea
   const frozen = left.filter((m) => frozenDown(readers, m)).length;
   if (party.purpose === 'thief') return outcome === 'looted' ? null : said(down > 0 ? 'announce.raid_ended.thief_down' : 'announce.raid_ended.thief');
   const total = party.members.length;
-  const fled = Math.min(total, party.despawnedCount ?? 0);
+  const gone = Math.min(total, party.despawnedCount ?? 0);
+  // Those who laid all down and went by the hall's word have not fled (18 § Party AI, Shut in).
+  const byWord = Math.min(gone, party.shutIn?.home ?? 0);
+  const fled = gone - byWord;
   // A member in a cage when its party ended (18 § Party AI) is caught, not fled or fallen.
   const caught = party.members.filter((m) => readers.entities.alive(m) && (readers.entities.get(m, C.Creature)?.cagedIn ?? 0) !== 0).length;
-  const fell = Math.max(0, total - fled - caught - down);
+  const fell = Math.max(0, total - gone - caught - down);
   const goods = party.escapedLootCount ?? 0;
   const raiders = (n: number): string => strings.get(n === 1 ? 'announce.raid_ended.raider' : 'announce.raid_ended.raiders', { n });
   const parts: string[] = [];
@@ -570,6 +573,7 @@ export function raidEndedText(strings: Strings, registry: Registry, readers: Rea
     else if (outcome === 'withdrew') parts.push(strings.get('announce.raid_ended.left', { who: raiders(fled) }));
     else parts.push(strings.get('announce.raid_ended.fled', { who: raiders(fled) }));
   }
+  if (byWord > 0) parts.push(strings.get(parts.length === 0 ? 'announce.raid_ended.by_word_first' : 'announce.raid_ended.by_word', { n: byWord, who: raiders(byWord) }));
   if (fell > 0) {
     if (fell === total && total > 1) parts.push(strings.get('announce.raid_ended.all_fell', { n: fell }));
     else parts.push(strings.get(parts.length === 0 ? 'announce.raid_ended.fell_first' : 'announce.raid_ended.fell', { n: fell, who: raiders(fell) }));

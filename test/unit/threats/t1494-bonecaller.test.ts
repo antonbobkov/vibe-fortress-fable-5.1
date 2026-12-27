@@ -105,7 +105,7 @@ describe('T-1494 the warning and the panel', () => {
     log.register(w.game.world.registrations.announcements);
     const say = (event: Record<string, unknown>): string | undefined => log.announce(event as never, w.readers, w.tick)?.line.text;
     expect(say({ type: 'ThreatWarning', kind: 'raid', civ: 'gloam', sizeBand: 'band', edge: 'n', breakers: ['picklock'], bonecaller: true }))
-      .toBe('A band of goblin raiders has been seen at the northern edge, with a picklock and a bone-caller. They will come tomorrow.');
+      .toBe('A band of goblin raiders has been seen at the northern edge. They will come tomorrow, with a picklock and a bone-caller.');
     expect(say({ type: 'BonecallerWarned', kind: 'raid', edge: 'n', bodies: 7 }))
       .toBe('A bone-caller comes to raise the dead. 7 bodies in the open: burn them on a pyre [b > Special], or store them [z].');
     expect(say({ type: 'BonecallerWarned', kind: 'raid', edge: 'n', bodies: 1 })).toMatch(/ 1 body in the open: /);

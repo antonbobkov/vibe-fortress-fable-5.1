@@ -1,8 +1,8 @@
-import { onRuleOf, type BuildingsReader } from '@systems/buildings';
+import { onRuleOf, type BuildingsReader, type RoomPlanView } from '@systems/buildings';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { TerrainReader } from '@systems/terrain';
 import type { MoraleReader } from '@systems/morale';
-import { TICKS_PER_HOUR, LEVELS_VISIBLE_BELOW, MIN_VIEW_COLS } from '@core/constants';
+import { PRIORITY_DEFAULT, TICKS_PER_DAY, TICKS_PER_HOUR, LEVELS_VISIBLE_BELOW, MIN_VIEW_COLS } from '@core/constants';
 /**
  * The fortress screen: `ui-screens/fortress-screen.md`, `02-systems/24-ui-and-input.md`
  * § Fortress screen layout, § Input model, § Inspection, § Announcements and the log, and
@@ -29,13 +29,13 @@ import type { MapView } from '@render/map-view';
 import { GlyphMapView } from '@render/map-view-glyph';
 import { nearestBeast } from '../beast-hunt';
 import { paintMapMarkCells } from '../map-marks-cells';
-import { AnnouncementLog, creatureWords, missileWord, type Announced, type LogLine } from '../announcements';
+import { AnnouncementLog, combatOnly, creatureWords, missileWord, taleTold, type Announced, type LogLine } from '../announcements';
 import { drinkNews, StockWatch } from '../drink-low';
 import { barrowDialog, barrowNotice, barrowOrders, graveGoodDialog, sparingBarrows } from '../barrows';
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { FightWatch } from '../fight-watch';
 import { HintEngine, type HintRow } from '../hints';
-import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, SEAL_PREVIEW_TICKS, STATUS_HINT_SECONDS } from '../constants';
+import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, SEAL_PART_TILES, SEAL_PREVIEW_TICKS, STATUS_HINT_SECONDS, TALE_LINE_ROWS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
@@ -54,6 +54,8 @@ import { drawStocksPanel, StocksPanel } from '../panels/stocks';
 import { artifactCount } from '../panels/stocks-artifacts';
 import { drawUnitsPanel, dwarvesOf, idleCount, UnitsPanel } from '../panels/units';
 import { drawZonesPanel, removalConfirm, ZoneTool, zoneList } from '../panels/zones';
+import { ROOM_ZONE, siteOf, sketchText, type RoomActions } from '../panels/rooms';
+import type { RoomSite, RoomSketch } from '../room-plan';
 import { countStep, drawOrdersPanel, drawWorkshopPanel, OrdersPanel, type PickerPreset } from '../panels/orders';
 import { drawAnimalsPanel, AnimalsPanel } from '../panels/animals';
 import { drawMoodPanel, moodTierName, MoodPanel } from '../panels/mood';
@@ -66,7 +68,8 @@ import { CivilizationsPanel, drawCivilizationsPanel } from '../panels/civilizati
 import { DepotPanel, depotGaps, drawDepotPanel } from '../panels/depot';
 import { C, ItemFlag } from '@core/components';
 import { CHARGE_POWDER, powderWayText, TRAP_POWDER } from '../powder-warning';
-import { blockedTiles, mayPart, roomShutBy, sealedBy } from '../seal-check';
+import { blockedTiles, mayPart, sealedBy, wayShutBy, type WayShut } from '../seal-check';
+import { CutOffWatch } from '../cut-off';
 import { ShutOutWatch } from '../shut-out';
 import { openHallNews } from '../open-hall';
 import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, looseItemsAt, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
@@ -96,7 +99,7 @@ import { rowText, type ScrollRegion, type Surface } from '../surface';
 import { resetFortressState, type UiState } from '../ui-state';
 import { treeLanding } from '../bridge-landing';
 import { captionButtons, captionHits, drawTooltip, editText, keyCells, label, labelRow, scrollKey, typedChar, wrapHang } from '../widgets';
-import { blockedText, buildingName, commandFocus, dwarvesReach, pluralName, rejectionText, speciesPlural, unreachableFrom, whimPlaceItem, zoneName, zoneEditorMessage } from '../messages';
+import { blockedText, buildingName, commandFocus, dwarvesReach, pluralName, rejectionText, speciesPlural, unreachableFrom, whimOrder, whimPlaceItem, zoneName, zoneEditorMessage } from '../messages';
 
 /** The panels the UI draws itself (24 § Panels: `designate` (03), `log`, `look`), by id and hotkey. */
 const UI_PANEL_KEYS: readonly (readonly [id: string, hotkey: string])[] = [
@@ -428,6 +431,8 @@ export class FortressScreen implements Screen {
   private readonly lowWatch = new StockWatch();
   /** The dwarves shut outside as a way in closes (24 § Announcements and the log, Shut outside). */
   private readonly shutOut = new ShutOutWatch();
+  /** Those kept from the drink or the food by something built, shut or dug away (24 § Announcements and the log, Cut off). */
+  private readonly cutOff = new CutOffWatch();
   /** What the build tool's placement would shut in or out, for the status row; looked at anew when the placement changes, and each `SEAL_PREVIEW_TICKS`. */
   private sealPreview: { key: string; text: string } = { key: '', text: '' };
   /** The fire that the powder for a blast trap or a charge under the pointer would pass; kept as {@link sealPreview} is. */
@@ -524,6 +529,7 @@ export class FortressScreen implements Screen {
       },
       openPanel: (id) => this.openPanel(id),
       placeWish: () => { this.placeWish(); },
+      orderWish: () => { this.orderWish(); },
       inspect: (id) => this.inspectCreature(id),
       inspectItem: (id) => {
         const tile = host.readers.has('13') ? host.readers.of<ItemsReader>('13').tileOf(id) : -1;
@@ -590,6 +596,8 @@ export class FortressScreen implements Screen {
     const panel = this.ui.panel;
     // Zones shows its menu or a zone's settings in its place, never both: the kinds' letters are the menu's only (T-680).
     const own = panel === 'zones' && this.zones.inspects(this.host) ? 'zone_inspector'
+      // The bedroom kind has its own settings in the menu's place (`rooms.ts`).
+      : panel === 'zones' && this.zones.planning ? 'room_plan'
       // An idea's page stands in the place of the Units table, whose keys wait (10 § Inspiration).
       : panel === 'units' && this.units.openedIdea(this.host) !== undefined ? 'inspiration'
       : panel === 'units' && this.units.openedFeast(this.host) !== null ? 'midwinter'
@@ -722,7 +730,7 @@ export class FortressScreen implements Screen {
       const blows = event.type !== 'AttackResolved' || this.settings.combatLog === 'all' || (this.settings.combatLog === 'hits only' && event['outcome'] === 'hit');
       const lines = !blows ? []
         : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick, this.ui.cropHarvested), this.log.foodOrderAlert(readers, readers.calendar.tick, this.ui), this.log.unburiedAlert(readers, readers.calendar.tick),
-          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.newcomersAlert(readers, readers.calendar.tick), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.hiveAlerts(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick)]
+          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.newcomersAlert(readers, readers.calendar.tick), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.hiveAlerts(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick), this.log.looseGoodsNote(readers, this.ui, readers.calendar.tick)]
         : event.type === 'HourPassed' ? [this.log.announce(event, readers, readers.calendar.tick), this.drinkLine()]
         : [this.log.announce(event, readers, readers.calendar.tick)];
       for (const done of fight === null ? lines : [fight]) {
@@ -766,13 +774,16 @@ export class FortressScreen implements Screen {
     // 24 § Announcements and the log, Shut outside: read once the batch is over, when the labels know of every lock.
     const shut = this.shutOut.check(events, readers);
     const line = shut === null ? null : this.log.shutOutAlert(readers, shut, readers.calendar.tick);
+    // The same section, Cut off: asked each game hour, of what was built, shut or dug away since.
+    const cut = this.cutOff.check(events, readers, this.shutOut.told, (tiles) => this.log.cutOffTold(tiles));
+    if (cut !== null) this.log.cutOffAlert(readers, cut, readers.calendar.tick);
     // 18 § Player-facing behavior, The hall lies open: asked once as the Hearth alert is raised or a raid is announced under it,
     // as the first Lock on alert door is set, and as a dig opens a hall that could be shut.
     const open = openHallNews(events, readers, this.ui);
     if (open !== null) this.log.openHallAlert(readers, open.open, readers.calendar.tick, open.says);
     // The great moments: the hall's first bar and first forged piece flash and offer the way there, and never pause.
     if (this.log.firstMetalAlerts(events, readers, this.ui.onceTold, readers.calendar.tick).length > 0) this.flashUntil = this.host.now() + ALERT_FLASH_MS;
-    if (line !== null || open !== null) {
+    if (line !== null || cut !== null || open !== null) {
       this.flashUntil = this.host.now() + ALERT_FLASH_MS;
       if (this.settings.autoPauseAlert) this.host.setSpeed(0);
     }
@@ -798,7 +809,9 @@ export class FortressScreen implements Screen {
     // 05 § Player-facing behavior: a fire that spreads takes the view there, once.
     if (event.type === 'FireSpread' && done.severity === 'alert' && done.focus !== undefined && !this.occupied()) this.focusLine(done.focus);
     if (event.type === 'SortieShort' && (this.settings.autoPauseDanger || this.settings.autoPauseAlert)) this.host.openMuster?.();
-    if (event.type !== 'CavernBreached' && event.type !== 'MidwinterFeast' && event.type !== 'TravellerOffered' && event.type !== 'RaidersOffer') return;
+    // 27 § The tale: somebody died on a raid. The hall stops for it, with the tale a key away.
+    const fell = event.type === 'SortieReturned' && done.line.tale !== undefined && Array.isArray(event['dead']) && event['dead'].length > 0;
+    if (event.type !== 'CavernBreached' && event.type !== 'MidwinterFeast' && event.type !== 'TravellerOffered' && event.type !== 'RaidersOffer' && !fell) return;
     if (this.settings.autoPauseDanger || this.settings.autoPauseAlert) {
       // 21 § The traveller snowed in; 18 § Party AI, Shut in: a question that only the player can answer, and a life hangs on it.
       if (event.type !== 'MidwinterFeast') {
@@ -937,6 +950,8 @@ export class FortressScreen implements Screen {
     // A danger line pinned in the fortress before is not a line of this one: it would show twice.
     this.pinned = null;
     this.fights.reset();
+    this.shutOut.reset();
+    this.cutOff.reset();
     this.banner.reset();
     this.orders.reset();
     this.ui.mark = null;
@@ -1115,6 +1130,24 @@ export class FortressScreen implements Screen {
     return party !== undefined && (bayView(this.strings, this.host.registry, readers, party)?.answers.length ?? 0) > 0;
   }
 
+  /** The raid whose tale a log line opens (27 § The tale), while the hall still keeps it, or 0. */
+  private taleLine(line: LogLine): number {
+    return line.tale !== undefined && this.host.openTale !== undefined && taleTold(this.host.readers, line.tale) ? line.tale : 0;
+  }
+
+  /**
+   * `[v]` on the main screen: the tale of the raid whose return is the newest told, for as long as its
+   * line stands, one of the last `TALE_LINE_ROWS` or not a day old. False with none.
+   */
+  private openToldTale(): boolean {
+    const told = this.log.lines.filter((l) => !combatOnly(l));
+    const line = told.slice().reverse().find((l, k) => this.taleLine(l) !== 0 && (k < TALE_LINE_ROWS || this.host.readers.calendar.tick - l.tick < TICKS_PER_DAY));
+    if (line === undefined) return false;
+    this.pinned = null;
+    this.host.openTale?.(this.taleLine(line));
+    return true;
+  }
+
   /** Whether a log line is about an idea a dwarf still has. */
   private ideaLine(line: LogLine): boolean {
     return line.idea !== undefined && ideaOf(this.host.readers, line.idea) !== undefined;
@@ -1133,6 +1166,14 @@ export class FortressScreen implements Screen {
     }
     if (this.raidersLine(line)) {
       this.openPanel('threats');
+      return true;
+    }
+    if (line.goods === true) {
+      this.openPanel('zones');
+      return true;
+    }
+    if (this.taleLine(line) !== 0) {
+      this.host.openTale?.(this.taleLine(line));
       return true;
     }
     if (!this.ideaLine(line)) return false;
@@ -1239,6 +1280,7 @@ export class FortressScreen implements Screen {
     this.marks = [
       ...this.marksSelection(),
       ...this.marksSelectionBorder(),
+      ...this.marksRooms(),
       ...this.marksRoomBorder(),
       ...this.marksDepotGaps(),
       ...this.marksGhost(),
@@ -1286,8 +1328,48 @@ export class FortressScreen implements Screen {
     if (a === null || b === null) return [];
     // A designation box shows its slice on the current level; a zone rectangle lies on its first corner's.
     if (tool === this.zones ? a.z !== this.ui.z : this.ui.z < Math.min(a.z, b.z) || this.ui.z > Math.max(a.z, b.z)) return [];
-    if (tool === this.zones) return this.marksZoneRect(a, b);
+    if (tool === this.zones) return this.zones.planning && !this.zones.rooms.floorOnly(this.roomSite(), a, b) ? [] : this.marksZoneRect(a, b);
     return [{ kind: 'box', a, b, style: 'drawing' }];
+  }
+
+  /** What the bedroom tool reads of the ground, with the rooms just ordered. */
+  private roomSite(): RoomSite {
+    return siteOf(this.ctx, (i) => this.host.precondition(i, Designation.Dig), this.zones.rooms.asked(this.ctx));
+  }
+
+  /** The room the box being drawn gives, or with no box the next one like the last. */
+  private roomSketch(): RoomSketch | null {
+    if (!this.zones.planning) return null;
+    const a = this.zones.anchor;
+    const site = this.roomSite();
+    if (a === null) return this.zones.rooms.next(this.ctx, site);
+    const b = this.zones.end ?? this.aimPoint();
+    return b === null ? null : this.zones.rooms.sketch(site, a, { x: b.x, y: b.y, z: a.z });
+  }
+
+  /** Zones shows the furniture the planned rooms wait for, and the room about to be ordered (24 § Input model, A room in one box). */
+  private marksRooms(): MapMark[] {
+    if (this.ui.panel !== 'zones' || !this.ui.sidebar) return [];
+    const map = this.host.readers.map;
+    const table = this.host.registry.table<{ id: string; glyph?: string }>('buildings');
+    const ghost = (building: string, tile: TileIndex, orientation: number): MapMark => {
+      const glyph = table.byId(building)?.glyph;
+      return { kind: 'ghost', at: map.unpack(tile), building, orientation, tiles: [{ tile, ok: true, fells: false }], ...(glyph === undefined ? {} : { glyph }) };
+    };
+    const here = (tile: TileIndex | undefined): boolean => tile !== undefined && map.unpack(tile).z === this.ui.z;
+    const out: MapMark[] = [];
+    for (const plan of buildings(this.ctx)?.roomPlans() ?? []) {
+      if (!here(plan.tiles[0])) continue;
+      for (const p of plan.pieces) if (p.buildingId === undefined) out.push(ghost(p.buildingType, p.origin, p.orientation));
+      if (this.zones.planning && plan.id === this.zones.rooms.selected) out.push({ kind: 'tiles', tiles: plan.tiles, style: 'zone_ok' });
+    }
+    const sketch = this.roomSketch();
+    if (sketch === null || sketch.rect.z !== this.ui.z) return out;
+    const { door } = sketch;
+    out.push({ kind: 'tiles', tiles: [...sketch.tiles, ...(door?.passage ?? [])], style: 'zone_ok' }, { kind: 'tiles', tiles: [...sketch.left, ...sketch.gaps], style: 'zone_bad' });
+    for (const tile of sketch.beds) out.push(ghost(this.zones.rooms.bed, tile, 0));
+    if (door !== null) out.push(ghost('door', door.tile, door.side === 'n' || door.side === 's' ? 0 : 1));
+    return out;
   }
 
   /** 23 § Compositor step 10: "a selection rectangle inverts its border cells". */
@@ -1473,7 +1555,7 @@ export class FortressScreen implements Screen {
     const ctx = this.ctx;
     if (panel.id === 'designate') drawDesignatePanel(surface, body, this.tool, this.strings, () => this.reprioritize(), () => this.undoDesignation(), () => this.clearTool(), (dz) => this.changeLevel(dz));
     else if (panel.id === 'build') drawBuildPanel(surface, body, this.build, ctx, { key: this.ordersCaptionKey(), run: () => void this.orderMissing() });
-    else if (panel.id === 'zones') drawZonesPanel(surface, body, this.zones, ctx, () => this.removeZone(this.zones.selected), (id) => this.openListedZone(id));
+    else if (panel.id === 'zones') drawZonesPanel(surface, body, this.zones, ctx, () => this.removeZone(this.zones.selected), (id) => this.openListedZone(id), this.roomActions());
     else if (panel.id === 'stocks') drawStocksPanel(surface, body, this.stocks, ctx);
     else if (panel.id === 'units') drawUnitsPanel(surface, body, this.units, ctx);
     else if (panel.id === 'jobs') drawJobsPanel(surface, body, this.jobs, ctx, this.waitingOrders());
@@ -1500,7 +1582,7 @@ export class FortressScreen implements Screen {
       // A click centres on the entry's place; a click on the chosen entry goes there (T-679).
       if (again) this.goToLine(line);
       else if (line.focus !== undefined) this.focusLine(line.focus);
-    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null, idea: (line) => this.ideaLine(line), feast: (line) => this.feastLine(line), traveller: (line) => this.travellerLine(line), raiders: (line) => this.raidersLine(line) }, ctx,
+    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null, idea: (line) => this.ideaLine(line), feast: (line) => this.feastLine(line), traveller: (line) => this.travellerLine(line), raiders: (line) => this.raidersLine(line), tale: (line) => this.taleLine(line) !== 0 }, ctx,
     (filter) => ctx.ownKey?.(String(filter + 1)));
     if (panel.id !== 'help') this.drawShiftNote(surface, body);
     // A cut panel that drew past the cap's rows cannot lay itself out in them.
@@ -2057,6 +2139,7 @@ export class FortressScreen implements Screen {
       if (stock !== '') return s.get('ui.status.build_stock', { tool, stock });
       return s.get(this.build.multi(this.ctx) ? 'ui.status.build_many' : 'ui.status.build', { tool });
     }
+    if (this.zones.planning) return this.roomStatus();
     if (this.zones.selected !== 0 && this.ui.panel === 'zones' && this.zones.anchor === null && !this.zones.resizing) {
       return s.get('ui.zone.selected_status', { name: zoneName(this.ctx, this.zones.selected), n: this.host.readers.has('14') ? (this.host.readers.of<import('@systems/buildings').BuildingsReader>('14').zone(this.zones.selected)?.tiles.length ?? 0) : 0 });
     }
@@ -2693,6 +2776,28 @@ export class FortressScreen implements Screen {
     return this.build.pickFor(this.ctx, waits.item, waits.material);
   }
 
+  /**
+   * Units' `[o]` (10 § The Thane's whim, The order): what the Thane's wish still lacks is ordered from
+   * the best craftsman alone, first at its workshop, until each is as good as the wish asks. His labor
+   * is switched on when it is off. False when there is nothing to order.
+   */
+  private orderWish(): boolean {
+    const wish = this.host.readers.has('10') ? this.host.readers.of<DwarvesReader>('10').whim() : null;
+    const order = wish === null || wish.met ? null : whimOrder(this.host.registry, wish.id, this.host.readers);
+    if (order === null || order.pieces.length === 0) return false;
+    if (!order.laborOn) this.host.submit({ type: 'SetLabor', dwarfId: order.dwarfId, labor: order.labor, on: true });
+    // Commands are applied in turn: a second order at a workshop comes after the first.
+    const last = new Map<EntityId, number>();
+    for (const piece of order.pieces) {
+      const at = last.get(piece.workshopId) ?? this.host.readers.entities.get(piece.workshopId, C.Workshop)?.orders.length ?? 0;
+      last.set(piece.workshopId, at + 1);
+      this.host.submit({ type: 'AddWorkOrder', workshopId: piece.workshopId, order: { recipeId: piece.recipeId, mode: 'once', remaining: 1, priority: PRIORITY_DEFAULT, materialFilter: null, forWish: { by: order.dwarfId, quality: order.quality } } });
+      if (at > 0) this.host.submit({ type: 'ReorderWorkOrder', workshopId: piece.workshopId, index: at, from: at, to: 0 });
+    }
+    this.notice(this.strings.get('ui.units.whim_order_given', { dwarf: order.dwarf, quality: this.strings.get(`ui.item.quality.${order.quality}`) }));
+    return true;
+  }
+
   private moveGoods(): void {
     const id = this.depot.selectedDepot(this.ctx);
     if (!id) return;
@@ -3260,8 +3365,108 @@ export class FortressScreen implements Screen {
       id: `name:${row.dwarfId}`, text: row.text, help: this.strings.get('ui.building.owner_help'), run: (): void => this.lookSlabName.choose(this.ctx, row.dwarfId) }))], this.lookSlabName.list);
   }
 
+  /** The status row of the bedroom tool: what the box gives, or how to draw one. */
+  private roomStatus(): string {
+    const s = this.strings;
+    const a = this.zones.anchor;
+    const b = this.zones.end ?? this.aimPoint();
+    if (a === null || b === null) return s.get('ui.status.room');
+    const site = this.roomSite();
+    const to = { x: b.x, y: b.y, z: a.z };
+    const other = this.zones.end === null && !this.dragging ? ` · ${s.get('ui.status.room_corner')}` : '';
+    if (this.zones.rooms.floorOnly(site, a, to)) {
+      const tiles = rectTiles(this.host.readers.map, a, to);
+      return s.get('ui.status.room_floor', { ok: tiles.filter((i) => site.floor(i)).length, n: tiles.length }) + other;
+    }
+    const sketch = this.zones.rooms.sketch(site, a, to);
+    return (sketch === null ? s.get('ui.room.none') : sketchText(this.ctx, this.zones.rooms, sketch, site)) + other;
+  }
+
+  /** What the bedroom tool's rows and keys do. */
+  private roomActions(): RoomActions {
+    return {
+      site: this.roomSite(), repeat: () => this.repeatRoom(), takeBack: () => void this.takeBackRoom(), order: () => void this.orderRoomPiece(),
+      show: (plan) => this.showRoom(plan), back: () => this.zones.menu(),
+    };
+  }
+
+  private showRoom(plan: RoomPlanView): void {
+    this.zones.rooms.selected = plan.id;
+    const middle = plan.tiles[Math.floor(plan.tiles.length / 2)];
+    if (middle !== undefined) this.focusOn(middle);
+  }
+
+  /** `[r]`: another room like the last beside it, or beside the bedroom whose settings are open. */
+  private repeatRoom(): void {
+    const { rooms } = this.zones;
+    if (this.zones.inspects(this.host)) {
+      const zone = buildings(this.ctx)?.zone(this.zones.selected);
+      if (zone?.type !== ROOM_ZONE) return;
+      rooms.copy(this.ctx, zone);
+      this.zones.menu();
+      this.zones.choose('b');
+    }
+    if (rooms.pattern(this.ctx) === null) { this.notice(this.strings.get('ui.room.nothing_like')); return; }
+    const sketch = rooms.next(this.ctx, this.roomSite());
+    if (sketch === null) { this.notice(this.strings.get('ui.room.next_none')); return; }
+    this.giveRoom(sketch);
+    // A room out of sight is shown.
+    const view = this.viewColumns();
+    const { x0, y0, x1, y1, z } = sketch.rect;
+    if (z !== this.ui.z || x0 < view.x0 || x1 > view.x1 || y0 < view.y0 || y1 > view.y1) this.focusOn(sketch.tiles[sketch.tiles.length >> 1] as TileIndex);
+  }
+
+  /** `[x]` and undo: the chosen planned room, or the last one given, is taken back. */
+  private takeBackRoom(): boolean {
+    const plan = this.zones.rooms.takeBack(this.ctx);
+    if (plan === null) { this.notice(this.strings.get('ui.room.nothing_back')); return false; }
+    this.host.submit({ type: 'CancelRoomPlan', planId: plan.id });
+    this.zones.rooms.takenBack(plan.id);
+    this.notice(this.strings.get(plan.waiting < plan.digs.length ? 'ui.room.back_cut' : 'ui.room.back', { n: plan.digs.length - plan.waiting }));
+    return true;
+  }
+
+  /** `[o]`: the order picker, preset to the bed or the door that is short. */
+  private orderRoomPiece(): boolean {
+    const missing = this.zones.rooms.missing(this.ctx);
+    if (missing === null) return false;
+    this.openOrder({ recipeId: missing.recipeId, quantity: missing.quantity });
+    return true;
+  }
+
+  /** Give a sketched room: its digging, then its plan; the questions a dig asks come first (24 § Confirmations). */
+  private giveRoom(sketch: RoomSketch): Command[] {
+    const commands = this.zones.rooms.commands(sketch);
+    const text = sketchText(this.ctx, this.zones.rooms, sketch, this.roomSite());
+    this.zones.anchor = null;
+    this.zones.end = null;
+    const give = (): Command[] => {
+      if (letsWaterIn(this.host.readers.map, commands) > 0) this.hints.show('hint_water', this.host.readers.calendar.tick, this.hintsOn);
+      for (const c of commands) this.host.submit(c);
+      this.zones.rooms.remember(this.ctx, sketch);
+      this.notice(this.strings.get('ui.room.given', { text }));
+      return commands;
+    };
+    const { deepsilverConfirmed, barrowConfirmed } = this.host.readers.fortress.state;
+    if (this.host.confirm !== undefined && !deepsilverConfirmed && this.strikesDeepsilver(commands)) {
+      this.host.confirm('c_deepsilver', {}, (yes) => { if (yes) { this.host.submit({ type: 'ConfirmDeepsilver' }); give(); } });
+      return [];
+    }
+    const { opens } = barrowOrders(this.host.readers, commands);
+    if (this.host.confirm !== undefined && opens.size > 0 && barrowConfirmed !== true) {
+      this.host.confirm('c_barrow', barrowDialog(this.host.readers, this.strings, opens.size), (yes) => { if (yes) { this.host.submit({ type: 'ConfirmBarrow' }); give(); } });
+      return [];
+    }
+    return give();
+  }
+
   /** Submit a finished zone rectangle. */
   commitZone(a: TilePoint, b: TilePoint): Command[] {
+    const site = this.zones.planning ? this.roomSite() : null;
+    if (site !== null && !this.zones.rooms.floorOnly(site, a, b)) {
+      const sketch = this.zones.rooms.sketch(site, a, b);
+      if (sketch !== null) return this.giveRoom(sketch);
+    }
     const resized = this.zones.resizing ? this.host.readers.has('14') ? this.host.readers.of<import('@systems/buildings').BuildingsReader>('14').zone(this.zones.selected)?.type : undefined : undefined;
     const type = resized ?? this.zones.kind ?? '';
     const except = this.zones.resizing ? this.zones.selected : 0;
@@ -3433,16 +3638,22 @@ export class FortressScreen implements Screen {
    * 24 § Input model: the status row's words when the blocked tiles of a placement, once built, would
    * shut fortress dwarves away from the hall (the wagon with no hearth): "Coffin placed · seals 4
    * dwarves at (28,20,z28) from the hall", "Wall placed · shuts 3 dwarves out, at (52,40,z32)", also an
-   * alert in the log at the first such dwarf. With no dwarf shut
-   * away, the room (a zone) it shuts off: "Coffin placed · shuts off Tomb #1 at (30,20,z28)". Null when it shuts none.
+   * alert in the log at the first such dwarf; the rooms it shuts off follow. With no dwarf shut away, the rooms
+   * (zones) alone: "Coffin placed · shuts off Tomb #1 at (30,20,z28)"; with no room either, the way out or the part
+   * behind it, on the status row only. Null when it shuts none.
    */
   private sealNotice(text: string, blocked: readonly TileIndex[]): string | null {
     const readers = this.host.readers;
     const sealed = sealedBy(readers, blocked);
     if (sealed === null) {
-      const room = roomShutBy(readers, blocked);
-      if (room === null) return null;
-      const line = this.strings.get('ui.build.shuts_room', { text, room: zoneName({ readers, strings: this.strings }, room.zone), ...readers.map.unpack(room.tile) });
+      const way = wayShutBy(readers, blocked);
+      const room = way?.rooms[0];
+      if (way === null) return null;
+      if (room === undefined) {
+        const shuts = this.wayShutText(way);
+        return shuts === '' ? null : `${text} · ${shuts}`;
+      }
+      const line = this.strings.get('ui.build.shuts_room', { text, room: this.roomsText(way), ...readers.map.unpack(room.tile) });
       this.log.append('alert', line, readers.calendar.tick, room.tile);
       return line;
     }
@@ -3454,13 +3665,15 @@ export class FortressScreen implements Screen {
     }
     const at = readers.entities.get((sealed.ids[0] ?? sealed.out[0]) as EntityId, C.Position);
     if (at === undefined) return null;
+    const way = wayShutBy(readers, blocked);
+    if (way !== null && way.rooms.length > 0) said = `${said} · ${this.wayShutText(way)}`;
     this.log.append('alert', said, readers.calendar.tick, readers.map.index(at.x, at.y, at.z));
     return said;
   }
 
   /**
    * 24 § Input model: what the tiles the build tool would place now would shut in or out once built, for
-   * the status row before the click: "seals 4 dwarves from the hall", "shuts 3 dwarves out", "shuts off Tomb #1"; '' for none.
+   * the status row before the click: "seals 4 dwarves from the hall", "shuts 3 dwarves out", "shuts off Tomb #1", "shuts the way out of the hall"; '' for none.
    * A look round the tiles comes first (`mayPart`), so the pointer on open ground costs no search of the map.
    */
   private wouldSeal(tiles: readonly TileIndex[]): string {
@@ -3471,15 +3684,31 @@ export class FortressScreen implements Screen {
     const key = `${row?.id ?? ''}:${blocked.length}:${blocked[0] ?? -1}:${blocked[blocked.length - 1] ?? -1}:${Math.floor(readers.calendar.tick / SEAL_PREVIEW_TICKS)}`;
     if (key !== this.sealPreview.key) {
       const sealed = mayPart(readers, blocked) ? sealedBy(readers, blocked) : null;
-      const room = sealed === null ? roomShutBy(readers, blocked) : null;
-      const parts = sealed === null ? (room === null ? [] : [this.strings.get('ui.build.would_shut_room', { room: zoneName({ readers, strings: this.strings }, room.zone) })]) : [
+      const way = wayShutBy(readers, blocked);
+      const parts = sealed === null ? (way === null ? [] : [this.wayShutText(way)]) : [
         ...(sealed.ids.length === 0 ? [] : [this.strings.get('ui.build.would_seal', { n: sealed.ids.length, home: this.strings.get(`ui.build.seals.${sealed.home}`) })]),
         ...(sealed.out.length === 0 ? [] : [this.strings.get('ui.build.would_shut_out', { n: sealed.out.length })]),
+        // The dwarves walk out of a room before it is shut; the stores in it stay.
+        ...(way === null || way.rooms.length === 0 ? [] : [this.wayShutText(way)]),
       ];
       this.sealPreview = { key, text: parts.join(' · ') };
     }
     if (this.sealPreview.text !== '') this.sealShown = true;
     return this.sealPreview.text;
+  }
+
+  /** "Tomb #1", "Tomb #1 and 2 more rooms": the rooms a placement shuts off. */
+  private roomsText(way: WayShut): string {
+    const first = way.rooms[0];
+    const room = first === undefined ? '' : zoneName({ readers: this.host.readers, strings: this.strings }, first.zone);
+    return way.rooms.length < 2 ? room : this.strings.get('ui.build.shuts_rooms_more', { room, n: way.rooms.length - 1 });
+  }
+
+  /** What a placement shuts off with no dwarf in it: the rooms, else the way out, else the part behind it, a nook left out; '' for none. */
+  private wayShutText(way: WayShut): string {
+    if (way.rooms.length > 0) return this.strings.get('ui.build.would_shut_room', { room: this.roomsText(way) });
+    if (way.out) return this.strings.get('ui.build.would_shut_way_out');
+    return way.tiles < SEAL_PART_TILES ? '' : this.strings.get('ui.build.would_shut_part', { n: way.tiles });
   }
 
   /** What the build tool's building is loaded with, when it is a blast trap: a keg or a cask. */
@@ -3560,14 +3789,10 @@ export class FortressScreen implements Screen {
     this.orders.openPicker(this.ctx, preset);
   }
 
-  /** Submit a finished rectangle. */
-  commit(a: TilePoint, b: TilePoint): Command[] {
+  /** Whether an order digs deepsilver the player has seen: the first asks (24 § Confirmations). */
+  private strikesDeepsilver(commands: readonly Command[]): boolean {
     const map = this.host.readers.map;
-    // A harvest rectangle holding no ripe crop sends nothing and says so.
-    const plan = this.gatherInReach(this.tool.plan({ map, precondition: (i, k) => this.host.precondition(i, k) }, a, b));
-    const commands = plan.commands
-      .filter((cmd) => cmd.type !== 'DesignateHarvest' || this.anyRipe(cmd['tiles'] as readonly TileIndex[]));
-    const hasUnconfirmedDeepsilver = !this.host.readers.fortress.state.deepsilverConfirmed && commands.some((cmd) => {
+    return commands.some((cmd) => {
       if (cmd.type !== 'Designate') return false;
       const tiles = cmd['tiles'] as readonly TileIndex[] | undefined;
       if (!tiles) return false;
@@ -3580,6 +3805,16 @@ export class FortressScreen implements Screen {
         return minRow?.deepsilver === true;
       });
     });
+  }
+
+  /** Submit a finished rectangle. */
+  commit(a: TilePoint, b: TilePoint): Command[] {
+    const map = this.host.readers.map;
+    // A harvest rectangle holding no ripe crop sends nothing and says so.
+    const plan = this.gatherInReach(this.tool.plan({ map, precondition: (i, k) => this.host.precondition(i, k) }, a, b));
+    const commands = plan.commands
+      .filter((cmd) => cmd.type !== 'DesignateHarvest' || this.anyRipe(cmd['tiles'] as readonly TileIndex[]));
+    const hasUnconfirmedDeepsilver = !this.host.readers.fortress.state.deepsilverConfirmed && this.strikesDeepsilver(commands);
     // 24 § Designations: the first `ignite` box of a fortress asks first (`c_first_ignite`, default No).
     const firstIgnite = this.host.readers.fortress.state.igniteConfirmed !== true &&
       commands.some((cmd) => cmd.type === 'Designate' && cmd['kind'] === 'ignite');
@@ -3751,7 +3986,7 @@ export class FortressScreen implements Screen {
     const { kind } = this.tool;
     // The stairs tool's box may dig any stair of its column.
     const digs = kind === 'stairs' ? 'stairs_updown' : kind;
-    if (this.tool.clearing || !boxTiles(map, a, b).some((t) => besideDeepWater(map, t, kind === 'channel') || besideMagma(map, t, digs))) return text;
+    if (this.tool.clearing || !boxTiles(map, a, b).some((t) => besideDeepWater(map, t, kind === 'channel', kind === 'ramp') || besideMagma(map, t, digs))) return text;
     return this.withWater(text, this.tool.plan({ map, precondition: (i, k) => this.host.precondition(i, k) }, a, b).commands) ?? text;
   }
 
@@ -3923,6 +4158,8 @@ export class FortressScreen implements Screen {
   }
 
   private undoDesignation(): void {
+    // With the bedroom tool the last order is a room.
+    if (this.ui.panel === 'zones' && this.zones.planning && this.zones.rooms.takeBack(this.ctx) !== null) { this.takeBackRoom(); return; }
     const cmd = this.tool.undo();
     if (cmd !== null) this.host.submit(cmd);
     else this.notice(this.strings.get('ui.status.nothing_to_undo'));
@@ -4056,6 +4293,14 @@ export class FortressScreen implements Screen {
       if (this.ui.panel === 'zones' && this.ui.sidebar && ['Space', ' ', 'Tab', '+', '=', '-'].includes(own.key) && this.zones.editorKey(this.ctx, own)) return true;
       // `Tab` in the Zones menu moves through its list of zones, when there are any (T-680).
       if (this.ui.panel === 'zones' && this.ui.sidebar && own.key === 'Tab' && !this.zones.active && !this.zones.inspects(this.host) && this.zones.cycleList(this.ctx, own.shift ? -1 : 1)) return true;
+      // `Tab` in the bedroom tool goes to the next planned room, `+` and `-` step its priority as the Designate tool's.
+      if (this.ui.panel === 'zones' && this.ui.sidebar && this.zones.planning) {
+        if (own.key === 'Tab') {
+          const plan = this.zones.rooms.cycle(this.ctx, own.shift ? -1 : 1);
+          if (plan !== null) { this.showRoom(plan); return true; }
+        }
+        if (own.key === '+' || own.key === '=' || own.key === '-') { this.zones.rooms.setPriority(this.zones.rooms.priority + (own.key === '-' ? -1 : 1)); return true; }
+      }
       // `Tab` in Jobs moves the cursor between the job list and the waiting orders, when there are any.
       if (this.ui.panel === 'jobs' && this.ui.sidebar && own.key === 'Tab' && !own.shift && this.jobs.toggleWaiting(this.waitingOrders())) return true;
       // `Tab` in a creature's or an item's view moves through the links in view, when there are any (24 § Inspection).
@@ -4185,6 +4430,9 @@ export class FortressScreen implements Screen {
           this.lookFollow = false;
           this.goToDanger();
           return true;
+        case 'told_tale':
+          if (this.openToldTale()) return true;
+          break;
         case 'zoom':
           this.host.zoom(Number(map.arg), this.zoomAnchor(this.pointer));
           return true;
@@ -4225,6 +4473,10 @@ export class FortressScreen implements Screen {
           }
           if (this.tool.active) {
             this.tool.setPriority(Number(map.arg));
+            return true;
+          }
+          if (this.zones.planning) {
+            this.zones.rooms.setPriority(Number(map.arg));
             return true;
           }
           break;
@@ -4489,6 +4741,14 @@ export class FortressScreen implements Screen {
           if (k === 'Delete' && (!this.zones.active || this.zones.resizing) && ctx.readers.has('14') && ctx.readers.of<BuildingsReader>('14').zone(this.zones.selected)?.type === 'stockpile') {
             this.removeZone(this.zones.selected); return true;
           }
+          if (this.zones.planning) {
+            if (this.zones.rooms.key(ctx, press)) return true;
+            if (letter === 'y') { this.zones.menu(); return true; }
+            if (letter === 'r') { this.repeatRoom(); return true; }
+            if (letter === 'x') { this.takeBackRoom(); return true; }
+            if (letter === 'o') { if (!this.orderRoomPiece()) this.openPanel('orders'); return true; }
+            return false;
+          }
           if (this.zones.editorKey(ctx, press)) return true;
           if (this.zones.farmKey(ctx, press)) return true;
           if (this.zones.inspects(ctx)) {
@@ -4498,6 +4758,10 @@ export class FortressScreen implements Screen {
             const drawing = this.zones.active && !this.zones.resizing;
             if (letter === 'x' && !drawing && ctx.readers.of<BuildingsReader>('14').zone(this.zones.selected)?.type !== 'stockpile') {
               this.removeZone(this.zones.selected);
+              return true;
+            }
+            if (letter === 'r' && !this.zones.active && ctx.readers.of<BuildingsReader>('14').zone(this.zones.selected)?.type === ROOM_ZONE) {
+              this.repeatRoom();
               return true;
             }
             if (letter === 'e' && !this.zones.active) {
@@ -4566,6 +4830,7 @@ export class FortressScreen implements Screen {
         // U-06: marks, titles, rename, squads, sleep hour, and the open chooser's keys.
         if (this.units.key(ctx, press)) return true;
         if (letter === 'p' && this.units.tab === 0 && this.placeWish()) return true;
+        if (letter === 'o' && this.units.tab === 0 && this.orderWish()) return true;
         if (k === '/') {
           this.units.editing = true;
           return true;
@@ -4610,6 +4875,11 @@ export class FortressScreen implements Screen {
           return submit(cmds);
         }
         if (letter === 'x') return submit(this.jobs.cancel(ctx));
+        if (letter === 'w' && !press.shift) {
+          const cmds = this.jobs.useKept(ctx);
+          if (cmds !== null) this.notice(this.strings.get(cmds[0]?.['on'] === true ? 'ui.orders.kept_taken' : 'ui.orders.kept_left'));
+          return submit(cmds);
+        }
         if (k === 'Enter' && this.jobs.toggleAside(ctx)) return true;
         const j = this.jobs.selected(ctx);
         if (k === 'Enter' && j !== undefined) {

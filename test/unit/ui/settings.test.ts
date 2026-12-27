@@ -23,8 +23,8 @@ describe('T-M7-07 settings and keymap overrides', () => {
     expect(pause).toBeGreaterThanOrEqual(0);
     expect(keymap.rebind(pause, { key: cancel?.spec.key ?? 'Esc', ctrl: false, shift: false })?.id).toBe('cancel');
     expect(keymap.resolve('global', press('Space'))?.id).toBe('pause');
-    // T-424: `v` is a zone inspector and military key, which the global keys act beside.
-    expect(keymap.rebind(pause, { key: 'v', ctrl: false, shift: false })?.context).toBe('zone_inspector');
+    // T-424: `v` is a map, zone inspector and military key, which the global keys act beside.
+    expect(keymap.rebind(pause, { key: 'v', ctrl: false, shift: false })?.context).toBe('map');
     expect(keymap.rebind(pause, { key: 'F8', ctrl: false, shift: false })).toBeNull();
     expect(keymap.resolve('global', press('F8'))?.id).toBe('pause');
     const saved = keymap.overrides();

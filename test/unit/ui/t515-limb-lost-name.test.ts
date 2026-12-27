@@ -13,7 +13,7 @@ describe('T-515 a lost limb is announced by name, even when the creature dies th
     w.step(5);
   }
 
-  it('a dwarf that loses an arm and dies in one tick is logged by its name', () => {
+  it('a dwarf that loses an arm and dies in one tick has its death line, and none for the arm', () => {
     const w = new TestWorld({ seed: 't515-dwarf', world: 'flat-test', embark: 'none' });
     const log = new AnnouncementLog(new Strings(w.game.registry), w.game.registry);
     log.register(w.game.world.registrations.announcements);
@@ -28,8 +28,8 @@ describe('T-515 a lost limb is announced by name, even when the creature dies th
     expect(lost).toBeDefined();
 
     const line = log.announce(lost!, w.readers, w.tick);
-    expect(line?.line.text).toBe(`${name} has lost a limb.`);
-    expect(line?.line.text).not.toContain('{');
+    expect(line).toBeNull();
+    expect(log.announce(w.events('CreatureDied').find((e) => e['id'] === id)!, w.readers, w.tick)?.line.text).toContain(name);
   });
 
   it('an animal that loses a limb and dies in one tick is named by its species', () => {

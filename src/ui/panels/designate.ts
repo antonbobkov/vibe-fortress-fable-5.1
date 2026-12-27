@@ -13,7 +13,7 @@
 
 import { FLUID_DEEP_LEVEL, PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN } from '@core/constants';
 import type { Command } from '@core/commands';
-import { Designation, FLUID_FROZEN_BIT, FLUID_TYPE_BIT, TileFlag, TileKind } from '@core/map3d';
+import { Designation, FLUID_FROZEN_BIT, FLUID_TYPE_BIT, isSolidBottomed, TileFlag, TileKind } from '@core/map3d';
 import { C } from '@core/components';
 import type { MapReader, ReaderSet } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
@@ -107,9 +107,9 @@ const OPENING: ReadonlySet<string> = new Set(['dig', 'channel', 'ramp', 'stairs_
 
 /**
  * 24 § Input model, Beside deep water: whether deep water the hall has seen lies at one of the four sides of
- * the tile or over it, or, for a channel, at a side of the tile below, which a channel opens too. Ice holds.
+ * the tile or over it with no floor under it (a ramp opens that floor), or, for a channel, at a side of the tile below, which a channel opens too. Ice holds.
  */
-export function besideDeepWater(map: MapReader, i: TileIndex, channel: boolean): boolean {
+export function besideDeepWater(map: MapReader, i: TileIndex, channel: boolean, ramp = false): boolean {
   const { x, y, z } = map.unpack(i);
   const deep = (dx: number, dy: number, dz: number): boolean => {
     if (!map.inBounds(x + dx, y + dy, z + dz)) return false;
@@ -117,7 +117,8 @@ export function besideDeepWater(map: MapReader, i: TileIndex, channel: boolean):
     return map.fluidLevelAt(t) >= FLUID_DEEP_LEVEL && (map.fluidAt(t) & (FLUID_TYPE_BIT | FLUID_FROZEN_BIT)) === 0 && (map.flagsAt(t) & TileFlag.Discovered) !== 0;
   };
   const sides = (dz: number): boolean => deep(1, 0, dz) || deep(-1, 0, dz) || deep(0, 1, dz) || deep(0, -1, dz);
-  return deep(0, 0, 1) || sides(0) || (channel && sides(-1));
+  const over = deep(0, 0, 1) && (ramp || !isSolidBottomed(map.kindAt(map.index(x, y, z + 1))));
+  return over || sides(0) || (channel && sides(-1));
 }
 
 /** How many of a batch's tiles let deep water in when they are dug. */
@@ -125,7 +126,7 @@ export function letsWaterIn(map: MapReader, commands: readonly Command[]): numbe
   // A ramp levelled opens nothing that is not open.
   const opens = (t: TileIndex, kind: unknown): boolean => kind !== 'dig' || map.kindAt(t) !== TileKind.Ramp || (map.flagsAt(t) & TileFlag.Discovered) === 0;
   return commands.reduce((n, c) => (c.type !== 'Designate' || !OPENING.has(String(c['kind'])) ? n
-    : n + (c['tiles'] as readonly TileIndex[]).filter((t) => opens(t, c['kind']) && besideDeepWater(map, t, c['kind'] === 'channel')).length), 0);
+    : n + (c['tiles'] as readonly TileIndex[]).filter((t) => opens(t, c['kind']) && besideDeepWater(map, t, c['kind'] === 'channel', c['kind'] === 'ramp')).length), 0);
 }
 
 /** The designations that take away what held magma back: rock opened, and a tree felled. */

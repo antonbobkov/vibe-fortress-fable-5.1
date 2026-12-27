@@ -83,6 +83,8 @@ export interface BrainHost {
   visitGrave?(ctx: TickContext, id: EntityId, b: Brain, safeTarget: ((tile: TileIndex) => boolean) | undefined): boolean;
   /** § The lingering: sets out for the lingerer whose wish waits for this dwarf; whether it did. */
   sitWithLingerer?(ctx: TickContext, id: EntityId, b: Brain, safeTarget: ((tile: TileIndex) => boolean) | undefined): boolean;
+  /** § The midwinter feast: sets out for the feast that is on, unless the dwarf has been there or is needed elsewhere; whether it did. */
+  feast?(ctx: TickContext, id: EntityId, b: Brain): boolean;
   dayOff(id: EntityId): boolean;
   takeInterrupt(id: EntityId): boolean;
   dwarfIds(): EntityId[];
@@ -865,6 +867,13 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     // A soldier on duty steps no job: what it held goes back to the board for somebody else.
     if (host.hasJobs && jobIdOf(ctx, id) !== 0) ctx.jobs.interrupt(id, true);
     const combat = ctx.readers.has('16') ? ctx.readers.of<CombatReader>('16') : undefined;
+    // § The midwinter feast: the squads come too, but for a watch at each post.
+    if (!patientFighting && host.feast?.(ctx, id, b) === true) {
+      host.setCombatTarget(id, 0);
+      delete b.watchSince;
+      delete b.watchLeft;
+      return;
+    }
     // Purpose has no errand: a want of it alone gives nothing for duty to hold back.
     // 16 § Squads, up for a raid: only hunger and thirst are served, or while they rest by turns and the squad cannot spare
     // this one, a rest past its hold mark too. One that is worn out has gone to bed above (step 4).
@@ -972,6 +981,9 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     b.targetTile = ctx.world.services.movement?.tileOf(id) ?? -1;
     return;
   }
+
+  // § The midwinter feast: before bed, and before any more work.
+  if (host.feast?.(ctx, id, b) === true) return;
 
   if (n !== undefined) {
     const sleepWindow = schedule !== undefined && hourOf(ctx.tick) === schedule.sleepStartHour && n.rest > SLEEP_NEED_MIN;

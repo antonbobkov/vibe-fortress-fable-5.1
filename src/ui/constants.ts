@@ -5,6 +5,7 @@
  * `01-architecture/constants.md`; they live here verbatim, as `src/render/constants.ts` holds 23's
  * rows (docs/process/tooling.md § Where code constants live outside the systems).
  */
+import { TICKS_PER_DAY } from '@core/constants';
 import { ISO_ZOOM_LEVELS } from '@render/constants';
 import type { UserSettings } from './settings';
 
@@ -78,10 +79,31 @@ export const LOG_BLEEDING_NAMES = 3;
 /** The day's line of the starving, or of those dying of thirst, names at most this many; more are counted. */
 export const LOG_STARVING_NAMES = 6;
 
+/**
+ * News that a fight, or a bad week, brings to one dwarf after another: the day's of a key are one line that names each dwarf once
+ * (24 § Announcements and the log, A day's wounded). Each has a `.many` string of its own.
+ */
+export const LOG_CROWDS: readonly string[] = Object.freeze([
+  'announce.patient_admitted', 'announce.dwarf_unconscious', 'announce.limb_lost', 'announce.no_dressing',
+  'announce.dressing_promised', 'announce.dressing_held', 'announce.dressing_shut_out', 'announce.dressing_out_of_reach',
+  'announce.sulk.day_off', 'announce.sulk.argue', 'announce.sulk.weep',
+]);
+
+/** The line of a fight names at most this many kinds on a side and counts the others. */
+export const LOG_FIGHT_KINDS = 3;
+
 /** The line of the dwarves shut outside names at most this many; more are counted. */
 export const LOG_SHUT_OUT_NAMES = 3;
 /** That line says "at … and near" when all it tells of stand within this many tiles of the first. */
 export const SHUT_OUT_NEAR_TILES = 12;
+/** The line of the dwarves cut off from the stores names at most this many; more are counted. */
+export const LOG_CUT_OFF_NAMES = 3;
+/** The line of the dwarves cut off from the stores comes at most once in this many ticks, the largest group first (a quarter of a day; *unmeasured*). */
+export const CUT_OFF_REST_TICKS = TICKS_PER_DAY / 4;
+/** What that line named is not named again within this many days: a door locked again on the same dwarf is meant (*unmeasured*). */
+export const CUT_OFF_MEANT_DAYS = 7;
+/** The build tool says of a part of the hall with no room in it that a placement shuts it off when it has at least this many tiles. */
+export const SEAL_PART_TILES = 6;
 /** Ticks after which the build tool looks again at whom a placement under the pointer would shut in or out. */
 export const SEAL_PREVIEW_TICKS = 50;
 /** Ticks that line waits, when an alert's locks left no dwarf at home, for 14's own line of it (`FortressShutOut`). */
@@ -104,6 +126,8 @@ export const NEWCOMERS_FOOD_DAYS = 14;
  */
 /** 08 § Player-facing behavior: a pasture whose grass lasts fewer days than this at its grazers is told of (an alert, its panel line in the alert colour). */
 export const PASTURE_BARE_WARN_DAYS = 7;
+/** From this many days before winter (the middle of summer) an outdoor pasture's grass line says that none regrows in it (08 § Player-facing behavior; *unmeasured*). */
+export const PASTURE_WINTER_NOTE_DAYS = 42;
 
 /** `ui-screens/panels.md` § Zones: the dead a tomb's panel names, the latest first; the rest are counted. */
 export const TOMB_NAMES = 5;
@@ -160,9 +184,11 @@ export const LOG_DAILY_ALERTS: readonly string[] = Object.freeze([
   'announce.animal_starving.shut_waits', 'announce.animal_starving.pasture_spare', 'announce.starving_shut_in', 'announce.thirsting_shut_in',
 ]);
 
-/** The standing alerts of rot come and go with every heap: days without one end its run only when they are more than this. */
+/** Some standing alerts come and go (rot with every heap, an empty barrel with every brew) or come once a week (a body out of reach): days without one end its run only when they are more than this. */
 export const LOG_ROT_GAP_DAYS = 7;
-export const LOG_ROT_ALERTS: readonly string[] = Object.freeze(['announce.rot_soon', 'announce.miasma_from']);
+export const LOG_ROT_ALERTS: readonly string[] = Object.freeze([
+  'announce.rot_soon', 'announce.miasma_from', 'announce.workshop_no_container', 'announce.unburied.unreachable', 'announce.unburied.unreachable_slab',
+]);
 
 /** The Jobs panel's "Waits for you" list shows this many of them; the rest are counted. */
 export const WANTS_SHOWN = 4;
@@ -175,6 +201,7 @@ export const WANTS_SHOWN = 4;
  */
 export const LOG_SEASON_NOTES: readonly string[] = Object.freeze([
   'announce.stockpile_full', 'announce.workshop_missing_input', 'announce.workshop_missing_input.order', 'announce.workshop_cloth_kept', 'announce.workshop_food_kept',
+  'announce.weather.snow', 'announce.weather.storm',
 ]);
 
 /** An entry of the stock bar (24 § Fortress screen layout): the stocked types it counts and the stock category whose picture it shows. */
@@ -581,6 +608,9 @@ export const COMES_LABEL_COLS = 20;
  */
 export const START_SITE_REACH_DIVISOR = 4;
 
+/** `ui-screens/menus-and-world.md` § World map: the highest peril a first hall is offered; at 1 and 2 goblins come, few and late enough to learn on. */
+export const START_SITE_PERIL_MAX = 2;
+
 /**
  * The biomes of an easy start, which the world map's starting cursor prefers to any other among the
  * sites that lack nothing within its reach (24 § Tuning constants; `ui-screens/menus-and-world.md` § World map).
@@ -603,7 +633,7 @@ export const GUI_FEED_CARDS = 4;
 export const GUI_FEED_MIN_COLS = 32;
 
 /** The most rows a feed card's words take (*unmeasured*). */
-export const GUI_FEED_ROWS = 3;
+export const GUI_FEED_ROWS = 4;
 
 /** The minimap's width inside its frame, cells of 16 CSS px (fewer, larger cells above Interface size 1: `minimapCols`); its rows follow the world's shape (24 § Graphical interface; *unmeasured*). */
 export const GUI_MINIMAP_COLS = 12;
@@ -682,3 +712,24 @@ export const PLACED_WAIT_DAYS = 5;
 /** The same: the kinds of thing the line names at most, the most of a kind first (*unmeasured*). */
 export const PLACED_WAIT_KINDS = 3;
 export const HERD_NEWS_SIZE = 20;
+
+/** The line that says who has the picks or the axes (`panels.md` § Jobs): this many jobs that need one have been open for this many days (*unmeasured*). */
+export const TOOL_LINE_JOBS = 10;
+export const TOOL_LINE_DAYS = 2;
+/** The squad page says when a member keeps one of the hall's last this many picks or axes (*unmeasured*). */
+export const TOOL_LINE_FEW = 3;
+
+/** A room in one box (24 § Input model): rock dug at most between its door and the way, and how far out a way is looked for (*unmeasured*). */
+export const ROOM_WAY_MAX = 3;
+export const ROOM_WAY_LOOK = 12;
+/** Another room like it: rooms along the wall it looks at each way, and places in a row that will not do before it turns (*unmeasured*). */
+export const ROOM_REPEAT_STEPS = 16;
+export const ROOM_REPEAT_MISSES = 2;
+
+/** The last lines of the log among which the return of a party still offers its tale by a key (24 § Announcements and the log): the log strip's rows. */
+export const TALE_LINE_ROWS = 3;
+
+/** 24 § Announcements and the log, Loose and costly: the worth in marks of a thing (or a stack) that is told of, the days it has to lie first, and the kinds the line names at most (*unmeasured*). */
+export const LOOSE_GOODS_WORTH = 50;
+export const LOOSE_GOODS_DAYS = 7;
+export const LOOSE_GOODS_KINDS = 3;
