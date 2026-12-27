@@ -142,7 +142,7 @@ describe('T-332 panels: military, threats, hospital, creature health, and combat
     expect(rows[23]).toBe('Gear [w] weapon [any ▼]');
     expect(rows[24]?.trim()).toBe('[g] armor [any ▼]');
     expect(rows[25]?.trim()).toBe('[j] ranged');
-    expect(rows[26]?.trim()).toBe('[u] one kind for all □');
+    expect(rows[26]?.trim()).toBe('[u] one kind for all');
     expect(rows[27]?.trim()).toBe('[S-d] draughts: none');
     expect(rows[28]).toBe('Station none');
     expect(rows[29]?.trim()).toBe('[s] set  [c] clear');
