@@ -60,7 +60,7 @@ export { FIRE_BUILDING_TAG, chargeDrowned, fireTiles, nearFire, powderIgnitesAt,
 export { TerrainFacts } from './facts';
 export { TerrainProducer, JOB_TYPE_OF, jobKey, workTileOf, workCentiTicksFor } from './producer';
 export { rollQuality } from './rules/engrave';
-export { UNKNOWN_ROCK, type ChargeSeen, type DesignationWork, type TerrainReader, type TileInspection, type VaultSeen } from './reader';
+export { UNKNOWN_ROCK, type ChargeSeen, type OreSignSeen, type DesignationWork, type TerrainReader, type TileInspection, type VaultSeen } from './reader';
 export { designationOf, stairwellTiles, type TrafficMode } from './commands';
 export * from './rules/transitions';
 
@@ -230,6 +230,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     ctx.register.announcement('ChargeMisfired', { severity: 'alert', stringKey: 'announce.charge_misfired' });
     ctx.register.announcement('Blasted', { severity: 'note', stringKey: 'announce.blasted', oneOf: { field: 'cause', values: ['charge'] } });
     // `03` § Discovery, the word at the brink; § The lanternwood grove: one an older save's cavern had all along, and its end.
+    // `03` § Discovery, ore signs.
+    ctx.register.announcement('OreNoticed', { severity: 'note', stringKey: 'announce.ore_noticed' });
     ctx.register.announcement('FarShoreSeen', { severity: 'note', stringKey: 'announce.far_shore' });
     ctx.register.announcement('CavernWord', { severity: 'note', stringKey: 'announce.cavern_word', keyField: 'cavern', oneOf: { field: 'cavern', values: [1, 2, 3] } });
     ctx.register.announcement('DeepsilverWord', { severity: 'note', stringKey: 'announce.deepsilver_word' });
@@ -618,6 +620,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       ...(core.brinks.length > 0 ? { brinks: core.brinks.slice() } : {}),
       ...(core.paleWord ? { paleWord: true } : {}),
       ...(core.farShores.length > 0 ? { farShores: core.farShores.map((f): [number, TileIndex, TileIndex, number, number, Tick] => [f.cavern, f.at, f.shore, f.floors, f.rock, f.tick]) } : {}),
+      ...(core.oreSigns.length > 0 ? { oreSigns: core.oreSigns.map((s): [TileIndex, TileIndex, TileIndex, 0 | 1, Tick] => [s.tile, s.vein, s.to, s.plain ? 1 : 0, s.tick]) } : {}),
       spec: this.specValue,
       pendingMoves: this.pendingMoves.map((m) => [m[0], m[1], m[2]] as [EntityId, TileIndex, TileIndex]),
       producerCurrent: this.producer?.current ?? false,
@@ -653,6 +656,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     core.paleWord = state.paleWord === true;
     core.farShores.length = 0;
     for (const [cavern, at, shore, floors, rock, tick] of state.farShores ?? []) core.farShores.push({ cavern, at, shore, floors, rock, tick });
+    core.oreSigns.length = 0;
+    for (const [tile, vein, to, plain, tick] of state.oreSigns ?? []) core.oreSigns.push({ tile, vein, to, plain: plain === 1, tick });
     core.fossilFound = state.fossilFound === true;
     core.rockDug = state.rockDug === true;
     core.craterTiles.length = 0;

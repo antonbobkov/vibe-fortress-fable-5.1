@@ -6,6 +6,7 @@
  * `Fixed` values are thousandths (`simulation-core.md` § Fixed-point math).
  */
 
+import { TICKS_PER_DAY } from '@core/constants';
 import type { Fixed } from '@core/fixed';
 
 /** Chance a dug stone tile drops a stone item. */
@@ -108,6 +109,20 @@ export const FAR_SHORE_LEAST = 60;
 export const FAR_SHORE_MOST = 6;
 /** Days between one word on a far shore and the next. */
 export const FAR_SHORE_REST_DAYS = 3;
+/** § Discovery, ore signs: how far a miner without skill notices iron or copper, in tiles any way; the levels of mining that add a tile; the most. */
+export const ORE_SIGN_REACH = 8;
+export const ORE_SIGN_REACH_LEVELS = 2;
+export const ORE_SIGN_REACH_MOST = 14;
+/** § Discovery, ore signs: from this level of mining a miner notices every ore and gem but deepsilver, and tells the tiles at once. */
+export const ORE_SIGN_EVERY_LEVEL = 10;
+/** § Discovery, ore signs: a vein this near is told of with its tiles, whoever digs. */
+export const ORE_SIGN_NEAR = 3;
+/** § Discovery, ore signs: a vein of fewer tiles leaves none. */
+export const ORE_SIGN_VEIN_TILES = 5;
+/** § Discovery, ore signs: ticks from one word to the first word on another vein (half a day). */
+export const ORE_SIGN_REST = TICKS_PER_DAY / 2;
+/** The same, to the first word on an ore that is neither iron nor copper, or on a gem. */
+export const ORE_SIGN_REST_OTHER = 3 * TICKS_PER_DAY;
 /** Cavern lakes: the share of a band's floor (percent, lowest `noise3(..., [10], [100])`) that may be sunk into lake; `deep_well` cavern 1: 60. */
 export const CAVERN_LAKE_PERCENT = 18;
 export const DEEP_WELL_LAKE_PERCENT = 60;

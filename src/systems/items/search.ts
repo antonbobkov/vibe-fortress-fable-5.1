@@ -465,6 +465,29 @@ export class ItemSearch {
     return found.slice(0, count);
   }
 
+  /**
+   * T-1796: whether `findItems`, with `opts.allowedTile` refusing every tile that is not one of `area`, finds `needed`
+   * of the filter's items, or with `units` as many units: the same tests of each item (`acceptable`), asked only of the
+   * items that lie in the area, whose order does not matter. Nothing is kept, so nothing can be out of date.
+   */
+  foundWithin(filter: ItemFilter, needed: number, units: boolean, from: TileIndex, area: ReadonlySet<TileIndex>, cls: MovementClass = 'walker',
+    opts: SearchOptions = { reservable: true }): boolean {
+    if (needed <= 0) return true;
+    const core = this.host.core;
+    if (!core.host.map.validIndex(from)) return false;
+    const pathing = this.host.pathing();
+    const fromLabel = pathing === null ? 1 : pathing.labelOf(from, cls);
+    if (pathing !== null && fromLabel === 0) return false;
+    let left = needed;
+    const visit = (id: EntityId): boolean => {
+      if (area.has(this.acceptable(id, filter, opts, fromLabel, cls))) left -= units ? (core.get(id)?.count ?? 0) : 1;
+      return left > 0;
+    };
+    if (filter.itemId !== undefined) visit(filter.itemId);
+    else core.forEachWithin(this.candidateTypes(filter), area, visit);
+    return left <= 0;
+  }
+
   private findItemsOneByOne(filter: ItemFilter, count: number, from: TileIndex, cls: MovementClass, opts: SearchOptions): EntityId[] {
     const found: EntityId[] = [];
     const exclude = [...(filter.excludeIds ?? [])];

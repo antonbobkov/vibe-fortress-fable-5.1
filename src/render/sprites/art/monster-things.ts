@@ -82,6 +82,28 @@ defineSprite({
   },
 });
 
+/** Where a miner noticed ore (03 § Discovery, ore signs): a chalk ring on the ground, and in it a stain in the ore's colour with threads running out. */
+defineSprite({
+  key: 'mark:ore_sign', size: { w: 32, h: 24 }, anchor: { x: 16, y: 12 }, facings: 1, frames: { idle: 1 }, tint: 'material',
+  draw(r: Raster, ctx: SpriteDrawContext) {
+    for (let y = -4; y <= 4; y += 1) for (let x = -7; x <= 7; x += 1) {
+      const d = Math.hypot(x / 6.4, y / 4);
+      if (d <= 0.6 + 0.4 * hash01(x + 9, y + 9, 5)) r.set(16 + x, 12 + y, shade(0xffffff, 0.82 + 0.4 * hash01(x + 20, y + 20, 3)));
+    }
+    const before = setPaint(ctx, 'accent');
+    // Every fourth pixel is left out, as chalk on rough stone does; it has a dark edge below, so it shows on pale rock too.
+    for (let k = 0; k < 64; k += 1) {
+      if (k % 4 === 3) continue;
+      const a = (k / 64) * Math.PI * 2;
+      const x = 16 + Math.round(Math.cos(a) * 11);
+      const y = 12 + Math.round(Math.sin(a) * 7);
+      r.set(x, y + 1, 0x2a2622);
+      r.set(x, y, 0xfff6dc);
+    }
+    setPaint(ctx, before);
+  },
+});
+
 /** Two eyes in the dark (they shine in the night). */
 defineSprite({
   key: 'mark:eyes', size: { w: 20, h: 28 }, anchor: { x: 10, y: 24 }, facings: 1, frames: { idle: 1 }, tint: 'none',

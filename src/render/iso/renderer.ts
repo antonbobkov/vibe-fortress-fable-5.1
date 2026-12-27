@@ -37,7 +37,7 @@ import { layerEvents } from './layer-events';
 import { FireLight, Lit, litSteps, nightVeil, warmth } from './fire-light';
 import { outdoorSteps } from './light';
 import { drawBuildings } from './layers/buildings';
-import { beastMarkTiles, damTiles, drawBeastMarks, drawDam, drawNest, nestTiles } from './layers/beast-marks';
+import { beastMarkTiles, damTiles, drawBeastMarks, drawDam, drawNest, drawOreSign, nestTiles, oreSignTiles } from './layers/beast-marks';
 import { creatureTiles, drawCreatures } from './layers/creatures';
 import { drawDress, dressTiles } from './layers/dress';
 import { drawEffects, drawStains, effectTiles } from './layers/effects';
@@ -236,6 +236,7 @@ const MOVING_LAYERS: readonly (readonly [number, TileLayerFn, MovingTilesFn | 'm
   [TileLayer.Fluid, drawFluids, fluidTiles],
   [TileLayer.Overlay, drawOverlays, overlayTiles],
   [TileLayer.Overlay, drawStains, effectTiles],
+  [TileLayer.Overlay, drawOreSign, oreSignTiles],
   [DRESS_ON, drawDress, dressTiles],
   [TileLayer.Item, drawItems, movingItemTiles],
   [TileLayer.Building, drawBuildings, 'marked'],

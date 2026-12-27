@@ -4358,5 +4358,9 @@
   {
     "table": "sounds",
     "id": "ghost"
+  },
+  {
+    "table": "hints",
+    "id": "hint_ore_sign"
   }
 ]

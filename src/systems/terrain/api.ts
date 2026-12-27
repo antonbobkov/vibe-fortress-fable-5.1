@@ -27,6 +27,7 @@ import { cavernGround, cavernWay, hallLabel, type HallView } from './cavern-way'
 import type { TerrainFacts } from './facts';
 import type { FarShore } from './far-shore';
 import { hiddenVault, showPlace } from './hearsay';
+import { closeOreSigns, type OreSign } from './ore-signs';
 import { constructionItem, floorUnderConstruction, iceDesignationHolds, isStructuralKind, isSupportKind, precondition } from './rules/transitions';
 import { sortedIndexOf, sortedInsert, sortedRemove, type BarrowState, type Engraving, type MereState, type PendingTerrain, type VaultState } from './state';
 
@@ -196,6 +197,8 @@ export class TerrainCore implements TerrainApi {
   readonly brinks: number[] = [];
   /** `03` § State `farShores`: the far shores a dwarf has named, and when. */
   readonly farShores: (FarShore & { readonly tick: Tick })[] = [];
+  /** `03` § State `oreSigns`: the veins a miner has told of, in the order they were first. */
+  readonly oreSigns: OreSign[] = [];
   /** `03` § State `paleWord`: a dwarf has said where the deepsilver lies, or there was none to tell of. */
   paleWord = false;
   /** The material index of the grove's wood; -1 with content that has none. Installed by the system. */
@@ -1213,6 +1216,7 @@ export class TerrainCore implements TerrainApi {
       const tiles = Array.from(new Set(this.discovered)).sort((a, b) => a - b);
       this.discovered = [];
       emit({ type: 'TilesDiscovered', tiles });
+      closeOreSigns(this, tiles);
       // `03` § Discovery: deepsilver seen is deepsilver found. The first discovered tile of a vein not
       // yet found emits `VeinFound` with no finder; mining that vein later emits nothing more.
       const facts = this.host.facts;

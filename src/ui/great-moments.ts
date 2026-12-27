@@ -85,8 +85,11 @@ function groveOf(readers: ReaderSet): readonly TileIndex[] {
 function wayTo(readers: ReaderSet, from: TileIndex, to: TileIndex, near = BRINK_HERE): string {
   const a = readers.map.unpack(from);
   const b = readers.map.unpack(to);
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
+  return compassWay(b.x - a.x, b.y - a.y, near);
+}
+
+/** The way of so many steps east and south as a word's key; `here` within `near` tiles. */
+export function compassWay(dx: number, dy: number, near = 0): string {
   if (Math.max(Math.abs(dx), Math.abs(dy)) <= near) return 'here';
   const ns = Math.abs(dy) * 2 > Math.abs(dx) ? (dy < 0 ? 'north' : 'south') : '';
   const ew = Math.abs(dx) * 2 > Math.abs(dy) ? (dx < 0 ? 'west' : 'east') : '';

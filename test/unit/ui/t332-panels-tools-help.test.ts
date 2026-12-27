@@ -155,18 +155,19 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
     expect(next).toContain('B  bear');
   });
 
-  it('Help on the Start tab gives the eight steps of a first season, wrapped whole', () => {
-    const s = surface(40, 31);
+  it('Help on the Start tab gives the nine steps of a first season, wrapped whole', () => {
+    const s = surface(40, 40);
     game.fortress.help.tab = 2;
     game.fortress.help.scroll = 0;
-    drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 31 }, game.fortress.help);
+    drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 40 }, game.fortress.help);
     const rows = rowsOf(s.lines());
     expect(rows[2]).toBe('1. Dig in: [d], drag over a rock face.');
     expect(rows[3]).toBe('   Dwarves dig from the side.');
     const text = rows.join(' ').replace(/\s+/g, ' ');
     expect(text).toContain("4. Workshops: [b] Workshops, then orders with [o]. A carpenter's and a mason's workshop first. A still brews plants you could eat: farm first.");
     expect(text).toContain('7. Safety: a door on your hall set to Lock on alert, and a squad [m] with iron spears.');
-    expect(text).toContain('8. Space pauses. [?] opens this help.');
+    expect(text).toContain('8. Ore: a stair four levels down in rock, and a narrow tunnel from it to each side. A miner notices iron and copper some ten tiles off, says which way, and marks the spot.');
+    expect(text).toContain('9. Space pauses. [?] opens this help.');
     for (const row of rows) expect(row).not.toContain('»');
   });
 

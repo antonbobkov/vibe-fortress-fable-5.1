@@ -37,6 +37,7 @@ import {
   GLYPH_FORTIFICATION,
   GLYPH_GRASS,
   GLYPH_NONE,
+  GLYPH_ORE_SIGN,
   GLYPH_PAVED_FLOOR,
   GLYPH_PEBBLE,
   GLYPH_RAMP,
@@ -57,8 +58,8 @@ import { ThingLayers, EMBER_GLOW_HEX } from './things';
 import { SurfaceKind, SurfaceMemo, SurfaceVariety } from './surface';
 import { EnvironmentLayers } from './environment';
 import { DebugOverlayLayers } from './debug-overlays';
-import { blend, brighten, parseHex } from './palette';
-import { DESIGNATION_PULSE_FACTOR, EYES_BLINK_PERIOD_MS, FIRE_LINE_TINT_ALPHA, FLUID_ANIM_MS, ZONE_TINT_ALPHA } from './constants';
+import { blend, brighten, parseHex, relativeLuminance } from './palette';
+import { DESIGNATION_PULSE_FACTOR, EYES_BLINK_PERIOD_MS, FIRE_LINE_TINT_ALPHA, FLUID_ANIM_MS, ORE_SIGN_PALE, ZONE_TINT_ALPHA } from './constants';
 import { WORLD_CURSOR_COLOR } from './world-map';
 import { SceneLayers, type Mutable } from './scene/scene';
 import {
@@ -500,6 +501,8 @@ export class Compositor {
     const nest = scene.monsters?.nest(i) ?? null;
     if (nest !== null) cell = { ...cell, glyph: this.nestGlyph, fg: nest > 0 ? this.nestFull : this.nestEmpty };
     if (map.kindAt(i) === TileKind.Floor && (scene.monsters?.dam(i) ?? null) !== null) cell = { ...cell, glyph: this.damGlyph, fg: this.damFg, bg: this.damBg };
+    const ore = scene.oreSign(i);
+    if (ore !== 0) cell = this.oreSignOver(cell, map.kindAt(i) === TileKind.Floor, ore);
     let sky = false;
     if (map.kindAt(i) === TileKind.Open) {
       const before = this.skyCell;
@@ -705,6 +708,12 @@ export class Compositor {
     return { glyph, fg, bg };
   }
 
+  /** Step 2 (T-1795): where a miner noticed ore, `£` on the ore's colour, white on a dark one and black on a pale one; stairs and a ramp keep their glyph. */
+  private oreSignOver(cell: Cell, floor: boolean, ore: number): Cell {
+    const bg = this.materialColor(ore);
+    return { glyph: floor ? GLYPH_ORE_SIGN : cell.glyph, fg: relativeLuminance(bg) >= ORE_SIGN_PALE ? this.black : this.palette.color('white'), bg };
+  }
+
   private materialColor(index: number): Rgb {
     const color = this.materialColors[index];
     return color === undefined ? this.noMaterial : color;
@@ -849,6 +858,7 @@ export class Compositor {
         }
         case 'building': return this.things.buildingCell(floor, { entity: 1, typeId: sample.type, dx: 0, dy: 0, orientation: 0, stage: 'built', role: 'plain', state: null, locked: false, danger: false, material: materials.index(sample.material), magma: false, occupant: null, ...sample.as });
         case 'beast': return this.beastMark(floor, sample.mark);
+        case 'ore_sign': return this.oreSignOver(floor, true, materials.index(sample.material));
         case 'overlay': return sample.overlay.kind === 'designation' ? this.designationOver(floor, sample.overlay, false, false, sample.turn === true, sample.digits === true)
           : this.overlays(floor, [sample.overlay], false, false);
       }
