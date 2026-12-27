@@ -181,6 +181,7 @@ interface ThreatsState { stateVersion: 1; schedule: [string, { nextTick: Tick; e
   renownStep?: number /* 18 § Schedule peril: the perils renown lifts the schedule; omitted at 0, absent in older saves means 0; a load reads that peril's rows, then the saved ticks */;
   deepsilverTiles: TileIndex[]; cavernSpawnCounts: [Idx<SpeciesDef>, number][];
   cavernMonsters?: [EntityId, number, TileIndex, number][] /* 18 § State (T-1450): each living cavern monster's [id, cavern tier (0: a tomb's guardian), lair tile, ticks with no target] in the order they spawned, the order they wander and draw on 18's stream; its species is its creature's; omitted when none, absent in older saves means rebuilt from the Hostile components (slot order, the cavern from the level it stands on, the clock at 0) */;
+  webHeld?: { day: number; ids: EntityId[]; told?: Tick } /* 18 § Cavern monsters, Webs in the hall: who webs held on that day, and when the hall was last told; omitted when none, absent in older saves means none */;
   webs: [TileIndex, EntityId][]; namedCaptains: [string, EntityId][];
   owed?: { place: string; size: number; notBefore: Tick }[]; lull?: { place: string; until: Tick }; taken?: Tick[] /* camps taken in the last year */ /* 18 § The answer; each absent: none, as in older saves */;
   aims?: { next?: 'road'|'call'; last?: 'road'|'call'; easy?: true; slayers?: EntityId[] } /* 18 § What an old hall is worth; omitted when empty, absent in older saves means none */;

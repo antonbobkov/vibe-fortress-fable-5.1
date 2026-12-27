@@ -81,6 +81,12 @@ export const FIRE_LINE_STEP_COST = 4000;
 /** `22` § Costs: multiplier for a `web` tile. */
 export const WEB_COST_MULTIPLIER = 3;
 
+/**
+ * `22` § Costs: what a fortress mover's path adds for each `web` tile it enters, about the steps a walker takes in the
+ * `WEB_TICKS` it is held (18). The walk itself is slowed by the multiplier and the web, not by this.
+ */
+export const WEB_STEP_COST = 15000;
+
 /** `22` § Path cache: node limit of the splice search from the requester to the cached path. */
 export const PATH_CACHE_SPLICE_NODE_LIMIT = 512;
 

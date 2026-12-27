@@ -400,6 +400,7 @@ describe('T-M1-14 announcements', () => {
       CaravanHeld: 'alert',
       CaravanTurnedBack: 'alert',
       BanditsHandedOver: 'note',
+      WebsHold: 'alert',
       GraveRobbed: 'alert',
       GraveWalkerCame: 'alert',
       GraveWalkerGone: 'note',

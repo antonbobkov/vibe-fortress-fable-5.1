@@ -5823,6 +5823,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.monster_way_said': '"Now it can walk to us, too," says {dwarf}.',
   // 03 § Discovery, the far shore (T-1785).
   // 03 § Discovery, ore signs (T-1795): what a miner notices of a vein near by.
+  'announce.webs_hold.chore': '{n} dwarves were held fast in cave webs today, at ({x},{y},z{z}). The webs are good silk, and will be gathered.',
+  'announce.webs_hold.spider': '{n} dwarves were held fast in webs today, at ({x},{y},z{z}). The spider that spins them lives there, so nobody is sent for the silk: kill it, or close that way.',
+  'announce.webs_hold.ranch': '{n} dwarves were held fast today in the webs about the caged spider, at ({x},{y},z{z}). A Gather zone [z] over them clears them every day.',
   'announce.ore_noticed': '{dwarf}: "{Ore}, {where}. {sign}." The spot is marked.',
   'ui.ore_sign.of': '{ore}, an ore of {metal}',
   'ui.ore_sign.side': 'somewhere {way}, {level}',

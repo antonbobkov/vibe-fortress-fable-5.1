@@ -824,7 +824,7 @@ export function spinSpiderWebs(
   }
 }
 
-const SPIDER = 'giant_cave_spider';
+export const SPIDER = 'giant_cave_spider';
 
 /** Held in a cage (an item or a building): out of the cavern's count, its respawn and its lair. */
 export function isCaged(world: WorldLike, id: EntityId): boolean {
@@ -845,12 +845,13 @@ function spinAround(ctx: TickContext, owner: EntityId, center: TileIndex, webs: 
 }
 
 /**
- * Web entangles creatures that step on it for WEB_TICKS.
+ * Web entangles creatures that step on it for WEB_TICKS. Returns the dwarves of the hall it holds now, each with its tile.
  */
 export function handleWebEntangle(
   ctx: TickContext,
   moves: readonly [EntityId, TileIndex, TileIndex][],
-): void {
+): [EntityId, TileIndex][] {
+  const held: [EntityId, TileIndex][] = [];
   for (const [id, _from, to] of moves) {
     if (to >= 0 && ctx.world.map.hasFlag(to, TileFlag.Web)) {
       const creature = ctx.world.entities.get(id, C.Creature);
@@ -864,11 +865,13 @@ export function handleWebEntangle(
               ...m,
               waitUntil: Math.max(m.waitUntil, ctx.tick + WEB_TICKS),
             });
+            if (creature.faction === 'fortress' && ctx.world.entities.has(id, C.Labors)) held.push([id, to]);
           }
         }
       }
     }
   }
+  return held;
 }
 
 /** Whether a monster may walk to a tile on its own walk: the same walker label, or with no label to go by any passable one. */

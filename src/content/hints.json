@@ -192,7 +192,7 @@
   {
     "id": "hint_web",
     "trigger": "first spider's web discovered (TilesDiscovered of a tile with the web flag)",
-    "text": "Webs are silk: draw a Gather zone [z] over them. She who spun them may be near."
+    "text": "Webs are silk. Those on our own ways are gathered by themselves; over those in a cavern draw a Gather zone [z]. She who spun them may be near."
   },
   {
     "id": "hint_runeforge",

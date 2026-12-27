@@ -604,6 +604,7 @@ export class AnnouncementLog {
       out['place'] = this.zoneWords(readers, e['tile']);
       if (typeof e['tile'] === 'number') Object.assign(out, readers.map.unpack(e['tile']));
     }
+    if (event.type === 'WebsHold') Object.assign(out, readers.map.unpack(Number(e['tile'])), { n: capitalize(numberWord(this.strings, Number(e['count']))) });
     if (event.type === 'RestlessRose' && typeof e['tile'] === 'number') {
       out['n'] = capitalize(numberWord(this.strings, Number(e['count'])));
       out['side'] = sideWords(this.strings, readers, e['tile']);
