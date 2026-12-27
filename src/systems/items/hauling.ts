@@ -29,6 +29,7 @@ import type { JobsApi, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemCore, ItemChange } from './api';
 import { UNRESERVABLE } from './counts';
+import { categoryUnder } from './facts';
 import { CHUNK_SIZE } from '@core/constants';
 import { ASIDE_RADIUS, HAUL_JOBS_PER_TICK, HAUL_TURN_TICKS, JOB_KEYS_KEPT, NO_HOME_RETURNS_PER_TICK } from './constants';
 import { HAUL_PRIORITY } from '@systems/jobs/constants';
@@ -54,6 +55,8 @@ export interface HaulHost {
   readonly store: StockpileStore;
   jobs(): JobsApi;
   jobsView(): JobsView | null;
+  /** 11's standing order `autoHaulRefuse`; absent: on. */
+  haulsRefuse?(): boolean;
   /** The zone type on a tile (`dump`, …) or ''. */
   zoneTypeAt(i: TileIndex): string;
   /** The zones of a type, with their ascending tiles. */
@@ -651,12 +654,35 @@ export class Hauling {
   haulState(id: EntityId): 'job' | 'container' | 'wants' | 'no_stockpile' | 'full' | 'none' {
     if (!this.core.isItem(id)) return 'none';
     if (this.hasJob(id)) return 'job';
+    if ((this.core.item(id).flags & ItemFlag.Dump) === 0 && this.refuseStays(id)) return 'none';
     if (this.inNoHome(id)) {
       const store = this.host.store;
       return store.all().some((sp) => store.accepts(sp, id)) ? 'full' : 'no_stockpile';
     }
     if (sortedHas(this.wants, id)) return this.parked.has(id) ? 'container' : 'wants';
     return 'none';
+  }
+
+  /** The item is refuse, and the hall hauls none (11 § Standing orders, `autoHaulRefuse`). */
+  private refuseStays(id: EntityId): boolean {
+    return this.host.haulsRefuse?.() === false && categoryUnder(this.host.store.categoryOf(this.core.item(id)), 'refuse');
+  }
+
+  /** `autoHaulRefuse` was turned on or off: off, the hauls of refuse to a stockpile that nobody has taken up go; on, what lies is looked at again. */
+  refuseOrder(on: boolean): void {
+    if (on) {
+      this.noHomeReturns();
+      return;
+    }
+    for (const job of this.host.jobsView()?.list() ?? []) {
+      const id = job.target?.ref;
+      if (job.producer !== 'items' || id === undefined || (typeof job.data['stockpile'] !== 'number' && typeof job.data['aside'] !== 'number')) continue;
+      const state = this.host.jobsView()?.get(job.id)?.state;
+      if ((state === 'open' || state === 'blocked') && this.core.isItem(id) && this.refuseStays(id)) {
+        this.host.jobs().cancel(job.id, 'target_invalid');
+        this.examine(id);
+      }
+    }
   }
 
   /** A stockpile was created, changed or removed: `noHome` returns to the set; its own items are looked at again. */
@@ -1041,6 +1067,11 @@ export class Hauling {
         const it = this.core.item(id);
         if ((it.flags & ItemFlag.Dump) !== 0) {
           if (this.createDump(id, jobs)) created += 1;
+          continue;
+        }
+        // 11 § Standing orders: refuse stays where it lies while its hauling is off.
+        if (this.refuseStays(id)) {
+          this.passLeaves(id, true);
           continue;
         }
         const best = this.bestFor(id, wants === 1);

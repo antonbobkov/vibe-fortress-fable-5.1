@@ -34,7 +34,7 @@ import { StockpileStore } from './stockpiles';
 import { GraveReturns, returnKey } from './grave-returns';
 import { Hauling, type HolderWant, type JobsView } from './hauling';
 import { wieldedItem } from './item-effects';
-import { WEALTH_EVENT_STEP } from './constants';
+import { AUTO_HAUL_REFUSE, WEALTH_EVENT_STEP } from './constants';
 import { removeLeavingEquipment } from './leaving';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { dayIndexOf } from '@core/calendar';
@@ -276,6 +276,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       cadence: this.cadence,
       jobs: () => world.services.jobs,
       jobsView: () => (readers.has('11') ? readers.of<JobsView>('11') : null),
+      haulsRefuse: () => !readers.has('11') || readers.of<{ standingOrder?(name: string): boolean }>('11').standingOrder?.(AUTO_HAUL_REFUSE) !== false,
       zoneTypeAt: (i) => {
         const v = b();
         if (v === null) return '';
@@ -365,6 +366,9 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
         const job = done as Parameters<Hauling['complete']>[0];
         if (job.key === returnKey(job.target.ref)) returns.laid(job.target.ref);
         else hauling.complete(job);
+      },
+      onStandingOrder: (name, on) => {
+        if (name === AUTO_HAUL_REFUSE) hauling.refuseOrder(on);
       },
       onJobEvent: (event) => {
         if (event.type !== 'JobCancelled') return;

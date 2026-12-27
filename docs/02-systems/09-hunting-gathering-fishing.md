@@ -49,7 +49,7 @@ Feed the fortress from the wild: hunt animals with ranged weapons, gather plants
 
 ### Butchery
 
-- The `butcher` job (labor `butchery`, skill `butchery`) is produced for any corpse item of a butcherable species (not dwarves, not sapient hostiles; the species row has `butcherable`) that is not rotten beyond `BUTCHER_ROT_LIMIT`, when a butcher's workshop exists: at the first built one that a dwarf can walk to, else the first. A job that nobody has taken up goes to another when its shop is taken apart, or when nobody can walk there and there is one where they can. The corpse is hauled to the workshop (the haul is part of the job) and processed in `BUTCHER_TICKS` (skill-scaled).
+- While the standing order `autoButcher` is on (11), the `butcher` job (labor `butchery`, skill `butchery`) is produced for any corpse item of a butcherable species (not dwarves, not sapient hostiles; the species row has `butcherable`) that is not rotten beyond `BUTCHER_ROT_LIMIT`, when a butcher's workshop exists: at the first built one that a dwarf can walk to, else the first. A job that nobody has taken up goes to another when its shop is taken apart, or when nobody can walk there and there is one where they can. The corpse is hauled to the workshop (the haul is part of the job) and processed in `BUTCHER_TICKS` (skill-scaled).
 - Yields, by species `size`:
   - `meat`: `max(1, size / MEAT_PER_SIZE)` items of material `<species>_meat` (each species is a meat material with value by species).
   - `hide`: 1 if `size ≥ HIDE_MIN_SIZE`, of material `<species>_hide`; large animals (`size ≥ 120`) give 2.

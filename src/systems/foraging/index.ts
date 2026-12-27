@@ -17,7 +17,7 @@ import type { ItemsReader } from '@systems/items';
 import type { PlantsReader } from '@systems/plants';
 import { butcherParts, butcherYields, fieldYields } from './butcher';
 import { cardinal, waterOfBank, floodBodies, type WaterBody } from './fishing';
-import { BUTCHER_ROT_LIMIT, BUTCHER_TICKS, FIELD_BUTCHER_PERCENT, FISH_BASE_PERMILLE, FISH_PER_SKILL, FISH_PER_TILE, FISH_REGEN_PERCENT,
+import { AUTO_BUTCHER, BUTCHER_ROT_LIMIT, BUTCHER_TICKS, FIELD_BUTCHER_PERCENT, FISH_BASE_PERMILLE, FISH_PER_SKILL, FISH_PER_TILE, FISH_REGEN_PERCENT,
   FISH_RETRY_TICKS, FISH_TICKS, HUNT_MIN_SIZE, MIN_FISHING_TILES, NETTLE_STING_PERMILLE, FISH_ITEM, FISH_MATERIAL } from './constants';
 
 /** `09` § Gathering: the stream of the nettle's sting, its own so no other draw moves. */
@@ -56,6 +56,13 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     produce: (ctx, sink) => this.produce(ctx, sink),
     onComplete: (job, ctx) => this.onComplete(job, ctx),
     workCentiTicks: (job) => this.workCentiTicks(job),
+    // 11 § Standing orders: with the butchering off, the bodies nobody has begun on are left.
+    onStandingOrder: (name, on) => {
+      if (name !== AUTO_BUTCHER || on || !this.ctx.readers.has('11')) return;
+      for (const job of this.ctx.readers.of<JobsReader>('11').list()) {
+        if (job.key.startsWith('butcher:') && (job.state === 'open' || job.state === 'blocked')) this.ctx.world.services.jobs.cancel(job.id, 'target_invalid');
+      }
+    },
   };
 
   private get ctx(): InitContext { if (this.initCtx === null) throw new Error('09 before init'); return this.initCtx; }
@@ -331,6 +338,7 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
       }
       sink.create(key, { type: 'fish', target: { kind: 'zone', ref: id }, workTile: bank, data: { bank, anchorTile: bank } });
     }
+    if (ctx.readers.has('11') && !ctx.readers.of<JobsReader>('11').standingOrder(AUTO_BUTCHER)) return;
     const shop = this.shop(ctx);
     for (const corpse of ctx.world.entities.with(C.Corpse, C.Item)) {
       const key = `butcher:${corpse}`;
