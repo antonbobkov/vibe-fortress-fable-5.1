@@ -1004,7 +1004,15 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
     // It wraps, its later rows under its first: "not magma-safe: [x] for slate," / "limestone or brick".
     if (magma !== null) for (const text of wrapText(magma.text, rect.cols - 4, MAGMA_NOTE_ROWS)) under.push({ text, fg: magma.safe ? t.value : t.alert, in: 2, press: () => tool.cycleMaterial(ctx) });
   }
-  const height = Math.max(1, rect.rows - (row - rect.row) - (chosen?.footprint.variable === undefined ? 4 : 5) - note.length - under.length);
+  // D-U6: what the stock cannot supply takes the help rows, and more of the list's where it needs them.
+  const offer = tool.offer(ctx);
+  const lacks = offer === null ? null : tool.offerText(ctx, offer, order?.key ?? '');
+  const lackLines = lacks === null ? [] : wrapText(lacks.stock, rect.cols - 2, 3);
+  const doLines = lacks === null || lacks.action === '' ? [] : wrapText(lacks.action, rect.cols - 2, 4);
+  const lacking = Math.max(0, lackLines.length + doLines.length - 2);
+  const builtOf = tool.builtOfText(ctx);
+  const builtLines = builtOf === null ? [] : wrapText(builtOf, rect.cols - 2, 2);
+  const height = Math.max(1, rect.rows - (row - rect.row) - (chosen?.footprint.variable === undefined ? 4 : 5) - note.length - under.length - lacking - Math.max(0, builtLines.length - 1));
   // A row whose inputs do not fit beside its name wraps them under it, as the Workshop panel's recipes do.
   // Graphics mode: each row two lines at least, its name and under it its inputs, two cells in past its picture.
   const listCol = rect.col + (gfx ? BUILD_PICTURE : 1);
@@ -1117,20 +1125,19 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
     row += 1;
   }
   // A workshop that may be built of blocks shows how it is built where a rotatable type shows `[r] rotate` (24).
-  const builtOf = tool.builtOfText(ctx);
-  const rotate = builtOf ?? (current?.footprint.rotatable === true ? current.tags.includes('bridge')
+  const rotate = builtLines[0] ?? (current?.footprint.rotatable === true ? current.tags.includes('bridge')
     ? strings.get('ui.build.rotate_bridge', { side: strings.get(`ui.edge.${'wnes'[tool.orientation] ?? 'w'}`) }) : strings.get('ui.build.rotate', { n: tool.orientation }) : strings.get('ui.build.no_rotate'));
   label(s, rect.col + 1, row, rotate, { fg: builtOf !== null || current?.footprint.rotatable === true ? t.text : t.dim, width: rect.cols - 2 });
   if (builtOf === null && current?.footprint.rotatable === true) s.hit({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, () => tool.rotate(ctx));
   row += 1;
-  // D-U6: what the stock cannot supply takes the help rows, with the order as a button.
-  const offer = tool.offer(ctx);
+  for (const line of builtLines.slice(1)) label(s, rect.col + 1, row++, line, { fg: t.text, width: rect.cols - 2 });
+  // The order is a button.
   if (offer !== null) {
-    const text = tool.offerText(ctx, offer, order?.key ?? '');
-    label(s, rect.col + 1, row, text.stock, { fg: t.alert, width: rect.cols - 2 });
-    if (text.action !== '') {
-      label(s, rect.col + 1, row + 1, text.action, { fg: offer.recipeId !== null ? t.key : t.dim, width: rect.cols - 2 });
-      if (offer.recipeId !== null && order !== undefined) s.hit({ col: rect.col + 1, row: row + 1, cols: rect.cols - 2, rows: 1 }, () => order.run());
+    for (const line of lackLines) label(s, rect.col + 1, row++, line, { fg: t.alert, width: rect.cols - 2 });
+    for (const line of doLines) {
+      label(s, rect.col + 1, row, line, { fg: offer.recipeId !== null ? t.key : t.dim, width: rect.cols - 2 });
+      if (offer.recipeId !== null && order !== undefined) s.hit({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, () => order.run());
+      row += 1;
     }
     return;
   }

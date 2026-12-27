@@ -18,6 +18,7 @@ import type { TerrainReader, VaultSeen } from '@systems/terrain';
 import { drawnMarks } from '@ui/graphical/widgets';
 import type { UiMark } from '@ui/ui-marks';
 import { inputLack, inputNamed, lackItemName, wrapText } from '@ui/messages';
+import { drawBuildingLines } from '@ui/panels/building';
 import { drawLookFoot } from '@ui/panels/look-gone';
 import { activityLabel } from '@ui/panels/units';
 import { hospitalPatientLines } from '@ui/panels/zones';
@@ -275,6 +276,43 @@ function click(game: Game, text: string): void {
   game.pointerUp(act);
   game.render();
 }
+
+describe('what a panel tells the player to do is said to its end', () => {
+  /** The rows of the open panel that end cut. */
+  const cut = (game: Game): string[] => side(game).filter((l) => l.trimEnd().endsWith('»'));
+
+  it('Orders: what each order waits for, on a hall that lacks much', async () => {
+    const { game } = await hall('siege-late-p4');
+    keys(game, 'o');
+    const bad = new Set<string>();
+    for (let k = 0; k < 60; k += 1) {
+      keys(game, '↓');
+      for (const line of cut(game)) bad.add(line);
+    }
+    expect([...bad]).toEqual([]);
+  });
+
+  it('Build: what is not in stock and what to do about it', async () => {
+    const { game } = await hall('played-fortress');
+    const bad = new Set<string>();
+    keys(game, 'b');
+    for (const kind of ['c', 'f', 'w', 'm', 't', 's']) {
+      keys(game, kind);
+      for (let k = 0; k < 24; k += 1) {
+        keys(game, '↓');
+        for (const line of cut(game)) bad.add(line);
+      }
+    }
+    expect([...bad]).toEqual([]);
+  });
+
+  it('a drying rack: what it dries, from what and for how long', () => {
+    const s = surface(36, 40);
+    const lines = [{ id: 'a', text: '[x] salted hide from raw hide and salt (5 days)', toggle: true, run: () => {} }] as never[];
+    drawBuildingLines(s, { col: 0, row: 0, cols: 36, rows: 40 }, lines, { selected: 0, scroll: 0 } as never);
+    expect(s.lines().join(' ').replace(/\s+/g, ' ')).toContain('salted hide from raw hide and salt (5 days)');
+  });
+});
 
 describe('a key shown does what it says, and a click on it does the same', () => {
   it('picking goods for the depot: a click on Space marks, one on Esc goes back, and neither sends what is marked', async () => {

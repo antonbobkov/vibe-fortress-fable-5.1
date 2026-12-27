@@ -222,7 +222,7 @@ export const LOOK_BACK_MAX = 8;
 export const STATUS_HINT_SECONDS = 4;
 
 /** Rows the depot panel gives its warning that caravans cannot reach the depot (`panels.md` § Depot). */
-export const DEPOT_WARNING_ROWS = 6;
+export const DEPOT_WARNING_ROWS = 9;
 /** The kinds of goods the depot panel offers to send, a digit key each (`panels.md` § Depot). */
 export const DEPOT_OFFERS = 9;
 /** The goods it offers: what a hall makes to sell, by category. */

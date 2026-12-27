@@ -251,6 +251,9 @@ function sharedNote(ctx: PanelContext, lacking: readonly { readonly recipe: Reci
   return lacking.every((x, k) => k === 0 || chainNote(ctx, x.recipe, x.reason) === note) ? { note, short } : null;
 }
 
+/** At most this many lines say what the selected order, or a workshop's first waiting one, waits for. */
+const STATUS_ROWS = 5;
+
 /** At most this many lines say a shared note; the last is cut at the list's width. */
 const SHARED_NOTE_LINES = 3;
 
@@ -1929,7 +1932,10 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
   const standingRows = gfx && !panel.standingOpen ? 0 : STANDING_ORDERS.length;
   // T-1662: a workshop's study goes on to say what the workshop itself takes: its lines past the first come off the list.
   const about = studyAbout(ctx, panel, width);
-  const height = Math.max(3, rect.rows - 1 - 7 - 1 - standingRows - foot - Math.max(0, about.length - 1));
+  // What the selected order waits for is said in full, its rows past the second off the list too.
+  const chosenRow = rows.length === 0 ? undefined : panel.selectedRow(ctx);
+  const saying = chosenRow === undefined ? [] : wrapText(panel.status(ctx, chosenRow).long, width, STATUS_ROWS);
+  const height = Math.max(3, rect.rows - 1 - 7 - 1 - standingRows - foot - Math.max(0, about.length - 1) - Math.max(0, saying.length - 2));
   if (rows.length === 0) {
     const top = panel.workshopId === 0 ? rect.row + 1 : rect.row + 2;
     if (panel.workshopId !== 0) separator(s, col, rect.row + 1, width, buildingName(ctx, panel.workshopId));
@@ -1983,9 +1989,8 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
   const selected = panel.selectedRow(ctx);
   if (selected !== undefined && row + 6 <= end) {
     const status = panel.status(ctx, selected);
-    const lines = wrapText(status.long, width, 2);
-    label(s, col, row, lines[0] ?? '', { fg: statusColor(s, status.kind), width });
-    label(s, col, row + 1, lines[1] ?? '', { fg: statusColor(s, status.kind), width });
+    saying.forEach((line, k) => label(s, col, row + k, line, { fg: statusColor(s, status.kind), width }));
+    row += Math.max(0, saying.length - 2);
     const study = selected.kind === 'live' ? panel.studyOf(ctx, selected.entry.order.recipe) : undefined;
     if (study !== undefined && selected.kind === 'live') {
       // A study's order (12 § Studies): its points and its trial, then its priority, removal and place.
@@ -2007,7 +2012,11 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
         const used = numberField(s, col + n, row + 2, maintain ? order.threshold : order.remaining, (delta) => panel.adjust(ctx, delta), { min: ORDER_COUNT_MIN, max: ORDER_COUNT_MAX });
         // `[+/-]` is a button too: its `+` adds one and the rest takes one, ten with a shift-click, as the keys with `Shift`.
         const step = (sign: number) => (): void => panel.adjust(ctx, sign * (ctx.shiftClick() ? ORDER_COUNT_BIG_STEP : 1));
-        captionButtons(s, col + n + used + 1, row + 2, strings.get('ui.orders.count_help'), [[step(1), step(-1)]], { fg: t.dim, width: width - n - used - 1 });
+        const help = strings.get('ui.orders.count_help');
+        const beside = width - n - used - 1;
+        // A count of three figures leaves room for less: its own `[-]` and `[+]` stand there already.
+        if (Array.from(help).length <= beside) captionButtons(s, col + n + used + 1, row + 2, help, [[step(1), step(-1)]], { fg: t.dim, width: beside });
+        else label(s, col + n + used + 1, row + 2, strings.get('ui.orders.count_help_short'), { fg: t.dim, width: beside });
       } else label(s, col, row + 2, strings.get('ui.orders.slab_for', { name: buildings(ctx)?.deadName(dead) ?? '' }), { width, keys: false });
       const mode = strings.get('ui.orders.mode_action', { mode: strings.get(`ui.orders.mode.${order.mode}`) });
       const priority = strings.get('ui.orders.priority', { n: order.priority });
@@ -2179,7 +2188,10 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   const about = chosen === undefined ? [] : wrapText(studyExplain(ctx, chosen), width, WORKSHOP_STUDY_EXPLAIN_MAX);
   const aboutRows = Math.max(WORKSHOP_STUDY_EXPLAIN, about.length);
   // Under it, the row of `[t]`.
-  const foot = rect.row + rect.rows - WORKSHOP_FOOT_ROWS - (studying ? aboutRows + 1 : 0);
+  // What the first waiting order waits for, in full: its rows past the second come off the list too.
+  const waiting = workshopWaitingOrder(reader, id, workshop);
+  const why = wrapText(workshopBlockText(ctx, waiting.reason, waiting.recipe, waiting.order), width, STATUS_ROWS);
+  const foot = rect.row + rect.rows - WORKSHOP_FOOT_ROWS - (studying ? aboutRows + 1 : 0) - Math.max(0, why.length - 2);
   const grouped = panel.workshopGroups(ctx, id);
   const ordered = grouped.flatMap((row) => 'recipe' in row ? [row.recipe] : []);
   const stateList = panel.workshopList(id);
@@ -2277,10 +2289,7 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
     actionRow(s, col, actions + 1, width, [part(strings.get('ui.workshop.material'), 'material'), part(strings.get('ui.workshop.worker_action'), 'worker')]);
   }
   actionRow(s, col, actions + 2, width, [part(strings.get(workshop.suspended ? 'ui.workshop.resume' : 'ui.workshop.suspend'), 'suspend'), part(strings.get('ui.workshop.deconstruct'), 'deconstruct')]);
-  const waiting = workshopWaitingOrder(reader, id, workshop);
-  const why = wrapText(workshopBlockText(ctx, waiting.reason, waiting.recipe, waiting.order), width, 2);
-  label(s, col, actions + 3, why[0] ?? '', { fg: t.alert, width, keys: false });
-  label(s, col, actions + 4, why[1] ?? '', { fg: t.alert, width, keys: false });
+  why.forEach((line, k) => label(s, col, actions + 3 + k, line, { fg: t.alert, width, keys: false }));
 }
 
 /** The rows kept under a workshop's orders for what the chosen study says. */

@@ -569,7 +569,7 @@ This entire document.
 | `DEPOT_OFFER_CATEGORIES` | `craft`, `stone/gem_cut`, `textile/cloth`, `drink`, `food/meal`, `food/fish/cured`, `food/meat/cured`, `food/cheese`, `food/honey` | The goods it offers |
 | `DEPOT_OFFER_DAYS` | 28 | Days of the hall's own eating and drinking that stay out of what it offers (*unmeasured*) |
 | `DEPOT_OFFER_MIN_VALUE` | 10 | Marks a kind is worth, all of it, to be offered (*unmeasured*) |
-| `DEPOT_WARNING_ROWS` | 6 | Rows the depot panel gives its warning that caravans cannot reach the depot, and the depot and Civilizations panels a waiting trade request's line (*unmeasured*) |
+| `DEPOT_WARNING_ROWS` | 9 | Rows the depot panel gives its warning that caravans cannot reach the depot, and the depot and Civilizations panels a waiting trade request's line (*unmeasured*) |
 | `GAME_MENU_MESSAGE_MS` | 3000 | How long the game menu shows what saving did (*unmeasured*) |
 | `HINT_CHECK_HOURS` | 1 | *unmeasured* |
 | `QUALITY_HINT_TIER` | 2 | `hint_quality` shows at the first item made of this quality tier (fine) or better |
