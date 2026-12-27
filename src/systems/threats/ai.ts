@@ -14,6 +14,7 @@ import type { TickContext } from '@core/system';
 import { TICKS_PER_DAY } from '@core/constants';
 import { CROWD_FREE } from '@core/path-constants';
 import { entityIndex } from '@core/entities';
+import { atArmsLength } from '@core/pathfinding';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { removeLeavingEquipment } from '@systems/items/leaving';
 import type { ItemsReader } from '@systems/items/reader';
@@ -293,7 +294,7 @@ export function findAdjacentLockedDoor(pos: TileIndex, ctx: TickContext, except:
     if (!map.inBounds(nx, ny, z)) continue;
     const nTile = map.index(nx, ny, z);
     const bId = buildings.at(nTile);
-    if (bId !== 0 && bId !== except && buildings.doorAt(nTile)) {
+    if (bId !== 0 && bId !== except && buildings.doorAt(nTile) && atArmsLength(map, ctx.readers.pathing, pos, nTile)) {
       const state = buildings.mechanismState(bId);
       const b = buildings.get(bId);
       if (state === 'locked' || b?.mode === 'locked') {
@@ -377,7 +378,8 @@ export function canLootItem(m: EntityId, P: Party, ctx: TickContext): boolean {
   return true;
 }
 
-export function findUnattendedItemWithinRadius(pos: TileIndex, radius: number, ctx: TickContext, P?: Party): EntityId {
+/** The best item lying loose within `radius` of a tile on its level that can be walked to; `atOnce`: and that can be snatched from there, with no wall between. */
+export function findUnattendedItemWithinRadius(pos: TileIndex, radius: number, ctx: TickContext, P?: Party, atOnce = false): EntityId {
   const entities = ctx.world.entities;
   const map = ctx.world.map;
   const mx = map.xOf(pos);
@@ -423,7 +425,7 @@ export function findUnattendedItemWithinRadius(pos: TileIndex, radius: number, c
     if (dist > radius) continue;
 
     const itTile = map.index(p.x, p.y, p.z);
-    if (!ctx.readers.pathing.reachable(pos, itTile, 'walker')) continue;
+    if (!ctx.readers.pathing.reachable(pos, itTile, 'walker') || (atOnce && !ctx.readers.pathing.lineOfFire(pos, itTile))) continue;
 
     const zId = buildingsReader ? buildingsReader.zoneAt(itTile) : 0;
     const inStockpile = zId !== 0 && buildingsReader?.zone(zId)?.type === 'stockpile';
@@ -475,7 +477,7 @@ export function banditPartyLootStockpile(P: Party, ctx: TickContext): void {
     const mPos = positionOf(m, ctx);
     if (mPos < 0) continue;
 
-    const lootItem = findUnattendedItemWithinRadius(mPos, LOOT_RADIUS, ctx, P);
+    const lootItem = findUnattendedItemWithinRadius(mPos, LOOT_RADIUS, ctx, P, true);
     if (lootItem !== 0) {
       pickUpLoot(m, lootItem, P, ctx);
     }
@@ -1693,7 +1695,7 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
         if (curTile >= 0) targetTile = curTile;
       }
     }
-    if (pos === targetTile || (targetTile >= 0 && chebyshevDist(pos, targetTile, ctx.world.map) <= 1)) {
+    if (atArmsLength(ctx.world.map, ctx.readers.pathing, pos, targetTile)) {
       if (P.goalEntity !== 0) {
         pickUpLoot(m, P.goalEntity, P, ctx);
       }

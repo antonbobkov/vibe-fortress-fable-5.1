@@ -6,6 +6,7 @@
 
 import { C } from '@core/components';
 import type { EntityStore } from '@core/entities';
+import { atArmsLength } from '@core/pathfinding';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
@@ -40,7 +41,7 @@ export function heldBack(readers: ReaderSet, registry: Registry, id: EntityId, t
   const from = map.index(a.x, a.y, a.z);
   const to = map.index(t.x, t.y, t.z);
   const far = Math.max(Math.abs(a.x - t.x), Math.abs(a.y - t.y));
-  if (far <= 1 && a.z === t.z) return null;
+  if (atArmsLength(map, readers.pathing, from, to)) return null;
   const store = entities as unknown as EntityStore;
   const range = rangeOf(store, registry, id);
   if (range !== undefined && far + 2 * Math.abs(a.z - t.z) <= range && readers.pathing.lineOfFire(from, to) && hasShotToHand(readers, store, registry, id)) return null;

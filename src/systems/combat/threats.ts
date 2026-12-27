@@ -12,7 +12,7 @@ import { C } from '@core/components';
 import { mayMind } from '@core/keeper';
 import { groundUnder } from '@core/movement';
 import type { EntityStore } from '@core/entities';
-import type { MoverOptions } from '@core/pathfinding';
+import { atArmsLength, type MoverOptions } from '@core/pathfinding';
 import type { ReaderSetLike, TickContext } from '@core/system';
 import type { Registry } from '@core/registry';
 import type { EntityId, MovementClass, Tick, TileIndex } from '@core/types';
@@ -30,8 +30,8 @@ export function attacksFromRange(entities: Pick<EntityStore, 'get' | 'alive'>, r
 
 /**
  * § Threat detection: whether a hostile standing on `from` can come at a creature on `to`. It can when
- * its walker label (22, in its own movement class) is the label of `to` or of a tile beside `to` on
- * its level, or, for one that attacks from range, when it has a clear line of fire to `to`. A hostile
+ * its walker label (22, in its own movement class) is the label of `to` or of a tile beside `to` from which a blow
+ * reaches it, or, for one that attacks from range, when it has a clear line of fire to `to`. A hostile
  * on a tile its class has no label for (0) is taken to come. A monster sealed in rock, behind a wall
  * or across a cavern band it cannot climb does not.
  */
@@ -64,7 +64,7 @@ export function walksTo(readers: ReaderSetLike, entities: EntityStore, id: Entit
   return pathing.labelOf(from, cls) === 0 || classWalksTo(readers, cls, from, to);
 }
 
-/** Whether a creature of a class on `from` can walk to `to` or to a tile beside it on its level, by 22's labels; not from a tile its class has no label for. */
+/** Whether a creature of a class on `from` can walk to `to` or to a tile at arm's length of it, by 22's labels; not from a tile its class has no label for. */
 export function classWalksTo(readers: ReaderSetLike, cls: MovementClass, from: TileIndex, to: TileIndex): boolean {
   const pathing = readers.pathing;
   const label = pathing.labelOf(from, cls);
@@ -74,7 +74,9 @@ export function classWalksTo(readers: ReaderSetLike, cls: MovementClass, from: T
   const at = map.unpack(to);
   for (let dy = -1; dy <= 1; dy += 1) {
     for (let dx = -1; dx <= 1; dx += 1) {
-      if ((dx !== 0 || dy !== 0) && map.inBounds(at.x + dx, at.y + dy, at.z) && pathing.labelOf(map.index(at.x + dx, at.y + dy, at.z), cls) === label) return true;
+      if ((dx === 0 && dy === 0) || !map.inBounds(at.x + dx, at.y + dy, at.z)) continue;
+      const beside = map.index(at.x + dx, at.y + dy, at.z);
+      if (pathing.labelOf(beside, cls) === label && atArmsLength(map, pathing, beside, to)) return true;
     }
   }
   return false;
@@ -82,7 +84,7 @@ export function classWalksTo(readers: ReaderSetLike, cls: MovementClass, from: T
 
 /**
  * § Targeting: the tile creature `id` on `from` goes to so as to strike a creature on `to`: `to` itself where it can walk there
- * and stand, else the nearest tile beside `to` that it can: before the doorway, for one that no door lets in. -1 for none.
+ * and stand, else the nearest tile at arm's length of `to` that it can: before the doorway, for one that no door lets in. -1 for none.
  * 22's labels take an unlocked door for a way to every class but `large`; with its `mover` options a wolf or one of the
  * dead, whom no door lets in either, comes up beside it as well.
  */
@@ -102,7 +104,7 @@ export function strikeTile(readers: ReaderSetLike, entities: EntityStore, id: En
       const tile = map.index(near.x + dx, near.y + dy, near.z);
       // Straight before the doorway rather than at its corner, of two as near.
       const far = Math.max(Math.abs(near.x + dx - at.x), Math.abs(near.y + dy - at.y)) * 2 + (dx !== 0 && dy !== 0 ? 1 : 0);
-      if (far >= least || !pathing.reachable(from, tile, cls) || (mover !== undefined && !pathing.passable(tile, cls, mover))) continue;
+      if (far >= least || !pathing.reachable(from, tile, cls) || (mover !== undefined && !pathing.passable(tile, cls, mover)) || !atArmsLength(map, pathing, tile, to)) continue;
       best = tile;
       least = far;
     }

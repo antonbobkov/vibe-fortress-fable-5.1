@@ -16,6 +16,7 @@
 
 import { C } from '@core/components';
 import type { Map3D } from '@core/map3d';
+import { atArmsLength } from '@core/pathfinding';
 import type { Registry } from '@core/registry';
 import type { TickContext } from '@core/system';
 import type { EntityId, Tick, TileIndex } from '@core/types';
@@ -94,7 +95,7 @@ export class Charges {
     const ox = map.xOf(target) - map.xOf(at);
     const oy = map.yOf(target) - map.yOf(at);
     const far = Math.max(Math.abs(ox), Math.abs(oy));
-    if (level && far <= 1) {
+    if (atArmsLength(map, ctx.readers.pathing, at, target)) {
       if ((r.dx !== 0 || r.dy !== 0) && ahead(at, 1) === target) {
         const strikes = ready && r.run >= trait.tiles;
         over();
