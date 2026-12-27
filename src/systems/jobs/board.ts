@@ -1618,6 +1618,17 @@ export class JobBoard implements JobsApi, JobSink {
     return job.producer === 'health' && job.target.kind === 'entity' && this.world.entities.has(job.target.ref, C.Patient);
   }
 
+  /** `jobs.careWaiting()`: the open jobs of patients' care. */
+  careWaiting(): number {
+    if (this.world.entities.with(C.Patient).length === 0) return 0;
+    let n = 0;
+    for (const id of this.ids) {
+      const job = this.jobs.get(id) as Job;
+      if (job.state === 'open' && this.isPatientCare(job)) n += 1;
+    }
+    return n;
+  }
+
   /**
    * A job that calls a worker off its work (`11` § Assignment): a patient's at `PATIENT_SUMMON_PRIORITY`,
    * or one its producer marks `summon` (20's `trade` job, which exists only while its caravan is at the depot).

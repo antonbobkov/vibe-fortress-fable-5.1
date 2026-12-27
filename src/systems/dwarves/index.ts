@@ -615,6 +615,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       visitGrave: (tick, id, b, safeTarget) => this.lingerers.visit(tick, id, b, safeTarget, this.activities) || this.mourning.visit(tick, id, b, safeTarget),
       watchPyre: (tick, id, b, safeTarget) => watchPyre(tick, id, b, safeTarget, this.activities),
       sitWithLingerer: (tick, id, b, safeTarget) => this.lingerers.callFor(tick, id) !== undefined && !hasHostileInSight(tick, id) && this.lingerers.visit(tick, id, b, safeTarget, this.activities),
+      feast: (tick, id, b) => tick.tick < this.midwinter.until && !hasHostileInSight(tick, id) && this.midwinter.choose(tick, id, b, this.reader()),
       dayOff: (id) => ctx.readers.has('15') && ctx.readers.of<{ dayOff(id: EntityId): boolean }>('15').dayOff(id),
       takeInterrupt: (id) => this.takeInterrupt(id),
       dwarfIds: () => this.reader().list(),
@@ -736,6 +737,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     // § Mourning, The Night of Names: the dead that linger hear who is named, and they are not.
     if (this.mourning.tick(ctx, reader, () => this.lingerers.unnamed(ctx))) this.lingerers.quietSince = ctx.tick;
     this.embers.tick(ctx);
+    this.midwinter.tick(ctx, reader);
     for (const id of dwarves) {
       // `10` § Movement: species speed × (50 + Agility) / 100 (wounds and carrying from M4/M6).
       const creature = entities.get(id, C.Creature);

@@ -256,5 +256,12 @@ export const FEAST_SEATS_MAX = 40;
 export const FEAST_FAIR_PERCENT = 50;
 /** `10` § The midwinter feast: ticks an adult who came is tipsy, half a day (*unmeasured*). */
 export const FEAST_TIPSY_TICKS = 600;
+/** `10` § The midwinter feast: how many hours it lasts from its sunset, and after how many of them the hall is told how it goes. */
+export const FEAST_HOURS = 4;
+export const FEAST_TOLD_HOURS = 2;
+/** `10` § The midwinter feast: every so many ticks of the evening, whoever has not come and is free now is called again. */
+export const FEAST_CALL_TICKS = 10;
+/** `10` § The midwinter feast: a barrel of a drink that last winter's table did not have makes the next winter's great again (*unmeasured*). */
+export const FEAST_NEW_DRINKS = 20;
 /** `10` § The midwinter feast: days back a burial still has the hall drink to its dead first. */
 export const FEAST_MOURN_DAYS = 28;
