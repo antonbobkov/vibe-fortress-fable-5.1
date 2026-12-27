@@ -131,6 +131,26 @@ describe('T-1503 a walk after a target that moves', () => {
     expect(c.motion.pathId).toBe(0);
   });
 
+  it('a quarry that steps on and back again: the save keeps the path asked for meanwhile', () => {
+    const c = new Chase(0.09, [1, 5]);
+    for (let t = 0; t < 4; t += 1) c.step(20, 5);
+    c.step(21, 5, false);
+    c.step(20, 5, false);
+    const [walks, paths] = [c.movement.saveState(), c.pathing.pathfinder.saveState()];
+    expect(paths.requests).toHaveLength(2);
+    const play = (): unknown[] => {
+      c.step(21, 5);
+      return [c.movement.saveState(), c.pathing.pathfinder.saveState().nextId, c.motion];
+    };
+    const motion = c.motion;
+    const on = play();
+    c.entities.add<Motion>(c.id, C.Motion, motion);
+    c.pathing.pathfinder.loadState(paths);
+    c.movement.loadState(walks);
+    expect(c.movement.saveState()).toEqual(walks);
+    expect(play()).toEqual(on);
+  });
+
   it('leaves no path request behind', () => {
     const c = new Chase(0.2, [1, 5]);
     for (let t = 0; t < 400; t += 1) c.step(40 + Math.floor(t / 7), 5 + (Math.floor(t / 7) % 3), t % 3 !== 0);
