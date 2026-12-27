@@ -6,8 +6,9 @@
  * - `full`: the stockpiles that accept them have no room;
  * - `container`: they wait for a wanted barrel, bag or bin;
  * - `no_hauler`: nobody has Hauling on;
- * - `unreachable`: their haul is blocked for want of a path;
- * - `hauling`: their haul is open, taken or about to be made.
+ * - `unreachable`: their haul is blocked for want of a path, or no dwarf can walk to them;
+ * - `soon`: their haul waits for a dwarf to take it, or is about to be made (T-1794);
+ * - `hauling`: a dwarf has taken their haul.
  *
  * Goods count in units, as the panel's `Holds` lines do (a barrel counts the drink in it). When some have no stockpile and a
  * stockpile takes nothing (a new one, its preset not yet chosen, 13 § Stockpiles), the line names it after the reasons, so
@@ -22,10 +23,10 @@ import type { JobsReader } from '@systems/jobs';
 import { zoneName } from './messages';
 import type { Strings } from './strings';
 
-export type GoodsWaitReason = 'no_stockpile' | 'full' | 'container' | 'no_hauler' | 'unreachable' | 'hauling';
+export type GoodsWaitReason = 'no_stockpile' | 'full' | 'container' | 'no_hauler' | 'unreachable' | 'soon' | 'hauling';
 
 /** The reasons in the order the line gives them. */
-export const GOODS_WAIT_REASONS: readonly GoodsWaitReason[] = ['no_stockpile', 'full', 'container', 'no_hauler', 'unreachable', 'hauling'];
+export const GOODS_WAIT_REASONS: readonly GoodsWaitReason[] = ['no_stockpile', 'full', 'container', 'no_hauler', 'unreachable', 'soon', 'hauling'];
 
 export interface GoodsWait {
   /** Units waiting, by reason. */
@@ -62,9 +63,10 @@ export function goodsWaiting(readers: ReaderSet, building: EntityId, itemId = 0)
         const job = jobs?.byKey(`haul:${id}`) ?? jobs?.byKey(`dump:${id}`);
         if (job?.state === 'blocked' && job.blockedReason === 'unreachable') return 'unreachable';
         if (noHauler || (job?.state === 'blocked' && job.blockedReason === 'no_worker')) return 'no_hauler';
-        return 'hauling';
+        return job === undefined || job.state === 'open' || job.state === 'blocked' ? 'soon' : 'hauling';
       }
-      case 'wants': return noHauler ? 'no_hauler' : 'hauling';
+      case 'wants': return noHauler ? 'no_hauler' : 'soon';
+      case 'beyond': return 'unreachable';
       case 'none': return null;
     }
   };

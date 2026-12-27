@@ -111,7 +111,7 @@ The music key and the mute key act on every screen, not only the fortress: a scr
 | `Delete` | with a selection: cancel designations / remove zone / cancel building |
 | `w` | playground: the erase tool |
 
-`End` goes to the newest danger, marked: in graphics mode, while a raid's banner shows, where its `Go there` goes (the party where it is now); otherwise the wild beast hunting or attacking the fortress that is nearest its quarry; otherwise the place of the newest danger line that has one (`02-systems/24-ui-and-input.md` § Graphical interface › The alert moment).
+`End` goes to the newest danger, marked: in graphics mode, while a raid's banner shows, where its `Go there` goes (the party where it is now); otherwise the wild beast hunting or attacking the fortress that is nearest its quarry; otherwise the place of the newest danger line, or line of a dangerous animal's arrival, that has one (`02-systems/24-ui-and-input.md` § Graphical interface › The alert moment).
 
 In a playground `w` arms the erase tool, and `w` again or `Esc` puts it away (`02-systems/24-ui-and-input.md` § Playground); in a fortress the key does nothing.
 
@@ -168,7 +168,7 @@ The keys of a rectangle dragged with no tool (§ Mouse); `Delete` is the Map con
 | `[f]` | traffic (again: the next traffic mode) |
 | `[p]` | give the tool's priority to the last box drawn |
 
-While the designation tool is open, `+` (or `=`) and `-` step its priority up and down, as the two brackets of its `Priority [-] n [+]` row do, in place of the game speed.
+While the designation tool is open, `+` (or `=`) and `-` step its priority up and down, as the two brackets of its `Priority [-] n [+]` row do, in place of the game speed; the status row says so ("The tool's priority is 6 (normal). Close the tool, and [+] [-] change the speed again."). A new or loaded fortress begins at 5 (T-1794).
 
 ### Build panel
 
@@ -822,7 +822,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.titled_name` | "{name}, {titles}," |
 | `announce.the_title` | "the {title}" |
 | `announce.trade_missed` | "The {civ} caravan is leaving without trading. {why}" |
-| `announce.caravan_leaving` | "The {civ} caravan leaves tomorrow: [c] [t] to trade." |
+| `announce.caravan_leaving` | "The {civ} caravan trades until this time tomorrow: [c] [t] to trade." |
 | `announce.caravan_leaving_asleep` | "The {civ} caravan leaves tomorrow, and its merchants lie unconscious: no trade unless one wakes before then." |
 | `announce.caravan_leaving_waiting` | "The {civ} caravan leaves tomorrow: build a trade depot it can reach." |
 | `announce.caravan_depot_lost` | "The {civ} caravan has no depot to trade at: build another before it leaves." |
@@ -1169,7 +1169,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `view` | `view_moved` | `z` | "Welcome to your hall. Move the view with ←→ ↑↓ (or drag with the middle button). Then go one level down with [<] and up again with [>] (or the wheel); the z field below shows the level. The plain {undug} is the inside of the hill, not dug yet." |
 | `look` | `looked` | `look` | "Look at things with [k], or a click on the map. The look panel lists all that is on the tile, and a click on a dwarf opens its view; the status row names what is under the pointer. Look at a tile, then at one of your dwarves." |
 | `speed` | `paused_and_sped` | `speed` | "Time stands still while the game is paused. [Space] pauses and resumes, and [+] and [-] change the speed. Run the fortress at 2× or 4×, then pause it again." |
-| `dig` | `dig_designated` | `designate` | "Open Designate with [d]: Dig is chosen. Click one corner of a box in the {face}, right beside open ground, then the opposite corner (or Enter twice): five by five is a good first room. Dwarves dig in from the side. They start once time runs: [Space]." |
+| `dig` | `dig_designated` | `designate` | "Open Designate with [d]: Dig is chosen. First the way in: click the {face} right beside open ground, then the third tile straight into it (or Enter twice), a passage one tile wide. It can take a door. Behind it dig a box from corner to corner: five by five is a good first room. They start once time runs: [Space]." |
 | `stairs` | `stairs_designated` | `designate` | "Under the soil is rock, and workshops want its stone. In Designate, [w] chooses stairs: press Enter in a corner of your first room, go four levels down with [<], and press Enter again. That is a whole shaft." |
 | `stockpile` | `stockpile_made` | `zones` | "Hauled goods need a place. Go back up with [>], open Zones with [z], choose a stockpile with [s], and drag a rectangle over open floor. A new stockpile takes nothing: choose its Preset with [p] (Everything will do)." |
 | `workshop` | `workshop_placed` | `build` | "Close Zones with Esc (twice from a zone's settings), then open Build with [b] and [w] for the workshops. Choose the mason's workshop with ↑↓ and Enter, then click a free spot, or Enter at the cursor. It wants 2 stone: dig a room at the foot of the shaft too. Three tiles of rock in ten give one." |

@@ -151,6 +151,7 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.animal_starving.pasture': ['animal', 'pasture'],
   'announce.animal_starving.spare': ['animal'],
   'announce.animal_starving.shut': ['animal'],
+  'announce.animal_starving.shut_none': ['animal'],
   'announce.animal_starving.shut_waits': ['animal'],
   'announce.animal_starving.pasture_spare': ['animal', 'pasture'],
   'announce.pasture_bare': ['pasture'],
@@ -182,7 +183,7 @@ export const LOG_STANDING_AGAIN_DAY = 3;
 
 /** The standing alerts of a life in danger: told every day. */
 export const LOG_DAILY_ALERTS: readonly string[] = Object.freeze([
-  'announce.animal_starving', 'announce.animal_starving.pasture', 'announce.animal_starving.spare', 'announce.animal_starving.shut',
+  'announce.animal_starving', 'announce.animal_starving.pasture', 'announce.animal_starving.spare', 'announce.animal_starving.shut', 'announce.animal_starving.shut_none',
   'announce.animal_starving.shut_waits', 'announce.animal_starving.pasture_spare', 'announce.starving_shut_in', 'announce.thirsting_shut_in',
 ]);
 
@@ -376,6 +377,8 @@ export const DEFAULT_USER_SETTINGS: Readonly<UserSettings> = Object.freeze({
 export const TUTORIAL_WORLD_SEED = 'tutorial-vale';
 /** Width of the tutorial's box, cells. */
 export const TUTORIAL_BOX_COLS = 44;
+/** Tiles marked for digging at once that end the tutorial's step on digging: more than its passage of three (*unmeasured*). */
+export const TUTORIAL_DIG_TILES = 9;
 /** Logs in stock that end the tutorial's step on felling trees. */
 export const TUTORIAL_LOGS = 12;
 /** Longest time between two checks of the tutorial's step while no key or click comes, ms. */
@@ -730,7 +733,9 @@ export const BRINK_STIRS = 30;
 export const HERD_NEWS_MIN = 4;
 /** 24 § Announcements and the log, Placed and waiting: a placed thing's build job this many days old that waits behind other work is told of, once in a hall (*unmeasured*). */
 export const PLACED_WAIT_DAYS = 5;
-/** The same: the kinds of thing the line names at most, the most of a kind first (*unmeasured*). */
+/** 07 § Player-facing behavior: an empty farm plot whose `plant` jobs are this many days old says why, in its panel and once a season in the log (*unmeasured*). */
+export const PLOT_WAIT_DAYS = 3;
+/** Placed and waiting: the kinds of thing the line names at most, the most of a kind first (*unmeasured*). */
 export const PLACED_WAIT_KINDS = 3;
 export const HERD_NEWS_SIZE = 20;
 

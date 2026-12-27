@@ -116,4 +116,4 @@ crowdPercentAt(t, joining): crowdPercent(joining + standing creatures on t, leav
 
 `EntitiesMoved { moves: movesThisTick }` is emitted once per tick by the core after the last brain ran. Spatial index: `spatial.move(id, a, b)` removes from `chunks[chunk(a)].entities` and inserts sorted into `chunks[chunk(b)].entities` when the chunk differs.
 
-Line of sight: Bresenham on the same z from `a` to `b` (exclusive of `a`, inclusive of `b`); blocked if any intermediate tile's kind is in {Wall, Tree, Boulder} or a closed door / raised bridge / closed floodgate stands on it, or it is a Fortification and neither `a` nor `b` is adjacent to it. Length cap `LOS_MAX`.
+Line of sight: Bresenham on the same z from `a` to `b` (exclusive of `a`, inclusive of `b`); blocked if any intermediate tile's kind is in {Wall, Tree, Boulder} or a closed door / raised bridge / closed floodgate stands on it, or it is a Fortification and neither `a` nor `b` is adjacent to it; blocked too at a diagonal step, the first and last included, when both tiles beside it block by the same test and neither end of the step is a Fortification. Length cap `LOS_MAX`.

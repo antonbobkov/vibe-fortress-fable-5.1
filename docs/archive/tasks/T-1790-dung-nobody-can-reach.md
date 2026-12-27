@@ -1,6 +1,8 @@
 # T-1790 — A field waits for dung that nobody can reach
 
-**Source:** [play-test 57](../../reports/audits/2026-12-26-playtest-57.md), finding 2 · **Kind:** bug · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 57](../../../reports/audits/2026-12-26-playtest-57.md), finding 2 · **Kind:** bug · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -23,3 +25,12 @@ The same dung heads the list of stuck jobs all year: "Haul guano x122", "Set asi
 
 - Dung in a sealed room, a plot with Fertilize on, seeds at hand: the plot is sown within a day.
 - Dung within reach: the plot takes it, as now.
+
+## Decision
+
+All four, and the third in the sim itself, since it was cheap.
+
+- **Fertilizer is counted by where one can walk.** The plot's scan asks for the units in the walkers' area of the tile (13 `countReachable`). What there is goes first to the jobs that want some and hold none, in their order, and a job left without is made again without it in the same scan. So a plot of 30 with 4 dung sows 26 without at once; before, all but 4 waited till the count fell to 0.
+- **A thing no dwarf can walk to makes no haul job.** It stays in the wants set and gets its job in the tick after a way opens. A stockpile haul whose way is cut is let go within the hour. What the player marked to be dumped keeps its job: he asked for it, and Jobs says why it waits.
+- **Jobs counts them at the end of its summary**, "122 things lie where nobody can go", and not in a row of the list: there is nothing to choose in such a row.
+- **An empty plot says why it waits** after three days, in its panel while it lasts and once a season in the log, whatever the reason is (no farmer, no way, no seeds in reach). Presentation only.

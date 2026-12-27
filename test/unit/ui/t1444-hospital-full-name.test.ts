@@ -28,6 +28,7 @@ describe('T-1444 a full hospital is named by its zone name, with no string key',
     expect(filter?.categories).toEqual(hospitalFilter().categories);
     const log = new AnnouncementLog(strings, w.game.registry);
     log.register(w.game.world.registrations.announcements);
+    Object.assign(w.readers.of<object>('13'), { waitsForRoom: () => true }); // T-1793: something lies outside for want of its room.
     const text = log.announce(full(hospital), w.readers, 100)?.line.text;
     expect(text).toBe('Hospital #1 is full.');
     expect(text).not.toContain('ui.');

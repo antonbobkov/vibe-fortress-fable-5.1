@@ -1872,8 +1872,8 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
       cards.set(k, card);
       return { text, lines: (cols) => card(cols).lines, ...fg };
     }), p.list, (index) => {
-      // A click selects; a click on the selected recipe adds it.
-      if (index === p.list.selected) panel.pickerAdd(ctx);
+      // A click selects; a click on the selected recipe adds it. The one lit as the picker opens is not chosen yet (T-1794).
+      if (index === p.list.selected && p.chosen) panel.pickerAdd(ctx);
       else { p.list.selected = index; p.typing = false; p.chosen = true; panel.move(0, ctx); }
     }, gfx ? (k, cells, selected) => { const card = cards.get(k); if (card !== undefined) drawRecipeCard(s, cells, card(cells.cols), selected); } : undefined);
   }
