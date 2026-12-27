@@ -8,14 +8,16 @@ import { C } from '@core/components';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN } from '@core/constants';
 import { FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFlag, TileKind } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
-import type { TileIndex } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
+import type { ItemsReader } from '@systems/items';
+import type { VaultSeen } from '@systems/terrain/reader';
 import type { Registry } from '@core/registry';
 import { cavernOver } from '@systems/terrain/api';
 import { GROVE_CAVERN } from '@systems/terrain/grove';
 import { BRINK_HERE, BRINK_LONG, BRINK_STIRS, BRINK_THINGS, CAVERN_WONDER_SHROOMS } from './constants';
 import type { Strings } from './strings';
-import { capitalize, listText } from './messages';
+import { artifactWords, capitalize, itemPlural, listText, materialItemName, withArticle } from './messages';
 
 const BANDS: Readonly<Record<number, readonly [number, number]>> = {
   1: [CAVERN_1_Z_MIN, CAVERN_1_Z_MAX], 2: [CAVERN_2_Z_MIN, CAVERN_2_Z_MAX], 3: [CAVERN_3_Z_MIN, CAVERN_3_Z_MAX],
@@ -190,7 +192,7 @@ export function farShoreParams(readers: ReaderSet, registry: Registry, strings: 
     across: strings.get(floors > 0 ? 'ui.far_shore.water' : 'ui.far_shore.rock'),
     way: strings.get(`ui.brink.way.${wayTo(readers, at, shore, 0)}`),
     price: farShorePrice(strings, floors, Number(e['rock'])),
-    thing: overThere(readers, registry, strings, Number(e['cavern']), shore),
+    thing: thingWords(strings, 'ui.far_shore', overThere(readers, registry, strings, Number(e['cavern']), shore)),
   };
 }
 
@@ -200,7 +202,19 @@ export function farShorePrice(strings: Strings, floors: number, rock: number): s
   return rock === 0 ? f : floors === 0 ? r : strings.get('ui.far_shore.both', { floors: f, rock: r });
 }
 
-function overThere(readers: ReaderSet, registry: Registry, strings: Strings, cavern: number, shore: TileIndex): string {
+/** 03 § Discovery, the far shore: what the first dwarf to stand there finds: the grove, an ore or a gem by its colour, a wood of mushrooms, or nothing of note. */
+export function farShoreFinds(readers: ReaderSet, registry: Registry, strings: Strings, e: Readonly<Record<string, unknown>>): { finds: string } {
+  const words = thingWords(strings, 'ui.far_shore.here', overThere(readers, registry, strings, Number(e['cavern']), Number(e['shore'])));
+  return { finds: words === '' ? strings.get('ui.far_shore.here.nothing') : words };
+}
+
+function thingWords(strings: Strings, set: 'ui.far_shore' | 'ui.far_shore.here', { thing, color }: { readonly thing: string; readonly color?: string }): string {
+  if (thing === '') return '';
+  const params = color === undefined ? {} : { color: strings.get(`ui.brink.color.${color}`) };
+  return set === 'ui.far_shore' ? strings.get(`ui.far_shore.${thing}`, params) : strings.get(`ui.far_shore.here.${thing}`, params);
+}
+
+function overThere(readers: ReaderSet, registry: Registry, strings: Strings, cavern: number, shore: TileIndex): { readonly thing: '' | 'grove' | 'vein' | 'shrooms'; readonly color?: string } {
   const { map } = readers;
   const label = readers.pathing.labelOf(shore, 'walker');
   const steps = readers.pathing.searchEdges('walker');
@@ -208,7 +222,7 @@ function overThere(readers: ReaderSet, registry: Registry, strings: Strings, cav
   for (const t of ground) steps(t, (to) => { if (cavernOver(map, to) === cavern && readers.pathing.labelOf(to, 'walker') === label) ground.add(to); });
   const beside = new Set<TileIndex>();
   for (const t of ground) for (const n of map.neighbors(t)) if (!ground.has(n) && (map.flagsAt(n) & TileFlag.Discovered) !== 0) beside.add(n);
-  if (cavern === GROVE_CAVERN && groveOf(readers).some((t) => beside.has(t))) return strings.get('ui.far_shore.grove');
+  if (cavern === GROVE_CAVERN && groveOf(readers).some((t) => beside.has(t))) return { thing: 'grove' };
   const materials = registry.table<{ id: string; class?: string; value?: number; color?: string }>('materials');
   let trees = 0;
   let vein: { value: number; color: string } | null = null;
@@ -220,8 +234,8 @@ function overThere(readers: ReaderSet, registry: Registry, strings: Strings, cav
     const color = /_([a-z]+)$/.exec(row.color ?? '')?.[1] ?? '';
     if (strings.has(`ui.brink.color.${color}`)) vein = { value: row.value ?? 0, color };
   }
-  if (vein !== null) return strings.get('ui.far_shore.vein', { color: strings.get(`ui.brink.color.${vein.color}`) });
-  return trees >= CAVERN_WONDER_SHROOMS ? strings.get('ui.far_shore.shrooms') : '';
+  if (vein !== null) return { thing: 'vein', color: vein.color };
+  return { thing: trees >= CAVERN_WONDER_SHROOMS ? 'shrooms' : '' };
 }
 
 /** Where the feast is: the seat in the middle of those its guests go to, on the level most of them are on; with none, the hearth. */
@@ -245,4 +259,66 @@ export function feastTile(readers: ReaderSet): TileIndex | undefined {
   const y = at.reduce((n, p) => n + p.y, 0) / at.length;
   const far = (k: number): number => Math.abs((at[k] as { x: number }).x - x) + Math.abs((at[k] as { y: number }).y - y);
   return seats[seats.map((_, k) => k).sort((a, b) => far(a) - far(b))[0] as number];
+}
+
+/** 03 § Sealed vaults: what lies in a vault just opened, but the relic on its coffin and the coffin, in words (`hoard`); nothing when it holds nothing. */
+export function vaultHolds(readers: ReaderSet, registry: Registry, strings: Strings, vault: number): { hoard?: string } {
+  const laid = readers.has('03') ? readers.of<{ vaultsFound?(): readonly VaultSeen[] }>('03').vaultsFound?.().find((v) => v.index === vault)?.waits ?? [] : [];
+  const words = hoardWords(readers, registry, strings, laid.filter((id) => {
+    const item = readers.entities.get(id, C.Item);
+    const category = registry.table<{ id: string; category?: string }>('items').byIndex(item?.type ?? 0)?.category;
+    return category !== 'furniture/coffin' && !(item?.name !== undefined && onCoffin(readers, registry, laid, id));
+  }));
+  return words === '' ? {} : { hoard: words };
+}
+
+/** Whether the thing lies on the tile of a coffin laid with it: the king's relic. */
+function onCoffin(readers: ReaderSet, registry: Registry, laid: readonly EntityId[], id: EntityId): boolean {
+  const at = readers.entities.get(id, C.Position);
+  const items = registry.table<{ id: string; category?: string }>('items');
+  return laid.some((other) => {
+    const p = readers.entities.get(other, C.Position);
+    return at !== undefined && p !== undefined && p.x === at.x && p.y === at.y && p.z === at.z && items.byIndex(readers.entities.get(other, C.Item)?.type ?? 0)?.category === 'furniture/coffin';
+  });
+}
+
+/** 03 § Sealed vaults, the first dwarf in: what is the hall's by it with its worth (`ours`), and what waits to be taken up (`left`), each a sentence or ''. */
+export function vaultTaken(readers: ReaderSet, registry: Registry, strings: Strings, event: Readonly<Record<string, unknown>>): { ours: string; left: string } {
+  const idsOf = (field: string): EntityId[] => (Array.isArray(event[field]) ? event[field] as EntityId[] : []).filter((id) => readers.entities.alive(id));
+  const say = (key: 'ours' | 'left', ids: readonly EntityId[]): string => {
+    const things = hoardWords(readers, registry, strings, ids);
+    if (things === '') return '';
+    const n = ids.reduce((sum, id) => sum + (readers.entities.get(id, C.Item)?.count ?? 1), 0);
+    const worth = readers.has('13') ? ids.reduce((sum, id) => sum + readers.of<ItemsReader>('13').value(id), 0) : 0;
+    return strings.get(`ui.vault.${key}.${n === 1 ? 'one' : 'many'}`, { things: capitalize(ids.some((id) => readers.entities.get(id, C.Item)?.name !== undefined) ? `${things},` : things), worth: worth.toLocaleString('en-US') });
+  };
+  return { ours: say('ours', idsOf('ours')), left: say('left', idsOf('left')) };
+}
+
+/** Things of a hoard in words, the dearest stuff first and what has a name last: "6 deepsilver bars, 8 cut gems, 5 pieces of gold and Graniteward, a deepsilver helm". */
+function hoardWords(readers: ReaderSet, registry: Registry, strings: Strings, ids: readonly EntityId[]): string {
+  const items = registry.table<{ id: string; name: string; plural?: string; category?: string }>('items');
+  const materials = registry.table<{ id: string; name: string }>('materials');
+  const plain = new Map<string, { n: number; order: number; words: (n: number) => string }>();
+  const named: string[] = [];
+  for (const id of ids) {
+    const item = readers.entities.get(id, C.Item);
+    const row = items.byIndex(item?.type ?? 0);
+    const material = materials.byIndex(item?.material ?? 0);
+    if (item === undefined || row === undefined || material === undefined) continue;
+    if (item.name !== undefined) {
+      named.push(artifactWords(strings, item.name, row, material.name));
+      continue;
+    }
+    const gem = row.id === 'cut_gem';
+    const gold = material.id === 'gold';
+    const key = gem ? 'gem' : gold ? 'gold' : `${row.id}:${material.id}`;
+    const words = gem ? (n: number) => `${n} ${n === 1 ? row.name : itemPlural(row.name)}`
+      : gold ? (n: number) => strings.get('ui.vault.gold', { n })
+        : (n: number) => { const noun = materialItemName(material.name, row, n).toLowerCase(); return n === 1 ? withArticle(strings, noun) : `${n} ${noun}`; };
+    const seen = plain.get(key);
+    if (seen === undefined) plain.set(key, { n: item.count, order: gem ? 1 : gold ? 2 : 0, words });
+    else seen.n += item.count;
+  }
+  return listText(strings, [...Array.from(plain.values()).sort((a, b) => a.order - b.order).map((g) => g.words(g.n).toLowerCase()), ...named], 'and');
 }

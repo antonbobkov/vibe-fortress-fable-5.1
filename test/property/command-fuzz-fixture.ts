@@ -16,11 +16,13 @@ import type { DwarvesSystem } from '@systems/dwarves';
 import type { ImmigrationSystem } from '@systems/immigration';
 import type { ItemsReader, ItemsSystem } from '@systems/items';
 import type { TerrainSystem } from '@systems/terrain';
+import type { ThreatsReader } from '@systems/threats';
 import type { TradeReader } from '@systems/trade';
 import type { SortiesReader, SortiesStateV1 } from '@systems/sorties';
 import { TestWorld } from '../scenarios/test-world';
 import { raidHall, shortRaid, waitingRaid } from '../unit/sorties/raid-hall';
 import { fightOf, taleHall, TURNED, WON } from '../unit/sorties/tale-hall';
+import { hallOverCavern, TOP } from '../unit/threats/hall-over-cavern';
 import { prepareBusyFortress } from '../scenarios/core_save_roundtrip.scenario';
 
 const N = 40;
@@ -102,7 +104,7 @@ function worldsFor(): (type: string) => HeadlessGame {
   const asked = askedWorld();
   if (mustering.send() !== 'ok') throw new Error('command fuzz: the raid was refused');
   const short = shortRaid().w.game;
-  const own: Readonly<Record<string, HeadlessGame>> = { AnswerMidwinter: winter, AnswerHarvest: winter, AnswerTraveller: winter, AnswerGuest: winter, SendSortie: raiding.w.game, CancelSortie: mustering.w.game, PayRansom: asked, KeepTale: taleHall([WON]).h.w.game, AnswerMuster: short, CallInSortie: waitingRaid().w.game, AnswerRaiders: shutInWorld() };
+  const own: Readonly<Record<string, HeadlessGame>> = { AnswerMidwinter: winter, AnswerHarvest: winter, AnswerTraveller: winter, AnswerGuest: winter, SendSortie: raiding.w.game, CancelSortie: mustering.w.game, PayRansom: asked, KeepTale: taleHall([WON]).h.w.game, AnswerMuster: short, CallInSortie: waitingRaid().w.game, AnswerRaiders: shutInWorld(), KeepOutOfCavern: beastBelow() };
   return (type) => own[type] ?? hall;
 }
 
@@ -115,6 +117,15 @@ function askedWorld(): HeadlessGame {
   const state = system.serialize() as SortiesStateV1;
   system.deserialize({ ...state, held: [{ id: h.fighters[0]!, place: h.place, sortieId: 1, since: h.w.game.tick, ransom: { good: 'drink', material: 'ale', count: 20, asked: h.w.game.tick } }] }, { world: h.w.game.world, tick: h.w.game.tick } as unknown as TickContext);
   return h.w.game;
+}
+
+/** A hall with a beast about in its first cavern (T-1810). */
+function beastBelow(): HeadlessGame {
+  const { w, beast } = hallOverCavern();
+  w.spawnDwarf({ at: w.index(8, 12, TOP) });
+  beast(20);
+  w.step(1);
+  return w.game;
 }
 
 /** A hall with a goblin shut in, whose offer stands (T-1751). */
@@ -267,6 +278,8 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
       return { type, answer: 'yes' };
     case 'AnswerRaiders':
       return { type, partyId: e.with(C.Party)[0], answer: 'yes' };
+    case 'KeepOutOfCavern':
+      return { type, cavern: 1, on: !game.world.readers.of<ThreatsReader>('18').keptOutOf().includes(1) };
     case 'AnswerInspiration':
       return { type, inspirationId: 1, answer: 'yes' };
     case 'SetTrapMode':
@@ -413,6 +426,7 @@ const OWN: Record<string, string[]> = {
   AnswerTraveller: ['answer'],
   AnswerGuest: ['answer'],
   AnswerRaiders: ['partyId', 'answer'],
+  KeepOutOfCavern: ['cavern', 'on'],
   AddWorkOrder: ['workshopId', 'order'],
   EditWorkOrder: ['workshopId', 'index', 'patch'],
   RemoveWorkOrder: ['workshopId', 'index'],

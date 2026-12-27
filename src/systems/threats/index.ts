@@ -59,7 +59,8 @@ import { leftInFrost } from './frost';
 import { answerOffer, offerStands, truceStruck } from './shut-in';
 import { countCasualty, killPercent, sawThePyre, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
 import { hiddenEyes } from './hidden-eyes';
-import { makeThreatsReader, sizeBandOf, type DueParty, type ThreatsReader } from './reader';
+import { aboutIn, runsOf, shutOffBy, tilesOf, WaysUp } from './keep-out';
+import { makeThreatsReader, sizeBandOf, type DueParty, type KeepOutLook, type ThreatsReader } from './reader';
 import {
   applyScheduleStep,
   calculatePartySize,
@@ -111,7 +112,7 @@ export type { HallWay, OpenHall } from './open-hall';
 import { TileFlag, type Map3D } from '@core/map3d';
 import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
-import { cavernAt } from '@systems/terrain/api';
+import { CAVERN_BANDS, cavernAt } from '@systems/terrain/api';
 import {
   breachedOf,
   type CavernMonsterInfo,
@@ -197,7 +198,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   override readonly cadence: number = 1;
   override readonly phase: number = 0;
 
-  override readonly ownsCommands: readonly CommandType[] = ['AnswerRaiders'];
+  override readonly ownsCommands: readonly CommandType[] = ['AnswerRaiders', 'KeepOutOfCavern'];
   override readonly subscribes: readonly EventType[] = [
     'DayPassed',
     'HourPassed',
@@ -283,6 +284,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   private pendingSpawns: PendingSpawnState[] = [];
   /** 18 § What an old hall is worth. */
   private aims: AimState = {};
+  /** § Cavern monsters, Keep out: the caverns nobody goes to until what is about there is gone, with the tiles that shuts off. */
+  private keptOut = new Map<number, ReadonlySet<TileIndex>>();
+  /** What the reader last worked out for {@link keepOutReader}. Derived; not saved. */
+  private readonly shutMemo = new Map<number, { readonly key: string; readonly tiles: ReadonlySet<TileIndex> }>();
+  private upMemo: { readonly tick: Tick; readonly ways: WaysUp } | null = null;
   private readerRef: ThreatsReader | null = null;
 
   private entities!: EntityStore;
@@ -344,6 +350,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.mist = null;
     this.beasts = null;
     this.aims = {};
+    this.keptOut.clear();
+    this.shutMemo.clear();
+    this.upMemo = null;
 
     this.deepState.pressure = ctx.world.fortress?.deepPressure ?? 0;
     this.deepState.level = ctx.world.fortress?.deepLevel ?? 0;
@@ -384,8 +393,12 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       () => beastAfterHerd(this.beasts, ctx.world.entities, ctx.world.calendar.tick, ctx.registry),
       () => openHall.way(ctx.world.calendar.tick),
       () => ({ owed: this.owed.map(({ place, notBefore }) => ({ place, notBefore })), ...(this.lull === undefined || this.lull.until <= ctx.world.calendar.tick ? {} : { lull: { ...this.lull } }), ifTaken: (tick) => quietUntil(this.taken, this.lull?.until, tick) }),
+      this.keepOutReader(ctx),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
+    // § Cavern monsters, Keep out.
+    ctx.register.announcement('CavernKeptOut', { severity: 'note', stringKey: 'announce.cavern_kept_out' });
+    ctx.register.announcement('CavernFreed', { severity: 'note', stringKey: 'announce.cavern_freed', keyField: 'how' });
     ctx.register.announcement('ThreatWarning', {
       severity: 'alert',
       stringKey: 'announce.threat_warning',
@@ -984,6 +997,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       this.wasDaylight = isDaylight;
       humOfTheHidden(ctx);
       leftInFrost(ctx);
+      if (this.keptOut.size > 0) this.keepOutHour(ctx);
     } else if (event.type === 'Embarked') {
       this.revenant = meetRevenant(ctx, this.traits);
     } else if (event.type === 'RemainsBuried') {
@@ -1034,7 +1048,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     } else if (event.type === 'CreatureDied' || event.type === 'CreatureUnconscious') {
       const cId = event['id'] as EntityId;
       if (event.type === 'CreatureDied') {
-        this.monsterInfo.delete(cId);
+        const beast = this.monsterInfo.delete(cId);
+        // § Cavern monsters, Keep out: the last beast about is dead.
+        if (beast && this.keptOut.size > 0) for (const c of [...this.keptOut.keys()].sort((a, b) => a - b)) if (aboutIn(ctx, this.cavernMonsters(c)).length === 0) this.freeCavern(c, 'gone', ctx);
         this.hollowBorn.delete(cId);
         if (this.revenant !== null) revenantDied(ctx, this.revenant, event);
         if (this.graves.length > 0) this.graves = graveWalkerDied(ctx, this.graves, cId, event);
@@ -1200,8 +1216,72 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     }
   }
 
+  /** § Cavern monsters, Keep out: nobody goes to a cavern until what is about there is gone; or they do again. */
+  private keepOutOf(cmd: Command, ctx: TickContext): CommandResult {
+    const cavern = cmd['cavern'];
+    const on = cmd['on'];
+    if (typeof on !== 'boolean') return reject('bad_setting');
+    if (typeof cavern !== 'number' || this.keptOut.has(cavern) === on) return reject('not_found');
+    if (!on) {
+      this.freeCavern(cavern, 'lifted', ctx);
+      return OK;
+    }
+    const about = aboutIn(ctx, this.cavernMonsters(cavern));
+    if (about.length === 0) return reject('not_found');
+    const tiles = new Set(shutOffBy(ctx, cavern));
+    if (tiles.size === 0) return reject('not_found');
+    this.keptOut.set(cavern, tiles);
+    this.upMemo = null;
+    ctx.emit({ type: 'CavernKeptOut', cavern, id: about[0] as EntityId });
+    return OK;
+  }
+
+  /** The cavern is open to the hall again: `gone` with the last beast that was about, or `lifted` by the player. */
+  private freeCavern(cavern: number, how: 'gone' | 'lifted', ctx: TickContext): void {
+    this.keptOut.delete(cavern);
+    this.upMemo = null;
+    ctx.emit({ type: 'CavernFreed', cavern, how });
+  }
+
+  /** Each hour: what is kept out of ends with the beast, and else is looked at as the map stands now. */
+  private keepOutHour(ctx: TickContext): void {
+    for (const cavern of [...this.keptOut.keys()].sort((a, b) => a - b)) {
+      if (aboutIn(ctx, this.cavernMonsters(cavern)).length === 0) this.freeCavern(cavern, 'gone', ctx);
+      else this.keptOut.set(cavern, new Set(shutOffBy(ctx, cavern)));
+    }
+    this.upMemo = null;
+  }
+
+  private keepOutReader(ctx: InitContext): KeepOutLook {
+    const kept = (): readonly number[] => [...this.keptOut.keys()].sort((a, b) => a - b);
+    const has = (tile: TileIndex): boolean => CAVERN_BANDS.some((_, n) => this.keptOut.get(n + 1)?.has(tile) === true);
+    return {
+      about: (n) => aboutIn(ctx, this.cavernMonsters(n)),
+      caverns: kept,
+      has,
+      shutOff: (n) => {
+        const known = this.keptOut.get(n);
+        if (known !== undefined) return known;
+        const key = `${ctx.readers.pathing.connectivityRevision()}`;
+        const memo = this.shutMemo.get(n);
+        if (memo?.key === key) return memo.tiles;
+        const tiles = new Set(shutOffBy(ctx, n));
+        this.shutMemo.set(n, { key, tiles });
+        return tiles;
+      },
+      wayUp: (from) => {
+        const tick = ctx.world.calendar.tick;
+        if (this.upMemo?.tick !== tick) {
+          this.upMemo = { tick, ways: new WaysUp(ctx, new Set([...this.keptOut.values()].flatMap((t) => [...t])), kept().flatMap((n) => aboutIn(ctx, this.cavernMonsters(n)))) };
+        }
+        return this.upMemo.ways.leg(from);
+      },
+    };
+  }
+
   /** 18 § Party AI, Shut in: the hall's answer to raiders who offer to pay their way out. */
   override applyCommand(cmd: Command, ctx: TickContext): CommandResult {
+    if (cmd.type === 'KeepOutOfCavern') return this.keepOutOf(cmd, ctx);
     if (cmd.type !== 'AnswerRaiders') return reject('not_found');
     const answer = cmd['answer'];
     if (answer !== 'yes' && answer !== 'no') return reject('bad_setting');
@@ -1288,6 +1368,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       ...(this.owed.length > 0 ? { owed: this.owed.map((o) => ({ ...o })) } : {}),
       ...(this.lull === undefined ? {} : { lull: { ...this.lull } }),
       ...(this.taken.length > 0 ? { taken: [...this.taken] } : {}),
+      ...(this.keptOut.size > 0 ? { keptOut: [...this.keptOut].sort((a, b) => a[0] - b[0]).map(([c, tiles]): [number, [number, number][]] => [c, runsOf([...tiles])]) } : {}),
       pendingArrivals: [...this.pendingArrivals],
       pendingSpawns: [...this.pendingSpawns],
       ...(this.deepState.nextHollowWaveTick > 0 ? { nextHollowWaveTick: this.deepState.nextHollowWaveTick } : {}),
@@ -1321,6 +1402,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.mist = state.mist === undefined ? null : copyMist(state.mist);
     this.beasts = state.beasts === undefined ? null : structuredClone(state.beasts);
     this.aims = structuredClone(state.aims ?? {});
+    this.keptOut = new Map((state.keptOut ?? []).map(([c, runs]) => [c, new Set(tilesOf(runs))]));
+    this.shutMemo.clear();
+    this.upMemo = null;
     this.deepState.pressure = ctx.world.fortress?.deepPressure ?? 0;
     this.deepState.level = ctx.world.fortress?.deepLevel ?? 0;
 

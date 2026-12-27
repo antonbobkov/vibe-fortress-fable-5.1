@@ -4380,6 +4380,10 @@
     "id": "named_at_harvest"
   },
   {
+    "table": "sounds",
+    "id": "sealed"
+  },
+  {
     "table": "hints",
     "id": "hint_master"
   }

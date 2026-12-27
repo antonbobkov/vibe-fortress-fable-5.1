@@ -30,7 +30,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CavernHallSeen` | `cavern, tile` | 03 (§ Discovery: a further hall of a cavern breached before is met by a dig or a blast) | ui |
 | `CavernWord` | `cavern, dwarfId, tile, vein` | 03 (§ Discovery: the first dwarf on a breached cavern's own floor, once a cavern; `vein`, of the third alone and where there is one: a tile of the nearest deepsilver nobody has seen) | ui |
 | `FarShoreSeen` | `cavern, dwarfId, tile, shore, floors, rock` | 03 (§ Discovery, The far shore) | ui |
-| `OreNoticed` | `dwarfId, material, tile, dx, dy, dz, plain` | 03 (§ Discovery, Ore signs) | ui (the line, `hint_ore_sign`) |
+| `FarShoreReached` | `cavern, dwarfId, tile, shore` | 03 (§ Discovery, The far shore) | ui |
+| `OreNoticed` | `dwarfId, material, tile, dx, dy, dz, plain, waited` | 03 (§ Discovery, Ore signs) | ui (the line, `hint_ore_sign`) |
 | `DeepsilverWord` | `dwarfId, vein` | 03 (§ Discovery, the pale metal: a hall whose third cavern had its word before; once) | ui |
 | `GroveLit` | `tile, trees, late` | 03 (§ The lanternwood grove: made; `late` in a save older than groves) | ui |
 | `GroveSeen` | `dwarfId, tile, first` | 03 (a dwarf by the grove) | 15, 24, ui |
@@ -52,6 +53,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BarrowsKnown` | `count, tile` | 03 (at arrival, on a map with barrows still shut; `tile` the first one's stone) | ui |
 | `MereKnown` | `tile` | 03 (at arrival, on a map with the black mere; `tile` its shore's nearest the wagon, 03 § The black mere) | ui |
 | `VaultOpened` | `vault, kind, tile, centre, species, relic, relicType, relicMaterial[, artifact]` | 03 (the first chamber tile of a found vault discovered: what it holds is laid, a drowned vault's water let in; `centre` the chamber's middle floor tile; a king's tomb's alone carry `species`, its guardian, and `relic`, `relicType`, `relicMaterial`; `artifact`, its artifact's name) | 18 (a treasure vault's renown, a tomb's guardian, a Hollow vault's pressure and emergence), ui |
+| `VaultEntered` | `vault, kind, dwarfId, tile, ours[], left[]` | 03 (the first dwarf of the hall to stand in an open vault: `ours`, the things in it that are the hall's by it, `left`, the artifact, arms, tools and armor that wait to be taken up) | ui |
 | `FluidsChanged` | `chunks[]` | 04 | 05, 09, 11, 19, 22, 23 |
 | `ObsidianFormed` | `tile` | 04 | ui |
 | `MagmaLoose` | `tile, way` | 04 (magma has come onto a floor dwarves can walk to: `way` is `cavern_1`, `cavern_2`, `cavern_3`, `floor`, `corridor` or `stair`) | ui |
@@ -383,6 +385,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `StrangerFreed` | `place, civ, how, dwarfId?` | 27 (somebody not of the hall is out of a cage; `how`: `stays`, with his id, or `goes`; § The freed) | 20, ui |
 | `PlaceSacked` | `place, kind[, civ][, beast], outcome, seen, standing[, out], slain, loot[, mounds][, first]` | 27 (a fight with a people, or with a great beast in its lair (`beast`), is told of; `mounds`: opened there; `first`: true for the first hold the hall takes; `out`: true where the beast was not at home; `slain`: `{ species, n }` each; `loot`: ☼; § What each people does back) | 15 (a settlement), 18, 20, 24 |
 | `ReprisalOwed` | `place, notBefore` | 18 (§ The answer) | ui |
+| `CavernKeptOut` | `cavern, id` | 18 (§ Cavern monsters, Keep out; `id`: the first of the monsters about) | 10, 11, ui |
+| `CavernFreed` | `cavern, how` | 18 (§ Cavern monsters, Keep out; `how`: `gone` or `lifted`) | 11, ui |
 | `GraveRobbed` | `place, graves` | 27 (`graves`: `{ grave, things[] }` for each mound whose own dead was left; 18 § What a grave wants back) | 18, ui |
 | `GraveWalkerCame` | `id, place, tile, goods, nights` | 18 (§ What a grave wants back; `goods`: `{ type, material, quality }` each; `nights`: how often it has come) | ui |
 | `GraveWalkerGone` | `id, place, grave, how, took, left, again[, killerId]` | 18 (`how`: `has`, `dawn` or `slain`; `again`: it comes another night) | 20, ui |

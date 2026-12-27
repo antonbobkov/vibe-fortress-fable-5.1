@@ -59,7 +59,14 @@ describe('T-1739 the pale metal', () => {
     f.core.brinks.push(3);
     f.g.step(2 * TICKS_PER_HOUR + 2);
     expect(f.seen.filter((e) => e.type === 'DeepsilverWord')).toEqual([expect.objectContaining({ dwarfId: f.dwarf, vein: f.map.index(20, 60, FLOOR) })]);
-    expect(f.line('DeepsilverWord')).toMatch(/"In the third cavern there was something pale and blue low in the rock," .+ says\. "Some way to the south.*\. Nobody asked\."/);
+    expect(f.line('DeepsilverWord')).toMatch(/^.+: "Something pale and blue lies low in the rock of the third cavern\. Some way to the south.*\. Nobody asked\."$/);
+    // T-1812: Threats keeps the word until the vein is seen.
+    const pale = (): number => f.g.world.readers.of<TerrainReader>('03').paleVein(0);
+    expect(f.map.zOf(pale())).toBe(FLOOR);
+    const seen = pale();
+    for (let x = 20; x <= 23; x += 1) f.map.setFlag(f.map.index(x, 60, FLOOR), TileFlag.Discovered, true);
+    f.core.findVein(seen);
+    expect(pale()).toBe(-1);
   });
 
   it('nothing is said of it where there is none, or where it is seen already', () => {

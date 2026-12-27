@@ -7,7 +7,7 @@ import type { PathingReader } from '@core/readers';
 import type { TileIndex } from '@core/types';
 import { CAVERN_BANDS, CAVERN_GROUND_BELOW, cavernOver } from './api';
 import { cavernGround, onCavernGround } from './cavern-way';
-import { FAR_SHORE_LEAST, FAR_SHORE_MOST } from './constants';
+import { FAR_SHORE_LANDING, FAR_SHORE_LEAST, FAR_SHORE_MOST } from './constants';
 
 /** A way that could be made to another piece of a cavern: its first tile, the ground it leads to, and the floors to lay and tiles of rock to dig. */
 export interface FarShore {
@@ -56,6 +56,30 @@ export function farShoreOf(map: Map3D, pathing: PathingReader, cavern: number, h
     }
   }
   return null;
+}
+
+/** Whether a tile lies on the far shore named: natural ground of the cavern, no more than `FAR_SHORE_LANDING` steps of such ground from where the way comes to it. */
+export function onFarShore(map: Map3D, far: Pick<FarShore, 'cavern' | 'shore'>, tile: TileIndex): boolean {
+  if (map.zOf(tile) !== map.zOf(far.shore) || Math.max(Math.abs(map.xOf(tile) - map.xOf(far.shore)), Math.abs(map.yOf(tile) - map.yOf(far.shore))) > FAR_SHORE_LANDING) return false;
+  const land = (t: TileIndex): boolean => map.validIndex(t) && onCavernGround(map, t, far.cavern) && !map.hasFlag(t, TileFlag.Constructed);
+  if (!land(tile)) return false;
+  const steps = new Map<TileIndex, number>([[far.shore, 0]]);
+  for (const [t, d] of steps) {
+    if (t === tile) return true;
+    if (d < FAR_SHORE_LANDING) for (const n of map.neighbors8(t)) if (!steps.has(n) && land(n)) steps.set(n, d + 1);
+  }
+  return false;
+}
+
+/**
+ * Whether the far shore is joined to the ground the way to it starts from, whatever door stands shut between that and the
+ * hall: the price is paid. The way's first tile lies on, or beside, ground of one walk alone, the shore's.
+ */
+export function farShoreJoined(map: Map3D, pathing: PathingReader, far: Pick<FarShore, 'at' | 'shore'>): boolean {
+  const there = pathing.labelOf(far.shore, 'walker');
+  const labels = new Set([far.at, ...map.neighbors8(far.at).filter((n) => n >= 0)].map((t) => pathing.labelOf(t, 'walker')));
+  labels.delete(0);
+  return labels.size === 1 && labels.has(there);
 }
 
 /** Whether a step cornerwise may go past a tile. */

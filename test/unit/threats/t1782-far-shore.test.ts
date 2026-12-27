@@ -224,6 +224,16 @@ describe('T-1785 the far shore is an aim', () => {
     for (const x of [39, 40]) w.carve(w.index(x, y, G), TileKind.Floor);
     w.step(1);
     expect(reader.farShore(1)).toBeNull();
+    // T-1812: the way shut between the hall and the lake does not ask the price again.
+    w.carve(w.index(11, 12, G + 4), TileKind.Wall);
+    w.step(1);
+    expect(reader.farShore(1)).toBeNull();
+    w.carve(w.index(11, 12, G + 4), TileKind.StairsUpDown);
+    // The first dwarf over there is named, once.
+    for (const x of [48, 46]) w.spawnDwarf({ at: w.index(x, y, G) });
+    mark(w);
+    w.step(TICKS_PER_HOUR);
+    expect(told('FarShoreReached')).toEqual([expect.stringMatching(/^.+ is the first of us on the far side of cavern 1\. There is not a footprint on the ground\.$/)]);
     mark(w);
     w.step(4 * TICKS_PER_DAY);
     expect(since(w, 'FarShoreSeen')).toHaveLength(0);

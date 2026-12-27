@@ -107,6 +107,8 @@ export const CAVERN_GROUND_LEAST = 20;
 /** § Discovery, the far shore: the tiles of ground another piece of a cavern must have to be worth a word, and the most tiles of water and rock between. */
 export const FAR_SHORE_LEAST = 60;
 export const FAR_SHORE_MOST = 6;
+/** Steps of the far shore's own ground, from where the way comes to it, within which the first dwarf there gives a word (§ Discovery, The far shore). */
+export const FAR_SHORE_LANDING = 8;
 /** Days between one word on a far shore and the next. */
 export const FAR_SHORE_REST_DAYS = 3;
 /** § Discovery, ore signs: how far a miner without skill notices iron or copper, in tiles any way; the levels of mining that add a tile; the most. */

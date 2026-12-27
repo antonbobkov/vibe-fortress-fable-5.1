@@ -71,7 +71,7 @@ import { canBuildText } from './workshop-cost';
 import { newcomersHungry, wealthFell } from './wealth-mark';
 import type { ImmigrationReader } from '@systems/immigration/reader';
 import { carverText, firstMetal } from './first-metal';
-import { brinkWords, farShoreParams, feastTile, paleFrom, wonderText } from './great-moments';
+import { brinkWords, farShoreFinds, farShoreParams, feastTile, paleFrom, vaultHolds, vaultTaken, wonderText } from './great-moments';
 import { oreSignWords } from './ore-hint';
 import { longestOtherBeds } from './other-beds';
 import { placedWait } from './placed-wait';
@@ -88,6 +88,7 @@ import { HeatWatch } from './farm-heat';
 import { fireNear, fireSays, firesFound, newFire, type FireTold } from './fire-watch';
 import type { MaterialsReader } from '@systems/materials';
 import { drinkWords, type DrinkStock, type FoodTold } from './drink-low';
+import { keepOutOffer, keepOutView, theBeasts } from './keep-out';
 import { foodFor, foodGone } from './larder-days';
 import type { CutOff } from './cut-off';
 import type { ShutOut } from './shut-out';
@@ -100,7 +101,11 @@ import { cageArtifacts } from './full-cages';
 import { noCageFor, spentTraps } from './spent-traps';
 import { woundedWait } from './wounded-wait';
 import { coffinBefore, coffinLack, coffinReached, stairsCut } from './seal-check';
+import { hearthForNothing } from './status';
 import type { Strings } from './strings';
+
+/** The lines that say the alert can come down (18 § Player-facing behavior); the last is said once, the day after one of the others. */
+const LOWERS_THE_ALERT: ReadonlySet<string> = new Set(['announce.raid_gone', 'announce.raid_gone_left', 'announce.beast.gone_alert', 'announce.alert_still_up']);
 
 export type Severity = 'note' | 'alert' | 'danger';
 
@@ -655,6 +660,7 @@ export class AnnouncementLog {
     if (event.type === 'CavernBreached') out['wonder'] = wonderText(readers, this.strings, e['cavern'], Number(e['tile']));
     // 03 § Discovery, the word at the brink, and the pale metal in a hall that had its word before.
     if (event.type === 'FarShoreSeen') Object.assign(out, farShoreParams(readers, this.registry, this.strings, e));
+    if (event.type === 'FarShoreReached') Object.assign(out, farShoreFinds(readers, this.registry, this.strings, e));
     if (event.type === 'OreNoticed') Object.assign(out, oreSignWords(this.registry, this.strings, { material: this.registry.table('materials').index(String(e['material'])), dx: Number(e['dx']), dy: Number(e['dy']), dz: Number(e['dz']), plain: e['plain'] === true, z: readers.map.unpack(Number(e['tile'])).z }));
     if (event.type === 'CavernWord') out['things'] = brinkWords(readers, this.registry, this.strings, Number(e['cavern']), Number(e['tile']), Number(e['vein'] ?? -1));
     if (event.type === 'DeepsilverWord') out['way'] = paleFrom(readers, this.strings, Number(e['vein']));
@@ -721,7 +727,7 @@ export class AnnouncementLog {
     }
     // 18 § Player-facing behavior: a breach names its place ("Cavern 2 is open at (2,14,z13)."), as
     // does a vein seen and not dug (03 § Discovery: "Deepsilver has been seen at (20,21,z4)."), and the revenant's skull, his rising and his axe.
-    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened' || event.type === 'CavernHallSeen' || event.type === 'FarShoreSeen' || event.type === 'GroveLit' || event.type === 'VeinFound' || event.type === 'WaterStruck' || event.type === 'WaterOverhead' || event.type === 'MagmaLoose' || REVENANT_PLACED.has(event.type)) && typeof e['tile'] === 'number' && e['tile'] >= 0) {
+    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened' || event.type === 'CavernHallSeen' || event.type === 'FarShoreSeen' || event.type === 'GroveLit' || event.type === 'VaultFound' || event.type === 'VaultCarvingRead' || event.type === 'VaultOpened' || event.type === 'VeinFound' || event.type === 'WaterStruck' || event.type === 'WaterOverhead' || event.type === 'MagmaLoose' || REVENANT_PLACED.has(event.type)) && typeof e['tile'] === 'number' && e['tile'] >= 0) {
       const at = readers.map.unpack(e['tile']);
       out['x'] = at.x;
       out['y'] = at.y;
@@ -747,6 +753,8 @@ export class AnnouncementLog {
       const material = this.registry.table<NamedRow>('materials').byId(String(e['relicMaterial'] ?? ''))?.name ?? '';
       out['relicItem'] = materialItemName(material, this.registry.table<NamedRow>('items').byId(e['relicType']) ?? { name: '' });
     }
+    if (event.type === 'VaultOpened') Object.assign(out, vaultHolds(readers, this.registry, this.strings, Number(e['vault'])));
+    if (event.type === 'VaultEntered') Object.assign(out, vaultTaken(readers, this.registry, this.strings, e));
     // 18 § Mist nights: the mere's lines by their place, the bog bodies that lie out, what came up with one, the count.
     if (event.type === 'MistGathering' || event.type === 'BogBodySurfaced') Object.assign(out, readers.map.unpack(Number(e['tile'])));
     if (event.type === 'MistGathering') {
@@ -1366,6 +1374,13 @@ export class AnnouncementLog {
     if (event.type === 'RaidEnded') return this.announceRaidEnded(fields, readers, tick, spec);
     if (event.type === 'BeastLeft') return this.announceBeastLeft(fields, readers, tick, spec);
     if (event.type === 'MonsterSpawned') return this.announceMonster(fields, readers, tick, spec);
+    if (event.type === 'CavernKeptOut') {
+      const { cavern, beasts: about, below } = keepOutView(readers, Number(fields['cavern']));
+      const beasts = about.length === 0 ? [Number(fields['id'])] : about;
+      const said = this.say(beasts.length === 1 ? 'announce.cavern_kept_out' : 'announce.cavern_kept_out_many', { cavern, beasts: theBeasts(readers, this.registry, this.strings, beasts) });
+      const text = below.length === 0 ? said.text : `${said.text} ${this.strings.get('announce.cavern_kept_out.come_up', { n: below.length })}`;
+      return { line: this.append(spec.severity, text, tick, undefined, spec.category, said.key), severity: spec.severity, focus: undefined };
+    }
     if (event.type === 'MonsterEmerged') return this.announceEmerged(fields, readers, tick, spec);
     const creatureId = fields['id'];
     const dwarfDeath = event.type === 'CreatureDied' && typeof creatureId === 'number' &&
@@ -1538,7 +1553,9 @@ export class AnnouncementLog {
     if (event.type === 'MereKnown' && params['x'] === undefined) key = 'announce.mere.known_unplaced';
     if (event.type === 'BogBodySurfaced' && params['find'] !== undefined) key = 'announce.bog_body.surfaced_find';
     if (event.type === 'MereQuiet' && fields['buried'] !== fields['total']) key = 'announce.mere.quiet_gone';
-    if ((event.type === 'VaultCarvingRead' || event.type === 'VaultOpened') && params['x'] === undefined) key = `${event.type === 'VaultOpened' ? 'announce.vault_opened_unplaced' : 'announce.vault_read_unplaced'}.${String(fields['kind'])}`;
+    if (((event.type === 'VaultCarvingRead' && params['x'] === undefined) || (event.type === 'VaultOpened' && (params['x'] === undefined || params['hoard'] === undefined)))) key = `${event.type === 'VaultOpened' ? 'announce.vault_opened_unplaced' : 'announce.vault_read_unplaced'}.${String(fields['kind'])}`;
+    if (event.type === 'OreNoticed' && fields['waited'] === true) key = 'announce.ore_noticed_waited';
+    if (event.type === 'ArtifactGained' && fields['how'] === 'vault' && params['dwarf'] === undefined) key = 'announce.artifact.gained.vault_held';
     // 03 § Discovery: a vein seen when its tiles were discovered has no finder.
     if (event.type === 'VeinFound' && fields['finderId'] === 0 && params['x'] !== undefined) key = 'announce.vein_seen';
     // 03 § Digging as a job: an engraved masterwork is a tile, named by the room it is in.
@@ -2240,7 +2257,9 @@ export class AnnouncementLog {
     const one = how === '' ? spec.stringKey : how === 'came' ? 'announce.monster_came' : tile < 0 ? 'announce.monster_way' : 'announce.monster_way_at';
     const { key, text } = this.say(total === 1 || how === 'way' ? one : `${one}_many`, { monsters, cavern, ...(tile < 0 ? {} : readers.map.unpack(tile)) });
     const by = tile < 0 ? undefined : nearestOfOurs(readers, tile);
-    const said = { key, text: by === undefined ? text : `${text} ${this.strings.get('announce.monster_way_said', { dwarf: by })}` };
+    // Keep out: the key that keeps everyone away until it is gone, with what that would cost.
+    const offer = how === '' ? '' : keepOutOffer(readers, this.strings, cavern);
+    const said = { key, text: [text, ...(by === undefined ? [] : [this.strings.get('announce.monster_way_said', { dwarf: by })]), ...(offer === '' ? [] : [offer])].join(' ') };
     if (same) {
       open.line.text = capitalize(said.text);
       open.line.key = said.key;
@@ -3220,6 +3239,15 @@ export class AnnouncementLog {
     return done;
   }
 
+  /** 18 § Player-facing behavior, "The alert can come down": the day after the line that said so, once more while the alert is Hearth and no foe is about. */
+  alertStillUp(readers: ReaderSet, tick: number): Announced | null {
+    if (!hearthForNothing(readers)) return null;
+    const said = [...this.lines].reverse().find((line) => line.key !== undefined && LOWERS_THE_ALERT.has(line.key));
+    if (said === undefined || said.key === 'announce.alert_still_up' || dayIndexOf(tick) - dayIndexOf(said.tick) !== 1) return null;
+    const line = this.append('alert', this.strings.get('announce.alert_still_up'), tick, undefined, undefined, 'announce.alert_still_up');
+    return { line, severity: 'alert', focus: undefined };
+  }
+
   /** 17 § Player-facing behavior, the wounded who wait ({@link woundedWait}): the caller asks once a day, on `DayPassed`. A standing alert: it folds by day. */
   woundedAlert(readers: ReaderSet, tick: number): Announced | null {
     const told = woundedWait({ readers, registry: this.registry, strings: this.strings }, tick);
@@ -3570,6 +3598,8 @@ export function focusOf(event: GameEvent, readers?: ReaderSet): TileIndex | unde
   const e = event as unknown as Record<string, unknown>;
   // 08 § Habits: a thing taken to a nest is found at the nest, not where it lay.
   if (typeof e['nest'] === 'number') return e['nest'];
+  // 03 § Sealed vaults: an opened vault is looked at in its middle, not at the hole in its wall.
+  if (event.type === 'VaultOpened' && typeof e['centre'] === 'number') return e['centre'];
   if (typeof e['tile'] === 'number') return e['tile'] < 0 ? undefined : e['tile'];
   const tiles = e['tiles'];
   if (Array.isArray(tiles) && typeof tiles[0] === 'number') return tiles[0];

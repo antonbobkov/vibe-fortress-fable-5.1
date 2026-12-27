@@ -66,6 +66,8 @@ export interface VaultState {
   openAt: TileIndex;
   /** Its chamber has been opened (`VaultOpened`). */
   opened: boolean;
+  /** It is open and nobody of the hall has stood in it (`VaultEntered`): the things that were laid in it; absent: shut, or somebody has. */
+  unentered?: EntityId[];
   /** The chamber's tiles a blast cleared before it opened, ascending: what lay there that is not metal is lost. */
   blasted: TileIndex[];
   /** A king's tomb's sleeping guardian, a species id, woken when it opens (18); absent for the other kinds. */
@@ -105,6 +107,9 @@ export interface MereState {
   /** The bog bodies it has yet to give up, each with the bank tile it comes up on and its find. */
   bodies: MereBody[];
 }
+
+/** A far shore as it is saved (`farShores`). */
+export type FarShoreSaved = [number, TileIndex, TileIndex, number, number, Tick, (0 | 1)?];
 
 export interface TerrainStateV1 {
   stateVersion: 1;
@@ -159,8 +164,8 @@ export interface TerrainStateV1 {
   brinks?: number[];
   /** `03` § Discovery: the word on the pale metal has been given, with the third cavern's or after it (or there was none to give). Absent in older saves and while it has not. */
   paleWord?: boolean;
-  /** `03` § Discovery: the far shores a dwarf has named, in the order they were: `[cavern, first tile of the way, ground beyond, floors to lay, rock to dig, when]`. Absent while none. */
-  farShores?: [number, TileIndex, TileIndex, number, number, Tick][];
+  /** `03` § Discovery: the far shores a dwarf has named, in the order they were: `[cavern, first tile of the way, ground beyond, floors to lay, rock to dig, when, whether a dwarf has stood there (absent in older saves)]`. Absent while none. */
+  farShores?: FarShoreSaved[];
   /** `03` § Discovery, ore signs: the veins a miner has told of: `[marked tile or -1 once seen, the vein's lowest tile, its tile nearest the mark, 1 when told with its tiles, when]`. Absent while none. */
   oreSigns?: [TileIndex, TileIndex, TileIndex, 0 | 1, Tick][];
   /** The `LocalMapSpec` of the map, for the legend and regeneration in tests (`03` § State). */

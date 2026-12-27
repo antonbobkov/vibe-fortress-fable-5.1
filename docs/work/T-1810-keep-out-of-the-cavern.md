@@ -13,6 +13,8 @@ Four of the seven did not lose their fight. They killed the thing, or it was kil
 - The alert names the beast and the cavern and leads there, but offers no order. The doors to a cavern are the player's to remember and to find, one by one, and to open again afterwards. A cavern without a door has no answer but a squad.
 - A wounded dwarf below waits for somebody to come from the hall, and the way down is 8 to 17 hours.
 
+**Built 2026-12-27 (branch t-deep-rewards): ideas 1 and 2**, 18 § Cavern monsters, *Keep out*. Idea 3, the bandage, waits for the owner's pick, and this file stays open for it.
+
 ## Ideas
 
 1. **The alert asks.** "A blind stalker is about in cavern 2, and can walk in. [k] Nobody goes there until it is gone." Work below is set aside, those who are there come up, squads are let through; and it ends by itself with the beast, with a line. It costs the harvest and the mushroom wood of those days, so it is a choice each time.

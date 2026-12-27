@@ -19,10 +19,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1800 | [The empty weeks of summer and autumn](work/T-1800-the-empty-weeks-of-autumn.md) | [play-test 58](../reports/audits/2026-12-27-playtest-58.md) | — | open |
 | T-1802 | [A runner to those abroad](work/T-1802-a-runner-to-those-abroad.md) | [play-test 58](../reports/audits/2026-12-27-playtest-58.md) | — | open |
 | T-1808 | [A camp below](work/T-1808-a-camp-below.md) | [play-test 59](../reports/audits/2026-12-27-playtest-59.md) | — | open |
-| T-1809 | [A vault opens in the dark](work/T-1809-a-vault-opens-in-the-dark.md) | [play-test 59](../reports/audits/2026-12-27-playtest-59.md) | — | open |
 | T-1810 | [Keep out of the cavern, and the wounded below](work/T-1810-keep-out-of-the-cavern.md) | [play-test 59](../reports/audits/2026-12-27-playtest-59.md) | — | open |
-| T-1811 | [Miners tell of the ore we wait for](work/T-1811-miners-tell-of-the-ore-we-wait-for.md) | [play-test 59](../reports/audits/2026-12-27-playtest-59.md) | — | open |
-| T-1812 | [Small lines of play-test 59](work/T-1812-small-lines-59.md) | [play-test 59](../reports/audits/2026-12-27-playtest-59.md) | — | open |
 | T-1814 | [An idea needs a master that a played hall never has](work/T-1814-an-idea-needs-a-master-nobody-has.md) | [the unmeasured](../reports/audits/2026-12-27-the-unmeasured.md) | — | open |
 | T-1815 | [Most dwarves bleed to death](work/T-1815-most-dwarves-bleed-to-death.md) | [the unmeasured](../reports/audits/2026-12-27-the-unmeasured.md) | — | open |
 | T-1816 | [Webs in the hall, and nobody speaks of them](work/T-1816-webs-nobody-speaks-of.md) | [the unmeasured](../reports/audits/2026-12-27-the-unmeasured.md) | — | open |

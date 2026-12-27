@@ -899,7 +899,7 @@ export class ItemCore implements ItemsApi {
   recoverLoot(itemId: EntityId, byId: EntityId = 0): void {
     const it = this.get(itemId);
     this.setFlag(itemId, ItemFlag.Foreign, false);
-    if (it?.art !== undefined && (it.flags & ItemFlag.Foreign) !== 0) this.gainArtifact(itemId, 'taken', byId);
+    if (it?.art !== undefined && (it.flags & ItemFlag.Foreign) !== 0) this.gainArtifact(itemId, it.art.road === 'vault' ? 'vault' : 'taken', byId);
     for (const id of this.container(itemId)?.contents ?? []) this.recoverLoot(id, byId);
     for (const id of this.entities.get(itemId, C.Corpse)?.wornItems ?? []) this.recoverLoot(id, byId);
   }

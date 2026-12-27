@@ -151,6 +151,11 @@
   },
   {
     "context": "map",
+    "key": "h",
+    "action": "keep everyone out of a cavern with a beast about until it is gone, or let them back"
+  },
+  {
+    "context": "map",
     "key": "Ctrl+↑",
     "action": "zoom in / out"
   },
