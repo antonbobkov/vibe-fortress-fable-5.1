@@ -343,7 +343,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     if (possible.length === 0) {
       // Wishes that would be possible but were missed and are no nearer: the Thane names the last of them, and wishes for nothing.
       const held = stuck.size === 0 || (when.winter && when.first) ? [] : whimsToDraw(ctx.readers, ctx.registry, facts, thane, when, { id: null, missed: false }).map((row) => row.id);
-      const last = this.missedWishes.findLast(([id]) => stuck.has(id) && held.includes(id));
+      const last = this.missedWishes.slice().reverse().find(([id]) => stuck.has(id) && held.includes(id));
       if (last !== undefined) ctx.emit({ type: 'WhimNone', thaneId: thane, whimId: last[0] });
       return;
     }

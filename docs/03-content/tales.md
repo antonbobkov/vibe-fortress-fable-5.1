@@ -194,6 +194,10 @@ A name in braces is filled in. `{who}`, `{by}` and `{friend}` are dwarves, by th
 | `in.awake.one` | They went in {hour}. {A_foe} was up already. |
 | `in.awake.one` | {Hour} they went down. {A_foe} was in there, wide awake. |
 | `in.awake.one` | {A_foe} held the place, and it was not asleep. |
+| `awake.dead` | Nobody had woken them: the dead do not sleep at night. |
+| `awake.dead` | They had hoped for sleepers, but the dead lie down by day. |
+| `awake.other` | They had hoped for sleepers. What lives there does not sleep. |
+| `awake.other` | Nobody had woken them: they do not sleep. |
 | `in.steal.many` | {N} {foes} slept. They went in {hour} to steal, not to strike. |
 | `in.steal.many` | {Hour} they crept in. {N} {foes} lay asleep. |
 | `in.steal.many` | Quiet was the word. {N} {foes} slept, and they crept in {hour}. |

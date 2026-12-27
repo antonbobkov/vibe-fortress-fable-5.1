@@ -146,6 +146,11 @@
   },
   {
     "context": "map",
+    "key": "v",
+    "action": "the tale of a party that is home, while its line stands"
+  },
+  {
+    "context": "map",
     "key": "Ctrl+↑",
     "action": "zoom in / out"
   },

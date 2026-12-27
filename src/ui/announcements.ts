@@ -40,6 +40,7 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import { RESTLESS_LEASH } from '@systems/threats/constants';
 import { REVENANT_SPECIES } from '@systems/threats/revenant';
 import { numberWord } from './carvings';
+import { looseGoods, type LooseGoods } from './loose-goods';
 import { standsInRooms } from './panels/look-artifact';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
 import { droveWords } from './drove-off';
@@ -138,6 +139,10 @@ export interface LogLine {
   traveller?: EntityId;
   /** The line is the offer of raiders shut in, by their party: while it stands it opens the Threats panel (18 § Party AI, Shut in). Saved with the line. */
   raiders?: EntityId;
+  /** The line is the return of a party with a tale, by its raid's id: it opens the tale (27 § The tale). Saved with the line. */
+  tale?: number;
+  /** The line is of costly goods that no stockpile takes: it opens the Zones panel, where the stockpiles are (24 § Announcements and the log, Loose and costly). Saved with the line. */
+  goods?: true;
 }
 
 /** A line's words and the string key they were filled from (T-725). */
@@ -279,6 +284,11 @@ export interface VerminTaken {
 
 /** 05 § Player-facing behavior: the lines that keep up with a fire while it burns. */
 const FIRE_BURNS: ReadonlySet<string> = new Set(['announce.fire_started', 'announce.wildfire.forest', 'announce.wildfire.grass']);
+
+/** 27 § The tale: whether the hall keeps a tale of a raid of its own. */
+export function taleTold(readers: ReaderSet, sortieId: unknown): boolean {
+  return readers.has('27') && readers.of<SortiesReader>('27').sent().find((s) => s.id === sortieId)?.tale !== undefined;
+}
 
 /** Whether the last raid of the hall's own on a place brought anything away: else its people come for their dead alone. */
 function causeOf(readers: ReaderSet, place: string): 'cause' | 'cause_dead' | 'cause_seen' {
@@ -1024,6 +1034,8 @@ export class AnnouncementLog {
       out['takings'] = takings.length > 0 ? this.strings.get('announce.sortie.takings', { goods: takingsText(this.strings, this.registry, takings), worth: takingsWorth(this.registry, takings).toLocaleString('en-US') })
         : Number(e['ours'] ?? 0) > 0 ? this.strings.get('announce.sortie.what_was_ours') : e['outcome'] === 'looked' || e['outcome'] === 'turned_back' ? '' : this.strings.get('announce.sortie.no_takings');
     }
+    // 27 § The tale: the line of a party's return offers it; when somebody died the game has stopped, and the line says how to go on.
+    if (e['type'] === 'SortieReturned') out['tale'] = !taleTold(readers, e['sortieId']) ? '' : this.strings.get(ids('dead').length > 0 ? 'announce.sortie.home_tale_dead' : 'announce.sortie.home_tale');
     out['beasts'] = ids('beasts').length === 0 ? '' : this.strings.get('announce.sortie.beasts', { n: ids('beasts').length });
     if (typeof e['dueTick'] === 'number') out['date'] = dayWords(e['dueTick']);
     if (typeof e['dwarfId'] === 'number') out['name'] = names([e['dwarfId']]);
@@ -1168,6 +1180,8 @@ export class AnnouncementLog {
     if (typeof idea === 'number' && event.type !== 'ArtifactMade') line.idea = idea;
     if (event.type === 'MidwinterOffered') line.feast = true;
     if (event.type === 'TravellerOffered') line.traveller = event['id'] as EntityId;
+    const sortieId = (event as unknown as Record<string, unknown>)['sortieId'];
+    if (event.type === 'SortieReturned' && taleTold(readers, sortieId)) line.tale = sortieId as number;
     if (event.type === 'RaidersOffer') line.raiders = event['partyId'] as EntityId;
     return line.focus === done.focus ? done : { ...done, focus: line.focus };
   }
@@ -2288,6 +2302,17 @@ export class AnnouncementLog {
     told.push('placed');
     const focus = entityTile(readers, wait.buildingId);
     return { line: this.append('alert', wait.text, tick, focus, undefined, wait.key), severity: 'alert', focus };
+  }
+
+  /** Loose and costly (T-1780): asked once a day, told once a season; its focus is the first of the things. */
+  looseGoodsNote(readers: ReaderSet, ui: { looseGoods: LooseGoods | null }, tick: number): Announced | null {
+    const { state, line: said } = looseGoods({ readers, registry: this.registry, strings: this.strings }, ui.looseGoods, tick);
+    ui.looseGoods = state;
+    if (said === null) return null;
+    const focus = entityTile(readers, said.itemId);
+    const line = this.append('note', said.text, tick, focus, undefined, 'announce.loose_goods');
+    line.goods = true;
+    return { line, severity: 'note', focus };
   }
 
   /** 18 § Player-facing behavior, The hall lies open: the way in that the Hearth alert's doors leave open, or would; its focus is the place. */

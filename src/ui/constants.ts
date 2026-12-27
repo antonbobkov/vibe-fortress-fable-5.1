@@ -602,6 +602,9 @@ export const COMES_LABEL_COLS = 20;
  */
 export const START_SITE_REACH_DIVISOR = 4;
 
+/** `ui-screens/menus-and-world.md` § World map: the highest peril a first hall is offered; at 1 and 2 goblins come, few and late enough to learn on. */
+export const START_SITE_PERIL_MAX = 2;
+
 /**
  * The biomes of an easy start, which the world map's starting cursor prefers to any other among the
  * sites that lack nothing within its reach (24 § Tuning constants; `ui-screens/menus-and-world.md` § World map).
@@ -703,3 +706,11 @@ export const PLACED_WAIT_DAYS = 5;
 /** The same: the kinds of thing the line names at most, the most of a kind first (*unmeasured*). */
 export const PLACED_WAIT_KINDS = 3;
 export const HERD_NEWS_SIZE = 20;
+
+/** The last lines of the log among which the return of a party still offers its tale by a key (24 § Announcements and the log): the log strip's rows. */
+export const TALE_LINE_ROWS = 3;
+
+/** 24 § Announcements and the log, Loose and costly: the worth in marks of a thing (or a stack) that is told of, the days it has to lie first, and the kinds the line names at most (*unmeasured*). */
+export const LOOSE_GOODS_WORTH = 50;
+export const LOOSE_GOODS_DAYS = 7;
+export const LOOSE_GOODS_KINDS = 3;

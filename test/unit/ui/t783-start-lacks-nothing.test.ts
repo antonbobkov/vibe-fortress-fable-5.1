@@ -24,7 +24,7 @@ type Site = Partial<RegionRecord>;
 /** Frostbite from the first night, and no soil, trees or water: alpine rock at −30 °C. */
 const ROCK: Site = { biome: 'alpine', tempC: -30, temper: 3, traits: [], river: null, lake: false };
 /** No frostbite, soil and trees, but no surface water. */
-const DRY: Site = { biome: 'temperate_forest', tempC: 12, temper: 1, traits: [], river: null, lake: false };
+const DRY: Site = { biome: 'temperate_forest', tempC: 12, temper: 1, peril: 1, traits: [], river: null, lake: false };
 /** No frostbite and nothing missing: the same forest by a lake. */
 const LAKE: Site = { ...DRY, lake: true };
 /** Nothing missing, but frostbite from the first night: a taiga by a lake at −30 °C. */

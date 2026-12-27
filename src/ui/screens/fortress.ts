@@ -2,7 +2,7 @@ import { onRuleOf, type BuildingsReader } from '@systems/buildings';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { TerrainReader } from '@systems/terrain';
 import type { MoraleReader } from '@systems/morale';
-import { PRIORITY_DEFAULT, TICKS_PER_HOUR, LEVELS_VISIBLE_BELOW, MIN_VIEW_COLS } from '@core/constants';
+import { PRIORITY_DEFAULT, TICKS_PER_DAY, TICKS_PER_HOUR, LEVELS_VISIBLE_BELOW, MIN_VIEW_COLS } from '@core/constants';
 /**
  * The fortress screen: `ui-screens/fortress-screen.md`, `02-systems/24-ui-and-input.md`
  * § Fortress screen layout, § Input model, § Inspection, § Announcements and the log, and
@@ -29,13 +29,13 @@ import type { MapView } from '@render/map-view';
 import { GlyphMapView } from '@render/map-view-glyph';
 import { nearestBeast } from '../beast-hunt';
 import { paintMapMarkCells } from '../map-marks-cells';
-import { AnnouncementLog, creatureWords, missileWord, type Announced, type LogLine } from '../announcements';
+import { AnnouncementLog, combatOnly, creatureWords, missileWord, taleTold, type Announced, type LogLine } from '../announcements';
 import { drinkNews, StockWatch } from '../drink-low';
 import { barrowDialog, barrowNotice, barrowOrders, graveGoodDialog, sparingBarrows } from '../barrows';
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { FightWatch } from '../fight-watch';
 import { HintEngine, type HintRow } from '../hints';
-import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, SEAL_PART_TILES, SEAL_PREVIEW_TICKS, STATUS_HINT_SECONDS } from '../constants';
+import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, SEAL_PART_TILES, SEAL_PREVIEW_TICKS, STATUS_HINT_SECONDS, TALE_LINE_ROWS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
@@ -726,7 +726,7 @@ export class FortressScreen implements Screen {
       const blows = event.type !== 'AttackResolved' || this.settings.combatLog === 'all' || (this.settings.combatLog === 'hits only' && event['outcome'] === 'hit');
       const lines = !blows ? []
         : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick, this.ui.cropHarvested), this.log.foodOrderAlert(readers, readers.calendar.tick, this.ui), this.log.unburiedAlert(readers, readers.calendar.tick),
-          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.newcomersAlert(readers, readers.calendar.tick), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.hiveAlerts(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick)]
+          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.newcomersAlert(readers, readers.calendar.tick), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.hiveAlerts(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick), this.log.looseGoodsNote(readers, this.ui, readers.calendar.tick)]
         : event.type === 'HourPassed' ? [this.log.announce(event, readers, readers.calendar.tick), this.drinkLine()]
         : [this.log.announce(event, readers, readers.calendar.tick)];
       for (const done of fight === null ? lines : [fight]) {
@@ -805,7 +805,9 @@ export class FortressScreen implements Screen {
     // 05 § Player-facing behavior: a fire that spreads takes the view there, once.
     if (event.type === 'FireSpread' && done.severity === 'alert' && done.focus !== undefined && !this.occupied()) this.focusLine(done.focus);
     if (event.type === 'SortieShort' && (this.settings.autoPauseDanger || this.settings.autoPauseAlert)) this.host.openMuster?.();
-    if (event.type !== 'CavernBreached' && event.type !== 'MidwinterFeast' && event.type !== 'TravellerOffered' && event.type !== 'RaidersOffer') return;
+    // 27 § The tale: somebody died on a raid. The hall stops for it, with the tale a key away.
+    const fell = event.type === 'SortieReturned' && done.line.tale !== undefined && Array.isArray(event['dead']) && event['dead'].length > 0;
+    if (event.type !== 'CavernBreached' && event.type !== 'MidwinterFeast' && event.type !== 'TravellerOffered' && event.type !== 'RaidersOffer' && !fell) return;
     if (this.settings.autoPauseDanger || this.settings.autoPauseAlert) {
       // 21 § The traveller snowed in; 18 § Party AI, Shut in: a question that only the player can answer, and a life hangs on it.
       if (event.type !== 'MidwinterFeast') {
@@ -1124,6 +1126,24 @@ export class FortressScreen implements Screen {
     return party !== undefined && (bayView(this.strings, this.host.registry, readers, party)?.answers.length ?? 0) > 0;
   }
 
+  /** The raid whose tale a log line opens (27 § The tale), while the hall still keeps it, or 0. */
+  private taleLine(line: LogLine): number {
+    return line.tale !== undefined && this.host.openTale !== undefined && taleTold(this.host.readers, line.tale) ? line.tale : 0;
+  }
+
+  /**
+   * `[v]` on the main screen: the tale of the raid whose return is the newest told, for as long as its
+   * line stands, one of the last `TALE_LINE_ROWS` or not a day old. False with none.
+   */
+  private openToldTale(): boolean {
+    const told = this.log.lines.filter((l) => !combatOnly(l));
+    const line = told.slice().reverse().find((l, k) => this.taleLine(l) !== 0 && (k < TALE_LINE_ROWS || this.host.readers.calendar.tick - l.tick < TICKS_PER_DAY));
+    if (line === undefined) return false;
+    this.pinned = null;
+    this.host.openTale?.(this.taleLine(line));
+    return true;
+  }
+
   /** Whether a log line is about an idea a dwarf still has. */
   private ideaLine(line: LogLine): boolean {
     return line.idea !== undefined && ideaOf(this.host.readers, line.idea) !== undefined;
@@ -1142,6 +1162,14 @@ export class FortressScreen implements Screen {
     }
     if (this.raidersLine(line)) {
       this.openPanel('threats');
+      return true;
+    }
+    if (line.goods === true) {
+      this.openPanel('zones');
+      return true;
+    }
+    if (this.taleLine(line) !== 0) {
+      this.host.openTale?.(this.taleLine(line));
       return true;
     }
     if (!this.ideaLine(line)) return false;
@@ -1509,7 +1537,7 @@ export class FortressScreen implements Screen {
       // A click centres on the entry's place; a click on the chosen entry goes there (T-679).
       if (again) this.goToLine(line);
       else if (line.focus !== undefined) this.focusLine(line.focus);
-    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null, idea: (line) => this.ideaLine(line), feast: (line) => this.feastLine(line), traveller: (line) => this.travellerLine(line), raiders: (line) => this.raidersLine(line) }, ctx,
+    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null, idea: (line) => this.ideaLine(line), feast: (line) => this.feastLine(line), traveller: (line) => this.travellerLine(line), raiders: (line) => this.raidersLine(line), tale: (line) => this.taleLine(line) !== 0 }, ctx,
     (filter) => ctx.ownKey?.(String(filter + 1)));
     if (panel.id !== 'help') this.drawShiftNote(surface, body);
     // A cut panel that drew past the cap's rows cannot lay itself out in them.
@@ -4210,6 +4238,9 @@ export class FortressScreen implements Screen {
           this.lookFollow = false;
           this.goToDanger();
           return true;
+        case 'told_tale':
+          if (this.openToldTale()) return true;
+          break;
         case 'zoom':
           this.host.zoom(Number(map.arg), this.zoomAnchor(this.pointer));
           return true;

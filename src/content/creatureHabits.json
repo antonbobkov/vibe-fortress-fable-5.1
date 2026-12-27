@@ -295,7 +295,8 @@
       "act": "nest",
       "worth": 20,
       "rest": 1200,
-      "trinket": 10
+      "trinket": 10,
+      "fill": 3
     },
     "line": "Takes small bright things to its nest. Fell the tree."
   }

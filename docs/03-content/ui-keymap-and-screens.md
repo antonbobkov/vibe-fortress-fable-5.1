@@ -99,6 +99,7 @@ The music key and the mute key act on every screen, not only the fortress: a scr
 | `>` `.` | z-level up |
 | `Home` | center on the hearth (or wagon) |
 | `End` | go to the newest danger (the raiders while their banner shows) |
+| `v` | the tale of a party that is home, while its line stands |
 | `Ctrl+↑` / `Ctrl+↓` | zoom in / out |
 | `Ctrl+←` | turn the camera a quarter left |
 | `Ctrl+→` | turn the camera a quarter right |
@@ -884,6 +885,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.herald_gathered` | "{animals_cap} gather at {edge}." |
 | `announce.animal_habit.eat` | "{a_species_cap} has eaten {thing} in {place}." |
 | `announce.animal_habit.nest` | "{a_species_cap} has taken {thing} to its nest." |
+| `announce.animal_habit.nest_full` | "{a_species_cap} has taken {thing} to its nest. It has {there} things there and is content." |
 | `announce.animal_habit.carry_off` | "{a_species_cap} is dragging off {thing}." |
 | `announce.animal_habit.strip` | "{animals_cap} have picked {thing} clean." |
 | `announce.animal_habit.body_taken` | "{a_species_cap} is dragging off the body of {name}!" |
