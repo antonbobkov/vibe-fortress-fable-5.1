@@ -1,6 +1,6 @@
 /**
  * T-787: a cavern monster or a creature of the Deep fighting in the halls opens the engagement line
- * as a danger line, with the Calm tail; in a cavern band it stays an alert
+ * as a danger line, with the Calm tail; in a cavern the line says so (T-1783)
  * (`reports/data/2026-11-26-playtest-7.md`, finding 3).
  */
 import { describe, expect, it } from 'vitest';
@@ -65,7 +65,7 @@ describe('T-787 a cavern monster fighting in the halls is a danger line', () => 
       'The alert is Calm: [m] [3] sends the civilians to shelter; [m] [+] makes a squad.');
   });
 
-  it('a cave crawler met in its cavern stays an alert, and turns into the danger line once it fights in the halls', () => {
+  it('a cave crawler met in its cavern is a danger line in the cavern\'s words, and in the halls\' once it fights there', () => {
     const w = world('t787-cavern');
     const log = announcer(w);
     const below = w.index(20, 20, CAVERN_Z);
@@ -75,8 +75,8 @@ describe('T-787 a cavern monster fighting in the halls is a danger line', () => 
     const miner = w.spawnDwarf({ at: w.index(21, 20, CAVERN_Z) });
     expect(inHalls(w.readers, below)).toBe(false);
     const first = log.engage(blow(crawler, miner), w.readers, 10);
-    expect(first?.severity).toBe('alert');
-    expect(first?.line.key).toBe('announce.engagement.one');
+    expect(first?.severity).toBe('danger');
+    expect(first?.line.key).toBe('announce.engagement.cavern.one');
     // The miner runs up to the hall with the crawler behind.
     const hall = [indoor(w, 20, 20, Z), indoor(w, 21, 20, Z)];
     w.game.world.services.movement?.teleport(miner, hall[1] as TileIndex);
