@@ -1,0 +1,181 @@
+/**
+ * What the unmeasured rows of the tuning tables do in a hall (reports/audits/2026-12-27-the-unmeasured.md), read only: how often each
+ * kind of event comes in each year, the telling of the rare ones, every infection from its first day to its end, every death, and what
+ * comes up out of a cavern.
+ */
+import { C } from '@core/components';
+import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
+import type { GameEvent } from '@core/events';
+import type { World } from '@core/world';
+import type { Registry } from '@core/registry';
+import type { EntityId } from '@core/types';
+import { INSPIRE_MIN_LEVEL } from '@systems/dwarves/constants';
+import type { TerrainReader } from '@systems/terrain';
+import { cavernOver } from '@systems/terrain/api';
+
+/** The rare ones, told with their fields. */
+const TOLD = /^(Guest|Traveller|Inspiration|Artifact(?!Hums)|Monster|AnimalLostNerve|Cavern|Deep|Grove|Restless|Revenant|Mist|Bog|Mere|Barrow|Grave|Raid|AmbushSprung|ThiefEscaped|Captain|Beast(?!Engaged|WentUnder|iary)|YardLost|Immig|CaravanArrived|CaravanLost|OreNoticed|FarShore|Vein|WhimJudged|MidwinterFeast|Lingered|LaidToRest|HartSeen|Herd|FlierSwooped|PlaceSacked|SortieReturned|Reprisal|GoblinsQuiet|PerilRose|LockPicked|Ladder|Engine(?!Shot)|TunnelBroke|Powder(?!Spoiled)|Rockgnaw|Ram|Legendary|Vault|Pyre(?!Watched)|SulkHappened|Hearth(?!V)|Embers|Bonecaller|Raised|BestiaryEntry|HeraldGathered|CreatureCaged|DwarfBecameAdult|HabitDone|GrudgeStruck|RemainsBuried|LightningStrike|ConstructionCollapsed)/;
+const QUIET = new Set(['EntitiesMoved']);
+
+export interface Infection { id: number; day: number; cleaned?: number; ended?: number; how?: 'cured' | 'died' | 'other'; wounds: number; medics: number }
+export interface Visit { species: string; cavern: number; day: number; hits: number; kills: number }
+export interface YearLook { year: number; pop: number; renown: number; masters: number; best: number; open: number[]; wealth: number }
+export interface WatchFigures {
+  from: number; to: number; pop0: number;
+  counts: Record<string, number[]>;
+  told: [number, string, Record<string, unknown>][];
+  infections: Infection[];
+  deaths: [number, string, string][];
+  visits: Visit[];
+  openDays: number[];
+  years: YearLook[];
+  wreck: { day: number; purpose: string; left: Record<string, number>; total: number; percent: number }[];
+}
+
+const dayOf = (tick: number): number => Math.round((tick / TICKS_PER_DAY + 1) * 100) / 100;
+
+export class UnmeasuredWatch {
+  readonly figures: WatchFigures;
+  private readonly ill = new Map<EntityId, Infection>();
+  private readonly hitBy = new Map<EntityId, string>();
+  private readonly out = new Map<EntityId, Visit & { back: number }>();
+  private readonly unsub: () => void;
+  private last = -Infinity;
+  private lookedYear: number;
+
+  constructor(private readonly world: World, private readonly registry: Registry) {
+    const tick = world.calendar.tick;
+    this.lookedYear = Math.floor(tick / TICKS_PER_DAY / DAYS_PER_YEAR);
+    this.figures = { from: dayOf(tick), to: 0, pop0: this.folk().length, counts: {}, told: [], infections: [], deaths: [], visits: [], openDays: [0, 0, 0], years: [], wreck: [] };
+    this.unsub = world.onEvents((batch) => { for (const e of batch) this.see(e); });
+  }
+
+  folk(): EntityId[] {
+    const { entities } = this.world;
+    return entities.with(C.Labors).filter((id) => entities.alive(id) && entities.get(id, C.Creature)?.faction === 'fortress');
+  }
+
+  private species(id: EntityId): string {
+    return this.registry.table<{ id: string }>('creatures').byIndex(this.world.entities.get(id, C.Creature)?.species ?? -1)?.id ?? '';
+  }
+
+  private see(e: GameEvent): void {
+    const { figures: f, world } = this;
+    const { entities } = world;
+    const type: string = e.type;
+    if (QUIET.has(type)) return;
+    const year = Math.floor(world.calendar.tick / TICKS_PER_DAY / DAYS_PER_YEAR);
+    const row = (f.counts[type] ??= []);
+    row[year] = (row[year] ?? 0) + 1;
+    const day = dayOf(world.calendar.tick);
+    if (TOLD.test(type) && row[year] <= 400) {
+      const more: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(e)) {
+        if (k === 'type' || k === 'name' || k === 'tile' || k === 'tick') continue;
+        if (k === 'species' && typeof v === 'number') more[k] = this.registry.table<{ id: string }>('creatures').byIndex(v)?.id;
+        else if (typeof v !== 'object' || (Array.isArray(v) && v.length < 9)) more[k] = v;
+      }
+      if (type === 'MonsterSpawned') more['species'] = this.species(Number(e['id'] ?? (e['ids'] as number[] | undefined)?.[0] ?? 0));
+      if (type === 'InspirationOffered') {
+        const levels = entities.get(Number(e['dwarfId']), C.Skills)?.level ?? [];
+        more['skills'] = this.registry.table<{ id: string }>('skills').ids().filter((s) => (levels[this.registry.table('skills').index(s)] ?? 0) >= INSPIRE_MIN_LEVEL);
+      }
+      f.told.push([day, type, more]);
+    }
+    if (type === 'InfectionStarted') {
+      const id = Number(e['id']);
+      if (entities.get(id, C.Labors) === undefined) return;
+      const was = this.ill.get(id);
+      if (was !== undefined) { was.wounds += 1; return; }
+      const one: Infection = { id, day, wounds: 1, medics: this.folk().filter((d) => d !== id && entities.get(d, C.Body)?.conscious !== false).length };
+      this.ill.set(id, one);
+      f.infections.push(one);
+    } else if (type === 'TreatmentDone' && e['kind'] === 'clean_wound') {
+      const one = this.ill.get(Number(e['patientId']));
+      if (one !== undefined) one.cleaned ??= day;
+    } else if (type === 'InfectionCured') {
+      // Cured when no wound of it is infected any more.
+      const id = Number(e['id']);
+      const one = this.ill.get(id);
+      if (one !== undefined && entities.get(id, C.Body)?.parts.every((p) => p.wounds.every((w) => !w.infected)) === true) { one.ended = day; one.how = 'cured'; this.ill.delete(id); }
+    } else if (type === 'AttackResolved' && e['outcome'] === 'hit') {
+      const [by, on] = [Number(e['attackerId']), Number(e['defenderId'])];
+      if (entities.get(on, C.Labors) === undefined) return;
+      this.hitBy.set(on, this.species(by));
+      const v = this.out.get(by);
+      if (v !== undefined) v.hits += 1;
+    } else if (type === 'CreatureDied') {
+      const id = Number(e['id']);
+      const kind = this.registry.table<{ id: string }>('creatures').byIndex(Number(e['species']))?.id;
+      if (kind !== 'dwarf' || e['faction'] !== 'fortress') return;
+      f.deaths.push([day, String(e['cause']), this.hitBy.get(id) ?? '']);
+      const one = this.ill.get(id);
+      if (one !== undefined) { one.ended = day; one.how = e['cause'] === 'infection' ? 'died' : 'other'; this.ill.delete(id); }
+      const v = this.out.get(Number(e['killerId'] ?? 0));
+      if (v !== undefined) v.kills += 1;
+    } else if (type === 'RaidShutOut') {
+      const P = entities.get(Number(e['partyId']), C.Party);
+      if (P?.wreck !== undefined) f.wreck.push({ day, purpose: P.purpose, left: { ...P.wreck.left }, total: P.wreck.total, percent: P.purpose === 'siege' ? 60 : 35 });
+    }
+  }
+
+  /** Called often; looks once an hour or so. */
+  sample(): void {
+    const { world, figures: f } = this;
+    const { tick } = world.calendar;
+    if (tick - this.last < 50) return;
+    const since = Number.isFinite(this.last) ? (tick - this.last) / TICKS_PER_DAY : 0;
+    this.last = tick;
+    const { entities, map } = world;
+    const terrain = world.readers.of<TerrainReader>('03');
+    for (const n of [1, 2, 3]) if (terrain.cavernOpen(n)) f.openDays[n - 1] = (f.openDays[n - 1] ?? 0) + since;
+    for (const id of entities.with(C.Hostile)) {
+      const H = entities.get(id, C.Hostile);
+      const p = entities.get(id, C.Position);
+      if (H?.role !== 'cavern_monster' || H.home !== undefined || p === undefined || !entities.alive(id)) continue;
+      const was = this.out.get(id);
+      if (cavernOver(map, map.index(p.x, p.y, p.z)) !== 0) { if (was !== undefined && was.back === 0) was.back = tick; continue; }
+      // Half a day at home between two visits of one creature.
+      if (was !== undefined && (was.back === 0 || tick - was.back < TICKS_PER_DAY / 2)) { was.back = 0; continue; }
+      const visit = { species: this.species(id), cavern: 0, day: dayOf(tick), hits: 0, kills: 0, back: 0 };
+      this.out.set(id, visit);
+      f.visits.push(visit);
+    }
+    const year = Math.floor(tick / TICKS_PER_DAY / DAYS_PER_YEAR);
+    if (year !== this.lookedYear) { this.look(this.lookedYear + 1); this.lookedYear = year; }
+  }
+
+  private look(year: number): void {
+    const { world, figures: f } = this;
+    const folk = this.folk();
+    const table = this.registry.table<{ id: string }>('skills');
+    const making = ['weaponsmithing', 'armorsmithing', 'carpentry', 'leatherworking', 'clothesmaking', 'crafting', 'runesmithing', 'masonry'].map((s) => table.index(s));
+    const best = folk.map((id) => Math.max(0, ...making.map((s) => world.entities.get(id, C.Skills)?.level[s] ?? 0)));
+    f.years.push({
+      year, pop: folk.length, renown: Math.round(world.readers.of<{ renown(): number }>('18').renown()), masters: best.filter((l) => l >= INSPIRE_MIN_LEVEL).length, best: Math.max(0, ...best),
+      open: f.openDays.map((d) => Math.round(d)), wealth: Math.round(world.readers.of<{ wealth(): number }>('13').wealth()),
+    });
+  }
+
+  stop(): WatchFigures {
+    this.unsub();
+    this.figures.to = dayOf(this.world.calendar.tick);
+    this.look(this.lookedYear + 1);
+    return this.figures;
+  }
+}
+
+/** Every question put to the player, answered with a yes: what the simplest player does. */
+export function sayYes(world: World): { run(): void; stop(): void } {
+  const todo: Record<string, unknown>[] = [];
+  const stop = world.onEvents((batch) => {
+    for (const e of batch) {
+      if (e.type === 'MidwinterOffered') todo.push({ type: 'AnswerMidwinter', answer: 'yes' });
+      else if (e.type === 'TravellerOffered') todo.push({ type: 'AnswerTraveller', answer: 'yes' });
+      else if (e.type === 'GuestCame') todo.push({ type: 'AnswerGuest', answer: 'yes' });
+      else if (e.type === 'RaidersOffer') todo.push({ type: 'AnswerRaiders', partyId: e['partyId'], answer: 'yes' });
+      else if (e.type === 'InspirationOffered') todo.push({ type: 'AnswerInspiration', inspirationId: e['inspirationId'], answer: 'yes' });
+    }
+  });
+  return { stop, run: () => { for (const c of todo.splice(0)) world.applyCommand(c as never); } };
+}
