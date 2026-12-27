@@ -371,6 +371,13 @@ describe('a key shown does what it says, and a click on it does the same', () =>
     expect(material()).not.toBe(any);
   });
 
+  it('Build: no key to turn what cannot be turned', async () => {
+    const { game } = await hall('played-halls');
+    keys(game, 'b', 'f');
+    expect(side(game).join(' ')).toContain('The same whichever way it faces');
+    expect(side(game).join(' ')).not.toContain('[r]');
+  });
+
   it('Blast: the charge and its kegs are stepped by a click and wear no key, for < is the level and + the priority', async () => {
     const { game } = await hall('played-halls');
     game.handleKey(press('d'));

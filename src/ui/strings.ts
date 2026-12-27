@@ -1881,7 +1881,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.build.of_blocks': 'Of blocks: {inputs}, {ticks} ticks',
   'ui.build.rotate': '[r] rotate ({n})',
   'ui.build.rotate_bridge': '[r] turn: hinge on the {side}',
-  'ui.build.no_rotate': '[r] rotate',
+  'ui.build.no_rotate': 'The same whichever way it faces',
   'ui.build.help_list1': '── ↑↓ choose, Enter picks the',
   'ui.build.help_list2': '   building to place.',
   'ui.build.help1': '── Ghost at the cursor: green ok,',
