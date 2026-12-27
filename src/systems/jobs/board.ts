@@ -1471,7 +1471,7 @@ export class JobBoard implements JobsApi, JobSink {
           inside = this.shelterInside(workerId);
           if (inside === null || inside.shared === true) return this.hasUrgentAmong(this.shelterCandidatesOf(inside), id, workerId, priority, inside);
         }
-        if (inside === null || !this.mayBeWorkedInside(job, inside)) continue;
+        if (inside === null || !this.mayBeWorkedInside(job, inside) || this.notForSheltered(job, workerId)) continue;
       }
       if (this.eligible(job, workerId)) return true;
     }
@@ -1485,10 +1485,18 @@ export class JobBoard implements JobsApi, JobSink {
       if (job === undefined || job.state !== 'open') continue;
       const eff = effectivePriority(job.priority, this.laborPriorities[this.jobLabor(job)] ?? PRIORITY_DEFAULT);
       if (eff > priority) continue;
-      if (!this.isPatientCare(job) && (inside === null || !this.mayBeWorkedInside(job, inside))) continue;
+      if (!this.isPatientCare(job) && (inside === null || !this.mayBeWorkedInside(job, inside) || this.notForSheltered(job, workerId))) continue;
       if (this.eligible(job, workerId)) return true;
     }
     return false;
+  }
+
+  /**
+   * T-1796: whether `eligible` turns a sheltering civilian's job down by {@link meantFor}, asked before the costly tests
+   * of what lies inside the shelter. Not of a lever: who goes to it is worked out once a tick, at the first that asks.
+   */
+  private notForSheltered(job: Job, workerId: EntityId): boolean {
+    return this.typeId(job) !== 'pull_lever' && !this.meantFor(job, workerId);
   }
 
   /**
@@ -1810,7 +1818,7 @@ export class JobBoard implements JobsApi, JobSink {
     return this.nearestToLever(job, inside, true) !== 0 ? 'clear' : this.nearestToLever(job, inside, false) !== 0 ? 'foe' : 'shut';
   }
 
-  private workedInside(job: Job, workerId: EntityId, inside: (tile: TileIndex) => boolean): boolean {
+  private workedInside(job: Job, workerId: EntityId, inside: ShelterArea): boolean {
     if (job.workTile === 'ranged') return false;
     const map = this.world.map;
     const anchor = this.anchorTile(job);
@@ -1836,7 +1844,7 @@ export class JobBoard implements JobsApi, JobSink {
    * worker's tile, the same filter, the shelter as the only place allowed. Splitting a stack changes which
    * ids come back, not which stacks, so this search does not split.
    */
-  private inputFoundInside(job: Job, input: Job['inputs'][number], workerId: EntityId, inside: (tile: TileIndex) => boolean): boolean {
+  private inputFoundInside(job: Job, input: Job['inputs'][number], workerId: EntityId, inside: ShelterArea): boolean {
     const units = job.data['inputUnits'] === true && input.wholeItem !== true;
     const count = (id: EntityId): number => (units ? (this.items.countOf?.(id) ?? 1) : 1);
     const needed = input.count - input.delivered.reduce((sum, id) => sum + count(id), 0) -
@@ -1845,6 +1853,10 @@ export class JobBoard implements JobsApi, JobSink {
     const filter = { ...input.filter, excludeIds: [...(input.filter.excludeIds ?? []), ...input.reserved, ...input.delivered] };
     const from = this.workerTile(workerId);
     const allowed = this.searchAllowed(from, inside) ?? inside;
+    // T-1796: only whether it is found is asked, so only what lies inside the shelter is looked at.
+    if (inside.tiles !== undefined && this.items.foundWithin !== undefined) {
+      return this.items.foundWithin(filter, needed, units, from, inside.tiles, allowed === inside ? undefined : allowed);
+    }
     const found = units && this.items.findUnits !== undefined
       ? this.items.findUnits(filter, needed, from, false, allowed)
       : this.items.findItems(filter, needed, from, allowed);
@@ -1859,6 +1871,15 @@ export class JobBoard implements JobsApi, JobSink {
     if (this.heldByParty(job, workerId)) return false;
     if (this.nearFire(job, workerId)) return false;
     if (this.underFire(job, workerId)) return false;
+    if (!this.meantFor(job, workerId)) return false;
+    if (this.toolHeldElsewhere(job, workerId, this.jobLabor(job))) return false;
+    // A soldier with an axe in hand would fetch a launcher it cannot shoot (11 § Assignment, step 5).
+    if (job.tool === 'ranged' && this.items.wieldsOtherWeapon?.(workerId) === true) return false;
+    return this.hasReachableStand(job, workerId);
+  }
+
+  /** `eligible`'s tests of the job's own fields and the worker's labors and skill alone: whose job it is. They read nothing else and change nothing. */
+  private meantFor(job: Job, workerId: EntityId): boolean {
     const assigned = job.data['assignedWorker'];
     if (typeof assigned === 'number' && assigned !== 0 && assigned !== workerId) return false;
     // A job may name a worker it is not for (a patient's own treatment, 17 § Patients and hospitals).
@@ -1867,11 +1888,7 @@ export class JobBoard implements JobsApi, JobSink {
     // A job of no labor is its assigned worker's alone, whatever labors that one has on (`inspired_work`).
     if (labor === 0 ? assigned !== workerId : !this.laborEnabled(workerId, labor)) return false;
     const minSkill = job.data['minSkill'];
-    if (typeof minSkill === 'number' && this.skillFor(workerId, job) < minSkill) return false;
-    if (this.toolHeldElsewhere(job, workerId, labor)) return false;
-    // A soldier with an axe in hand would fetch a launcher it cannot shoot (11 § Assignment, step 5).
-    if (job.tool === 'ranged' && this.items.wieldsOtherWeapon?.(workerId) === true) return false;
-    return this.hasReachableStand(job, workerId);
+    return typeof minSkill !== 'number' || this.skillFor(workerId, job) >= minSkill;
   }
 
   /**

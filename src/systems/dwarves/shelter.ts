@@ -22,9 +22,10 @@ export function isShelterBarrier(buildings: BuildingsReader | undefined, tile: T
 
 /**
  * A shelter's area as a test of tiles. `shared`: the hearth hall's, one function for every civilian
- * sheltering in the same hall, so 11 may key what it works out for one of them by it (T-1467).
+ * sheltering in the same hall, so 11 may key what it works out for one of them by it (T-1467). `tiles`: the
+ * tiles it answers true for, which never change, so that 13 may look only where they lie (T-1796).
  */
-export type ShelterArea = ((tile: TileIndex) => boolean) & { shared?: true };
+export type ShelterArea = ((tile: TileIndex) => boolean) & { shared?: true; tiles?: ReadonlySet<TileIndex> };
 
 /** The last hearth hall's area, by its tiles: the same tiles give the same function. Derived; not saved. */
 let hallMemo: { tiles: readonly TileIndex[]; set: ReadonlySet<TileIndex>; inside: ShelterArea } | null = null;
@@ -45,6 +46,7 @@ export function shelterArea(map: Map3D, readers: ReaderSetLike, shelter: TileInd
     const set = new Set<TileIndex>(hallTiles);
     const inside: ShelterArea = (tile) => set.has(tile);
     inside.shared = true;
+    inside.tiles = set;
     hallMemo = { tiles: hallTiles, set, inside };
     if (set.has(shelter)) return inside;
   }
@@ -58,7 +60,9 @@ export function shelterArea(map: Map3D, readers: ReaderSetLike, shelter: TileInd
       queue.push(next);
     }
   }
-  return (tile) => area.has(tile);
+  const inside: ShelterArea = (tile) => area.has(tile);
+  inside.tiles = area;
+  return inside;
 }
 
 /**
