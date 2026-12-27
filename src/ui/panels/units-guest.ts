@@ -72,7 +72,8 @@ function wants(ctx: Ctx, who: GuestView, words: Record<string, string | number>)
   return out;
 }
 
-function takes(ctx: Ctx, who: GuestView, words: Record<string, string | number>): IdeaRow[] {
+/** What the evening, or a stay, takes, as it stands. */
+export function guestTakes(ctx: Ctx, who: GuestView, words: Record<string, string | number>): IdeaRow[] {
   const s = ctx.strings;
   const out: IdeaRow[] = [{ text: said(ctx, who, `takes.${who.kind}`, words), tone: 'text' }];
   for (const { part, have, need } of who.parts ?? []) {
@@ -82,7 +83,7 @@ function takes(ctx: Ctx, who: GuestView, words: Record<string, string | number>)
     out.push({ text: s.get(enough ? 'ui.inspiration.has' : 'ui.inspiration.lacks', { text }), tone: enough ? 'text' : 'bad', hang: 2, right: part === 'hall' ? tier(have) : s.get('ui.inspiration.have', { have }), rightTone: enough ? 'good' : 'bad' });
   }
   // 28 § The Thane next door: from the yes to the evening the good meals are kept.
-  if (who.kind === 'thane' && (who.phase === 'road' || who.phase === 'guest') && who.grade === undefined) out.push({ text: s.get('ui.guest.kept'), tone: 'dim' });
+  if (who.kind === 'thane' && who.parts !== undefined && (who.phase === 'road' || who.phase === 'guest')) out.push({ text: s.get('ui.guest.kept'), tone: 'dim' });
   if (who.grade !== undefined) out.push({ text: said(ctx, who, `grade.${who.grade}`), tone: who.grade === 'poor' ? 'bad' : who.grade === 'great' ? 'good' : 'value' });
   if (who.hungry > 0) out.push({ text: s.get('ui.guest.hungry'), tone: 'bad' });
   return out;
@@ -110,7 +111,7 @@ export function drawGuestPage(s: Surface, whole: Rect, ctx: Ctx, who: GuestView,
     ['Esc', ctx.strings.get('ui.inspiration.back'), keys.back],
   ];
   const title: IdeaRow = { text: ctx.strings.get(`ui.guest.title.${door ? 'door' : who.phase === 'road' ? 'road' : 'guest'}`), tone: 'key' };
-  drawVisitorPage(s, whole, [[title, ...wants(ctx, who, words)], takes(ctx, who, words), leaves(ctx, who, words)], answers);
+  drawVisitorPage(s, whole, [[title, ...wants(ctx, who, words)], guestTakes(ctx, who, words), leaves(ctx, who, words)], answers);
 }
 
 /** What their log lines fill in. */
