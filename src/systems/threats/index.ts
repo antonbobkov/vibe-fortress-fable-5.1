@@ -124,6 +124,7 @@ import {
   spinSpiderWebs,
   stepCavernMonsters,
   clearTheBreach,
+  settleHallPiece,
   wakeCavernMonsters,
   wakeNearBlast,
 } from './caverns';
@@ -210,6 +211,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     'EntitiesMoved',
     'TilesChanged',
     'CavernBreached',
+    'CavernOpened',
     'Blasted',
     'VaultOpened',
     'BarrowOpened',
@@ -970,7 +972,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     } else if (event.type === 'CavernBreached') {
       const tier = event['cavern'] as number;
       clearTheBreach(ctx, this.rng, tier, event['tile'] as TileIndex, this.monsterInfo);
+      settleHallPiece(ctx, this.rng, tier, event['tile'] as TileIndex, event['open'] !== false, true, this.monsterInfo);
       wakeCavernMonsters(ctx.world, tier, this.monsterInfo, reachOf(ctx));
+    } else if (event.type === 'CavernOpened') {
+      // Its first way in: one that has been open before has had its own.
+      if (event['first'] === true) settleHallPiece(ctx, this.rng, event['cavern'] as number, event['tile'] as TileIndex, true, false, this.monsterInfo);
     } else if (event.type === 'Blasted') {
       wakeNearBlast(ctx.world, event['tile'] as TileIndex, this.monsterInfo, breachedOf(ctx), reachOf(ctx));
       // T-826: a blast that holds a lit Gloam charge's face spends it.

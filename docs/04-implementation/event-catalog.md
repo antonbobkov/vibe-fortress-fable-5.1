@@ -25,7 +25,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `WaterStruck` | `dwarfId, tile` | 03 (a tile dug under a roof lets deep water in) | ui |
 | `DeepsilverMined` | `tile, minerId` | 03 | 18, ui |
 | `CavernBreached` | `cavern, tile, open` | 03 | 08, 18, 24 (milestone), ui |
-| `CavernOpened` | `cavern, tile` | 03 | ui |
+| `CavernOpened` | `cavern, tile, first` | 03 | 18, ui |
 | `CavernHallSeen` | `cavern, tile` | 03 (§ Discovery: a further hall of a cavern breached before is met by a dig or a blast) | ui |
 | `CavernWord` | `cavern, dwarfId, tile, vein` | 03 (§ Discovery: the first dwarf on a breached cavern's own floor, once a cavern; `vein`, of the third alone and where there is one: a tile of the nearest deepsilver nobody has seen) | ui |
 | `DeepsilverWord` | `dwarfId, vein` | 03 (§ Discovery, the pale metal: a hall whose third cavern had its word before; once) | ui |

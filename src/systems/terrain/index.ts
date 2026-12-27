@@ -446,7 +446,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       const first = core.cavernWatch.some(([c]) => c === cavern);
       if (tile >= 0) core.openAt(cavern, tile);
       else if (!first) core.cavernWays.set(cavern, -1);
-      if (tile >= 0 && first) ctx.emit({ type: 'CavernOpened', cavern, tile });
+      if (tile >= 0 && first) ctx.emit({ type: 'CavernOpened', cavern, tile, first });
     }
   }
 

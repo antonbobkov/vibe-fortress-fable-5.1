@@ -427,7 +427,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   WaterStruck: "dwarfId, tile",
   DeepsilverMined: "tile, minerId",
   CavernBreached: "cavern, tile, open",
-  CavernOpened: "cavern, tile",
+  CavernOpened: "cavern, tile, first",
   CavernHallSeen: "cavern, tile",
   CavernWord: "cavern, dwarfId, tile, vein",
   DeepsilverWord: "dwarfId, vein",

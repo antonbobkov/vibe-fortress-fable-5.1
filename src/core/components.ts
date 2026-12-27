@@ -986,6 +986,11 @@ export interface Hostile {
    * an older save's, where a sleeping guardian counts as yes).
    */
   wakesNear?: boolean;
+  /**
+   * 18 § Cavern monsters, the hall's own piece (T-1782): the tick at which one that sleeps in the piece of its cavern the
+   * hall came down to wakes by itself; 0 until the way there is open. Absent: it is none of those.
+   */
+  wakesAt?: Tick;
   /** A great beast in its own lair: it has nowhere to flee to, whatever it has lost (27 § The fight, *The lair*). Absent: no. */
   cornered?: true;
   /**

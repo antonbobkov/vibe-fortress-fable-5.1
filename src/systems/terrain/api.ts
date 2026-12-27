@@ -671,8 +671,9 @@ export class TerrainCore implements TerrainApi {
       const hall = hallLabel(view);
       // One dug across a corner past rock joins nothing: the hall steps onto the tile too.
       if (hall === 0 || !this.stepsTo(i, (n) => view.pathing.labelOf(n, 'walker') === hall)) continue;
+      const first = this.cavernWatch.some(([c]) => c === cavern);
       this.openAt(cavern, i);
-      this.host.emit({ type: 'CavernOpened', cavern, tile: i });
+      this.host.emit({ type: 'CavernOpened', cavern, tile: i, first });
     }
   }
 
