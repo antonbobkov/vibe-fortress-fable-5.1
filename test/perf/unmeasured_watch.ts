@@ -15,11 +15,12 @@ import { cavernOver } from '@systems/terrain/api';
 
 /** The rare ones, told with their fields. */
 const TOLD = /^(Guest|Traveller|Inspiration|Artifact(?!Hums)|Monster|AnimalLostNerve|Cavern|Deep|Grove|Restless|Revenant|Mist|Bog|Mere|Barrow|Grave|Raid|AmbushSprung|ThiefEscaped|Captain|Beast(?!Engaged|WentUnder|iary)|YardLost|Immig|CaravanArrived|CaravanLost|OreNoticed|FarShore|Vein|WhimJudged|MidwinterFeast|Lingered|LaidToRest|HartSeen|Herd|FlierSwooped|PlaceSacked|SortieReturned|Reprisal|GoblinsQuiet|PerilRose|LockPicked|Ladder|Engine(?!Shot)|TunnelBroke|Powder(?!Spoiled)|Rockgnaw|Ram|Legendary|Vault|Pyre(?!Watched)|SulkHappened|Hearth(?!V)|Embers|Bonecaller|Raised|BestiaryEntry|HeraldGathered|CreatureCaged|DwarfBecameAdult|HabitDone|GrudgeStruck|RemainsBuried|LightningStrike|ConstructionCollapsed)/;
+const MASTERWORK = 5;
 const QUIET = new Set(['EntitiesMoved']);
 
-export interface Infection { id: number; day: number; cleaned?: number; ended?: number; how?: 'cured' | 'died' | 'other'; wounds: number; medics: number }
+export interface Infection { id: number; day: number; cleaned?: number; ended?: number; how?: 'cured' | 'died' | 'other'; wounds: number; medics: number; cure: number; buckets: number }
 export interface Visit { species: string; cavern: number; day: number; hits: number; kills: number }
-export interface YearLook { year: number; pop: number; renown: number; masters: number; best: number; open: number[]; wealth: number }
+export interface YearLook { year: number; pop: number; renown: number; masters: number; best: number; open: number[]; wealth: number; fine: number[] }
 export interface WatchFigures {
   from: number; to: number; pop0: number;
   counts: Record<string, number[]>;
@@ -55,6 +56,8 @@ export class UnmeasuredWatch {
     return entities.with(C.Labors).filter((id) => entities.alive(id) && entities.get(id, C.Creature)?.faction === 'fortress');
   }
 
+  private stock(category: string): number { return this.world.readers.of<{ countAvailable(q: { category: string }): number }>('13').countAvailable({ category }); }
+
   private species(id: EntityId): string {
     return this.registry.table<{ id: string }>('creatures').byIndex(this.world.entities.get(id, C.Creature)?.species ?? -1)?.id ?? '';
   }
@@ -87,7 +90,8 @@ export class UnmeasuredWatch {
       if (entities.get(id, C.Labors) === undefined) return;
       const was = this.ill.get(id);
       if (was !== undefined) { was.wounds += 1; return; }
-      const one: Infection = { id, day, wounds: 1, medics: this.folk().filter((d) => d !== id && entities.get(d, C.Body)?.conscious !== false).length };
+      const one: Infection = { id, day, wounds: 1, medics: this.folk().filter((d) => d !== id && entities.get(d, C.Body)?.conscious !== false).length,
+        cure: this.stock('medical/brightleaf') + this.stock('medical/salve'), buckets: this.stock('container/bucket') };
       this.ill.set(id, one);
       f.infections.push(one);
     } else if (type === 'TreatmentDone' && e['kind'] === 'clean_wound') {
@@ -151,9 +155,12 @@ export class UnmeasuredWatch {
     const table = this.registry.table<{ id: string }>('skills');
     const making = ['weaponsmithing', 'armorsmithing', 'carpentry', 'leatherworking', 'clothesmaking', 'crafting', 'runesmithing', 'masonry'].map((s) => table.index(s));
     const best = folk.map((id) => Math.max(0, ...making.map((s) => world.entities.get(id, C.Skills)?.level[s] ?? 0)));
+    // What a maker would come for (28): the hall's masterworks by worth, the finest first.
+    const items = world.readers.of<{ wealth(): number; value(id: EntityId): number }>('13');
+    const fine = world.entities.with(C.Item).filter((id) => world.entities.get(id, C.Item)?.quality === MASTERWORK).map((id) => Math.round(items.value(id))).sort((a, b) => b - a).slice(0, 12);
     f.years.push({
       year, pop: folk.length, renown: Math.round(world.readers.of<{ renown(): number }>('18').renown()), masters: best.filter((l) => l >= INSPIRE_MIN_LEVEL).length, best: Math.max(0, ...best),
-      open: f.openDays.map((d) => Math.round(d)), wealth: Math.round(world.readers.of<{ wealth(): number }>('13').wealth()),
+      open: f.openDays.map((d) => Math.round(d)), wealth: Math.round(items.wealth()), fine,
     });
   }
 
