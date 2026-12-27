@@ -30,6 +30,8 @@ import { ARTIFACT_RENOWN_CAP } from '@systems/threats/constants';
 
 /** 13 § Value: the stuffing that makes a featherbed (`items.md` § Furniture, `stuffed`). */
 const FEATHER_STUFFING = 'feather';
+/** `ItemDestroyed.reason`s of a thing that left the map with whoever took it, wherever it was as it went. */
+const OFF_THE_MAP: ReadonlySet<string> = new Set(['stolen', 'left_map', 'left_abroad']);
 
 export interface ItemHost {
   readonly map: Map3D;
@@ -42,6 +44,10 @@ export interface ItemHost {
   holderTile?(id: EntityId): TileIndex;
   /** An item was destroyed: 11 lets it go from every job at once (`jobs.itemDestroyed`), in whatever phase of the tick. */
   destroyed?(id: EntityId): void;
+  /** A cage was destroyed where it lay or stood, with a creature in it: the creature is let out on that tile. */
+  letOut?(creature: EntityId, tile: TileIndex): void;
+  /** A cage left the map with a creature in it: the creature is off the map too, with what it wears. */
+  gone?(creature: EntityId): void;
   /** A thing not made yet has the name: a master's idea (10 § Inspiration). */
   thoughtOf?(name: string): boolean;
 }
@@ -1220,6 +1226,8 @@ export class ItemCore implements ItemsApi {
         this.notify(inner, 'placed');
       }
     }
+    const held = (it.occupantId ?? 0) as EntityId;
+    const at = held === 0 || OFF_THE_MAP.has(reason) ? -1 : this.tileOf(itemId);
     this.detach(itemId);
     const last = this.item(itemId);
     const count = last.count;
@@ -1229,6 +1237,8 @@ export class ItemCore implements ItemsApi {
     this.host.emit({ type: 'ItemDestroyed', id: itemId, itemType: this.host.facts.row(last.type).id, reason, crafterId: last.crafterId, quality: last.quality, count });
     this.notify(itemId, 'destroyed');
     this.host.destroyed?.(itemId);
+    if (at >= 0) this.host.letOut?.(held, at);
+    else if (held !== 0) this.host.gone?.(held);
   }
 
   /**

@@ -30,7 +30,7 @@ import { tierValue, type ThoughtDef } from '@systems/morale/thoughts';
 import type { PlantsReader } from '@systems/plants';
 import { SEASON_NAMES, yearOf } from '@core/calendar';
 import type { PlantRow } from '@systems/plants';
-import { ripeningOutlook, seasonAllows } from '@systems/plants/growth';
+import { ripeningOutlook, seasonAllows, seasonGrowthOf, type SeasonGrowth } from '@systems/plants/growth';
 import { FARM_PLOT, lightMatches } from '@systems/plants/plots';
 import { ASH_SOIL } from '@systems/plants/facts';
 import type { ItemsReader } from '@systems/items';
@@ -38,11 +38,10 @@ import { HOSPITAL_BEDS_PER } from '@systems/health/constants';
 import { hospitalWants, noDressingToBeHad, zoneHolds } from '../hospital';
 import type { MagicReader } from '@systems/magic';
 import type { MaterialsReader } from '@systems/materials';
-import { NEAR_SURFACE_DEPTH } from '@systems/materials/constants';
+import { ASH_DURATION_DAYS, NEAR_SURFACE_DEPTH } from '@systems/materials/constants';
 import { ATTUNE_SESSIONS_PER_DAY, SANCTUM_APPRENTICES } from '@systems/magic/constants';
 import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
 import { CROP_DROWN_LEVEL, CROP_STAGE_MAX, FERTILIZER_YIELD_BONUS, SEED_EXTRA_PERMILLE } from '@systems/plants/constants';
-import { SEASON_GROWTH_PERCENT } from '@systems/weather/constants';
 import { button, dropdown, dropdownKey, type DropdownOption, type DropdownState } from '../widgets';
 import type { KeyPress } from '@platform/input';
 import type { AnimalsReader } from '@systems/animals';
@@ -441,7 +440,7 @@ export class ZoneTool {
         const why = plot === null ? null : farmUnfit(ctx, plot, p, season);
         if (why !== null) return { id: p.id, label: p.name, detail: why, dim: true, detailBad: true };
         // Under it, dim, its days to ripen sown in this season here and what it is for: "20 days · food".
-        const note = ctx.strings.get('ui.zone.farm_crop_detail', { days: cropDays(p, season, plot?.covered === true || kind !== 'surface'), use: cropUses(ctx.strings, p) });
+        const note = ctx.strings.get('ui.zone.farm_crop_detail', { days: cropDays(p, season, plot?.covered === true || kind !== 'surface', seasonGrowthOf(ctx.readers)), use: cropUses(ctx.strings, p) });
         const label = this.seedsOf(ctx, p) === 0 ? ctx.strings.get('ui.zone.farm_no_seeds', { name: p.name }) : p.name;
         // A crop the season's midday heat stops is chosen as any other, with the warning after its name.
         const warm = plot === null ? null : farmWarm(ctx, plot, p, season);
@@ -887,17 +886,22 @@ function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
   if (row < rect.row + rect.rows) {
     // `07` § Farm plots: a tile without a crop that cannot be sown is counted apart, with why.
     const cropTiles = new Set(cropIds.map((id) => plants.cropInfo(id)?.tile ?? -1));
-    const blocked = { water: 0, built: 0, soil: 0 };
+    const blocked = { water: 0, built: 0, soil: 0, ash: 0 };
+    // `07` § Ash: nothing but wyrmtongue is sown on a tile a fire left ash on.
+    const sown = ctx.registry.table<PlantRow>('plants').byIndex(settings[ctx.readers.calendar.season] ?? 0);
+    const waitsForAsh = sown !== undefined && sown.tags?.includes('ash') !== true;
     for (const tile of zone.tiles) {
       if (cropTiles.has(tile)) continue;
       const why = plants.unplantableReason(tile);
       if (why !== null) blocked[why] += 1;
+      else if (waitsForAsh && (ctx.readers.map.flagsAt(tile) & TileFlag.Ash) !== 0) blocked.ash += 1;
     }
-    const unplantable = blocked.water + blocked.built + blocked.soil;
+    const unplantable = blocked.water + blocked.built + blocked.soil + blocked.ash;
     const crops = ctx.strings.get('ui.zone.farm_crops', { growing: cropIds.length - ready, ripe: ready, empty: Math.max(0, zone.tiles.length - cropIds.length - unplantable) })
       + (blocked.water > 0 ? ctx.strings.get('ui.zone.farm_unplantable_water', { n: blocked.water, depth: CROP_DROWN_LEVEL }) : '')
       + (blocked.built > 0 ? ctx.strings.get('ui.zone.farm_unplantable_built', { n: blocked.built }) : '')
-      + (blocked.soil > 0 ? ctx.strings.get('ui.zone.farm_unplantable_soil', { n: blocked.soil }) : '');
+      + (blocked.soil > 0 ? ctx.strings.get('ui.zone.farm_unplantable_soil', { n: blocked.soil }) : '')
+      + (blocked.ash > 0 ? ctx.strings.get('ui.zone.farm_unplantable_ash', { n: blocked.ash, days: ASH_DURATION_DAYS }) : '');
     row += wrapLabel(s, rect.col + 1, row, crops, { width: rect.cols - 2, indent: 2, maxRows: Math.max(1, rect.row + rect.rows - row) });
   } else row += 1;
   // When the plot's main crop ripens: "10 barley growing, ripe about Summer 6".
@@ -1003,7 +1007,7 @@ export function farmUnfit(ctx: PanelContext, plot: FarmPlotFacts, plant: PlantRo
   if (now && temps !== undefined && temps.maxC < plant.minC) return strings.get('ui.zone.farm_why_cold');
   if (temps !== undefined && temps.meanC > plant.maxC) return strings.get('ui.zone.farm_why_hot');
   if (plant.tags?.includes('ash') === true && !plot.allAsh) return strings.get('ui.zone.farm_why_ash');
-  if (plot.seasonal && plant.kind === 'crop' && !ripeningOutlook(plant, season, now ? calendar.dayOfSeason : 1).ripens) return strings.get('ui.zone.farm_why_late');
+  if (plot.seasonal && plant.kind === 'crop' && !ripeningOutlook(plant, season, now ? calendar.dayOfSeason : 1, seasonGrowthOf(ctx.readers)).ripens) return strings.get('ui.zone.farm_why_late');
   return null;
 }
 
@@ -1089,6 +1093,7 @@ function drawFarmLate(s: Surface, rect: Rect, ctx: PanelContext, zone: ZoneView,
   if (allSkylit(map, zone.tiles)) return rect.row;
   const settings = plants.plotSettings(zone.id);
   const calendar = ctx.readers.calendar;
+  const growth = seasonGrowthOf(ctx.readers);
   const seasonNames = ['spring', 'summer', 'autumn', 'winter'];
   const order = [calendar.season, ...[0, 1, 2, 3].filter((season) => season !== calendar.season)];
   const texts: string[] = [];
@@ -1097,13 +1102,13 @@ function drawFarmLate(s: Surface, rect: Rect, ctx: PanelContext, zone: ZoneView,
     const plant = id === 0 ? undefined : plants.def(id);
     if (plant === undefined || plant.kind !== 'crop') continue;
     const now = season === calendar.season;
-    const outlook = ripeningOutlook(plant, season, now ? calendar.dayOfSeason : 1);
+    const outlook = ripeningOutlook(plant, season, now ? calendar.dayOfSeason : 1, growth);
     if (outlook.ripens) continue;
     const params = { name: plant.name, need: outlook.needDays, left: outlook.leftDays, season: seasonNames[season] as string };
     if (!now) { texts.push(ctx.strings.get('ui.zone.farm_late_season', params)); continue; }
     // 07 § Farm plots: a crop too late to ripen is not sown; its seed waits for the next season it ripens in.
-    const next = [1, 2, 3, 4].map((k) => (season + k) % 4).find((s2) => (settings[s2] ?? 0) === id && ripeningOutlook(plant, s2, 1).ripens)
-      ?? (plant.seasons ?? []).find((s2) => ripeningOutlook(plant, s2, 1).ripens);
+    const next = [1, 2, 3, 4].map((k) => (season + k) % 4).find((s2) => (settings[s2] ?? 0) === id && ripeningOutlook(plant, s2, 1, growth).ripens)
+      ?? (plant.seasons ?? []).find((s2) => ripeningOutlook(plant, s2, 1, growth).ripens);
     const key = next === undefined ? 'ui.zone.farm_late_kept' : next > season ? 'ui.zone.farm_late_now' : 'ui.zone.farm_late';
     texts.push(ctx.strings.get(key, { ...params, season: next === undefined ? '' : seasonNames[next] as string }));
   }
@@ -1577,9 +1582,9 @@ function drawFishingSettings(s: Surface, rect: Rect, ctx: PanelContext, zone: Zo
  * 07 § Player-facing behavior: a crop's days to ripen sown in `season` (four stages of `stageDays`
  * at the season's growth percent, rounded down); a cave crop, or any crop under glass, at 100.
  */
-export function cropDays(row: PlantRow, season: number, cave: boolean): number {
+export function cropDays(row: PlantRow, season: number, cave: boolean, growth: SeasonGrowth): number {
   const need = (CROP_STAGE_MAX + 1) * (row.stageDays ?? 0);
-  const percent = cave || row.kind === 'cave_crop' ? 100 : SEASON_GROWTH_PERCENT[season] ?? 0;
+  const percent = cave || row.kind === 'cave_crop' ? 100 : growth(season);
   return percent <= 0 ? need : Math.floor((need * 100) / percent);
 }
 
@@ -1630,6 +1635,7 @@ export function plotRipening(ctx: PanelContext, plants: PlantsReader, zone: Zone
   const calendar = ctx.readers.calendar;
   let season = calendar.season;
   let day = calendar.dayOfSeason;
+  const growth = seasonGrowthOf(ctx.readers);
   let grown = 0;
   const said = { n: main.left.length, name: main.row.name };
   for (let k = 0; k <= DAYS_PER_SEASON * 4; k += 1) {
@@ -1637,7 +1643,7 @@ export function plotRipening(ctx: PanelContext, plants: PlantsReader, zone: Zone
     const grows = cave || main.row.seasons === undefined || main.row.seasons.includes(season);
     // A surface crop out of its seasons in winter dies of frost (07 § Growth).
     if (!cave && season === 3 && !grows) break;
-    grown += grows ? (cave ? 100 : SEASON_GROWTH_PERCENT[season] ?? 0) / 100 : 0;
+    grown += grows ? (cave ? 100 : growth(season)) / 100 : 0;
     day += 1;
     if (day > DAYS_PER_SEASON) { day = 1; season = (season + 1) % 4; }
   }

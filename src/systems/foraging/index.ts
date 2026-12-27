@@ -17,7 +17,7 @@ import type { ItemsReader } from '@systems/items';
 import type { PlantsReader } from '@systems/plants';
 import { butcherParts, butcherYields, fieldYields } from './butcher';
 import { cardinal, waterOfBank, floodBodies, type WaterBody } from './fishing';
-import { BUTCHER_ROT_LIMIT, BUTCHER_TICKS, FIELD_BUTCHER_PERCENT, FISH_BASE_PERMILLE, FISH_PER_SKILL, FISH_PER_TILE, FISH_REGEN_PERCENT,
+import { AUTO_BUTCHER, BUTCHER_ROT_LIMIT, BUTCHER_TICKS, FIELD_BUTCHER_PERCENT, FISH_BASE_PERMILLE, FISH_PER_SKILL, FISH_PER_TILE, FISH_REGEN_PERCENT,
   FISH_RETRY_TICKS, FISH_TICKS, HUNT_MIN_SIZE, MIN_FISHING_TILES, NETTLE_STING_PERMILLE, FISH_ITEM, FISH_MATERIAL } from './constants';
 
 /** `09` § Gathering: the stream of the nettle's sting, its own so no other draw moves. */
@@ -35,7 +35,7 @@ export const FORAGING_ID = '09';
 export class ForagingSystem extends BaseSystem<ForagingStateV1> {
   readonly id = FORAGING_ID;
   readonly order = 9;
-  override readonly subscribes: readonly EventType[] = ['DayPassed', 'TilesChanged', 'FluidsChanged', 'ZoneChanged', 'CreatureDied', 'JobStarted', 'JobCompleted', 'JobCancelled', 'HuntKill', 'AnimalLeft', 'HabitActed'];
+  override readonly subscribes: readonly EventType[] = ['DayPassed', 'TilesChanged', 'FluidsChanged', 'ZoneChanged', 'CreatureDied', 'JobStarted', 'JobCompleted', 'JobCancelled', 'HuntKill', 'AnimalLeft', 'HabitActed', 'CreatureCaged'];
   override readonly ownsCommands: readonly CommandType[] = ['SetHuntable'];
   private world: WorldLike | null = null;
   private initCtx: InitContext | null = null;
@@ -56,6 +56,8 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     produce: (ctx, sink) => this.produce(ctx, sink),
     onComplete: (job, ctx) => this.onComplete(job, ctx),
     workCentiTicks: (job) => this.workCentiTicks(job),
+    // 11 § Standing orders: with the butchering off, the bodies nobody has begun on are left.
+    onStandingOrder: (name, on) => { if (name === AUTO_BUTCHER && !on) this.leaveBodies(); },
   };
 
   private get ctx(): InitContext { if (this.initCtx === null) throw new Error('09 before init'); return this.initCtx; }
@@ -196,7 +198,11 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     else if (event.type === 'JobStarted' && event['jobType'] === 'hunt') this.hunterAssignments.set(event['target'] as number, event['workerId'] as number);
     else if ((event.type === 'JobCompleted' || event.type === 'JobCancelled') && event['jobType'] === 'hunt') this.hunterAssignments.delete(event['target'] as number);
     else if (event.type === 'HuntKill') this.hunterAssignments.delete(event['targetId'] as number);
-    else if (event.type === 'CreatureDied' || event.type === 'AnimalLeft') this.hunterAssignments.delete(event['id'] as number);
+    else if (event.type === 'CreatureCaged' && ctx !== undefined && ctx.readers.has('11')) {
+      // § Hunting: one in a cage is no quarry; a hunter already after it finds that out himself.
+      const job = ctx.readers.of<JobsReader>('11').byKey(`hunt:${event['creatureId'] as number}`);
+      if (job !== undefined && job.workerId === 0) ctx.jobs.cancel(job.id, 'target_gone');
+    } else if (event.type === 'CreatureDied' || event.type === 'AnimalLeft') this.hunterAssignments.delete(event['id'] as number);
   }
 
   /**
@@ -327,6 +333,11 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
       }
       sink.create(key, { type: 'fish', target: { kind: 'zone', ref: id }, workTile: bank, data: { bank, anchorTile: bank } });
     }
+    if (ctx.readers.has('11') && !ctx.readers.of<JobsReader>('11').standingOrder(AUTO_BUTCHER)) {
+      // One that its butcher gave back since is called off too.
+      this.leaveBodies();
+      return;
+    }
     const shop = this.shop(ctx);
     for (const corpse of ctx.world.entities.with(C.Corpse, C.Item)) {
       const key = `butcher:${corpse}`;
@@ -343,6 +354,16 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
       if (sink.exists(key)) continue;
       sink.create(key, { type: 'butcher', target: { kind: 'entity', ref: corpse }, workTile: shop.tile,
         inputs: [{ filter: { itemId: corpse }, count: 1 }], data: { corpse, workshop: shop.id, anchorTile: shop.tile, deliveryTile: shop.tile } });
+    }
+  }
+
+  /** The butchering of each body that nobody is at is called off. */
+  private leaveBodies(): void {
+    if (!this.ctx.readers.has('11')) return;
+    const jobs = this.ctx.readers.of<JobsReader>('11');
+    for (const corpse of this.ctx.world.entities.with(C.Corpse, C.Item)) {
+      const job = jobs.byKey(`butcher:${corpse}`);
+      if (job !== undefined && (job.state === 'open' || job.state === 'blocked')) this.ctx.world.services.jobs.cancel(job.id, 'target_invalid');
     }
   }
 

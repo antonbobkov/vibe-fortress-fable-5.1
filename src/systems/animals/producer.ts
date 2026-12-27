@@ -406,6 +406,11 @@ export class AnimalsProducer implements JobProducer {
     }
     const egg = job.data['egg'];
     if (typeof egg === 'number') {
+      // Hatched, rotted away or burnt under the collector's hands: there is nothing to lift out.
+      if (!this.host.alive(egg)) {
+        this.host.eggs.delete(egg);
+        return;
+      }
       this.host.gave(egg, ctx.tick, (e) => ctx.emit(e));
       this.host.eggs.delete(egg);
       const items = ctx.world.services.items;

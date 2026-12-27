@@ -8,6 +8,7 @@ import { TICKS_PER_DAY } from '@core/constants';
 import { TileFlag } from '@core/map3d';
 import { liesAsleep } from '@core/movement';
 import type { TickContext } from '@core/system';
+import type { EntityReader } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { HealthReader } from '@systems/health';
@@ -83,6 +84,11 @@ export function seekOf(ctx: TickContext, id: EntityId, l: Lingering): LingerSeek
   return buildings === null ? null : by('tomb', nearestOf(ctx, [...buildings.byType('coffin'), ...buildings.byType('memorial_slab')], from));
 }
 
+/** Whether what it waits by is there still: the dwarf may have died, or the workshop been taken down, since the evening that chose it. */
+export function seekHolds(entities: Pick<EntityReader, 'has'>, seek: LingerSeek | undefined): seek is LingerSeek {
+  return seek !== undefined && (seek.who === undefined || entities.has(seek.who, C.Creature)) && (seek.buildingId === undefined || entities.has(seek.buildingId, C.Building));
+}
+
 /** The dwarf a hall is down to, or 0. */
 export function lastOf(dwarves: readonly EntityId[]): EntityId {
   return dwarves.length === 1 ? dwarves[0] as EntityId : 0;
@@ -132,14 +138,14 @@ export function lineOfTheWeek(ctx: TickContext, lingerers: readonly EntityId[], 
     const habit = habitOf(ctx.registry, l, ctx.tick);
     const silent = habit !== undefined && habit.left > 0 && SILENT.includes(habit.row.id) ? { habit: habit.row.id, nights: LINGER_LINE_DAYS } : undefined;
     const deed = l.lately ?? silent;
-    const rank = deed === undefined ? BEST.length + (l.seek === undefined ? 1 : 0) : BEST.indexOf(deed.habit as typeof BEST[number]);
+    const rank = deed === undefined ? BEST.length + (seekHolds(entities, l.seek) ? 0 : 1) : BEST.indexOf(deed.habit as typeof BEST[number]);
     return { id, l, deed, rank };
   }).sort((a, b) => (a.l.weekTick ?? 0) - (b.l.weekTick ?? 0) || a.rank - b.rank || a.id - b.id);
   const best = rows[0];
   if (best === undefined) return false;
   const { id, l, deed } = best;
   ctx.emit({ type: 'LingererWeek', id, dwarfId: l.dwarfId, name: entities.get(id, C.Creature)?.name ?? '',
-    deed: deed?.habit ?? (l.seek === undefined ? STANDS : `by_${l.seek.kind}`), n: deed?.nights ?? nightsOf(l, ctx.tick), tile: l.seek?.tile ?? l.places[l.haunt]?.tile ?? -1,
+    deed: deed?.habit ?? (seekHolds(entities, l.seek) ? `by_${l.seek.kind}` : STANDS), n: deed?.nights ?? nightsOf(l, ctx.tick), tile: l.seek?.tile ?? l.places[l.haunt]?.tile ?? -1,
     ...(l.lately?.byId === undefined ? {} : { byId: l.lately.byId }), ...(l.lately?.doorId === undefined ? {} : { doorId: l.lately.doorId }) });
   for (const row of rows) {
     const { lately: _lately, ...rest } = row.l;

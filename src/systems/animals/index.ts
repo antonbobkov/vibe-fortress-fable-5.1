@@ -141,7 +141,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   readonly order = 8;
   override readonly cadence = ANIMALS_CADENCE;
   override readonly phase = ANIMALS_PHASE;
-  override readonly subscribes: readonly EventType[] = ['HourPassed', 'DayPassed', 'SeasonChanged', 'CreatureDied', 'CorpseCreated', 'AttackResolved', 'BuildingCompleted', 'BuildingRemoved', 'ZoneChanged', 'ThreatNearby', 'CreatureCaged', 'CaravanArrived', 'ImmigrantsArrived', 'TilesChanged', 'Blasted', 'AnimalTamed', 'ButcheryDone', 'ThreatWarning'];
+  override readonly subscribes: readonly EventType[] = ['HourPassed', 'DayPassed', 'SeasonChanged', 'CreatureDied', 'CorpseCreated', 'AttackResolved', 'BuildingCompleted', 'BuildingRemoved', 'ZoneChanged', 'ThreatNearby', 'CreatureCaged', 'CaravanArrived', 'ImmigrantsArrived', 'TilesChanged', 'Blasted', 'AnimalTamed', 'ButcheryDone', 'ThreatWarning', 'ItemDestroyed'];
   override readonly ownsCommands: readonly CommandType[] = [
     'SetBreedingCap',
     'AssignPasture',
@@ -1054,8 +1054,10 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     if (dwarves.length === 0) return;
     for (const id of entities.with(C.Tame)) {
       const t = entities.get(id, C.Tame);
-      const species = entities.get(id, C.Creature)?.species ?? 0;
-      if (t === undefined || t.petOf !== 0 || t.forSale === true || !this.facts.adopts(species)) continue;
+      const creature = entities.get(id, C.Creature);
+      if (t === undefined || t.petOf !== 0 || t.forSale === true || !this.facts.adopts(creature?.species ?? 0)) continue;
+      // A merchant's cat is the merchant's, and one in a crate has met nobody.
+      if (creature?.faction !== 'fortress' || (creature.cagedIn ?? 0) !== 0) continue;
       if (!this.rng.chance(ADOPT_PERMILLE)) continue;
       const dwarfId = dwarves[this.rng.int(0, dwarves.length - 1)] as EntityId;
       entities.add(id, C.Tame, { ...t, petOf: dwarfId });
@@ -1129,7 +1131,20 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   }
 
   /** `creature-brains.md`: "Daily: spawning per 08 …, lifetime and cap checks (`leave`)." */
+  /** § Slaughter, § Cages, *Sold*: a butcher's or a caging job whose animal is no longer marked for it, or no longer the hall's, is over. */
+  private dropOrders(ctx: TickContext): void {
+    if (!this.readers.has('11')) return;
+    for (const job of this.readers.of<JobsReader>('11').list().filter((j) => j.producer === this.producer.id)) {
+      const animal = job.data['animal'];
+      if (typeof animal !== 'number') continue;
+      const ours = ctx.world.entities.get(animal, C.Creature)?.faction === 'fortress';
+      const t = ctx.world.entities.get(animal, C.Tame);
+      if (job.key === slaughterKey(animal) ? !ours || t?.slaughter !== true : job.key === cageAnimalKey(animal) && (!ours || t?.forSale !== true)) ctx.jobs.cancel(job.id, 'target_invalid');
+    }
+  }
+
   private daily(ctx: TickContext): void {
+    this.dropOrders(ctx);
     const season = ctx.readers.calendar.season;
     this.cavernTileCache = [null, null, null, null];
     for (const group of dailySpawn(this.spawner, season, ctx.tick)) {
@@ -1324,12 +1339,14 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     for (const id of entities.with(C.Tame)) {
       const t = entities.get(id, C.Tame);
       if (t === undefined || t.pregnantUntil === 0 || ctx.tick < t.pregnantUntil) continue;
-      entities.add(id, C.Tame, { ...t, pregnantUntil: 0 });
       const creature = entities.get(id, C.Creature);
+      // `08` § Breeding: one of the hall's in a cage bears her young when she is out of it.
+      if (creature?.faction === 'fortress' && (creature.cagedIn ?? 0) !== 0) continue;
+      entities.add(id, C.Tame, { ...t, pregnantUntil: 0 });
+      const at = this.tileOf(id);
       const row = creature === undefined ? undefined : this.facts.row(creature.species);
       const breeding = row?.breeding;
-      if (creature === undefined || breeding === undefined) continue;
-      const at = this.tileOf(id);
+      if (creature === undefined || breeding === undefined || creature.faction !== 'fortress') continue;
       const cap = this.breedingCaps.get(creature.species) ?? BREEDING_CAP_DEFAULT;
       let n = Math.min(this.rng.int(breeding.litter[0], breeding.litter[1]), Math.max(0, cap - this.countOf(creature.species, false)));
       // `08` § Breeding: a grazer's litter is no more than the pastures feed, but the one young her pregnancy counted.
@@ -1353,7 +1370,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   /** `08` § Breeding: one roll per eligible female per day, under the species' breeding cap. */
   private breeding(ctx: TickContext): void {
     const entities = ctx.world.entities;
-    const tame = entities.with(C.Tame);
+    // A caravan's beasts are their own people's: they neither mate with the hall's nor count to its caps.
+    const tame = entities.with(C.Tame).filter((id) => entities.get(id, C.Creature)?.faction === 'fortress');
     const bySpecies = new Map<number, EntityId[]>();
     for (const id of tame) {
       const species = entities.get(id, C.Creature)?.species ?? 0;
@@ -1462,7 +1480,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       if (ctx.tick - record.laidTick < HATCH_DAYS * TICKS_PER_DAY) continue;
       const rooster = entities
         .with(C.Tame, C.Creature)
-        .some((id) => entities.get(id, C.Creature)?.species === record.species && entities.get(id, C.Creature)?.sex === 1 && isAdult(entities.get(id, C.Tame) as Tame, ctx.tick));
+        .some((id) => entities.get(id, C.Creature)?.species === record.species && entities.get(id, C.Creature)?.faction === 'fortress' && entities.get(id, C.Creature)?.sex === 1 && isAdult(entities.get(id, C.Tame) as Tame, ctx.tick));
       if (!rooster) continue;
       if (this.countOf(record.species, false) >= (this.breedingCaps.get(record.species) ?? BREEDING_CAP_DEFAULT)) continue;
       const tile = this.buildingTile(ctx, record.box);
@@ -1610,11 +1628,13 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     return rest;
   }
 
+  /** The living of a species: the wild ones, or the hall's own tame ones (a caravan's are not the hall's). */
   private countOf(species: number, wild: boolean): number {
     let n = 0;
     for (const id of this.entities.with(C.Creature)) {
-      if (this.entities.get(id, C.Creature)?.species !== species) continue;
-      if (wild ? this.entities.has(id, C.Wild) : this.entities.has(id, C.Tame)) n += 1;
+      const creature = this.entities.get(id, C.Creature);
+      if (creature?.species !== species) continue;
+      if (wild ? this.entities.has(id, C.Wild) : creature.faction === 'fortress' && this.entities.has(id, C.Tame)) n += 1;
     }
     return n;
   }
@@ -1697,7 +1717,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     const creature = this.entities.get(creatureId, C.Creature);
     const cageId = creature?.cagedIn ?? 0;
     const cage = this.entities.get(cageId, C.Item);
-    if (creature === undefined || cage === undefined || creature.faction.startsWith('trader:') || (cage.flags & ItemFlag.Merchant) !== 0) return null;
+    if (creature === undefined || cage === undefined || this.merchants(creature, cage)) return null;
     if ((cage.flags & ItemFlag.Installed) !== 0) {
       for (const id of this.entities.with(C.Building)) {
         const b = this.entities.get(id, C.Building);
@@ -1707,6 +1727,11 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     }
     if (cage.carriedBy !== 0 || (cage.flags & ItemFlag.Forbidden) !== 0) return -1;
     return this.tileOf(cageId);
+  }
+
+  /** Whether a caged creature is a caravan's. */
+  private merchants(creature: { readonly faction: string } | undefined, cage: { readonly flags: number } | undefined): boolean {
+    return creature?.faction.startsWith('trader:') === true || ((cage?.flags ?? 0) & ItemFlag.Merchant) !== 0;
   }
 
   /** Where a caged creature's cage is, forbidden, at the depot or not; -1 when it is nowhere. */
@@ -1787,6 +1812,18 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     return true;
   }
 
+  /** 14 § Special buildings: the cage of a creature that died in it holds nobody, however it died. */
+  private emptyCageOf(dead: EntityId, ctx: TickContext): void {
+    if (!this.readers.has('13')) return;
+    const cage = (this.readers.of<ItemsReader>('13').occupiedCages()).find((id) => ctx.world.entities.get(id, C.Item)?.occupantId === dead);
+    if (cage === undefined) return;
+    ctx.world.services.items?.setOccupant?.(cage, 0);
+    for (const id of ctx.world.entities.with(C.Building)) {
+      const b = ctx.world.entities.get(id, C.Building);
+      if (b?.settings['occupantId'] === dead) ctx.world.entities.add(id, C.Building, { ...b, settings: { ...b.settings, occupantId: 0 } });
+    }
+  }
+
   private findOccupant(cageId: EntityId): EntityId {
     const item = this.entities.get(cageId, C.Item);
     if (item?.occupantId) return item.occupantId;
@@ -1845,6 +1882,13 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       if (typeof creatureId === 'number' && typeof cageId === 'number') {
         if (!this.caged.some(([c, cr]) => c === cageId && cr === creatureId)) {
           this.caged.push([cageId, creatureId]);
+        }
+        const wild = ctx.world.entities.get(creatureId, C.Wild);
+        if (wild?.forage !== undefined) {
+          // § Habits: caught, it drops what it was carrying off, on the cage's tile.
+          const next = { ...wild };
+          this.foraging.giveUp(ctx, this.brain, creatureId, next, ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').tileOf(cageId) : -1);
+          ctx.world.entities.add(creatureId, C.Wild, next);
         }
         const creature = ctx.world.entities.get(creatureId, C.Creature);
         if (creature?.faction === 'wild' && !ctx.world.entities.has(creatureId, C.Summoned)) this.bestiary.learn(this.spawner, creature.species, 'caged', ctx.tick, (e) => ctx.emit(e));
@@ -1924,6 +1968,14 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       this.hives.removed(removed, ctx);
       return;
     }
+    if (event.type === 'ItemDestroyed') {
+      // A cage that burnt (13 let its creature out): nobody is tamed at it, and it holds nobody.
+      const gone = event['id'] as EntityId;
+      this.pendingTame.delete(gone);
+      const at = this.caged.findIndex(([cage]) => cage === gone);
+      if (at >= 0) this.caged.splice(at, 1);
+      return;
+    }
     if (event.type === 'CorpseCreated') {
       const creatureId = event['creatureId'] as EntityId, itemId = event['itemId'] as EntityId;
       for (const animalId of ctx.world.entities.with(C.Wild)) {
@@ -1998,6 +2050,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       for (const [cageId, creatureId] of Array.from(this.pendingTame.entries())) {
         if (cageId === id || creatureId === id) this.pendingTame.delete(cageId);
       }
+      this.emptyCageOf(id, ctx);
       if (ctx.world.entities.alive(id) && (ctx.world.entities.has(id, C.Tame) || ctx.world.entities.has(id, C.Wild))) {
         ctx.world.entities.destroy(id);
       }
@@ -2093,7 +2146,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       if (typeof cageId !== 'number') return reject('not_found');
       const occupantId = this.findOccupant(cageId);
       if (occupantId === 0 || !ctx.world.entities.alive(occupantId)) return reject('precondition_failed');
-
+      // 20 § Party: what the merchants brought in a cage is theirs until it is bought.
+      if (this.merchants(ctx.world.entities.get(occupantId, C.Creature), ctx.world.entities.get(cageId, C.Item))) return reject('not_found');
       if (!this.openCage(cageId, occupantId)) return reject('precondition_failed');
       this.pendingTame.delete(cageId);
       return OK;
@@ -2101,7 +2155,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
 
     const animalId = cmd['animalId'];
     const t = typeof animalId === 'number' ? ctx.world.entities.get(animalId, C.Tame) : undefined;
-    if (t === undefined || typeof animalId !== 'number') return reject('not_tame');
+    // The hall gives orders for its own beasts, not for a caravan's.
+    if (t === undefined || typeof animalId !== 'number' || ctx.world.entities.get(animalId, C.Creature)?.faction !== 'fortress') return reject('not_tame');
     const write = (next: Partial<Tame>): CommandResult => {
       ctx.world.entities.add(animalId, C.Tame, { ...t, ...next });
       return OK;
@@ -2118,25 +2173,32 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       return write({ pastureId: zoneId });
     }
     if (cmd.type === 'MarkSlaughter') {
-      // "tame; not assigned as war or hunting animal".
-      if (t.assignedTo !== 0 || t.trained !== 'none') return reject('assigned');
+      // "tame; not assigned as war or hunting animal": one that was trained and goes with nobody may be.
+      if (t.assignedTo !== 0) return reject('assigned');
       ctx.world.entities.add(animalId, C.Tame, { ...unmarkSale(t), slaughter: true, pastureId: 0 });
       return OK;
     }
-    if (cmd.type === 'UnmarkSlaughter') return write({ slaughter: false });
+    if (cmd.type === 'UnmarkSlaughter') {
+      write({ slaughter: false });
+      this.dropOrders(ctx);
+      return OK;
+    }
     if (cmd.type === 'SellAnimal') {
       const on = cmd['on'];
       if (typeof on !== 'boolean') return reject('bad_setting');
       const owner = ctx.world.entities.get(animalId, C.Creature);
-      if (owner?.faction !== 'fortress') return reject('not_tame');
+      if (owner === undefined) return reject('not_tame');
       if (!on) {
         if (owner.cagedIn && t.forSale !== undefined) return write({ forSale: false });
         ctx.world.entities.add(animalId, C.Tame, unmarkSale(t));
+        this.dropOrders(ctx);
         return OK;
       }
       if (t.petOf !== 0 || t.assignedTo !== 0) return reject('assigned');
       if (owner.cagedIn && t.forSale === undefined) return reject('precondition_failed');
-      return write({ forSale: true, slaughter: false });
+      write({ forSale: true, slaughter: false });
+      this.dropOrders(ctx);
+      return OK;
     }
     if (cmd.type === 'AssignAnimal') {
       const dwarfId = cmd['dwarfId'];
@@ -2151,7 +2213,9 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       } else if (typeof squadId === 'number') {
         if (!this.readers.has('16') || this.readers.of<{ squad(id: EntityId): unknown }>('16').squad(squadId) === undefined) return reject('not_found');
       } else if (!ctx.world.entities.has(target, C.Brain)) return reject('not_found');
-      ctx.world.entities.add(animalId, C.Tame, { ...unmarkSale(t), assignedTo: target });
+      // Somebody's own now, it is neither for the butcher nor for sale.
+      ctx.world.entities.add(animalId, C.Tame, { ...unmarkSale(t), assignedTo: target, slaughter: false });
+      this.dropOrders(ctx);
       return OK;
     }
     if (cmd.type === 'NameAnimal') {

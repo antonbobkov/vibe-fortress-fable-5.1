@@ -78,6 +78,7 @@ import {
 import {
   checkPartyCasualties,
   chooseGoal,
+  dropLoot,
   releaseStolenAnimals,
   springAmbush,
   spottedBySentry,
@@ -1100,6 +1101,12 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           // 18 § Great beasts: a trap that hits it engages it, as a blow does.
           if (H.role === BEAST_KIND && event['outcome'] === 'hit') engageBeast(ctx, cId, 0);
           const P = H.partyId !== 0 ? ctx.world.entities.get(H.partyId, C.Party) : undefined;
+          // 18 § Party AI: what the one in the cage had taken lies on the trap; the cage holds him alone.
+          const trap = event['outcome'] === 'caged' ? ctx.world.entities.get(event['trapId'] as EntityId, C.Building) : undefined;
+          if (P !== undefined && trap !== undefined) {
+            dropLoot(cId, P, trap.origin, ctx);
+            releaseStolenAnimals(cId, trap.origin, P, ctx);
+          }
           if (P?.purpose === 'ambush') {
             // 19 marks the trap victim spotted before delivering this event.
             springAmbush(H.partyId, P, ctx, cId);

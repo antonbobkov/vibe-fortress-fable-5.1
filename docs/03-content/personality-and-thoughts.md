@@ -101,7 +101,7 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `ate_in_grand_hall` | "Ate in a grand hall." | +7 | 36 | linear | 1 | room | tier grand |
 | `ate_in_royal_hall` | "Ate in a royal hall." | +10 | 48 | linear | 1 | room | tier royal |
 | `drank_ale` | "Had a drink." | +3 | 24 | linear | 1 | comfort | `DrankAlcohol` ale, beer |
-| `drank_fine_drink` | "Had a fine drink." | +5 | 36 | linear | 1 | comfort | `DrankAlcohol` wine, bellwine |
+| `drank_fine_drink` | "Had a fine drink." | +5 | 36 | linear | 1 | comfort | `DrankAlcohol` wine, bellwine, mead |
 | `drank_strong_drink` | "Sang at the hearth. Everyone heard." | +5 | 24 | linear | 1 | comfort | `DrankAlcohol` spirits |
 | `drank_aged_drink` | "That was a good year." | +2 | 24 | linear | 1 | comfort | `DrankAlcohol` aged |
 | `drank_vintage_drink` | "A vintage. They do not make them like that." | +4 | 36 | linear | 1 | comfort | `DrankAlcohol` vintage |

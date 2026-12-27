@@ -14,6 +14,8 @@
  */
 
 import { DAYS_PER_SEASON, HOURS_PER_DAY } from '@core/constants';
+import type { ReaderSetLike } from '@core/system';
+import type { WeatherReader } from '@systems/weather';
 import { OVERCAST_GROWTH_PERCENT, SEASON_GROWTH_PERCENT } from '@systems/weather/constants';
 import { BASE_GROWTH, BEETLE_GROWTH_PERCENT, CROP_STAGE_MAX, SOWING_MARGIN_DAYS, YIELD_BONUS_MAX, YIELD_LEVELS_PER_BONUS } from './constants';
 import type { PlantRow } from './facts';
@@ -112,6 +114,15 @@ export function harvestCount(row: PlantRow, roll: number, skill: number): number
   return Math.min(roll + bonus, max + YIELD_BONUS_MAX);
 }
 
+/** The growth percent of a season, 0 spring to 3 winter. */
+export type SeasonGrowth = (season: number) => number;
+const plainGrowth: SeasonGrowth = (season) => SEASON_GROWTH_PERCENT[season] ?? 0;
+
+/** The region's own seasons (06), or a plain one's with no weather. */
+export function seasonGrowthOf(readers: ReaderSetLike): SeasonGrowth {
+  return readers.has('06') ? (season) => readers.of<WeatherReader>('06').seasonGrowth(season) : plainGrowth;
+}
+
 /** What a surface crop sown on a day needs and has before winter, in days of growth at 100%. */
 export interface RipeningOutlook {
   /** Four stages of `stageDays`. */
@@ -128,20 +139,21 @@ export interface RipeningOutlook {
  * it lies dormant, and winter's frost kills it with its seed). The days left are counted after
  * `SOWING_MARGIN_DAYS`, every one as if overcast, as a player who reads the calendar would leave a
  * margin. A dormant season between two growing ones (cabbage's summer) is passed over: a temperate
- * summer does not freeze. The plot panel's note and the three-year script both read this.
+ * summer does not freeze. `growth` is the region's own percent for each season (06's `seasonGrowth`):
+ * under a `frostmarrow` spring and autumn grow nothing. The plot panel's note and the three-year script both read this.
  */
-export function ripeningOutlook(row: { readonly stageDays?: number; readonly seasons?: readonly number[] }, season: number, dayOfSeason: number): RipeningOutlook {
+export function ripeningOutlook(row: { readonly stageDays?: number; readonly seasons?: readonly number[] }, season: number, dayOfSeason: number, seasonGrowth: SeasonGrowth = plainGrowth): RipeningOutlook {
   const needDays = (CROP_STAGE_MAX + 1) * (row.stageDays ?? 0);
   let growth = 0;
   for (let s = season; s < SEASON_GROWTH_PERCENT.length - 1; s += 1) {
     if (row.seasons !== undefined && !row.seasons.includes(s)) continue;
     const days = s === season ? Math.max(0, DAYS_PER_SEASON - dayOfSeason - SOWING_MARGIN_DAYS) : DAYS_PER_SEASON;
-    growth += days * (SEASON_GROWTH_PERCENT[s] ?? 0) * OVERCAST_GROWTH_PERCENT;
+    growth += days * seasonGrowth(s) * OVERCAST_GROWTH_PERCENT;
   }
   return { needDays, leftDays: Math.floor(growth / (100 * 100)), ripens: growth >= needDays * 100 * 100 };
 }
 
 /** `ripeningOutlook(...).ripens`. */
-export function ripensInTime(row: { readonly stageDays?: number; readonly seasons?: readonly number[] }, season: number, dayOfSeason: number): boolean {
-  return ripeningOutlook(row, season, dayOfSeason).ripens;
+export function ripensInTime(row: { readonly stageDays?: number; readonly seasons?: readonly number[] }, season: number, dayOfSeason: number, seasonGrowth: SeasonGrowth = plainGrowth): boolean {
+  return ripeningOutlook(row, season, dayOfSeason, seasonGrowth).ripens;
 }
