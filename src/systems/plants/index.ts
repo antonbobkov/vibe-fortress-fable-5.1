@@ -355,7 +355,7 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
     }
   }
 
-  /** "A crop on a tile that stops qualifying (construction placed, tile dug, flooded to level ≥ 4) dies." */
+  /** "A crop on a tile that stops qualifying (construction placed, tile dug, flooded to level ≥ 4), or that a building nobody can step on covers, dies." */
   private validate(ctx: TickContext): void {
     if (this.cropAtTile.size === 0) return;
     const entities = ctx.world.entities;
@@ -372,7 +372,7 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
         continue;
       }
       if (buildings === null) continue;
-      if (buildings.zoneAt(tile) !== crop.plotZoneId || !buildings.zoneTileQualifies(FARM_PLOT, tile)) {
+      if (buildings.zoneAt(tile) !== crop.plotZoneId || !buildings.zoneTileQualifies(FARM_PLOT, tile) || buildings.blocksMovementAt(tile, 'walker', 'fortress')) {
         this.killCrop(ctx, id, 'tile');
       }
     }

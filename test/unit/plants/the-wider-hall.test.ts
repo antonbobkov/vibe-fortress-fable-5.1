@@ -66,3 +66,17 @@ describe('a harvest the player takes back', () => {
     for (const t of tiles) expect(jobs(w).byKey(`harvest:${t}`)).toBeUndefined();
   });
 });
+
+describe('a building put down on a crop', () => {
+  it('one that nobody can step on ends the crop, and its harvest with it; a chair does not', () => {
+    const { w, tiles } = farm('wider-built-over', 'turnip');
+    const ids = tiles.slice(0, 2).map((t) => { const id = w.plantCrop(t, 'turnip', 3); w.game.world.entities.add(id, C.Crop, { ...w.game.world.entities.get(id, C.Crop)!, growth: 1e9 }); return id; });
+    w.until(() => jobs(w).byKey(`harvest:${tiles[0]}`) !== undefined, 200);
+    w.build('statue', tiles[0]!, 'granite');
+    w.build('chair', tiles[1]!, 'oak');
+    w.step(3 * TICKS_PER_HOUR);
+    expect(ids.map((id) => w.game.world.entities.alive(id))).toEqual([false, true]);
+    expect(jobs(w).byKey(`harvest:${tiles[0]}`)).toBeUndefined();
+    expect(jobs(w).byKey(`harvest:${tiles[1]}`)?.blockedReason ?? null).not.toBe('unreachable');
+  });
+});

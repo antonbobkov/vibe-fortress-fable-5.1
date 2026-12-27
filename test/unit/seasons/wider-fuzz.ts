@@ -206,6 +206,8 @@ export function playSeasons(options: WiderOptions): WiderRun {
   const caught = (): void => {
     const kind = some(CAUGHT.filter((k) => creatures.has(k)));
     const at = roll(2) === 0 ? dug() : yard();
+    // Not on a trap of the hall's, which would catch it as well.
+    if (homes().at(at) !== undefined) return;
     const cage = lay('cage', 'oak', 1, at);
     if (cage === 0) return;
     const faction = kind === 'gloam_warrior' ? 'hostile:gloam' : kind === 'hillfolk_bandit' ? 'hostile:bandits' : 'wild';
