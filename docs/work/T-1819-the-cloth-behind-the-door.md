@@ -1,6 +1,6 @@
 # T-1819 — The cloth is on the wrong side of the door
 
-**Source:** [the bleeding](../../reports/audits/2026-12-27-the-bleeding.md) · **Kind:** ui · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Source:** [the bleeding](../../reports/audits/2026-12-27-the-bleeding.md) · **Kind:** ui · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** built
 
 ## What was seen
 
@@ -15,3 +15,11 @@ Under Hearth with the doors locked a wounded dwarf bleeds to death inside becaus
 ## Done when
 
 A player who looks at Military before he locks the doors knows whether anybody inside can be bandaged.
+
+## Decision
+
+**Ideas 1 and 2 are built, idea 3 is left out** (branch t-loose-ends).
+
+1. The Military panel has the line, at Calm too: `panels.md` § Military, *Cloth in the shelter*.
+2. The hint of the first serious wound says to put the hospital behind the doors that lock on alert, and why, and a hospital that stands outside them says so when it is selected. The standing alert "No hospital: [z] [o] makes one." stays short: it comes day after day.
+3. A dwarf who runs in carries nothing of his own now. A load would be a third kind beside those of the jobs and of the needs, to be put down wherever the run may end (he flees, faints, turns to a bed or a meal, the alert is lowered, the game is loaded), and without a look at what the shelter holds fifty dwarves would empty the weaver's shop into the hall. That is not cheap, and the line tells the player while there is time to bring some in.
