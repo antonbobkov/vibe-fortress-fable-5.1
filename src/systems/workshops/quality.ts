@@ -21,7 +21,7 @@ export function bestQuality(level: number): Quality {
   return qualityForRoll(level, DRAW_MAX);
 }
 
-/** The mean quality a crafter of this level rolls: 0.27 for one who never did it, 4.4 for a legend. */
+/** The mean quality a crafter of this level rolls: 0.27 for one who never did it, 3.5 for a legend. */
 export function meanQuality(level: number): number {
   let sum = 0;
   for (let draw = 0; draw <= DRAW_MAX; draw += 1) sum += qualityForRoll(level, draw);
