@@ -1,7 +1,7 @@
 /**
  * T-1226 goldens: the panels of a fortress that studies (12 § Studies), in glyph mode at 80 columns
  * (a 1280×800 window): Build › Workshops with a study chosen, the mason's Workshop panel with a study
- * chosen, Orders with the study's order chosen, and Add order filtered to recipes not worked out yet.
+ * chosen, Orders with the study's order chosen, and Add order filtered to recipes not researched yet.
  * The sidebar's text and cells are kept; what each says is asserted by
  * `test/unit/ui/t1226-studies-ui.test.ts`.
  *
