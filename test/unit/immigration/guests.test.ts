@@ -9,8 +9,8 @@ import type { ItemsApi, TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import { killCreature } from '@systems/health/tick';
 import type { GuestView, ImmigrationReader } from '@systems/immigration';
-import { drawGuest, type GuestSelf } from '@systems/immigration/guest-kinds';
-import { GUEST_REST_DAYS, THANE_PARTY } from '@systems/immigration/constants';
+import { drawGuest, drawKind, type GuestKind, type GuestSelf } from '@systems/immigration/guest-kinds';
+import { GUEST_REST_DAYS, GUEST_WEIGHTS, THANE_PARTY, THANE_WARN_DAYS } from '@systems/immigration/constants';
 import { guestPermille } from '@systems/immigration/guests';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
@@ -345,6 +345,38 @@ describe('28: the door, the road and the save', () => {
     expect(count(11).came).toBeLessThan(2.2);
     expect(count(5).waited).toBeGreaterThan(2 * count(28).waited);
     expect([0, 1, 5, 15, 40].map(guestPermille)).toEqual([0, 6, 30, 90, 90]);
+  });
+
+  it('a Thane\'s rider comes rather in summer, and as many Thanes and guests in a year as if no season were likelier', () => {
+    /** Guests a year, Thanes a year, and Thanes whose rider came in summer, of a hall with these reasons, by the game's draw or by even weights. */
+    const count = (can: readonly GuestKind[], even: boolean): { guests: number; thanes: number; summer: number } => {
+      const [years, rng] = [3_000, RngStream.forStream('guests-thane', can.join())];
+      let [guests, thanes, summer, free, busy, last] = [0, 0, 0, 0, 0, undefined as GuestKind | undefined];
+      for (let day = 0; day < years * DAYS_PER_YEAR; day += 1) {
+        const inYear = day % DAYS_PER_YEAR;
+        if (inYear % 11 === 0) busy = day;
+        if (day < free || !rng.chance(guestPermille(day - busy))) continue;
+        // In winter only kin, and a Thane only while the feast would be over before it.
+        const now = can.filter((k) => (k === 'thane' ? inYear <= 56 : k === 'kin' || inYear < 84));
+        const rest = now.filter((k) => k !== last);
+        const from = rest.length > 0 ? rest : now;
+        const kind = !even ? drawKind(rng, now, last, day * TICKS_PER_DAY) : from.length === 0 ? null : rng.weighted(from.map((k) => [k, k === 'thane' ? 4 : GUEST_WEIGHTS[k]] as const));
+        if (kind === null) continue;
+        guests += 1;
+        if (kind === 'thane') { thanes += 1; if (inYear >= 28 && inYear < 56) summer += 1; }
+        last = kind;
+        busy = day;
+        free = day + GUEST_REST_DAYS + (kind === 'thane' ? THANE_WARN_DAYS + 1 : 4);
+      }
+      return { guests: guests / years, thanes: thanes / years, summer: summer / thanes };
+    };
+    // With two reasons they come by turns, whatever the season.
+    for (const can of [['maker', 'mother', 'thane'], ['kin', 'maker', 'thane'], ['kin', 'mother', 'maker', 'thane']] as const) {
+      const [now, before] = [count(can, false), count(can, true)];
+      expect(Math.abs(now.guests / before.guests - 1)).toBeLessThan(0.05);
+      expect(Math.abs(now.thanes / before.thanes - 1)).toBeLessThan(0.1);
+      expect(now.summer).toBeGreaterThan(before.summer + 0.1);
+    }
   });
 
   it('whatever asks something of the player puts them off', () => {

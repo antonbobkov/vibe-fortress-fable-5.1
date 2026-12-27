@@ -16,7 +16,7 @@ import type { DwarvesReader } from '@systems/dwarves/reader';
 import { uniqueName, type NamesTable } from '@systems/dwarves/rules/make-dwarf';
 import type { ItemsReader } from '@systems/items/reader';
 import {
-  GUEST_FIRST_DAY, GUEST_LATER_YEAR, GUEST_WEIGHTS, KIN_AFTER_DAYS, KIN_YEARS, MAKER_OFFER_PERCENT, MAKER_PIECE_WORTH, MAKER_SKILL_MAX, MAKER_SKILL_MIN,
+  GUEST_FIRST_DAY, GUEST_LATER_YEAR, GUEST_THANE_SUMMER, GUEST_WEIGHTS, KIN_AFTER_DAYS, KIN_YEARS, MAKER_OFFER_PERCENT, MAKER_PIECE_WORTH, MAKER_SKILL_MAX, MAKER_SKILL_MIN,
   MAKER_THIEF_PERMILLE, MOTHER_AFTER_DAYS, MOTHER_LAST_DAYS, THANE_HALL_TIER, THANE_PARTY, THANE_POPULATION, THANE_PUT_OFF_DAYS, THANE_WARN_DAYS,
 } from './constants';
 
@@ -46,6 +46,7 @@ export interface GuestSelf {
   readonly hall?: string;
 }
 
+const SUMMER = 1;
 const WINTER = 3;
 const MASTERWORK = 5;
 /** The trades a maker may have: those of the pieces anyone would walk for. */
@@ -209,6 +210,14 @@ export function thaneGrade(parts: ReturnType<typeof thaneParts>): GuestGrade {
   return parts.some((p) => (p.part === 'ale' || p.part === 'meals') && p.have * 2 < p.need) ? 'poor' : 'fair';
 }
 
+/** Which of the kinds that can come does: none twice running while another could, and a Thane's rider sooner in summer. */
+export function drawKind(rng: RngStream, can: readonly GuestKind[], last: GuestKind | undefined, tick: Tick): GuestKind | null {
+  const other = can.filter((kind) => kind !== last);
+  const from = other.length > 0 ? other : can;
+  const weight = (kind: GuestKind): number => (kind === 'thane' && seasonOf(tick) === SUMMER ? GUEST_THANE_SUMMER : GUEST_WEIGHTS[kind]);
+  return from.length === 0 ? null : rng.weighted(from.map((k) => [k, weight(k)] as const));
+}
+
 /** Who comes today: a kind of those that can, and somebody of it; null when nobody has a reason to. */
 export function drawGuest(ctx: InitContext, tick: Tick, rng: RngStream, asked: readonly EntityId[], seen: readonly EntityId[], last: GuestKind | undefined): GuestSelf | null {
   const later = yearOf(tick) >= GUEST_LATER_YEAR && seasonOf(tick) !== WINTER;
@@ -216,10 +225,8 @@ export function drawGuest(ctx: InitContext, tick: Tick, rng: RngStream, asked: r
   const captain = later ? captainLying(ctx, tick, asked) : 0;
   const piece = later ? finestPiece(ctx, seen) : 0;
   const can: GuestKind[] = [...(kin.length > 0 ? ['kin' as const] : []), ...(captain !== 0 ? ['mother' as const] : []), ...(piece !== 0 ? ['maker' as const] : []), ...(later && thaneMayCome(ctx, tick) ? ['thane' as const] : [])];
-  const other = can.filter((kind) => kind !== last);
-  const from = other.length > 0 ? other : can;
-  if (from.length === 0) return null;
-  const kind = rng.weighted(from.map((k) => [k, GUEST_WEIGHTS[k]] as const));
+  const kind = drawKind(rng, can, last, tick);
+  if (kind === null) return null;
   const names = ctx.registry.derived<NamesTable & { fortressPrefix: readonly string[]; fortressSuffix: readonly string[]; gloamPrefix: readonly string[] }>('names');
   const sex = rng.int(0, 1) as 0 | 1;
   const name = uniqueName(rng, names, sex, takenNames(ctx));
