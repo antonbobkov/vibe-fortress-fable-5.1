@@ -126,11 +126,29 @@ export function pxRect(scene: MarkScene, r: Rect): { x: number; y: number; w: nu
 /**
  * The marks as drawn: a key cap inside a toggle's cells is left out, as the toggle stands for those
  * cells (a list or label that reads a check box's `[x]` or `[■]` as a key does not give it a cap).
+ * A row that is marked after its words were written goes under the key caps in them.
  */
 export function drawnMarks(marks: readonly UiMark[]): readonly UiMark[] {
   const toggles = marks.filter((m) => m.kind === 'toggle');
-  if (toggles.length === 0) return marks;
-  return marks.filter((m) => m.kind !== 'keycap' || !toggles.some((t) => within(m.rect, t.rect)));
+  const drawn = toggles.length === 0 ? marks : marks.filter((m) => m.kind !== 'keycap' || !toggles.some((t) => within(m.rect, t.rect)));
+  return capsOverRows(drawn);
+}
+
+function capsOverRows(marks: readonly UiMark[]): readonly UiMark[] {
+  let out: UiMark[] | null = null;
+  for (let k = 0; k < marks.length; k += 1) {
+    const row = marks[k] as UiMark;
+    if (row.kind !== 'row') continue;
+    const now: readonly UiMark[] = out ?? marks;
+    // The row's caps are the marks just before it: from the last one that is outside the row, or is a box over it.
+    let from = k;
+    while (from > 0 && within((now[from - 1] as UiMark).rect, row.rect) && !['cover', 'tooltip', 'panel', 'row'].includes((now[from - 1] as UiMark).kind)) from -= 1;
+    if (!now.slice(from, k).some((m) => m.kind === 'keycap')) continue;
+    out ??= [...marks];
+    const under = out.slice(from, k);
+    out.splice(from, k - from + 1, ...under.filter((m) => m.kind !== 'keycap'), row, ...under.filter((m) => m.kind === 'keycap'));
+  }
+  return out ?? marks;
 }
 
 /** Whether a mark's graphic stands for its cells, so their glyphs are not drawn. */

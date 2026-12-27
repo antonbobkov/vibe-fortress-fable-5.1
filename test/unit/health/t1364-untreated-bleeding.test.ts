@@ -66,7 +66,7 @@ describe('T-1364 a dwarf that bleeds to death unbandaged says why', () => {
     const d = a.death()!;
     const gone = creatureGone(a.w.readers, a.hurt, false, { kind: 'died', cause: 'bled_out', killer: '', tick: a.w.tick, corpse: 0, untreated: String(d['untreated']) });
     const s = surface(60, 20);
-    drawGoneView(s, { col: 0, row: 0, cols: 60, rows: 20 }, a.w.readers, a.w.game.registry, strings, gone!, { name: a.name, sub: '', holder: 0, last: null }, { add: () => undefined } as never);
+    drawGoneView(s, { col: 0, row: 0, cols: 60, rows: 20 }, a.w.readers, a.w.game.registry, strings, gone!, { name: a.name, sub: '', holder: 0, last: null }, { add: () => undefined, links: [] } as never);
     expect(s.lines().map((l) => l.trim()).join(' ').replace(/\s+/g, ' ')).toContain('there was no bandage or cloth');
   });
 

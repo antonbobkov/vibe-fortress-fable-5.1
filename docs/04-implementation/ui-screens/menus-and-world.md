@@ -329,7 +329,7 @@ Strings: `ui.settings.title`, `ui.settings.title_keybindings`, `ui.settings.row.
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-Inside a group the save written last stands first (as `Continue` picks, 24 § Screens outside the fortress), then the later game date. A row ends with when the save was written, in the player's time zone, where the store knows it: `· saved 2026-12-16 14:32:05`, so saves of the same day, or of the same tick, can be told apart. A save stored before the time was kept has no such ending (a quick save's id still gives its time) and stands after those that have one.
+Inside a group the save written last stands first (as `Continue` picks, 24 § Screens outside the fortress), then the later game date. With more saves than rows the list shows the part that holds the chosen one, and a group's name comes into view with its first save. A row ends with when the save was written, in the player's time zone, where the store knows it: `· saved 2026-12-16 14:32:05`, so saves of the same day, or of the same tick, can be told apart. A save stored before the time was kept has no such ending (a quick save's id still gives its time) and stands after those that have one.
 
 A Finished row is an ended fortress's final save. It says how the fortress ended and that it is a view-only record, not its date and counts: "{fortress} · fell in Year {n} (view only)" (`ui.load.end.fell`), "retired in Year {n}" and "abandoned in Year {n}" (`ui.load.end.retired`, `ui.load.end.abandoned`). The end is the save header's `end` (`save-format.md` § Header JSON); a final save written before the header kept it reads "fell" when no dwarf was living and "retired" otherwise.
 
@@ -379,7 +379,7 @@ Keys: `↑` `↓` and the wheel scroll the record a row, `PageUp` `PageDown` a p
 
 ## Far places
 
-`far_map`, over the fortress from Our raids `[w]`; the simulation keeps its speed under it. The land about the hall, close up, out to the reach of a march, with the hall and every far place the hall has heard of: the mark of its kind (a rumour has a mark of its own), its name and the days to it. No name covers a mark or another name. The road to the chosen place is drawn over the land. At the side the places as rows, the nearest first, and the chosen one told as in Our raids; of an old hall that was scouted, who lived there and how it ended.
+`far_map`, over the fortress from Our raids `[w]`; the simulation keeps its speed under it. The land about the hall, close up, out to the reach of a march, with the hall and every far place the hall has heard of: the mark of its kind (a rumour has a mark of its own), its name and the days to it. No name covers a mark or another name: among many places close together the words slide up or down beside their mark, and a name with no room left is not written; the rows at the side say it, and the cursor on the place writes it. The road to the chosen place is drawn over the land. At the side the places as rows, the nearest first, and the chosen one told as in Our raids; of an old hall that was scouted, who lived there and how it ended.
 
 `↑` `↓` or a click choose a place; `Enter` or a double click opens the send screen for it, `s` the same with scouts; `Esc` goes back. The marks are `src/render/sprites/art/places.ts`, the picture `src/render/far-map.ts`, the screen `src/ui/screens/far_map.ts`.
 

@@ -54,8 +54,8 @@ describe('T-1431 small wording fixes', () => {
     for (const key of ['ui.stocks.depot_pick', 'ui.stocks.depot_pick_left', 'ui.stocks.depot_pick_kept', 'ui.stocks.depot_pick_left_kept']) {
       const text = strings.get(key, { n: 3, left: 2, kept: 4 });
       expect(text, key).not.toMatch(/\[[^\]]+\]$/);
-      expect(text, key).toMatch(/\[Esc\] back$/);
     }
+    expect(strings.get('ui.stocks.depot_pick_keys')).toMatch(/\[Esc\] back$/);
   });
 
   it('the designation key reads as the menu does: cut ice', () => {

@@ -15,6 +15,32 @@ export interface ListState {
   scroll: number;
 }
 
+/**
+ * Keeps a list's cursor on its row while the rows above it come and go: what the player looked at is what the
+ * next key acts on. `follow` is asked with the rows' keys whenever the panel works them out; a cursor that was moved
+ * since stays where it was put, and one whose row is gone stays at its place in the list.
+ */
+export class CursorHold<K> {
+  private held: { readonly key: K; readonly index: number } | null = null;
+
+  /** `find` tells where a key's row is now, for rows that are not named by one thing alone. */
+  follow(state: ListState, keys: readonly K[], find: (key: K) => number = (key) => keys.indexOf(key)): void {
+    const was = this.held;
+    if (was !== null && was.index === state.selected && keys[was.index] !== was.key) {
+      const at = find(was.key);
+      if (at >= 0) {
+        state.scroll = Math.max(0, state.scroll + at - was.index);
+        state.selected = at;
+      }
+    }
+    const key = keys[state.selected];
+    this.held = key === undefined ? null : { key, index: state.selected };
+  }
+
+  /** The list is another one now (a tab, another order of its rows): the cursor keeps its place, not its row. */
+  release(): void { this.held = null; }
+}
+
 /** Keep the selection inside the rows and visible in a window of `height` rows. */
 export function clampList(state: ListState, count: number, height: number): void {
   state.selected = count === 0 ? 0 : Math.max(0, Math.min(count - 1, state.selected));
