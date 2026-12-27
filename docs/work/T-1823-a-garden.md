@@ -22,3 +22,7 @@ A flower is a function of the tile's place and the biome (`src/core/flowers.ts`)
 ## How to reproduce
 
 `s27-su9-spider-dinner` in the main checkout's `out/t-playtest-60-saves/`: a flower at (52,48,z28), beside the wagon. The hives stand by the brook and the depot.
+
+## Mock-ups
+
+[Flowers one can see, and a garden](../../reports/designs/2026-12-27-garden-mockups.html): A1 to A3 for the flowers, B1 to B3 for the garden. My picks: A2, B2. Waits for the owner.
