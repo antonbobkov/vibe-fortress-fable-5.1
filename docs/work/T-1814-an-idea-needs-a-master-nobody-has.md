@@ -23,3 +23,31 @@ In a played hall every dwarf has every labor, so the work of a bench goes round 
 ## Done when
 
 In saved halls of the play-tests played on for two years, or in the next play-test that is told nothing of it, somebody has an idea by the end of Year 4.
+
+## What was built
+
+**A bench keeps its hand** (11 § Assignment): an open bench job is kept for the best hand who could come, 200 ticks, or 600 and through his night when a `maintain` order still has half its stock; then 100 for the second hand; then for anybody. The Workshop panel says "any, Njal E. first".
+
+**Ideas from level 7, from Year 3 on** (10 § Inspiration), not within two seasons of the hall's last; masters of 12 as before. The rule alone does not reach 12. A played hall does not work enough for it: all the hall's work in its best making skill comes to some 2000 to 4000 experience by Year 3, and level 12 asks for 5160. Of 26 runs of the play-tests in Year 3, a hand with 70 to 75% of the hall's work, as measured below, would stand at 7 or more in 14 to 19, at 8 or more in 9; the nine had a skilled newcomer. So 8 or 9 would not do.
+
+**A hint in the autumn of Year 2** (`hint_master`), in a hall of 12 or more with nobody at level 5.
+
+### Before and after
+
+Six halls of the script, five years (`measure.yml` 52105406365), means:
+
+| | Year 1 | Year 2 | Year 3 | Year 4 | Year 5 |
+|---|---|---|---|---|---|
+| Share of a craft's work done by its first hand | 57 to 65% | 38 to 54% | 33 to 49% | 32 to 52% | 33 to 56% |
+| Bench jobs a year | 502 to 441 | 1058 to 932 | 1367 to 1225 | 1295 to 1272 | 1341 to 1280 |
+| All jobs, a dwarf a day | 3.3 to 3.3 | 2.3 to 2.5 | 2.4 to 2.3 | 2.5 to 2.2 | 2.9 to 2.6 |
+| How long a bench job waits, ticks | 627 to 829 | 324 to 492 | 244 to 369 | 199 to 325 | 175 to 300 |
+| Fine work or better | 10 to 9% | 11 to 21% | 17 to 36% | 19 to 48% | 22 to 62% |
+| Masterworks | 0 | 0 | 34 to 17 | 115 to 125 | 148 to 342 |
+| Wealth, thousands | 19 to 15 | 59 to 70 | 93 to 121 | 123 to 180 | 180 to 333 |
+| Renown | 10 to 9 | 52 to 45 | 106 to 109 | 204 to 192 | 350 to 387 |
+
+- In the first four seasons, with seven to twenty dwarves, a dwarf does as many jobs a day as before (4.9, 3.4, 2.5, 2.2 before; 4.8, 3.6, 2.6, 2.2 now). One of the six halls lost two of its seven to a raid in its first summer; the mean of Year 1 has that in it.
+- The masterworks are the cook's: his level at the end of Year 5 is 18 to 20 where it was 9 to 14. In the script one dwarf has always done the trade crafts, so its crafter reached 20 before too.
+- Saved halls (52109455784): the first hand's share goes from 9 to 20% to 58 to 98%. Bench jobs 559 to 437, 563 to 549, 560 to 534 a year in one hall, 611 to 565, 666 to 571, 530 to 465 in the largest, 231 to 238, 233 to 242, 244 to 233 in a third. The dead are as many (215 and 219 in 14 pairs; a fifteenth pair lost its whole hall in one of the two).
+- Wealth nearly doubles by Year 5, for a master's meal is worth much. Renown, and with it the raids, grows by a tenth: as many came: 336 raiders in Year 5 before, 306 now, in 29 and 28 parties. The six halls lost 29 dwarves in five years before, 25 now.
