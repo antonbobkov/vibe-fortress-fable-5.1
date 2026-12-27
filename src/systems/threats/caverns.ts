@@ -795,7 +795,8 @@ export function dailyCavernRespawn(
 }
 
 /**
- * Giant cave spider spins web on 8 tiles around its lair each day.
+ * A giant cave spider spins web on the 8 tiles around its lair each day, wherever it is itself: one that comes up into
+ * the hall leaves none there, where every step into one costs the whole hall `WEB_TICKS`.
  */
 export function spinSpiderWebs(
   ctx: TickContext,
@@ -806,9 +807,7 @@ export function spinSpiderWebs(
     if (!ctx.world.entities.alive(id) || info.species !== 'giant_cave_spider') continue;
     // A caged spider spins only around a built cage (below), never around its old lair.
     if (isCaged(ctx.world, id)) continue;
-    const pos = ctx.world.entities.get(id, C.Position);
-    const center = pos ? ctx.world.map.index(pos.x, pos.y, pos.z) : info.lairTile;
-    spinAround(ctx, id, center, webs);
+    spinAround(ctx, id, info.lairTile, webs);
   }
   // 18 § Cavern monsters, A caged spider's lair is its cage: a living spider held in a built cage
   // building spins on the 8 tiles around the cage, ascending building id.

@@ -5518,6 +5518,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 17 § Registrations (T-1643): what is done about it.
   'announce.infection.cure': '{dwarf} has developed an infection: the medic will clean it with {cure} ({n} in store).',
   'announce.infection.no_cure': '{dwarf} has developed an infection, and there is no brightleaf or brimstone salve in store to clean it with.',
+  'announce.infection.no_bucket': '{dwarf} has developed an infection, and there is no bucket to bring the medic water in: order one at a carpenter\'s workshop.',
   'announce.infection.no_medic': '{dwarf} has developed an infection, and no one else has Medicine enabled to clean it: turn it on in [l] Labors.',
   // 14 § Room behaviors, Bedroom (T-1643): a dormitory given to one dwarf.
   'announce.bedroom_taken': '{who} has taken {zone}, {beds} of it. Beds with no bedroom are for anyone.',
