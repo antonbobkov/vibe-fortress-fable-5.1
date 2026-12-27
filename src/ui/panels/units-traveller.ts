@@ -73,27 +73,35 @@ function travellerRows(ctx: Ctx, who: TravellerView): IdeaRow[][] {
   return [first, takes, [{ text: s.get('ui.traveller.pays', { list: listText(s, PAYS.filter((pay) => who.pays.includes(pay)).map((pay) => s.get(`ui.traveller.pay.${pay}`)), 'or') }), tone: 'gold' }]];
 }
 
-/** The page in the panel's place, the answers under it as buttons. */
-export function drawTravellerPage(s: Surface, whole: Rect, ctx: Ctx, who: TravellerView, keys: { yes(): void; no(): void; back(): void }): void {
+/** An answer of a page: its key, its words and what it does. */
+export type PageAnswer = readonly [key: string, text: string, run: () => void];
+
+/** The page of whoever stands at the door, theirs or a guest's (28), in the panel's place: its rows in their groups, the answers under it as buttons. */
+export function drawVisitorPage(s: Surface, whole: Rect, groups: readonly IdeaRow[][], answers: readonly PageAnswer[]): { row: number; ends: number[] } {
   const col = whole.col + 1;
   const cols = whole.cols - 2;
-  const door = who.phase === 'door';
-  const answers: readonly (readonly [string, string, () => void])[] = [
-    ...(door ? [['y', ctx.strings.get('ui.traveller.yes'), keys.yes] as const] : []),
-    ['x', ctx.strings.get(door ? 'ui.traveller.no' : 'ui.traveller.send_on'), keys.no],
-    ['Esc', ctx.strings.get('ui.inspiration.back'), keys.back],
-  ];
   const end = whole.row + whole.rows - answers.length;
   let row = whole.row;
-  travellerRows(ctx, who).forEach((group, k) => {
+  groups.forEach((group, k) => {
     if (row >= end) return;
     if (k > 0) { separator(s, col, row, cols); row += 1; }
     row += drawRows(s, { col, row, cols, rows: Math.max(0, end - row) }, group);
   });
-  const ends = answers.map(([key, text, run], k) => button(s, col, row + k, key, text, run));
+  return { row, ends: answers.map(([key, text, run], k) => button(s, col, row + k, key, text, run)) };
+}
+
+/** Their page; that a no costs nothing stands beside it. */
+export function drawTravellerPage(s: Surface, whole: Rect, ctx: Ctx, who: TravellerView, keys: { yes(): void; no(): void; back(): void }): void {
+  const door = who.phase === 'door';
+  const answers: readonly PageAnswer[] = [
+    ...(door ? [['y', ctx.strings.get('ui.traveller.yes'), keys.yes] as const] : []),
+    ['x', ctx.strings.get(door ? 'ui.traveller.no' : 'ui.traveller.send_on'), keys.no],
+    ['Esc', ctx.strings.get('ui.inspiration.back'), keys.back],
+  ];
+  const { row, ends } = drawVisitorPage(s, whole, travellerRows(ctx, who), answers);
   const no = answers.findIndex(([key]) => key === 'x');
   const at = (ends[no] ?? 0) + 2;
-  label(s, col + at, row + no, ctx.strings.get('ui.midwinter.free'), { fg: s.theme.dim, width: cols - at, keys: false });
+  label(s, whole.col + 1 + at, row + no, ctx.strings.get('ui.midwinter.free'), { fg: s.theme.dim, width: whole.cols - 2 - at, keys: false });
 }
 
 /** What their log lines fill in: who they are; the tale they told, or the place they marked; what they tell of the hall. */

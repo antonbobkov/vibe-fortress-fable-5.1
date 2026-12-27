@@ -1,6 +1,7 @@
 import type { RngState } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
 import type { DwarfRecord } from '@systems/dwarves/rules/make-dwarf';
+import type { GuestsState } from './guests';
 import type { TravellerState } from './traveller';
 
 export interface PlannedImmigrant {
@@ -44,5 +45,7 @@ export interface ImmigrationStateV1 {
   raidOngoing: boolean;
   /** § The traveller snowed in: the last who came; missing before the first and in older saves. */
   traveller?: TravellerState;
+  /** `28`: who is here or on the way, and what is remembered of those before; missing before the first and in older saves. */
+  guests?: GuestsState;
   rng: RngState;
 }

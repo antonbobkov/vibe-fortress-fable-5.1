@@ -108,9 +108,9 @@ describe('T-1665 the small lines', () => {
     expect(under('of a cow')).toContain('you asked for this');
   });
 
-  it('Help has a tab for later, with five subjects', () => {
+  it('Help has a tab for later, with six subjects', () => {
     const rows = helpLaterRows(strings);
-    expect(rows.filter((r) => r.heading === true).map((r) => r.text)).toEqual(['Shutting the hall', 'When a siege comes', 'Metal', 'Caverns', 'Water']);
-    expect(rows).toHaveLength(23);
+    expect(rows.filter((r) => r.heading === true).map((r) => r.text)).toEqual(['Guests', 'Shutting the hall', 'When a siege comes', 'Metal', 'Caverns', 'Water']);
+    expect(rows).toHaveLength(27);
   });
 });

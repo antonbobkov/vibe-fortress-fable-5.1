@@ -1081,3 +1081,11 @@ Every new row of every table goes at the end of this table, including generated 
 | jobTypes | cage_animal |
 | hints | hint_web |
 | hints | hint_straw |
+| thoughts | guest_at_the_grave |
+| thoughts | guest_took_the_dead |
+| thoughts | guest_robbed_us |
+| thoughts | guest_feast_great |
+| thoughts | guest_feast_poor |
+| thoughts | guest_fought |
+| thoughts | guest_died |
+| thoughts | goblin_said_thanks |

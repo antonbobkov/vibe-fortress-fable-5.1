@@ -109,3 +109,70 @@ export const TRAVELLER_DWARF_PAYS = [['stay', 2], ['tale', 1], ['mark', 1]] as c
 export const TRAVELLER_WHYS = { tale: ['songs', 'wedding', 'bet'], mark: ['map', 'hills', 'surveyor'], stay: ['hall', 'home', 'road'] } as const;
 /** § Tuning: the tiles of the hearth hall nearest the hearth they sit on, another every six hours. */
 export const TRAVELLER_SEATS = 6;
+
+/** `28` § When: kin come from the autumn of the first year, makers and Thanes from the second year on, never in winter. */
+export const GUEST_FIRST_DAY = 57;
+export const GUEST_LATER_YEAR = 2;
+/** Days from the end of one visit to the next at the least, and the quiet days before one (*unmeasured*). */
+export const GUEST_REST_DAYS = 30;
+export const GUEST_QUIET_DAYS = 10;
+/** The chance of one on a day that may bring one, permille (*unmeasured*). */
+export const GUEST_PERMILLE = 40;
+/** Hours they wait at the door, or a rider for his answer. */
+export const GUEST_WAIT_HOURS = 24;
+/** Evenings running with nothing on the table after which they go. */
+export const GUEST_HUNGRY_DAYS = 2;
+/** Days a leave may take. */
+export const GUEST_LEAVE_DAYS = 3;
+/** Who comes, by weight, of those who can. */
+export const GUEST_WEIGHTS = Object.freeze({ kin: 3, mother: 3, maker: 2, thane: 2 } as const);
+
+/** `28` § The maker: what a piece that is no artifact is worth at the least to be heard of (*unmeasured*). */
+export const MAKER_PIECE_WORTH = 250;
+/** Days they stay once they have seen it. */
+export const MAKER_LOOK_DAYS = 3;
+/** What they offer, percent of its worth, and the least (*unmeasured*). */
+export const MAKER_OFFER_PERCENT = 160;
+/** The chance that a maker has come to take it, permille; the hour of the night they do; and how near a guard or a dog must be to see to it. */
+export const MAKER_THIEF_PERMILLE = 300;
+export const MAKER_THIEF_HOUR = 3;
+export const MAKER_WATCH_TILES = 8;
+/** What the best of the hall in their trade learns of them (*unmeasured*). */
+export const MAKER_XP = 200;
+export const MAKER_SKILL_MIN = 8;
+export const MAKER_SKILL_MAX = 11;
+
+/** `28` § Kin: the days from a death to somebody asking, and the years after which nobody does. */
+export const KIN_AFTER_DAYS = 12;
+export const KIN_YEARS = 2;
+/** Days they wait for a grave, and days they sit by one. */
+export const KIN_WAIT_DAYS = 6;
+export const KIN_SIT_DAYS = 2;
+/** The chance that one of the Mountainhome who found a grave stays, permille (*unmeasured*). */
+export const KIN_STAY_PERMILLE = 250;
+
+/** `28` § The captain's mother: the days from his death, and how long no raid is sent for what she was given (*unmeasured*). */
+export const MOTHER_AFTER_DAYS = 6;
+export const MOTHER_LAST_DAYS = 112;
+export const MOTHER_LULL_DAYS = Object.freeze({ bones: 28, earth: 14 } as const);
+/** Days a guest looks for a way to what they came for before they give it up. */
+export const GUEST_FIND_DAYS = 2;
+
+/** `28` § The Thane next door: days of warning, how many come, the hour, and the days they wait on the road for a quiet one. */
+export const THANE_WARN_DAYS = 18;
+export const THANE_PARTY = 5;
+export const THANE_HOUR = 10;
+export const THANE_PUT_OFF_DAYS = 6;
+/** The days before it that the log says what is still wanting. */
+export const THANE_SOON_DAYS = 3;
+/** The hall that is worth a visit, and the tier of dining hall they think well of (*unmeasured*). */
+export const THANE_POPULATION = 10;
+export const THANE_HALL_TIER = 3;
+/** The hours of the feast, of the latest one, and of the leave next morning. */
+export const THANE_FEAST_HOUR = 18;
+export const THANE_LAST_HOUR = 22;
+export const THANE_LEAVE_HOUR = 9;
+/** The chance that one of them is left behind under a table the ale of which did not run short, permille (*unmeasured*). */
+export const THANE_LEFT_PERMILLE = 350;
+/** How near a foe must be for them to put down the cup. */
+export const THANE_FIGHT_TILES = 10;

@@ -36,6 +36,17 @@ export interface ZoneView {
   readonly number: number;
 }
 
+/** A dwarf that died here (`hallDead`): the body's item while there is one (0: none, or it walks), and the coffin or slab that remembers it (0: none). */
+export interface HallDead {
+  readonly id: EntityId;
+  readonly name: string;
+  readonly corpseId: EntityId;
+  readonly buried: boolean;
+  readonly graveId: EntityId;
+  /** The tick it died; absent where nobody wrote it down. */
+  readonly died?: number;
+}
+
 export interface BuildingsReader {
   /** The zone on a tile, or 0. */
   zoneAt(i: TileIndex): EntityId;
@@ -119,6 +130,8 @@ export interface BuildingsReader {
   tombFull(zoneId: EntityId): boolean;
   /** 14 § Burial, The remembered: the hall's dead whose coffin or slab stands, in the order they were buried. */
   remembered(): readonly Readonly<Remembered>[];
+  /** Every dwarf that has died here and whose body or name 14 § Burial has to do with, ascending: who may have kin that ask (28 § Kin). */
+  hallDead(): HallDead[];
   /** The remembered whose coffin or slab stands on a tile of the zone, in the order they were buried. */
   restingIn(zoneId: EntityId): readonly Readonly<Remembered>[];
   /** 14 § Burial, Ancestors: the built coffins with a body on the zone's tiles. */
@@ -346,6 +359,11 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     tombCoffins: (zoneId) => ({ ready: tombs?.ready(zoneId) ?? 0, wanted: tombs?.wanted(zoneId) ?? 0 }),
     tombShortfalls: () => tombs?.shortfalls() ?? [],
     tombFull: (zoneId) => tombs?.full(zoneId) ?? false,
+    hallDead: () => Array.from(burial?.dead.values() ?? []).sort((a, b) => a.id - b.id).map(({ id, name, corpseId, buried, walking }) => {
+      const grave = remembered?.entries.find((r) => r.dwarfId === id);
+      const died = grave?.facts?.tick ?? remembered?.deaths.get(id)?.tick;
+      return { id, name, corpseId: walking === true ? 0 : corpseId, buried, graveId: grave?.buildingId ?? 0, ...(died === undefined ? {} : { died }) };
+    }),
     remembered: () => remembered?.entries.slice() ?? [],
     restingIn: (zoneId) => remembered?.restingIn(zoneId) ?? [],
     deadIn: (zoneId) => remembered?.deadIn(zoneId) ?? 0,

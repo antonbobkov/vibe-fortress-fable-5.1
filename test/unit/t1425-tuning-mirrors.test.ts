@@ -1,5 +1,5 @@
 /**
- * T-1425: the tuning tables of 09, 19, 20, 21 and 22 against their constants files, the rows
+ * T-1425: the tuning tables of 09, 19, 20, 21, 22 and 28 against their constants files, the rows
  * written as words checked by hand, and the trade and immigration numbers a player feels pinned at
  * literal values: the trade margin, a merchant's price, the guards by peril, the pack animals, the
  * wave size, and a butchered animal's yields by size.
@@ -26,12 +26,13 @@ function wordRow(doc: string, name: string): string | undefined {
   return new RegExp(`\\| \`${name}\` \\| ([^|]+) \\|`).exec(spec(doc))?.[1]?.trim();
 }
 
-describe('T-1425 the tuning tables of 09, 19, 20, 21 and 22 mirror their constants', () => {
+describe('T-1425 the tuning tables of 09, 19, 20, 21, 22 and 28 mirror their constants', () => {
   const tables: readonly (readonly [string, Record<string, unknown>, number])[] = [
     ['09-hunting-gathering-fishing.md', F, 21],
     ['19-defense-and-traps.md', D, 10],
     ['20-trade-and-caravans.md', T, 46],
     ['21-immigration.md', I, 22],
+    ['28-guests.md', I, 15],
     ['22-pathfinding-and-spatial.md', P, 14],
   ];
   for (const [doc, code, least] of tables) {

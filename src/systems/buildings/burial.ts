@@ -205,10 +205,22 @@ export class BurialStore {
       const itemId = event['itemId'] as EntityId;
       const dead = this.dead.get(this.item(itemId)?.memorialDwarfId ?? 0);
       if (dead !== undefined && !dead.buried) ctx.emit({ type: 'SlabNamed', itemId, dwarfId: dead.id, name: dead.name, where: 'stock', byId: event['crafterId'] });
+    } else if (event.type === 'GuestGone' && event['end'] === 'took') {
+      this.wentHome(Number(event['dead'] ?? 0), ctx);
     } else if (event.type === 'BuildingCompleted') {
       const id = event['id'] as EntityId;
       if (this.buildings.typeIdOf(id) === 'memorial_slab') this.layToRest(id, ctx);
     }
+  }
+
+  /** 28 § Kin: a dead dwarf whose kin carried the body home is at rest there, with no coffin and no slab here. */
+  private wentHome(dwarfId: EntityId, ctx: TickContext): void {
+    const dead = this.dead.get(dwarfId);
+    if (dead === undefined || dead.buried) return;
+    dead.buried = true;
+    dead.corpseId = 0;
+    this.keepNoLonger(dwarfId);
+    ctx.emit({ type: 'Buried', dwarfId, name: dead.name, coffinId: 0, tombTier: 'none', home: true });
   }
 
   /** A standing slab lays the dwarf it names to rest, once: nothing for a blank one, or while the dwarf cannot be named. */
