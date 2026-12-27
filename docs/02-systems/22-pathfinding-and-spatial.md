@@ -1,6 +1,6 @@
 # 22 Pathfinding & Spatial
 
-**Owner:** `core/pathfinding.ts`, `core/connectivity.ts`, `core/spatial.ts`, `core/movement.ts` · **Depends on:** [`../01-architecture/data-model.md`](../01-architecture/data-model.md), [04-fluids.md](04-fluids.md), [14-buildings-and-rooms.md](14-buildings-and-rooms.md), [`../01-architecture/performance-budget.md`](../01-architecture/performance-budget.md)
+**Owner:** `core/pathfinding.ts`, `core/open-set.ts`, `core/region-guide.ts`, `core/connectivity.ts`, `core/spatial.ts`, `core/movement.ts` · **Depends on:** [`../01-architecture/data-model.md`](../01-architecture/data-model.md), [04-fluids.md](04-fluids.md), [14-buildings-and-rooms.md](14-buildings-and-rooms.md), [`../01-architecture/performance-budget.md`](../01-architecture/performance-budget.md)
 
 ## Purpose
 
@@ -61,9 +61,20 @@ The costs of water, snow, `restricted`, `web` and a door are *unmeasured*; the s
 
 - Open set: a binary heap keyed by `g + h`; `h = max(|dx|, |dy|) × 1000 + |dz| × Z_HEURISTIC_COST`. Closed set and `g` values in reusable typed arrays indexed by tile (generation-stamped to avoid clearing).
 - Deterministic tie-breaking by tile index.
-- Node limit per request `PATH_NODE_LIMIT`; on reaching it the request fails with `too_far` unless it asked for `nearest`, in which case the closed node with the smallest `h` is returned as the destination.
+- Node limit per request `PATH_NODE_LIMIT`; on reaching it the search begins again as a far walk (§ Far walks), and when that finds no way either the request fails with `too_far`. A request for `nearest` has no second search: at its first limit the closed node with the smallest `h` is returned as the destination.
 - Per tick budget `PATH_NODES_PER_TICK` across all requests. Requests are served from a priority queue by `urgency` (`flee` 0, `combat` 1, `job` 2, `need` 2, `wander` 3, `caravan` 3) then by request id. A request not finished within the budget is resumed next tick (its open set is kept; at most `PATH_CONCURRENT` requests are in progress).
 - Before searching: if `label(from) ≠ label(to)` the request fails immediately with `unreachable`. A `flier` has no labels (§ Flight): its search starts at once and stops at `FLIGHT_NODE_LIMIT` nodes, a small search, so a flier never asks for a long way round.
+
+### Far walks
+
+A search that has opened `PATH_NODE_LIMIT` tiles has not lost its way; the guess `h` has. It knows how far off the place is and nothing of where the stairs are, so it opens the whole hall and the caverns under it before the one stair that leads on (T-1806: from a hearth at z32 to a tunnel's end at z4 is 140 steps, and took more than 8000 tiles). The labels know better: they are joined up out of **regions** (a region is one component of a chunk, § Connectivity labels), and the portals say which lies beside which.
+
+When a request meets its limit, the labels join its two ends and this mover can stand on its target (a door shut to it is a tile the labels call open: that request fails `too_far` at its first limit), it begins once more from its first tile, with another guess: the way over the regions (`region-guide.ts`). From the target outward the regions are opened in order of cost, each entered at the portal that costs least, and a region's cost is that of the straight lines from portal to portal. The guess at a tile is its straight line to where the way leaves its region, and that region's cost. The steps and their costs are those of any search, with the mover's own doors, forbidden tiles, traffic and fire. This second search opens `FAR_NODE_LIMIT` tiles at most; one that finds nothing (the way is shut to this mover by what the labels do not see) fails `too_far`. In a hall of Year 9 it opens some 750 tiles (1,324 the most) for places the first needs 8,000 to 13,000 for, and its way costs at most 2.9 percent more than the shortest.
+
+- It is one request, within the same `PATH_NODES_PER_TICK`: a far walk costs its tick no more than two others do. Everybody with labels has it, dwarves, raiders and beasts alike; a flier has none.
+- A walk that needs no second search is the walk it always was, tile for tile. A far way goes into the path cache as any other.
+- The guide opens only the regions it is asked for (some 90 of 900), is kept for the next walk to the same place until the labels change (`FAR_GUIDES_KEPT` of them), and is not saved: what it says depends on the labels and the target alone, so a loaded game's says the same.
+- **Not again at once.** A mover whose walk failed `too_far` is told so without a search when it asks for that same tile within `FAR_RETRY_TICKS` (§ Movement helper; a flier is not). The tile beside it is searched for: whoever finds no way onto a tile may ask for the ground before it. A soldier asks for the way to his post at every tick, and a dozen of them used to spend the whole budget of every tick on it.
 
 ### Connectivity labels
 
@@ -106,7 +117,7 @@ The corner check catches a path found before a door beside its diagonal was lock
 
 **The unconscious** (T-1605). Whoever lies unconscious (17) takes no step, whichever brain sent it: the one rule for all who walk, asked only where a step is due. It keeps its path, and goes on along it when it wakes, unless its brain has thought better of it. What is not a walk still moves it: `teleport` (a carried patient, a cage, a bridge's push) and `fall`.
 
-**A target that moves** (T-1503). `walkTo(id, target, urgency)` asks for a path and follows it. Called with a target one step (on its level, or one level up or down) from the target it had, it is behind a quarry that walks: a hostile's victim, a pet's dwarf, a raider's captain. The mover then goes on along the path it has, toward where the quarry was, while the new path is found, and changes over to the new one at the tile it stands on. It keeps `progress`, the part of a step it has taken, unless the new path turns it round (its next tile is neither the old next tile nor beside it): then it begins that step afresh. One path is asked for at a time; when the quarry has stepped again before it is found, it is taken and the next is asked for. If the old path ends or is blocked first, the mover waits for the new one. A quarry that steps back to where the path in hand leads leaves the asked-for path waiting: it serves the quarry's next step, and a save keeps it. So a mover behind a walking quarry goes at its own speed, whatever that is. Any other target, further from the last, is a new walk: the path and the part-step are dropped, and the mover stands until its new path is found.
+**A target that moves** (T-1503). `walkTo(id, target, urgency)` asks for a path and follows it. Called with a target one step (on its level, or one level up or down) from the target it had, it is behind a quarry that walks: a hostile's victim, a pet's dwarf, a raider's captain. The mover then goes on along the path it has, toward where the quarry was, while the new path is found, and changes over to the new one at the tile it stands on. It keeps `progress`, the part of a step it has taken, unless the new path turns it round (its next tile is neither the old next tile nor beside it): then it begins that step afresh. One path is asked for at a time; when the quarry has stepped again before it is found, it is taken and the next is asked for. If the old path ends or is blocked first, the mover waits for the new one. A quarry that steps back to where the path in hand leads leaves the asked-for path waiting: it serves the quarry's next step, and a save keeps it. So a mover behind a walking quarry goes at its own speed, whatever that is. Any other target, further from the last, is a new walk: the path and the part-step are dropped, and the mover stands until its new path is found. A new walk to a place that this mover found too far within `FAR_RETRY_TICKS` is `unreachable` at once (§ Far walks).
 
 ### Crowding
 
@@ -157,7 +168,7 @@ The `flier` class is the open air's (08 § Fliers: cave bats, blood bats, the cr
 - `localLabel` and `globalLabel` per class; portal lists; dirty chunk set; the request queue and in-progress searches; the path cache; spatial buckets; `Motion` components.
 - No rng.
 
-A save holds the pathfinder's state under 22's id: every unreleased request with its path, each in-progress search with its open heap and its touched `g`, parent and closed entries, the queue order, the next request id and the path cache in LRU order, and the movement helper's walks, with the path a walk has asked for ahead of the one it follows. Only the connectivity labels and the spatial buckets are rebuilt on load. A mover in mid-path therefore continues exactly as in the uninterrupted game.
+A save holds the pathfinder's state under 22's id: every unreleased request with its path, each in-progress search with its open heap and its touched `g`, parent and closed entries, the queue order, the next request id and the path cache in LRU order, and the movement helper's walks, with the path a walk has asked for ahead of the one it follows, and the places its movers found too far, with the tick until which they do not search again (`tooFar`, absent for none; a search under way as a far walk is marked `far`). Only the connectivity labels and the spatial buckets are rebuilt on load. A mover in mid-path therefore continues exactly as in the uninterrupted game.
 
 When a command has dirtied connectivity and its normal pass has not run, a save preserves the current local labels, component counts and outgoing portals of the dirty chunks and their 26 neighbours. Load restores this snapshot and its dirty set over the rebuilt map, reconstructs global labels, then restores requests and walks. The pending chunks are refreshed by the normal pass, so a paused save and its load make the same first resumed decisions. Clean and older saves use the ordinary derived-label rebuild.
 
@@ -174,6 +185,7 @@ When a command has dirtied connectivity and its normal pass has not run, a save 
 - `pathing.chunkReaches(from, chunk, class)` — whether one of the chunk's components carries `from`'s label: when not, no tile of the chunk is reachable from `from`, so a search may pass over the chunk (T-1395)
 - `pathing.lineOfSight(a, b)`, `pathing.lineOfFire(a, b)`, `pathing.labelOf(i, class)` (debug)
 - `pathing.requestsPending()`, `pathing.requestsServed()` — the requests waiting or in progress, and the requests settled so far (the debug panel)
+- `pathing.wayLength(from, to, class)`: about how many steps the way between two tiles is, from the guide of the regions (§ Far walks) and with no search of the tiles; -1 where the labels know none
 - `pathing.connectivityRevision()` — a counter that changes whenever the connectivity labels are rebuilt. It is derived and not saved; 10 uses it to recheck the shelter of shut-out civilians only when connectivity has changed
 - `spatial.inRadius`, `spatial.inBox`, `spatial.at`, `spatial.nearest`
 - `spatial.onLevel(i, r, kind?, levels = 0)` — `inRadius` within `levels` levels of `i` (its own level alone by default), reading those levels' chunks only (T-1436)
@@ -205,7 +217,10 @@ None directly. Unreachable jobs are explained in the jobs panel; the connectivit
 | Name | Value | Meaning |
 |---|---|---|
 | `Z_HEURISTIC_COST` | 1000 | *unmeasured* |
-| `PATH_NODE_LIMIT` | 8000 | Per request (*unmeasured*) |
+| `PATH_NODE_LIMIT` | 8000 | Tiles a request's first search opens; past it, § Far walks (*unmeasured*) |
+| `FAR_NODE_LIMIT` | 8000 | Tiles the second search of a far walk opens; 3,557 was the most any place in five old halls took |
+| `FAR_GUIDES_KEPT` | 16 | Guides kept, one for each target of a far walk (derived) |
+| `FAR_RETRY_TICKS` | 100 | How long a mover does not search again for a place it found too far: two hours (*unmeasured*) |
 | `PATH_NODES_PER_TICK` | 24000 | *unmeasured* |
 | `PATH_CONCURRENT` | 16 | In-progress searches kept across ticks (*unmeasured*) |
 | `PATH_CACHE_SIZE` | 512 | *unmeasured* |
@@ -222,5 +237,5 @@ None directly. Unreachable jobs are explained in the jobs panel; the connectivit
 ## Extension points
 
 - Swimming: `amphibious` already exists; a swimming skill would scale water cost.
-- Hierarchical pathfinding across chunks (using portals as waypoints) if profiles show A* dominating on large maps; the two-level labels already provide the abstraction.
+- The guide of the regions (§ Far walks) from the first tile of every walk, if profiles show A* dominating: it opens a fifth of the tiles at the middle (424 for 2,172 over 300 places in a hall of Year 9). It gives slightly other ways of the same length, so every running world's hash moves.
 - Creature-blocking rules (single occupancy) would change `moveAlongPath` only; the crowd's constants are the softer form of the same thing.

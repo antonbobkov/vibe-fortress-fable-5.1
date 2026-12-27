@@ -14,7 +14,7 @@ import { jobBlockText } from '@ui/messages';
 import { TestWorld } from '../../scenarios/test-world';
 import { strings } from './ui-fixture';
 
-const GENERAL = 'No path: blocked by water, a locked door or undug rock. A Floor over water is a bridge: [b] Constructions.';
+const GENERAL = 'No path: no walk leads there from the hall. Water, undug rock or something shut lies between.';
 
 /** A miner at (20,20) outside a yard whose rock walls stand on x and y 30 and 40. */
 function yard(seed: string) {
@@ -49,6 +49,14 @@ function treeIn({ w }: Yard, x: number, y: number): TileIndex {
 }
 
 describe('T-NEW what holds a job with no path', () => {
+  it('T-1807: names the furniture across the only way in, and not the rock or a level beside it', () => {
+    const y = yard('no-way-coffin');
+    const tree = treeIn(y, 35, 35);
+    y.w.carve(y.w.index(30, 35, Z), TileKind.Floor);
+    y.w.build('coffin', y.w.index(30, 35, Z));
+    expect(says(y, 'chop', tree)).toBe(`No path: the coffin at (30,35,z${Z}) stands in the way. Take it down, or go round.`);
+  });
+
   it('names the locked door, then the rock once a wall stands in its place', () => {
     const y = yard('no-way-door');
     const tree = treeIn(y, 35, 35);

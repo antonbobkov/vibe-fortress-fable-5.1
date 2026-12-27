@@ -173,7 +173,7 @@ function readyToKill(ctx: PanelContext, id: EntityId): boolean {
 }
 
 /** What a member of a squad on duty is doing, in the order the status line counts them. */
-const SQUAD_STATES = ['on_raid', 'duel', 'at_post', 'standing', 'in_cover', 'fighting', 'shut_in', 'holding', 'waiting', 'gathering', 'standing_by', 'carrying', 'with_wounded', 'to_comrade', 'too_few', 'on_the_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'in_shelter', 'down', 'fled'] as const;
+const SQUAD_STATES = ['on_raid', 'duel', 'at_post', 'standing', 'in_cover', 'fighting', 'shut_in', 'holding', 'waiting', 'gathering', 'standing_by', 'carrying', 'with_wounded', 'to_comrade', 'too_few', 'on_the_way', 'no_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'in_shelter', 'down', 'fled'] as const;
 type SquadState = typeof SQUAD_STATES[number];
 
 /** What a member that its kill order cannot send is doing, by what holds it back ({@link heldBack}). */
@@ -234,7 +234,9 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   const map = readers.map;
   const near = pos !== undefined && pos.z === Math.floor(post / (map.w * map.h)) &&
     Math.max(Math.abs(pos.x - post % map.w), Math.abs(pos.y - Math.floor(post / map.w) % map.h)) <= 1;
-  return near ? 'at_post' : 'on_the_way';
+  if (near) return 'at_post';
+  // T-1807: no walk leads from where it stands to its post (water, a shut door, rock).
+  return pos !== undefined && readers.has('pathing') && !readers.pathing.reachable(map.index(pos.x, pos.y, pos.z), post, 'walker') ? 'no_way' : 'on_the_way';
 }
 
 /** Whom a member carries home, or is about to. */

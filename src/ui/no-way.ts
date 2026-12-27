@@ -3,7 +3,7 @@
  * locked door, the raised bridge, the deep water, the undug rock or the missing stair, where the map
  * can tell. It looks from the job outward for the cheapest way to a dwarf who could do it, going
  * through what stops a walker at a price: a thing the player shuts and opens at will costs least, a
- * tile to bridge, dig or build more. What that way goes through is what holds the job, for with it
+ * piece of furniture or another building little more, a tile to bridge, dig or build most. What that way goes through is what holds the job, for with it
  * gone the way is open.
  *
  * It is asked only for a job the player looks at, never for every row, and what it found is kept
@@ -38,7 +38,7 @@ const WALKER = { faction: 'fortress' } as const;
 
 /** What a tile that stops a walker costs to go through; a step up or down where no stair or ramp is costs `level`. */
 const COST: Readonly<Record<BarrierKind, number>> = {
-  door: 1, alert: 1, bridge: 1, floodgate: 1, forbidden: 1, water: 3, magma: 5, air: 3, tree: 6, wall: 6, building: 6, rock: 6, level: 6,
+  door: 1, alert: 1, bridge: 1, floodgate: 1, forbidden: 1, water: 3, magma: 5, air: 3, tree: 6, wall: 6, building: 2, rock: 6, level: 6,
 };
 const COST_MAX = 60;
 

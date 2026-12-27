@@ -79,8 +79,17 @@ const UNHAPPY_TIER = 1;
  * threshold, so an unhappy dwarf idles at the hearth sooner (`15` § Tiers and effects, T-1402).
  */
 export function leisureMark(ctx: TickContext, id: EntityId, need: NeedName): number {
-  const unhappy = ctx.readers.has('15') && ctx.readers.of<{ tier(id: EntityId): number }>('15').tier(id) <= UNHAPPY_TIER;
-  return unhappy ? WANT[need] : LEISURE_MARK;
+  return tierOf(ctx, id) <= UNHAPPY_TIER ? WANT[need] : LEISURE_MARK;
+}
+
+/** A dwarf's tier of happiness (`15` § Tiers and effects), Content without 15. */
+function tierOf(ctx: TickContext, id: EntityId): number {
+  return ctx.readers.has('15') ? ctx.readers.of<{ tier(id: EntityId): number }>('15').tier(id) : UNHAPPY_TIER + 1;
+}
+
+/** Whether a dwarf is Miserable, the lowest tier: one far from the hall then climbs home for company, comfort and joy after all (T-1808). */
+export function isMiserable(ctx: TickContext, id: EntityId): boolean {
+  return tierOf(ctx, id) < UNHAPPY_TIER;
 }
 
 function tile(ctx: TickContext, id: EntityId): TileIndex {

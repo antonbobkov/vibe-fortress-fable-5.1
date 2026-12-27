@@ -81,10 +81,25 @@ tick(): budget = PATH_NODES_PER_TICK (halved for non-dwarves under load shedding
     while budget > 0 and r.open non-empty:
       cur = open.pop(); if cur == to: r.state = ready(reconstruct); break
       if cur in closed: continue; closed.add(cur); r.expanded++; budget--
-      if r.expanded >= PATH_NODE_LIMIT: r.state = opts.nearest ? ready(reconstruct(bestSoFar)) : failed(too_far); break
+      if r.expanded >= (r.far ? FAR_NODE_LIMIT : PATH_NODE_LIMIT):
+        if not r.far and label(from) == label(to): r.far = true; init again; continue        // the second search, h = guide.toGo
+        r.state = opts.nearest ? ready(reconstruct(bestSoFar)) : failed(too_far); break
       for (j, c) in edges(cur, cls, faction): ng = g[cur] + c; if ng < g[j]: g[j] = ng; parent[j] = cur; open.push(j, ng + h(j)); track bestSoFar by min h
     if r.open empty and r.state == running: r.state = opts.nearest ? ready(reconstruct(bestSoFar)) : failed(unreachable)
-h(i) = max(|dx|,|dy|) * 1000 + |dz| * Z_HEURISTIC_COST
+h(i) = max(|dx|,|dy|) * 1000 + |dz| * Z_HEURISTIC_COST          // the first search
+h(i) = guide(to).toGo(i)                                        // a far walk's second search
+```
+
+The guide of the regions (22 § Far walks), a lazy Dijkstra over the chunk components from the target:
+
+```
+guide(to, cls): cost[region(to)] = 0; exit[region(to)] = to; open.push(region(to), 0)
+toGo(i): R = region(i); while R not settled and open non-empty: settle(); return cost[R] + across(i, exit[R])      // Infinity when never settled
+settle(): R = open.pop() (ties by the lower region number); settled.add(R)
+  for (mine, next) in portals[chunk(R)] with region(mine) == R, S = region(next) not settled:
+    c = cost[R] + across(exit[R], mine) + across(mine, next)
+    if c < cost[S] or (c == cost[S] and next < exit[S]): cost[S] = c; exit[S] = next; open.push(S, c)                // equals: the lower tile, so the order of the portals does not matter
+across(a, b) = the octile distance, 1000 a step and 1414 a diagonal, + |dz| * 1000
 ```
 
 `g`, `parent`, `closed` are typed arrays sized to the map with a generation stamp per request, so no clearing is needed. Ties in the heap break by tile index. Paths are arrays of tile indices from `from` (exclusive) to `to` (inclusive).

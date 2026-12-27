@@ -4,7 +4,8 @@
  * and the Jobs panel's no-path help names the bridge when the job lies past it (`panels.md` § Jobs).
  */
 
-import { TileKind } from '@core/map3d';
+import { C } from '@core/components';
+import { TileFlag, TileKind } from '@core/map3d';
 import type { MapReader, ReaderSet } from '@core/readers';
 import type { TileIndex } from '@core/types';
 import type { Registry } from '@core/registry';
@@ -53,10 +54,10 @@ export function treeLanding(registry: Registry, map: MapReader, span: readonly T
 
 /**
  * Whether a tile is a built floor over open space (a bridge's floor): a floor over open air, or over
- * water (a river's bed, its water in it). Ground is a floor over rock.
+ * water (a river's bed, its water in it). Ground is a floor over rock, and a cavern's own floor over a hollow is none (T-1807).
  */
 function bridgeFloor(map: MapReader, t: TileIndex, x: number, y: number, z: number): boolean {
-  if (map.kindAt(t) !== TileKind.Floor || z === 0) return false;
+  if (map.kindAt(t) !== TileKind.Floor || z === 0 || (map.flagsAt(t) & TileFlag.Constructed) === 0) return false;
   const below = map.index(x, y, z - 1);
   const under = map.kindAt(below);
   return under === TileKind.Open || (under === TileKind.Floor && map.fluidLevelAt(below) > 0);
@@ -92,12 +93,12 @@ function builtTreeLandings(registry: Registry, readers: ReaderSet): TreeLanding[
   return found;
 }
 
-/** The walker labels of a tile and its 26 neighbours that a walker stands on. */
-function labelsAround(readers: ReaderSet, tile: TileIndex, skip?: TileIndex): Set<number> {
+/** The walker labels of a tile and its 26 neighbours that a walker stands on, or of those on its own level (`rise` 0). */
+function labelsAround(readers: ReaderSet, tile: TileIndex, skip?: TileIndex, rise = 1): Set<number> {
   const map = readers.map;
   const out = new Set<number>();
   const { x, y, z } = map.unpack(tile);
-  for (let dz = -1; dz <= 1; dz += 1) {
+  for (let dz = -rise; dz <= rise; dz += 1) {
     for (let dy = -1; dy <= 1; dy += 1) {
       for (let dx = -1; dx <= 1; dx += 1) {
         if (!map.inBounds(x + dx, y + dy, z + dz)) continue;
@@ -111,18 +112,39 @@ function labelsAround(readers: ReaderSet, tile: TileIndex, skip?: TileIndex): Se
   return out;
 }
 
+/** The walker label where most of the dwarves stand, which is the hall's; 0 when nobody stands anywhere. */
+function hallLabel(readers: ReaderSet): number {
+  const count = new Map<number, number>();
+  for (const id of readers.entities.with(C.Labors)) {
+    const p = readers.entities.get(id, C.Position);
+    const label = p === undefined ? 0 : readers.pathing.labelOf(readers.map.index(p.x, p.y, p.z), 'walker');
+    if (label !== 0) count.set(label, (count.get(label) ?? 0) + 1);
+  }
+  let best = 0;
+  count.forEach((n, label) => { if (n > (count.get(best) ?? 0) || (n === count.get(best) && label < best)) best = label; });
+  return best;
+}
+
+/** Whether the ground round a job's place is joined to where most of the dwarves are: a walk there failed for something the labels do not see. */
+export function joinedToHall(readers: ReaderSet, tile: TileIndex): boolean {
+  if (!readers.has('pathing') || tile < 0) return false;
+  const home = hallLabel(readers);
+  return home !== 0 && labelsAround(readers, tile, undefined, 0).has(home);
+}
+
 /**
  * The built bridge whose tree landing stands between the fortress and `tile` (a job's place): the
- * tree's other side (its neighbours but the bridge's floor) is walked to from where the job is, and
- * the bridge's floor is not. Null when none is.
+ * hall walks onto the bridge's floor and not to the job, and the tree's other side (its neighbours
+ * but that floor) is walked to from where the job is. Null when none is (T-1807).
  */
 export function bridgeBlocking(registry: Registry, readers: ReaderSet, tile: TileIndex): TreeLanding | null {
   const map = readers.map;
   if (!readers.has('pathing') || tile < 0 || tile >= map.w * map.h * map.d) return null;
   const at = labelsAround(readers, tile);
-  if (at.size === 0) return null;
+  const home = hallLabel(readers);
+  if (at.size === 0 || joinedToHall(readers, tile)) return null;
   for (const landing of builtTreeLandings(registry, readers)) {
-    if (at.has(readers.pathing.labelOf(landing.floor, 'walker'))) continue;
+    if (readers.pathing.labelOf(landing.floor, 'walker') !== home) continue;
     const beyond = labelsAround(readers, landing.tree, landing.floor);
     beyond.delete(readers.pathing.labelOf(landing.floor, 'walker'));
     for (const label of beyond) if (at.has(label)) return landing;

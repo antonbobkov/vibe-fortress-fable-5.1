@@ -28,6 +28,8 @@
 import { CHUNK_SIZE } from './constants';
 import { LABELLED_MOVEMENT_CLASSES, movementClassCode } from './components';
 import type { Map3D } from './map3d';
+import { FAR_GUIDES_KEPT } from './path-constants';
+import { RegionGuide } from './region-guide';
 import type { ChunkIndex, MovementClass, TileIndex } from './types';
 
 /** The part of the tile graph connectivity needs. Implemented by `TileGraph` in `pathfinding.ts`. */
@@ -113,6 +115,8 @@ export class Connectivity {
   private readonly solid = new Uint8Array(LOCAL_STRIDE);
   private linkSort = new Float64Array(64);
   private parent = new Int32Array(0);
+  /** The guides of far walks, by class and target, for the labels as they are (`22` § Far walks). */
+  private readonly guides = new Map<string, RegionGuide>();
   private readonly dirtyStamp: Uint32Array;
   private readonly hoodStamp: Uint32Array;
   private stamp = 0;
@@ -182,6 +186,7 @@ export class Connectivity {
 
   /** Restore a pending query boundary after rebuilding the rest of the loaded map. */
   loadPendingState(saved: PendingConnectivityState): void {
+    this.guides.clear();
     for (const { cls, chunks } of saved.classes) {
       const state = this.stateOf(cls);
       for (const { chunk, local, count, portals } of chunks) {
@@ -467,6 +472,7 @@ export class Connectivity {
   /** Recompute everything, for every class. */
   rebuildAll(): void {
     this.revision += 1;
+    this.guides.clear();
     const chunks = this.map.chunkCount;
     for (let k = 0; k < this.classes.length; k += 1) {
       const cls = this.classes[k] as MovementClass;
@@ -497,6 +503,7 @@ export class Connectivity {
     this.lastDirty = dirty;
     if (dirty.length === 0) return 0;
     this.revision += 1;
+    this.guides.clear();
     this.stamp += 1;
     const stamp = this.stamp;
     for (let d = 0; d < dirty.length; d += 1) this.dirtyStamp[dirty[d] as ChunkIndex] = stamp;
@@ -712,6 +719,50 @@ export class Connectivity {
     const count = state.counts[c] as number;
     for (let k = 0; k < count; k += 1) if (state.globals[offset + k] === label) return true;
     return false;
+  }
+
+  /** `22` § Far walks: how many regions (chunk components) the class has. */
+  regionCount(cls: MovementClass): number {
+    const state = this.stateOf(cls);
+    const last = this.map.chunkCount - 1;
+    return last < 0 ? 0 : (state.offsets[last] as number) + (state.counts[last] as number);
+  }
+
+  /** `22` § Far walks: the number of a tile's region, in chunk order and then by local label, or -1 where the class cannot stand. */
+  regionOf(i: TileIndex, cls: MovementClass): number {
+    if (!this.map.validIndex(i)) return -1;
+    const state = this.stateOf(cls);
+    const local = state.local[i] as number;
+    return local === 0 ? -1 : (state.offsets[this.map.chunkOf(i)] as number) + local - 1;
+  }
+
+  /** `22` § Far walks: every edge that leaves the region (of chunk `c`): its tile, the tile beyond, and that one's region. */
+  eachPortal(region: number, c: ChunkIndex, cls: MovementClass, fn: (from: TileIndex, to: TileIndex, beyond: number) => void): void {
+    const state = this.stateOf(cls);
+    const portals = state.portals[c] as number[];
+    const mine = region - (state.offsets[c] as number) + 1;
+    for (let k = 0; k < portals.length; k += 2) {
+      const from = portals[k] as number;
+      if (state.local[from] !== mine) continue;
+      const to = portals[k + 1] as number;
+      const beyond = this.regionOf(to, cls);
+      if (beyond >= 0) fn(from, to, beyond);
+    }
+  }
+
+  /** `22` § Far walks: the way to `target` over the regions, kept for the next walk there until the labels change. */
+  guideTo(target: TileIndex, cls: MovementClass): RegionGuide {
+    const key = `${cls}|${target}`;
+    let guide = this.guides.get(key);
+    if (guide === undefined) {
+      guide = new RegionGuide(this.map, this, target, cls);
+      if (this.guides.size >= FAR_GUIDES_KEPT) {
+        const oldest = this.guides.keys().next();
+        if (oldest.done !== true) this.guides.delete(oldest.value);
+      }
+      this.guides.set(key, guide);
+    }
+    return guide;
   }
 
   /** Number of local components in a chunk, for tests and the debug overlay. */

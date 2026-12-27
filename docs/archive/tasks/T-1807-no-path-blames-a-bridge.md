@@ -1,6 +1,8 @@
 # T-1807 — "No path" blames a bridge that is not there
 
-**Source:** [play-test 59](../../reports/audits/2026-12-27-playtest-59.md), finding 2 · **Kind:** fault · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-27.
+
+**Source:** [play-test 59](../../../reports/audits/2026-12-27-playtest-59.md), finding 2 · **Kind:** fault · **Severity:** high · **Size:** S · **Needs:** nothing · **Status:** done
 
 ## What was seen
 
@@ -16,6 +18,13 @@
 1. Name a bridge only when it is one: a built floor over water or air, on the way between the hall and the place.
 2. Never name one when the hall itself is joined to the place, or when it lies on another level far away.
 3. With nothing known, say what is known: "No walk leads there from the hall." For a place shut in by furniture, name the furniture, as the alert for the shut-in dwarf already does ("Coffin #61 at (78,73,z32) shuts Thurid Veindelve off").
+
+## Decision
+
+- A bridge is a floor somebody built (its Constructed flag), over water or air. It is named only when the hall walks onto it and not to the job's place. "The hall" is where most of the dwarves can walk to, so a dwarf shut in behind the coffins does not make his cell the hall.
+- The search for what holds a job took a new stair through the rock for as cheap as moving a coffin (6 and 6), and named the rock. A building costs 2 now: `d05` says "No path: the coffin at (77,67,z32) stands in the way. Take it down, or go round."
+- With nothing known: "no walk leads there from the hall", and where the ground is joined and the walk failed all the same, that. The tunnel at (24,74,z4) is walked to since T-1806.
+- A soldier whose post no walk leads to is "with no way there" in the squad's line, and not "on the way".
 
 ## How to reproduce
 

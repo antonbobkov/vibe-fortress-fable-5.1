@@ -109,6 +109,8 @@ export interface JobsStateV1 {
   toolAway?: [EntityId, Tick][];
   /** § Job steps, *Turned back*: the tick the player was last told of each danger; omitted when none. */
   turnsTold?: [string, Tick][];
+  /** § Assignment, *The tile behind*: per digger that has just dug a tile, the tile, until when he is asked first, the jobs kept for him, and whether it is far from the hall, ascending digger id; omitted when none. */
+  faces?: [EntityId, TileIndex, Tick, number[], boolean][];
   /** 11 has ticked once: its producers and 13's items are connected (D-082). */
   ticked?: boolean;
 }

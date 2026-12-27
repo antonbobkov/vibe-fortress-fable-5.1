@@ -17,6 +17,15 @@ export const Z_HEURISTIC_COST = 1000;
 /** `22` § A*: nodes expanded by one request before it fails `too_far`. */
 export const PATH_NODE_LIMIT = 8000;
 
+/** `22` § Far walks: nodes the second search of a far walk expands, along the guide of the regions, before it fails `too_far`. */
+export const FAR_NODE_LIMIT = 8000;
+
+/** `22` § Far walks: guides kept for the targets of far walks until the labels change; derived. */
+export const FAR_GUIDES_KEPT = 16;
+
+/** `22` § Far walks: how long a mover whose walk failed `too_far` does not search for that place again. */
+export const FAR_RETRY_TICKS = 100;
+
 /** `22` § A*: nodes expanded across all requests in one tick. */
 export const PATH_NODES_PER_TICK = 24000;
 

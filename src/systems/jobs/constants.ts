@@ -34,6 +34,14 @@ export const STAND_POCKET_TILES = 256;
 export const PATIENT_SUMMON_PRIORITY = 1;
 /** § Assignment, a lever under the Hearth alert: every so many ticks it is looked who of the sheltering goes out to it. */
 export const LEVER_LOOK_TICKS = 10;
+/** The jobs that dig (`jobs.md`): what lies behind a tile is known by them (§ Assignment, *The tile behind*). */
+export const DIGGING: readonly string[] = ['dig', 'channel', 'carve_stairs', 'carve_ramp'];
+/** § Assignment, *The tile behind*: how long a digger waits for the tile behind the one just dug to be ready for work, and nobody else is given it (unmeasured). */
+export const DIG_ON_TICKS = 5;
+/** § Assignment, *The tile behind*: a digger this many steps from the hearth hall digs on before he goes home for company, comfort or joy: some eight hours' walk (unmeasured). */
+export const FAR_FACE_STEPS = 56;
+/** § Assignment, *The tile behind*: a far digger who eats, drinks and sleeps this near his face finds it kept for him when he is done (unmeasured). */
+export const FACE_STAY_TILES = 24;
 /** Hauling is below default work. */
 export const HAUL_PRIORITY = 6;
 export const HAUL_PRIORITY_FOOD = 5;
