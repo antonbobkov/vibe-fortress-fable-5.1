@@ -54,7 +54,7 @@ describe('T-1228 the study hints', () => {
     f.screen.build.choose('w');
     f.draw();
     expect(f.screen.ui.hintsShown).toContain('hint_study');
-    expect(f.log()).toContain('A workshop the hall does not know is worked out at one it has.');
+    expect(f.log()).toContain('A workshop the hall does not know is researched at one it has.');
     f.draw();
     expect(f.log().split(hint('hint_study').slice(0, 30)).length).toBe(2);
   });
@@ -125,13 +125,13 @@ describe('T-1228 the Build list and Add order with a study', () => {
     const ids = f.screen.build.studies(f.screen.ctx).listed.map((s) => s.row.id);
     f.screen.build.list.selected = rows + ids.indexOf('ws_craftdwarf');
     f.draw();
-    expect(f.screen.statusRow2()).toBe('↑↓ choose · Enter work it out · Esc back');
+    expect(f.screen.statusRow2()).toBe('↑↓ choose · Enter research · Esc back');
     f.screen.key(press('Enter'));
     f.w.step(1);
     f.draw();
-    expect(f.screen.statusRow2()).toContain('Ordered: work out');
+    expect(f.screen.statusRow2()).toContain('Ordered: research');
     f.screen.clearNotice();
-    expect(f.screen.statusRow2()).toBe('↑↓ choose · being worked out · Esc back');
+    expect(f.screen.statusRow2()).toBe('↑↓ choose · being researched · Esc back');
   });
 
   it('Add order: a study chosen hides quantity, mode and material, and Tab steps only to Where', () => {
@@ -141,7 +141,7 @@ describe('T-1228 the Build list and Add order with a study', () => {
     for (const ch of 'craftsdwarf') f.screen.key(press(ch));
     let text = f.draw();
     expect(f.screen.orders.pickerRecipe(f.screen.ctx)?.study).toBe('ws_craftdwarf');
-    expect(text).toContain('A study is ordered once');
+    expect(text).toContain('Research is ordered once');
     expect(text).not.toMatch(/Quantity|Material/);
     expect(text).toContain('Where');
     f.screen.key(press('Tab'));
@@ -154,7 +154,7 @@ describe('T-1228 the Build list and Add order with a study', () => {
     text = f.draw();
     expect(text).toMatch(/Quantity/);
     expect(text).toMatch(/Material/);
-    expect(text).not.toContain('A study is ordered once');
+    expect(text).not.toContain('Research is ordered once');
   });
 });
 

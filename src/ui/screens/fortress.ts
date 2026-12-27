@@ -979,7 +979,7 @@ export class FortressScreen implements Screen {
 
   /**
    * Status row 2 while a Build list is open and nothing is picked: what `Enter` does on the highlighted
-   * row. A building is picked; a study under "To work out" is ordered (12 § Studies), and one ordered
+   * row. A building is picked; a study under "Research" is ordered (12 § Studies), and one ordered
    * already has nothing for `Enter` to do.
    */
   private buildChooseLine(): string {
@@ -990,7 +990,7 @@ export class FortressScreen implements Screen {
 
   /**
    * 24 § Hints: the first time Build › Workshops shows a fortress that studies with some workshop it
-   * does not know (under "To work out", or counted by its last line), `hint_study` says how one is worked out.
+   * does not know (under "Research", or counted by its last line), `hint_study` says how one is worked out.
    */
   private noteStudyList(): void {
     if (this.ui.panel !== 'build' || this.build.category !== 'workshop' || this.ui.hintsShown.includes('hint_study')) return;
@@ -4838,7 +4838,7 @@ export class FortressScreen implements Screen {
       }
       // `[o]` shows every order again after a workshop's own list.
       if (opened.id === 'orders') { this.orders.workshopId = 0; this.orders.list.selected = 0; this.orders.picker.open = false; this.orders.materialOpen = false; this.ordersBack = null; }
-      // `[d] dig` (the status strip, `hint_dig`): the panel opens with Dig chosen (D-241); `d` again chooses Dig (D-253).
+      // `[d] designate` (the status strip, `hint_dig`): the panel opens with Dig chosen (D-241); `d` again chooses Dig (D-253).
       if (opened.id === 'designate' && !this.tool.active) this.tool.choose('d');
     }
     return true;

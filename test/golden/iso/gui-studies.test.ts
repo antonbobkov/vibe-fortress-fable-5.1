@@ -1,8 +1,8 @@
 /**
  * T-1226 picture goldens `gui-studies-*`: the panels of a fortress that studies (12 § Studies) in
- * graphics mode: Build › Workshops with "To work out" and a study chosen, the mason's Workshop panel
+ * graphics mode: Build › Workshops with "Research" and a study chosen, the mason's Workshop panel
  * with its studies as cards and a study chosen, Orders with the study's order chosen, and Add order
- * filtered to a study and recipes not worked out yet (24 § Graphical interface › Graphical layouts).
+ * filtered to a study and recipes not researched yet (24 § Graphical interface › Graphical layouts).
  * The map rect is left out. See `gui-pictures.ts`.
  */
 

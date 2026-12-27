@@ -53,7 +53,7 @@ export const BUILD_CATEGORIES: readonly { readonly key: string; readonly id: Bui
 /**
  * The wagon is "placed at embark only": it is not in the menu. A workshop is listed only if a recipe
  * names it or a job is worked at it ({@link offered}), and the fortress knows it (12 § Studies): one it
- * has not worked out is offered under "To work out" instead.
+ * has not worked out is offered under "Research" instead.
  */
 function listed(row: BuildingRow, ctx: PanelContext): boolean {
   return offered(row, ctx) && (row.category !== 'workshop' || !ctx.readers.has('12') || ctx.readers.of<WorkshopsReader>('12').knowsWorkshop(row.id));
@@ -280,7 +280,7 @@ export class BuildTool {
 
   /**
    * `Enter` or a click on a row of the list: the highlighted building becomes the tool. On a row under
-   * "To work out" (with `ctx`) the study is ordered at its host instead, and the list stays open.
+   * "Research" (with `ctx`) the study is ordered at its host instead, and the list stays open.
    */
   arm(ctx?: PanelContext): boolean {
     if (this.category === null) return false;
@@ -347,7 +347,7 @@ export class BuildTool {
   }
 
   /**
-   * 12 § Studies, the Build list's "To work out" (`fortress-screen.md` § Build tool): in the Workshops
+   * 12 § Studies, the Build list's "Research" (`fortress-screen.md` § Build tool): in the Workshops
    * list of a fortress that studies, each workshop not yet known whose study is ordered, or whose host
    * stands with a trial's stuff in stock, in the studies table's order; and how many others there are,
    * `unbuilt` of them at a host not built yet (the rest wait for a trial's stuff).
@@ -384,7 +384,7 @@ export class BuildTool {
     return list;
   }
 
-  /** The study of the highlighted row, when it is one under "To work out". */
+  /** The study of the highlighted row, when it is one under "Research". */
   currentStudy(ctx: PanelContext): BuildStudy | undefined {
     const n = this.rows(ctx).length;
     return this.list.selected < n ? undefined : this.studies(ctx).listed[this.list.selected - n];
@@ -1021,7 +1021,7 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
     const figure = tool.countText(ctx, r);
     return { name: tool.rowName(ctx, r), inputs: inputText(r, ctx.registry, ctx.strings), count: figure === '' ? '' : ` (${figure})` };
   };
-  // What each drawn row is: a building, a study under "To work out", or neither (a heading, the folded count).
+  // What each drawn row is: a building, a study under "Research", or neither (a heading, the folded count).
   const kinds: ({ readonly building: BuildingRow } | { readonly study: BuildStudy } | null)[] = [];
   const grouped: GroupRow[] = rows.map((r): GroupRow => {
     kinds.push({ building: r });
@@ -1152,7 +1152,7 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
 }
 
 /**
- * A row under "To work out" (12 § Studies): the workshop it opens, the workshop it is worked out at,
+ * A row under "Research" (12 § Studies): the workshop it opens, the workshop it is worked out at,
  * then the trials the hall's best dwarf at its craft would need, what each uses up and how much of the
  * first is in stock ("3 trials · 1 stone each (14)"), or its points while it is ordered. In glyph mode
  * the later lines stand `indent` cells in; in graphics mode they stand under the name, past the picture.
@@ -1180,8 +1180,8 @@ export function buildStudyLines(ctx: PanelContext, tool: BuildTool, study: Build
 }
 
 /**
- * Under the list, for a chosen study row: who makes its trials and where, and `[Enter] work it out`, or
- * where it is being worked out already.
+ * Under the list, for a chosen study row: who makes its trials and where, and `[Enter] research`, or
+ * where it is being researched already.
  */
 function drawStudyHelp(s: Surface, rect: Rect, tool: BuildTool, study: BuildStudy, ctx: PanelContext): void {
   const t = s.theme;

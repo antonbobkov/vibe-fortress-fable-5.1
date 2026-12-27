@@ -450,11 +450,11 @@ describe('T-424 a rebound key is named wherever a key is named', () => {
     const g = game();
     await g.start({ embark: 'default' });
     expect(g.keymap.rebind(at(g.keymap, 'fortress_panel', 'designate'), key('q'))).toBeNull();
-    expect(g.fortress.statusRow2()).toContain('[q] dig');
+    expect(g.fortress.statusRow2()).toContain('[q] designate');
     g.render();
-    expect(g.textRows().join('\n')).toContain('[q] dig');
-    const row = g.textRows().findIndex((r) => r.includes('[q] dig'));
-    const col = (g.textRows()[row] as string).indexOf('[q] dig');
+    expect(g.textRows().join('\n')).toContain('[q] designate');
+    const row = g.textRows().findIndex((r) => r.includes('[q] designate'));
+    const col = (g.textRows()[row] as string).indexOf('[q] designate');
     const center = g.cellCenter(col + 1, row);
     g.pointerDown({ x: center.x, y: center.y, button: 0, shift: false, ctrl: false, alt: false, meta: false });
     expect(g.ui.panel).toBe('designate');
