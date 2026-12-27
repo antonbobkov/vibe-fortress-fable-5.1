@@ -8,6 +8,7 @@ import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
+import { depotDressings } from '@systems/health/depot-dressings';
 import { HOSPITAL_DEFAULT_SUPPLIES } from '@systems/health/constants';
 import { hospitalWantsOf } from '@systems/health/supplies';
 
@@ -84,8 +85,9 @@ export function hospitalWantsItem(env: Env, itemId: EntityId): boolean {
   return dressings !== null && dressings.held < dressings.wanted;
 }
 
-/** No bandage and no cloth is to be had in the whole fortress (not forbidden, reserved, owned or carried). */
+/** No bandage and no cloth is to be had in the whole fortress (not forbidden, reserved, owned or carried), nor at a depot, off which a wound may take it (17 § Patients and hospitals, *Cloth at the depot*). */
 export function noDressingToBeHad(env: Env): boolean {
   const it = env.readers.has('13') ? env.readers.of<ItemsReader>('13') : null;
-  return it !== null && it.countAvailable({ category: 'medical/bandage' }) + it.countAvailable({ category: 'textile/cloth' }) === 0;
+  return it !== null && it.countAvailable({ category: 'medical/bandage' }) + it.countAvailable({ category: 'textile/cloth' }) === 0 &&
+    depotDressings(env.readers, env.registry).length === 0;
 }

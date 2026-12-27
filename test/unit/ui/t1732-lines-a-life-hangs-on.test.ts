@@ -132,3 +132,38 @@ describe('T-1733 the restless dead of an old battlefield', () => {
     expect(near(dusk(4))).toBeDefined();
   });
 });
+
+describe('a dwarf bleeds and there is no bandage or cloth (play-test 61)', () => {
+  const play = (seed: string, danger: boolean, alert: boolean) => {
+    const f = setup(seed);
+    f.screen.settings.autoPauseDanger = danger;
+    f.screen.settings.autoPauseAlert = alert;
+    const [asa, jarl] = [f.w.spawnDwarf({ at: f.w.index(20, 20, Z), name: 'Asa Forgehall' }), f.w.spawnDwarf({ at: f.w.index(24, 20, Z), name: 'Jarl Stormfist' })] as const;
+    f.w.game.world.onEvents((batch) => f.screen.onEvents(batch));
+    /** A cut, and the speed five ticks after it. */
+    const cut = (id: EntityId): number => {
+      f.state.speed = 4;
+      f.w.game.world.emit(event({ type: 'DamageDealt', defenderId: id, attackerId: 0, part: 'left_arm', damageType: 'edge', amount: 9 }));
+      f.w.step(5);
+      return f.state.speed;
+    };
+    return { ...f, asa, jarl, cut };
+  };
+
+  it('stops the clock once for each of the wounded, by either auto-pause setting, and shows the line and the place', () => {
+    const f = play('bleeding-stops', true, false);
+    expect(f.cut(f.asa)).toBe(0);
+    expect(f.screen.log.lines.some((l) => l.text.startsWith('Asa Forgehall is bleeding and there is no bandage or cloth'))).toBe(true);
+    expect(f.state.centred).toContain(f.w.index(20, 20, Z));
+    // Another dwarf stops it too, though the day's line only grows; a second cut of the first does not.
+    expect(f.cut(f.jarl)).toBe(0);
+    expect(f.cut(f.asa)).toBe(4);
+    const g = play('bleeding-alert', false, true);
+    expect(g.cut(g.asa)).toBe(0);
+  });
+
+  it('with both settings off the clock runs on', () => {
+    const f = play('bleeding-off', false, false);
+    expect(f.cut(f.asa)).toBe(4);
+  });
+});

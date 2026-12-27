@@ -3,9 +3,10 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { Game } from '@app/game';
 import { loadContent } from '@content/loader';
 import type { BuildingsSystem } from '@systems/buildings';
-import type { ItemCore } from '@systems/items';
+import type { ItemCore, ItemsReader } from '@systems/items';
 import type { TradeReader } from '@systems/trade';
-import { depotOffers } from '@ui/depot-offers';
+import { DEPOT_OFFER_CATEGORIES } from '@ui/constants';
+import { depotOffers, dressingsKept } from '@ui/depot-offers';
 import { drawDepotPanel } from '@ui/panels/depot';
 import { MockCanvas, mockCanvasFactory } from '../render/canvas-mock';
 import { press, surface } from './ui-fixture';
@@ -58,5 +59,48 @@ describe('the goods to send of the Depot panel', () => {
     expect(g.host.readers.of<TradeReader>('20').depotHauls(depot)).toBe(12);
     expect(depotOffers(g.fortress.ctx).some((o) => o.name === 'amulets')).toBe(false);
     expect(lines().some((l) => l.includes('12 stacks on the way here.'))).toBe(true);
+  });
+
+  it('offers no cloth while the hall needs it for wounds, one a dwarf and no fewer than its hospitals keep, and says so', () => {
+    const cloth = (): number => depotOffers(g.fortress.ctx).find((o) => o.name.includes('cloth'))?.count ?? 0;
+    const items = g.host.readers.of<ItemsReader>('13');
+    const had = items.countAvailable({ category: 'textile/cloth' }) + items.countAvailable({ category: 'medical/bandage' });
+    // The wagon's few are the first wounds': a default hospital keeps ten.
+    expect(had).toBeLessThanOrEqual(dressingsKept(g.fortress.ctx));
+    expect(dressingsKept(g.fortress.ctx)).toBe(10);
+    make('cloth', 'flax_cloth', dressingsKept(g.fortress.ctx) - had);
+    g.host.step(1);
+    expect(cloth()).toBe(0);
+    make('cloth', 'flax_cloth', 6);
+    g.host.step(1);
+    expect(cloth()).toBeGreaterThan(0);
+    expect(items.countAvailable({ category: 'textile/cloth' }) - cloth()).toBeGreaterThanOrEqual(10);
+    // Marked and not fetched yet, it is as good as gone: the same key does not send the kept ones after it.
+    const at = depotOffers(g.fortress.ctx).findIndex((o) => o.name.includes('cloth'));
+    g.fortress.key(press(String(at + 1)));
+    g.host.step(1);
+    expect(cloth()).toBe(0);
+    const s = surface(44, 40);
+    drawDepotPanel(s, { col: 0, row: 0, cols: 44, rows: 40 }, g.fortress.depot, g.fortress.ctx, () => {});
+    expect(s.tooltips.map((t) => t.text).join(' ')).toContain('The hall keeps food and drink for 28 days, 10 cloth and bandages for wounds, and what its orders, buildings and wishes wait for.');
+  });
+
+  it('keeps what an order waits for', () => {
+    const gems = (): number => depotOffers(g.fortress.ctx).find((o) => o.name.includes('cut'))?.count ?? 0;
+    make('cut_gem', 'ruby', 1, 3);
+    g.host.step(1);
+    expect(gems()).toBe(3);
+    const recipe = g.registry.table('recipes').index('make_circlet');
+    expect(g.host.world.applyCommand({ type: 'AddWorkOrder', workshopId: 0, order: { recipe, remaining: 2, mode: 'once', threshold: 0, priority: 5, materialFilter: null } } as never).ok).toBe(true);
+    g.host.step(1);
+    expect(gems()).toBe(1);
+  });
+
+  it('nothing a hall lives by is among its kinds: tools, seed, fuel, coffins, a medic\'s things', () => {
+    const items = g.registry.table<{ id: string; category: string }>('items');
+    const kinds = items.ids().map((id) => items.byId(id)!).filter((row) => DEPOT_OFFER_CATEGORIES.some((node) => row.category === node || row.category.startsWith(`${node}/`)));
+    for (const node of ['tool', 'seed', 'bar', 'wood', 'medical', 'furniture', 'container', 'weapon', 'armor', 'clothing', 'food/plant', 'textile/thread']) {
+      expect(kinds.filter((row) => row.category === node || row.category.startsWith(`${node}/`)).map((row) => row.id)).toEqual([]);
+    }
   });
 });

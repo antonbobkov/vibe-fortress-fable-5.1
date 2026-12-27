@@ -849,7 +849,9 @@ export class FortressScreen implements Screen {
     // T-1827: what goes on for an hour or an evening. The game stops once as it begins, and goes on at normal speed, with a key to go there.
     const evening = event.type === 'EmbersLifted' || event.type === 'HarvestCalled' || event.type === 'MidwinterCalled';
     const waits = event.type === 'GuestLine' && done.line.guest !== undefined;
-    if (event.type !== 'CavernBreached' && event.type !== 'VaultOpened' && event.type !== 'DeepsilverMined' && !evening && !waits && event.type !== 'TravellerOffered' && event.type !== 'GuestCame' && event.type !== 'RaidersOffer' && !fell) return;
+    // 17 § Player-facing behavior: a dwarf bleeds with nothing to bandage it, and only the player can find it something. Once a patient.
+    const bleeds = event.type === 'NoDressing' && this.firstUndressed(Number(event['id'] ?? 0));
+    if (event.type !== 'CavernBreached' && event.type !== 'VaultOpened' && event.type !== 'DeepsilverMined' && !evening && !waits && !bleeds && event.type !== 'TravellerOffered' && event.type !== 'GuestCame' && event.type !== 'RaidersOffer' && !fell) return;
     if (this.settings.autoPauseDanger || this.settings.autoPauseAlert) {
       // 21 § The traveller snowed in; 18 § Party AI, Shut in: a question that only the player can answer, and a life hangs on it.
       if (evening && this.host.speed() > 1) this.host.setSpeed(1);
@@ -863,6 +865,19 @@ export class FortressScreen implements Screen {
     // 10 § The harvest evening: the view goes there, and the fire is mark enough.
     else if (event.type === 'HarvestCalled') this.focusOn(done.focus);
     else this.focusLine(done.focus);
+  }
+
+  /** Whose lack of a dressing has stopped the clock, by dwarf and admission. */
+  private readonly undressed = new Set<string>();
+
+  /** Whether this is the first `NoDressing` of a dwarf since it became a patient; false for an animal. */
+  private firstUndressed(id: EntityId): boolean {
+    const patient = this.host.readers.entities.get(id, C.Patient);
+    if (patient === undefined) return false;
+    const key = `${id}:${patient.admittedTick}`;
+    if (this.undressed.has(key)) return false;
+    this.undressed.add(key);
+    return true;
   }
 
   /** The player is in the middle of something the view must not be taken from: a panel, a page or a tool open, a drag, a creature followed, or a fight. */

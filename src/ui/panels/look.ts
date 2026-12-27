@@ -30,6 +30,7 @@ import { personLines } from '../persons';
 import { goodsWaiting, goodsWaitText } from '../goods-wait';
 import { jobWaitText } from '../job-wait';
 import { stocksTopCategory } from '../stock-category';
+import { dressingsDepot } from '@systems/health/depot-dressings';
 import { noDressingToBeHad } from '../hospital';
 import { locksHold } from '../shut-in';
 import type { AnimalsReader } from '@systems/animals/reader';
@@ -479,7 +480,8 @@ export function careLine(readers: ReaderSet, registry: Registry, strings: String
     if (bandaging?.state === 'blocked' && bandaging.blockedReason === 'missing_input') {
       const away = noDressingToBeHad({ readers, registry }) ? 'ui.look.care.no_dressing'
         : locksHold(readers) ? 'ui.look.care.dressing_shut_out' : 'ui.look.care.dressing_out_of_reach';
-      return say(away, {}, true);
+      const depot = away === 'ui.look.care.no_dressing' ? 0 : dressingsDepot(readers, registry);
+      return depot === 0 ? say(away, {}, true) : say(`${away}.depot`, { depot: buildingName({ readers, registry }, depot) }, true);
     }
     // T-1364: its bandaging waits for a medic who cannot get to it (a locked door, a cut-off hall).
     if (bandaging?.state === 'blocked' && bandaging.blockedReason === 'unreachable' &&

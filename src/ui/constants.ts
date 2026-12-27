@@ -88,6 +88,7 @@ export const LOG_STARVING_NAMES = 6;
 export const LOG_CROWDS: readonly string[] = Object.freeze([
   'announce.patient_admitted', 'announce.dwarf_unconscious', 'announce.limb_lost', 'announce.no_dressing',
   'announce.dressing_promised', 'announce.dressing_held', 'announce.dressing_shut_out', 'announce.dressing_out_of_reach',
+  'announce.dressing_shut_out.depot', 'announce.dressing_out_of_reach.depot',
   'announce.sulk.day_off', 'announce.sulk.argue', 'announce.sulk.weep',
 ]);
 
@@ -260,6 +261,8 @@ export const DEPOT_OFFERS = 9;
 export const DEPOT_OFFER_CATEGORIES: readonly string[] = ['craft', 'stone/gem_cut', 'textile/cloth', 'drink', 'food/meal', 'food/fish/cured', 'food/meat/cured', 'food/cheese', 'food/honey'];
 /** The days of the hall's own eating and drinking that stay out of what it offers. */
 export const DEPOT_OFFER_DAYS = 28;
+/** The bandages and cloth, for each dwarf of the hall, that stay out of what it offers: at least what its hospitals keep. */
+export const DEPOT_OFFER_DRESSINGS_PER_DWARF = 1;
 /** The marks a kind is worth, all of it, to be offered. */
 export const DEPOT_OFFER_MIN_VALUE = 10;
 
