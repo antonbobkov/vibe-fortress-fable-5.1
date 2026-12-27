@@ -100,6 +100,7 @@ In a later winter somebody stands at the hall's door in the snow. (Who else may 
 - `immigration.waveToCome()` — how many the evaluation to come would bring if it brings a wave; null while it cannot, or for one of Year 1's guaranteed waves
 - `immigration.lastSkipWealth()` — `{ wealth, need }` as they were at the last skip when it was for wealth, or null
 - `immigration.traveller()` — the traveller at the door, by the hearth or on their way out: who they are, what they take till spring and what of it there is, whom they teach, how long they wait, and what such a one may pay with; or null. `immigration.guest()`: [28](28-guests.md)
+- `immigration.supperGuests()` — how many guests the hall is to feast on an evening to come, else 0 ([28](28-guests.md) § The Thane next door)
 
 ### Commands
 

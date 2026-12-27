@@ -81,6 +81,8 @@ function takes(ctx: Ctx, who: GuestView, words: Record<string, string | number>)
     const enough = have >= need;
     out.push({ text: s.get(enough ? 'ui.inspiration.has' : 'ui.inspiration.lacks', { text }), tone: enough ? 'text' : 'bad', hang: 2, right: part === 'hall' ? tier(have) : s.get('ui.inspiration.have', { have }), rightTone: enough ? 'good' : 'bad' });
   }
+  // 28 § The Thane next door: from the yes to the evening the good meals are kept.
+  if (who.kind === 'thane' && (who.phase === 'road' || who.phase === 'guest') && who.grade === undefined) out.push({ text: s.get('ui.guest.kept'), tone: 'dim' });
   if (who.grade !== undefined) out.push({ text: said(ctx, who, `grade.${who.grade}`), tone: who.grade === 'poor' ? 'bad' : who.grade === 'great' ? 'good' : 'value' });
   if (who.hungry > 0) out.push({ text: s.get('ui.guest.hungry'), tone: 'bad' });
   return out;

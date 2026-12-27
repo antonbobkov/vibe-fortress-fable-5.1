@@ -337,7 +337,7 @@ x 20 drinks other than last winter's
 
 ### The harvest evening
 
-From its offer to its evening (10 § The harvest evening) it has the same line, `[f]` and page: `A harvest evening in 32 days? Your answer: [f]. Still wanted: turnips, bramble berries and a new barrel.` The two are never offered at once. Its keys are the feast's (`midwinter`).
+From its offer to its evening (10 § The harvest evening) it has the same line, `[f]` and page: `A harvest evening in 32 days? Your answer: [f]. Still wanted: turnips, bramble berries and a new barrel.` The two are never offered at once. Its keys are the feast's (`midwinter`). Under a crop of the fields that is wanting, the last day to sow it, or that it is too late, and what stands in the plots; from the day before on, the place of the fire or what keeps the hall by its hearth.
 
 ```
 The harvest evening
@@ -345,8 +345,9 @@ At sunset, in 11 days.
 It is called. The hall is looking at its
 turnips in a new way.
 ──────────────────────────────────────
-It asks for:                 2 missing
-√ 9 turnips                    9 of 9
+It asks for:                 3 missing
+x 9 turnips                    0 of 9
+  From the fields: sow it by Summer 27.
 x 9 bramble berries            4 of 9
   Off the bushes: Designate [d],
   Gather plants.

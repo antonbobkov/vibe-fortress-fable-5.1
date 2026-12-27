@@ -511,6 +511,12 @@ export class Guests {
 
   // ---------- § The Thane next door ----------
 
+  /** How many of them the hall is to feast on an evening to come: from the player's yes to the feast. */
+  supperGuests(): number {
+    const now = this.state.now;
+    return now?.kind === 'thane' && (now.phase === 'road' || now.phase === 'guest') && now.grade === undefined ? THANE_PARTY : 0;
+  }
+
   private road(ctx: TickContext, now: GuestState, hour: number): void {
     const { due = 0 } = now;
     if (now.told === undefined && ctx.tick >= due - THANE_SOON_DAYS * TICKS_PER_DAY) {

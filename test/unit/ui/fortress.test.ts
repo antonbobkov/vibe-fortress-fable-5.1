@@ -570,6 +570,7 @@ describe('T-M1-14 announcements', () => {
       MidwinterFeast: 'alert',
       HarvestOffered: 'alert',
       HarvestBrought: 'note',
+      HarvestPlace: 'note',
       HarvestPassed: 'note',
       HarvestEvening: 'alert',
       HarvestLine: 'note',
