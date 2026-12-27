@@ -18,7 +18,7 @@ import type { PlantsReader } from '@systems/plants';
 import { butcherParts, butcherYields, fieldYields } from './butcher';
 import { cardinal, waterOfBank, floodBodies, type WaterBody } from './fishing';
 import { AUTO_BUTCHER, BUTCHER_ROT_LIMIT, BUTCHER_TICKS, FIELD_BUTCHER_PERCENT, FISH_BASE_PERMILLE, FISH_PER_SKILL, FISH_PER_TILE, FISH_REGEN_PERCENT,
-  FISH_RETRY_TICKS, FISH_TICKS, HUNT_COMPANY_TILES, HUNT_MIN_SIZE, HUNT_SKILL, MIN_FISHING_TILES, NETTLE_STING_PERMILLE, FISH_ITEM, FISH_MATERIAL } from './constants';
+  FISH_RETRY_TICKS, FISH_TICKS, HUNT_MIN_SIZE, MIN_FISHING_TILES, NETTLE_STING_PERMILLE, FISH_ITEM, FISH_MATERIAL } from './constants';
 
 /** `09` § Gathering: the stream of the nettle's sting, its own so no other draw moves. */
 export const STINGS_STREAM = '09.stings';
@@ -56,7 +56,6 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
    */
   private callOffDue = true;
   private launcherTypes: readonly number[] | null = null;
-  private launcherSkills: readonly number[] | null = null;
   private readonly producer: JobProducer = {
     id: 'foraging',
     produce: (ctx, sink) => this.produce(ctx, sink),
@@ -88,13 +87,6 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
       isHuntable: (s) => this.huntable.has(this.speciesIndex(s)),
       armed: () => this.armed(),
       huntTargets: () => this.animals.wildList().filter((id) => this.huntable.has(this.world?.entities.get(id, C.Creature)?.species ?? 0) && !this.hunterAssignments.has(id)),
-      huntSkill: (s) => this.huntSkill(s),
-      shooting: (id) => this.shooting(id),
-      standsUpTo: (id, s) => {
-        const need = this.huntSkill(s);
-        return need === 0 || this.shooting(id) >= need || this.world?.entities.get(id, C.Labors)?.huntsByHand === true;
-      },
-      company: (id) => this.company(id),
       waterBodyAt: (tile) => { this.ensureBodies(); const id = this.bodyOfTile.get(tile); return id === undefined ? undefined : this.body(id); },
       fishPool: (id) => { this.ensureBodies(); return this.body(id)?.fishPool ?? 0; },
       canFishAt: (tile) => this.canFishAt(tile),
@@ -267,28 +259,6 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     if (row.factionDefault === 'wild' || row.herd !== undefined) return true;
     const entities = this.world?.entities;
     return this.animals.wildList().some((id) => entities?.get(id, C.Creature)?.species === idx);
-  }
-
-  /** § Hunting, *What fights back*: by the temper of its row (08 § Wild behavior); a `neutral` or `timid` animal runs from who strikes it. */
-  private huntSkill(species: string | number): number {
-    return HUNT_SKILL[this.row(species)?.temper ?? ''] ?? 0;
-  }
-
-  private shooting(id: EntityId): number {
-    const levels = this.world?.entities.get(id, C.Skills)?.level;
-    this.launcherSkills ??= ['crossbow', 'bow'].map((skill) => this.ctx.registry.table('skills').index(skill));
-    return Math.max(0, ...this.launcherSkills.map((k) => levels?.[k] ?? 0));
-  }
-
-  private company(id: EntityId): number {
-    const entities = this.ctx.world.entities;
-    const species = entities.get(id, C.Creature)?.species ?? 0;
-    const at = entities.get(id, C.Position);
-    if (at === undefined || this.huntSkill(species) === 0) return 0;
-    return this.animals.bySpecies(species, true).filter((other) => {
-      const p = other === id || !entities.alive(other) ? undefined : entities.get(other, C.Position);
-      return p !== undefined && p.z === at.z && Math.max(Math.abs(p.x - at.x), Math.abs(p.y - at.y)) <= HUNT_COMPANY_TILES;
-    }).length;
   }
 
   /** `foraging.armed()`: the hall has a bow or a crossbow, in stock, in hand or given to a soldier. */

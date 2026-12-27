@@ -7,14 +7,6 @@ export interface ForagingReader {
   /** The hall has a bow or a crossbow: without one no hunt is made. */
   armed(): boolean;
   huntTargets(): EntityId[];
-  /** § Hunting, *What fights back*: the crossbow or bow level a species asks of who hunts it; 0 for one that anybody may hunt. */
-  huntSkill(species: string | number): number;
-  /** The better of a dwarf's Crossbow and Bow levels. */
-  shooting(dwarfId: EntityId): number;
-  /** Whether a dwarf's skill, or the player's word for him, lets him go after the species. */
-  standsUpTo(dwarfId: EntityId, species: string | number): boolean;
-  /** How many more of its kind are within `HUNT_COMPANY_TILES` of a beast that fights back; 0 for any other animal. */
-  company(animalId: EntityId): number;
   waterBodyAt(tile: TileIndex): WaterBody | undefined;
   fishPool(bodyId: number): number;
   canFishAt(tile: TileIndex): boolean;

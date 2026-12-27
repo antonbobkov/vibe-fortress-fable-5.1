@@ -46,7 +46,6 @@ import type { KeyContext } from '../keymap';
 import type { Surface } from '../surface';
 import type { Rgb } from '@render/palette';
 import { button, clampList, cutText, drawTooltip, label, Marks, separator } from '../widgets';
-import { laborCommand } from '../panels/labors';
 
 export interface LaborManagerHost {
   readonly readers: ReaderSet;
@@ -254,9 +253,9 @@ export class LaborManagerScreen implements Screen {
 
   /**
    * Send the `SetLabor` commands that bring `targets` to `want(labor)`; only the cells that
-   * differ; `many` for a whole column or row ({@link laborCommand}). Children are skipped. Returns the commands sent.
+   * differ. Children are skipped. Returns the commands sent.
    */
-  private apply(targets: readonly EntityId[], labors: readonly string[], want: (labor: string) => boolean, many = false): Command[] {
+  private apply(targets: readonly EntityId[], labors: readonly string[], want: (labor: string) => boolean): Command[] {
     const tick = this.host.readers.calendar.tick;
     const sent: Command[] = [];
     let children = 0;
@@ -270,7 +269,7 @@ export class LaborManagerScreen implements Screen {
       for (const labor of labors) {
         const on = want(labor);
         if (this.enabled(dwarf, labor) === on) continue;
-        const command = laborCommand(dwarf, labor, on, many);
+        const command: Command = { type: 'SetLabor', dwarfId: dwarf, labor, on };
         this.pending.set(`${dwarf}:${labor}`, { on, tick });
         this.host.submit(command);
         sent.push(command);
@@ -297,7 +296,7 @@ export class LaborManagerScreen implements Screen {
     const targets = this.marks.size > 0 ? this.marks.list(dwarves) : dwarves;
     const adults = targets.filter((d) => !this.isChild(d));
     const on = !adults.every((d) => this.enabled(d, labor));
-    return this.apply(targets, [labor], () => on, this.marks.size === 0);
+    return this.apply(targets, [labor], () => on);
   }
 
   /** `[a]`: every labor of the cursor's dwarf (and of the marked ones when it is marked). */
@@ -306,14 +305,14 @@ export class LaborManagerScreen implements Screen {
     if (dwarf === undefined) return this.apply([], [], () => false);
     const labors = this.labors().map((l) => l.id);
     const on = !labors.every((l) => this.enabled(dwarf, l));
-    return this.apply(this.targets(dwarf), labors, () => on, true);
+    return this.apply(this.targets(dwarf), labors, () => on);
   }
 
   /** A profession template: exactly its labors on, for the selection. */
   applyTemplate(id: string): Command[] {
     const template = LABOR_TEMPLATES.find((t) => t.id === id);
     if (template === undefined) return [];
-    const sent = this.apply(this.selection(), this.labors().map((l) => l.id), (labor) => template.labors.includes(labor), true);
+    const sent = this.apply(this.selection(), this.labors().map((l) => l.id), (labor) => template.labors.includes(labor));
     // The outcome names the template ("Miner: 12 changes for 5 dwarves").
     if (this.notice !== null) this.notice = `${this.strings.get(`ui.labor_manager.template.${id}`)}: ${this.notice}`;
     return sent;

@@ -49,14 +49,6 @@ export function laborHeads(names: readonly string[]): string[] {
   return heads;
 }
 
-/**
- * `SetLabor`. `many`: the cell is one of a whole column, a whole row or a template, so Hunting turned on by it names
- * no hunter (09 § Hunting, *What fights back*).
- */
-export function laborCommand(dwarfId: EntityId, labor: string, on: boolean, many = false): Command {
-  return { type: 'SetLabor', dwarfId, labor, on, ...(many && on && labor === 'hunting' ? { all: true } : {}) };
-}
-
 export class LaborsPanel {
   selectedRow = 0;
   firstColumn = 0;
@@ -73,14 +65,14 @@ export class LaborsPanel {
 
   /** A click on one cell. */
   toggleCell(ctx: PanelContext, dwarf: EntityId, labor: string): Command {
-    return laborCommand(dwarf, labor, !this.enabled(ctx, dwarf, labor));
+    return { type: 'SetLabor', dwarfId: dwarf, labor, on: !this.enabled(ctx, dwarf, labor) };
   }
 
   /** Shift-click: the whole column. */
   toggleColumn(ctx: PanelContext, labor: string): Command[] {
     const dwarves = dwarvesOf(ctx);
     const on = !dwarves.every((d) => this.enabled(ctx, d, labor));
-    return dwarves.map((d) => laborCommand(d, labor, on, true));
+    return dwarves.map((d) => ({ type: 'SetLabor', dwarfId: d, labor, on }));
   }
 
   /** `[a]`: every labor of the selected dwarf. */
@@ -89,7 +81,7 @@ export class LaborsPanel {
     if (dwarf === undefined) return [];
     const labors = this.labors(ctx);
     const on = !labors.every((l) => this.enabled(ctx, dwarf, l));
-    return labors.map((labor) => laborCommand(dwarf, labor, on, true));
+    return labors.map((labor) => ({ type: 'SetLabor', dwarfId: dwarf, labor, on }));
   }
 
   visibleColumns(ctx: PanelContext, cols: number): string[] {
