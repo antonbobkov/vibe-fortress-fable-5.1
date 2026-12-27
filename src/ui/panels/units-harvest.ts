@@ -51,7 +51,7 @@ export function harvestRows(ctx: Ctx, harvest: HarvestView): IdeaRow[][] {
     [
       { text: s.get('ui.harvest.title'), tone: 'key' },
       { text: capitalize(s.get(harvest.days === 0 ? 'ui.harvest.tonight' : 'ui.harvest.when', { n: harvest.days })), tone: 'dim' },
-      { text: s.get(`ui.harvest.state.${harvest.state}`), tone: 'text' },
+      { text: s.get(`ui.harvest.state.${harvest.state}`, { kinds: harvestShort(ctx.registry, s, harvest.wants.filter((w) => w.id === 'crop').slice(0, 1).map((w) => `crop:${w.kind ?? ''}`)) || s.get('ui.harvest.stores') }), tone: 'text' },
     ],
     asks,
     [

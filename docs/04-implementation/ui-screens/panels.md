@@ -353,7 +353,7 @@ x 9 bramble berries            4 of 9
 x 36 drinks of a new kind     0 of 36
   From the still, of a crop that makes
   another. The cellar had ale.
-√ fresh meat                   5 of 5
+√ fresh meat                   3 of 3
 Only what comes in from now on counts,
 not what is in store.
 ──────────────────────────────────────
