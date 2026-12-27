@@ -26,9 +26,10 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `WaterOverhead` | `dwarfId, tile` | 03 (a tile dug under a roof below deep water whose bed is whole) | ui |
 | `DeepsilverMined` | `tile, minerId` | 03 | 18, ui |
 | `CavernBreached` | `cavern, tile, open` | 03 | 08, 18, 24 (milestone), ui |
-| `CavernOpened` | `cavern, tile` | 03 | ui |
+| `CavernOpened` | `cavern, tile, first` | 03 | 18, ui |
 | `CavernHallSeen` | `cavern, tile` | 03 (§ Discovery: a further hall of a cavern breached before is met by a dig or a blast) | ui |
 | `CavernWord` | `cavern, dwarfId, tile, vein` | 03 (§ Discovery: the first dwarf on a breached cavern's own floor, once a cavern; `vein`, of the third alone and where there is one: a tile of the nearest deepsilver nobody has seen) | ui |
+| `FarShoreSeen` | `cavern, dwarfId, tile, shore, floors, rock` | 03 (§ Discovery, The far shore) | ui |
 | `DeepsilverWord` | `dwarfId, vein` | 03 (§ Discovery, the pale metal: a hall whose third cavern had its word before; once) | ui |
 | `GroveLit` | `tile, trees, late` | 03 (§ The lanternwood grove: made; `late` in a save older than groves) | ui |
 | `GroveSeen` | `dwarfId, tile, first` | 03 (a dwarf by the grove) | 15, 24, ui |
@@ -234,7 +235,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ThiefSpotted` / `ThiefEscaped` | `id[, byId]` / `id, partyId, itemId, ownerId, itemType, material, count[, whose, dish]` or `id, partyId, animalId, species` | 18 (`byId`, a lingerer that spotted the thief, § Stealth) | 13 (wealth), 15, ui |
 | `AmbushSprung` | `partyId[, tile, onId]` | 18 | 21, 25, ui |
 | `HostileSpawned` | `id, partyId` | 18 | 16 |
-| `MonsterSpawned` / `MonsterEmerged` | `id, cavern` / `ids[], tile` | 18 | ui; 25 (`MonsterEmerged`: the `deep` draughts) |
+| `MonsterSpawned` / `MonsterEmerged` | `id, cavern, how, tile` / `ids[], tile` | 18 (`how` `breach`, `way`, `woke` or `came`, and `tile` of a `way`: § Cavern monsters) | ui; 25 (`MonsterEmerged`: the `deep` draughts) |
 | `DeepStirred` | `level` | 18 | 15, 25 (the `deep` draughts), ui |
 | `HostileFled` | `id[, nerve, species]` | 18 | ui (a note when `nerve`: a raider that lost its nerve, 18 § Morale) |
 | `DoorBreakAttempt` | `id, doorId[, ram, strikes, engine, eaten]` (`eaten`: the door is gone at once, into something's belly; `strikes`: the strikes it counts, for a catapult's stone; `engine`: a catapult's) | 18, 08 (`eaten`, § Habits) | 14 |
@@ -331,7 +332,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `WispAppeared` | `id, tile` | 25 (a called wisp; a loose wisp) | 15 |
 | `PutToFlight` | `id, sourceId` | 25 (a Dread or a fearsome blow adds a `flee` effect) | 15 |
 | `FlierSwooped` | `id, dwarfId, species` | 08 (a flier's first dive at a fortress creature, once a flier, `dwarfId` the creature; § Fliers) | ui |
-| `AnimalLostNerve` | `id, dwarfId, species, count, how` | 08 (an animal that wounded a dwarf in a region of peril 0 lets go and runs, `count` of its pack with it; `how` `one` or `pack`; § Wild behavior) | ui |
+| `AnimalLostNerve` | `id, dwarfId, species, count, how` | 08 (an animal that wounded a dwarf in a region of peril 0 lets go and runs, `count` of its pack with it; `how` `one` or `pack`; § Wild behavior); 18 (a cavern's creature that has its fill goes home, `how` `one` or `fill`; § Cavern monsters) | ui |
 | `Raised` | `id, casterId, corpseItemId, fromSpecies, dwarfId, name, tile, first` | 25 (a bone-caller's Raise answered; `dwarfId` 0 and no name for a stranger; `first`: its caller's first) | 15, 18, ui |
 | `RisenFell` | `id, dwarfId, name, tile, cause, itemId` | 13 (a risen's death; `itemId` its skeleton or bones) | 15, ui |
 | `RisenReleased` | `casterId, count, reason` | 25 (`reason`: `caller_died`, `caller_caged` or `caller_left`) | ui |

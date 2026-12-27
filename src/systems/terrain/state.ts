@@ -159,6 +159,8 @@ export interface TerrainStateV1 {
   brinks?: number[];
   /** `03` § Discovery: the word on the pale metal has been given, with the third cavern's or after it (or there was none to give). Absent in older saves and while it has not. */
   paleWord?: boolean;
+  /** `03` § Discovery: the far shores a dwarf has named, in the order they were: `[cavern, first tile of the way, ground beyond, floors to lay, rock to dig, when]`. Absent while none. */
+  farShores?: [number, TileIndex, TileIndex, number, number, Tick][];
   /** The `LocalMapSpec` of the map, for the legend and regeneration in tests (`03` § State). */
   spec: LocalMapSpec | null;
   /** `EntitiesMoved` batches handled but not yet ticked (discovery runs next tick; D-082). */

@@ -75,7 +75,7 @@ import { unmarkSale } from '@systems/trade/depot-goods';
 import type { DueParty } from '@systems/threats/reader';
 import { AnimalFacts } from './facts';
 import { dropIfDown, flierLanded, flierStruck, isFlier, roostColony, tickFlier } from './fliers';
-import { drewBlood, timorous } from './nerve';
+import { drewBlood, ofACavern, timorous } from './nerve';
 import { chunkCentre, fightNoise, hearsNoise, isDwarf, isHeavySleeperId, movementClassOf, packOf, senseless, strikeBack, tickAnimal, tileOf, wakeStruck, woundedToFlee, type BrainHost } from './brain';
 import { CONDITION_MAX, STARVE_TICKS, breedRadiusOk, conditionRise, isAdult, isDoorTile, pastureSide, stepOffDoor, thinkTame, type TameHost } from './tame';
 import { AnimalsProducer, cageAnimalKey, productKey, slaughterKey, trainKey, type AnimalsProducerHost } from './producer';
@@ -386,7 +386,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     ctx.register.announcement('VerminSeen', { severity: 'note', stringKey: 'announce.vermin_seen' });
     ctx.register.announcement('FlierSwooped', { severity: 'alert', stringKey: 'announce.flier_swooped', category: 'combat' });
     // T-1623: "A wolf has wounded Urist and lost its nerve: it runs."
-    ctx.register.announcement('AnimalLostNerve', { severity: 'note', stringKey: 'announce.animal_lost_nerve', keyField: 'how', oneOf: { field: 'how', values: ['one', 'pack'] } });
+    ctx.register.announcement('AnimalLostNerve', { severity: 'note', stringKey: 'announce.animal_lost_nerve', keyField: 'how', oneOf: { field: 'how', values: ['one', 'pack', 'fill'] } });
     // `08` § Player-facing behavior: "A pack of wolves has arrived from the north" (note) (T-M7-10).
     // A dangerous surface species is an alert (08 § Player-facing behavior); the first row that matches wins.
     const dangerous: string[] = [];
@@ -2287,7 +2287,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       pastureOf: (id) => this.entities.get(id, C.Tame)?.pastureId ?? 0,
       condition: (id) => this.entities.get(id, C.Tame)?.condition ?? 0,
       assignedTo: (id) => this.entities.get(id, C.Tame)?.assignedTo ?? 0,
-      holdsBack: (id, target) => this.entities.has(id, C.Wild) && isDwarf(this.brain, target) && timorous(this.brain, id),
+      holdsBack: (id, target) => isDwarf(this.brain, target) && (this.entities.has(id, C.Wild) ? timorous(this.brain, id) : this.brain.quietRegion === true && ofACavern(this.brain, id)),
       drivenOff: (id) => {
         const state = this.entities.get(id, C.Wild)?.state ?? '';
         return (state === 'flee' || state === 'leave') && woundedToFlee(this.brain, id);
