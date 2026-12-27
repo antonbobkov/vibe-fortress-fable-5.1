@@ -150,7 +150,7 @@ interface Workshop { orders: WorkOrder[]; currentJobId: number; suspended: boole
 interface Zone { type: Idx<ZoneTypeDef>; tiles: TileIndex[] /* sorted */; settings: Record<string, unknown>;
                  number?: number /* its number among the zones of its type, fixed when made (14 § Names and numbers); absent: an older save, numbered at load */ }
 interface StockpileFilter { categories: string[]; materialClasses: string[] | 'any'; materialTags?: string[]; minQuality: Quality; maxQuality: Quality; allowRot: boolean }
-interface Stockpile { filter: StockpileFilter; containersWanted: { barrel: number; bag: number; bin: number };
+interface Stockpile { filter: StockpileFilter; containersWanted: { barrel: number; bag: number; bin: number } /* the most of each (13 § Stockpiles, One empty container) */;
                       priority: Priority; linkedSources: EntityId[];
                       artifacts?: 'only'|'none' /* a strongroom, or no artifacts (13 § Stockpiles); absent: any */;
                       cellar?: true /* the cellar setting (13 § Aging in a cellar); absent: off */;

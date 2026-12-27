@@ -156,13 +156,30 @@ accept(sp, it): categoryUnder(type.category, sp.filter.categories) and (sp.filte
 findSlot(sp, it):
   cls = type.container
   if cls != 'none': for c in containers in sp of class cls (tile order): if not Reserved(c) and room(c) >= count(it) (or can merge a stack): return {tile: tileOf(c), container: c}
-                    if sp.containersWanted[cls] > containersPresent(cls): request an empty container haul (a separate haul job for the nearest empty container of that class) ; return none
+                    if sp.containersWanted[cls] > containersPresent(cls) and (one is on its way or canFetch(sp, cls, count(it))): return none, waiting   // requestContainers asked for it, or asks next tick
+                    if it may not lie loose: return none
   for t in sp.tiles (sorted): if no item on t and no reservation: return {tile: t, container: 0}
   for t in sp.tiles: if item on t is an identical stack with room: return {tile: t, merge: true}
   return none
 ```
 
-Each items tick re-examines `noHome` when a previously full stockpile gains space (and `BuildingCompleted` of a container on a stockpile or hospital tile, or a completed haul of a requested container, re-examines it at once): a re-examination returns `NO_HOME_RETURNS_PER_TICK` items of `noHome` to the set each items tick, in id order round the set from where the last stopped (13 § The "wants hauling" set), drops slot reservations whose job is gone, cancels (`target_invalid`, claimed or not) a haul into a container that no longer lies unreserved on its work tile in its stockpile (13 § Stockpiles; not one filled from beside its container, nor one being delivered), and requests one nearest free empty container per wanted class per stockpile, counting incoming containers. Empty wanted containers already on their stockpile are stored. Non-dwarf corpses with worn items get `strip_corpse`; destroyed item targets cancel their haul jobs with `target_gone`; removed destination stockpiles cancel their haul jobs with `target_invalid`.
+Each items tick re-examines `noHome` when a previously full stockpile gains space (and `BuildingCompleted` of a container on a stockpile or hospital tile, or a completed haul of a requested container, re-examines it at once): a re-examination returns `NO_HOME_RETURNS_PER_TICK` items of `noHome` to the set each items tick, in id order round the set from where the last stopped (13 § The "wants hauling" set), drops slot reservations whose job is gone, cancels (`target_invalid`, claimed or not) a haul into a container that no longer lies unreserved on its work tile in its stockpile (13 § Stockpiles; not one filled from beside its container, nor one being delivered), and requests containers (13 § Stockpiles, One empty container):
+
+```
+requestContainers():                                                             // before the loop over wantsHauling
+  asks = each (sp, cls) with containersWanted[cls] > containersPresent(sp, cls)   // present: lying there or on its way
+  rooms(sp, cls) = the room left in each unreserved container there and in each on its way; empty while nothing is in it, promised to it or laid in it below
+  for it in wantsHauling of a class of asks, loose, walkable, without a job (ascending id):
+    for sp in the stockpiles that accept(it), nearest first:
+      if some rooms(sp, cls) >= count(it): lay it there; next it
+      if no sp is noted: if canFetch(sp, cls, count(it)): note sp; else if it may lie loose on an empty tile of sp: break
+    if sp noted: short(sp, cls) = min(short(sp, cls), count(it))
+  for (sp, cls) in asks: if short(sp, cls): fetch the nearest free container with that much room
+                         else (or none has the room) if no empty one in rooms(sp, cls): fetch the nearest free container
+canFetch(sp, cls, n): containersWanted[cls] > containersPresent(sp, cls), sp has an empty tile, and a free container of cls holds n or more
+```
+
+At the first items tick of a day the empty containers beyond the first on each stockpile go to a stockpile that accepts them as goods. Empty wanted containers already on their stockpile are stored. Non-dwarf corpses with worn items get `strip_corpse`; destroyed item targets cancel their haul jobs with `target_gone`; removed destination stockpiles cancel their haul jobs with `target_invalid`.
 
 On delivery: `dropAt(it, slot.tile)`; fill `slot.container` only if it remains unreserved and in the destination stockpile. Otherwise leave the item on the delivery tile for ordinary hauling to reconsider. Merge identical stacks; release the slot reservation; re-examine the item for `wantsHauling`.
 
