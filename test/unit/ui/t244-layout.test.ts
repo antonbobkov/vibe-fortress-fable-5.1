@@ -86,7 +86,7 @@ describe('T-244 complete text at eighty columns', () => {
     expect(g.fortress.hoverLine()).not.toBe('');
     const entries = row.split('  ');
     expect(entries[entries.length - 1]).toBe('[≡] more');
-    expect(entries.slice(0, -1)).toEqual(['[d] dig', '[b] build', '[z] zones', '[o] orders', '[m] military', '[l] labors', '[u] units', '[j] jobs', '[s] stocks', '[k] look'].slice(0, entries.length - 1));
+    expect(entries.slice(0, -1)).toEqual(['[d] designate', '[b] build', '[z] zones', '[o] orders', '[m] military', '[l] labors', '[u] units', '[j] jobs', '[s] stocks', '[k] look'].slice(0, entries.length - 1));
   });
 
 });

@@ -72,7 +72,7 @@ describe('T-758 a game in a 960 x 480 window draws its status rows', () => {
     const rows = game.textRows();
     expect(rows).toHaveLength(MIN_VIEW_ROWS);
     expect(rows.join('\n')).toContain('[?] help');
-    expect(rows.join('\n')).toContain('[d] dig');
+    expect(rows.join('\n')).toContain('[d] designate');
 
     // The renderer's cells reach the bottom row, inside the backing store.
     const bottom = (MIN_VIEW_ROWS - 1) * 12;

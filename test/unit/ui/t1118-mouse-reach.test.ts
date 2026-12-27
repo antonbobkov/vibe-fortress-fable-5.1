@@ -56,14 +56,14 @@ describe('T-1118 every panel by the mouse alone', () => {
     const row = f.stripRow().trim();
     const entries = row.split('  ');
     expect(entries[entries.length - 1]).toBe('[≡] more');
-    expect(entries.slice(0, -1)).toEqual(['[d] dig', '[b] build', '[z] zones', '[o] orders', '[m] military', '[l] labors', '[u] units', '[j] jobs', '[s] stocks', '[k] look'].slice(0, entries.length - 1));
+    expect(entries.slice(0, -1)).toEqual(['[d] designate', '[b] build', '[z] zones', '[o] orders', '[m] military', '[l] labors', '[u] units', '[j] jobs', '[s] stocks', '[k] look'].slice(0, entries.length - 1));
   });
 
   it('a click on the strip last entry, then on a row of its list, opens each panel the strip leaves out', () => {
     const f = setup('t1118-more');
     const strip = f.stripRow();
     // The strip's entries by panel; a panel whose entry the row does not show is dropped.
-    const entries: Record<string, string> = { designate: '[d] dig', build: '[b] build', zones: '[z] zones', orders: '[o] orders', military: '[m] military', labors: '[l] labors', units: '[u] units', jobs: '[j] jobs', stocks: '[s] stocks', look: '[k] look' };
+    const entries: Record<string, string> = { designate: '[d] designate', build: '[b] build', zones: '[z] zones', orders: '[o] orders', military: '[m] military', labors: '[l] labors', units: '[u] units', jobs: '[j] jobs', stocks: '[s] stocks', look: '[k] look' };
     const dropped = PANEL_LIST.filter((id) => entries[id] === undefined || !strip.includes(entries[id] as string));
     // Jobs, Stocks and Look are dropped at 80 columns; the rest were never on the strip.
     for (const id of ['jobs', 'stocks', 'look', 'animals', 'civilizations', 'population', 'log', 'overlays', 'mood', 'threats', 'calendar', 'help']) expect(dropped).toContain(id);
