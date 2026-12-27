@@ -40,8 +40,10 @@ export function habitParams(env: MessageEnv, e: Readonly<Record<string, unknown>
     out['place'] = itemPlace(env, tile);
     out['near'] = nearestPlace(env, tile, SENTRY_PLACE_RADIUS) ?? strings.get('ui.sentry.side', { side: sideWords(strings, readers, tile) });
   }
-  const target = readers.entities.get(Number(e['targetId'] ?? 0) as EntityId, C.Creature);
-  if (target !== undefined) out['target'] = withArticle(strings, creatures.byIndex(target.species)?.name ?? '');
+  const seen = readers.entities.get(Number(e['targetId'] ?? 0) as EntityId, C.Creature);
+  // One killed or gone since it was called at is named by the call.
+  if (typeof e['target'] === 'string') out['target'] = withArticle(strings, nameOf(e['target']));
+  else if (seen !== undefined) out['target'] = withArticle(strings, creatures.byIndex(seen.species)?.name ?? '');
   if (e['who'] !== undefined) {
     const civ = registry.table<{ id: string; name: string }>('civilizations').byId(String(e['civ'] ?? ''))?.name ?? '';
     out['who'] = strings.get(`ui.sentry.who.${String(e['who'])}`, { civ: capitalize(civ.replace(/^the /, '')) });

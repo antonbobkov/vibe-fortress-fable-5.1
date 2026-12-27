@@ -252,6 +252,18 @@ describe('08 § Habits, signal', () => {
     expect(w.events('SentryCalled').filter((e) => e['cause'] === 'stranger')).toHaveLength(0);
   });
 
+  it('a wolf killed in the moment it is called at is named all the same', () => {
+    const w = arena('t1566-marmot-late');
+    noon(w);
+    w.spawnCreature('marmot', w.index(20, 20, Z), 'wild');
+    const wolf = w.spawnCreature('wolf', w.index(30, 20, Z), 'wild');
+    w.until(() => w.events('SentryCalled').length > 0, 30);
+    w.game.world.entities.destroy(wolf);
+    const log = logOf(w);
+    log.announce(w.events('SentryCalled')[0]!, w.readers, w.tick);
+    expect(said(log)).toContain('they have seen a wolf.');
+  });
+
   it('ravens gather at the edge a war party is due at, once, a day ahead', () => {
     const w = arena('t1566-raven');
     w.step(1);
