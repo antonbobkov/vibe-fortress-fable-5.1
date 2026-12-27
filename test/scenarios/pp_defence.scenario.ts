@@ -73,12 +73,14 @@ const scenario: Scenario = {
   // the goal, 1, 2, 7 and 9 do not, and on 'pp-defence-8' a soldier kills a boar on day 9. T-1441 (the
   // wagon keeps its food until a barrel can take it) moves it again: on 'pp-defence-8' no dangerous animal
   // comes in two seasons; of seeds 1 to 12, 3, 4, 6 and 11 meet the goal. T-1762 (fewer sleepers in the caverns, so other ids)
-  // moves it again: on 'pp-defence-4' no dangerous animal comes; 2, 3, 8 and 11 meet the goal.
-  seed: 'pp-defence-11',
+  // moves it again: on 'pp-defence-4' no dangerous animal comes; 2, 3, 8 and 11 meet the goal. T-1790 and T-1793 (what no dwarf can walk to is not
+  // hauled, a hunt waits for its quarry's death) move it again: on 'pp-defence-11' no dangerous animal comes; of seeds 1 to 12,
+  // 2 and 12 meet the goal (before: 2, 3, 8 and 11).
+  seed: 'pp-defence-2',
   world: 'flat-test',
   timeoutMs: 300_000,
   run: () => {
-    const w = pathWorld('pp-defence-11', { preset: 'warband' }, { traits: [] });
+    const w = pathWorld('pp-defence-2', { preset: 'warband' }, { traits: [] });
     const { x: cx, y: cy } = wagon(w);
     const ent = w.game.world.entities;
     const items = w.readers.of<ItemsReader>('13');

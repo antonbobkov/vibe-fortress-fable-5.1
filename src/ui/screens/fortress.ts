@@ -960,6 +960,8 @@ export class FortressScreen implements Screen {
     this.banner.reset();
     this.orders.reset();
     this.ui.mark = null;
+    // Nor is its last message ("Saved …"): it would hide what the row says of this one.
+    this.clearNotice();
     // T-1794: a priority set in the fortress before is not this one's.
     this.tool.priority = PRIORITY_DEFAULT;
     this.build.priority = PRIORITY_DEFAULT;
