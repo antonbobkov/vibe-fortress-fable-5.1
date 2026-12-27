@@ -1136,7 +1136,7 @@ const NOT_FOUND_SUBJECT: Readonly<Record<string, string>> = Object.freeze({
   SuspendWorkshop: 'workshop', ForbidItem: 'items', ClaimItem: 'items', DumpItem: 'items', MeltItem: 'items', ReturnGraveGood: 'items',
   SetStockpileFilter: 'zone', SetStockpileContainers: 'zone', SetStockpilePriority: 'zone', LinkStockpile: 'zone', SetStockpileCellar: 'zone', SetStockpileArtifacts: 'zone',
   PlaceBuilding: 'building_type', CancelBuilding: 'building', DeconstructBuilding: 'building',
-  SetBuildingPriority: 'building', ResizeZone: 'zone', RemoveZone: 'zone', SetZoneSetting: 'zone', AssignRoom: 'zone',
+  SetBuildingPriority: 'building', UseKeptCloth: 'building', ResizeZone: 'zone', RemoveZone: 'zone', SetZoneSetting: 'zone', AssignRoom: 'zone',
   LinkMechanism: 'building', UnlinkMechanism: 'building', SetDoorMode: 'building', SetHatchMode: 'building',
   SetPlateTrigger: 'building', ReleaseCage: 'building', AssignCoffin: 'building', BuryRemains: 'items', NameSlab: 'items', ReleaseHeld: 'building', DisbandSquad: 'squad',
   SetSquadMembers: 'squad', SetSquadLeader: 'squad', SetSquadMode: 'squad', SetSquadEquipment: 'squad',

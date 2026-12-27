@@ -1835,6 +1835,23 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // A building input counted by the tiles it covers ("n blocks").
   'ui.build.input_tiles': 'n {item}',
   'ui.status.zone': '{tool} · drag a rectangle, or click two corners · [Esc] cancel',
+  // 12 § Cloth kept for dressings, Let go.
+  'ui.orders.kept_off': '[w] use the kept cloth all the same',
+  'ui.orders.kept_on': '[w] leave the cloth kept for wounds',
+  'ui.jobs.kept_off': '[w] use the kept cloth all the same',
+  'ui.jobs.kept_on': '[w] leave the cloth kept for wounds',
+  'ui.orders.kept_taken': 'It takes the cloth kept for wounds too. The rest is still kept from the others.',
+  'ui.orders.kept_left': 'It leaves the cloth kept for wounds.',
+  // panels.md § Jobs, *Who has the tools*, and § Military.
+  'ui.jobs.tools': '{jobs} wait. {n} {tool}: {parts}. Put {labor} first in Labors, or make another {one}.',
+  'ui.jobs.tools.pick': '{n|dig|digs}',
+  'ui.jobs.tools.axe': '{n|tree|trees} to fell',
+  'ui.jobs.tools.kept': '{name} has one, {where}',
+  'ui.jobs.tools.other_one': '{name} has one, at other work ({work})',
+  'ui.jobs.tools.other': '{n} are with dwarves at other work ({work})',
+  'ui.jobs.tools.chores': 'chores',
+  'ui.military.keeps_tool': '{name} keeps one of our {n} {tools}.',
+  'ui.military.keeps_only_tool': '{name} keeps our only {tools}.',
   // 24 § Input model, A room in one box: the bedroom tool.
   'ui.status.room': 'Bedroom · drag a box over rock, or click two corners · [Esc] cancel',
   'ui.status.room_corner': 'click the other corner',
@@ -1872,7 +1889,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.room.row.floor': 'Over floor: a zone alone',
   'ui.room.row.whole': 'Over floor: the whole room',
   'ui.room.next': 'Another beside it ({w}×{h})',
-  'ui.room.next_none': 'No room beside it for another of the same size.',
+  'ui.room.next_none': 'No more of this size fit beside it: dig the way on, or draw the next box.',
   'ui.room.nothing_like': 'No bedroom to copy yet: draw the first.',
   'ui.room.like_this': 'another like this',
   'ui.room.short': '{item}: {n} wait, {have} in stock',
@@ -1880,6 +1897,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.room.list': 'Planned ({n})',
   'ui.room.list_size': 'Bedroom {w}×{h}',
   'ui.room.list_left': '{n} of {all} to dig',
+  'ui.room.menu': '[b] {n|room|rooms} planned, not cut yet',
   'ui.room.take_back': '[x] take back',
   'ui.room.nothing_back': 'No planned room of yours to take back: Tab chooses one.',
   'ui.room.back': 'The room is taken back.',
@@ -4756,6 +4774,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.kind.10': 'shrub',
   'ui.kind.11': 'boulder',
   // Announcements (`03` § Registrations; texts D-065).
+  'announce.water_overhead': 'There is water over ({x},{y},z{z}). Its bed holds, so leave it whole.',
   'announce.water_struck': '{dwarf} has dug into deep water at ({x},{y},z{z}), and it is running in.',
   'announce.vein_found': '{dwarf} has found {material}.',
   'announce.vein_seen': '{material} has been seen at ({x},{y},z{z}).',

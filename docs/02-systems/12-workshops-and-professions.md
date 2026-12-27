@@ -105,6 +105,8 @@ A cloth is a dressing (17 § Patients and hospitals, *Bandages first*), and the 
 
 A build keeps the cloth as an order does (14 § Placement, 2): when 14 makes the build job of a building whose input may be cloth (the cloth pallet's `cloth|wool_raw`), the same count is made of that input's count, and while the dressings left after it would be fewer than the kept, the job takes only the input's other alternatives (the pallet's raw wool), or none, and waits; its Jobs line reads "cloth kept for wounds (5)". While nothing is reserved for that job, 14 looks again each tick, and once the cloth is spare it makes the job again with the cloth among its choices. A build job that took cloth keeps what it reserved.
 
+**Let go.** The reserve is the hall's default and the player's to break, one order at a time. An order with `takesKept` (`EditWorkOrder`, the patch `takesKept: true`; `false` takes it back) and a planned building with the setting `takesKept` (`UseKeptCloth { buildingId, on }`) take cloth as though none were kept; the reserve stands for every other order and build, which count what is left. `[w]` in Orders and in Jobs sets it on the waiting order or build that the line speaks of (`ui-screens/panels.md` § Orders, § Jobs), and a kept order says so for as long as it stands.
+
 A newcomer's first order is often four beds at the carpenter's, two cloth each. On two alpine default sites, measured over eight timelines, that order took the five linen in the first day, and the first bleeding wounds found no dressing. With the cloth kept the same order leaves the five linen in the wagon through the first week, and its beds wait for straw, wool or a loom; the embark's three beds and the floor serve meanwhile.
 
 ### Food kept for eating
@@ -120,7 +122,7 @@ A held inspiration (10 § Inspiration) keeps the units its lines name in the sam
 ### Work orders
 
 ```
-WorkOrder { recipeId | studyId, serial? (global identity), remaining, mode: once | maintain, threshold (for maintain: keep at least N in stock), priority, materialFilter?: materialClass | materialId, targetType?: itemTypeIndex, forZoneId?: tomb zone id, waitingSince?: tick }
+WorkOrder { recipeId | studyId, serial? (global identity), remaining, mode: once | maintain, threshold (for maintain: keep at least N in stock), priority, materialFilter?: materialClass | materialId, targetType?: itemTypeIndex, forZoneId?: tomb zone id, waitingSince?: tick, takesKept?: true }
 ```
 
 Exactly one of `recipeId` and `studyId` names what the order makes (§ Studies). The saved order holds a recipe by its row number, and a study by the negative of the study's row number.

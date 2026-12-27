@@ -664,6 +664,12 @@ function drawZoneMenu(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext,
   label(s, col, row + 1, strings.get(drawing ? 'ui.zone.help2' : 'ui.zone.menu_help2'), { fg: t.dim, width });
   row += 2;
   tool.listRect = null;
+  // The rooms ordered and not cut yet are no zones: the bedroom tool lists them.
+  const planned = buildings(ctx)?.roomPlans().length ?? 0;
+  if (planned > 0 && row < bottom) {
+    label(s, col, row, strings.get('ui.room.menu', { n: planned }), { width });
+    s.hit({ col, row: row++, cols: width, rows: 1 }, () => void tool.choose('b'));
+  }
   if (row >= bottom) return;
   const all = zoneList(ctx).length;
   const list = tool.list(ctx);

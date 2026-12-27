@@ -293,6 +293,7 @@ An action applies to every marked dwarf when the cursor's row is marked, otherwi
 | `[s]` | cycle all / open / claimed / blocked |
 | `[p]` | the job sooner (toward 1, the most urgent); with `Shift`, later (toward 9); neither wraps |
 | `[x]` | cancel the job |
+| `[w]` | a build that waits for the cloth kept for wounds: take it, or leave it again |
 
 ### Orders panel
 
@@ -308,6 +309,7 @@ The Orders panel's keys, beside the accelerators it shows (`ui-screens/panels.md
 | `[m]` | the order's mode |
 | `[p]` | the order's priority |
 | `[f]` | the order's material |
+| `[w]` | an order that waits for the cloth kept for wounds: take it, or leave it again |
 | `Shift+↑` `Shift+↓` | move the order in its queue |
 
 The count keys take precedence over the speed keys only while an order is selected; with no order selected the order keys say "No order is selected: [n] adds one." and the count keys are the speed keys. In "Add order", a text field, letters, `Space` and `Backspace` edit the recipe filter, `0`–`9` type the quantity, `+` `=` `-` change it, `Tab` / `Shift+Tab` move between the fields, `←` `→` change the focused one, `Enter` adds the order and `Esc` closes it. The filter finds a recipe whose name holds its letters run together ("brewdr" finds Brew drink), case, apostrophes and hyphens aside; a space in it matches a break between words only, so "brew d" and "easy m" find Brew drink and Easy meal and "ew dr" finds Brew drink too. A space is typed one at a time and never first, and like every key the field takes it never reaches the pause key, so typing a recipe's name does not run a paused fortress. The material list uses the list keys of § Panels.
@@ -1058,7 +1060,8 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_draught` | a draught in stock | "One draught, then three days' rest." |
 | `hint_herbs_eaten` | a dwarf eats a raw plant while a work order for a draught brewed from plants stands | "Hungry dwarves ate the plants a draught was waiting for. Order the draught before the crop ripens, and its job takes the first of the harvest." |
 | `hint_cellar` | a stockpile with the cellar setting on is not a working cellar (hourly) | "A cellar must be dark and between 2 and 14 °C. Oak barrels age in a year, other wood in two." |
-| `hint_pallet` | first `Slept` on the floor with a pallet's materials (wool, fiber, straw, reeds, or cloth beyond what is kept for wounds) in stock | "A pallet needs no workshop: build one from cloth or straw and nobody sleeps on the floor." |
+| `hint_pallet` | first `Slept` on the floor with a pallet's materials (wool, fiber, straw, reeds, or cloth beyond what is kept for wounds) in stock | "A pallet needs no workshop: build one from straw or cloth and nobody sleeps on the floor." |
+| `hint_straw` | an order or a pallet waits for the cloth kept for wounds, and there is none of a pallet's other materials (`WorkshopBlocked` with `cloth_kept`, or a pallet placed) | "Straw makes a bed too, and so does flax: gather it and process it at the kitchen. Or let the kept cloth go: [w] in Orders and in Jobs." |
 | `hint_rack` | first `drying_rack` built | "A rack dries what it holds. Outdoors it dries twice as fast in clear weather, and not at all in rain." |
 | `hint_pyre` | 10 bodies that a bone-caller could raise lie in the open, and no `pyre` stands | "The dead in the yard draw beasts and bone-callers. A pyre [b > Special] burns foes and beasts at dusk; what they wear is taken off first. Or give them a covered stockpile [z] that takes Corpses." |
 | `hint_hive` | a built hive with too few flowers in reach | "Bees need flowers: three within six tiles of the hive. Look for a meadow." |

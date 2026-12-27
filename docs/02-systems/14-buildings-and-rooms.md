@@ -321,7 +321,7 @@ Each built building contributes `materialValue + type.valueBonus` (plus the link
 
 ### Commands
 
-`PlaceBuilding`, `CancelBuilding`, `DeconstructBuilding`, `SetBuildingPriority`, `CreateZone`, `ResizeZone`, `RemoveZone`, `SetZoneSetting`, `AssignRoom`, `LinkMechanism`, `UnlinkMechanism`, `SetDoorMode`, `SetHatchMode`, `SetPlateTrigger`, `ReleaseCage`, `AssignCoffin`, `BuryRemains` (§ Burial, Remains), `NameSlab` (§ Burial, A name on a slab), `ReleaseHeld` (§ Building wants), `SetRackDrying` (§ The drying rack), `PlanRoom` and `CancelRoomPlan` (§ Zones, A room in one order).
+`PlaceBuilding`, `CancelBuilding`, `DeconstructBuilding`, `SetBuildingPriority`, `UseKeptCloth` (12 § Cloth kept for dressings, Let go), `CreateZone`, `ResizeZone`, `RemoveZone`, `SetZoneSetting`, `AssignRoom`, `LinkMechanism`, `UnlinkMechanism`, `SetDoorMode`, `SetHatchMode`, `SetPlateTrigger`, `ReleaseCage`, `AssignCoffin`, `BuryRemains` (§ Burial, Remains), `NameSlab` (§ Burial, A name on a slab), `ReleaseHeld` (§ Building wants), `SetRackDrying` (§ The drying rack), `PlanRoom` and `CancelRoomPlan` (§ Zones, A room in one order).
 
 ### Events consumed
 

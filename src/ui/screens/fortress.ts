@@ -3934,7 +3934,7 @@ export class FortressScreen implements Screen {
     const { kind } = this.tool;
     // The stairs tool's box may dig any stair of its column.
     const digs = kind === 'stairs' ? 'stairs_updown' : kind;
-    if (this.tool.clearing || !boxTiles(map, a, b).some((t) => besideDeepWater(map, t, kind === 'channel') || besideMagma(map, t, digs))) return text;
+    if (this.tool.clearing || !boxTiles(map, a, b).some((t) => besideDeepWater(map, t, kind === 'channel', kind === 'ramp') || besideMagma(map, t, digs))) return text;
     return this.withWater(text, this.tool.plan({ map, precondition: (i, k) => this.host.precondition(i, k) }, a, b).commands) ?? text;
   }
 
@@ -4789,6 +4789,11 @@ export class FortressScreen implements Screen {
           return submit(cmds);
         }
         if (letter === 'x') return submit(this.jobs.cancel(ctx));
+        if (letter === 'w' && !press.shift) {
+          const cmds = this.jobs.useKept(ctx);
+          if (cmds !== null) this.notice(this.strings.get(cmds[0]?.['on'] === true ? 'ui.orders.kept_taken' : 'ui.orders.kept_left'));
+          return submit(cmds);
+        }
         if (k === 'Enter' && this.jobs.toggleAside(ctx)) return true;
         const j = this.jobs.selected(ctx);
         if (k === 'Enter' && j !== undefined) {

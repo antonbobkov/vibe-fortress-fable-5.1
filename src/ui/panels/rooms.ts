@@ -267,10 +267,12 @@ function pieceStock(ctx: PanelContext, type: string): PieceStock {
     return job === undefined || job.state === 'blocked' || job.state === 'open';
   }).length;
   const waiting = placed + b.roomPlans().reduce((n, plan) => n + plan.pieces.filter((p) => p.buildingType === type && p.buildingId === undefined).length, 0);
-  const recipes = ctx.registry.table<{ id: string; workshop: string; outputs: readonly { item: string; count?: number }[] }>('recipes');
+  const recipes = ctx.registry.table<{ id: string; workshop: string; inputs: readonly { match?: string; count?: number }[]; outputs: readonly { item: string; count?: number }[] }>('recipes');
   const names = new Set(types.map((t) => ctx.registry.table<{ id: string }>('items').byIndex(t)?.id ?? ''));
   const makers = recipes.rows.filter((r) => r.outputs.some((o) => names.has(o.item)));
-  const maker = makers.find((r) => b.byType(r.workshop).some((id) => b.get(id)?.state === 'built'));
+  // Of what the built workshops make, the one there is most stuff for: a stone door before the last iron.
+  const stuff = (r: (typeof makers)[number]): number => Math.min(...r.inputs.map((i) => (i.match === undefined ? 0 : stock.countAvailable({ types: b.inputTypes(i.match) }) / Math.max(1, i.count ?? 1))));
+  const maker = makers.filter((r) => b.byType(r.workshop).some((id) => b.get(id)?.state === 'built')).sort((x, y) => stuff(y) - stuff(x))[0];
   const ordered = !ctx.readers.has('12') ? 0 : ctx.readers.of<WorkshopsReader>('12').allOrders().reduce((n, { order }) =>
     n + (order.mode === 'once' && makers.some((r) => recipes.index(r.id) === order.recipe) ? order.remaining : 0), 0);
   // A piece of cloth or straw is no order of its own: only a bed or a door made one at a time is ordered here.
@@ -346,7 +348,7 @@ export function drawRoomPanel(s: Surface, rect: Rect, tool: RoomTool, ctx: Panel
   const pattern = tool.pattern(ctx);
   if (pattern !== null && row < bottom) {
     const next = tool.next(ctx, act.site);
-    if (next === null) row += wrapLabel(s, col, row, strings.get('ui.room.next_none'), { width, fg: t.dim, maxRows: 2 });
+    if (next === null) row += wrapLabel(s, col, row, strings.get('ui.room.next_none'), { width, fg: t.dim, maxRows: 3 });
     else line(`${key('r')} ${strings.get('ui.room.next', { w: next.rect.x1 - next.rect.x0 + 1, h: next.rect.y1 - next.rect.y0 + 1 })}`, act.repeat);
   }
   for (const type of [tool.bed, DOOR]) {

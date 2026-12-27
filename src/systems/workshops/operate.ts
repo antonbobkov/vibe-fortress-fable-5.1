@@ -678,7 +678,7 @@ export class WorkshopOperator {
       if (this.foodKept(recipe, input, order)) return null;
       const cloth = this.clothTypes();
       const takesCloth = filter.type !== undefined ? cloth.includes(filter.type) : filter.types?.some((type) => cloth.includes(type)) === true;
-      if (takesCloth && this.clothKept(recipe, input.count)) {
+      if (takesCloth && order.takesKept !== true && this.clothKept(recipe, input.count)) {
         const others = filter.type !== undefined ? [] : (filter.types ?? []).filter((type) => !cloth.includes(type));
         if (others.length === 0) return null;
         filter.types = others;

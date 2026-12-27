@@ -309,6 +309,8 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   sanctum: 'sanctum',
   'compost heap': 'compost_zone',
   'back to the zones menu': 'zone_types',
+  'an order that waits for the cloth kept for wounds: take it, or leave it again': 'kept_cloth',
+  'a build that waits for the cloth kept for wounds: take it, or leave it again': 'kept_cloth',
   'another room like the last one, beside it': 'room_again',
   'the kind of bed': 'room_bed',
   'one bed, two or none': 'room_beds',

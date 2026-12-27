@@ -156,7 +156,8 @@ function parseOrder(op: WorkshopOperator, raw: Record<string, unknown>, recipeId
   return { recipe: op.recipeIndex(recipeId), remaining: remaining as number, mode, threshold: threshold as number,
     priority: priority as WorkOrder['priority'], materialFilter: filter as WorkOrder['materialFilter'],
     ...(named === undefined ? {} : { memorialDwarfId: named as EntityId }),
-    ...(target === undefined ? {} : { targetType: target }) };
+    ...(target === undefined ? {} : { targetType: target }),
+    ...(raw['takesKept'] === true ? { takesKept: true as const } : {}) };
 }
 
 /**

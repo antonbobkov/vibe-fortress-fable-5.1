@@ -704,6 +704,12 @@ export const PLACED_WAIT_DAYS = 5;
 export const PLACED_WAIT_KINDS = 3;
 export const HERD_NEWS_SIZE = 20;
 
+/** The line that says who has the picks or the axes (`panels.md` § Jobs): this many jobs that need one have been open for this many days (*unmeasured*). */
+export const TOOL_LINE_JOBS = 10;
+export const TOOL_LINE_DAYS = 2;
+/** The squad page says when a member keeps one of the hall's last this many picks or axes (*unmeasured*). */
+export const TOOL_LINE_FEW = 3;
+
 /** A room in one box (24 § Input model): rock dug at most between its door and the way, and how far out a way is looked for (*unmeasured*). */
 export const ROOM_WAY_MAX = 3;
 export const ROOM_WAY_LOOK = 12;

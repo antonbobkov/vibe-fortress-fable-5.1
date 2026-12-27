@@ -725,6 +725,11 @@
     "action": "cancel the job"
   },
   {
+    "context": "jobs_panel",
+    "key": "[w]",
+    "action": "a build that waits for the cloth kept for wounds: take it, or leave it again"
+  },
+  {
     "context": "orders_panel",
     "key": "[n]",
     "action": "new order (opens \"Add order\")"
@@ -778,6 +783,11 @@
     "context": "orders_panel",
     "key": "[f]",
     "action": "the order's material"
+  },
+  {
+    "context": "orders_panel",
+    "key": "[w]",
+    "action": "an order that waits for the cloth kept for wounds: take it, or leave it again"
   },
   {
     "context": "orders_panel",

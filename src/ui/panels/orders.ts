@@ -1181,6 +1181,28 @@ export class OrdersPanel {
     this.patch(ctx, { priority: order.priority >= PRIORITY_MAX ? PRIORITY_MIN : order.priority + 1 });
   }
 
+  /** `[w]`: the selected order takes the cloth kept for wounds, or leaves it again (12 § Cloth kept for dressings, Let go); false when it waits for no kept cloth. */
+  toggleKept(ctx: PanelContext): boolean {
+    const row = this.selectedRow(ctx);
+    if (row === undefined || this.keptLine(ctx, row) === '') return false;
+    const on = this.selected(ctx)?.order.takesKept !== true;
+    this.patch(ctx, { takesKept: on });
+    ctx.notice?.(ctx.strings.get(on ? 'ui.orders.kept_taken' : 'ui.orders.kept_left'));
+    return true;
+  }
+
+  /** The way out of an order that waits for the cloth kept for wounds, or that it takes it: a caption of `[w]`; '' for any other order. */
+  keptLine(ctx: PanelContext, row: OrderRow): string {
+    if (row.kind !== 'live') return '';
+    const { order, workshopId } = row.entry;
+    if (order.takesKept === true) return ctx.strings.get('ui.orders.kept_on');
+    const reader = this.reader(ctx);
+    const recipe = reader?.recipe(order.recipe);
+    if (reader === null || recipe === undefined) return '';
+    const shops = workshopId !== 0 ? [workshopId] : buildings(ctx)?.byType(recipe.workshop) ?? [];
+    return shops.some((id) => reader.isRunnable(recipe.id, id, order).reason === CLOTH_KEPT) ? ctx.strings.get('ui.orders.kept_off') : '';
+  }
+
   /**
    * The order list's keys (the picker and the material list first). `+`/`-` reach here only
    * through the screen, which sends them before the game-speed keys while a row is selected (Q2).
@@ -1212,6 +1234,7 @@ export class OrdersPanel {
     if (letter === 'm') { this.toggleMode(ctx); return true; }
     if (letter === 'p') { this.nextPriority(ctx); return true; }
     if (letter === 'f') { this.openMaterials(ctx); return true; }
+    if (letter === 'w') return this.toggleKept(ctx);
     return false;
   }
 
@@ -1962,6 +1985,12 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
     const lines = wrapText(status.long, width, 2);
     label(s, col, row, lines[0] ?? '', { fg: statusColor(s, status.kind), width });
     label(s, col, row + 1, lines[1] ?? '', { fg: statusColor(s, status.kind), width });
+    // 12 § Cloth kept for dressings, Let go: the way out has a row of its own.
+    const kept = panel.keptLine(ctx, selected);
+    if (kept !== '' && row + 7 <= end) {
+      captionButtons(s, col, row + 2, kept, [() => void panel.toggleKept(ctx)], { width });
+      row += 1;
+    }
     const study = selected.kind === 'live' ? panel.studyOf(ctx, selected.entry.order.recipe) : undefined;
     if (study !== undefined && selected.kind === 'live') {
       // A study's order (12 § Studies): its points and its trial, then its priority, removal and place.
