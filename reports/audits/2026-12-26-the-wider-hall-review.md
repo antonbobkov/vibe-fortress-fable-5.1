@@ -41,7 +41,7 @@ Lines are those of the finished branch.
 | 17 | A cage whose creature had died in it was never empty: it caught nothing, and could not be used. | `src/systems/animals/index.ts:1793` | It is empty. |
 | 18 | In a desert, or by a forge, eggs in the nest box rotted before they could hatch. There were never chicks. | `src/systems/items/rot.ts:80` | An egg in its box keeps until its chick is due. |
 | 19 | A thief who took a cage with a beast in it left the beast nowhere. It counted among the wild ones for ever, and kept others of its kind from coming. | `src/systems/items/api.ts:1241` | It is gone with him. |
-| 20 | A deer that was caught in a cage was hunted all the same. The job stood in the list for months. | `src/systems/jobs/steps.ts:362`, `foraging/index.ts:206` | The hunt is off. |
+| 20 | A deer that was caught in a cage was hunted all the same. The job stood in the list for months. | `src/systems/jobs/steps.ts:362`, `foraging/index.ts:201` | The hunt is off. |
 | 21 | A ripe crop with a statue put down on it stood under it for ever, and its harvest was listed as out of reach. | `src/systems/plants/index.ts:375` | The crop is gone, and its harvest with it. |
 | 22 | The weekly line about the dead read "Alva Boarhelm stands near  these nights, and waits." The dwarf she had stood by had died that night. | `src/systems/dwarves/second-act.ts:88` | She is told of as still here. Her page says the same. |
 | 23 | The geese's alarm read "they have seen {target}" when the beast was killed in the moment they saw it. | `src/ui/habits.ts:44`, `animals/signal.ts:95` | It is named. |
