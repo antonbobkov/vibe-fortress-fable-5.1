@@ -1,6 +1,8 @@
 # T-1776 — The tale of a raid is the last line of a panel, and nobody says that it is there
 
-**Source:** [play-test 56](../../reports/audits/2026-12-26-playtest-56.md), finding 5 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 56](../../../reports/audits/2026-12-26-playtest-56.md), finding 5 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -19,3 +21,7 @@ When a party is home, the whole raid can be watched again, by torchlight, inside
 ## Done when
 
 A player who only reads the lines of the main screen reaches the tale of his first raid in one key.
+
+## Decision
+
+The key is `[v]`: `[t]` is Threats on the main screen. It works while the line is among the last three or not a day old, and the log opens the tale for as long as it is kept. With a death the game pauses under either auto-pause setting, and the line ends "[v] The tale. [Space] goes on.". The tale of a sneak that found them awake has a line that says why: the dead sleep by day only, and some others never do.

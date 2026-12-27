@@ -104,3 +104,7 @@ export const PYRE_WARM_RADIUS = 3;
 export const PYRE_LIGHT_RADIUS = 5;
 /** 14 § The pyre: the days in which a dwarf comes to watch once. */
 export const PYRE_WATCH_DAYS = 14;
+
+/** 14 § Zones, A room in one order: the most tiles, and the most pieces of furniture, one plan holds (*unmeasured*). */
+export const ROOM_PLAN_MAX_TILES = 400;
+export const ROOM_PLAN_MAX_PIECES = 8;

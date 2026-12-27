@@ -694,6 +694,9 @@ export class Activities {
     for (const [, p] of Array.from(this.plans).sort((a, b) => a[0] - b[0])) if (p.names === true && p.phase === 'use') p.until = tick + TICKS_PER_HOUR;
   }
 
+  /** § The midwinter feast: until when a guest who sits down now stays; a feast of an older save, an hour or two. */
+  feastUntil: (tick: number) => number = (tick) => tick + SIT_TICKS;
+
   /** § The midwinter feast: sets out for a free seat at a table that nobody else is heading to, else a place in the hearth hall. */
   startFeastErrand(ctx: TickContext, id: EntityId, b: Brain): boolean {
     const from = tile(ctx, id);
@@ -1204,7 +1207,7 @@ export class Activities {
       // 22 § Crowding: eating and drinking take longer on a crowded tile.
       const slowed = (ticks: number): number => crowdTicks(ticks, ctx.world.services.movement?.crowdPercentAt(at) ?? 100);
       p.until = ctx.tick + (p.need === 'hunger' ? slowed(EAT_TICKS) : p.need === 'thirst' ? slowed(DRINK_TICKS)
-        : p.visit !== undefined ? GRAVE_VISIT_TICKS : p.need === 'comfort' ? SIT_TICKS
+        : p.visit !== undefined ? GRAVE_VISIT_TICKS : p.feast === true ? Math.max(1, this.feastUntil(ctx.tick) - ctx.tick) : p.need === 'comfort' ? SIT_TICKS
         : p.need === 'joy' ? HEARTH_VISIT_TICKS : Math.floor(SLEEP_HOURS * TICKS_PER_HOUR * 100 / this.restPercent(ctx, id)));
       p.startedRest = ctx.world.entities.get(id, C.Needs)?.rest ?? 0;
     }

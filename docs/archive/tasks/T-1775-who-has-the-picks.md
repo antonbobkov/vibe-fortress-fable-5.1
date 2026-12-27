@@ -1,6 +1,8 @@
 # T-1775 — Digging stands still for days, and the Jobs panel says only that it is open
 
-**Source:** [play-test 56](../../reports/audits/2026-12-26-playtest-56.md), finding 4 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 56](../../../reports/audits/2026-12-26-playtest-56.md), finding 4 · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

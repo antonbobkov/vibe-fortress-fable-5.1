@@ -46,7 +46,7 @@ describe('T-1379 the no-ammunition alert says where the bolts lie', () => {
     expect(w.events('HuntAbandoned')[0]).toMatchObject({ reason: 'no_ammo' });
     const line = log.lines.find((l) => l.key === 'announce.hunt_no_ammo_loose');
     // The bolt it shot lies loose too, where it fell or broke.
-    expect(line?.text).toMatch(/ carries no ammunition for the hunt and can fetch none: [67] bolts loose on the ground, none in a stockpile\.$/);
+    expect(line?.text).toMatch(/ carries no bolts for the hunt and can fetch none: [67] bolts loose on the ground, none in a stockpile\.$/);
     expect(line?.severity).toBe('alert');
   });
 });
