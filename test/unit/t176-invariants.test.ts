@@ -56,6 +56,9 @@ describe('T-176 invariant checker controls', () => {
     const found = (): string[] => checkInvariants(w.game).map((f) => f.inv);
     w.game.world.services.items?.reserve(w.spawnItem('egg', 'bone', w.index(12, 10, 32)), 0);
     expect(found()).toEqual([]);
+    w.build('nest_box', w.index(14, 10, 32), 'oak');
+    w.game.world.services.items?.reserve(w.spawnItem('rotten', 'bone', w.index(14, 10, 32)), 0);
+    expect(found()).toEqual([]);
     w.game.world.services.items?.reserve(w.spawnItem('pick', 'iron', w.index(13, 10, 32)), 0);
     expect(found()).toEqual(['item.reserved-flag-mismatch']);
   });

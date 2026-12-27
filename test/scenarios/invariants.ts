@@ -432,8 +432,10 @@ class Probe {
           `item ${id} ${name} carriedBy=${it.carriedBy} not alive; pos=${posOf(id)} flags=${it.flags}`,
         );
       const reservedFlag = (it.flags & ItemFlag.Reserved) !== 0;
-      // 08 § Products: an egg in its nest box, and honey in its hive, is kept from every other hand by the flag alone.
-      const keptInPlace = reservedFlag && it.reservedBy === 0 && KEPT_IN_PLACE.has(name);
+      // 08 § Products: an egg in its nest box (rotten too), and honey in its hive, is kept from every other hand by the flag alone.
+      const at = name === 'rotten' && p !== undefined ? map.buildingAtTile(map.index(p.x, p.y, p.z)) : 0;
+      const inNest = at !== 0 && world.readers.has('14') && world.readers.of<BuildingsReader>('14').get(at)?.typeId === 'nest_box';
+      const keptInPlace = reservedFlag && it.reservedBy === 0 && (KEPT_IN_PLACE.has(name) || inNest);
       if (reservedFlag !== (it.reservedBy !== 0) && !keptInPlace)
         this.hit(
           tick,
