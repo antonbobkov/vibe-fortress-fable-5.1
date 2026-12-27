@@ -1,6 +1,8 @@
 # T-1816 — Webs in the hall, and nobody speaks of them
 
-**Source:** [the unmeasured](../../reports/audits/2026-12-27-the-unmeasured.md), surprise 3 · **Kind:** ui · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-27.
+
+**Source:** [the unmeasured](../../../reports/audits/2026-12-27-the-unmeasured.md), surprise 3 · **Kind:** ui · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

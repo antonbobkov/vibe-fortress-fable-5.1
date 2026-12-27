@@ -1,6 +1,8 @@
 # T-1814 — An idea needs a master that a played hall never has
 
-**Source:** [the unmeasured](../../reports/audits/2026-12-27-the-unmeasured.md), row 4 · **Kind:** balance · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-27.
+
+**Source:** [the unmeasured](../../../reports/audits/2026-12-27-the-unmeasured.md), row 4 · **Kind:** balance · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
