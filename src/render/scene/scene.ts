@@ -256,6 +256,8 @@ export class SceneLayers {
   private readonly verminSpecies = new Set<number>();
   /** Where a great beast is above, two eyes shine and a nest sits, this frame. */
   private monsterMarks: MonsterMarks | null = null;
+  /** 03 § Discovery, ore signs: the marked tiles, each with the material of the ore noticed there. */
+  private readonly oreSigns = new Map<TileIndex, number>();
   private readonly plantByMaterial = new Map<number, string>();
   private readonly dwarfSpecies: number;
   private readonly registry: Registry;
@@ -415,6 +417,7 @@ export class SceneLayers {
     this.indexCharges(readers);
     this.indexBarrows(readers);
     this.indexMere(readers);
+    this.indexOreSigns(readers);
     this.indexSquads(readers);
     this.indexJobs(readers);
     this.monsterMarks = new MonsterMarks(readers, this.registry);
@@ -432,6 +435,19 @@ export class SceneLayers {
   /** The frame's marks of the great beasts and the nests, or null before the first frame. */
   get monsters(): MonsterMarks | null {
     return this.monsterMarks;
+  }
+
+  /** 03 § Discovery, ore signs: the material of the ore a miner noticed at a tile dug out, 0 for none. */
+  oreSign(i: TileIndex): number {
+    const material = this.oreSigns.get(i) ?? 0;
+    if (material === 0) return 0;
+    const kind = this.frameReaders?.map.kindAt(i);
+    return kind === TileKind.Floor || kind === TileKind.Ramp || kind === TileKind.StairsUp || kind === TileKind.StairsDown || kind === TileKind.StairsUpDown ? material : 0;
+  }
+
+  /** The marked tiles of the ore signs. */
+  oreSignTiles(): Iterable<TileIndex> {
+    return this.oreSigns.keys();
   }
 
   /** The presentation clock of the frame (23 § Animation). */
@@ -1581,6 +1597,12 @@ export class SceneLayers {
   }
 
   /** 03 § The black mere, which lies where generation left it, and 18's mist on it. */
+  private indexOreSigns(readers: ReaderSet): void {
+    this.oreSigns.clear();
+    if (!readers.has('03')) return;
+    for (const s of readers.of<Partial<TerrainReader>>('03').oreSigns?.() ?? []) this.oreSigns.set(s.tile, s.material);
+  }
+
   private indexMere(readers: ReaderSet): void {
     const record = readers.has('03') ? readers.of<TerrainReader>('03').mere?.() ?? null : null;
     if (record === null) {

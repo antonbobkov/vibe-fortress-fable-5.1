@@ -12,6 +12,7 @@ import type { BlastDirection } from '@core/system';
 import { cavernStranded, hallLabel } from './cavern-way';
 import type { FarShore } from './far-shore';
 import { hasDeepsilver } from './hearsay';
+import { stepsTo } from './ore-signs';
 import { vaultCarving, type VaultArtClass } from './generate/vault-artifacts';
 import type { MaterialClass } from './rules/transitions';
 import type { BarrowState, DesignationEntry, Engraving, MereState } from './state';
@@ -63,6 +64,8 @@ export interface TerrainReader {
   cavernStranded(n: number): EntityId[];
   /** The way a dwarf has named to another piece of a cavern's ground (`03` § Discovery, the far shore), while the hall does not walk there; null with none. */
   farShore(n: number): FarShore | null;
+  /** `03` § Discovery, ore signs: the tiles marked where a miner noticed a vein nobody has seen yet, in the order they were told. */
+  oreSigns(): OreSignSeen[];
   /** A tile of rock has been mined in this fortress (`03` § State `rockDug`). */
   rockDug(): boolean;
   materialClassAt(i: TileIndex): MaterialClass;
@@ -121,6 +124,16 @@ export interface TerrainReader {
   mereShore(): TileIndex[];
   /** `03` § The black mere: the tile of its shore its lines go to, the one nearest `from`; -1 on a map without one. */
   mereLanding(from: TileIndex): TileIndex;
+}
+
+/** A marked tile and what was noticed from it (`03` § Discovery, ore signs): the ore's material index, the steps to it, and whether its tiles were told. */
+export interface OreSignSeen {
+  readonly tile: TileIndex;
+  readonly material: number;
+  readonly dx: number;
+  readonly dy: number;
+  readonly dz: number;
+  readonly plain: boolean;
 }
 
 /** A barrow as the other systems and the map see it (`03` § Barrows). */
@@ -209,6 +222,7 @@ export function makeReader(
       const view = core.hallView();
       return view === null || core.cavernBreached[n - 1] !== true ? [] : cavernStranded(view, n);
     },
+    oreSigns: () => core.oreSigns.filter((s) => s.tile >= 0).map((s) => ({ tile: s.tile, material: map.materialAt(s.to), ...stepsTo(map, s.tile, s.to), plain: s.plain })),
     rockDug: () => core.rockDug,
     materialClassAt,
     spec,
