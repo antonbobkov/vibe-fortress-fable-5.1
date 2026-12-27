@@ -51,3 +51,11 @@ Six halls of the script, five years (`measure.yml` 52105406365), means:
 - The masterworks are the cook's: his level at the end of Year 5 is 18 to 20 where it was 9 to 14. In the script one dwarf has always done the trade crafts, so its crafter reached 20 before too.
 - Saved halls (52109455784): the first hand's share goes from 9 to 20% to 58 to 98%. Bench jobs 559 to 437, 563 to 549, 560 to 534 a year in one hall, 611 to 565, 666 to 571, 530 to 465 in the largest, 231 to 238, 233 to 242, 244 to 233 in a third. The dead are as many (215 and 219 in 14 pairs; a fifteenth pair lost its whole hall in one of the two).
 - Wealth nearly doubles by Year 5, for a master's meal is worth much. Renown, and with it the raids, grows by a tenth: as many came: 336 raiders in Year 5 before, 306 now, in 29 and 28 parties. The six halls lost 29 dwarves in five years before, 25 now.
+
+### Ideas
+
+The same six halls of the script (52112920825): the first idea comes on day 227 to 233 (Year 3) in five and day 398 (Year 4) in one; 33 ideas in the eighteen hall-years from Year 3 on, 1.8 a year, at most 3; eight great works made. Without the hall's rest there were 39, up to 5 in a year (52109455784). Under the rule for masters of 12 five halls had a first idea on day 255 to 315 and one had none, for the script has one crafter; the change is for the halls that have none.
+
+The best hands at the end of Year 5: smith 5 to 8 in the halls that forged that year (up to 10 before it), mason 7 to 10, brewer 7 to 8.
+
+**What this does not show.** Eight runs of four saved halls, two years on with nobody at the keys, had two ideas, both a leatherworker's in one hall: nobody orders a chair or an axe there, so no maker grows. That a hall with a player in it has its first idea in Year 3 or 4 is reckoned from the experience in the saves (above), and the next play-test has to show it.
