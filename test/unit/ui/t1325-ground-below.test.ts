@@ -62,4 +62,13 @@ describe('T-1325 lower ground says where it is', () => {
     f.commit({ x: 20, y: 20, z: Z + 1 }, { x: 23, y: 23, z: Z + 1 });
     expect(f.statusRow2()).toMatch(new RegExp(`The ground here is a level down, on z${Z}: press \\[<\\]\\.$`));
   });
+
+  it('T-1786: a fishing zone over a sunk lake is sent to the bank, not to the lake\'s bed', () => {
+    const { w, f } = fixture('t1786-lake');
+    for (let x = 20; x < 28; x += 1) for (let y = 20; y < 28; y += 1) w.setFluid(w.index(x, y, Z), 7);
+    f.zones.kind = 'fishing';
+    f.commitZone({ x: 21, y: 21, z: Z + 1 }, { x: 24, y: 24, z: Z + 1 });
+    expect(f.statusRow2()).toContain('Mark the bank, not the water.');
+    expect(f.statusRow2()).not.toContain('a level down');
+  });
 });

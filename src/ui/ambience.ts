@@ -11,7 +11,8 @@
 import { C } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
-import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, MAGMA_SEA_TOP_Z } from '@core/constants';
+import { MAGMA_SEA_TOP_Z } from '@core/constants';
+import { cavernAt } from '@systems/terrain/api';
 import { FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFlag } from '@core/map3d';
 import { SOUND_TRIGGER, type SoundDef } from '@content/schema';
 import type { AmbienceOut } from '@platform/audio';
@@ -90,9 +91,9 @@ export function ambienceLevels(place: AmbiencePlace): Record<AmbienceLayer, numb
   };
 }
 
-/** Whether level `z` lies in a cavern's band. */
+/** Whether level `z` lies in a cavern's band, or is that of its ground, one level under it. */
 function inCavern(z: number): boolean {
-  return (z >= CAVERN_1_Z_MIN && z <= CAVERN_1_Z_MAX) || (z >= CAVERN_2_Z_MIN && z <= CAVERN_2_Z_MAX) || (z >= CAVERN_3_Z_MIN && z <= CAVERN_3_Z_MAX);
+  return cavernAt(z) !== 0 || cavernAt(z + 1) !== 0;
 }
 
 /**

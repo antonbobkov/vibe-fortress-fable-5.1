@@ -25,6 +25,7 @@ import type { VaultContent } from './generate/vaults';
 import { computeLitLevel, GLASS, nextLight, SKY } from './generate/light';
 import { cavernGround, cavernWay, hallLabel, type HallView } from './cavern-way';
 import type { TerrainFacts } from './facts';
+import type { FarShore } from './far-shore';
 import { hiddenVault, showPlace } from './hearsay';
 import { constructionItem, floorUnderConstruction, iceDesignationHolds, isStructuralKind, isSupportKind, precondition } from './rules/transitions';
 import { sortedIndexOf, sortedInsert, sortedRemove, type BarrowState, type Engraving, type MereState, type PendingTerrain, type VaultState } from './state';
@@ -53,12 +54,12 @@ export const CAVERN_GROUND_BELOW = 3;
  * The cavern a tile belongs to, or 0: the one whose band holds it, or, for the ground under the band, the one whose air
  * stands over it with no rock between (T-1663).
  */
-export function cavernOver(map: Map3D, tile: TileIndex): number {
+export function cavernOver(map: Pick<Map3D, 'w' | 'h' | 'd' | 'kindAt'>, tile: TileIndex): number {
   const level = map.w * map.h;
   let t = tile;
   for (let k = 0; k <= CAVERN_GROUND_BELOW; k += 1) {
-    if (!map.validIndex(t) || isRock(map.kindAt(t))) return 0;
-    const cavern = cavernAt(map.zOf(t));
+    if (!(t >= 0 && t < level * map.d) || isRock(map.kindAt(t))) return 0;
+    const cavern = cavernAt(Math.floor(t / level));
     if (cavern !== 0) return cavern;
     t += level;
   }
@@ -193,6 +194,8 @@ export class TerrainCore implements TerrainApi {
   readonly groveSeen = new Map<EntityId, Tick>();
   /** `03` § State `brinks`: the caverns a dwarf has given its word on, ascending. */
   readonly brinks: number[] = [];
+  /** `03` § State `farShores`: the far shores a dwarf has named, and when. */
+  readonly farShores: (FarShore & { readonly tick: Tick })[] = [];
   /** `03` § State `paleWord`: a dwarf has said where the deepsilver lies, or there was none to tell of. */
   paleWord = false;
   /** The material index of the grove's wood; -1 with content that has none. Installed by the system. */
@@ -699,8 +702,9 @@ export class TerrainCore implements TerrainApi {
       const hall = hallLabel(view);
       // One dug across a corner past rock joins nothing: the hall steps onto the tile too.
       if (hall === 0 || !this.stepsTo(i, (n) => view.pathing.labelOf(n, 'walker') === hall)) continue;
+      const first = this.cavernWatch.some(([c]) => c === cavern);
       this.openAt(cavern, i);
-      this.host.emit({ type: 'CavernOpened', cavern, tile: i });
+      this.host.emit({ type: 'CavernOpened', cavern, tile: i, first });
     }
   }
 

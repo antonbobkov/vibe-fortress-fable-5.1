@@ -9,7 +9,7 @@ import { FluidType, TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { TileIndex } from '@core/types';
 import type { TerrainSystem } from '@systems/terrain';
 import { cavernBand } from '@systems/terrain/generate/caverns';
-import { cavernSight } from '@ui/great-moments';
+import { cavernSight, wonderText } from '@ui/great-moments';
 import { fluidText } from '@ui/panels/look';
 import { strings } from '../ui/ui-fixture';
 
@@ -66,6 +66,11 @@ describe('T-1763 lakes under seen air', () => {
     expect(seen.length).toBeGreaterThan(50);
     expect(['lake', 'shrooms']).toContain(cavernSight(g.world.readers, 1));
     expect(cavernSight(g.world.readers, 3)).toBe('fire');
+    // T-1786: where the surface has no water, the first look at a cavern's lakes says so; where it has some, nothing more.
+    const said = strings.get('announce.cavern_wonder.water');
+    expect(wonderText(g.world.readers, strings, 1, seen[0] as TileIndex)).toContain(said);
+    (g.world.scheduler.byId('04') as unknown as { sim: { pour(i: TileIndex, level: number, magma: boolean, source: boolean): void } }).sim.pour((g.map.d - 1) * g.map.w * g.map.h, 3, false, false);
+    expect(wonderText(g.world.readers, strings, 1, seen[0] as TileIndex)).not.toContain(said);
     const air = g.map.above(seen[0] as TileIndex);
     expect(fluidText(g.world.readers, strings, air)).toBe('a cavern lake, 7 deep, 1 level down');
     expect(fluidText(g.world.readers, strings, g.map.above(air))).toBe('a cavern lake, 7 deep, 2 levels down');

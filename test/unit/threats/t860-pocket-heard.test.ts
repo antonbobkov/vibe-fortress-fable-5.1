@@ -92,7 +92,7 @@ describe('T-860 a sealed pocket\'s monsters are heard when the pocket is opened'
     const later = new AnnouncementLog(strings, loaded.game.registry);
     later.register(loaded.game.world.registrations.announcements);
     const said = later.announce(after[0]!, loaded.readers, loaded.tick);
-    expect(lineText(said!.line, strings)).toBe('A cave crawler has appeared in cavern 1.');
+    expect(lineText(said!.line, strings)).toContain('Something can now walk in from cavern 1: a cave crawler. The way is open at (41,20,z21).');
     expect(loaded.game.world.entities.get(sealed, C.Hostile)!.unheralded).toBeUndefined();
 
     loaded.game.world.emit({ type: 'TilesChanged', tiles: [seam] });

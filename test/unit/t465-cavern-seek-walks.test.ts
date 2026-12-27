@@ -41,7 +41,7 @@ describe('T-465 a seeking cavern monster walks to the fortress', () => {
     const { monster, dwarf } = breached(w, z, hallZ);
     const start = w.game.world.entities.get(monster, C.Position)!;
     const x0 = start.x;
-    w.step(200);
+    w.step(50); // and not 200: in a region of peril 0 the first blood sends it home again (T-1782)
     expect(w.game.world.entities.get(monster, C.Position)!.x, 'it has moved toward the stair').toBeGreaterThan(x0 + 5);
     w.until((tw) => tw.game.world.services.combat?.targetOf(monster) === dwarf && tw.game.world.entities.get(monster, C.Position)!.z === hallZ, 4000);
     expect(w.game.world.entities.get(monster, C.Position)!.z, 'it came up to the hall').toBe(hallZ);

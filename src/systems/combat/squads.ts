@@ -22,7 +22,7 @@ import { attackersOfTheHall, stepRescue } from './rescue';
 import { gathersFor, nearPrey, stepMuster } from './muster';
 import { goesToComrades, stepToComrades, type ToComrade } from './to-comrade';
 import { carriesHome, standsBy, stepStandBy } from './stand-by';
-import { medicsCalled } from './ward-call';
+import { drillsOnly, medicsCalled } from './ward-call';
 import { liesUnderFire } from '@systems/health/wounds';
 import { hasShotToHand, soldierReaches } from './threats';
 import { weaponOf } from './melee';
@@ -610,12 +610,15 @@ export function stepSquads(
   const shotAt = shotAtSquads(ctx, targets);
   const attackers = attackersOfTheHall(ctx, targets);
   // § Squads, to a comrade: who of the squads without a foe in sight goes to one of the hall who is fought.
+  const drilling = new Set<EntityId>();
   const comrades = stepToComrades(ctx, !toComrades ? [] : entities.with(C.Squad).flatMap((squadId) => {
     const squad = entities.get(squadId, C.Squad);
     if (squad === undefined || !goesToComrades(squad, alert)) return [];
-    return squad.members.filter((m) => entities.alive(m) && entities.has(m, C.Position) && entities.get(m, C.Soldier)?.onDuty === true && followsSquad(entities, m) &&
+    const drills = squad.mode === 'train' && alert === 'calm';
+    if (drills) for (const m of squad.members) if (drillsOnly(squad, m, alert, ctx.tick)) drilling.add(m);
+    return squad.members.filter((m) => (!drills || drilling.has(m)) && entities.alive(m) && entities.has(m, C.Position) && entities.get(m, C.Soldier)?.onDuty === true && followsSquad(entities, m) &&
       entities.get(m, C.Body)?.conscious !== false && targets.targetOf(m) === 0 && goesToKill(entities, ctx.registry, m, ctx.readers));
-  }), targets);
+  }), targets, drilling);
 
   for (const squadId of entities.with(C.Squad)) {
     const squad = entities.get(squadId, C.Squad);

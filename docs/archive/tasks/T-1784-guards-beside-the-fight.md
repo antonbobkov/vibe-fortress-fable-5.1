@@ -1,6 +1,8 @@
 # T-1784 — Guards who drill beside a fight, and wait before a beast that lies senseless
 
-**Source:** [play-test 55](../../reports/audits/2026-12-26-playtest-55.md), finding 4 · **Kind:** fault, idea · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-26.
+
+**Source:** [play-test 55](../../../reports/audits/2026-12-26-playtest-55.md), finding 4 · **Kind:** fault, idea · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -25,3 +27,7 @@ Not wanted: that Train becomes a second Active. The ten tiles are the point.
 ## Done when
 
 `T17x-ignored` in `out/t-playtest-55-saves/`, squad in Train: the two in the guard room go to Vera's help. A test has a kill order on an unconscious crawler and the first soldier there strikes at once.
+
+## Decision
+
+As picked, 1 and 2; of 3 the word: "near it, waiting for the others". Changed from 1: the walk is `DRILL_COMRADE_TILES`, 16 and not ten, stairs counted by the level. The guard room of play-test 55 stands beside the cavern, but a guard room at the head of its stair is seven or eight levels up, and ten tiles end on the stair. Only those who drill at that hour go; who sleeps or eats stays. In T17x-ignored the crawler lies senseless too, and nobody is fought any more, so nobody goes; played from T17-bridge with the squad in Train they go down each time.

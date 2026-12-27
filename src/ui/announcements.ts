@@ -23,8 +23,8 @@ import { HIVE_FLOWERS_MIN, HIVE_FLOWER_RADIUS } from '@systems/animals/constants
 import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import type { ItemsReader } from '@systems/items';
-import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN, DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
-import { HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
+import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
+import { HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, WAY_WORD_TILES, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { artifactFrom } from './panels/look-artifact';
 import { dayWords, deadNames, grantedWords, lingererTile, seekParams } from './panels/look-lingerer';
@@ -37,6 +37,7 @@ import { HOSPITAL_ALERT_DWARVES } from '@systems/health/constants';
 import { barrowLineParams, toldByBarrow } from './barrows';
 import { noDressingToBeHad } from './hospital';
 import type { ThreatsReader } from '@systems/threats/reader';
+import { cavernOver } from '@systems/terrain/api';
 import { RESTLESS_LEASH } from '@systems/threats/constants';
 import { REVENANT_SPECIES } from '@systems/threats/revenant';
 import { numberWord } from './carvings';
@@ -68,7 +69,7 @@ import { canBuildText } from './workshop-cost';
 import { newcomersHungry, wealthFell } from './wealth-mark';
 import type { ImmigrationReader } from '@systems/immigration/reader';
 import { carverText, firstMetal } from './first-metal';
-import { brinkWords, feastTile, groveFrom, paleFrom, wonderKey } from './great-moments';
+import { brinkWords, farShoreParams, feastTile, paleFrom, wonderText } from './great-moments';
 import { placedWait } from './placed-wait';
 import { infectionCare, orderWaitingFor, pileFull, rotPiles } from './small-lines';
 import type { SortiesReader } from '@systems/sorties';
@@ -205,6 +206,8 @@ interface Fighter {
   readonly name: string;
   /** A cavern monster (`hostile:cavern`) or a creature of the Deep. */
   readonly deep: boolean;
+  /** It has died since (T-1783). */
+  fallen?: true;
 }
 
 /** The fortress's open engagement (16 § Combat log): its line, who has fought in it on each side, and its last blow. */
@@ -213,8 +216,12 @@ interface Engagement {
   readonly ours: Fighter[];
   readonly foes: Fighter[];
   last: number;
-  /** A cavern or Deep foe has fought in the halls: the line is a danger line in the halls' words. */
-  halls: boolean;
+  /** Where a cavern or Deep foe has fought, the halls before a cavern: the line is a danger line in the words of that place. '' without one. */
+  where: '' | 'cavern' | 'halls';
+  /** The cavern of it (`where` cavern). */
+  cavern: number;
+  /** What follows the fighters: where a foe on another level stands, and the Calm tail. */
+  tail: string;
 }
 
 /** A fortress dwarf's death line, for the titles its death vacates (`announceTitleVacated`; not saved). */
@@ -352,7 +359,7 @@ export class AnnouncementLog {
   /** Where each party's last line put it, for a line that comes after it left the map (a theft, its raid's end; not saved). */
   private readonly partyTiles = new Map<number, TileIndex>();
   /** The day's line of each cavern's monsters and the species it counts, in the order they came (`announceMonster`; not saved). */
-  private readonly monsterLines = new Map<number, { line: LogLine; counts: Map<number, number> }>();
+  private readonly monsterLines = new Map<string, { line: LogLine; counts: Map<number, number>; tile: TileIndex }>();
   /** The fortress dwarves whose death lines came within the day, by id (`rememberDeath`; not saved). */
   private readonly deaths = new Map<number, DeathRecord>();
   /** The tiles lightning struck lately and the tick of each, until their fire starts (`announceFire`; not saved). */
@@ -638,8 +645,9 @@ export class AnnouncementLog {
       out['lacks'] = feast === null ? '' : midwinterLacks(this.strings, feast);
     }
     // 03 § Registrations (T-1637): what there is to see in a cavern as it is seen for the first time.
-    if (event.type === 'CavernBreached') out['wonder'] = this.strings.get(wonderKey(readers, e['cavern']) ?? 'announce.cavern_breached_unplaced', { where: groveFrom(readers, this.strings, Number(e['tile'])) });
+    if (event.type === 'CavernBreached') out['wonder'] = wonderText(readers, this.strings, e['cavern'], Number(e['tile']));
     // 03 § Discovery, the word at the brink, and the pale metal in a hall that had its word before.
+    if (event.type === 'FarShoreSeen') Object.assign(out, farShoreParams(readers, this.registry, this.strings, e));
     if (event.type === 'CavernWord') out['things'] = brinkWords(readers, this.registry, this.strings, Number(e['cavern']), Number(e['tile']), Number(e['vein'] ?? -1));
     if (event.type === 'DeepsilverWord') out['way'] = paleFrom(readers, this.strings, Number(e['vein']));
     if (event.type === 'MidwinterFeast') out['short'] = e['short'] === '' ? '' : this.strings.get(`announce.midwinter.short.${String(e['short'])}`);
@@ -702,7 +710,7 @@ export class AnnouncementLog {
     }
     // 18 § Player-facing behavior: a breach names its place ("Cavern 2 is open at (2,14,z13)."), as
     // does a vein seen and not dug (03 § Discovery: "Deepsilver has been seen at (20,21,z4)."), and the revenant's skull, his rising and his axe.
-    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened' || event.type === 'CavernHallSeen' || event.type === 'GroveLit' || event.type === 'VeinFound' || event.type === 'WaterStruck' || event.type === 'WaterOverhead' || event.type === 'MagmaLoose' || REVENANT_PLACED.has(event.type)) && typeof e['tile'] === 'number' && e['tile'] >= 0) {
+    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened' || event.type === 'CavernHallSeen' || event.type === 'FarShoreSeen' || event.type === 'GroveLit' || event.type === 'VeinFound' || event.type === 'WaterStruck' || event.type === 'WaterOverhead' || event.type === 'MagmaLoose' || REVENANT_PLACED.has(event.type)) && typeof e['tile'] === 'number' && e['tile'] >= 0) {
       const at = readers.map.unpack(e['tile']);
       out['x'] = at.x;
       out['y'] = at.y;
@@ -1495,6 +1503,8 @@ export class AnnouncementLog {
     if (event.type === 'ImmigrantsArrived') key = this.immigrantsLine(fields, readers, params) ?? key;
     // A breach that names no cavern or place keeps the plain line.
     if ((event.type === 'CavernBreached' || event.type === 'CavernOpened') && (typeof fields['cavern'] !== 'number' || params['x'] === undefined)) key = 'announce.cavern_breached_unplaced';
+    // T-1783: with what lives there all on far shores, nothing can walk in, and the line says that.
+    else if ((event.type === 'CavernOpened' || (event.type === 'CavernBreached' && fields['open'] !== false)) && keptFromUs(readers, Number(fields['cavern']))) key = `${key}_kept`;
     if (event.type === 'AnimalStarving') key = this.animalStarvingKey(creatureId, readers, params);
     // 09 § Hunting: a hunter out of ammunition that can fetch none says where its launcher's lies.
     if (event.type === 'HuntAbandoned' && fields['reason'] === 'no_ammo' && typeof fields['hunterId'] === 'number') key = this.huntAmmoKey(fields['hunterId'], readers, params) ?? key;
@@ -1810,15 +1820,18 @@ export class AnnouncementLog {
    * place of the latest blow, and it keeps its place in the log. A foe is a raider or a creature of
    * the Deep, a wild animal that attacks, or anything that strikes a fortress creature (a fortress
    * creature hunting a deer is no engagement). The engagement ends when no blow of it has come for
-   * `LOG_ENGAGEMENT_TICKS`. A cavern monster or a creature of the Deep fighting in the halls
-   * ({@link inHalls}) makes it a danger line in the halls' words, with the Calm tail ("A blind stalker
-   * is in the halls! 3 dwarves are fighting it. The alert is Calm: …"); an open alert turns into one
-   * at the first such blow. Returns the line it opened or turned; null when it refreshed one or the
-   * blow is none of the fortress's.
+   * `LOG_ENGAGEMENT_TICKS`. A cavern monster or a creature of the Deep makes it a danger line in the
+   * words of the place: in the halls ({@link inHalls}) with the Calm tail ("A blind stalker is in the
+   * halls! 3 dwarves are fighting it. The alert is Calm: …"), on a cavern's ground the cavern's ("A
+   * blind stalker is fighting Bera Saltheart in cavern 2."); an open line turns into one at the first
+   * such blow, and from the cavern's into the halls'. Ours are the living, with the dead named after
+   * them (T-1783). Returns the line it opened or turned; null when it refreshed one or the blow is none
+   * of the fortress's.
    */
   engage(event: GameEvent, readers: ReaderSet, tick: number): Announced | null {
-    if (event.type !== 'AttackResolved') return null;
     const fields = event as unknown as Record<string, unknown>;
+    if (event.type === 'CreatureDied') this.fighterFell(Number(fields['id']));
+    if (event.type !== 'AttackResolved') return null;
     const attacker = fields['attackerId'];
     const defender = fields['defenderId'];
     if (typeof attacker !== 'number' || typeof defender !== 'number') return null;
@@ -1852,42 +1865,72 @@ export class AnnouncementLog {
       return null;
     }
     const focus = focusOf({ type: 'AttackResolved', defenderId: defender, attackerId: attacker } as unknown as GameEvent, readers);
-    const fight: Engagement = open ?? { line: { tick, severity: 'alert', text: '', count: 1 }, ours: [], foes: [], last: tick, halls: false };
+    const fight: Engagement = open ?? { line: { tick, severity: 'alert', text: '', count: 1 }, ours: [], foes: [], last: tick, where: '', cavern: 0, tail: '' };
     this.enlist(fight.ours, ours, readers);
     this.enlist(fight.foes, foe, readers);
     fight.last = tick;
     if (readers.entities.get(foe, C.Hostile)?.rose !== undefined) this.restlessBlows.set(foe, tick);
-    // A cavern or Deep foe fighting in the halls makes the line a danger line; an open alert turns into one once.
-    const toHalls = !fight.halls && fight.foes.some((f) => f.deep) && inHalls(readers, focus);
-    if (toHalls) fight.halls = true;
-    const said = fight.halls ? this.hallsText(fight) : this.engagementText(fight);
-    const tail = fight.halls ? calmTail(this.strings, readers) : null;
+    // A cavern or Deep foe makes the line a danger line; an open one turns into it once, and once more when it comes into the halls.
+    let turned = false;
+    if (fight.where !== 'halls' && focus !== undefined && fight.foes.some((f) => f.deep)) {
+      const cavern = cavernOver(readers.map, focus);
+      const where = inHalls(readers, focus) ? 'halls' : cavern !== 0 ? 'cavern' : fight.where;
+      turned = where !== fight.where;
+      fight.where = where;
+      if (cavern !== 0) fight.cavern = cavern;
+    }
     // T-1768: a foe up a shaft is looked for in vain on the level of the one it fights.
     const [mine, its] = [readers.entities.get(ours, C.Position), readers.entities.get(foe, C.Position)];
-    const told = mine === undefined || its === undefined || mine.z === its.z ? capitalize(said.text) : this.strings.get('announce.engagement.foe_at', { text: capitalize(said.text), x: its.x, y: its.y, z: its.z });
-    const text = tail === null ? told : `${told} ${tail}`;
+    const at = mine === undefined || its === undefined || mine.z === its.z ? '' : this.strings.get('announce.engagement.foe_at', { x: its.x, y: its.y, z: its.z });
+    fight.tail = [at, fight.where === 'halls' ? calmTail(this.strings, readers) ?? '' : ''].filter((t) => t !== '').join(' ');
+    const said = this.fightText(fight);
     if (open !== null) {
-      open.line.text = text;
+      open.line.text = said.text;
       open.line.key = said.key;
       open.line.tick = tick;
       if (focus !== undefined) open.line.focus = focus;
       open.line.subject = foe;
-      if (!toHalls) return null;
+      if (!turned) return null;
       open.line.severity = 'danger';
       return this.done(open.line);
     }
-    const line = this.append(fight.halls ? 'danger' : 'alert', text, tick, focus, 'combat', said.key);
+    const line = this.append(fight.where === '' ? 'alert' : 'danger', said.text, tick, focus, 'combat', said.key);
     line.subject = foe;
-    this.engagement = { line, ours: fight.ours, foes: fight.foes, last: tick, halls: fight.halls };
+    this.engagement = { ...fight, line };
     return this.done(line);
   }
 
-  /** "A blind stalker is in the halls! 3 dwarves are fighting it.", "2 cave crawlers are in the halls! Asa Forgehall is fighting them." */
-  private hallsText(fight: Engagement): Said {
-    const foes = this.fightersText(fight.foes);
-    const ours = capitalize(this.fightersText(fight.ours));
+  /** One of the open engagement has died: its line counts the living and names the dead (T-1783). */
+  private fighterFell(id: number): void {
+    const fight = this.engagement;
+    const fighter = fight === null ? undefined : [...fight.ours, ...fight.foes].find((f) => f.id === id);
+    if (fight === null || fighter === undefined) return;
+    fighter.fallen = true;
+    const said = this.fightText(fight);
+    fight.line.text = said.text;
+    fight.line.key = said.key;
+  }
+
+  /**
+   * An engagement's words: "A blind stalker is in the halls! 3 dwarves are fighting it. Aud Pineward has fallen.", "2 cave
+   * crawlers are fighting Asa Forgehall in cavern 1.", "4 dwarves and a dog are fighting 9 goblin warriors and a goblin
+   * captain." A cavern's beasts are counted living, while one of them lives; other foes as many as have fought.
+   */
+  private fightText(fight: Engagement): Said {
+    const living = (side: readonly Fighter[]): readonly Fighter[] => side.filter((f) => f.fallen !== true);
     const many = (side: readonly Fighter[]): string => side.length === 1 ? 'one' : 'many';
-    return this.say(`announce.engagement.halls.${many(fight.foes)}_${many(fight.ours)}`, { ours, foes });
+    const ours = living(fight.ours);
+    const dead = fight.ours.filter((f) => f.fallen === true);
+    const foes = fight.where === '' || living(fight.foes).length === 0 ? fight.foes : living(fight.foes);
+    const params = { ours: this.fightersText(ours), foes: this.fightersText(foes), cavern: fight.cavern };
+    const said = ours.length === 0
+      ? this.say(`announce.engagement.${fight.where === '' ? 'over' : fight.where}.${fight.where === '' ? many(dead) : many(foes)}_none`, { ...params, fallen: this.fightersText(dead) })
+      : fight.where === 'halls' ? this.say(`announce.engagement.halls.${many(foes)}_${many(ours)}`, { ...params, ours: capitalize(params.ours) })
+        : fight.where === 'cavern' ? this.say(`announce.engagement.cavern.${many(foes)}`, params)
+          : this.say(`announce.engagement.${many(ours)}`, params);
+    const fallen = dead.length === 0 || (ours.length === 0 && fight.where === '') ? ''
+      : capitalize(this.strings.get(`announce.engagement.fallen.${many(dead)}`, { fallen: this.fightersText(dead) }));
+    return { key: said.key, text: [capitalize(said.text), fallen, fight.tail].filter((t) => t !== '').join(' ') };
   }
 
   private enlist(side: Fighter[], id: number, readers: ReaderSet): void {
@@ -1895,13 +1938,6 @@ export class AnnouncementLog {
     const creature = readers.entities.get(id, C.Creature);
     if (creature === undefined) return;
     side.push({ id, species: creature.species, name: creature.name, deep: creature.faction === 'hostile:cavern' || creature.faction === 'deep' });
-  }
-
-  /** "Halvar Ironfell is fighting a wolf.", "4 dwarves and a dog are fighting 9 goblin warriors and a goblin captain." */
-  private engagementText(fight: Engagement): Said {
-    const ours = this.fightersText(fight.ours);
-    const foes = this.fightersText(fight.foes);
-    return this.say(fight.ours.length === 1 ? 'announce.engagement.one' : 'announce.engagement.many', { ours, foes });
   }
 
   /** A template's words and its key (T-725). */
@@ -2143,14 +2179,18 @@ export class AnnouncementLog {
    * has appeared in cavern 2."). The monsters of one cavern on one day are one line, counted by
    * species in the order they came ("2 cave crawlers and a giant cave spider have appeared in cavern
    * 1."). A monster that cannot walk to any fortress dwarf ({@link reachesFortress}) makes no line;
-   * the Threats panel counts it. A later monster of the line changes it in place and returns null.
+   * the Threats panel counts it. A later monster of the line changes it in place and returns null. One that
+   * lives there as its cavern is breached is a note; one that wakes, comes, or is let in by a way that was
+   * made is an alert that says it can walk in, with the way's place (T-1783).
    */
   private announceMonster(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
     const id = Number(fields['id'] ?? 0);
     const creature = readers.entities.get(id, C.Creature);
     if (creature === undefined || !reachesFortress(readers, id, fortressLabels(readers))) return null;
     const cavern = Number(fields['cavern'] ?? 0);
-    const open = this.monsterLines.get(cavern);
+    const how = fields['how'] === 'way' ? 'way' : fields['how'] === 'woke' || fields['how'] === 'came' ? 'came' : '';
+    const lines = `${cavern} ${how}`;
+    const open = this.monsterLines.get(lines);
     const same = open !== undefined && this.lines.includes(open.line) && dayIndexOf(open.line.tick) === dayIndexOf(tick);
     const counts = same ? open.counts : new Map<number, number>();
     counts.set(creature.species, (counts.get(creature.species) ?? 0) + 1);
@@ -2161,16 +2201,20 @@ export class AnnouncementLog {
     const monsters = parts.length === 1 ? parts[0] as string
       : this.strings.get('announce.list_and', { list: parts.slice(0, -1).join(', '), last: parts[parts.length - 1] as string });
     const total = Array.from(counts.values()).reduce((a, b) => a + b, 0);
-    const said = this.say(total === 1 ? spec.stringKey : 'announce.monster_spawned_many', { monsters, cavern });
+    const tile = how === 'way' && typeof fields['tile'] === 'number' ? fields['tile'] : same ? open.tile : -1;
+    const one = how === '' ? spec.stringKey : how === 'came' ? 'announce.monster_came' : tile < 0 ? 'announce.monster_way' : 'announce.monster_way_at';
+    const { key, text } = this.say(total === 1 || how === 'way' ? one : `${one}_many`, { monsters, cavern, ...(tile < 0 ? {} : readers.map.unpack(tile)) });
+    const by = tile < 0 ? undefined : nearestOfOurs(readers, tile);
+    const said = { key, text: by === undefined ? text : `${text} ${this.strings.get('announce.monster_way_said', { dwarf: by })}` };
     if (same) {
       open.line.text = capitalize(said.text);
       open.line.key = said.key;
       open.line.tick = tick;
       return null;
     }
-    const line = this.append(spec.severity, said.text, tick, focusOf({ type: 'MonsterSpawned', id } as unknown as GameEvent, readers), spec.category, said.key);
-    line.subject = id;
-    this.monsterLines.set(cavern, { line, counts });
+    const line = this.append(spec.severity, capitalize(said.text), tick, tile >= 0 ? tile : focusOf({ type: 'MonsterSpawned', id } as unknown as GameEvent, readers), spec.category, said.key);
+    if (tile < 0) line.subject = id;
+    this.monsterLines.set(lines, { line, counts, tile });
     return { line, severity: spec.severity, focus: line.focus };
   }
 
@@ -3369,19 +3413,34 @@ export function killerWords(strings: Strings, registry: Registry, name: string |
   return creatureWords(strings, registry, name, species);
 }
 
-/** The z bands of the caverns, shallowest first (03 § Caverns). */
-const CAVERN_BANDS: readonly (readonly [number, number])[] = [[CAVERN_1_Z_MIN, CAVERN_1_Z_MAX], [CAVERN_2_Z_MIN, CAVERN_2_Z_MAX], [CAVERN_3_Z_MIN, CAVERN_3_Z_MAX]];
-
 /**
- * 16 § Combat log: a blow struck inside the fortress, on a tile under a roof (no `outdoor` flag) and
- * outside every cavern's z band. A tile in a cavern band is the cavern's, dug or not.
+ * 16 § Combat log: a blow struck inside the fortress, on a tile under a roof (no `outdoor` flag) that is no
+ * cavern's: neither in a cavern's band, dug or not, nor on the ground under its air ({@link cavernOver}).
  */
 export function inHalls(readers: ReaderSet, tile: TileIndex | undefined): boolean {
   if (tile === undefined || tile < 0) return false;
-  const map = readers.map;
-  if (map.isOutdoor(tile)) return false;
-  const z = map.unpack(tile).z;
-  return !CAVERN_BANDS.some(([lo, hi]) => z >= lo && z <= hi);
+  return !readers.map.isOutdoor(tile) && cavernOver(readers.map, tile) === 0;
+}
+
+/** T-1783: something lives in a cavern and none of it can walk to the fortress. */
+function keptFromUs(readers: ReaderSet, cavern: number): boolean {
+  const ids = readers.has('18') ? readers.of<ThreatsReader>('18').cavernMonsters(cavern) : [];
+  if (ids.length === 0) return false;
+  const labels = fortressLabels(readers);
+  return !ids.some((id) => reachesFortress(readers, id, labels));
+}
+
+/** The name of the fortress dwarf nearest a tile, on its level and within `WAY_WORD_TILES` of it. */
+function nearestOfOurs(readers: ReaderSet, tile: TileIndex): string | undefined {
+  const at = readers.map.unpack(tile);
+  let best: { name: string; off: number } | undefined;
+  for (const id of readers.entities.with(C.Brain)) {
+    const [p, creature] = [readers.entities.get(id, C.Position), readers.entities.get(id, C.Creature)];
+    if (p === undefined || creature?.faction !== 'fortress' || p.z !== at.z) continue;
+    const off = Math.max(Math.abs(p.x - at.x), Math.abs(p.y - at.y));
+    if (off <= WAY_WORD_TILES && off < (best?.off ?? Infinity)) best = { name: creature.name, off };
+  }
+  return best?.name;
 }
 
 /**
