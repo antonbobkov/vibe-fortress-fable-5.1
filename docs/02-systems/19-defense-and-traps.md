@@ -137,7 +137,7 @@ Fortifications are constructions (03, 14) and their firing rules are in 16. This
 
 ### Registrations
 
-Job producer `defense` (`rearm_trap`, `clean_trap`); inspector section `building › trap` (kind, mode, state, loaded items) and `building › plate`; announcements: `TrapTriggered` (note; alert when a creature is caged: "The cage trap has caught a trollkin"; alert for a spent blast trap set off, `outcome` `dud`: `announce.blast_trap_dud`, "A blast trap was set off, but it holds no dry powder. Nothing happened."), `TrapJammed` (alert), `TrapSpent` (note), `LeverIdle` (note, § Levers). A blast trap going off is told by 03's `Blasted` line of `cause` `trap`.
+Job producer `defense` (`rearm_trap`, `clean_trap`); inspector section `building › trap` (kind, mode, state, loaded items) and `building › plate`; announcements: `TrapTriggered` (a note of the Combat tab: what it did, a catch, a death, a trap to rearm, has its own line; alert when a creature is caged: "The cage trap has caught a trollkin"; alert for a spent blast trap set off, `outcome` `dud`: `announce.blast_trap_dud`, "A blast trap was set off, but it holds no dry powder. Nothing happened."), `TrapJammed` (alert), `TrapSpent` (note), `LeverIdle` (note, § Levers). A blast trap going off is told by 03's `Blasted` line of `cause` `trap`.
 
 ## Player-facing behavior
 

@@ -61,7 +61,7 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
     });
     // A blast trap set off with no dry powder in it (§ Trap kinds) says so, ahead of the plain line.
     ctx.register.announcement('TrapTriggered', { severity: 'alert', stringKey: 'announce.blast_trap_dud', oneOf: { field: 'outcome', values: ['dud'] } });
-    ctx.register.announcement('TrapTriggered', { severity: 'note', stringKey: 'announce.trap_triggered' });
+    ctx.register.announcement('TrapTriggered', { severity: 'note', stringKey: 'announce.trap_triggered', category: 'combat' });
     ctx.register.announcement('TrapJammed', { severity: 'alert', stringKey: 'announce.trap_jammed' });
     ctx.register.announcement('TrapSpent', { severity: 'note', stringKey: 'announce.trap_spent' });
     ctx.register.announcement('LeverIdle', { severity: 'note', stringKey: 'announce.lever_idle.unlinked', oneOf: { field: 'linked', values: [false] } });

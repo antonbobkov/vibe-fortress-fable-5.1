@@ -45,7 +45,7 @@ import { chiefMedicJoins } from '../wounded-wait';
 import { roomRaiseLines } from './zones';
 import type { BuildingsReader } from '@systems/buildings';
 import { markPortrait } from '../graphical/portraits';
-import { shutInNeed } from '../shut-in';
+import { isCutOff, shutInNeed } from '../shut-in';
 import { INSPIRE_MIN_LEVEL, LINGERERS_MAX } from '@systems/dwarves/constants';
 import { ideaOf, inspiredJobText } from '../inspiration';
 import { drawIdeaPage, ideasInOrder, layoutSection } from './units-ideas';
@@ -321,14 +321,19 @@ export function idleLabel(ctx: Pick<PanelContext, 'readers' | 'strings'>, id: En
   return ctx.strings.get(unsheltered.includes(id) ? 'ui.units.idle_no_shelter' : 'ui.units.idle');
 }
 
-/** A dwarf shut away from the food or drink it needs now (`shutInNeed`), and not down: the Units list says "Shut in". */
+/** A dwarf shut away from the food or drink it needs now (`shutInNeed`), or cut off from the stores by what an alert named (`isCutOff`), and not down: the Units list has it first. */
 export function isShutIn(ctx: Pick<PanelContext, 'readers'>, id: EntityId): boolean {
-  return !isDown(ctx, id) && shutInNeed(ctx.readers, id) !== null;
+  return !isDown(ctx, id) && (isCutOff(ctx.readers, id) || shutInNeed(ctx.readers, id) !== null);
 }
 
-/** A dwarf's activity as the Units list gives it, on both tabs: "Shut in" over anything else, "Idle", or {@link activityLabel}. */
+/** What the list says of a dwarf that {@link isShutIn}: "Shut in" once it hungers or thirsts for want of a way, "Cut off" before. */
+function shutLabel(ctx: Pick<PanelContext, 'readers' | 'strings'>, id: EntityId): string {
+  return ctx.strings.get(shutInNeed(ctx.readers, id) === null ? 'ui.units.cut_off' : 'ui.units.shut_in');
+}
+
+/** A dwarf's activity as the Units list gives it, on both tabs: "Shut in" or "Cut off" over anything else, "Idle", or {@link activityLabel}. */
 export function unitsActivity(ctx: Pick<PanelContext, 'readers' | 'registry' | 'strings'>, id: EntityId): string {
-  if (isShutIn(ctx, id)) return ctx.strings.get('ui.units.shut_in');
+  if (isShutIn(ctx, id)) return shutLabel(ctx, id);
   return isIdle(ctx as PanelContext, id) ? idleLabel(ctx, id) : activityLabel(ctx, id);
 }
 
@@ -1252,7 +1257,7 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
       label(s, area.col + 1 + lead + shownCols + (holders.has(id) ? 2 : 0) + 1, cells.row, INSPIRED_MARK, { fg: s.color('inspired_violet'), width: 1, keys: false });
     }
     const shutIn = isShutIn(ctx, id);
-    if (shutIn && index !== panel.list.selected) label(s, activityCol, cells.row, strings.get('ui.units.shut_in'), { fg: t.alert, width: activityCols, keys: false });
+    if (shutIn && index !== panel.list.selected) label(s, activityCol, cells.row, shutLabel(ctx, id), { fg: t.alert, width: activityCols, keys: false });
     if (!shutIn && isIdle(ctx, id) && index !== panel.list.selected) label(s, activityCol, cells.row, idleLabel(ctx, id), { fg: t.dim, width: activityCols, keys: false });
     if (isDown(ctx, id) && index !== panel.list.selected) {
       const words = activityLabel(ctx, id);
