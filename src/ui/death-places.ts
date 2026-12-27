@@ -9,7 +9,9 @@ import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { DeathView, JobsReader } from '@systems/jobs';
+import { DEATH_WAIT_DAYS } from '@systems/jobs/constants';
 import { theBeasts } from './keep-out';
+import { listText } from './messages';
 import type { Strings } from './strings';
 
 type Env = { readonly readers: ReaderSet; readonly registry: Registry; readonly strings: Strings };
@@ -53,6 +55,16 @@ export function leaveKey(readers: ReaderSet, itemId: EntityId): readonly Command
   if (one === undefined) return [];
   const all = itemId !== 0 && deathPlaceOfBody(readers, itemId) !== undefined ? [one] : places.filter((p) => p.beast === one.beast && (p.how === 'leave') === (one.how === 'leave'));
   return all.map((p) => ({ type: 'FetchDead', dwarfId: p.id, how: one.how === 'leave' ? 'wait' : 'leave' }));
+}
+
+/** The words of the line that such orders bring, for the status row while the game is paused and the log hears of them at the next tick only. */
+export function fetchSaid(env: Env, orders: readonly Command[]): string {
+  const places = deathPlaces(env.readers).filter((p) => orders.some((o) => o['dwarfId'] === p.id));
+  const [first] = places;
+  if (first === undefined) return '';
+  const names = places.map((p) => p.name);
+  const how = orders[0]?.['how'] === 'wait' && !first.waits ? 'now' : String(orders[0]?.['how']);
+  return env.strings.get(`announce.dead_awaited.${how}`, { who: listText(env.strings, names, 'and'), beast: deathWaitWords(env, first).beast, n: names.length, days: DEATH_WAIT_DAYS });
 }
 
 /** What `[b]` in a body's view says: to fetch it whether the beast is about or not, or no longer; null with nothing to say. */

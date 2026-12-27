@@ -31,7 +31,7 @@ import { nearestBeast } from '../beast-hunt';
 import { paintMapMarkCells } from '../map-marks-cells';
 import { AnnouncementLog, combatOnly, creatureWords, missileWord, taleTold, type Announced, type LogLine } from '../announcements';
 import { drinkNews, StockWatch } from '../drink-low';
-import { deathPlaceOfBody, fetchKey, leaveKey } from '../death-places';
+import { deathPlaceOfBody, fetchKey, fetchSaid, leaveKey } from '../death-places';
 import { keepOutKey } from '../keep-out';
 import { barrowDialog, barrowNotice, barrowOrders, graveGoodDialog, sparingBarrows } from '../barrows';
 import { creatureNameOf, hasOwnName } from '../creature-name';
@@ -3291,6 +3291,12 @@ export class FortressScreen implements Screen {
     return at.kind === 'item' && this.lookGone() === null && deathPlaceOfBody(this.host.readers, at.id) !== undefined ? at.id : 0;
   }
 
+  /** While the game is paused the log hears of an order at the next tick only: until then the status row says what is to become of the dead. */
+  private saidOfDead(orders: readonly Command[]): void {
+    const text = this.host.speed() === 0 ? fetchSaid({ readers: this.host.readers, registry: this.host.registry, strings: this.strings }, orders) : '';
+    if (text !== '') this.notice(text);
+  }
+
   /** The stranger's remains whose view is open, or 0. */
   private lookRemains(): EntityId {
     const at = this.lookAt;
@@ -3368,8 +3374,10 @@ export class FortressScreen implements Screen {
     if (slab !== 0) { this.lookSlabName.press(this.ctx, slab); return true; }
     const grave = this.lookInGrave();
     if (grave !== 0) { this.lookAllowGood(grave); return true; }
-    const cmd = this.lookBurial() ?? this.lookReturn() ?? fetchKey(this.host.readers, this.lookBody());
+    const fetch = fetchKey(this.host.readers, this.lookBody());
+    const cmd = this.lookBurial() ?? this.lookReturn() ?? fetch;
     if (cmd !== null) this.host.submit(cmd);
+    if (cmd !== null && cmd === fetch) this.saidOfDead([fetch]);
     return cmd !== null || this.lookRemains() !== 0 || this.lookGraveGood() !== 0;
   }
 
@@ -4555,6 +4563,7 @@ export class FortressScreen implements Screen {
           if (!this.toolActive) {
             const orders = leaveKey(this.host.readers, this.ui.sidebar && this.ui.panel === 'look' ? this.lookBody() : 0);
             for (const order of orders) this.ctx.submit(order);
+            this.saidOfDead(orders);
             if (orders.length > 0) return true;
           }
           break;
