@@ -18,7 +18,7 @@ When nothing is the matter, somebody comes to the door who wants something and l
 
 ### When
 
-- Once a day, at ten, with a chance of `GUEST_PERMILLE`. It takes an adult at home, a hearth under a roof with a way in from their people's edge as the doors stand on a quiet day (18's `findHallWay`), the alert `calm`, and nothing newcomers would wait for (21 § Arrival). It takes `GUEST_REST_DAYS` since the last of them went, and `GUEST_QUIET_DAYS` since a raid came or ended or an ambush sprang. A hall that always has somebody to be asked for sees one or two a year; one in a valley that is never quiet sees few or none.
+- Once a day, at ten, with a chance that grows by `GUEST_PERMILLE_A_DAY` with each quiet day, up to `GUEST_PERMILLE_MAX`. A quiet day is one since the last guest went and since anything asked something of the player: a raid that came or ended, an ambush, a beast, a caravan, newcomers, an idea, the call for a midwinter feast, a party of ours that came home. So guests fall into the empty weeks, and about as many come in a year as at an even chance. It takes an adult at home, a hearth under a roof with a way in from their people's edge as the doors stand on a quiet day (18's `findHallWay`), the alert `calm`, and nothing newcomers would wait for (21 § Arrival). It takes `GUEST_REST_DAYS` since the last of them went, and `GUEST_QUIET_DAYS` since a raid came or ended or an ambush sprang. A hall that always has somebody to be asked for sees one or two a year; one in a valley that is never quiet sees few or none.
 - None comes before day `GUEST_FIRST_DAY` of Year 1, and only kin before Year `GUEST_LATER_YEAR` and in any winter. So a first year has one at the most, and only if somebody has died.
 - Who comes is drawn, by `GUEST_WEIGHTS`, among the kinds that have a reason to, never the kind that came last while another could. With no reason nobody comes. All of it is drawn on streams of its own, `28.guest.<day>` and for later draws `28.<what>.<whom>`, from the world seed: a hall that has no guest is as it was, and nothing of the draw is saved.
 - The traveller snowed in counts among them, and changes for none of them: no guest comes while one is here, and the rest of `GUEST_REST_DAYS` runs from the day they went. One guest at a time; a Thane on the road holds nobody up but other guests.
@@ -72,7 +72,7 @@ Every end has its worth with the guest's people ([20](20-trade-and-caravans.md) 
 
 ## State
 
-`ImmigrationState.guests`, missing before the first and in older saves: `now` (who they are, the phase `word`, `road`, `door`, `guest` or `leaving`, the ids of those on the map, who walks where, and what they have done), `last` and `lastKind`, `asked` and `seen` (the dead asked for and the pieces shown, the latest 40), and `stirred` (the last fight).
+`ImmigrationState.guests`, missing before the first and in older saves: `now` (who they are, the phase `word`, `road`, `door`, `guest` or `leaving`, the ids of those on the map, who walks where, and what they have done), `last` and `lastKind`, `asked` and `seen` (the dead asked for and the pieces shown, the latest 40), `stirred` (the last fight), and `busy` (when the player was last asked for something; absent: never).
 
 ## Interfaces
 
@@ -80,7 +80,7 @@ Every end has its worth with the guest's people ([20](20-trade-and-caravans.md) 
 
 **Commands.** `AnswerGuest { answer }`: `yes`, `no` or `sell`, else `bad_setting`; `no_guest` with nobody to answer, or to sell to; `precondition_failed` for a piece that does not lie free.
 
-**Events consumed.** `HourPassed`, `CreatureDied`, `RaidArrived`, `AmbushSprung`, `RaidEnded`.
+**Events consumed.** `HourPassed`, `CreatureDied`, `RaidArrived`, `AmbushSprung`, `RaidEnded`, `BeastArrived`, `CaravanArrived`, `ImmigrantsArrived`, `InspirationOffered`, `MidwinterOffered`, `SortieReturned`.
 
 **Events emitted.** `GuestCame`, `GuestLetIn`, `GuestLine`, `GuestFeast`, `GuestGone`, `GuestDied`; `ImmigrantsArrived { …, guest }` for one who stays, which is no wave.
 
@@ -94,13 +94,13 @@ Every end has its worth with the guest's people ([20](20-trade-and-caravans.md) 
 
 ## Tuning constants
 
-Checked with `test/unit/immigration/guests.test.ts`, which walks each kind from the door home and counts how often they come: 1.5 to 2.2 a year for a hall that always has somebody to be asked for and is never at war.
+Checked with `test/unit/immigration/guests.test.ts`, which walks each kind from the door home and counts how often they come: 1.5 to 2.2 a year for a hall that always has somebody to be asked for and is never at war. The days on which five bot halls of four years were asked for something, 7 to 16 a year, were measured with `test/perf/t1800_quiet_weeks.test.ts`.
 
 | Name | Value | Meaning |
 |---|---|---|
 | `GUEST_FIRST_DAY` / `GUEST_LATER_YEAR` | 57 / 2 | The first day of all, for kin, and the year from which the others come |
 | `GUEST_REST_DAYS` / `GUEST_QUIET_DAYS` | 30 / 10 | Days since the last guest, and since the last fight (*unmeasured*) |
-| `GUEST_PERMILLE` | 40 | Chance a day that may bring one (*unmeasured*) |
+| `GUEST_PERMILLE_A_DAY` / `GUEST_PERMILLE_MAX` | 6 / 90 | What each quiet day adds to the day's chance, and its most |
 | `GUEST_WAIT_HOURS` / `GUEST_REMIND_HOURS` | 24 / 6 | They wait for an answer, and are told of again so long before the end |
 | `GUEST_HUNGRY_DAYS` | 2 | Evenings with no food, and they go |
 | `GUEST_LEAVE_DAYS` | 3 | Days a leave may take |
