@@ -5323,6 +5323,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.animal_starving.spare': '{animal} is starving. {spare} has {grass} grass: [n] [p].',
   'announce.animal_starving.pasture_spare': '{animal} is starving: {pasture} feeds {fed} of {n|grazer|grazers}. {spare} has {grass} grass: [n] [p].',
   'announce.animal_starving.shut': '{animal} is starving in {where}. Give it a pasture: [n] [p].',
+  'announce.animal_starving.shut_none': '{animal} is starving in {where}, and there is no pasture: draw one on grass, [z] [p].',
   'announce.animal_starving.shut_waits': '{animal} is starving in {where}: no dwarf with animal care has let it out yet.',
   'announce.animal_starving.in_crate': 'its crate',
   'announce.animal_starving.in_crate_depot': 'its crate at the depot',

@@ -85,13 +85,12 @@ const scenario: Scenario = {
     const traded = (): boolean => w.events('TradeCompleted').length > 0;
     playUntil(w, traded, DAYS_PER_SEASON * TICKS_PER_DAY, watch);
 
-    // The purchase: the item of the offered type in the depot that is no longer the merchant's.
+    // The purchase, laid down at the depot as ordinary stock (T-1792): hauled with no order.
     if (traded() && offered !== null) {
       const want = offered.type;
-      purchase = (w.game.world.entities.get(depot, C.Container)?.contents ?? [])
-        .find((id) => typeOf(id) === want && (ent.get(id, C.Item)!.flags & ItemFlag.Merchant) === 0) ?? 0;
+      const at = buildings(w).holderTile(depot);
+      purchase = ent.with(C.Item).find((id) => typeOf(id) === want && items.tileOf(id) === at && (ent.get(id, C.Item)!.flags & ItemFlag.Merchant) === 0) ?? 0;
       cmd(w, { type: 'TradeCancel' });
-      if (purchase !== 0) cmd(w, { type: 'RemoveFromDepot', depotId: depot, itemIds: [purchase] });
     }
     const jobs = w.readers.of<JobsReader>('11');
     const stored = (): boolean => purchase !== 0 && ent.alive(purchase) && items.stockpileAt(items.tileOf(purchase)) === stockpile &&

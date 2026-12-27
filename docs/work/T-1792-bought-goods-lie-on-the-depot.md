@@ -21,3 +21,10 @@ An accepted offer sets `ItemFlag.AtDepot` on everything the hall takes (`transfe
 - Cloth bought on the first day of a visit is in a bed on the second.
 - Raw meat bought is at the kitchen or in the larder before it rots.
 - An animal in a crate, no pasture on the map: the line names [z].
+
+## Decision
+
+- **Ordinary stock at once, not when the session closes.** `Esc` only hides the trade screen; the session stays open until `[x]` or until the caravan packs, which is what the player waited for. The game is paused while the screen is open, so nothing is carried off before he has done.
+- **What this takes away:** a thing bought can no longer be offered again in the same breath. It must be carried to the depot with `[m]` first, a trip of a few tiles.
+- **A beast that eats no grass** comes out of its crate the same day, since the crate lies among the hall's own goods (08 § Cages).
+- **The starving line** with no pasture on the map: "The sheep is starving in its crate at the depot, and there is no pasture: draw one on grass, [z] [p]." It does not add "[n] [p]", as in the task: a grazer in a crate is let out onto a new pasture without being told (08 § Cages, *Let out*).

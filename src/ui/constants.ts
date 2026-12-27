@@ -151,6 +151,7 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.animal_starving.pasture': ['animal', 'pasture'],
   'announce.animal_starving.spare': ['animal'],
   'announce.animal_starving.shut': ['animal'],
+  'announce.animal_starving.shut_none': ['animal'],
   'announce.animal_starving.shut_waits': ['animal'],
   'announce.animal_starving.pasture_spare': ['animal', 'pasture'],
   'announce.pasture_bare': ['pasture'],
@@ -182,7 +183,7 @@ export const LOG_STANDING_AGAIN_DAY = 3;
 
 /** The standing alerts of a life in danger: told every day. */
 export const LOG_DAILY_ALERTS: readonly string[] = Object.freeze([
-  'announce.animal_starving', 'announce.animal_starving.pasture', 'announce.animal_starving.spare', 'announce.animal_starving.shut',
+  'announce.animal_starving', 'announce.animal_starving.pasture', 'announce.animal_starving.spare', 'announce.animal_starving.shut', 'announce.animal_starving.shut_none',
   'announce.animal_starving.shut_waits', 'announce.animal_starving.pasture_spare', 'announce.starving_shut_in', 'announce.thirsting_shut_in',
 ]);
 

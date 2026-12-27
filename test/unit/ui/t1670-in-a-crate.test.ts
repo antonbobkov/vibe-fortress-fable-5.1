@@ -16,7 +16,6 @@ const z = FLAT_TEST_SURFACE_Z;
 it('a cow in its crate: the alert, the Pasture column and the line under the list', () => {
   const w = new TestWorld({ seed: 't1670-ui', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
   const ent = w.game.world.entities;
-  const pasture = w.zone('pasture', Array.from({ length: 51 }, (_, n) => w.index(30 + (n % 17), 30 + Math.floor(n / 17), z)));
   const cow = w.spawnTame('cow', w.index(20, 20, z), { sex: 0 });
   const crate = w.spawnItem('cage', 'iron', w.index(20, 20, z));
   ent.add(cow, C.Creature, { ...ent.get(cow, C.Creature)!, cagedIn: crate });
@@ -24,6 +23,9 @@ it('a cow in its crate: the alert, the Pasture column and the line under the lis
   const log = new AnnouncementLog(strings, w.game.registry);
   log.register(w.game.world.registrations.announcements);
   const said = (): string | undefined => log.announce({ type: 'AnimalStarving', id: cow }, w.readers, w.tick)?.line.text;
+  // T-1792: with no pasture on the map there is none to give.
+  expect(said()).toBe('The cow is starving in its crate, and there is no pasture: draw one on grass, [z] [p].');
+  const pasture = w.zone('pasture', Array.from({ length: 51 }, (_, n) => w.index(30 + (n % 17), 30 + Math.floor(n / 17), z)));
   expect(said()).toBe('The cow is starving in its crate. Give it a pasture: [n] [p].');
   expect(w.game.world.applyCommand({ type: 'AssignPasture', animalId: cow, zoneId: pasture }).ok).toBe(true);
   expect(said()).toBe('The cow is starving in its crate: no dwarf with animal care has let it out yet.');

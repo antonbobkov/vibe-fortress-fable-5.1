@@ -924,6 +924,8 @@ export class AnnouncementLog {
     const shut = typeof id === 'number' ? shutInOf(readers, id) : null;
     if (shut !== null) {
       params['where'] = this.strings.get(shut.kind === 'cage' ? 'announce.animal_starving.in_cage' : shut.atDepot ? 'announce.animal_starving.in_crate_depot' : 'announce.animal_starving.in_crate');
+      // T-1792: with no pasture drawn there is none to give, and [n] [p] offers nothing.
+      if (pasture === 0 && (!readers.has('14') || readers.of<BuildingsReader>('14').zonesOfType('pasture').length === 0)) return 'announce.animal_starving.shut_none';
       return pasture === 0 ? 'announce.animal_starving.shut' : 'announce.animal_starving.shut_waits';
     }
     const feed = pasture === 0 ? null : pastureFeed(readers, pasture);

@@ -599,7 +599,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       const id = count < item.count ? ctx.world.services.items?.split(line.itemId, count) ?? 0 : line.itemId;
       if (!id) return;
       ctx.world.services.items?.setFlag(id, ItemFlag.Merchant, toMerchant);
-      ctx.world.services.items?.setFlag(id, ItemFlag.AtDepot, !toMerchant);
+      if (toMerchant) ctx.world.services.items?.setFlag(id, ItemFlag.AtDepot, false);
       if (toMerchant && !a.goods.includes(id)) a.goods.push(id);
       // § Party: what the container holds changes owner with it.
       for (const inner of this.contents(ctx, id)) {
@@ -618,6 +618,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       // 08 § Cages, Sold: its mark is the old owner's.
       const tame = ctx.world.entities.get(beast, C.Tame);
       if (tame?.forSale !== undefined) ctx.world.entities.add(beast, C.Tame, unmarkSale(tame));
+      // § Moving goods to the depot (T-1792): what the hall takes is its ordinary stock from then on, hauled and used at once.
+      if (!toMerchant) this.takeBack(ctx, id, a.depotId);
     };
     // § Reputation effects: reckoned before the goods change hands, against what the caravan brought.
     const regard = this.tradeRegard(ctx, receivedValue);
@@ -702,7 +704,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     return reject('not_found');
   }
 
-  /** `RemoveFromDepot` of one item: no longer at the depot, dropped where ordinary hauling takes it again. */
+  /** `RemoveFromDepot` of one item, and a thing bought: ordinary stock, dropped at the depot where hauling takes it. */
   private takeBack(ctx: TickContext, id: EntityId, depotId: EntityId): void {
     ctx.world.services.items?.setFlag(id, ItemFlag.AtDepot, false);
     ctx.world.services.items?.dropAt(id, ctx.readers.of<BuildingsReader>('14').holderTile(depotId));
