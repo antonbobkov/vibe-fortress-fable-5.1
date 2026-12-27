@@ -8,6 +8,7 @@ import { FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFlag, TileKind } from '@core/map3
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { TileIndex } from '@core/types';
+import type { TerrainReader } from '@systems/terrain';
 import { FIRST_METALS } from '@systems/terrain/facts';
 import { ORE_SIGN_NEAR } from '@systems/terrain/constants';
 import { compassWay } from './great-moments';
@@ -43,6 +44,19 @@ export function oreSeenText(env: { readonly readers: ReaderSet; readonly registr
     if (hosts.size > 0) parts.push(strings.get('ui.ore_hint.holds', { rocks: listText(strings, Array.from(hosts), 'and'), metal }));
   }
   return parts.length === 0 ? capitalize(strings.get('ui.ore_hint.none')) : strings.get('ui.ore_hint.seen', { list: parts.join('; ') });
+}
+
+/** Whether the hall has dug rock, has seen no ore of the first metals in it and has been told of none: who still looks for ore. */
+export function noOreYet(readers: ReaderSet, registry: Registry): boolean {
+  if (!readers.has('03')) return false;
+  const terrain = readers.of<Partial<TerrainReader>>('03');
+  if (terrain.rockDug?.() !== true || (terrain.oreSigns?.().length ?? 0) > 0) return false;
+  const minerals = registry.table<MineralRow>('minerals');
+  const materials = registry.table('materials');
+  const ores = new Set(minerals.ids().filter((id) => minerals.byId(id)?.yields?.some((y) => FIRST_METALS.includes(y.metal ?? '')) === true).map((id) => materials.index(id)));
+  const { map } = readers;
+  for (let i = 0; i < map.w * map.h * map.d; i += 1) if (ores.has(map.materialAt(i)) && (map.flagsAt(i) & TileFlag.Discovered) !== 0) return false;
+  return true;
 }
 
 /** What a miner noticed: the ore's material index and the steps to it, east, south and up; `plain`: told with its tiles. */

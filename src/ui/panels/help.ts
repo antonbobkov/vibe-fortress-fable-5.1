@@ -619,16 +619,16 @@ function overlayPictureRows(strings: Strings, overlays: string): HelpRow[] {
 /** The contexts the Start tab's keys are read in: the panel letters, then the global keys (`Space`, `?`). */
 const START_CONTEXTS: readonly KeyContext[] = ['fortress_panel', 'global'];
 
-/** The Start tab: the eight steps of a first season, one row each, each key it names as its binding has it now. */
+/** The Start tab: the nine steps of a first season, one row each, each key it names as its binding has it now. */
 export function helpStartRows(strings: Strings, keymap?: Keymap): HelpRow[] {
-  return [1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
+  return [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => {
     const text = strings.get(`ui.help.start.${n}`);
     return { category: 'start', text: keymap === undefined ? text : keymap.relabel(text, START_CONTEXTS, true) };
   });
 }
 
 /** The Later tab (T-1665): what the first year does not need, by subject, with the lines of each. */
-const LATER: readonly (readonly [subject: string, lines: number])[] = [['guests', 3], ['shut', 2], ['siege', 6], ['metal', 3], ['caverns', 3], ['water', 4]];
+const LATER: readonly (readonly [subject: string, lines: number])[] = [['guests', 3], ['shut', 2], ['siege', 6], ['metal', 4], ['caverns', 3], ['water', 4]];
 
 export function helpLaterRows(strings: Strings, keymap?: Keymap): HelpRow[] {
   return LATER.flatMap(([subject, lines]): HelpRow[] => [

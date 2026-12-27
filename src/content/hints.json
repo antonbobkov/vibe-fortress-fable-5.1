@@ -386,12 +386,17 @@
   },
   {
     "id": "hint_ore",
-    "trigger": "the first workshop idle for want of ore (WorkshopBlocked; a smelter, or the mason's workshop that works the smelter out), after its line, or the first search in Orders that says ore is needed; {seen} names, of the rocks seen so far, those that may hold iron and copper (the hosts of [minerals-and-metals.md](minerals-and-metals.md) § Ores), or says that none does",
-    "text": "Ore runs in veins through the rock, and in a wall it shows in a colour of its own; [k] names it. {seen} A dug tile shows the rock all round it, so a long narrow tunnel finds more than a wide room. Go down, and try each new kind of rock."
+    "trigger": "the first workshop idle for want of ore (WorkshopBlocked; a smelter, or the mason's workshop that works the smelter out), after its line, or the first search in Orders that says ore is needed, or a day from summer of Year 1 on (its first look at midnight) in a hall that has dug rock, has seen no ore of iron or copper and has been told of none; {seen} names, of the rocks seen so far, those that may hold iron and copper (the hosts of [minerals-and-metals.md](minerals-and-metals.md) § Ores), or says that none does",
+    "text": "Ore runs in veins through the rock, and in a wall it shows in a colour of its own; [k] names it. {seen} A miner who digs in rock notices iron and copper some ten tiles off, says which way, and marks the spot. So cut a stair four levels down, and from it a long narrow tunnel to each side; a wide room finds no more. Far down lie the caverns: the Threats panel says how deep."
   },
   {
     "id": "hint_anvil",
     "trigger": "from day 20 of winter until the Mountainhome's caravan is due (spring, before CARAVAN_DAY_MIN, from year 2), in a hall with no forge, no anvil and none asked for",
     "text": "A forge wants an anvil, and an anvil is made only at a forge. The hall has none. The Mountainhome's caravan comes early in spring, and no other brings one: [c] asks for it before they set out."
+  },
+  {
+    "id": "hint_ore_sign",
+    "trigger": "the first OreNoticed, after its line",
+    "text": "Do as the miner says: a stair to that level first, then a narrow tunnel to that side. Within three tiles a miner speaks again and counts the tiles. Ore is seen only when a tile beside it is dug. The marked spot keeps the words: [k] on it."
   }
 ]
