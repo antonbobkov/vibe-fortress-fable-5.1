@@ -552,7 +552,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   MidwinterCalled: "hall",
   MidwinterFeast: "grade, again, more?, came, hall, ale, meals, short, names, watch?, alarm?",
   HarvestOffered: "days",
-  HarvestBrought: "want, kinds[], n, missing[]",
+  HarvestBrought: "want, kind, n, missing[]",
   HarvestPassed: "—",
   HarvestFire: "tile, lit",
   HarvestEvening: "grade, indoors, came, hall, kinds[], extras[], ale, best[, tile, watch[], alarm]",

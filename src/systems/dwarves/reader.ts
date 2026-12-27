@@ -103,7 +103,7 @@ export interface DwarvesReader {
   harvest(): HarvestView | null;
   /** The tile of the harvest fire while it burns, or -1. */
   harvestFire(): TileIndex;
-  /** Whether the seed of this kind (a material's id) is the best of the last harvest evening, so that one plant in two gives one more. */
+  /** Whether the seed of this kind (a material's id) is the best of the last harvest evening, so that each plant gives one more. */
   goodSeed(kind: string): boolean;
   /** What a feast for the hall and `n` guests takes, and what of it the hall has: ale, good meals and seats (`28` § The Thane next door). */
   guestTable(n: number): MidwinterView['parts'];

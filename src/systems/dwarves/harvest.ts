@@ -1,8 +1,8 @@
 /**
  * `02-systems/10-dwarves.md` § The harvest evening: offered late in summer, called or let go by the player, and
- * kept at sunset late in autumn, out of doors round a fire. It asks for a few things that come in with the season,
- * out of those this hall can really get, and counts what is brought in from the offer on, not what is in store.
- * With all of them the best of the harvest is put by for seed. Nothing is drawn; a hall that says no is as it was.
+ * kept at sunset late in autumn, out of doors round a fire. It asks for a few things that come in with the season:
+ * of those this hall can really get, the ones it has least of. It counts what is brought in from the offer on, not
+ * what is in store. With all of them the best of the harvest is put by for seed. Nothing is drawn; a hall that says no is as it was.
  * The evening itself (who comes, the watch, the alarm that ends it) is the midwinter feast's (`midwinter.ts`).
  */
 import { dayOfSeasonOf, seasonOf, yearOf } from '@core/calendar';
@@ -16,11 +16,13 @@ import type { EntityId, Tick, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { HallMoment } from '@systems/legend';
 import type { PlantsReader } from '@systems/plants';
+import { SOWING_MARGIN_DAYS } from '@systems/plants/constants';
+import { seasonGrowthOf } from '@systems/plants/growth';
 import type { WeatherReader } from '@systems/weather';
+import { brewByMaterial } from '@systems/workshops/operate';
 import {
-  HARVEST_BASKET_MIN, HARVEST_COLD_C, HARVEST_DAY, HARVEST_DRINKS_EACH, HARVEST_FAR, HARVEST_HOURS, HARVEST_KINDS, HARVEST_KINDS_LARGE, HARVEST_LARGE_HALL, HARVEST_LAST_DAY,
-  HARVEST_LINE_HOURS, HARVEST_LOGS, HARVEST_MORNING_HOUR, HARVEST_NEAR, HARVEST_OFFER_DAY, HARVEST_OFFER_LAST_DAY, HARVEST_RING_MAX, HARVEST_RING_MIN, HARVEST_SEARCH_TILES, HARVEST_SHARE,
-  HARVEST_WANTS,
+  HARVEST_BASKET_MAX, HARVEST_BASKET_MIN, HARVEST_COLD_C, HARVEST_DAY, HARVEST_DRINKS_EACH, HARVEST_FAR, HARVEST_HOURS, HARVEST_KINDS, HARVEST_KINDS_LARGE, HARVEST_LARGE_HALL, HARVEST_LAST_DAY,
+  HARVEST_LINE_HOURS, HARVEST_LOGS, HARVEST_MORNING_HOUR, HARVEST_NEAR, HARVEST_OFFER_DAY, HARVEST_OFFER_LAST_DAY, HARVEST_OTHERS, HARVEST_RING_MAX, HARVEST_RING_MIN, HARVEST_SEARCH_TILES, HARVEST_SHARE, HARVEST_WILD_SPARE,
 } from './constants';
 import type { FeastEvening, Midwinter } from './midwinter';
 import { quiet, type Mourning } from './mourning';
@@ -39,21 +41,20 @@ const PARTS: Readonly<Record<string, readonly string[]>> = {
 };
 /** Every item that is counted as it comes in. */
 const COUNTED: ReadonlySet<string> = new Set([RAW, ...Object.values(PARTS).flat()]);
-/** The wants that take turns from year to year, after the crops and the new thing; the wood heap only where there is little else. */
+/** The wants that take turns from year to year, after the crops; the wood heap only where there is little else. */
 const TURNS: readonly HarvestWantId[] = ['brew', 'roast', 'yard', 'fish'];
 
-/**
- * `crops`: a basket each of so many kinds that grow; `fresh`: a basket of something last year's table had
- * not; `brew`: new drink; `roast`: fresh meat; `fish`; `yard`: eggs, cheese, milk or honey; `wood`: logs.
- */
-export type HarvestWantId = 'crops' | 'fresh' | 'brew' | 'roast' | 'fish' | 'yard' | 'wood';
+/** `crop`: a basket of one kind that grows; `brew`: drink the cellar had none of; `roast`: fresh meat; `fish`; `yard`: eggs, cheese, milk or honey; `wood`: logs. */
+export type HarvestWantId = 'crop' | 'brew' | 'roast' | 'fish' | 'yard' | 'wood';
 
 export interface HarvestWant {
   readonly id: HarvestWantId;
-  /** Units: of each kind, for `crops` and `fresh`. */
+  /** `crop`: its material. */
+  readonly kind?: string;
+  /** `crop`: off the bushes, not out of a field. */
+  readonly wild?: true;
+  /** Units. */
   readonly need: number;
-  /** `crops`: how many kinds. */
-  readonly kinds?: number;
   /** It was met. */
   met?: true;
 }
@@ -73,8 +74,8 @@ export interface HarvestState {
   brought: [string, number][];
   /** Who brought the crops in: the dwarf and the units. */
   hands: [EntityId, number][];
-  /** The kinds (materials) that could still be brought in at the offer: what the page names. */
-  readonly could: readonly string[];
+  /** The drinks (materials) in the cellar at the offer, which are no new ones. */
+  readonly cellar: readonly string[];
   /** The kinds on the last table; absent before the first. */
   table?: readonly string[];
   /** The tile of the fire, while it burns. */
@@ -86,16 +87,17 @@ export interface HarvestState {
   tales?: string[];
   /** Whether everything asked was there, for the morning. */
   full?: true;
-  /** § The seed put by: the kinds, and the tick to which one plant in two gives one more. */
+  /** § The seed put by: the kinds, and the tick to which each plant gives one more. */
   seed?: { readonly until: Tick; readonly kinds: readonly string[] };
 }
 
 export interface HarvestWantView {
   readonly id: HarvestWantId;
+  readonly kind?: string;
+  readonly wild?: true;
   readonly need: number;
-  /** Units; kinds with a full basket for `crops`. */
+  /** Units, or what is over the need. */
   readonly have: number;
-  readonly kinds?: number;
   readonly met: boolean;
 }
 
@@ -104,28 +106,29 @@ export interface HarvestView {
   readonly state: 'offered' | 'called' | 'declined';
   /** Days to its evening; 0 on the day. */
   readonly days: number;
-  readonly hall: number;
   readonly wants: readonly HarvestWantView[];
-  /** The kinds that grow which have come in, most first: material and units. */
-  readonly crops: readonly { readonly kind: string; readonly have: number }[];
-  /** Kinds that may still come in and have not. */
-  readonly could: readonly string[];
-  /** The best crop that last year's table had not, or ''. */
-  readonly fresh: string;
-  /** What the evening uses up: units of each basket, drinks and logs. */
-  readonly basket: number;
+  /** The drinks that are no new ones (materials). */
+  readonly cellar: readonly string[];
+  /** What the evening uses up besides. */
   readonly drinks: number;
   readonly logs: number;
   readonly full: boolean;
 }
 
+/** A kind of crop within reach: how much of it the hall has, in store and in its fields; how much more there is to be had, in the fields, of its seed and on the bushes; and whether it is only on the bushes. */
+interface Reach { readonly kind: string; readonly wild: boolean; readonly has: number; readonly gives: number }
+
 interface PlantLike {
   readonly id: string; readonly kind: string; readonly stageDays?: number; readonly seasons?: readonly number[];
-  readonly yieldItem?: string; readonly yieldMaterial?: string;
+  readonly yield?: readonly [number, number]; readonly yieldItem?: string; readonly yieldMaterial?: string;
 }
 
+/** What one plant gives, about. */
+const givesOf = (row: PlantLike): number => ((row.yield?.[0] ?? 1) + (row.yield?.[1] ?? 1)) / 2;
 const kindOf = (row: PlantLike): string => row.yieldMaterial ?? row.id;
-const share = (hall: number, least: number): number => Math.max(least, Math.ceil(hall / HARVEST_SHARE));
+const wantKey = (want: HarvestWant): string => (want.kind === undefined ? want.id : `${want.id}:${want.kind}`);
+/** A basket for a hall of so many. */
+const basketOf = (hall: number): number => Math.min(HARVEST_BASKET_MAX, Math.max(HARVEST_BASKET_MIN, Math.ceil(hall / HARVEST_SHARE)));
 
 export class HarvestEvening {
   private now: HarvestState | null = null;
@@ -165,12 +168,13 @@ export class HarvestEvening {
     if (day < HARVEST_OFFER_DAY || day > DAYS_PER_SEASON + HARVEST_OFFER_LAST_DAY || this.now?.year === year) return;
     if (dwarves.adults().length === 0 || !this.hearthLit(ctx) || !quiet(ctx)) return;
     const left = DAYS_PER_SEASON + HARVEST_DAY - day;
-    const { could, trees } = this.within(ctx, left);
-    const wants = this.wants(ctx, dwarves, could, trees, year);
+    const { reach, trees } = this.within(ctx, left);
+    const cellar = this.cellar(ctx);
+    const wants = this.wants(ctx, dwarves, reach, cellar, trees, year);
     // A hall that can bring in one thing or none keeps its peace.
     const last = this.now;
     this.now = {
-      year, state: wants.length < 2 ? 'passed' : 'offered', wants, could, brought: [], hands: [],
+      year, state: wants.length < 2 ? 'passed' : 'offered', wants, cellar, brought: [], hands: [],
       ...(last?.table === undefined ? {} : { table: last.table }), ...(last?.scenes === undefined ? {} : { scenes: last.scenes }),
       ...(last?.tales === undefined ? {} : { tales: last.tales }), ...(last?.seed === undefined ? {} : { seed: last.seed }),
     };
@@ -183,37 +187,43 @@ export class HarvestEvening {
     return buildings.get(buildings.hearth())?.state === 'built';
   }
 
-  /** The kinds a hall may still bring in within `days`: what stands in its fields, what its plots are set to or its seed would grow in time, and the bushes of the open ground; and whether a tree stands there. */
-  private within(ctx: TickContext, days: number): { could: string[]; trees: boolean } {
-    const could = new Set<string>();
+  /** The kinds a hall may still bring in within `days`: what stands in its fields and will be ripe, what it has seed and ground for that ripens in time, and the bushes of the open ground; and whether a tree stands there. */
+  private within(ctx: TickContext, days: number): { reach: Reach[]; trees: boolean } {
+    const out = new Map<string, { kind: string; wild: boolean; has: number; gives: number }>();
     let trees = false;
-    if (!ctx.readers.has('07')) return { could: [], trees };
+    if (!ctx.readers.has('07')) return { reach: [], trees };
     const plants = ctx.readers.of<PlantsReader>('07');
-    const grows = (row: PlantLike | undefined): boolean => row !== undefined && (row.yieldItem === RAW || row.kind.endsWith('crop')) && row.yieldItem === RAW;
-    const inTime = (row: PlantLike): boolean => (row.seasons === undefined || row.seasons.includes(AUTUMN)) && (row.stageDays ?? 0) * 4 <= days;
+    const growth = seasonGrowthOf(ctx.readers);
+    // The days of growth a surface crop has to the eve of the evening, in hundredths, of the seasons it grows in.
+    const summer = Math.max(0, days - HARVEST_DAY);
+    const has = (row: PlantLike, from: number): number => {
+      if (row.kind === 'cave_crop') return Math.max(0, days - from - 1) * 100;
+      const [warm, late] = [Math.max(0, summer - from), Math.min(HARVEST_DAY - 1, Math.max(0, days - from - 1))];
+      return (row.seasons?.includes(SUMMER) !== false ? warm * growth(SUMMER) : 0) + (row.seasons?.includes(AUTUMN) !== false ? late * growth(AUTUMN) : 0);
+    };
+    const add = (kind: string, wild: boolean, n: number, gives: number): void => {
+      const at = out.get(kind);
+      if (at === undefined) out.set(kind, { kind, wild, has: n, gives });
+      else { at.has += n; at.gives += gives; if (!wild) at.wild = false; }
+    };
     for (const id of plants.crops()) {
       const crop = plants.cropInfo(id);
       const row = crop === undefined ? undefined : plants.def(crop.species) as PlantLike | undefined;
-      if (crop === undefined || row === undefined || !grows(row)) continue;
-      const stands = (row.stageDays ?? 0) * (4 - crop.stage) - Math.floor(((row.stageDays ?? 0) * crop.percent) / 100);
-      if ((row.seasons === undefined || row.seasons.includes(AUTUMN) || stands <= DAYS_PER_SEASON - HARVEST_OFFER_DAY) && stands <= days) could.add(kindOf(row));
+      if (crop === undefined || row === undefined || row.yieldItem !== RAW) continue;
+      if ((row.stageDays ?? 0) * (400 - crop.stage * 100 - crop.percent) <= has(row, 0)) add(kindOf(row), false, givesOf(row), givesOf(row));
     }
-    const plots = plants.plots();
-    const ground = new Set(plots.map((zone) => plants.plotKind(zone)));
-    for (const zone of plots) {
-      const row = plants.def(plants.plotSettings(zone)[AUTUMN] ?? 0) as PlantLike | undefined;
-      if (row !== undefined && grows(row) && inTime(row)) could.add(kindOf(row));
-    }
-    // Seed in store, and a plot of the right kind to sow it in.
+    const ground = new Set(plants.plots().map((zone) => plants.plotKind(zone)));
     const items = ctx.registry.table('items');
-    const seed = items.has('seed') ? items.index('seed') : -1;
+    const [seed, raw] = [items.has('seed') ? items.index('seed') : -1, items.has(RAW) ? items.index(RAW) : -1];
     const materials = ctx.registry.table('materials');
+    const stored: [string, number][] = [];
     for (const id of ctx.world.entities.with(C.Item)) {
       const it = ctx.world.entities.get(id, C.Item) as Item;
-      if (it.type !== seed || (it.flags & HELD) !== 0) continue;
+      if ((it.type !== seed && it.type !== raw) || (it.flags & HELD) !== 0) continue;
+      if (it.type === raw) { stored.push([materials.idOf(it.material), it.count]); continue; }
       const row = plants.def(materials.idOf(it.material)) as PlantLike | undefined;
-      if (row === undefined || !grows(row) || !inTime(row)) continue;
-      if (ground.has(row.kind === 'cave_crop' ? 'cave' : 'surface')) could.add(kindOf(row));
+      if (row === undefined || row.yieldItem !== RAW || !ground.has(row.kind === 'cave_crop' ? 'cave' : 'surface')) continue;
+      if ((row.stageDays ?? 0) * 400 <= has(row, SOWING_MARGIN_DAYS)) add(kindOf(row), false, 0, it.count * givesOf(row));
     }
     const { map } = ctx.world;
     for (let y = 0; y < map.h; y += 1) for (let x = 0; x < map.w; x += 1) {
@@ -224,31 +234,48 @@ export class HarvestEvening {
       if (kind === TileKind.Tree) trees = true;
       if (kind !== TileKind.Shrub || !plants.shrubReady(tile)) continue;
       const row = plants.def(plants.speciesAt(tile)) as PlantLike | undefined;
-      if (row !== undefined && grows(row)) could.add(kindOf(row));
+      if (row !== undefined && row.yieldItem === RAW) add(kindOf(row), true, 0, givesOf(row));
     }
-    return { could: Array.from(could).sort(), trees };
+    for (const [kind, n] of stored) if (out.has(kind)) add(kind, true, n, 0);
+    return { reach: Array.from(out.values()).sort((a, b) => (a.kind < b.kind ? -1 : 1)), trees };
   }
 
-  /** What this hall is asked for: the baskets, something new, and one or two of the rest, which take turns from year to year. */
-  private wants(ctx: TickContext, dwarves: DwarvesReader, could: readonly string[], trees: boolean, year: number): HarvestWant[] {
+  /** The drinks in store, by material. */
+  private cellar(ctx: TickContext): string[] {
+    return Array.from(new Set((this.stock(ctx).get('drink') ?? []).map((d) => d.material))).sort();
+  }
+
+  /** What this hall is asked for: baskets of what it has least of, and two of the rest, which take turns from year to year; more baskets where there is less of the rest. */
+  private wants(ctx: TickContext, dwarves: DwarvesReader, reach: readonly Reach[], cellar: readonly string[], trees: boolean, year: number): HarvestWant[] {
     const hall = dwarves.list().length;
-    const out: HarvestWant[] = [];
-    const kinds = Math.min(could.length, hall > HARVEST_LARGE_HALL ? HARVEST_KINDS_LARGE : HARVEST_KINDS);
-    if (kinds >= 2) out.push({ id: 'crops', need: share(hall, HARVEST_BASKET_MIN), kinds });
-    const last = this.now?.table;
-    if (last !== undefined && could.some((kind) => !last.includes(kind))) out.push({ id: 'fresh', need: share(hall, HARVEST_BASKET_MIN) });
+    const basket = basketOf(hall);
+    const half = Math.max(HARVEST_BASKET_MIN / 2, Math.ceil(basket / 2));
+    const drinks = brewByMaterial(ctx.registry);
     const can: Readonly<Record<string, () => boolean>> = {
-      brew: () => this.stands(ctx, 'still'),
+      // Something in reach or in store makes a drink the cellar has not.
+      brew: () => this.stands(ctx, 'still') && [...reach.map((r) => r.kind), ...(this.stock(ctx).get(RAW) ?? []).map((r) => r.material)].some((kind) => drinks.has(kind) && !cellar.includes(drinks.get(kind) as string)),
       roast: () => this.stands(ctx, 'butcher') && (this.herd(ctx, hall) || this.hunts(ctx, dwarves)),
       yard: () => this.stands(ctx, 'nest_box') || this.stands(ctx, 'beehive'),
       fish: () => ctx.readers.of<BuildingsReader>('14').zonesOfType('fishing').length > 0,
     };
-    for (let k = 0; k < TURNS.length && out.length < HARVEST_WANTS; k += 1) {
+    const rest: HarvestWant[] = [];
+    for (let k = 0; k < TURNS.length && rest.length < HARVEST_OTHERS; k += 1) {
       const id = TURNS[(year - 1 + k) % TURNS.length] as HarvestWantId;
-      if (can[id]?.() !== true) continue;
-      out.push({ id, need: id === 'brew' ? dwarves.adults().length * HARVEST_DRINKS_EACH : share(hall, HARVEST_BASKET_MIN / 2) });
+      if (can[id]?.() === true) rest.push({ id, need: id === 'brew' ? dwarves.adults().length * HARVEST_DRINKS_EACH : half });
     }
-    if (out.length < 2 && trees) out.push({ id: 'wood', need: HARVEST_LOGS + share(hall, 0) });
+    // The field's first, what it is short of; between them one off the bushes; last what last year's table had, and what there is plenty of.
+    const last = this.now?.table ?? [];
+    const plenty = (r: Reach): number => (last.includes(r.kind) ? 2 : 0) + (r.has >= 2 * basket ? 1 : 0);
+    const sorted = reach.filter((r) => r.gives >= basket * (r.wild ? HARVEST_WILD_SPARE : 1)).sort((a, b) => plenty(a) - plenty(b) || a.has - b.has || (a.kind < b.kind ? -1 : 1));
+    const [field, wild] = [sorted.filter((r) => !r.wild), sorted.filter((r) => r.wild)];
+    const pick: Reach[] = [];
+    const kinds = (hall > HARVEST_LARGE_HALL ? HARVEST_KINDS_LARGE : HARVEST_KINDS) + HARVEST_OTHERS - rest.length;
+    while (pick.length < kinds && field.length + wild.length > 0) {
+      const from = pick.length % 2 === 0 && field.length > 0 && (plenty(field[0] as Reach) === 0 || wild.length === 0 || plenty(wild[0] as Reach) > plenty(field[0] as Reach)) ? field : wild.length > 0 ? wild : field;
+      pick.push(from.shift() as Reach);
+    }
+    const out: HarvestWant[] = [...pick.map((r) => ({ id: 'crop' as const, kind: r.kind, need: basket, ...(r.wild ? { wild: true as const } : {}) })), ...rest];
+    if (out.length < 2 && trees) out.push({ id: 'wood', need: HARVEST_LOGS + half });
     return out;
   }
 
@@ -264,8 +291,9 @@ export class HarvestEvening {
     for (const id of entities.with(C.Tame)) {
       const species = entities.get(id, C.Creature);
       if (species?.faction !== 'fortress' || entities.get(id, C.Tame)?.petOf !== 0) continue;
-      const row = ctx.registry.table<{ id: string; meatValue: number }>('creatures').byIndex(species.species);
-      if ((row?.meatValue ?? 0) > 0) by.set(species.species, (by.get(species.species) ?? 0) + 1);
+      const row = ctx.registry.table<{ id: string; meatValue: number; diet: string }>('creatures').byIndex(species.species);
+      // Nobody is asked for the dogs.
+      if ((row?.meatValue ?? 0) > 0 && row?.diet !== 'none') by.set(species.species, (by.get(species.species) ?? 0) + 1);
     }
     return Math.max(0, ...by.values()) >= (hall > HARVEST_LARGE_HALL ? 4 : 3);
   }
@@ -306,12 +334,15 @@ export class HarvestEvening {
     if (at === undefined) now.brought = [...now.brought, [key, Number(event['count'])] as [string, number]].sort((a, b) => (a[0] < b[0] ? -1 : 1));
     else at[1] += Number(event['count']);
     for (const want of now.wants) {
-      if (want.met === true || HarvestEvening.have(now, want) < (want.kinds ?? want.need)) continue;
+      if (want.met === true || HarvestEvening.have(now, want) < want.need) continue;
       want.met = true;
-      if (now.state !== 'called') continue;
-      const missing = now.wants.filter((w) => w.met !== true).map((w) => w.id);
-      ctx.emit({ type: 'HarvestBrought', want: want.id, kinds: want.id === 'crops' ? HarvestEvening.crops(now).filter((c) => c.have >= want.need).map((c) => c.kind) : [], n: want.need, missing });
+      if (now.state === 'called') ctx.emit({ type: 'HarvestBrought', want: want.id, kind: want.kind ?? '', n: want.need, missing: HarvestEvening.missing(now) });
     }
+  }
+
+  /** The wants still open: `crop:turnip`, `roast`. */
+  private static missing(now: HarvestState): string[] {
+    return now.wants.filter((w) => w.met !== true).map(wantKey);
   }
 
   /** `CropHarvested`: whose hands. */
@@ -324,34 +355,23 @@ export class HarvestEvening {
     else at[1] += Number(event['count'] ?? 0);
   }
 
-  /** What grows and has come in, most first. */
-  private static crops(now: HarvestState): { kind: string; have: number }[] {
-    return now.brought.filter(([key]) => key.startsWith(`${RAW}:`)).map(([key, have]) => ({ kind: key.slice(RAW.length + 1), have }))
-      .sort((a, b) => b.have - a.have || (a.kind < b.kind ? -1 : 1));
-  }
-
-  private static freshOf(now: HarvestState): { kind: string; have: number } | undefined {
-    return HarvestEvening.crops(now).find((c) => now.table?.includes(c.kind) !== true);
-  }
-
-  /** How far a want is: kinds with a full basket for the crops, else units (of the best kind for something new). */
+  /** Units that have come in of what a want asks for. */
   private static have(now: HarvestState, want: HarvestWant): number {
-    if (want.id === 'crops') return HarvestEvening.crops(now).filter((c) => c.have >= want.need).length;
-    if (want.id === 'fresh') return HarvestEvening.freshOf(now)?.have ?? 0;
     const parts = PARTS[want.id] ?? [];
-    return now.brought.reduce((n, [key, count]) => n + (parts.includes(key.slice(0, key.indexOf(':'))) ? count : 0), 0);
+    return now.brought.reduce((n, [key, count]) => {
+      const [item, material] = key.split(':') as [string, string];
+      const counts = want.id === 'crop' ? item === RAW && material === want.kind : parts.includes(item) && (want.id !== 'brew' || !now.cellar.includes(material));
+      return counts ? n + count : n;
+    }, 0);
   }
 
   view(dwarves: DwarvesReader, tick: Tick): HarvestView | null {
     const now = this.standing(tick);
     if (now === null) return null;
-    const wants = now.wants.map((want) => ({ id: want.id, need: want.need, have: HarvestEvening.have(now, want), ...(want.kinds === undefined ? {} : { kinds: want.kinds }), met: want.met === true }));
-    const crops = HarvestEvening.crops(now);
-    const hall = dwarves.list().length;
+    const wants = now.wants.map((want) => ({ id: want.id, need: want.need, have: HarvestEvening.have(now, want), ...(want.kind === undefined ? {} : { kind: want.kind }), ...(want.wild === true ? { wild: true as const } : {}), met: want.met === true }));
     return {
-      state: now.state as HarvestView['state'], days: Math.max(0, DAYS_PER_SEASON + HARVEST_DAY - HarvestEvening.day(tick)), hall, wants, crops,
-      could: now.could.filter((kind) => !crops.some((c) => c.kind === kind)), basket: share(hall, HARVEST_BASKET_MIN), drinks: dwarves.adults().length * HARVEST_DRINKS_EACH,
-      fresh: HarvestEvening.freshOf(now)?.kind ?? '', logs: HarvestEvening.logs(hall), full: wants.every((w) => w.met),
+      state: now.state as HarvestView['state'], days: Math.max(0, DAYS_PER_SEASON + HARVEST_DAY - HarvestEvening.day(tick)), wants, cellar: now.cellar,
+      drinks: dwarves.adults().length * HARVEST_DRINKS_EACH, logs: HarvestEvening.logs(dwarves.list().length), full: wants.every((w) => w.met),
     };
   }
 
@@ -379,22 +399,18 @@ export class HarvestEvening {
     const stock = this.stock(ctx);
     const [ring, indoors] = this.place(ctx, hall, stock);
     if (!this.midwinter.gather(ctx, dwarves, { ring, hours: HARVEST_HOURS })) return false;
-    // What came in goes on the table, as far as it is still there: a basket of each kind, the best first, and a share of the rest.
-    const basket = share(hall, HARVEST_BASKET_MIN);
+    // What was asked and came in goes on the table, as far as it is still there; the new drink before the old.
     const table: string[] = [];
     let food = 0;
-    const kinds = now.wants.find((w) => w.id === 'crops')?.kinds ?? 0;
-    const last = now.table;
-    const crops = HarvestEvening.crops(now).filter((c) => c.have >= basket);
-    // Something new is always among them.
-    const fresh = now.wants.some((w) => w.id === 'fresh') ? crops.find((c) => last?.includes(c.kind) !== true) : undefined;
-    const chosen = crops.slice(0, Math.max(kinds, fresh === undefined ? 0 : 1));
-    if (fresh !== undefined && !chosen.includes(fresh)) chosen.push(fresh);
-    for (const { kind } of chosen) { table.push(kind); food += this.use(ctx, stock, RAW, basket, kind); }
     for (const want of now.wants) {
-      if (want.id !== 'roast' && want.id !== 'fish' && want.id !== 'yard') continue;
-      for (const part of PARTS[want.id] ?? []) if (want.met === true) food += this.use(ctx, stock, part, Math.max(0, want.need));
+      if (want.met !== true) continue;
+      if (want.id === 'crop') { table.push(want.kind ?? ''); food += this.use(ctx, stock, RAW, want.need, want.kind); }
+      else if (want.id === 'roast' || want.id === 'fish' || want.id === 'yard') {
+        let left = want.need;
+        for (const part of PARTS[want.id] ?? []) { const n = this.use(ctx, stock, part, left); left -= n; food += n; }
+      }
     }
+    stock.get('drink')?.sort((a, b) => Number(now.cellar.includes(a.material)) - Number(now.cellar.includes(b.material)) || a.id - b.id);
     const drinks = this.use(ctx, stock, 'drink', dwarves.adults().length * HARVEST_DRINKS_EACH);
     const fire = ring[0] ?? -1;
     if (fire >= 0) {
@@ -506,7 +522,7 @@ export class HarvestEvening {
     const watch = this.midwinter.watching(ctx, dwarves).filter((id) => !evening.came.includes(id));
     ctx.emit({
       type: 'HarvestEvening', grade: now.full === true ? 'full' : now.wants.some((w) => w.met === true) ? 'some' : 'bare', indoors: evening.indoors ?? '', came: evening.came.length, hall: dwarves.list().length,
-      kinds: now.table ?? [], extras: now.wants.filter((w) => w.met === true && ['roast', 'fish', 'yard'].includes(w.id)).map((w) => w.id), ale: evening.ale, best,
+      kinds: now.table ?? [], extras: now.wants.filter((w) => w.met === true && ['roast', 'fish', 'yard', 'brew'].includes(w.id)).map((w) => w.id), ale: evening.ale, best,
       ...(now.fire === undefined ? {} : { tile: now.fire }), ...(watch.length === 0 ? {} : { watch }), ...(alarm ? { alarm } : {}),
     });
     const morning = (Math.floor(ctx.tick / TICKS_PER_DAY) + 1) * TICKS_PER_DAY + HARVEST_MORNING_HOUR * TICKS_PER_HOUR;
@@ -538,7 +554,7 @@ export class HarvestEvening {
     const kinds = now.full === true ? now.table ?? [] : [];
     if (kinds.length > 0) now.seed = { until: ((now.year * 4 + AUTUMN) * DAYS_PER_SEASON + HARVEST_DAY) * TICKS_PER_DAY, kinds };
     delete now.full;
-    ctx.emit({ type: 'HarvestLine', line: 'morning', kinds, missing: now.wants.filter((w) => w.met !== true).map((w) => w.id) });
+    ctx.emit({ type: 'HarvestLine', line: 'morning', kinds, missing: HarvestEvening.missing(now) });
   }
 
   /** Something that happened in this hall, told by one who was not the one it happened to; what was told before is told again only when there is nothing else, and has grown. */

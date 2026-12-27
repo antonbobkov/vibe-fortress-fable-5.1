@@ -134,7 +134,7 @@ function winterWorld(): TestWorld {
   const w = new TestWorld({ seed: 'command-winter', world: 'flat-test', embark: 'none', startTick: 88 * TICKS_PER_DAY });
   w.spawnDwarf({ at: w.index(20, 20, 32) });
   (w.game.world.scheduler.byId('10') as DwarvesSystem).midwinter.restore({ year: 1, state: 'offered' });
-  (w.game.world.scheduler.byId('10') as DwarvesSystem).harvest.restore({ year: 1, state: 'offered', wants: [], brought: [], hands: [], could: [] });
+  (w.game.world.scheduler.byId('10') as DwarvesSystem).harvest.restore({ year: 1, state: 'offered', wants: [], brought: [], hands: [], cellar: [] });
   const id = w.spawnCreature('human', w.index(22, 20, 32), 'trader:hillfolk');
   (w.game.world.scheduler.byId('21') as ImmigrationSystem).traveller.restore({ year: 1, phase: 'door', id, name: 'Wat', civ: 'hillfolk', sex: 0, skill: 'brewing', level: 8, why: 'songs', pay: 'tale', until: w.tick + TICKS_PER_DAY });
   const kin = w.spawnCreature('dwarf', w.index(24, 20, 32), 'trader:mountainhome');

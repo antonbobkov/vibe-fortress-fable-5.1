@@ -15,38 +15,47 @@ type Fields = Readonly<Record<string, unknown>>;
 
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
 
+/** Crops by their material, as many: "turnips", "rye". */
+export function cropsWord(registry: Registry, strings: Strings, material: string): string {
+  const key = `ui.harvest.many.${material}`;
+  return strings.has(key) ? strings.get(key) : cropWord(registry, material);
+}
+
 /** A crop by its material's name: "turnip". */
-export function cropWord(registry: Registry, material: string): string {
+function cropWord(registry: Registry, material: string): string {
   return (registry.table<{ id: string; name: string }>('materials').byId(material)?.name ?? material.replace(/_/g, ' ')).toLowerCase();
 }
 
-/** "3 kinds of crop", "14 new drinks", "fresh meat". */
-export function harvestWantWord(strings: Strings, want: { readonly id: string; readonly need: number; readonly kinds?: number }): string {
-  return strings.get(`ui.harvest.want.${want.id}`, { n: want.kinds ?? want.need });
+/** "5 turnips", "14 drinks of a new kind", "fresh meat". */
+export function harvestWantWord(registry: Registry, strings: Strings, want: { readonly id: string; readonly kind?: string; readonly need: number }): string {
+  return strings.get(`ui.harvest.want.${want.id}`, { n: want.need, kinds: want.kind === undefined ? '' : cropsWord(registry, strings, want.kind) });
+}
+
+/** Wants by their keys, in few words: "turnips and a new barrel". */
+export function harvestShort(registry: Registry, strings: Strings, keys: readonly string[]): string {
+  return listText(strings, keys.map((key) => (key.startsWith('crop:') ? cropsWord(registry, strings, key.slice('crop:'.length)) : strings.get(`ui.harvest.short.${key}`))), 'and');
 }
 
 /** The parameters of a harvest line of the log. */
 export function harvestParams(env: Env, e: Fields): Record<string, string | number> {
   const { readers, registry, strings } = env;
   const name = (id: unknown): string => readers.entities.get(Number(id) as EntityId, C.Creature)?.name ?? strings.get('ui.carving.nobody');
-  const crops = list(e['kinds']).map((kind) => cropWord(registry, kind));
+  const crops = list(e['kinds']).map((kind) => cropsWord(registry, strings, kind));
   const view = readers.has('10') ? readers.of<Partial<import('@systems/dwarves').DwarvesReader>>('10').harvest?.() ?? null : null;
-  const plain = (ids: readonly string[]): string => listText(strings, ids.map((id) => strings.get(`ui.harvest.short.${id}`)), 'and');
+  const plain = (keys: readonly string[]): string => harvestShort(registry, strings, keys);
   const missing = list(e['missing']);
   switch (e['type']) {
     case 'HarvestOffered':
-      return { n: Number(e['days'] ?? 0), wants: view === null ? '' : listText(strings, view.wants.map((w) => harvestWantWord(strings, w)), 'and') };
-    case 'HarvestBrought': {
-      const fresh = e['want'] === 'fresh' ? view?.fresh ?? '' : '';
+      return { n: Number(e['days'] ?? 0), wants: view === null ? '' : listText(strings, view.wants.map((w) => harvestWantWord(registry, strings, w)), 'and') };
+    case 'HarvestBrought':
       return {
-        kinds: capitalize(listText(strings, crops, 'and')), kind: fresh === '' ? '' : cropWord(registry, fresh),
+        kind: e['kind'] === '' ? '' : capitalize(cropsWord(registry, strings, String(e['kind']))),
         left: missing.length === 0 ? strings.get('ui.harvest.everything') : strings.get('ui.harvest.still', { list: plain(missing) }),
       };
-    }
     case 'HarvestEvening': {
-      const table = [...crops, ...list(e['extras']).map((id) => strings.get(`ui.harvest.short.${id}`))];
+      const table = [...list(e['kinds']).map((kind) => `crop:${kind}`), ...list(e['extras'])];
       return {
-        where: strings.get(`ui.harvest.where.${String(e['indoors'] ?? '') || 'out'}`), table: table.length === 0 ? strings.get('ui.harvest.no_table') : listText(strings, table, 'and'),
+        where: strings.get(`ui.harvest.where.${String(e['indoors'] ?? '') || 'out'}`), table: table.length === 0 ? strings.get('ui.harvest.no_table') : plain(table),
         best: Number(e['best'] ?? 0) === 0 ? '' : strings.get('ui.harvest.best', { name: name(e['best']) }),
       };
     }

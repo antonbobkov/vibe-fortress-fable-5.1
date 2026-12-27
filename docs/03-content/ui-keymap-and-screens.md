@@ -875,9 +875,8 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.midwinter.fair` | "The midwinter feast: {ale} drinks and {meals} good meals. {who}A good evening. {short}" |
 | `announce.midwinter.poor` | "The midwinter feast: {ale} drinks and {meals} good meals. {who}{short} It was a short evening." |
 | `announce.harvest.offered` | "Shall the hall keep a harvest evening in {n\|day\|days}? [u] [f] answers. It asks for {wants}." |
-| `announce.harvest.brought.crops` | "{kinds}: a basket of each is in for the harvest evening. {left}" |
-| `announce.harvest.brought.fresh` | "The {kind} is in: last year's harvest table had none. {left}" |
-| `announce.harvest.brought.brew` | "The new drink for the harvest evening is in the barrel. {left}" |
+| `announce.harvest.brought.crop` | "{kind} for the harvest evening: a basket is in. {left}" |
+| `announce.harvest.brought.brew` | "A new barrel for the harvest evening, of a kind the cellar had not. {left}" |
 | `announce.harvest.brought.roast` | "There is something for the spit at the harvest evening. {left}" |
 | `announce.harvest.brought.yard` | "The yard has done its share for the harvest evening. {left}" |
 | `announce.harvest.brought.fish` | "There is fish for the harvest evening. {left}" |

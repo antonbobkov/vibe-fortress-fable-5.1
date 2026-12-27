@@ -337,7 +337,7 @@ x 20 drinks other than last winter's
 
 ### The harvest evening
 
-From its offer to its evening (10 § The harvest evening) it has the same line, `[f]` and page: `A harvest evening in 27 days? Your answer: [f]. Still wanted: the crops and new drink.` The two are never offered at once. Its keys are the feast's (`midwinter`).
+From its offer to its evening (10 § The harvest evening) it has the same line, `[f]` and page: `A harvest evening in 32 days? Your answer: [f]. Still wanted: turnips, bramble berries and a new barrel.` The two are never offered at once. Its keys are the feast's (`midwinter`).
 
 ```
 The harvest evening
@@ -345,17 +345,21 @@ At sunset, in 11 days.
 It is called. The hall is looking at its
 turnips in a new way.
 ──────────────────────────────────────
-It asks for:                 1 missing
-x 3 kinds of crop               2 of 3
-  A basket is 4 of a kind.
-  In so far: 21 turnip and 6 cabbage.
-  There is time yet for dimcap.
-√ 14 new drinks               14 of 14
-Only what comes in from now on counts. …
+It asks for:                 2 missing
+√ 9 turnips                    9 of 9
+x 9 bramble berries            4 of 9
+  Off the bushes: Designate [d],
+  Gather plants.
+x 36 drinks of a new kind     0 of 36
+  From the still, of a crop that makes
+  another. The cellar had ale.
+√ fresh meat                   5 of 5
+Only what comes in from now on counts,
+not what is in store.
 ──────────────────────────────────────
-It eats a basket of each and the rest,
-drinks 14 and burns 4 logs.
-All of that is wanted again at midwinter.
+It eats all of it, drinks 36 and burns 4
+logs.
+The like is wanted again at midwinter.
 ──────────────────────────────────────
 As things stand: a good fire, and no seed
 put by.
