@@ -84,6 +84,8 @@ export function applySetStandingOrder(board: JobBoard, cmd: Command): CommandRes
   const name = cmd['name'];
   if (typeof name !== 'string' || !Object.hasOwn(board.standingOrders, name)) return reject('not_found');
   if (typeof cmd['on'] !== 'boolean') return reject('bad_setting');
+  const was = board.standingOrders[name];
   board.standingOrders[name] = cmd['on'];
+  if (was !== cmd['on']) for (const producer of board.producers) producer.onStandingOrder?.(name, cmd['on']);
   return OK;
 }

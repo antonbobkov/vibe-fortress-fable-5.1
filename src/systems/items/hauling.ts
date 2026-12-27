@@ -29,6 +29,7 @@ import type { JobsApi, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemCore, ItemChange } from './api';
 import { UNRESERVABLE } from './counts';
+import { categoryUnder } from './facts';
 import { CHUNK_SIZE } from '@core/constants';
 import { ASIDE_RADIUS, HAUL_JOBS_PER_TICK, HAUL_TURN_TICKS, JOB_KEYS_KEPT, NO_HOME_RETURNS_PER_TICK } from './constants';
 import { HAUL_PRIORITY } from '@systems/jobs/constants';
@@ -54,6 +55,8 @@ export interface HaulHost {
   readonly store: StockpileStore;
   jobs(): JobsApi;
   jobsView(): JobsView | null;
+  /** 11's standing order `autoHaulRefuse`; absent: on. */
+  haulsRefuse?(): boolean;
   /** The zone type on a tile (`dump`, …) or ''. */
   zoneTypeAt(i: TileIndex): string;
   /** The zones of a type, with their ascending tiles. */
@@ -651,12 +654,40 @@ export class Hauling {
   haulState(id: EntityId): 'job' | 'container' | 'wants' | 'no_stockpile' | 'full' | 'none' {
     if (!this.core.isItem(id)) return 'none';
     if (this.hasJob(id)) return 'job';
+    if ((this.core.item(id).flags & ItemFlag.Dump) === 0 && this.refuseStays(id)) return 'none';
     if (this.inNoHome(id)) {
       const store = this.host.store;
       return store.all().some((sp) => store.accepts(sp, id)) ? 'full' : 'no_stockpile';
     }
     if (sortedHas(this.wants, id)) return this.parked.has(id) ? 'container' : 'wants';
     return 'none';
+  }
+
+  /** The item is refuse, and the hall hauls none (11 § Standing orders, `autoHaulRefuse`). */
+  private refuseStays(id: EntityId): boolean {
+    return this.host.haulsRefuse?.() === false && categoryUnder(this.host.store.categoryOf(this.core.item(id)), 'refuse');
+  }
+
+  /** Each hour: a haul of refuse that its hauler gave back while the order is off is called off too. */
+  sweepRefuse(): void {
+    if (this.host.haulsRefuse?.() === false) this.refuseOrder(false);
+  }
+
+  /** `autoHaulRefuse` was turned on or off: off, the hauls of refuse to a stockpile that nobody has taken up go; on, what lies is looked at again. */
+  refuseOrder(on: boolean): void {
+    if (on) {
+      this.noHomeReturns();
+      return;
+    }
+    for (const job of this.host.jobsView()?.list() ?? []) {
+      const id = job.target?.ref;
+      if (job.producer !== 'items' || id === undefined || (typeof job.data['stockpile'] !== 'number' && typeof job.data['aside'] !== 'number')) continue;
+      const state = this.host.jobsView()?.get(job.id)?.state;
+      if ((state === 'open' || state === 'blocked') && this.core.isItem(id) && this.refuseStays(id)) {
+        this.host.jobs().cancel(job.id, 'target_invalid');
+        this.examine(id);
+      }
+    }
   }
 
   /** A stockpile was created, changed or removed: `noHome` returns to the set; its own items are looked at again. */
@@ -1043,6 +1074,12 @@ export class Hauling {
           if (this.createDump(id, jobs)) created += 1;
           continue;
         }
+        // 11 § Standing orders: refuse stays where it lies while its hauling is off.
+        if (this.refuseStays(id)) {
+          this.passLeaves(id, true);
+          this.noteForeign(id);
+          continue;
+        }
         const best = this.bestFor(id, wants === 1);
         if (best === 'wait') {
           this.park(id);
@@ -1223,7 +1260,7 @@ export class Hauling {
     const sp = store.stockpileAt(this.core.tileOf(id));
     this.looseId = id;
     this.looseSp = sp;
-    if (sp === 0 || store.isHospital(sp) || store.belongs(sp, id)) return 0;
+    if (sp === 0 || store.isHospital(sp) || store.belongs(sp, id) || this.refuseStays(id)) return 0;
     // A stockpile whose filter selects nothing (a new one, before the player picks what it takes) clears nothing.
     if ((store.stockpile(sp)?.filter.categories.length ?? 0) === 0) return 0;
     // A corpse a coffin waits for is left to its burial.
@@ -1730,7 +1767,7 @@ export class Hauling {
         const takes = (id: EntityId): boolean => {
           const it = this.core.get(id);
           return it !== undefined && id !== turn.item && this.accepts(spc, turn.sp, id, it, this.filterKind(it, this.core.container(id))) &&
-            this.wantsHauling(id) && !this.hasJob(id);
+            this.wantsHauling(id) && !this.hasJob(id) && !this.refuseStays(id);
         };
         // The waiting goods in turn after the haul's own: the first id above it, round again from the lowest. Only those
         // the stockpile's filter takes can take the slot: where the filter's answer follows from a good's kind and from

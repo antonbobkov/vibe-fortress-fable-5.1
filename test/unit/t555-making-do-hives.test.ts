@@ -119,6 +119,14 @@ describe('T-555 the rows', () => {
     expect(registry.table<{ id: string; text: string }>('hints').byId('hint_hive')?.text).toContain('three within six tiles');
   });
 
+  it('mead, a honey wine, is a fine drink to who drinks it', () => {
+    const thoughtOf = (id: string): ThoughtDef => registry.table<ThoughtDef>('thoughts').byId(id) as ThoughtDef;
+    const cup = (material: string) => ({ type: 'DrankAlcohol' as const, id: 1, material: registry.table('materials').index(material) });
+    expect(eventPredicate(thoughtOf('drank_fine_drink'), cup('mead'), registry)).toBe(true);
+    expect(eventPredicate(thoughtOf('drank_ale'), cup('mead'), registry)).toBe(false);
+    expect(eventPredicate(thoughtOf('drank_fine_drink'), cup('ale'), registry)).toBe(false);
+  });
+
   it('the Wildwood bring honey and beeswax and pay 100 for them; the Hillfolk bring honey only when the Wildwood are farther', () => {
     const goods = (civ: 'hillfolk' | 'wildwood', wildwoodFarther?: boolean): string[] =>
       eligibleGoodsEntries(registry, civ, 0, wildwoodFarther === undefined ? {} : { wildwoodFarther })

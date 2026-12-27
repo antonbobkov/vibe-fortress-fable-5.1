@@ -33,3 +33,6 @@ export const NETTLE_STING_PERMILLE = 100;
 export const FISH_MATERIAL: Readonly<Record<'river' | 'lake' | 'cavern' | 'sea', string>> = Object.freeze({ river: 'trout_meat', lake: 'perch_meat', cavern: 'blindfish_meat', sea: 'herring_meat' });
 /** `09` § Fishing: the item a fish is landed as. */
 export const FISH_ITEM = 'raw_fish';
+
+/** `11` § Standing orders: "`autoButcher` (09: butcher any butcherable corpse)". */
+export const AUTO_BUTCHER = 'autoButcher';

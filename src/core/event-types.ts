@@ -417,6 +417,7 @@ export const EVENT_TYPES = [
   'CaptainAnswered',
   'CaravanHeld',
   'CaravanTurnedBack',
+  'BanditsHandedOver',
 ] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -791,7 +792,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   Raised: "id, casterId, corpseItemId, fromSpecies, dwarfId, name, tile, first",
   RisenFell: "id, dwarfId, name, tile, cause, itemId",
   RisenReleased: "casterId, count, reason",
-  SentryCalled: "id, species, cause, tile[, targetId][, who, civ]",
+  SentryCalled: "id, species, cause, tile[, targetId[, target]][, who, civ]",
   HeraldGathered: "species, edge",
   HabitActed: "id, species, habit, act, count, tile, told[, itemType, material][, of, name][, bodyId][, smell][, nest, there][, dwarfId]",
   HerdMoved: "species, how, from, to, count, tile, told",
@@ -836,6 +837,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   CaptainAnswered: "partyId, how, dwarfId, name, captain, tile",
   CaravanHeld: "civ, edge, days",
   CaravanTurnedBack: "civ, edge",
+  BanditsHandedOver: "civ, count",
 });
 
 const EVENT_TYPE_SET: ReadonlySet<string> = new Set<string>(EVENT_TYPES);

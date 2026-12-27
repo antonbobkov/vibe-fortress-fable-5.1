@@ -343,7 +343,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `Raised` | `id, casterId, corpseItemId, fromSpecies, dwarfId, name, tile, first` | 25 (a bone-caller's Raise answered; `dwarfId` 0 and no name for a stranger; `first`: its caller's first) | 15, 18, ui |
 | `RisenFell` | `id, dwarfId, name, tile, cause, itemId` | 13 (a risen's death; `itemId` its skeleton or bones) | 15, ui |
 | `RisenReleased` | `casterId, count, reason` | 25 (`reason`: `caller_died`, `caller_caged` or `caller_left`) | ui |
-| `SentryCalled` | `id, species, cause, tile[, targetId][, who, civ]` | 08 (§ Habits, signal; `cause`: `hidden`, `dangerous` or `stranger`; `who`: `caravan` or `migrants`) | 18 (`hidden`: `targetId` is spotted), 15 (`stranger`), ui |
+| `SentryCalled` | `id, species, cause, tile[, targetId[, target]][, who, civ]` | 08 (§ Habits, signal; `cause`: `hidden`, `dangerous` or `stranger`; `target`: a dangerous one's species, named even when it is gone before the line is read; `who`: `caravan` or `migrants`) | 18 (`hidden`: `targetId` is spotted), 15 (`stranger`), ui |
 | `HeraldGathered` | `species, edge` | 08 (§ Habits, signal: a war party due) | ui |
 | `HabitActed` | `id, species, habit, act, count, tile, told[, itemType, material][, of, name][, bodyId][, smell][, nest, there][, dwarfId]` | 08 (`there`: the things in that nest with this one; `nest`: the tree a thing is taken to, where the line's place is; § Habits, forage and works_terrain; `bodyId`: the water a fish came out of; `smell`: what drew it; `told`: the note's `act`, `alert` for a dwarf's body carried off, `eaten` for one eaten, `nest_full` for the thing that fills a nest, `danger` with `act` `near` and the `dwarfId` when it comes close to a dwarf outdoors, or `none`; a hunter that eats its kill, a dwarf, emits it with `habit` `hunt`; `of`: a body's species, `name` a dwarf's) | 04 (`act` `dam`: `tile` is the dam's floor, and the water on the bed under it is gone), 09 (`bodyId`: one fish less), ui |
 | `HerdMoved` | `species, how, from, to, count, tile, told` | 08 (§ Habits, herd_response: `how` is `run`, `from` one side of the map `to` another, or `ring`; `told`: `how`, or `none`) | ui |
@@ -387,7 +387,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CaptainCalls` | `partyId, id, dwarfId, name, captain, until, tile` | 18 (a raid's captain stands before the hall and calls a dwarf out; § What an old hall is worth) | ui |
 | `CaptainAnswered` | `partyId, how, dwarfId, name, captain, tile` | 18 (`how`: `won`, `lost`, `spared`, `refused`, `broken`) | ui |
 | `CaravanHeld` | `civ, edge, days` | 20 (goblins lie on its road; § Movement, the road held) | ui |
-| `CaravanTurnedBack` | `civ, edge` | 20 | ui |
+| `CaravanTurnedBack` | `civ, edge` | 20 (nobody cleared its road; with `reason: passes`, the passes were shut at temper 4 and it never set out) | ui |
+| `BanditsHandedOver` | `civ, count` | 20 (the Hillfolk's caravan takes the hall's caged bandits home; § Reputation effects) | ui |
 
 For a need errand's `ItemReleased`, `jobId` carries the eating or drinking dwarf's id; for a job reservation it carries the job id.
 

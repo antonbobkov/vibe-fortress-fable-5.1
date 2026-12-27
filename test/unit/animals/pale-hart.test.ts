@@ -79,3 +79,26 @@ it('a hart lives by the grove, is seen, is let be, and is missed', async () => {
   expect(end.map((e) => e['seen'])).toEqual([[dwarf]]);
   expect(line(end[0] as GameEvent)).toBe('The pale hart is dead. There was only the one.');
 });
+
+it('frightened with the edge of the map in sight, the hart runs and stays', () => {
+  const { map, dug } = deep();
+  const g = new HeadlessGame({ seed: 'pale-hart', map });
+  const { entities } = g.world;
+  const table = g.registry.table<{ id: string }>('creatures');
+  const harts = (): number[] => entities.with(C.Wild).filter((id) => entities.get(id, C.Creature)?.species === table.index('pale_hart'));
+  g.step(2);
+  (g.terrain as TerrainSystem).core.checkBreach(dug);
+  g.step(TICKS_PER_HOUR + 2);
+  const [hart] = harts() as [number];
+  const p = entities.get(hart, C.Position)!;
+  const record = makeDwarf(g.world.rngFor('test'), g.registry, { taken: new Set(), skills: {} });
+  g.world.services.spawn.creature(table.index('dwarf'), map.index(p.x - 4, p.y, FLOOR), 'fortress', {
+    name: record.name, sex: record.sex, ageTicks: 0, child: false, dwarf: dwarfComponents(record, g.registry, g.world.rngFor('10'), 'none'),
+  });
+  const fled: GameEvent[] = [];
+  g.world.onEvents((batch) => fled.push(...batch.filter((e) => e['id'] === hart && (e.type === 'CreatureFled' || e.type === 'AnimalLeft'))));
+  g.step(2 * TICKS_PER_HOUR);
+  expect(fled.map((e) => e.type)).toContain('CreatureFled');
+  expect(fled.map((e) => e.type)).not.toContain('AnimalLeft');
+  expect(harts()).toEqual([hart]);
+});

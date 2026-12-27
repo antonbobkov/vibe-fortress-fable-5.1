@@ -137,7 +137,7 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     }
     case 'drank_ale': case 'drank_fine_drink': {
       const material = registry.table('materials').byIndex(n(event, 'material'))?.id ?? '';
-      return def.id === 'drank_fine_drink' ? /wine|bellwine/.test(material) : /ale|beer/.test(material);
+      return def.id === 'drank_fine_drink' ? /wine|^mead$/.test(material) : /ale|beer/.test(material);
     }
     // 10 § Tipsy: spirits sing; a cellar's aged and vintage drinks add their own thought beside the drink's.
     case 'drank_strong_drink': return s(event, 'group') === 'spirits';

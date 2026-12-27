@@ -398,6 +398,7 @@ describe('T-M1-14 announcements', () => {
       CaptainAnswered: 'alert',
       CaravanHeld: 'alert',
       CaravanTurnedBack: 'alert',
+      BanditsHandedOver: 'note',
       GraveRobbed: 'alert',
       GraveWalkerCame: 'alert',
       GraveWalkerGone: 'note',
