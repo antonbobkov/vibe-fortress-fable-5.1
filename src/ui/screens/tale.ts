@@ -72,6 +72,8 @@ export interface TaleHost {
   reducedMotion(): boolean;
   /** Keep the tale's fight, or let it go. Absent while nothing can be ordered. */
   keep?(on: boolean): void;
+  /** A line of the tale is told: its pen is heard (26 § Interface sounds). */
+  wrote?(): void;
   /** The tale of another raid in this one's place. */
   other(sortieId: number): void;
   back(): void;
@@ -165,6 +167,7 @@ export class TaleScreen implements Screen {
   }
 
   private tell(line: number, past: boolean): void {
+    if (!past && line !== this.line) this.host.wrote?.();
     this.line = line;
     this.lineFor = past ? CAPTION_MS + 1 : 0;
   }

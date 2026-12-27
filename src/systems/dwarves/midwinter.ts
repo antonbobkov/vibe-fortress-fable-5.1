@@ -97,6 +97,12 @@ export interface MidwinterView {
   readonly more: FeastMore | null;
 }
 
+/** `dwarves.feasting()`: the feast under way: the tick its evening ends, and who has sat down to it, in the order they came. */
+export interface Feasting {
+  readonly until: Tick;
+  readonly guests: readonly EntityId[];
+}
+
 interface ItemRow { readonly id: string; readonly category: string }
 
 /** What the hall has for the table: drinks and good meals, in the order they are used. */
@@ -210,6 +216,12 @@ export class Midwinter {
     const again = this.again(feast.year);
     return { state: feast.state as MidwinterView['state'], days: Math.max(0, FEAST_DAY - dayOfSeasonOf(tick)), guests, parts, grade: Midwinter.grade(parts), again,
       more: again ? this.more(table, guests) : null };
+  }
+
+  /** `dwarves.feasting()`: null at any time but the feast's evening. */
+  feasting(): Feasting | null {
+    const guests = this.feast?.evening?.came;
+    return guests === undefined ? null : { until: this.until, guests };
   }
 
   /** `21` § Evaluation: word of a great feast goes round in the spring after it. */
