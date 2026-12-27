@@ -145,4 +145,15 @@ describe('T-792 a category picked for the depot leaves the rot behind', () => {
     expect(new Set(f.screen.stocks.depotChosen)).toEqual(new Set([f.meal, f.stale]));
     expect(f.screen.stocks.depotUnits(f.screen.ctx).left).toBe(0);
   });
+
+  it('a stack that has grown less while the screen was hidden is offered as it is now (play-test 61: a cloth taken for a wound)', () => {
+    const f = session();
+    f.rows();
+    f.screen.setQuantity('fortress', f.fine, 8);
+    const stack = f.w.game.world.entities.get(f.fine, C.Item)!;
+    f.w.game.world.entities.add(f.fine, C.Item, { ...stack, count: 7 });
+    f.rows();
+    f.screen.key(press('g'));
+    expect(f.sent).toEqual([{ type: 'TradeOffer', give: [{ itemId: f.fine, count: 7 }], take: [] }]);
+  });
 });

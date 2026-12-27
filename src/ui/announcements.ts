@@ -1620,6 +1620,11 @@ export class AnnouncementLog {
     // 17 § Player-facing behavior (T-1373): cloth the fortress has, but behind the locks or out of every carer's reach.
     if (event.type === 'NoDressing' && fields['reason'] === 'dressing_shut_out') key = 'announce.dressing_shut_out';
     if (event.type === 'NoDressing' && fields['reason'] === 'dressing_out_of_reach') key = 'announce.dressing_out_of_reach';
+    // All of it at a depot: the line names it.
+    if (event.type === 'NoDressing' && typeof fields['depotId'] === 'number') {
+      key = `${key}.depot`;
+      params['depot'] = buildingName({ readers, registry: this.registry }, fields['depotId']);
+    }
     // T-1442: cloth the fortress has, all of it held by other wounded's dressing jobs.
     if (event.type === 'NoDressing' && (fields['reason'] === 'dressing_held' || fields['reason'] === 'dressing_promised')) key = `announce.${fields['reason']}`;
     // 07 § Registrations: a plot some of whose tiles are being planted is short of seeds, not without them.
