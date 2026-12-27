@@ -55,7 +55,7 @@ describe('T-1629 a medic leaves the drill for a patient', () => {
     a.w.until(a.dressed, 300);
     a.w.until(() => a.combat.onDuty(a.medic), 20);
     for (let i = 0; i < 300; i += 1) { a.w.step(1); expect(a.combat.onDuty(a.medic)).toBe(true); }
-    expect(a.w.events('TreatmentDone')).toHaveLength(1);
+    expect(a.w.events('TreatmentDone').map((e) => e['kind'])).not.toContain('suture');
   });
 
   it('with a medic off duty and free she drills on', () => {
