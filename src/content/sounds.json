@@ -1596,6 +1596,7 @@
     "name": "a knock at the door",
     "plays": [
       "moment:TravellerOffered",
+      "moment:GuestCame",
       "moment:RaidersOffer"
     ],
     "cadenceMs": 0,

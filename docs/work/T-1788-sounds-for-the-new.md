@@ -23,4 +23,4 @@ Dwarf raids and their tales, the lingering and the restless dead, the bone-calle
 - **The feast is heard through four levels of stone** from the seats of its first eight guests. An evening is 20 seconds at normal speed, so its last three hours die away in 7.
 - **The fade at the end of long sounds** (the bell, the horns, the alarm) mends a click that measuring found.
 - `dwarves.feasting()` is a new reader; the simulation does not use it.
-- **For t-guests:** the knock plays on `moment:TravellerOffered`; another guest at the door is one more `moment:` in the row `knock`.
+- **Guests at the door** (28) knock as the traveller does, a Thane's rider too, and the evening held for a Thane is heard as midwinter's is.

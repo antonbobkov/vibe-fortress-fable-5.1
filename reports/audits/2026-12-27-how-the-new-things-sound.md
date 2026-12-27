@@ -18,6 +18,9 @@ Before this, no event of the raids, the ghosts, the risen dead, the mist, artifa
 | The hall's bed under a tale | — | wrong: wind and crickets of the hall went on, though 26 says that the hall is silent | the bed fades out while a tale's fight is watched |
 | A traveller at the door | `TravellerOffered` | silent | **new** `knock`, a moment |
 | Raiders shut in make an offer | `RaidersOffer` | silent | `knock`: someone at a door waits for an answer |
+| A guest at the door, or a Thane's rider | `GuestCame` | silent | `knock` |
+| The evening for a Thane | (10 holds it as midwinter's) | silent | the `feast` layer |
+| What guests do, their leaving, a guest's death | `GuestLetIn`, `GuestLine`, `GuestFeast`, `GuestGone`, `GuestDied` | silent | silence |
 | The rest of the shut-in, and talk over the wall | `RaidersShutIn`, `SiegeTalk`, `RaidShutOut`, `PartyFreezing`, `LeftToFrost`, `YardLost` | silent | silence |
 | The traveller let in, paying, leaving | `Traveller…` | silent | silence (one who stays has the migrants' notes) |
 | Something can walk in from below | `CavernBreached` open, `CavernOpened`, `MonsterSpawned` `way`, `woke`, `came` | silent | **new** `growl`, a moment |

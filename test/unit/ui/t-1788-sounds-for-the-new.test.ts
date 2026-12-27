@@ -105,6 +105,7 @@ describe('T-1788: what is heard of the new things', () => {
   it('someone at a door knocks; bones get up, once in a long while; a mechanism creaks and a blast trap does not', () => {
     expect(heard(ev('TravellerOffered'))).toEqual(['knock']);
     expect(heard(ev('RaidersOffer'))).toEqual(['knock']);
+    expect(heard(ev('GuestCame', { kind: 'kin' }))).toEqual(['knock']);
     expect(heard(ev('MechanismToggled', { newState: 'open' }))).toEqual(['engine_set']);
     expect(heard(ev('MechanismToggled', { newState: 'fired' }))).toEqual([]);
     const board = new SoundBoard(SOUNDS, () => 0.5);
