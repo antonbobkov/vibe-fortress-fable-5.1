@@ -29,5 +29,6 @@ Measured on `b01-sp23-horde-again` and `b02-sp29`: not the priority. The hall ha
 - A bucket is put down as soon as the job that needed it is over, and one that is on a back for nothing at once: an old save heals on its first tick.
 - An infected wound: priority 2, and 1 once it is a day old. There is no last day: each midnight is a roll of 5%, until the cure is done.
 - Jobs and the daily line of the wounded name the bucket as they name a pick; an infection that a free medic has not come to is a line of its own.
-- On `b01`, the two infected were cleaned 1,560 and 2,250 ticks after the infection began, and are now after 260 and 400. On `b02`, nine wounds are done in a day, where three were.
-- Left as it is: three nights of the cure are three rolls of 5%, so one in seven still dies with the best of care.
+- Measured, the old code against the new. `b01`, 14 days: the two infected were first cleaned 1,557 and 2,252 ticks after the infection began, now 255 and 395. `b02`, 6 days: in the first day three of the nine wounded were cleaned, now all nine.
+- Modi of `b02` dies in both runs. He is cleaned a fifth of a day sooner, and the roll at midnight takes him in the cure. One run of a save proves nothing about how many live: that was not measured.
+- Left as it is: the cure takes three nights, each with a roll of 5%, so about one in seven still dies with the best of care, fewer with salve.

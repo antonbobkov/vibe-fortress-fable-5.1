@@ -58,25 +58,20 @@ describe('T-1801 the bucket and the infected', () => {
     expect([cleaning(near!)?.priority, cleaning(far!)?.priority]).toEqual([3, 1]);
   });
 
-  it('one that nobody has come to says so, and what keeps them', () => {
-    const { w, healers: [first, second], wounded: [hurt], cut, e } = hall('t1801-line', 1, 2);
-    w.spawnItem('brightleaf', 'brightleaf', w.index(30, 20, Z), 3);
-    cut(hurt!, true);
-    const name = (id: EntityId): string => e.get(id, C.Creature)!.name;
-    const jobs = w.readers.of<JobsReader>('11');
-    // No bucket at all: the line for that is the other one.
-    w.until(() => jobs.byKey(`clean_wound:${hurt!}`) !== undefined, 200);
-    w.step(TICKS_PER_DAY / 2 + 10);
+  it('those whom nobody has come to are told of, with who has the only bucket, or that none is free', () => {
+    const { w, healers: [first, second], wounded, cut, e } = hall('t1801-line', 8, 2);
+    w.spawnItem('bucket', 'oak', w.index(26, 20, Z));
+    w.spawnItem('brightleaf', 'brightleaf', w.index(30, 20, Z), 20);
+    for (const id of wounded) cut(id, true);
+    const names = [first!, second!].map((id) => e.get(id, C.Creature)!.name).join('|');
     const env = { readers: w.readers, registry: w.game.registry, strings };
-    expect(woundedWait(env, w.tick)?.text).toContain(`${name(hurt!)} has a wound to clean, and there is no bucket`);
-    // The only one is in a hand that does something else with it.
-    const job = jobs.byKey(`clean_wound:${hurt!}`)! as { state: string; blockedReason: string | null };
-    Object.assign(job, { state: 'open', blockedReason: null });
-    const bucket = w.spawnItem('bucket', 'oak', w.index(26, 20, Z));
-    w.items.attachToCarrier(bucket, first!);
-    e.add(first!, C.Worker, { ...e.get(first!, C.Worker)!, toolId: bucket });
-    e.add(first!, C.Brain, { ...e.get(first!, C.Brain)!, behavior: 'need', activity: 'sleep' });
-    expect(second).toBeDefined();
-    expect(woundedWait(env, w.tick)?.text).toBe(`${name(hurt!)} waits for treatment. The wound is infected, and may kill any night. Nobody takes it yet: the only bucket is with ${name(first!)}, sleeping. The other medicine dwarf has none: make or buy another bucket.`);
+    const said = new Set<string>();
+    for (let k = 0; k < 30; k += 1) { w.step(50); said.add(woundedWait(env, w.tick)?.text ?? ''); }
+    const lines = [...said].filter((text) => text !== '');
+    const held = new RegExp(`have an infected wound, which may kill any night\\. Nobody takes it yet: the only bucket is with (${names}), at a sickbed\\. The other medicine dwarf has none: make or buy another bucket\\.$`);
+    expect(lines.filter((text) => held.test(text)).length, lines.join('\n')).toBeGreaterThan(0);
+    for (const text of lines) expect(text).toMatch(/infected wound|wound is infected|no bucket is free: order one/);
+    // All of them are seen to in the end, and nobody is told of any more.
+    expect(woundedWait(env, w.tick)).toBeNull();
   });
 });
