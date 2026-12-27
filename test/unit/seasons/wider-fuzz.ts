@@ -20,7 +20,7 @@ import type { BuildingsReader } from '@systems/buildings/reader';
 import type { DwarvesReader, DwarvesSystem } from '@systems/dwarves';
 import { killCreature } from '@systems/health/tick';
 import type { ItemsReader } from '@systems/items';
-import type { JobBoard } from '@systems/jobs';
+import type { JobBoard, JobsReader } from '@systems/jobs';
 import type { MoraleReader } from '@systems/morale';
 import type { PlantsReader } from '@systems/plants';
 import { spawnHostileMember } from '@systems/threats/parties';
@@ -354,6 +354,12 @@ export function playSeasons(options: WiderOptions): WiderRun {
       if (t.slaughter && c.faction !== 'fortress') fault(`${species(id)} ${id} of ${c.faction} is to be slaughtered`);
       if (t.slaughter) wait('slaughter', lasting(`slaughter ${id}`, true), `${species(id)} ${id} caged ${c.cagedIn ?? 0}`); else since.delete(`slaughter ${id}`);
       if (c.faction === 'fortress' && (c.cagedIn ?? 0) !== 0) wait(`tame in a cage${t.forSale === true ? ' for sale' : ''}`, lasting(`shut ${id}`, true), `${species(id)} ${id} pasture ${t.pastureId}`); else since.delete(`shut ${id}`);
+    }
+    // What the hall no longer wants done is on nobody's list.
+    for (const job of world().readers.of<JobsReader>('11').list()) {
+      const beast = job.data['animal'];
+      if (job.key.startsWith('slaughter:') && typeof beast === 'number' && ents().get(beast, C.Tame)?.slaughter !== true) fault(`a slaughter of ${beast}, who is not marked`);
+      if (job.key.startsWith('butcher:') && job.workerId === 0 && !board().standingOrders['autoButcher']) fault(`job ${job.key} with the butchering off`);
     }
     // The fields.
     const season = world().readers.calendar.season;
