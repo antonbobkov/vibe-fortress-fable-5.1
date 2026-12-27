@@ -1,6 +1,8 @@
 # T-1812 — Small lines of play-test 59
 
-**Source:** [play-test 59](../../reports/audits/2026-12-27-playtest-59.md), finding 7 · **Kind:** faults · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-27.
+
+**Source:** [play-test 59](../../../reports/audits/2026-12-27-playtest-59.md), finding 7 · **Kind:** faults · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 1. **The best line of the deep is cut off.** "In the third cavern there was something pale and blue low in the rock … A long way to the south-west, as one s»": the log strip ends before the way is told and before "Nobody asked." An aim for a year should not be a note one can miss: the calmest kind of alert, or a hint, and Threats keeps it under The Deep until the vein is seen.
 2. **"Deepsilver has been mined."** The hall waits a year for it, and the line names nobody. It should: "Snorri Steeleye has cut the first deepsilver." Its colour is the red of a death.

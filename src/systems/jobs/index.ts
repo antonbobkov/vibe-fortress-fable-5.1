@@ -72,6 +72,8 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
     'AlertChanged',
     'ThreatNearby',
     'ToolDropped',
+    'CavernKeptOut',
+    'CavernFreed',
   ];
   override readonly ownsCommands: readonly CommandType[] = ['SetLabor', 'SetLaborPriority', 'CancelJob', 'SetJobPriority', 'SetStandingOrder'];
 
@@ -178,6 +180,10 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
       if (dropped) board.trigger('missing_input');
     } else if (type === 'ItemReleased' || type === 'StocksChanged') {
       board.trigger('missing_input');
+    } else if (type === 'CavernKeptOut') {
+      board.setAsideKeptOut();
+    } else if (type === 'CavernFreed') {
+      board.takeUpKeptOut();
     } else if (type === 'ToolDropped') {
       board.trigger('no_tool');
     } else if (type === 'ImmigrantsArrived') {

@@ -137,9 +137,9 @@ describe('T-424 saved keymaps', () => {
     keys.loadOverrides([
       { index: LEGACY_BINDINGS.indexOf('global/Space'), spec: key('F8') },
       { index: LEGACY_BINDINGS.indexOf('map/k'), spec: key(';') },
-      // Military and the zone inspector use `q`: the map's z-level up does not get it.
-      { index: LEGACY_BINDINGS.indexOf('map/>'), spec: key('q') },
-      { index: LEGACY_BINDINGS.indexOf('fortress_panel/p'), spec: key('h') },
+      // The map's own `h` keeps everyone out of a cavern: the z-level up does not get it.
+      { index: LEGACY_BINDINGS.indexOf('map/>'), spec: key('h') },
+      { index: LEGACY_BINDINGS.indexOf('fortress_panel/p'), spec: key('q') },
       { index: LEGACY_BINDINGS.indexOf('military_panel/w'), spec: key('u') },
       { index: LEGACY_BINDINGS.indexOf('global/Shift+Y'), spec: key('F2') },
       { index: 0, spec: key('F7') },
@@ -149,7 +149,7 @@ describe('T-424 saved keymaps', () => {
     expect(keys.resolve('global', press('F8'))?.id).toBe('pause');
     expect(keys.resolve('map', press(';'))?.id).toBe('look');
     expect(keys.resolve('map', press('>'))?.id).toBe('z_up');
-    expect(keys.panelLetters().has('h')).toBe(true);
+    expect(keys.panelLetters().has('q')).toBe(true);
     expect(keys.resolve('military_panel', press('U', { shift: true }))?.id).toBe('weapon');
     // D-253: the calendar's old global row is its panel letter now.
     expect(keys.resolve('fortress_panel', press('F2'))?.id).toBe('calendar');

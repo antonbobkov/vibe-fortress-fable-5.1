@@ -44,3 +44,6 @@ export const FOOD_KEPT_DRINK_DAYS_PER_UNIT = 3;
  * standing order for food (or drink) keeps its place before the `once` orders (*unmeasured*).
  */
 export const HALL_SHORT_DAYS = 7;
+
+/** 03 § Discovery, ore signs: the item a metal is made as, by which an order's metal is followed back to its ores. */
+export const METAL_MADE_AS = 'bar';

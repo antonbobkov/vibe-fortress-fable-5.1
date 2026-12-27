@@ -31,6 +31,7 @@ import { nearestBeast } from '../beast-hunt';
 import { paintMapMarkCells } from '../map-marks-cells';
 import { AnnouncementLog, combatOnly, creatureWords, missileWord, taleTold, type Announced, type LogLine } from '../announcements';
 import { drinkNews, StockWatch } from '../drink-low';
+import { keepOutKey } from '../keep-out';
 import { barrowDialog, barrowNotice, barrowOrders, graveGoodDialog, sparingBarrows } from '../barrows';
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { FightWatch } from '../fight-watch';
@@ -733,7 +734,7 @@ export class FortressScreen implements Screen {
       const blows = event.type !== 'AttackResolved' || this.settings.combatLog === 'all' || (this.settings.combatLog === 'hits only' && event['outcome'] === 'hit');
       const lines = !blows ? []
         : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick, this.ui.cropHarvested), this.log.foodOrderAlert(readers, readers.calendar.tick, this.ui), this.log.unburiedAlert(readers, readers.calendar.tick),
-          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.newcomersAlert(readers, readers.calendar.tick), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), this.log.bedsWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.hiveAlerts(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick), this.log.looseGoodsNote(readers, this.ui, readers.calendar.tick), this.log.plotWaitNote(readers, this.ui.onceTold, readers.calendar.tick)]
+          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.alertStillUp(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.newcomersAlert(readers, readers.calendar.tick), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), this.log.bedsWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.hiveAlerts(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick), this.log.looseGoodsNote(readers, this.ui, readers.calendar.tick), this.log.plotWaitNote(readers, this.ui.onceTold, readers.calendar.tick)]
         : event.type === 'HourPassed' ? [this.log.announce(event, readers, readers.calendar.tick), this.drinkLine()]
         : [this.log.announce(event, readers, readers.calendar.tick)];
       for (const done of fight === null ? lines : [fight]) {
@@ -805,7 +806,7 @@ export class FortressScreen implements Screen {
   }
 
   /**
-   * 24 § Announcements and the log, The great moments (T-1637): the first sight of a cavern pauses, holds its
+   * 24 § Announcements and the log, The great moments (T-1637): the first sight of a cavern or of the inside of a sealed vault pauses, holds its
    * line and takes the view there, as does the knock of a stranger in the snow (T-1732); the call to the midwinter feast slows the game to normal speed and takes the view to
    * the hall (T-1804: how it went is told hours later). Either pauses or slows while one of the auto-pause settings is on, and the view stays where it is
    * for a player in the middle of something ({@link occupied}).
@@ -817,7 +818,7 @@ export class FortressScreen implements Screen {
     if (event.type === 'SortieShort' && (this.settings.autoPauseDanger || this.settings.autoPauseAlert)) this.host.openMuster?.();
     // 27 § The tale: somebody died on a raid. The hall stops for it, with the tale a key away.
     const fell = event.type === 'SortieReturned' && done.line.tale !== undefined && Array.isArray(event['dead']) && event['dead'].length > 0;
-    if (event.type !== 'CavernBreached' && event.type !== 'MidwinterCalled' && event.type !== 'HarvestEvening' && event.type !== 'TravellerOffered' && event.type !== 'GuestCame' && event.type !== 'RaidersOffer' && !fell) return;
+    if (event.type !== 'CavernBreached' && event.type !== 'VaultOpened' && event.type !== 'DeepsilverMined' && event.type !== 'MidwinterCalled' && event.type !== 'HarvestEvening' && event.type !== 'TravellerOffered' && event.type !== 'GuestCame' && event.type !== 'RaidersOffer' && !fell) return;
     if (this.settings.autoPauseDanger || this.settings.autoPauseAlert) {
       // 21 § The traveller snowed in; 18 § Party AI, Shut in: a question that only the player can answer, and a life hangs on it.
       if (event.type !== 'MidwinterCalled' && event.type !== 'HarvestEvening') {
@@ -826,8 +827,10 @@ export class FortressScreen implements Screen {
       } else if (this.host.speed() > 1) this.host.setSpeed(1);
     }
     if (done.focus === undefined || this.occupied()) return;
+    // 03 § Sealed vaults: the middle of a tomb is its coffin, which no mark is to hide.
+    if (event.type === 'VaultOpened') this.focusOn(done.focus);
     // 10 § The harvest evening: the view goes there, and the fire is mark enough.
-    if (event.type === 'HarvestEvening') this.focusOn(done.focus);
+    else if (event.type === 'HarvestEvening') this.focusOn(done.focus);
     else this.focusLine(done.focus);
   }
 
@@ -1789,9 +1792,11 @@ export class FortressScreen implements Screen {
     const fields = statusFields(readers, this.strings, this.ui.z, speed, loadShedding, viewOnly, rect.cols);
     const speedField = viewOnly ? -1 : fields.length - 1;
     const fieldSpacing = statusFieldSpacing(fields, this.strings, rect.cols);
+    const hearthUp = this.strings.get('ui.status.hearth_up');
     let fieldCol = rect.col + 1;
     for (const [k, field] of fields.entries()) {
       if (field.startsWith('+') || field.startsWith('!')) label(surface, fieldCol, rect.row, field, { fg: t.danger, width: rect.cols - (fieldCol - rect.col), keys: false });
+      if (field === hearthUp) label(surface, fieldCol, rect.row, field, { fg: t.alert, width: rect.cols - (fieldCol - rect.col), keys: false });
       if (loadShedding && !viewOnly && field === fields[fields.length - 1]) label(surface, fieldCol, rect.row, field, { fg: surface.color('yellow'), width: rect.cols - (fieldCol - rect.col), keys: false });
       // A paused fortress says so in words, in the key colour, when the row has room (`║ paused`).
       if (k === speedField && speed === 0 && field !== speedText(0)) label(surface, fieldCol, rect.row, field, { fg: t.key, width: rect.cols - (fieldCol - rect.col), keys: false });
@@ -1826,6 +1831,9 @@ export class FortressScreen implements Screen {
       } else if (field.startsWith('!')) {
         surface.tooltip(cells, this.strings.get('ui.status.hostiles_tip', { n: field.slice(1) }));
         surface.hit(cells, () => this.openPanel('threats'));
+      } else if (field === hearthUp) {
+        surface.tooltip(cells, this.strings.get('ui.status.hearth_up_tip'));
+        surface.hit(cells, () => this.openPanel('military'));
       } else if (field.startsWith('$')) surface.hit(cells, () => this.openPanel('civilizations'));
     });
     // `[Esc] menu` and `[?] help` at the right edge are buttons too.
@@ -4502,6 +4510,12 @@ export class FortressScreen implements Screen {
         case 'told_tale':
           if (this.openToldTale()) return true;
           break;
+        case 'keep_out': {
+          const orders = keepOutKey(this.host.readers);
+          for (const { cavern, on } of orders) this.ctx.submit({ type: 'KeepOutOfCavern', cavern, on });
+          if (orders.length > 0) return true;
+          break;
+        }
         case 'zoom':
           this.host.zoom(Number(map.arg), this.zoomAnchor(this.pointer));
           return true;

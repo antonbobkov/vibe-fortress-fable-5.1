@@ -1,0 +1,109 @@
+/**
+ * 18 § Cavern monsters, Keep out (T-1810), as the player reads it: who is about in a cavern, who of ours is down there, and
+ * whether all there is to eat or drink lies there too. Read-only.
+ */
+import { C, ItemFlag } from '@core/components';
+import type { ReaderSet } from '@core/readers';
+import type { Registry } from '@core/registry';
+import type { EntityId, TileIndex } from '@core/types';
+import type { BuildingsReader } from '@systems/buildings/reader';
+import type { CombatReader } from '@systems/combat';
+import type { DwarvesReader } from '@systems/dwarves';
+import type { ItemsReader } from '@systems/items';
+import type { ThreatsReader } from '@systems/threats';
+import { speciesPlural } from './messages';
+import type { Strings } from './strings';
+
+/** How a cavern stands to the word that nobody goes there. */
+export interface KeepOut {
+  readonly cavern: number;
+  /** Those of its monsters who are about: awake, with a walk to the halls. */
+  readonly beasts: readonly EntityId[];
+  /** Our dwarves in it, or beyond it, but for soldiers on duty. */
+  readonly below: readonly EntityId[];
+  readonly kept: boolean;
+}
+
+const tileOf = (readers: ReaderSet, id: EntityId): TileIndex => {
+  const p = readers.entities.get(id, C.Position);
+  return p === undefined ? -1 : readers.map.index(p.x, p.y, p.z);
+};
+
+/** How cavern `cavern` stands now. */
+export function keepOutView(readers: ReaderSet, cavern: number): KeepOut {
+  const threats = readers.of<ThreatsReader>('18');
+  const beasts = threats.aboutInCavern?.(cavern) ?? [];
+  const shut = threats.shutOff?.(cavern) ?? new Set<TileIndex>();
+  const combat = readers.has('16') ? readers.of<CombatReader>('16') : null;
+  const below = shut.size === 0 || !readers.has('10') ? [] : readers.of<DwarvesReader>('10').list().filter((id) => shut.has(tileOf(readers, id)) && combat?.onDuty?.(id) !== true);
+  return { cavern, beasts, below, kept: threats.keptOutOf?.().includes(cavern) ?? false };
+}
+
+/** The caverns with a beast about, or that nobody goes to now, each as it stands; those with no tile to keep out of left out. */
+export function keepOuts(readers: ReaderSet): readonly KeepOut[] {
+  if (!readers.has('18')) return [];
+  const threats = readers.of<ThreatsReader>('18');
+  return [1, 2, 3].filter((n) => (threats.aboutInCavern?.(n) ?? []).length > 0 && threats.shutOff(n).size > 0 || threats.keptOutOf?.().includes(n) === true).map((n) => keepOutView(readers, n));
+}
+
+/** What the key does now: keeps out of every cavern a beast is about in, or, where that is so already, lets the hall go back to all of them. */
+export function keepOutKey(readers: ReaderSet): readonly { readonly cavern: number; readonly on: boolean }[] {
+  const all = keepOuts(readers);
+  const open = all.filter((k) => !k.kept);
+  return open.length > 0 ? open.map((k) => ({ cavern: k.cavern, on: true })) : all.map((k) => ({ cavern: k.cavern, on: false }));
+}
+
+/** What would be out of reach with the cavern: `drink` or `food` when every unit of it the hall has lies there, `water` when it has no drink at all and the water nearest the hearth is there. */
+export function onlyBelow(readers: ReaderSet, cavern: number): readonly ('drink' | 'water' | 'food')[] {
+  if (!readers.has('13') || !readers.has('10')) return [];
+  const shut = readers.of<ThreatsReader>('18').shutOff(cavern);
+  const items = readers.of<ItemsReader>('13');
+  const out: ('drink' | 'water' | 'food')[] = [];
+  const where = (what: 'drinkable' | 'edible'): 'none' | 'below' | 'above' => {
+    let found: 'none' | 'below' = 'none';
+    for (const id of items.ofTypes(items.stockedTypes().filter((type) => items.def(type)?.[what] === true))) {
+      const it = items.get(id);
+      if (it === undefined || (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign | ItemFlag.Forbidden | ItemFlag.AtDepot)) !== 0) continue;
+      if (!shut.has(items.tileOf(id))) return 'above';
+      found = 'below';
+    }
+    return found;
+  };
+  const drink = where('drinkable');
+  if (drink === 'below') out.push('drink');
+  else if (drink === 'none' && readers.has('14')) {
+    const buildings = readers.of<BuildingsReader>('14');
+    const hearth = buildings.get(buildings.hearth())?.footprint[0];
+    const water = hearth === undefined ? -1 : readers.of<DwarvesReader>('10').drinkingWater(hearth);
+    if (water >= 0 && (shut.has(water) || readers.map.neighbors(water).some((t: TileIndex) => shut.has(t)))) out.push('water');
+  }
+  if (where('edible') === 'below') out.push('food');
+  return out;
+}
+
+/** "the blind stalker", "the 2 cave crawlers", "the blind stalker and the 2 cave crawlers". */
+export function theBeasts(readers: ReaderSet, registry: Registry, strings: Strings, ids: readonly EntityId[]): string {
+  const counts = new Map<number, number>();
+  for (const id of ids) {
+    const species = readers.entities.get(id, C.Creature)?.species;
+    if (species !== undefined) counts.set(species, (counts.get(species) ?? 0) + 1);
+  }
+  const table = registry.table<{ id: string; name: string; plural?: string }>('creatures');
+  const parts = Array.from(counts, ([species, n]) => strings.get('ui.creature.the_species', { species: n === 1 ? table.byIndex(species)?.name ?? '' : `${n} ${speciesPlural(table.byIndex(species))}` }));
+  return parts.length < 2 ? parts[0] ?? '' : strings.get('announce.list_and', { list: parts.slice(0, -1).join(', '), last: parts[parts.length - 1] as string });
+}
+
+/** The end of the line that says a beast is about: how many are below, what lies only there, and the key. Empty when there is nothing to keep out of. */
+export function keepOutOffer(readers: ReaderSet, strings: Strings, cavern: number): string {
+  if (!readers.has('18') || (readers.of<ThreatsReader>('18').shutOff?.(cavern)?.size ?? 0) === 0) return '';
+  const view = keepOutView(readers, cavern);
+  if (view.beasts.length === 0) return '';
+  const said: string[] = [];
+  if (view.below.length > 0) said.push(strings.get('announce.keep_out.below', { n: view.below.length }));
+  if (view.kept) said.push(strings.get('announce.keep_out.already'));
+  else {
+    for (const what of onlyBelow(readers, cavern)) said.push(strings.get(`announce.keep_out.no_${what}`));
+    said.push(strings.get(view.beasts.length === 1 ? 'announce.keep_out.offer' : 'announce.keep_out.offer_many'));
+  }
+  return said.join(' ');
+}

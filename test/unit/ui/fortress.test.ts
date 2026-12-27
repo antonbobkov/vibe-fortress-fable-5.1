@@ -280,7 +280,7 @@ describe('T-M1-14 announcements', () => {
       RoomAssigned: 'note',
       CavernOpened: 'alert',
       CavernHallSeen: 'alert',
-      DeepsilverMined: 'danger',
+      DeepsilverMined: 'alert',
       ConstructionCollapsed: 'alert',
       FossilFound: 'note',
       WaterStruck: 'alert',
@@ -324,7 +324,7 @@ describe('T-M1-14 announcements', () => {
       MereKnown: 'note',
       VaultFound: 'note',
       VaultCarvingRead: 'note',
-      VaultOpened: 'alert',
+      VaultOpened: 'alert', VaultEntered: 'alert',
       StockpileFull: 'note',
       PowderSpoiled: 'note',
       MiasmaSpread: 'alert',
@@ -362,8 +362,9 @@ describe('T-M1-14 announcements', () => {
       HearthMoved: 'alert',
       CavernWord: 'note',
       FarShoreSeen: 'note',
+      FarShoreReached: 'note',
       OreNoticed: 'note',
-      DeepsilverWord: 'note',
+      DeepsilverWord: 'alert',
       GroveLit: 'note',
       GroveSeen: 'note',
       GroveDark: 'note',
@@ -396,6 +397,8 @@ describe('T-M1-14 announcements', () => {
       ReprisalOwed: 'alert',
       GoblinsQuiet: 'note',
       CaptainCalls: 'danger',
+      CavernKeptOut: 'note',
+      CavernFreed: 'note',
       CaptainAnswered: 'alert',
       CaravanHeld: 'alert',
       CaravanTurnedBack: 'alert',
@@ -614,12 +617,15 @@ describe('T-M1-14 announcements', () => {
     game.fortress.onEvents([{ type: 'CavernBreached', cavern: 1, tile: 9 } as never]);
     expect(lineText(log.lines[1]!, strings)).toMatch(/^! The pick breaks through\. Here is a cave .+\. Cavern 1 is open at \(\d+,\d+,z\d+\): what lives there can walk in\.$/);
     expect(log.lines[1]?.focus).toBe(9);
-    game.fortress.onEvents([{ type: 'DeepsilverMined', tile: game.host.readers.map.index(40, 40, 20), minerId: 0 } as never]);
+    game.host.setSpeed(2);
+    const miner = game.host.readers.of<{ list(): number[] }>('10').list()[0];
+    game.fortress.onEvents([{ type: 'DeepsilverMined', tile: game.host.readers.map.index(40, 40, 20), minerId: miner } as never]);
     expect(game.host.speed()).toBe(0);
     expect(game.ui.z).toBe(20);
-    expect(game.fortress.pinned?.severity).toBe('danger');
+    // T-1812: a great moment, not death's red.
+    expect(game.fortress.pinned?.severity).toBe('alert');
     game.render();
-    expect(game.textRows().join('\n')).toContain('!! Deepsilver has been mined.');
+    expect(game.textRows().join('\n')).toMatch(/! \S.* has cut the first deepsilver\./);
     // Any key dismisses the pinned line; only the first DeepsilverMined is announced.
     expect(key(game, 'x')).toBe(true);
     expect(game.fortress.pinned).toBeNull();

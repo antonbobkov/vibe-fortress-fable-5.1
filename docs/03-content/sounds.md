@@ -36,7 +36,7 @@ A sound is `Hits` strikes, `Hit gap` apart, each softer than the one before by a
 | `tree_fall` | a tree comes down | `event:TreeFelled` | 0 | 400 | 70 | 0 | — | 0 | 0 | 0 | 65 | 70 | 380 | 500 | 0.7 | 45 | 260 | 3 | 110 | 6 | — | — |
 | `hammer` | hammer on a construction | `work:build` `work:deconstruct` | 820 | 60 | 55 | 1250 | 1 2.76 5.4 | 40 | 70 | 0 | 170 | 40 | 30 | 2500 | 1 | 30 | 15 | 1 | 0 | 7 | — | — |
 | `craft` | tools at a workshop | `work:craft` `work:engrave` `work:smooth` | 1100 | 60 | 40 | 3300 | 1 1.52 | 25 | 25 | 0 | 0 | 0 | 0 | 5200 | 1.4 | 45 | 14 | 2 | 120 | 10 | — | — |
-| `crafted` | a piece finished | `event:ItemCrafted` `moment:ArtifactMade` | 0 | 300 | 35 | 1568 | 1 2 3 | 70 | 350 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 4 | — | — |
+| `crafted` | a piece finished | `event:ItemCrafted` `moment:ArtifactMade` `moment:ArtifactGained.how=vault` | 0 | 300 | 35 | 1568 | 1 2 3 | 70 | 350 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 4 | — | — |
 | `haul_drop` | a load set down | `done:haul_to_stockpile` `done:haul_to_depot` `done:haul_to_dump` | 0 | 150 | 45 | 0 | — | 0 | 0 | 0 | 120 | 60 | 55 | 600 | 1 | 40 | 40 | 1 | 0 | 12 | — | — |
 | `door` | a door swings | `door` | 0 | 250 | 35 | 190 | 1 2 3 4 | 55 | 160 | -35 | 95 | 45 | 60 | 1400 | 4 | 20 | 120 | 1 | 0 | 10 | — | — |
 | `water` | moving water | `water` | 0 | 1400 | 30 | 520 | 1 | 50 | 50 | -90 | 0 | 0 | 0 | 900 | 1.2 | 50 | 120 | 3 | 95 | 15 | — | — |
@@ -88,8 +88,9 @@ A sound is `Hits` strikes, `Hit gap` apart, each softer than the one before by a
 | `horn_home` | a horn, and all are home | `moment:SortieReturned.came=all` | 0 | 8000 | 48 | 196 | 1 1.004 2 3 4 5 | 100 | 700 | 0 | 0 | 0 | 0 | 900 | 0.8 | 8 | 400 | 3 | 380 | 0 | 60 | 1 1.5 2 |
 | `horn_thin` | a thin horn, and not all are home | `moment:SortieReturned.came!=all` | 0 | 8000 | 30 | 196 | 1 2 | 100 | 620 | 3 | 0 | 0 | 0 | 1100 | 0.8 | 14 | 500 | 2 | 700 | 0 | 140 | 1.5 1 |
 | `knock` | a knock at the door | `moment:TravellerOffered` `moment:GuestCame` `moment:RaidersOffer` | 0 | 8000 | 50 | 310 | 1 1.7 2.6 | 35 | 32 | 15 | 170 | 60 | 60 | 900 | 1.5 | 30 | 25 | 3 | 300 | 3 | — | 1 0.97 1.03 |
-| `growl` | something below | `moment:CavernBreached.open=true` `moment:CavernOpened` `moment:MonsterSpawned.how=way` `moment:MonsterSpawned.how=woke` `moment:MonsterSpawned.how=came` `moment:ThreatWarning.kind=beast` | 0 | 20000 | 46 | 138 | 1 1.08 1.52 2.13 | 60 | 480 | 25 | 62 | 45 | 420 | 420 | 0.9 | 75 | 420 | 2 | 520 | 6 | 220 | 1 0.86 |
+| `growl` | something below | `moment:CavernBreached.open=true` `moment:CavernOpened` `moment:MonsterSpawned.how=way` `moment:MonsterSpawned.how=woke` `moment:MonsterSpawned.how=came` `moment:ThreatWarning.kind=beast` `moment:VaultOpened.kind=tomb` | 0 | 20000 | 46 | 138 | 1 1.08 1.52 2.13 | 60 | 480 | 25 | 62 | 45 | 420 | 420 | 0.9 | 75 | 420 | 2 | 520 | 6 | 220 | 1 0.86 |
 | `bones` | bones get up | `moment:RestlessRose` `moment:RevenantRose` `event:Raised` | 0 | 180000 | 40 | 720 | 1 2.3 | 45 | 22 | 0 | 0 | 0 | 0 | 1900 | 4 | 55 | 20 | 7 | 95 | 8 | — | 1 1.2 0.85 1.3 0.95 1.1 0.7 |
 | `quill` | a pen on a page | `ui:quill` | 0 | 3000 | 16 | 0 | — | 0 | 0 | 0 | 0 | 0 | 0 | 2300 | 1.8 | 100 | 45 | 5 | 130 | 12 | 25 | 1 1.25 0.9 1.15 0.8 |
 | `clink` | mugs meet | `ambient:feast` | 2600 | 300 | 14 | 1900 | 1 1.52 | 80 | 70 | 0 | 240 | 25 | 30 | 0 | 1 | 0 | 0 | 2 | 55 | 18 | — | 1 1.12 |
 | `ghost` | somebody who is not there | `ambient:ghost` | 9000 | 6000 | 26 | 330 | 1 1.012 1.5 | 70 | 520 | 9 | 0 | 0 | 0 | 700 | 2.5 | 40 | 480 | 1 | 0 | 10 | 650 | — |
+| `sealed` | old stone gives, and a hall rings behind it | `moment:VaultOpened` | 0 | 5000 | 54 | 98 | 1 1.5 2.01 3.02 4.1 | 70 | 1500 | 0 | 52 | 60 | 420 | 260 | 0.7 | 45 | 520 | 3 | 420 | 0 | 30 | 1 1 1.5 |

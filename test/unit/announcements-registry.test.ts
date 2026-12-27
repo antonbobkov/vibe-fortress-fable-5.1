@@ -32,7 +32,7 @@ const DOCUMENTED: readonly { event: string; severity: 'note' | 'alert' | 'danger
   // `03` § Player-facing behavior.
   { event: 'VeinFound', severity: 'note', doc: '03' },
   { event: 'CavernBreached', severity: 'alert', doc: '03' },
-  { event: 'DeepsilverMined', severity: 'danger', doc: '03' },
+  { event: 'DeepsilverMined', severity: 'alert', doc: '03' },
   { event: 'ConstructionCollapsed', severity: 'alert', doc: '03' },
   // `04` § Player-facing behavior.
   { event: 'ObsidianFormed', severity: 'note', doc: '04' },
@@ -231,7 +231,7 @@ describe('T-M7-10 announcement registry and the strings audit', () => {
       if (keys === null) {
         // A `keyField` spec has one line per value; at least one must exist.
         const prefix = `${spec.stringKey}.`;
-        const any = ['0', '1', '2', '3', 'storm', 'snow', 'heatwave', 'skull', 'cold_snap', 'hit', 'miss', 'parried', 'blocked', 'day_off', 'argue', 'weep', 'raid', 'treasure', 'dawn', 'sold', 'caller_died', 'frozen', 'vault', 'bought', 'stolen', 'death', 'slain', 'broken', 'hidden', 'eat', 'run', 'due', 'pack', 'known', 'player', 'won', 'struck', 'lull', 'stays', 'along', 'down', 'felled', 'water', 'stair', 'door', 'crop', 'some', 'tale']
+        const any = ['0', '1', '2', '3', 'storm', 'snow', 'heatwave', 'skull', 'cold_snap', 'hit', 'miss', 'parried', 'blocked', 'day_off', 'argue', 'weep', 'raid', 'treasure', 'dawn', 'sold', 'caller_died', 'frozen', 'vault', 'bought', 'stolen', 'death', 'slain', 'broken', 'hidden', 'eat', 'run', 'due', 'pack', 'known', 'player', 'won', 'struck', 'lull', 'stays', 'along', 'down', 'felled', 'water', 'stair', 'door', 'crop', 'some', 'tale', 'lifted']
           .some((value) => strings.has(`${prefix}${value}`));
         expect(any, `${type}: no line under ${spec.stringKey}`).toBe(true);
         continue;
