@@ -11,7 +11,7 @@
  */
 
 import { C, type Brain, type Needs } from '@core/components';
-import { shelterArea } from './shelter';
+import { shelterArea, type ShelterArea } from './shelter';
 import { moverOf, shutAway } from './shut-away';
 import { TileFlag } from '@core/map3d';
 import type { TickContext } from '@core/system';
@@ -168,7 +168,7 @@ const LEISURE: readonly NeedName[] = ['social', 'comfort', 'joy'];
 const SHELTER_WANTS: readonly NeedName[] = ['hunger', 'thirst', 'rest'];
 
 /** The tiles a retreating civilian is sheltered by (`shelter.ts`, shared with 11). */
-function shelterAreaOf(ctx: TickContext, shelter: TileIndex): (tile: TileIndex) => boolean {
+function shelterAreaOf(ctx: TickContext, shelter: TileIndex): ShelterArea {
   return shelterArea(ctx.world.map, ctx.readers, shelter);
 }
 

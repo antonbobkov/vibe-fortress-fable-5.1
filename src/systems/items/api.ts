@@ -208,6 +208,36 @@ export class ItemCore implements ItemsApi {
   }
 
   /**
+   * T-1796: the items of these types that lie on a tile of the area, on the ground or in a container on it, in no
+   * particular order: read from the chunks the area lies in, not from the whole stock. A carried item may be among them.
+   */
+  forEachWithin(types: readonly number[], area: ReadonlySet<TileIndex>, visit: (id: EntityId) => boolean): void {
+    this.ensureSearchIndex();
+    let chunks = this.areaChunks.get(area);
+    if (chunks === undefined) {
+      chunks = new Set(Array.from(area, (t) => this.map.chunkOf(t)));
+      this.areaChunks.set(area, chunks);
+    }
+    const stride = this.host.facts.typeCount + 1;
+    for (const type of types) {
+      const has = this.typeChunks.get(type);
+      if (has === undefined) continue;
+      for (const chunk of chunks) {
+        if (!has.has(chunk)) continue;
+        for (const id of this.locations.get(chunk * stride + type) ?? []) if (area.has(this.positionTile(id)) && !visit(id)) return;
+      }
+    }
+    // Containers move independently of their children; read where each lies here, by the first thing in it: what is in one lies on its tile.
+    for (const [, ids] of this.holdersOf(types)) {
+      if (!area.has(this.tileOf(ids[0] as EntityId))) continue;
+      for (const id of ids) if (!visit(id)) return;
+    }
+  }
+
+  /** The chunks of each area {@link forEachWithin} was asked of: an area's tiles never change. */
+  private readonly areaChunks = new WeakMap<ReadonlySet<TileIndex>, ReadonlySet<number>>();
+
+  /**
    * The holders of items of these types with the items of theirs, kept while no item's type or container changes
    * (`typeChanges`, `holdChanges`): a search asks it at each of its rings (T-1595).
    */

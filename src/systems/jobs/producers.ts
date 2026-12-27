@@ -44,6 +44,8 @@ export interface ItemSource {
   findItems(filter: ItemFilter, n: number, from: TileIndex, allowed?: (tile: TileIndex) => boolean): EntityId[];
   /** Craft inputs count units even when several units share a stack. */
   findUnits?(filter: ItemFilter, n: number, from: TileIndex, split?: boolean, allowed?: (tile: TileIndex) => boolean): EntityId[];
+  /** Whether `findItems` (or, with `units`, `findUnits` unsplit) finds `n` on the tiles of `area` that `allowed` takes, without a search of the whole stock (T-1796). */
+  foundWithin?(filter: ItemFilter, n: number, units: boolean, from: TileIndex, area: ReadonlySet<TileIndex>, allowed?: (tile: TileIndex) => boolean): boolean;
   /** No fewer units than `findItems` or `findUnits` could find under the filter from anywhere (13 `reservableUnits`); Infinity when unknown. */
   reservableUnits?(filter: ItemFilter): number;
   /** Current units in an item id; used by jobs whose input count denotes units. */

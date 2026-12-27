@@ -119,6 +119,8 @@ export interface ItemsReader {
   findItem(filter: ItemFilter, from: TileIndex, movementClass?: MovementClass, opts?: SearchOptions): EntityId;
   /** `items.findItems(filter, count, fromTile, movementClass)`: up to `count` items, nearest first. */
   findItems(filter: ItemFilter, count: number, from: TileIndex, movementClass?: MovementClass, opts?: SearchOptions): EntityId[];
+  /** Whether a reservable search under the filter, allowed only the tiles of `area` that `allowed` takes, finds `needed` items (or units) from `from` (T-1796). */
+  foundWithin(filter: ItemFilter, needed: number, units: boolean, from: TileIndex, area: ReadonlySet<TileIndex>, allowed?: (tile: TileIndex) => boolean): boolean;
   /** `items.countAvailable(filter)`: available units (the stock counts' rule, under any filter). */
   countAvailable(filter: ItemFilter): number;
   /** `items.availableByMaterial(filter)`: `countAvailable`'s units by material index, in no order; only the materials with some. */
@@ -223,6 +225,7 @@ export function makeReader(
     },
     findItem: (filter, from, cls, opts) => search.findItem(filter, from, cls, opts),
     findItems: (filter, count, from, cls, opts) => search.findItems(filter, count, from, cls, opts),
+    foundWithin: (filter, needed, units, from, area, allowed) => search.foundWithin(filter, needed, units, from, area, 'walker', { reservable: true, ...(allowed === undefined ? {} : { allowedTile: allowed }) }),
     countAvailable: (filter) => search.countAvailable(filter),
     availableByMaterial: (filter) => search.availableByMaterial(filter),
     countMatching: (filter) => search.countAll(filter),

@@ -203,6 +203,7 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
       }
       return out;
     },
+    foundWithin: (filter, n, units, from, area, allowed) => reader.foundWithin(noArt(filter), n, units, from, area, allowed),
     reservableUnits: (filter) => reader.reservableUnits(filter),
     countOf: (itemId) => reader.get(itemId)?.count ?? 0,
     ...(api.placeNotices === undefined ? {} : { placeNotices: () => api.placeNotices ?? 0 }),

@@ -84,7 +84,7 @@ A new script, `test/unit/seasons/wider-fuzz.ts`, plays a small hall dug by hand,
 - **Goslings hatch whether or not the pastures can feed them.** A cow's calf waits for room; a goose's egg does not. It is a matter of balance, so it was left.
 - **A pale hart that had left an old hall** does not come back, and what caught thieves kept in old halls stays with them until they are let out.
 - **A dwarf behind a shut door hides from a wild beast for as long as it is there.** One hid from a sleeping bear for three days, but for meals and sleep. The spec wants it so (10). A beast that sleeps could be let be; that is for the owner to say.
-- **A hall that shelters plays slowly.** The save of play-test 51 takes over a tenth of a second a tick, before this review as after it. Nearly all of that is one question, asked for every dwarf on every tick: is there work for him indoors? [T-NEW](../../docs/work/T-1796-a-sheltering-hall-is-slow.md).
+- **A hall that shelters plays slowly.** The save of play-test 51 takes over a tenth of a second a tick, before this review as after it. Nearly all of that is one question, asked for every dwarf on every tick: is there work for him indoors? [T-NEW](../../docs/archive/tasks/T-1796-a-sheltering-hall-is-slow.md).
 - **`came_of_age` reaches nobody.** The spec says so and why (T-1418).
 
 ## What was not checked
