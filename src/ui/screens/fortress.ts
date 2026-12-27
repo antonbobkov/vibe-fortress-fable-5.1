@@ -4767,7 +4767,7 @@ export class FortressScreen implements Screen {
               this.removeZone(this.zones.selected);
               return true;
             }
-            if (letter === 'r' && !this.zones.active && ctx.readers.of<BuildingsReader>('14').zone(this.zones.selected)?.type === ROOM_ZONE) {
+            if (letter === 'r' && !drawing && ctx.readers.of<BuildingsReader>('14').zone(this.zones.selected)?.type === ROOM_ZONE) {
               this.repeatRoom();
               return true;
             }
