@@ -41,6 +41,7 @@ Content is data. The Markdown tables in `03-content/` are the source of truth; t
 | `caravanGoods` | `CaravanGoodsDef` | trade |
 | `weatherTables` | `WeatherTransitionDef` | weather |
 | `strings` | `Record<StringKey, string>` | ui, announcements |
+| `firstStrings` | the rows of `strings` that the main menu and the intros draw | the page's first load (`content/first.ts`); the loader reads `strings` alone |
 | `placeKinds` | `PlaceKindDef` ([places.md](../03-content/places.md)) | sorties |
 | `placeGrounds` | `PlaceGroundDef` | sorties |
 | `placeHolds` | `PlaceHoldDef` | sorties |
@@ -110,6 +111,8 @@ Systems that need fast per-tick lookups copy the property they need into a typed
 ## Strings
 
 Player-facing text uses `strings.json` and the `UI_STRINGS` defaults in `ui/strings.ts`, keyed by a `StringKey`; a content row overrides a default of the same key, with placeholders in braces (`"{dwarf} has found {material}."`). The other wordings of the log's story lines are a table of their own by the same keys, `VOICES` in `ui/voices-lines.ts` (24 § Announcements and the log, *More than one voice*). Announcements, thoughts, hints, panel labels and rejection reasons are keys. Content `name` fields are the exception: they are display text directly. The app builds the strings table once, over the registry, and the UI words every line through it: each helper that words a line takes it, and a system's event carries ids and numbers that the UI words (an edge as `n`, never "the northern edge"). A table built without the registry holds the defaults alone, which no content row reaches, so the game's code builds none (`strings:check` fails on one).
+
+**Where a new word goes.** In `UI_STRINGS`, always: `ui/strings.ts` comes with the game, behind the main menu, so words there make no player wait for the menu. The one exception is a word drawn before the game has come, by `app/front.ts` and the screens it draws (the main menu, the line under it, the intro): it goes in `FIRST_STRINGS` in `ui/strings-first.ts`, which `UI_STRINGS` holds too, so the game words both alike. A row of `strings.json` that those screens draw is copied to `firstStrings.json` by the same export, by the head of its key. `strings:check` names a word that stands on the wrong side, and a file of the game's words (`ui/strings.ts`, `ui/voices-lines.ts`, `ui/quiet-lines.ts`, `strings.json`) that `app/main.ts` reaches by static imports, with the way it is reached. A screen the front draws takes its table as a value and imports `Strings` as a type only.
 
 ## Saves and content
 

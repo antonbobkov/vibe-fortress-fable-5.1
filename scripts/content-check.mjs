@@ -39,9 +39,13 @@ if (!existsSync(contentDir)) {
   process.exit(1);
 }
 
+// A part of another table that the page's first load brings (`src/content/first.ts`), no table of its own: its rows are
+// checked where they come from, and the export check below holds the copy to them.
+const COPIES = ['firstStrings.json'];
+
 const data = {};
 for (const file of readdirSync(contentDir).sort()) {
-  if (!file.endsWith('.json')) continue;
+  if (!file.endsWith('.json') || COPIES.includes(file)) continue;
   const name = file.slice(0, -'.json'.length);
   try {
     data[name] = JSON.parse(readFileSync(join(contentDir, file), 'utf8'));
