@@ -3226,7 +3226,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.help.game_menu.rename': 'The name is typed in a field: Enter accepts it, Esc cancels.',
   'ui.animals.cap': 'Breeding cap:',
   'ui.animals.cap_set': 'Set',
-  'ui.animals.slaughter_how_many': 'Slaughter how many of the {animals}?',
+  'ui.animals.slaughter_how_many': 'How many of the {animals}?',
   'ui.animals.slaughter': 'slaughter',
   'ui.animals.one_of': 'a {species}',
   'ui.animals.cap_keys': 'Digits type; +/- 1, Shift 10',
