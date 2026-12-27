@@ -82,7 +82,7 @@ export const SHUT_IN_END_DAYS = 7;
 /** The same: days they live on the hall's food, if they are shut in with it. */
 export const SHUT_IN_FED_DAYS = 3;
 /** The same: slower blows and slower steps, percent, for each day of weakness. */
-export const SHUT_IN_NUMB = 40;
+export const SHUT_IN_NUMB = 80;
 export const SHUT_IN_SLOW = 15;
 /** The same: days of work at one door, wall or lock before they give it up. */
 export const SHUT_IN_WORK_DAYS = 5;
