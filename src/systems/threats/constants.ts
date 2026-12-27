@@ -155,6 +155,8 @@ export const WEB_TICKS = 100;
 export const CAVE_SEEK_RADIUS = 20;
 export const CAVE_RETURN_TICKS = 600;
 export const CAVE_BALK_TICKS = 100;
+/** How long one goes for nobody out of its sight after the hall is told that it can walk in (T-1782). */
+export const CAVE_WAY_TICKS = 600;
 export const CAVE_FAR_SHORE = 40;
 /** Tiles of its ground a piece of a cavern must have for one of its creatures to be laid there for the hall's sake (T-1782). */
 export const CAVE_HOME_LEAST = 60;

@@ -14,7 +14,7 @@ import type { TerrainReader } from '@systems/terrain';
 import { CAVERN_BANDS } from '@systems/terrain/api';
 import type { CavernMonsterInfo } from '@systems/threats/caverns';
 import { SPAWN_MIN_DISTANCE } from '@systems/animals/constants';
-import { CAVE_FILL, CAVE_SLEEP_HOURS } from '@systems/threats/constants';
+import { CAVE_FILL, CAVE_SLEEP_HOURS, CAVE_WAY_TICKS } from '@systems/threats/constants';
 import { AnnouncementLog, inHalls, lineText } from '@ui/announcements';
 import type { PanelContext } from '@ui/panels/context';
 import { cavernStateText, farShoreText } from '@ui/panels/threats';
@@ -94,6 +94,8 @@ describe('T-1782 the hall\'s own piece', () => {
     w.step(TICKS_PER_HOUR);
     expect(hostile(w, id).behaviorState).not.toBe('asleep');
     expect(since(w, 'MonsterSpawned').map((e) => (e as unknown as { how: string }).how)).toEqual(['woke']);
+    // Told, it goes for nobody out of its sight for half a day.
+    expect(monsters(w).get(id)!.noTargetTicks).toBeLessThan(-CAVE_WAY_TICKS + 2 * TICKS_PER_HOUR);
     expect(w.game.world.entities.alive(dwarf)).toBe(true);
   });
 
