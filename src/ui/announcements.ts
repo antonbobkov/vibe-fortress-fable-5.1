@@ -89,6 +89,8 @@ import { HeatWatch } from './farm-heat';
 import { fireNear, fireSays, firesFound, newFire, type FireTold } from './fire-watch';
 import type { MaterialsReader } from '@systems/materials';
 import { drinkWords, type DrinkStock, type FoodTold } from './drink-low';
+import { DEATH_WAIT_DAYS } from '@systems/jobs/constants';
+import { deathPlaces, deathWaitWords, leaveOffer } from './death-places';
 import { cutOffBelow, keepOutOffer, keepOutView, shutBehind, theBeasts, theKeptBeasts } from './keep-out';
 import { foodFor, foodGone } from './larder-days';
 import type { CutOff } from './cut-off';
@@ -1401,6 +1403,7 @@ export class AnnouncementLog {
     if (event.type === 'RaidEnded') return this.announceRaidEnded(fields, readers, tick, spec);
     if (event.type === 'BeastLeft') return this.announceBeastLeft(fields, readers, tick, spec);
     if (event.type === 'MonsterSpawned') return this.announceMonster(fields, readers, tick, spec);
+    if (event.type === 'DeadAwaited') return this.announceAwaited(fields, readers, tick, spec);
     if (event.type === 'CavernKeptOut') {
       const { cavern, beasts: about, below } = keepOutView(readers, Number(fields['cavern']));
       const beasts = about.length === 0 ? [Number(fields['id'])] : about;
@@ -1727,7 +1730,9 @@ export class AnnouncementLog {
     if (LOG_SEASON_NOTES.includes(key) && this.toldThisSeason(key, text, tick)) return null;
     // An idle workshop's order is told once: after that its own row says it (T-1793).
     if (key === 'announce.workshop_missing_input.order' && this.toldThisYear(key, text, tick)) return null;
-    const done = this.appendStanding(severity, text, tick, focus, category, key);
+    // 11 § Blocking and retry, *Where one of us fell*: nobody goes there now, and the key that says so for longer.
+    const offer = dwarfDeath && typeof creatureId === 'number' ? leaveOffer({ readers, registry: this.registry, strings: this.strings }, creatureId) : '';
+    const done = this.appendStanding(severity, offer === '' ? text : `${text} ${offer}`, tick, focus, category, key);
     if (pet !== undefined && readers.entities.has(pet, C.Creature)) done.line.subject = pet;
     // 21 § Registrations: the newcomers a named wave's line names, in its order.
     if (key === 'announce.immigrant_named' || key === 'announce.immigrants_named') done.line.named = immigrantIds(fields);
@@ -1735,6 +1740,34 @@ export class AnnouncementLog {
     if (dwarfDeath && typeof creatureId === 'number') this.rememberDeath(creatureId, done.line, key, params, tick);
     return done;
   }
+
+  /**
+   * 11 § Blocking and retry, *Where one of us fell*: what becomes of a body that lies where a beast is about. Those of one tick
+   * are one line, with every name.
+   */
+  private announceAwaited(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
+    const env = { readers, registry: this.registry, strings: this.strings };
+    const place = deathPlaces(readers).find((p) => p.id === fields['id']);
+    const how = fields['how'] === 'wait' && place?.waits !== true ? 'now' : String(fields['how']);
+    const last = this.awaited;
+    const same = last !== null && last.tick === tick && last.how === how && this.lines.includes(last.line);
+    const names = [...(same ? last.names : []), String(fields['name'] ?? '')];
+    const who = names.length === 1 ? names[0] as string : this.strings.get('announce.list_and', { list: names.slice(0, -1).join(', '), last: names[names.length - 1] as string });
+    const beast = place === undefined ? this.strings.get('announce.keep_out.beast') : deathWaitWords(env, place).beast;
+    const said = this.say(`announce.dead_awaited.${how}`, { who, beast, n: names.length, days: DEATH_WAIT_DAYS });
+    if (same) {
+      last.line.text = said.text;
+      this.awaited = { ...last, names };
+      return null;
+    }
+    const focus = typeof fields['tile'] === 'number' && fields['tile'] >= 0 ? fields['tile'] : undefined;
+    const line = this.append(spec.severity, said.text, tick, focus, spec.category, said.key);
+    this.awaited = { tick, how, names, line };
+    return { line, severity: spec.severity, focus };
+  }
+
+  /** The line of the bodies left or fetched this tick ({@link announceAwaited}). */
+  private awaited: { readonly tick: number; readonly how: string; readonly names: readonly string[]; readonly line: LogLine } | null = null;
 
   /**
    * 08 § Registrations (T-1641): the harmless wild animals of one kind that arrive in one tick are one line.
@@ -3194,6 +3227,7 @@ export class AnnouncementLog {
     let subject = oldest.id;
     let tile = items.tileOf(oldest.id);
     const tombs = zonesByNumber(buildings, buildings.zonesOfType('tomb'));
+    const awaited = deathPlaces(readers).find((p) => p.waits);
     if (farOldest !== null && free >= need) {
       // Every body that can be reached has its coffin: what holds the rest back is the way to them.
       const p = readers.map.unpack(farOldest.tile);
@@ -3221,6 +3255,10 @@ export class AnnouncementLog {
       // 14 § Burial, Coffins ready: no tomb can take another coffin, the first thing to fix.
       key = tombs.length === 1 ? 'announce.unburied.tomb_full' : 'announce.unburied.tombs_full';
       params = { n, tomb: zoneName(env, tombs[0] as EntityId) };
+    } else if (free >= need && awaited !== undefined) {
+      // 11 § Blocking and retry, *Where one of us fell*: a beast is about where they lie, and nobody goes.
+      key = 'announce.unburied.awaited';
+      params = { n, who: awaited.name, beast: deathWaitWords({ readers, registry: this.registry, strings: this.strings }, awaited).beast };
     } else {
       // 14 § Burial: with coffins in stock the line says to build them; with none, to order them.
       const match = buildings.types().find((row) => row.tags.includes('coffin'))?.inputs[0]?.match;
@@ -3247,7 +3285,7 @@ export class AnnouncementLog {
         { shut: shut.length, ...readers.map.unpack(buildings.get(first)?.origin ?? 0), bx: at.x, by: at.y, bz: at.z })}`;
     }
     // T-1672, T-1805: nobody can bring such a body, and a coffin may stand shut in for long, so either line comes again only by the week.
-    if (this.collecting === null && ['announce.unburied.unreachable_slab', 'announce.unburied.shut', 'announce.unburied.shut_coffin'].includes(key) && this.lines.some((l) => l.key === key && l.subject === subject && l.text === text &&
+    if (this.collecting === null && ['announce.unburied.unreachable_slab', 'announce.unburied.awaited', 'announce.unburied.shut', 'announce.unburied.shut_coffin'].includes(key) && this.lines.some((l) => l.key === key && l.subject === subject && l.text === text &&
       tick - (l.last ?? l.tick) < 7 * TICKS_PER_DAY)) return null;
     const focus = tile >= 0 ? tile : undefined;
     const done = this.appendStanding('alert', text, tick, focus, undefined, key);

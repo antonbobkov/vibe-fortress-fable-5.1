@@ -6,6 +6,7 @@
 import { C } from '@core/components';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import { PRIORITY_MAX, PRIORITY_MIN } from '@core/constants';
+import type { TickContext } from '@core/system';
 import type { EntityId, Priority } from '@core/types';
 import type { JobBoard } from './board';
 
@@ -87,5 +88,18 @@ export function applySetStandingOrder(board: JobBoard, cmd: Command): CommandRes
   const was = board.standingOrders[name];
   board.standingOrders[name] = cmd['on'];
   if (was !== cmd['on']) for (const producer of board.producers) producer.onStandingOrder?.(name, cmd['on']);
+  return OK;
+}
+
+/** `FetchDead { dwarfId, how }`: what the player says of a body that lies where a beast is about (§ Blocking and retry, *Where one of us fell*). */
+export function applyFetchDead(board: JobBoard, cmd: Command, ctx: TickContext): CommandResult {
+  const { how } = cmd;
+  if (how !== 'leave' && how !== 'now' && how !== 'wait') return reject('bad_setting');
+  const place = board.deaths.of(cmd['dwarfId'] as EntityId);
+  if (place === undefined) return reject('not_found');
+  if (!board.deaths.say(place, how)) return OK;
+  if (board.deaths.shut() !== null) board.setAsideKeptOut();
+  board.takeUpKeptOut();
+  ctx.emit({ type: 'DeadAwaited', id: place.id, name: place.name, tile: place.tile, beast: board.deaths.beastAt(place), how });
   return OK;
 }

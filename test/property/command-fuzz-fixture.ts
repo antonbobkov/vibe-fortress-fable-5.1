@@ -4,7 +4,7 @@ import { C, ItemFlag } from '@core/components';
 import { Registrations, type TickContext } from '@core/system';
 import { spawnCaravan, type TradeSystem } from '@systems/trade';
 import type { Command } from '@core/commands';
-import type { HeadlessGame } from '@app/headless';
+import { FLAT_TEST_SURFACE_Z, type HeadlessGame } from '@app/headless';
 import { TileFlag, TileKind } from '@core/map3d';
 import { stageLength } from '@systems/plants/growth';
 import type { PlantRow } from '@systems/plants';
@@ -104,8 +104,20 @@ function worldsFor(): (type: string) => HeadlessGame {
   const asked = askedWorld();
   if (mustering.send() !== 'ok') throw new Error('command fuzz: the raid was refused');
   const short = shortRaid().w.game;
-  const own: Readonly<Record<string, HeadlessGame>> = { AnswerMidwinter: winter, AnswerHarvest: winter, AnswerTraveller: winter, AnswerGuest: winter, SendSortie: raiding.w.game, CancelSortie: mustering.w.game, PayRansom: asked, KeepTale: taleHall([WON]).h.w.game, AnswerMuster: short, CallInSortie: waitingRaid().w.game, AnswerRaiders: shutInWorld(), KeepOutOfCavern: beastBelow() };
+  const own: Readonly<Record<string, HeadlessGame>> = { AnswerMidwinter: winter, AnswerHarvest: winter, AnswerTraveller: winter, AnswerGuest: winter, SendSortie: raiding.w.game, CancelSortie: mustering.w.game, PayRansom: asked, KeepTale: taleHall([WON]).h.w.game, AnswerMuster: short, CallInSortie: waitingRaid().w.game, AnswerRaiders: shutInWorld(), KeepOutOfCavern: beastBelow(), FetchDead: boarAbout() };
   return (type) => own[type] ?? hall;
+}
+
+/** A hall that has lost one of its own to a boar that is still about (T-1824). */
+function boarAbout(): HeadlessGame {
+  const w = new TestWorld({ seed: 'fuzz-boar', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+  const at = (x: number): number => w.index(x, 40, FLAT_TEST_SURFACE_Z);
+  const dwarf = w.spawnDwarf({ at: at(20) });
+  w.spawnDwarf({ at: at(60) });
+  const boar = w.spawnCreature('boar', at(26), 'wild');
+  w.game.world.emit({ type: 'DamageDealt', defenderId: dwarf, attackerId: boar, part: 'torso', damageType: 'edge', amount: 400 });
+  w.until(() => w.readers.of<JobsReader>('11').deathPlaces().length > 0, 2400);
+  return w.game;
 }
 
 /** A hall that is asked a price for one of its own (T-1655). */
@@ -278,6 +290,8 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
       return { type, answer: 'yes' };
     case 'AnswerRaiders':
       return { type, partyId: e.with(C.Party)[0], answer: 'yes' };
+    case 'FetchDead':
+      return { type, dwarfId: game.world.readers.of<JobsReader>('11').deathPlaces()[0]?.id, how: 'leave' };
     case 'KeepOutOfCavern':
       return { type, cavern: 1, on: !game.world.readers.of<ThreatsReader>('18').keptOutOf().includes(1) };
     case 'AnswerInspiration':
@@ -426,6 +440,7 @@ const OWN: Record<string, string[]> = {
   AnswerTraveller: ['answer'],
   AnswerGuest: ['answer'],
   AnswerRaiders: ['partyId', 'answer'],
+  FetchDead: ['dwarfId', 'how'],
   KeepOutOfCavern: ['cavern', 'on'],
   AddWorkOrder: ['workshopId', 'order'],
   EditWorkOrder: ['workshopId', 'index', 'patch'],

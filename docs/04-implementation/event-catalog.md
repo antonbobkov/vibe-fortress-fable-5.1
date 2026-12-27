@@ -137,6 +137,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `TitleAssigned` | `dwarfId, title, previousId` | 10 | 16, 20, ui |
 | `DwarfBecameAdult` | `id` | 10 | 11, 15, ui |
 | `JobTurnedBack` | `jobId, jobType, danger, times, tile, target[, hostileId]` | 11 | ui |
+| `DeadAwaited` | `id, name, tile, beast, how` | 11 (`id`: the dead dwarf; `how`: `leave`, `now` or `wait` as the player said, or `over`: the days of the wait are over with the beast still about; `beast`: the one that is about, or 0) | ui |
 | `JobCreated` / `JobClaimed` / `JobStarted` / `JobCompleted` / `JobCancelled` / `JobBlocked` / `JobUnblocked` | `jobId, jobType[, workerId, target, reason]` | 11 | producers (03, 07, 08, 09, 12, 13, 14, 17, 19, 20), 10 (xp on completed), 15 (a big dig finished; an item stored, 15 § Likes), ui |
 | `ItemReserved` | `itemId, jobId` | 11 | 13 |
 | `ItemReleased` | `itemId, jobId` | 10, 11 | 13 |

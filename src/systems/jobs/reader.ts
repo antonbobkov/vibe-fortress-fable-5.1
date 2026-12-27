@@ -5,6 +5,7 @@
 
 import type { EntityId, TileIndex } from '@core/types';
 import type { JobBoard } from './board';
+import type { DeathView } from './death-place';
 import type { Job, JobState } from './state';
 
 export interface JobCounts {
@@ -67,6 +68,12 @@ export interface JobsReader {
   holdsPatientCare(dwarfId: EntityId): boolean;
   /** True while the dwarf has the bandage of a bleeding patient in hand, from the claim on (T-1815). */
   bandages(dwarfId: EntityId): boolean;
+  /** § Blocking and retry, *Where one of us fell*: the places kept in mind, in the order of the deaths. */
+  deathPlaces(): DeathView[];
+  /** Whether a tile lies where the hall is kept from by such a place now; null while there is none. */
+  deathGround(): ((tile: TileIndex) => boolean) | null;
+  /** The one that keeps everybody from a job blocked `death_place`, or null. */
+  deathPlaceOf(id: number): DeathView | null;
   /** How many jobs of a patient's care are open and wait for somebody. */
   careWaiting(): number;
   /** The dwarf that has this creature in its arms (17's `carry_patient`, from the lift to the bed), or 0. */
@@ -117,6 +124,12 @@ export function makeReader(board: JobBoard): JobsReader {
     forWorker: (dwarfId) => {
       const jobId = board.workerOf(dwarfId).jobId;
       return jobId === 0 ? undefined : copy(board.jobs.get(jobId));
+    },
+    deathPlaces: () => board.deaths.list.map((p) => board.deaths.seen(p)),
+    deathGround: () => board.deaths.shut(),
+    deathPlaceOf: (id) => {
+      const job = board.jobs.get(id);
+      return job === undefined ? null : board.fellBy(job);
     },
     blockedReason: (id) => board.jobs.get(id)?.blockedReason ?? null,
     unfoundInput: (id) => {

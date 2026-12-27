@@ -103,6 +103,7 @@ interface JobsState { stateVersion: 1; jobs: Job[]; nextJobId: number; laborPrio
   assignQueue: EntityId[]; blockedRetryCursor: number;
   toolAway?: [EntityId, Tick][] /* per worker holding a pick, axe or launcher it cannot use (down or a patient; a soldier keeps its own), the first tick seen so, ascending id (11 § Assignment); omitted when none, absent in older saves means none */;
   faces?: [EntityId, TileIndex, Tick, number[], boolean][] /* per digger asked first for the tile behind: the tile, until when, the jobs kept, far from the hall (11 § Assignment, The tile behind), ascending id; omitted when none, absent in older saves means none */;
+  deaths?: { id: EntityId; name: string; tile: TileIndex; since: Tick; by: EntityId; species: number; faction: string; near?: true; how?: 'leave' | 'now'; told?: true }[] /* the places where one of ours fell to a beast, in the order of the deaths: the dwarf, the killer with its species and faction, whether the hall stands close by, what the player said, and whether the end of the wait was told (11 § Blocking and retry, Where one of us fell); omitted when none, absent in older saves means none */;
   turnsTold?: [string, Tick][] /* the last JobTurnedBack of each danger, by name (11 § Job steps, Turned back); omitted when none, absent in older saves means none */;
   ticked?: boolean /* 11 has ticked once: its producers and 13's items are connected (D-082); absent in older saves: false */ }
 interface Job { id: number; key: string; type: Idx<JobTypeDef>; producer: string; priority: Priority;

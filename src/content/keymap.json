@@ -202,7 +202,7 @@
   {
     "context": "map",
     "key": "x",
-    "action": "with a building tool: cycle material"
+    "action": "with a building tool: cycle material; with none: leave the dead where a beast is about, or take that back"
   },
   {
     "context": "map",

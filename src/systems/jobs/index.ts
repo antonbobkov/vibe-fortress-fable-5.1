@@ -24,6 +24,7 @@ import {
   applySetJobPriority,
   applySetLabor,
   applySetLaborPriority,
+  applyFetchDead,
   applySetStandingOrder,
 } from './commands';
 import { makeReader, type JobsReader } from './reader';
@@ -32,6 +33,7 @@ import type { Job, JobsStateV1 } from './state';
 export { JobBoard, RETRY_TRIGGERS, type JobTypeRow } from './board';
 export { NO_ITEMS, type ItemSource, type JobSink, type JobSpec } from './producers';
 export type { JobsReader, JobCounts } from './reader';
+export type { DeathView } from './death-place';
 export * from './assign';
 export { workCentiTicks, chooseStand } from './steps';
 export { itemSourceOf, toolFilter } from './items-adapter';
@@ -43,12 +45,13 @@ export const JOBS_ID = '11';
 /** 13's reader id. */
 const ITEMS_READER = '13';
 
-const COMMAND_HANDLERS: Partial<Record<CommandType, (board: JobBoard, cmd: Command) => CommandResult>> = {
+const COMMAND_HANDLERS: Partial<Record<CommandType, (board: JobBoard, cmd: Command, ctx: TickContext) => CommandResult>> = {
   SetLabor: applySetLabor,
   SetLaborPriority: applySetLaborPriority,
   CancelJob: applyCancelJob,
   SetJobPriority: applySetJobPriority,
   SetStandingOrder: applySetStandingOrder,
+  FetchDead: applyFetchDead,
 };
 
 export class JobsSystem extends BaseSystem<JobsStateV1> {
@@ -75,7 +78,7 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
     'CavernKeptOut',
     'CavernFreed',
   ];
-  override readonly ownsCommands: readonly CommandType[] = ['SetLabor', 'SetLaborPriority', 'CancelJob', 'SetJobPriority', 'SetStandingOrder'];
+  override readonly ownsCommands: readonly CommandType[] = ['SetLabor', 'SetLaborPriority', 'CancelJob', 'SetJobPriority', 'SetStandingOrder', 'FetchDead'];
 
   private boardRef: JobBoard | null = null;
   private readerRef: JobsReader | null = null;
@@ -101,6 +104,8 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
     ctx.register.panel({ id: 'jobs', title: 'Jobs', hotkey: 'j' });
     // § Job steps, *Turned back*: the work that drives everybody off is told, once a day for each danger.
     ctx.register.announcement('JobTurnedBack', { severity: 'alert', stringKey: 'announce.job_turned_back', keyField: 'danger' });
+    // § Blocking and retry, *Where one of us fell*.
+    ctx.register.announcement('DeadAwaited', { severity: 'note', stringKey: 'announce.dead_awaited', keyField: 'how', oneOf: { field: 'how', values: ['leave', 'now', 'wait', 'over'] } });
     ctx.register.panel({ id: 'labors', title: 'Labors', hotkey: 'l' });
     ctx.register.inspector('creature', { id: 'current_job', order: 20 });
   }
@@ -190,6 +195,8 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
       board.trigger('no_worker');
     } else if (type === 'CreatureDied') {
       board.workerDied(event['id'] as EntityId);
+      // § Blocking and retry, *Where one of us fell*: nobody else goes there now, nor goes on there.
+      if (board.deaths.note(event)) board.setAsideKeptOut();
       // 09 § Hunting: a quarry that died is a kill; one gone without a death (it left the map) is not.
       for (const id of board.ids) {
         const job = board.jobs.get(id) as Job;
@@ -245,10 +252,10 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
     }
   }
 
-  override applyCommand(cmd: Command, _ctx: TickContext): CommandResult {
+  override applyCommand(cmd: Command, ctx: TickContext): CommandResult {
     const handler = COMMAND_HANDLERS[cmd.type];
     if (handler === undefined) return reject('not_found');
-    const result = handler(this.board, cmd);
+    const result = handler(this.board, cmd, ctx);
     return result.ok ? OK : result;
   }
 

@@ -160,6 +160,7 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.pasture_bare.now': ['pasture'],
   'announce.pasture_bare.now.spare': ['pasture'],
   'announce.unburied': [],
+  'announce.unburied.awaited': [],
   'announce.unburied.few': [],
   'announce.unburied.free': [],
   'announce.starving_shut_in': ['dwarf'],

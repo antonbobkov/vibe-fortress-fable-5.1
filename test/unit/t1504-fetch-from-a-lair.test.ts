@@ -86,9 +86,9 @@ describe('T-1504 a haul from beside a hostile', () => {
     w.step(5);
     const bury = (): Job | undefined => jobs(w).find((j) => j.data['dwarfId'] === dead);
     expect(bury()).toBeDefined();
-    expect(visitors(w, dwarves, monster, den, 1500).size).toBeGreaterThan(0);
-    expect([...visitors(w, dwarves, monster, den, 1500)]).toEqual([]);
-    expect(bury()).toMatchObject({ state: 'blocked', blockedReason: 'threatened' });
+    // T-1824: nobody goes at all while the one that killed him is about there.
+    expect([...visitors(w, dwarves, monster, den, 3000)]).toEqual([]);
+    expect(bury()).toMatchObject({ state: 'blocked', blockedReason: 'death_place' });
   });
 });
 

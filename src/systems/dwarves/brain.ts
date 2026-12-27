@@ -546,10 +546,18 @@ function comeUp(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain, tile:
   b.activity = belowActivity(b, waits);
 }
 
-/** Noncritical targets stay outside the remembered danger around `avoidTile`, and out of a cavern that is kept out of. */
+/** The tiles no errand of a dwarf's own is made to, for one on duty none: a cavern kept out of (18), and where a beast that is still about killed one of ours (11 § Blocking and retry, *Where one of us fell*). */
+function shunned(ctx: TickContext, id: EntityId): ((tile: TileIndex) => boolean) | null {
+  const shut = keptOutOf(ctx, id);
+  const fell = ctx.readers.has('11') ? ctx.readers.of<JobsReader>('11').deathGround?.() ?? null : null;
+  if (fell === null || (ctx.readers.has('16') && ctx.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(id))) return shut;
+  return shut === null ? fell : (tile) => fell(tile) || shut(tile);
+}
+
+/** Noncritical targets stay outside the remembered danger around `avoidTile`, and off the ground that is {@link shunned}. */
 function safeTargetOf(ctx: TickContext, avoidTile: TileIndex, id: EntityId = 0): ((tile: TileIndex) => boolean) | undefined {
   const near = safeOfDanger(ctx, avoidTile, id);
-  const shut = id === 0 ? null : keptOutOf(ctx, id);
+  const shut = id === 0 ? null : shunned(ctx, id);
   if (shut === null) return near;
   return (tile: TileIndex): boolean => tile >= 0 && !shut(tile) && near?.(tile) !== false;
 }
@@ -1046,8 +1054,9 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
       const from = waits ? ctx.world.services.movement?.tileOf(id) ?? -1 : -1;
       // 18 § Cavern monsters, Keep out: what lies below is gone for only when there is none elsewhere.
       const shut = waits ? null : keptOutOf(ctx, id);
+      const away = waits ? null : shunned(ctx, id);
       const at = shut === null ? -1 : ctx.world.services.movement?.tileOf(id) ?? -1;
-      if ((shut !== null && host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds(), (tile: TileIndex) => tile >= 0 && !shut(tile), true)) ||
+      if ((away !== null && host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds(), (tile: TileIndex) => tile >= 0 && !away(tile), true)) ||
         // Whom the beast keeps from his bed sleeps where he waits.
         (shut !== null && critical === 'rest' && at >= 0 && shut(at) && host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds(), (tile: TileIndex) => tile === at)) ||
         host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds(), ...(waits ? [(tile: TileIndex) => tile === from] : []))) {

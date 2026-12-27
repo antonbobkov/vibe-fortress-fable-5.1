@@ -276,6 +276,7 @@ describe('T-M1-14 announcements', () => {
       CavernBreached: 'alert',
       // T-1753: three have fled one job in a day.
       JobTurnedBack: 'alert',
+      DeadAwaited: 'note',
       // T-1643: 14's dormitory given to one dwarf.
       RoomAssigned: 'note',
       CavernOpened: 'alert',
