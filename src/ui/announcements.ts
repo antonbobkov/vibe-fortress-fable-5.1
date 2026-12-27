@@ -79,7 +79,7 @@ import type { OpenHall } from '@systems/threats';
 import type { PocketTaking } from '@core/pocket';
 import { placeCalled, placeGoodText, placeHeldBy, placeRoad, placeTitle, rareWord, takingsText, takingsWorth } from './place-lines';
 import { calledNames, musterPlace } from './sorties/muster-words';
-import { placeWords } from './sorties/words';
+import { awayWarned, placeWords } from './sorties/words';
 import { grudgeSubject, struckText, thingsText, writtenText } from './sorties/grudge-words';
 import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
@@ -1597,7 +1597,10 @@ export class AnnouncementLog {
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     // 03 § Sealed vaults: a carving read names the artifact.
-    const tail = raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.spentTail(fields, readers) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type, readers) ?? this.depotTail(event, readers) ?? this.roomTail(event, readers);
+    const own = raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.spentTail(fields, readers) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type, readers) ?? this.depotTail(event, readers) ?? this.roomTail(event, readers);
+    // 27: who of ours is out and does not know of it.
+    const abroad = event.type === 'ThreatWarning' ? awayWarned({ readers, registry: this.registry, strings: this.strings }) : null;
+    const tail = own === null ? abroad : abroad === null ? own : `${abroad} ${own}`;
     const text = tail === null ? said : `${said} ${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).

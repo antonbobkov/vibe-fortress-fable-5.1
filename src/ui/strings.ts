@@ -5600,6 +5600,11 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.fight_given_up': '{dwarf} cannot hurt {foe} and gives up the fight.',
   // 18 Threats announcements
   'announce.threat_warning': 'Goblin scouts have been seen at {edge}. They will come {when}.',
+  // 27 § Player-facing behavior: a warning while a party of ours is out.
+  'announce.away_warned.there': '{n} of ours {n|!is|!are} away at {place}, and {n|!knows|!know} nothing of this.',
+  'announce.away_warned.road': '{n} of ours {n|!is|!are} on the way home from {place}, and {n|!knows|!know} nothing of this.',
+  'announce.away_warned.due': 'They are due on {date}.',
+  'announce.away_warned.late': 'Nobody knows when they will be back.',
   'announce.threat_warning.heard': ' They have heard about your gateway: somebody else will walk in front of their captain.',
   'announce.raid_arrived': 'Raiders have arrived!',
   'announce.raid_arrived.raid': 'A goblin raid has come from the {edge}!',
