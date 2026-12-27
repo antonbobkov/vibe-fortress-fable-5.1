@@ -27,7 +27,8 @@ import { QUIET_AFTER_DAYS, QUIET_AGAIN_DAYS, QUIET_ALERT_DAYS, QUIET_EVERY_DAYS,
 import { itemName, listText, withArticle } from './messages';
 import { personsOf, whenWords, type DeedKind, type PersonRecord } from './persons';
 import { raidOnMap } from './raid-lines';
-import type { Strings } from './strings';
+import { QUIET_WORDS } from './quiet-lines';
+import { fill, type Strings } from './strings';
 
 /** Two who work this near each other work beside each other. */
 const BESIDE = 4;
@@ -216,7 +217,7 @@ const grudge = (e: Evening, a: EntityId, b: EntityId): boolean => e.ties(a)?.gru
 const known = (e: Evening, how: string, days: number): Find => some((x, id) => { const c = x.came(id); return c?.how === how && c.days >= days; }, (x, id) => ({ n: x.came(id)?.days ?? 0 }), () => e.all);
 
 /**
- * The lines by their ids (`announce.quiet.<id>`), each with what makes it true. Those of one day alone (`DAYS_OWN`) come
+ * The lines by their ids (their words are in `QUIET_WORDS`, their keys in the log `announce.quiet.<id>`), each with what makes it true. Those of one day alone (`DAYS_OWN`) come
  * before the others.
  */
 export const QUIET_LINES: Readonly<Record<string, Find>> = Object.freeze({
@@ -368,7 +369,7 @@ export function quietLinesNow(env: Env, watch: DayWatch, may: (id: string) => bo
   const e = new Evening(env, watch);
   return Object.entries(QUIET_LINES).flatMap(([id, find]) => {
     const said = may(id) ? find(e) : null;
-    return said === null ? [] : [{ id, text: env.strings.get(`announce.quiet.${id}`, said.params), who: said.who }];
+    return said === null ? [] : [{ id, text: fill(QUIET_WORDS[id] ?? '', said.params), who: said.who }];
   });
 }
 

@@ -7,6 +7,7 @@ import type { EntityId } from '@core/types';
 import type { LogLine } from '@ui/announcements';
 import { QUIET_AGAIN_DAYS, QUIET_EVERY_DAYS, QUIET_HOUR } from '@ui/constants';
 import { DayWatch, freshQuiet, QUIET_LINES, quietEvening, quietLinesNow, readQuiet } from '@ui/quiet-days';
+import { QUIET_WORDS } from '@ui/quiet-lines';
 import { TestWorld } from '../../scenarios/test-world';
 import { strings } from './ui-fixture';
 
@@ -33,7 +34,8 @@ const NAMES = ['Oddvar Coppergate', 'Leif Saltbeard', 'Oddvar Runestair', 'Nanna
 it('there are lines enough for three years, each with its words, and none shouts', () => {
   const ids = Object.keys(QUIET_LINES);
   expect(ids.length).toBeGreaterThanOrEqual(60);
-  const texts = ids.map((id) => strings.get(`announce.quiet.${id}`));
+  const texts = ids.map((id) => QUIET_WORDS[id] ?? '');
+  expect(Object.keys(QUIET_WORDS).sort()).toEqual(ids.slice().sort());
   expect(new Set(texts).size).toBe(ids.length);
   for (const text of texts) expect(text.replace(/\{[^}]*\}/g, '')).toMatch(/^[ -~]*[.]$/);
   for (const text of texts) expect(text).not.toContain('!');

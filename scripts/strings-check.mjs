@@ -428,6 +428,8 @@ export const LITERAL_TABLES_ALLOWED = new Map([
   // The other wordings of the log's story lines: a strings table of its own, by the key of the line whose words they are
   // (24 § Announcements and the log, More than one voice); `test/unit/ui/voices.test.ts` holds each to its key.
   ['src/ui/voices-lines.ts', 'VOICES'],
+  // 24 § Announcements and the log, Quiet weeks: loaded with the game, not with the menu (T-1826).
+  ['src/ui/quiet-lines.ts', 'QUIET_WORDS'],
 ]);
 
 /** The line span of a file's allowed table, `[first, last]`, or null. */
