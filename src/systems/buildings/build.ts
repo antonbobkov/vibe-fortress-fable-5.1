@@ -1034,8 +1034,7 @@ export class BuildingStore {
     if (id === 0 || id !== this.coldHearth()) return;
     if (old !== undefined) {
       this.write(this.hearthId, { state: 'ruined', settings: { ...old.settings, cold: 'left' } });
-      this.onFootprintChanged(old.footprint);
-      for (const t of old.footprint) this.map.markChunkDirty(t, true, false);
+      this.standingChanged(this.hearthId);
       this.host.emit({ type: 'BuildingStateChanged', id: this.hearthId, state: 'cold' });
     }
     this.hearthMovedAt = this.host.tick();
@@ -1051,9 +1050,21 @@ export class BuildingStore {
     if (b === undefined || b.state !== 'ruined') return;
     const { cold: _cold, ...settings } = b.settings;
     this.write(id, { state: 'built', settings });
-    this.onFootprintChanged(b.footprint);
-    for (const t of b.footprint) this.map.markChunkDirty(t, true, false);
+    this.standingChanged(id);
     this.host.emit({ type: 'BuildingStateChanged', id, state: 'lit' });
+  }
+
+  /**
+   * A building that stands has gone from `ruined` to `built` or back, and only a built one shuts its tiles: the rooms
+   * and the paths (22 § Connectivity labels) are read anew, and nobody and nothing is shut in (T-1820).
+   */
+  private standingChanged(id: EntityId): void {
+    const b = this.get(id) as Building;
+    this.onFootprintChanged(b.footprint);
+    for (const t of b.footprint) this.map.markChunkDirty(t, true, true);
+    if (b.state !== 'built') return;
+    this.stepOffBlockedTiles(b);
+    for (const [item, to] of this.sealedItemMoves(b, []) ?? []) this.host.services.items?.dropAt(item, to);
   }
 
   /**
