@@ -76,14 +76,14 @@ export function wordsOf(text: string): string[] {
 export const unheld = (line: string): string => (line.includes(HOLD) ? line.replace(HELD, (part) => part.replaceAll(HOLD, ' ')) : line);
 
 /** The key that leaves a panel, as a text names it. */
-const ESC_FIRST = '[Esc]';
+const ESC_KEY = 'Esc';
 
 /**
  * A text that names another panel's letter, shown in a panel that binds the letter itself (`own`): "Labors [l]" in Jobs, where `l`
  * turns the labor filter, is "Labors [Esc] [l]" there (24 § Key bindings: the open panel's own letters come first).
  */
 export function elsewhere(text: string, own: string): string {
-  return text.replace(/(?<!\[Esc\] (?:then )?)\[([a-z])\]/g, (key, letter: string) => (own.includes(letter) ? `${ESC_FIRST} ${key}` : key));
+  return text.replace(/(?<!\[Esc\] (?:then )?)\[([a-z])\]/g, (key, letter: string) => (own.includes(letter) ? `[${ESC_KEY}] ${key}` : key));
 }
 
 /** The text of a label with its `[k]` keys named as the live keymap binds them. */
