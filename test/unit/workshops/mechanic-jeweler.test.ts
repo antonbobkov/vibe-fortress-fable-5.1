@@ -45,7 +45,7 @@ describe('T-M5-05 mechanic, jeweler and glowstone lamp', () => {
       const product = items.get(made[0]!)!;
       expect(w.game.registry.table('items').idOf(product.type), row.id).toBe(row.item);
       expect(w.game.registry.table('materials').idOf(product.material), row.id).toBe(row.material);
-      expect(product.quality, row.id).toBeGreaterThanOrEqual(4);
+      expect(product.quality, row.id).toBeGreaterThanOrEqual(2);
       expect(product.crafterId, row.id).toBe(maker);
       for (const input of inputs) expect(items.get(input.delivered[0]!)).toBeUndefined();
     }

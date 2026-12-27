@@ -19,12 +19,12 @@ import { press, strings, surface } from './ui-fixture';
 const Z = 25;
 
 describe('T-804 the skill line says what a level makes', () => {
-  it('at 0 a common item one roll in four, at 6 a fine one two in five, at 13 a masterwork one in 41', () => {
+  it('at 0 a common item one roll in four, at 6 a fine one two in five, at 20 a masterwork one in 7', () => {
     expect(skillMakesText(strings, 0)).toBe('common 1 in 4');
     expect(skillMakesText(strings, 6)).toBe('fine 2 in 5');
-    expect(skillMakesText(strings, 13)).toBe('masterwork 1 in 41');
-    expect(skillMakesText(strings, 20)).toBe('masterwork 9 in 10');
-    expect(skillMakesText(strings, 21)).toBe('masterwork always');
+    expect(skillMakesText(strings, 13)).toBe('exceptional 1 in 6');
+    expect(skillMakesText(strings, 18)).toBe('masterwork 1 in 21');
+    expect(skillMakesText(strings, 20)).toBe('masterwork 1 in 7');
   });
 });
 
@@ -90,7 +90,7 @@ describe('T-804 hint_quality', () => {
     expect(log.lines).toHaveLength(0);
     hints.onEvents([{ type: 'ItemCrafted', itemId: fine, quality: 2, crafterId: maker, workshopId: 0, recipeId: 'make_statue' }], w.readers);
     hints.onEvents([{ type: 'ItemCrafted', itemId: fine, quality: 3, crafterId: maker, workshopId: 0, recipeId: 'make_statue' }], w.readers);
-    expect(log.lines.map((line) => line.text)).toEqual(['☼ Frode Brightward made a fine statue. Quality comes from skill: a dwarf who works one craft gets better at it, and from Talented (13) can make a masterwork. Give a workshop one worker [w].']);
+    expect(log.lines.map((line) => line.text)).toEqual(['☼ Frode Brightward made a fine statue. Quality comes from skill: a dwarf who works one craft gets better at it, and from Master (18) can make a masterwork. Give a workshop one worker [w].']);
     expect(ui.hintsShown).toContain('hint_quality');
   });
 });

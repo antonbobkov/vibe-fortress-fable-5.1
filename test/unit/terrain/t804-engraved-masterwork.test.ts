@@ -13,7 +13,7 @@ import { Strings } from '@ui/strings';
 import { TestWorld } from '../../scenarios/test-world';
 
 describe('T-804 a masterwork engraving is told', () => {
-  it('a Legendary engraver engraves a masterwork: the event with the tile, the thought and the line', () => {
+  it('an engraver who cannot do less engraves a masterwork: the event with the tile, the thought and the line', () => {
     const w = new TestWorld({ seed: 't804-engrave', world: 'flat-test', embark: 'default' });
     const reader = w.readers.of<TerrainReader>('03');
     const t = w.index(40, 15, 29);
@@ -26,7 +26,8 @@ describe('T-804 a masterwork engraving is told', () => {
     const dwarves = w.game.arrival?.dwarves ?? [];
     const engraver = dwarves[0] as number;
     for (const id of dwarves) for (const labor of ['masonry', 'crafts']) w.setLabor(id, labor, id === engraver);
-    w.setSkill(engraver, 'engraving', 21);
+    // Past the levels of the game: the first at which the lowest roll is a masterwork (12 § Quality).
+    w.setSkill(engraver, 'engraving', 38);
     w.discover(t);
     expect(w.game.world.applyCommand({ type: 'Designate', tiles: [t], kind: 'smooth' })).toEqual({ ok: true });
     w.until((x) => x.map.hasFlag(t, TileFlag.Smoothed), 2000);

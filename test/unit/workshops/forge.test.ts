@@ -91,7 +91,7 @@ describe('T-M5-03 forge recipes, anvil, material filter and quality', () => {
       expect(itemRow?.id === expected.item || itemRow?.tags?.includes(expected.item) === true, recipe.id).toBe(true);
       expect(output?.material, recipe.id).toBe(w.game.registry.table('materials').index('steel'));
       expect(output?.count, recipe.id).toBe(expected.count);
-      if (recipe.quality) expect(output?.quality, recipe.id).toBeGreaterThanOrEqual(4);
+      if (recipe.quality) expect(output?.quality, recipe.id).toBeGreaterThanOrEqual(2);
       expect(output?.crafterId, recipe.id).toBe(worker);
     }
   });
