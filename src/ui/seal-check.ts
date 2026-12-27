@@ -4,7 +4,7 @@
  * or under construction, are taken out of 22's walker graph, and the dwarves who reach home now
  * (the hearth, else the wagon) and would reach it no more are the sealed ones: shut out when their
  * side then runs to the map's edge under the sky, else sealed in. It does not refuse the placement:
- * the player may mean it. Read-only: every reader it calls is a pure query.
+ * the player may mean it. The build tool asks first when the hearth, a bed or the drink lies behind it (`cutBehind`). Read-only: every reader it calls is a pure query.
  */
 import { C } from '@core/components';
 import { TileFlag, TileKind } from '@core/map3d';
@@ -13,6 +13,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import { CONSTRUCTION_KIND, type BuildingRow, type BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
+import type { ItemsReader } from '@systems/items';
 import type { Strings } from './strings';
 
 /** The dwarves a placement seals from home, and which home: the hall (its hearth) or the wagon. */
@@ -232,6 +233,47 @@ export function wayShutBy(readers: ReaderSet, placed: readonly TileIndex[]): Way
   });
   const out = open && !homeOpen && home.kind === 'hall';
   return rooms.length === 0 && !out && cut.size === 0 ? null : { rooms, out, tiles: cut.size };
+}
+
+/** What a placement would leave no way to, for the question asked first (T-1827). */
+export interface CutBehind {
+  /** The dwarves who would have no way to the hearth. */
+  readonly dwarves: number;
+  /** The built beds that home reaches now and would not then. */
+  readonly beds: number;
+  /** Home would reach less than half of the drink it reaches now. */
+  readonly drink: boolean;
+}
+
+/**
+ * 24 § Input model: whether `placed` closes the only way between home and a bed or the drink, or between dwarves and the
+ * hearth; null when none of these lies behind it.
+ */
+export function cutBehind(readers: ReaderSet, placed: readonly TileIndex[]): CutBehind | null {
+  if (!mayPart(readers, placed)) return null;
+  const home = homeOf(readers);
+  if (home === null) return null;
+  const { pathing } = readers;
+  const buildings = readers.of<BuildingsReader>('14');
+  const blocked = withPlanned(readers, placed);
+  const starts = homeTiles(readers, home.footprint, blocked);
+  const homeSide = new Set(Array.from(starts, (t) => pathing.labelOf(t, 'walker')).filter((l) => l !== 0));
+  const kept = new Set<TileIndex>(starts);
+  floodWays(readers, blocked, kept, Array.from(starts), () => {}, () => false);
+  const beds = buildings.byTag('sleep').filter((id) => {
+    const bed = buildings.get(id);
+    return bed?.state === 'built' && !bed.footprint.some((t) => kept.has(t)) && bed.footprint.some((t) => pathing.passable(t, 'walker') && homeSide.has(pathing.labelOf(t, 'walker')));
+  }).length;
+  const from = starts.values().next().value;
+  let drink = false;
+  if (from !== undefined && readers.has('13')) {
+    const items = readers.of<ItemsReader>('13');
+    const now = items.countReachable({ drinkable: true }, from);
+    drink = now > 0 && !items.foundWithin({ drinkable: true }, Math.ceil(now / 2), true, from, kept);
+  }
+  const sealed = home.kind === 'hall' ? sealedBy(readers, placed) : null;
+  const dwarves = sealed === null ? 0 : sealed.ids.length + sealed.out.length;
+  return dwarves === 0 && beds === 0 && !drink ? null : { dwarves, beds, drink };
 }
 
 /** Walk on from `queue` over the walker's steps without the blocked tiles, marking `seen`, until `done`. */

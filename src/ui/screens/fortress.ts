@@ -71,7 +71,7 @@ import { CivilizationsPanel, drawCivilizationsPanel } from '../panels/civilizati
 import { DepotPanel, depotGaps, drawDepotPanel } from '../panels/depot';
 import { C, ItemFlag } from '@core/components';
 import { CHARGE_POWDER, powderWayText, TRAP_POWDER } from '../powder-warning';
-import { blockedTiles, mayPart, sealedBy, wayShutBy, type WayShut } from '../seal-check';
+import { blockedTiles, cutBehind, mayPart, sealedBy, wayShutBy, type WayShut } from '../seal-check';
 import { CutOffWatch } from '../cut-off';
 import { ShutOutWatch } from '../shut-out';
 import { openHallNews } from '../open-hall';
@@ -1403,7 +1403,7 @@ export class FortressScreen implements Screen {
     if (sketch === null || sketch.rect.z !== this.ui.z) return out;
     const { door } = sketch;
     out.push({ kind: 'tiles', tiles: [...sketch.tiles, ...(door?.passage ?? [])], style: 'zone_ok' }, { kind: 'tiles', tiles: [...sketch.left, ...sketch.gaps], style: 'zone_bad' });
-    for (const tile of sketch.beds) out.push(ghost(this.zones.rooms.bed, tile, 0));
+    for (const tile of sketch.beds) out.push(ghost(this.zones.rooms.bed(this.ctx), tile, 0));
     if (door !== null) out.push(ghost('door', door.tile, door.side === 'n' || door.side === 's' ? 0 : 1));
     return out;
   }
@@ -3506,7 +3506,7 @@ export class FortressScreen implements Screen {
 
   /** Give a sketched room: its digging, then its plan; the questions a dig asks come first (24 § Confirmations). */
   private giveRoom(sketch: RoomSketch): Command[] {
-    const commands = this.zones.rooms.commands(sketch);
+    const commands = this.zones.rooms.commands(this.ctx, sketch);
     const text = sketchText(this.ctx, this.zones.rooms, sketch, this.roomSite());
     this.zones.anchor = null;
     this.zones.end = null;
@@ -3608,13 +3608,34 @@ export class FortressScreen implements Screen {
   /** The zone a drag just asked for, and the zones of its type before it: its message and selection wait for the zone to exist. */
   private pendingZone: { type: string; made: number; left: number; reasons: string; known: ReadonlySet<EntityId> } | null = null;
 
-  /** Place the build tool's building at a point ("Placing keeps the tool active until `Esc`"). */
-  place(p: TilePoint): Command | null {
+  /**
+   * 24 § Input model (T-1827): a placement that closes the only way to the hearth, a bed or the drink is asked about first
+   * (`c_shuts_off`); `place` does it. True when it was asked.
+   */
+  private askedShut(tiles: readonly TileIndex[], place: () => void): boolean {
+    const row = this.build.current(this.ctx);
+    const blocked = row === undefined ? [] : blockedTiles(row, tiles);
+    const behind = this.host.confirm === undefined || blocked.length === 0 ? null : cutBehind(this.host.readers, blocked);
+    if (behind === null) return false;
+    const s = this.strings;
+    const beds = behind.beds === 0 ? '' : s.get('ui.build.ask.beds', { n: behind.beds });
+    const drink = behind.drink ? s.get('ui.build.ask.drink') : '';
+    const what = [
+      behind.dwarves === 0 ? '' : s.get('ui.build.ask.hearth', { n: behind.dwarves }),
+      beds === '' && drink === '' ? '' : s.get('ui.build.ask.behind', { what: beds !== '' && drink !== '' ? s.get('ui.build.ask.both', { beds, drink }) : beds + drink }),
+    ].filter((part) => part !== '').join(' ');
+    this.host.confirm?.('c_shuts_off', { tool: this.build.name(this.ctx), what }, (yes) => { if (yes) place(); });
+    return true;
+  }
+
+  /** Place the build tool's building at a point ("Placing keeps the tool active until `Esc`"); null also while it asks first. */
+  place(p: TilePoint, asked = false): Command | null {
     const ctx = this.ctx;
     const cmd = this.build.command(ctx, p);
     if (cmd !== null) {
       // One the simulation will take counts toward what the stock must supply (D-U6).
       const ghost = this.build.ghost(ctx, p);
+      if (!asked && ghost?.reason === null && this.askedShut(ghost.tiles, () => { this.place(p, true); })) return null;
       if (ghost?.reason === null) {
         this.build.placed(ctx, 1);
         const stock = this.stockText(0);
@@ -3671,7 +3692,7 @@ export class FortressScreen implements Screen {
    * the rectangle; the others are skipped and reported in one message naming the rule. A drag that
    * never left its tile is the single click.
    */
-  placeMany(a: TilePoint, b: TilePoint): Command[] {
+  placeMany(a: TilePoint, b: TilePoint, asked = false): Command[] {
     const ctx = this.ctx;
     const s = this.strings;
     this.build.anchor = null;
@@ -3682,6 +3703,7 @@ export class FortressScreen implements Screen {
       return one === null ? [] : [one];
     }
     const plan = this.build.plan(ctx, a, to);
+    if (!asked && this.askedShut(plan.ok, () => { this.placeMany(a, b, true); })) return [];
     const commands = plan.ok.map((tile) => this.build.commandAt(ctx, tile)).filter((c): c is Command => c !== null);
     this.build.placed(ctx, commands.length);
     const tool = this.build.name(ctx);

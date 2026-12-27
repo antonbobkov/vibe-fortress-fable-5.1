@@ -206,6 +206,7 @@ describe('T-273 panels and screens', () => {
     const lines = ['Hint: two picks and one axe', 'clubs lose to boars', 'Hint: bring linen'];
     const which = (text: string): number => lines.findIndex((l) => text.includes(l));
     s.setTab(1);
+    s.session.apply({ type: 'SetSupply', entry: 'e_cloth', count: 0 });
     const first = which(hint());
     expect(first).toBeGreaterThanOrEqual(0);
     now += EMBARK_HINT_SECONDS * 1000;
@@ -213,5 +214,9 @@ describe('T-273 panels and screens', () => {
     s.setTab(2);
     s.setTab(1);
     expect(which(hint())).toBe((first + 3) % lines.length);
+    // T-1827: with linen in the wagon nobody is told to bring it.
+    s.session.apply({ type: 'SetSupply', entry: 'e_cloth', count: 1 });
+    const told = [0, 1, 2, 3].map(() => { now += EMBARK_HINT_SECONDS * 1000; return which(hint()); });
+    expect(new Set(told)).toEqual(new Set([0, 1]));
   });
 });

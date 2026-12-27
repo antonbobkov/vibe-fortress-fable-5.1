@@ -19,7 +19,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1802 | [A runner to those abroad](work/T-1802-a-runner-to-those-abroad.md) | [play-test 58](../reports/audits/2026-12-27-playtest-58.md) | — | open |
 | T-1808 | [A camp below](work/T-1808-a-camp-below.md) | [play-test 59](../reports/audits/2026-12-27-playtest-59.md) | — | open |
 | T-1810 | [Keep out of the cavern, and the wounded below](work/T-1810-keep-out-of-the-cavern.md) | [play-test 59](../reports/audits/2026-12-27-playtest-59.md) | — | open |
-| T-1821 | [Cave spiders are set down in rooms the hall has shut](work/T-1821-the-spider-in-the-shut-gallery.md) | [play-test 60](../reports/audits/2026-12-27-playtest-60.md) | — | open |
 | T-1822 | [The hall eats the Thane's supper, and the harvest sheet does not say when to sow](work/T-1822-the-supper-is-eaten-before-the-guests.md) | [play-test 60](../reports/audits/2026-12-27-playtest-60.md) | — | open |
 | T-1823 | [A garden, and flowers that one can see](work/T-1823-a-garden.md) | [play-test 60](../reports/audits/2026-12-27-playtest-60.md) | — | open |
 | T-1824 | [Whoever fetches the dead dies on the same spot](work/T-1824-the-way-to-the-dead.md) | [play-test 60](../reports/audits/2026-12-27-playtest-60.md) | — | open |

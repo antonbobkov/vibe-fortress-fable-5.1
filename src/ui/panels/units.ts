@@ -195,10 +195,9 @@ export function whimLine(ctx: PanelContext, whim: { readonly id: string; readonl
 function whimHallText(ctx: PanelContext, text: string): string {
   if (!ctx.readers.has('14')) return text;
   const b = ctx.readers.of<BuildingsReader>('14');
-  const tile = b.hearthHallTiles()[0];
-  const hall = tile === undefined ? 0 : b.zoneAt(tile);
+  const hall = b.hearthHallZone();
   // With no hearth hall zoned the hall is the hearth's square: zoning it is the way up.
-  if (hall === 0 || b.zone(hall)?.type !== 'hearth_hall') return ctx.strings.get('ui.units.whim_hall_none', { text });
+  if (hall === 0) return ctx.strings.get('ui.units.whim_hall_none', { text });
   const score = b.roomScore(hall);
   const diagnostics = b.roomDiagnostics(hall);
   const growth = b.roomGrowth(hall);

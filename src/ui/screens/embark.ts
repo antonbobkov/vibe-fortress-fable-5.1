@@ -1156,12 +1156,21 @@ export class EmbarkScreen implements Screen {
     if (current !== undefined && !this.testing && !this.available(current)) note = s.get('ui.embark.unavailable', { condition: current.condition ?? '' });
     else if (current?.note !== undefined) note = current.note;
     else if (this.tab === 1) {
-      // The hint turns over its three lines every EMBARK_HINT_SECONDS of real time and on each tab change.
+      // The hint turns over its lines every EMBARK_HINT_SECONDS of real time and on each tab change.
+      const hints = this.hints();
       const turn = Math.floor((this.host.now?.() ?? 0) / (EMBARK_HINT_SECONDS * 1000)) + this.tabChanges;
-      note = s.get(EMBARK_HINTS[turn % EMBARK_HINTS.length] ?? 'ui.embark.hint');
+      note = s.get(hints[turn % hints.length] ?? 'ui.embark.hint');
     }
     if (note !== null) wrapText(note, surface.cols - 2, noteRows).forEach((line, k) => label(surface, 1, noteRow + k, line, { fg: t.dim, keys: false }));
     this.drawKeys(surface, top + height - keys.length, keys);
+  }
+
+  /** The hint's lines: "bring linen" only while the wagon holds neither cloth nor bandages (T-1827). */
+  private hints(): readonly string[] {
+    const catalog = this.registry.table<CatalogRow & { item?: string }>('embarkCatalog');
+    const dressing = (item: string | undefined): boolean => item === 'cloth' || item === 'bandage';
+    const brought = this.session.supplies.some((l) => l.count > 0 && dressing(catalog.byId(l.entry)?.item)) || this.session.items.some((l) => dressing(l.item));
+    return brought ? EMBARK_HINTS.filter((key) => key !== 'ui.embark.hint_linen') : EMBARK_HINTS;
   }
 
   /** The keys line of string `key` as drawn: one row, with what a click does where it has room, or two on a grid too narrow for it. */

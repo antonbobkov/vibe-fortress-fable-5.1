@@ -75,6 +75,7 @@ import { unmarkSale } from '@systems/trade/depot-goods';
 import type { DueParty } from '@systems/threats/reader';
 import { AnimalFacts } from './facts';
 import { dropIfDown, flierLanded, flierStruck, isFlier, roostColony, tickFlier } from './fliers';
+import { cavernLedges } from '@systems/terrain/cavern-way';
 import { drewBlood, ofACavern, timorous } from './nerve';
 import { chunkCentre, fightNoise, hearsNoise, isDwarf, isHeavySleeperId, movementClassOf, packOf, senseless, strikeBack, tickAnimal, tileOf, wakeStruck, woundedToFlee, type BrainHost } from './brain';
 import { CONDITION_MAX, STARVE_TICKS, breedRadiusOk, conditionRise, isAdult, isDoorTile, pastureSide, stepOffDoor, thinkTame, type TameHost } from './tame';
@@ -1668,27 +1669,11 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     return out;
   }
 
-  /** The walkable floors of a cavern band, cached for the day. */
+  /** The ledges of a cavern, floors of its band under its own air, cached for the day: nothing is laid in what the fortress dug at that depth (T-1821). */
   private cavernTiles(tier: number): TileIndex[] {
     const cached = this.cavernTileCache[tier];
     if (cached !== null && cached !== undefined) return cached;
-    const band = CAVERN_BAND[tier - 1];
-    const out: TileIndex[] = [];
-    if (band !== undefined) {
-      const map = this.map;
-      for (let z = band[0]; z <= band[1]; z += 1) {
-        for (let y = 0; y < map.h; y += 1) {
-          for (let x = 0; x < map.w; x += 1) {
-            const i = map.index(x, y, z);
-            if (map.kindAt(i) !== TileKind.Floor || map.fluidLevelAt(i) > 0) continue;
-            // 03 § Sealed vaults: a vault's chamber lies in the band but is no part of the cavern.
-            if (map.isVaultStoneAt(i)) continue;
-            if (!this.readers.pathing.passable(i, 'walker')) continue;
-            out.push(i);
-          }
-        }
-      }
-    }
+    const out = CAVERN_BAND[tier - 1] === undefined ? [] : cavernLedges(this.map, this.readers.pathing, tier);
     this.cavernTileCache[tier] = out;
     return out;
   }

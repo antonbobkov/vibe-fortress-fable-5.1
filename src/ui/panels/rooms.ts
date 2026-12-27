@@ -19,6 +19,7 @@ import { nextRoom, sketchRoom, type RoomChoice, type RoomPattern, type RoomSide,
 import { captionButtons, drawnCols, keyCells, label, separator, wrapLabel } from '../widgets';
 import type { Surface } from '../surface';
 import { acceleratorLabel } from '../keymap';
+import { madeBeds } from '../other-beds';
 import { accel, buildings, items, whileWorldStands, type PanelContext } from './context';
 import { besideDeepWater, besideMagma, type TilePoint } from './designate';
 import { cellIcon, rowMark } from './gfx';
@@ -26,6 +27,7 @@ import { cellIcon, rowMark } from './gfx';
 /** The zone type the tool makes. */
 export const ROOM_ZONE = 'bedroom';
 const DOOR = 'door';
+const BED = 'bed';
 const SIDES: readonly RoomChoice['side'][] = ['near', 's', 'n', 'e', 'w', 'none'];
 /** Marks that leave ground to walk on. */
 const OPENS: ReadonlySet<Designation> = new Set([Designation.Dig, Designation.StairsUp, Designation.StairsDown, Designation.StairsUpDown, Designation.Ramp]);
@@ -69,7 +71,8 @@ export function siteOf(ctx: PanelContext, diggable: (i: TileIndex) => boolean, a
 interface PieceStock { readonly have: number; readonly waiting: number; readonly short: number; readonly recipeId: string | null }
 
 export class RoomTool {
-  bed = 'bed';
+  /** The kind of bed chosen with `[b]` or by a room copied; null while it goes by the stock ({@link bed}). */
+  picked: string | null = null;
   beds = 1;
   side: RoomChoice['side'] = 'near';
   priority = PRIORITY_DEFAULT;
@@ -85,6 +88,19 @@ export class RoomTool {
   /** What was ordered and does not stand yet: no other room is laid over it. */
   asked(ctx: PanelContext): ReadonlySet<TileIndex> {
     return ctx.readers.calendar.tick <= this.sent.tick + 1 ? this.sent.tiles : new Set();
+  }
+
+  /**
+   * The kind of bed the rooms get: the one chosen, else a bed; but when no bed lies in stock that is not spoken for and
+   * another kind made at a workshop does, that kind (T-1827: stone beds lay in stock and the rooms waited for wooden ones).
+   */
+  bed(ctx: PanelContext): string {
+    if (this.picked !== null) return this.picked;
+    const spare = (type: string): number => { const s = this.stock(ctx, type); return s.have - s.waiting; };
+    const b = buildings(ctx);
+    if (b === null || spare(BED) > 0) return BED;
+    const other = madeBeds(b).filter((type) => type !== BED).map((type) => ({ type, n: spare(type) })).sort((x, y) => y.n - x.n)[0];
+    return other !== undefined && other.n > 0 ? other.type : BED;
   }
 
   choice(): RoomChoice {
@@ -111,7 +127,7 @@ export class RoomTool {
     const b = buildings(ctx);
     const kinds = new Set(bedTypes(ctx));
     const beds = [...new Set(zone.tiles.map((t) => b?.at(t) ?? 0))].map((id) => b?.get(id)?.typeId ?? '').filter((id) => kinds.has(id));
-    if (beds[0] !== undefined) { this.bed = beds[0]; this.beds = Math.min(2, beds.length); }
+    if (beds[0] !== undefined) { this.picked = beds[0]; this.beds = Math.min(2, beds.length); }
     this.given.push({ id: -1, pattern: patternOf(ctx, zone.tiles) });
   }
 
@@ -137,9 +153,10 @@ export class RoomTool {
   }
 
   /** The order of a sketch: the digging first, so that 03 may refuse it, then the plan. */
-  commands(sketch: RoomSketch): Command[] {
+  commands(ctx: PanelContext, sketch: RoomSketch): Command[] {
+    const bed = this.bed(ctx);
     const pieces = [
-      ...sketch.beds.map((origin) => ({ buildingType: this.bed, origin, orientation: 0 })),
+      ...sketch.beds.map((origin) => ({ buildingType: bed, origin, orientation: 0 })),
       ...(sketch.door === null || sketch.door.hung ? [] : [{ buildingType: DOOR, origin: sketch.door.tile, orientation: sketch.door.side === 'n' || sketch.door.side === 's' ? 0 : 1 }]),
     ];
     const dig: Command = { type: 'Designate', tiles: sketch.digs, kind: 'dig', priority: this.priority };
@@ -202,7 +219,7 @@ export class RoomTool {
 
   nextBed(ctx: PanelContext): void {
     const kinds = bedTypes(ctx);
-    this.bed = kinds[(kinds.indexOf(this.bed) + 1) % Math.max(1, kinds.length)] ?? this.bed;
+    this.picked = kinds[(kinds.indexOf(this.bed(ctx)) + 1) % Math.max(1, kinds.length)] ?? this.picked;
   }
 
   nextCount(): void { this.beds = this.beds === 1 ? 2 : this.beds === 2 ? 0 : 1; }
@@ -214,9 +231,14 @@ export class RoomTool {
     return whileWorldStands(ctx, `room-piece:${type}`, () => pieceStock(ctx, type));
   }
 
+  /** The kinds the tool speaks of: the beds the next room gets, the wooden ones that wait while the stock chooses, and doors. */
+  pieces(ctx: PanelContext): string[] {
+    return [...new Set([this.bed(ctx), ...(this.picked === null ? [BED] : []), DOOR])];
+  }
+
   /** The beds and the doors that are short and that a built workshop makes: what `[o]` orders, both at once (T-1794). */
   missing(ctx: PanelContext): MissingPiece[] {
-    return [this.bed, DOOR].flatMap((type) => {
+    return this.pieces(ctx).flatMap((type) => {
       const s = this.stock(ctx, type);
       return s.short > 0 && s.recipeId !== null ? [{ type, recipeId: s.recipeId, quantity: s.short }] : [];
     });
@@ -294,7 +316,7 @@ export function sketchText(ctx: PanelContext, tool: RoomTool, sketch: RoomSketch
     s.get('ui.room.size', { w: rect.x1 - rect.x0 + 1, h: rect.y1 - rect.y0 + 1 }),
     sketch.digs.length === 0 ? '' : s.get('ui.room.digs', { n: sketch.digs.length }),
     door === null ? '' : s.get(door.hung ? 'ui.room.door_there' : 'ui.room.door', { side: s.get(`ui.room.side.${door.side}`) }),
-    sketch.beds.length === 0 ? '' : s.get(sketch.beds.length === 1 ? 'ui.room.bed_one' : 'ui.room.bed_two', { bed: typeName(ctx, tool.bed) }),
+    sketch.beds.length === 0 ? '' : s.get(sketch.beds.length === 1 ? 'ui.room.bed_one' : 'ui.room.bed_two', { bed: typeName(ctx, tool.bed(ctx)) }),
   ].filter((part) => part !== '').join(', ');
   const wet = sketch.digs.filter((i) => site.wet(i)).length;
   const wrong = [
@@ -334,8 +356,9 @@ export function drawRoomPanel(s: Surface, rect: Rect, tool: RoomTool, ctx: Panel
   };
   line(`${key('y')} ${strings.get('ui.zone.types_action')}`, act.back);
   row += wrapLabel(s, col, row, strings.get(tool.whole ? 'ui.room.help_whole' : 'ui.room.help'), { width, fg: t.dim, maxRows: Math.max(1, bottom - row) });
-  const bed = tool.stock(ctx, tool.bed);
-  line(`${key('b')} ${strings.get('ui.room.row.bed', { bed: typeName(ctx, tool.bed), n: bed.have })}`, () => tool.nextBed(ctx));
+  const kind = tool.bed(ctx);
+  const bed = tool.stock(ctx, kind);
+  line(`${key('b')} ${strings.get('ui.room.row.bed', { bed: typeName(ctx, kind), n: bed.have })}`, () => tool.nextBed(ctx));
   line(`${key('w')} ${strings.get(`ui.room.row.beds.${tool.beds}`)}`, () => tool.nextCount());
   line(`${key('d')} ${strings.get('ui.room.row.door', { side: strings.get(`ui.room.row.door.${tool.side}`) })}`, () => tool.nextSide());
   line(`${key('g')} ${strings.get(tool.whole ? 'ui.room.row.whole' : 'ui.room.row.floor')}`, () => { tool.whole = !tool.whole; });
@@ -356,7 +379,7 @@ export function drawRoomPanel(s: Surface, rect: Rect, tool: RoomTool, ctx: Panel
     if (next === null) row += wrapLabel(s, col, row, strings.get('ui.room.next_none'), { width, fg: t.dim, maxRows: 3 });
     else line(`${key('r')} ${strings.get('ui.room.next', { w: next.rect.x1 - next.rect.x0 + 1, h: next.rect.y1 - next.rect.y0 + 1 })}`, act.repeat);
   }
-  for (const type of [tool.bed, DOOR]) {
+  for (const type of tool.pieces(ctx)) {
     const stock = tool.stock(ctx, type);
     if (stock.waiting === 0 || stock.short === 0 || row >= bottom) continue;
     row += wrapLabel(s, col, row, strings.get('ui.room.short', { item: typeName(ctx, type), have: stock.have, n: stock.waiting }), { width, fg: t.alert, maxRows: 2 });

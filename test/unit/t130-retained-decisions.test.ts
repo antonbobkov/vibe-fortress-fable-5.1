@@ -14,7 +14,8 @@ function fauna(initial: number): TestWorld {
   const creatures = (rawTables()['creatures'] as SpeciesRow[]).map((row) => row.id === 'glow_beetle' ? { ...row, cavern: { ...row.cavern!, initial } } : row);
   const registry = loadContent({ overrides: { creatures, cavernSpawns: [] } });
   const w = new TestWorld({ seed: 't130-initial-fauna', registry, world: 'flat-test', embark: 'none' });
-  for (let y = 40; y < 45; y++) for (let x = 40; x < 45; x++) w.carve(w.index(x, y, 21), TileKind.Floor);
+  // A ledge under a cavern's own air: nothing is laid on floor with rock over it (T-1821).
+  for (let y = 40; y < 45; y++) for (let x = 40; x < 45; x++) { w.carve(w.index(x, y, 21), TileKind.Floor); w.carve(w.index(x, y, 22), TileKind.Open); }
   return w;
 }
 

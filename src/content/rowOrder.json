@@ -4386,5 +4386,9 @@
   {
     "table": "hints",
     "id": "hint_master"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_shuts_off"
   }
 ]

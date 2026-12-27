@@ -1571,7 +1571,7 @@ export class AnnouncementLog {
     // A breach that names no cavern or place keeps the plain line.
     if ((event.type === 'CavernBreached' || event.type === 'CavernOpened') && (typeof fields['cavern'] !== 'number' || params['x'] === undefined)) key = 'announce.cavern_breached_unplaced';
     // T-1783: with what lives there all on far shores, nothing can walk in, and the line says that.
-    else if ((event.type === 'CavernOpened' || (event.type === 'CavernBreached' && fields['open'] !== false)) && keptFromUs(readers, Number(fields['cavern']))) key = `${key}_kept`;
+    else if (fields['hole'] !== true && (event.type === 'CavernOpened' || (event.type === 'CavernBreached' && fields['open'] !== false)) && keptFromUs(readers, Number(fields['cavern']))) key = `${key}_kept`;
     if (event.type === 'AnimalStarving') key = this.animalStarvingKey(creatureId, readers, params);
     // 09 § Hunting: a hunter out of ammunition that can fetch none says where its launcher's lies.
     if (event.type === 'HuntAbandoned' && fields['reason'] === 'no_ammo' && typeof fields['hunterId'] === 'number') key = this.huntAmmoKey(fields['hunterId'], readers, params) ?? key;
@@ -1693,9 +1693,9 @@ export class AnnouncementLog {
     // 15 § Registrations: a quarrel says with whom; both dwarves' "Had an argument." is then no line of its own.
     if (key === 'announce.sulk.argue' && Number(fields['partnerId'] ?? 0) !== 0 && readers.entities.has(Number(fields['partnerId']), C.Creature)) {
       const one = this.strings.get('announce.sulk.argue.with', { ...params, other: this.creatureLabel(readers, Number(fields['partnerId']) as EntityId, false) });
-      if (typeof creatureId === 'number' && readers.entities.has(creatureId, C.Brain)) return this.announceCrowd(creatureId, key, params, one, severity, tick, focus);
+      if (typeof creatureId === 'number' && readers.entities.has(creatureId, C.Brain)) return this.announceCrowd(readers, creatureId, key, params, one, severity, tick, focus);
     }
-    if (LOG_CROWDS.includes(key) && typeof creatureId === 'number' && readers.entities.has(creatureId, C.Brain)) return this.announceCrowd(creatureId, key, params, text, severity, tick, focus);
+    if (LOG_CROWDS.includes(key) && typeof creatureId === 'number' && readers.entities.has(creatureId, C.Brain)) return this.announceCrowd(readers, creatureId, key, params, text, severity, tick, focus);
     // 14 § Registrations: a room the log has already told as fine as this, or finer, is no news (a chair moved and put back).
     if (key === 'announce.room_quality' && this.roomTold(String(params['room'] ?? ''), Number(fields['tier']))) severity = 'note';
     // A blow that does no damage says so, rather than "0 edge".
@@ -2563,17 +2563,22 @@ export class AnnouncementLog {
    * 24 § Announcements and the log: the news of `LOG_CROWDS`, which a fight brings to one dwarf after another, is one line a day,
    * as the starving line is, and it moves to the newest place when it is news: "Ivar Coaleye is wounded and needs care.", then "3 dwarves are wounded and need care: Ivar, Asa, Liv."
    * It goes to the latest dwarf, and it is news (a flash, a pause) by the starving line's rule. A dwarf it names already makes none.
+   * One that has died since is named no more; with none of them left alive the line stays as it was and a new one begins (T-1827).
    */
-  private announceCrowd(id: number, key: string, params: Readonly<Record<string, string | number>>, one: string, severity: Severity, tick: number, focus: TileIndex | undefined): Announced | null {
+  private announceCrowd(readers: ReaderSet, id: number, key: string, params: Readonly<Record<string, string | number>>, one: string, severity: Severity, tick: number, focus: TileIndex | undefined): Announced | null {
     const name = String(params['dwarf'] ?? '');
     const open = this.crowds.get(key);
-    if (open === undefined || !this.lines.includes(open.line) || dayIndexOf(open.line.tick) !== dayIndexOf(tick)) {
+    const alive = (who: number): boolean => who === id || readers.entities.has(who, C.Brain);
+    if (open === undefined || !this.lines.includes(open.line) || dayIndexOf(open.line.tick) !== dayIndexOf(tick) || (!open.ids.includes(id) && !open.ids.some(alive))) {
       const line = this.append(severity, one, tick, focus, undefined, key);
       line.subject = id;
       this.crowds.set(key, { line, ids: [id], names: [name], told: { n: 1, tick } });
       return { line, severity, focus };
     }
     if (open.ids.includes(id)) return null;
+    const living = open.ids.map(alive);
+    open.names = open.names.filter((_, k) => living[k]);
+    open.ids = open.ids.filter((_, k) => living[k]);
     open.ids.push(id);
     open.names.push(name);
     const said = this.say(`${key}.many`, { ...params, count: open.names.length, names: this.firstNames(open.names) });

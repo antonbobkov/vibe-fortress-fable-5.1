@@ -58,6 +58,8 @@ export interface TerrainReader {
   hallWalk(): number;
   /** Where cavern `n` lies open now, a tile, or -1 while it is shut. */
   cavernWay(n: number): TileIndex;
+  /** Where the hall can walk out on a ledge up cavern `n`'s wall, the first such tile, or -1: what lives on the ledges can come by it. */
+  cavernLedge(n: number): TileIndex;
   /** Cavern `n` has been open, now or once: what tells one shut again from one only ever seen. */
   cavernEntered(n: number): boolean;
   /** The dwarves cut off from the hall on the far side of a cavern's way, ascending. */
@@ -214,6 +216,7 @@ export function makeReader(
       return view === null ? 0 : hallLabel(view);
     },
     cavernWay: (n) => core.cavernWayNow(n, core.wayShown),
+    cavernLedge: (n) => core.cavernLedgeNow(n),
     cavernEntered: (n) => core.cavernBreached[n - 1] === true && !core.cavernWatch.some(([c]) => c === n),
     farShore: (n) => {
       const view = core.hallView();
