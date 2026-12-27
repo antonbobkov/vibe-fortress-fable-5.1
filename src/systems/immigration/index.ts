@@ -42,8 +42,8 @@ export type { TravellerView } from './traveller';
 const NO_WAY = 'no_way';
 
 /** `28`: every `GuestLine.line` and `GuestGone.end`, each with a line of the log. */
-const GUEST_LINES = ['asks', 'sat_up', 'soon', 'late', 'arrived', 'left'] as const;
-const GUEST_ENDS = ['declined', 'refused', 'unanswered', 'sent', 'hungry', 'unseen', 'lesson', 'sold', 'caught', 'robbed', 'sat', 'stayed', 'took', 'without', 'bones', 'earth', 'great', 'fair', 'poor', 'fought', 'turned_back', 'bereft'] as const;
+const GUEST_LINES = ['waits', 'rider_waits', 'asks', 'sat_up', 'soon', 'late', 'arrived', 'left'] as const;
+const GUEST_ENDS = ['declined', 'no_word', 'refused', 'unanswered', 'sent', 'hungry', 'unseen', 'lesson', 'sold', 'caught', 'robbed', 'sat', 'stayed', 'took', 'without', 'bones', 'earth', 'great', 'fair', 'poor', 'fought', 'turned_back', 'bereft'] as const;
 
 export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
   readonly id = '21';
@@ -133,7 +133,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       ctx.register.announcement('GuestCame', { severity: 'alert', stringKey: `announce.guest.came.${kind}`, oneOf: { field: 'kind', values: [kind] } });
       ctx.register.announcement('GuestLetIn', { severity: 'note', stringKey: `announce.guest.let_in.${kind}`, oneOf: { field: 'kind', values: [kind] } });
     }
-    for (const line of GUEST_LINES) ctx.register.announcement('GuestLine', { severity: line === 'arrived' ? 'alert' : 'note', stringKey: `announce.guest.${line}`, oneOf: { field: 'line', values: [line] } });
+    for (const line of GUEST_LINES) ctx.register.announcement('GuestLine', { severity: ['arrived', 'waits', 'rider_waits'].includes(line) ? 'alert' : 'note', stringKey: `announce.guest.${line}`, oneOf: { field: 'line', values: [line] } });
     for (const grade of ['great', 'fair', 'poor']) ctx.register.announcement('GuestFeast', { severity: 'alert', stringKey: `announce.guest.feast.${grade}`, oneOf: { field: 'grade', values: [grade] } });
     for (const end of GUEST_ENDS) ctx.register.announcement('GuestGone', { severity: end === 'robbed' ? 'alert' : 'note', stringKey: `announce.guest.gone.${end}`, oneOf: { field: 'end', values: [end] } });
     ctx.register.announcement('GuestDied', { severity: 'alert', stringKey: 'announce.guest.died' });

@@ -26,7 +26,7 @@ import { findHallWay, type HallWay } from '@systems/threats/open-hall';
 import { findEdgeTiles } from '@systems/threats/parties';
 import { equipGuard } from '@systems/trade/caravan';
 import {
-  GUEST_FIND_DAYS, GUEST_FIRST_DAY, GUEST_HUNGRY_DAYS, GUEST_LEAVE_DAYS, GUEST_PERMILLE, GUEST_QUIET_DAYS, GUEST_REST_DAYS, GUEST_WAIT_HOURS, KEY_PROFESSIONS,
+  GUEST_FIND_DAYS, GUEST_FIRST_DAY, GUEST_HUNGRY_DAYS, GUEST_LEAVE_DAYS, GUEST_PERMILLE, GUEST_QUIET_DAYS, GUEST_REMIND_HOURS, GUEST_REST_DAYS, GUEST_WAIT_HOURS, KEY_PROFESSIONS,
   KIN_SIT_DAYS, KIN_STAY_PERMILLE, KIN_WAIT_DAYS, MAKER_LOOK_DAYS, MAKER_THIEF_HOUR, MAKER_WATCH_TILES, MAKER_XP, THANE_FEAST_HOUR, THANE_FIGHT_TILES,
   THANE_HOUR, THANE_LAST_HOUR, THANE_LEAVE_HOUR, THANE_LEFT_PERMILLE, THANE_PARTY, THANE_PUT_OFF_DAYS, THANE_SOON_DAYS, THANE_WARN_DAYS, TRAVELLER_DRINKS,
   TRAVELLER_MEALS, TRAVELLER_SEATS, TRAVELLER_SUPPER_HOUR,
@@ -56,9 +56,9 @@ export interface GuestState extends GuestSelf {
   /** Those of them on the map, the first of them first; empty while they are on the road. */
   readonly ids: readonly EntityId[];
   readonly until?: Tick;
-  /** The day a Thane comes, and what was told of it by now. */
+  /** The day a Thane comes, and what was told by now: `waits`, that an answer is still wanting. */
   readonly due?: Tick;
-  readonly told?: 'soon' | 'late';
+  readonly told?: 'waits' | 'soon' | 'late';
   /** Since when they are in the hall. */
   readonly since?: Tick;
   /** Who is walking where. */
@@ -166,9 +166,9 @@ export class Guests {
     const { now } = this.state;
     if (now === undefined) { if (hour === KNOCK_HOUR) this.knock(ctx); return; }
     switch (now.phase) {
-      case 'word': if (ctx.tick >= (now.until ?? 0)) this.close(ctx, now, 'declined'); return;
+      case 'word': if (ctx.tick >= (now.until ?? 0)) this.close(ctx, now, 'no_word'); else this.remind(ctx, now); return;
       case 'road': this.road(ctx, now, hour); return;
-      case 'door': if (ctx.tick >= (now.until ?? 0)) this.goOut(ctx, now, 'unanswered'); return;
+      case 'door': if (ctx.tick >= (now.until ?? 0)) this.goOut(ctx, now, 'unanswered'); else this.remind(ctx, now); return;
       case 'leaving': if ((now.walks ?? []).length === 0) this.set({ ...now, walks: this.waysOut(ctx, now) }); return;
       case 'guest': break;
     }
@@ -178,6 +178,13 @@ export class Guests {
     else if (at.kind === 'kin') this.kin(ctx, at, hour);
     else if (at.kind === 'mother') this.mother(ctx, at);
     else this.thane(ctx, at, hour);
+  }
+
+  /** § At the door: the wait is nearly over, and nobody has answered. */
+  private remind(ctx: TickContext, now: GuestState): void {
+    if (now.told !== undefined || ctx.tick < (now.until ?? 0) - GUEST_REMIND_HOURS * TICKS_PER_HOUR) return;
+    this.set({ ...now, told: 'waits' });
+    ctx.emit({ type: 'GuestLine', id: now.ids[0] ?? 0, line: now.phase === 'word' ? 'rider_waits' : 'waits', name: now.name, hours: GUEST_REMIND_HOURS, ...(now.hall === undefined ? {} : { hall: now.hall }) });
   }
 
   private set(now: GuestState): void {
@@ -255,10 +262,10 @@ export class Guests {
       return OK;
     }
     if (now.phase === 'word') {
-      const { until: _until, ...rest } = now;
+      const { until: _until, told: _told, ...rest } = now;
       this.set({ ...rest, phase: 'road' });
     } else if (now.phase === 'door') {
-      const { until: _until, ...rest } = now;
+      const { until: _until, told: _told, ...rest } = now;
       this.set({ ...rest, phase: 'guest', since: ctx.tick });
       this.sit(ctx, this.state.now as GuestState);
     } else return OK;

@@ -1203,7 +1203,7 @@ export class AnnouncementLog {
     if (typeof idea === 'number' && event.type !== 'ArtifactMade') line.idea = idea;
     if (event.type === 'MidwinterOffered') line.feast = true;
     if (event.type === 'TravellerOffered') line.traveller = event['id'] as EntityId;
-    if (event.type === 'GuestCame') line.guest = String(event['name']);
+    if (event.type === 'GuestCame' || (event.type === 'GuestLine' && /waits$/.test(String(event['line'])))) line.guest = String(event['name']);
     const sortieId = (event as unknown as Record<string, unknown>)['sortieId'];
     if (event.type === 'SortieReturned' && taleTold(readers, sortieId)) line.tale = sortieId as number;
     if (event.type === 'RaidersOffer') line.raiders = event['partyId'] as EntityId;

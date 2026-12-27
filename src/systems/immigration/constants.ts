@@ -120,6 +120,7 @@ export const GUEST_QUIET_DAYS = 10;
 export const GUEST_PERMILLE = 40;
 /** Hours they wait at the door, or a rider for his answer. */
 export const GUEST_WAIT_HOURS = 24;
+export const GUEST_REMIND_HOURS = 6;
 /** Evenings running with nothing on the table after which they go. */
 export const GUEST_HUNGRY_DAYS = 2;
 /** Days a leave may take. */

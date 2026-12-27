@@ -313,7 +313,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `TravellerDied` | `id, name, civ, guest` | 21 (on their `CreatureDied`; `guest` when they had sat at the hearth) | 15, ui |
 | `GuestCame` | `id, kind, name, civ, hours[, tile, skill, item, dead, deadName, relation, hall, due, count]` | 21 (28 § At the door, on `HourPassed`: `kind` is `maker`, `kin`, `mother` or `thane`; a Thane's rider has `id` 0 and says when, `due`, and how many) | ui |
 | `GuestLetIn` | `id, kind, name, civ[, due, hall]` | 21 (on `AnswerGuest`, a yes) | ui |
-| `GuestLine` | `id, line, name[, item, dead, deadName, hall, due, short[], tile]` | 21 (`line` is `asks`, `sat_up`, `soon`, `late`, `arrived` or `left`: 28) | 10 (`sat_up`: the lingerer goes at sunrise), ui |
+| `GuestLine` | `id, line, name[, hours, item, dead, deadName, hall, due, short[], tile]` | 21 (`line` is `waits`, `rider_waits`, `asks`, `sat_up`, `soon`, `late`, `arrived` or `left`: 28) | 10 (`sat_up`: the lingerer goes at sunrise), ui |
 | `GuestFeast` | `id, name, hall, guests, grade, short[]` | 21 (28 § The Thane next door; `short` names what is wanting) | 10 (holds the evening), ui |
 | `GuestGone` | `id, kind, name, civ, end[, item, bars, byId, skill, pupil, dead, deadName, hall]` | 21 (how it came out, `end`: 28) | 10 (`lesson`: an idea), 14 (`took`: the dead is at rest), 15, 18 (`mother`), 20, ui |
 | `GuestDied` | `id, kind, name, civ, first` | 21 (on their `CreatureDied`; `first`: not one of a Thane's company) | 15, 20, ui |

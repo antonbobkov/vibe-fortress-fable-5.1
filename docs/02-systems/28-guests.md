@@ -25,7 +25,7 @@ When nothing is the matter, somebody comes to the door who wants something and l
 
 ### At the door
 
-`GuestCame` is an alert that pauses the game once, as the traveller's knock does ([24](24-ui-and-input.md) § Announcements and the log). They stand on the first tile under a roof past the way in and wait `GUEST_WAIT_HOURS`; no answer is a no. `AnswerGuest { answer: 'yes' }` lets them in; `no` turns them away, or sends home one who is in already.
+`GuestCame` is an alert that pauses the game once, as the traveller's knock does ([24](24-ui-and-input.md) § Announcements and the log). They stand on the first tile under a roof past the way in and wait `GUEST_WAIT_HOURS`; no answer is a no. The line says that they wait for one and where it is given, and `GUEST_REMIND_HOURS` before the end, if there has been none, a second alert says that they still do (`GuestLine` `waits`, for a Thane's rider `rider_waits`). `AnswerGuest { answer: 'yes' }` lets them in; `no` turns them away, or sends home one who is in already.
 
 A guest eats a meal and has a drink of an evening, and is in every count of how long the stores last, for the days they still stay (`guestFare`, 21 *In the counts*). `GUEST_HUNGRY_DAYS` evenings running with no food, and they go. Between whiles they sit by the hearth. Nobody goes home in a battle or under an alert: they stay in, and go on the first quiet morning. A leave that is not done in `GUEST_LEAVE_DAYS`, a hall shut up with them in it say, is done then; who lies unconscious does not go.
 
@@ -58,7 +58,7 @@ An old goblin with a white cloth on a stick, `MOTHER_AFTER_DAYS` after a goblin 
 
 ### The Thane next door
 
-To a hall of `THANE_POPULATION` with a dining hall or a hearth hall, never for a winter: a rider brings word that a Thane of a hall of the Mountainhome means to come in `THANE_WARN_DAYS` with four of their people, to be feasted. A no costs a little of their regard (`declined`).
+To a hall of `THANE_POPULATION` with a dining hall or a hearth hall, never for a winter: a rider brings word that a Thane of a hall of the Mountainhome means to come in `THANE_WARN_DAYS` with four of their people, to be feasted. The rider waits for the answer as a guest at the door does. A no costs a little of their regard (`declined`); no answer costs nothing, and nobody comes (`no_word`).
 
 - **Asks** for an evening: drink and good meals for the whole hall and themselves, and seats, as a midwinter feast does (10 § The midwinter feast), a hall to eat in, dining hall or hearth hall, of tier `THANE_HALL_TIER` or better, and a bed for each that nobody owns. The page counts it all afresh. `THANE_SOON_DAYS` before, a line says what is wanting still.
 - They come on foot from their edge at `THANE_HOUR`, armed as their people's caravan guards are. While the road is not quiet they put it off, a day at a time, to `THANE_PUT_OFF_DAYS` (`turned_back`).
@@ -84,7 +84,7 @@ Every end has its worth with the guest's people ([20](20-trade-and-caravans.md) 
 
 **Events emitted.** `GuestCame`, `GuestLetIn`, `GuestLine`, `GuestFeast`, `GuestGone`, `GuestDied`; `ImmigrantsArrived { …, guest }` for one who stays, which is no wave.
 
-**Registrations.** `GuestCame`, `GuestFeast`, `GuestDied`, the arrival of a Thane and a theft are alerts; the rest are notes.
+**Registrations.** `GuestCame`, `GuestFeast`, `GuestDied`, the arrival of a Thane, the word that an answer is still wanting and a theft are alerts; the rest are notes.
 
 ## Player-facing behavior
 
@@ -101,7 +101,7 @@ Checked with `test/unit/immigration/guests.test.ts`, which walks each kind from 
 | `GUEST_FIRST_DAY` / `GUEST_LATER_YEAR` | 57 / 2 | The first day of all, for kin, and the year from which the others come |
 | `GUEST_REST_DAYS` / `GUEST_QUIET_DAYS` | 30 / 10 | Days since the last guest, and since the last fight (*unmeasured*) |
 | `GUEST_PERMILLE` | 40 | Chance a day that may bring one (*unmeasured*) |
-| `GUEST_WAIT_HOURS` | 24 | They wait for an answer |
+| `GUEST_WAIT_HOURS` / `GUEST_REMIND_HOURS` | 24 / 6 | They wait for an answer, and are told of again so long before the end |
 | `GUEST_HUNGRY_DAYS` | 2 | Evenings with no food, and they go |
 | `GUEST_LEAVE_DAYS` | 3 | Days a leave may take |
 | `GUEST_FIND_DAYS` | 2 | Days they look for a way to what they came for |

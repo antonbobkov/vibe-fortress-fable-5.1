@@ -22,3 +22,9 @@ Summer 16, a pause: "A rider: Thane Yrsa Runeborn of Frostholm hears that one ea
 ## How to reproduce
 
 `b03-su6` in the main checkout's `out/t-playtest-58-saves/`: run to Summer 16, ten o'clock.
+
+## Decision
+
+- The four lines say that an answer is wanted and where it is given. The rider's says "would come", and that he waits a day.
+- Six hours before the end a second alert says so again, for each kind of guest. It opens the same page. It does not stop the game by itself.
+- Silence sends the rider home with a line of its own and costs nothing. A no that is said costs 2 with the Mountainhome, as before, and the page says both.

@@ -6125,7 +6125,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.guest.road': 'They come in {n|day|days}, if the road is quiet.',
   'ui.guest.maker.asks': 'They have asked twice where {item} is kept at night.',
   'ui.guest.waits': 'They wait {n|hour|hours} more. No answer is a no.',
-  'ui.guest.rider_waits': 'The rider waits {n|hour|hours} more. No answer is a no.',
+  'ui.guest.rider_waits': 'The rider waits {n|hour|hours} more. No answer is a no that costs nothing. To say no costs a little of their regard.',
   'ui.guest.takes.maker': 'They stay about four days and eat with the hall. Nobody here knows them. Not all who ask after a fine thing come only to look.',
   'ui.guest.takes.kin': 'They eat with the hall while they are here.',
   'ui.guest.takes.mother': 'She eats nothing. She will see the way in, and what stands in it, and she has other sons.',

@@ -59,7 +59,7 @@ describe('28: the maker', () => {
     const h = autumn('guests-maker');
     const who = maker(h);
     expect(who).toMatchObject({ kind: 'maker', phase: 'door', hours: 24, foundIt: false });
-    expect(said(h, 'GuestCame')).toMatch(/^! Orm Coldvein, a weaponsmith of the Mountainhome, stands at the door\. They have walked for nine days to look at Grimhammer\.$/);
+    expect(said(h, 'GuestCame')).toMatch(/^! Orm Coldvein, a weaponsmith of the Mountainhome, stands at the door\. They have walked for nine days to look at Grimhammer\. Your answer: \[u\] \[h\]\.$/);
     expect(answer(h, 'yes')).toMatchObject({ ok: true });
     expect(gone(h)).toBe(true);
     expect(last(h, 'GuestGone')).toMatchObject({ kind: 'maker', end: 'lesson', skill: 'weaponsmithing' });
@@ -179,6 +179,25 @@ describe('28: the captain\'s mother', () => {
 
 describe('28: the Thane next door', () => {
   const thane = (h: Hall): GuestView => comes(h, { kind: 'thane', hall: 'Coldhold' });
+
+  it('the rider says that he waits, says it again, and goes home without a word, which costs nothing; a no does', () => {
+    const h = autumn('guests-rider');
+    thane(h);
+    expect(said(h, 'GuestCame')).toMatch(/hears that one eats well here, and would come on \w+ \d+, five in all\. The rider waits a day for your answer: \[u\] \[h\]\.$/);
+    expect(wait(h, () => h.w.events('GuestLine').length > 0, 1)).toBe(true);
+    expect(said(h, 'GuestLine')).toMatch(/^! The rider of Thane Orm Coldvein of Coldhold still waits, and goes in 6 hours if nobody answers: \[u\] \[h\]\.$/);
+    expect(gone(h, 1)).toBe(true);
+    expect(h.w.events('GuestLine')).toHaveLength(1);
+    expect(last(h, 'GuestGone')).toMatchObject({ end: 'no_word' });
+    expect(said(h, 'GuestGone')).toContain('goes home without one. Thane Orm Coldvein of Coldhold will eat somewhere else.');
+    expect(rep(h)).toBe(0);
+    const other = autumn('guests-rider-no');
+    thane(other);
+    answer(other, 'no');
+    expect(gone(other, 1)).toBe(true);
+    expect(last(other, 'GuestGone')).toMatchObject({ end: 'declined' });
+    expect(rep(other)).toBe(-2);
+  });
 
   it('sends word, comes with company, is feasted, and says what they think', () => {
     const h = autumn('guests-thane');
