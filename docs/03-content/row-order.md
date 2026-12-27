@@ -1089,3 +1089,12 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | guest_fought |
 | thoughts | guest_died |
 | thoughts | goblin_said_thanks |
+| sounds | horn_out |
+| sounds | horn_home |
+| sounds | horn_thin |
+| sounds | knock |
+| sounds | growl |
+| sounds | bones |
+| sounds | quill |
+| sounds | clink |
+| sounds | ghost |

@@ -303,9 +303,9 @@ export interface SoundDef {
   readonly name: string;
   /**
    * `work:<job type>` (`work:craft@<building type>` for a workshop's own), `done:<job type>`,
-   * `event:<type>` or `event:<type>.<field>=<value>`, either with `@<field>` for the tile it is heard
-   * at, `moment:` the same without the `@`, `ui:<click|toggle>`, `ambient:<layer>`, `door`, `water`,
-   * `magma` (sounds.md § Recipes, 26-audio.md).
+   * `event:<type>`, with any number of `.<field>=<value>` and `.<field>!=<value>`, and `@<field>` for
+   * the tile it is heard at, `moment:` the same without the `@`, `ui:<click|toggle|quill>`,
+   * `ambient:<layer>`, `door`, `water`, `magma` (sounds.md § Recipes, 26-audio.md).
    */
   readonly plays: readonly string[];
   readonly cadenceMs: number;
@@ -326,19 +326,36 @@ export interface SoundDef {
   readonly hits: number;
   readonly hitGapMs: number;
   readonly varyPercent: number;
+  /** The rise of each strike, ms; absent, the 2 ms of a blow. */
+  readonly attackMs?: number;
+  /** The pitch of each strike, times the row's; absent, all alike. */
+  readonly steps?: readonly number[];
 }
 
 /**
  * The forms of a sound's `plays` entry (sounds.md § Recipes). Groups: 1 `work` or `done`, 2 the job
- * type, 3 a workshop's building type; 4 `event` or `moment`, 5 the event type, 6 a field, 7 its value,
+ * type, 3 a workshop's building type; 4 `event` or `moment`, 5 the event type, 6 the field it must have
+ * first, 7 its value (all its conditions: {@link soundConditions}),
  * 8 the field whose tile it is heard at; 9 `ui` or `ambient`, 10 its name.
  */
-export const SOUND_TRIGGER = /^(?:(work|done):([a-z_]+)(?:@([a-z_]+))?|(event|moment):([A-Za-z]+)(?:\.([A-Za-z]+)=([A-Za-z0-9_]+))?(?:@([A-Za-z]+))?|(ui|ambient):([a-z_]+)|door|water|magma)$/;
+export const SOUND_TRIGGER = /^(?:(work|done):([a-z_]+)(?:@([a-z_]+))?|(event|moment):([A-Za-z]+)(?:\.([A-Za-z]+)=([A-Za-z0-9_]+))?(?:\.[A-Za-z]+!?=[A-Za-z0-9_]+)*(?:@([A-Za-z]+))?|(ui|ambient):([a-z_]+)|door|water|magma)$/;
+
+/** What an event must be for a trigger: `field` with the value, or without it (`not`). */
+export interface SoundCondition {
+  readonly field: string;
+  readonly not: boolean;
+  readonly value: string;
+}
+
+/** The conditions of an `event:` or `moment:` entry, in its order. */
+export function soundConditions(entry: string): SoundCondition[] {
+  return [...entry.matchAll(/\.([A-Za-z]+)(!?)=([A-Za-z0-9_]+)/g)].map((m) => ({ field: m[1] as string, not: m[2] === '!', value: m[3] as string }));
+}
 
 /** The interface's sounds (26-audio.md § Interface sounds). */
-export const SOUND_UI_NAMES: readonly string[] = ['click', 'toggle'];
+export const SOUND_UI_NAMES: readonly string[] = ['click', 'toggle', 'quill'];
 /** The ambience layers that have cues (26-audio.md § Ambience). */
-export const SOUND_AMBIENT_LAYERS: readonly string[] = ['birds', 'night', 'cave', 'magma', 'roost'];
+export const SOUND_AMBIENT_LAYERS: readonly string[] = ['birds', 'night', 'cave', 'magma', 'roost', 'feast', 'ghost'];
 
 const SEMITONES: Readonly<Record<string, number>> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const PITCH = /^([A-G])(#|b)?([0-8])$/;
@@ -1542,8 +1559,8 @@ export const SCHEMAS: Record<string, TableSchema> = {
     id: nonEmptyStr,
     name: nonEmptyStr,
     plays: arr(nonEmptyStr, 1),
-    cadenceMs: intIn(0, 10000),
-    gapMs: intIn(0, 10000),
+    cadenceMs: intIn(0, 60000),
+    gapMs: intIn(0, 600000),
     levelPercent: intIn(1, 100),
     toneHz: intIn(0, 12000),
     partials: arr(numIn(0.25, 16)),
@@ -1560,6 +1577,8 @@ export const SCHEMAS: Record<string, TableSchema> = {
     hits: intIn(1, 8),
     hitGapMs: intIn(0, 1000),
     varyPercent: intIn(0, 50),
+    attackMs: opt(intIn(3, 1000)),
+    steps: opt(arr(numIn(0.25, 4), 1)),
   }),
 
   intro: {

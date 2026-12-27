@@ -191,6 +191,9 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | The stranger in the cage | Our raid lets somebody out who is not ours: a merchant who tells the Hillfolk of it, or a dwarf who asks to stay | 27 § The freed | `Captivity.strangers` (`sorties/held.ts`) |
 | They lie on the road | An old hall's goblins sometimes leave the hall alone and sit down on the road the caravan is due on. The caravan stops short of the valley, waits four days and turns back for the year, unless somebody goes out into the open, where there is no gate to stand in. If nobody goes, the next lot does it again, and says why | 18 § What an old hall is worth, *The road* | `AIM_PERMILLE` to 0 (`threats/constants.ts`) removes it and the call |
 | He killed my brother here | A goblin captain with a name comes for the one dwarf who killed the last captain, stands before the hall with his whole party holding its hands, and calls him out alone. Send him, and the rest go home whoever wins. Keep him in, and they come in. Or fall on them all while they stand there talking, which is the best plan and the worst manners | 18 § What an old hall is worth, *The call*; 16 § Squads, *A duel* | `AIM_PERMILLE` to 0 (`threats/constants.ts`) |
+| The horn tells who came home | A party blows three full notes at the gate when everyone is back, and two thin falling ones when somebody is not. The player knows before he reads it | [26](02-systems/26-audio.md) § Moments | The rows `horn_home` and `horn_thin` of [sounds.md](03-content/sounds.md) |
+| The crickets stop | A mist night has no sound. The wind, the birds and the insects fall silent at dusk, and that is how one hears it | 26 § Ambience, The hush of the mist | `AMBIENCE_MIST_HUSH` to 1 |
+| Heard before it is seen | By night something sighs near one of the dead who has not left, and more often while nobody has seen it yet | 26 § Ambience | The row `ghost` of sounds.md |
 
 ## Candidates, not yet planned
 

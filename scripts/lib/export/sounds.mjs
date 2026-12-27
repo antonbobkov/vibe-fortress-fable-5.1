@@ -34,5 +34,7 @@ export function exportSounds() {
     hits: int(row.Hits),
     hitGapMs: int(row['Hit gap (ms)']),
     varyPercent: int(row['Vary (%)']),
+    ...(isBlank(row['Attack (ms)']) ? {} : { attackMs: int(row['Attack (ms)']) }),
+    ...(isBlank(row.Steps) ? {} : { steps: plain(row.Steps).split(' ').map(Number) }),
   }));
 }

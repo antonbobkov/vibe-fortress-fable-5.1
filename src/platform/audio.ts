@@ -102,9 +102,9 @@ export interface AmbienceOut {
   setAmbienceAudible(audible: boolean): void;
   /**
    * Bring the loop `id` to `gain` over `fadeS`: `render` makes it the first time it sounds; a loop
-   * brought to 0 stops once faded.
+   * brought to 0 stops once faded. `pan` places it as it does a sound, and it goes there over `fadeS`.
    */
-  setLoop(id: string, render: (sampleRate: number) => Float32Array, gain: number, fadeS: number): void;
+  setLoop(id: string, render: (sampleRate: number) => Float32Array, gain: number, fadeS: number, pan?: number): void;
   /** Play the sample `id` now on the ambience's bus, at `gain`, placed at `pan` and played at `rate`. */
   playAmbient(id: string, render: (sampleRate: number) => Float32Array, gain: number, pan: number, rate: number): void;
 }
@@ -160,7 +160,7 @@ export class WebAudioSynth implements SynthOut, SoundOut, CueOut, MixOut, Ambien
   private ambienceVolume = 0;
   private ambienceAudible = false;
   /** The loops playing: their source, their gain and when a loop brought to 0 stops. */
-  private readonly loops = new Map<string, { source: AudioBufferSourceNode; gain: GainNode; target: number; stop: ReturnType<typeof setTimeout> | null }>();
+  private readonly loops = new Map<string, { source: AudioBufferSourceNode; gain: GainNode; panner: StereoPannerNode | null; target: number; pan: number; stop: ReturnType<typeof setTimeout> | null }>();
   private suspendTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly ctx: AudioContext, reverbSeconds: number, private readonly suspendDelaySeconds = 0) {
@@ -303,7 +303,7 @@ export class WebAudioSynth implements SynthOut, SoundOut, CueOut, MixOut, Ambien
     this.playOn(this.amb, id, render, gain, pan, rate);
   }
 
-  setLoop(id: string, render: (sampleRate: number) => Float32Array, gain: number, fadeS: number): void {
+  setLoop(id: string, render: (sampleRate: number) => Float32Array, gain: number, fadeS: number, pan = 0): void {
     const ctx = this.ctx;
     const now = ctx.currentTime;
     const tau = Math.max(0.01, fadeS / 3);
@@ -317,10 +317,20 @@ export class WebAudioSynth implements SynthOut, SoundOut, CueOut, MixOut, Ambien
       const level = ctx.createGain();
       level.gain.value = 0;
       source.connect(level);
-      level.connect(this.amb);
+      const panner = typeof ctx.createStereoPanner === 'function' ? ctx.createStereoPanner() : null;
+      if (panner !== null) {
+        panner.pan.value = Math.max(-1, Math.min(1, pan));
+        level.connect(panner);
+        panner.connect(this.amb);
+      } else level.connect(this.amb);
       source.start(now);
-      loop = { source, gain: level, target: 0, stop: null };
+      loop = { source, gain: level, panner, target: 0, pan, stop: null };
       this.loops.set(id, loop);
+    }
+    // One that fades out stays where it is.
+    if (gain > 0 && pan !== loop.pan) {
+      loop.pan = pan;
+      loop.panner?.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)), now, tau);
     }
     if (gain === loop.target) return;
     loop.target = gain;
@@ -338,6 +348,7 @@ export class WebAudioSynth implements SynthOut, SoundOut, CueOut, MixOut, Ambien
         try { ending.source.stop(); } catch { /* already stopped */ }
         ending.source.disconnect();
         ending.gain.disconnect();
+        ending.panner?.disconnect();
       }, fadeS * 2000);
     }
   }

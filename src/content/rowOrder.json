@@ -4322,5 +4322,41 @@
   {
     "table": "thoughts",
     "id": "goblin_said_thanks"
+  },
+  {
+    "table": "sounds",
+    "id": "horn_out"
+  },
+  {
+    "table": "sounds",
+    "id": "horn_home"
+  },
+  {
+    "table": "sounds",
+    "id": "horn_thin"
+  },
+  {
+    "table": "sounds",
+    "id": "knock"
+  },
+  {
+    "table": "sounds",
+    "id": "growl"
+  },
+  {
+    "table": "sounds",
+    "id": "bones"
+  },
+  {
+    "table": "sounds",
+    "id": "quill"
+  },
+  {
+    "table": "sounds",
+    "id": "clink"
+  },
+  {
+    "table": "sounds",
+    "id": "ghost"
   }
 ]

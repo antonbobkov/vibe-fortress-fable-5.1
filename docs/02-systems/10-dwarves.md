@@ -356,6 +356,7 @@ A *lingerer* is a dead dwarf that has not left: a creature of the species `linge
 - `dwarves.whim()` — the Thane's whim of the season: its row id, its text, its kind, its count, its progress now (`have`) and whether it is met now; null when there is none (§ The Thane's whim)
 - `dwarves.whimBed()` — `{ id, stuffing }`, the bed a wish not met yet waits for and the stuffing's material; null when there is none (§ The Thane's whim, *A bed made up first*)
 - `dwarves.midwinter()` — this winter's feast while its evening is to come: whether it is offered, called or declined, the days to it, the guests, what it takes and how much of each there is, how it would go now, `again`, and `more`, what the winter after a great one asks for besides (fine dishes, new drinks, whether either is there); else null (§ The midwinter feast)
+- `dwarves.feasting()` — the evening of the midwinter feast, or of one for guests, while it lasts: the tick it ends (`until`) and who has sat down to it, in the order they came (`guests`); null at any other time (26 § Ambience)
 - `dwarves.guestTable(n)` — what a feast for the hall and `n` guests takes and what of it there is: ale, meals and seats (§ The midwinter feast, *For guests*)
 - `dwarves.embers()` — who carries the fire from the old hearth to the new one now, and who walks behind, in their order; null while no fire is on its way (14 § Carry the hearth)
 - `dwarves.feastWord(season, year)` — whether word of a great midwinter feast goes round in this season: the spring after it (21)

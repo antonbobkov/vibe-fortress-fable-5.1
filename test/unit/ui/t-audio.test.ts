@@ -74,7 +74,7 @@ describe('t-audio sounds of the moments, the workshops and the interface', () =>
   it('an alarm, a raid, a dwarf lost, a caravan: heard anywhere, in the middle, the alarm ducking the rest', () => {
     const board = new SoundBoard(SOUNDS, () => 0.5, (id) => registry.table('creatures').index(id));
     const dwarf = registry.table('creatures').index('dwarf');
-    board.onEvents([ev('AlertChanged', { from: 'calm', to: 'hearth' }), ev('CaravanArrived', { civ: 1 }), ev('CreatureDied', { species: dwarf, tile: -1 })]);
+    board.onEvents([ev('AlertChanged', { from: 'calm', to: 'hearth' }), ev('CaravanArrived', { civ: 1 }), ev('CreatureDied', { species: dwarf, faction: 'fortress', tile: -1 })]);
     // A screen over the map: no view, and the moments still play.
     const cues = board.frame(0, readers(), null);
     expect(cues.map((c) => c.id)).toEqual(['alarm', 'caravan', 'toll']);
