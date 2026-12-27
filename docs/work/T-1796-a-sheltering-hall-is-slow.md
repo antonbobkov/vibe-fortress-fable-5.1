@@ -37,3 +37,5 @@ Milliseconds a tick, `test/perf/t1796_shelter_ticks.test.ts`, 100 ticks after 20
 Sameness: the world hash of every tick over 1,500 ticks, with the alert ended at tick 1,000 and given again at 1,250, is that of 59c6a01e7 on `c20b-side-stone-troll` (play-test 51), `B2-bonecaller-attack` (41), `B2-pursue-half` (43) and `b37-sp6` (49); and again with the game saved and loaded at tick 500. In a third play every question put to `foundWithin` was put to the whole search too: 98,000 questions, no difference. The answer was nearly always no there, so about 30,000 more were asked by chance on four saves (`SHELTER_ASK`), of goods of the hall and the tiles round them: 10,500 yes, no difference.
 
 What is slowest now: on `c20b` nothing stands out (10 takes about 7 of 16 ms, of which `hasUrgent` 5); on `B2-pursue-half` it is the archers' search for a clear shot (docs/work/T-NEW-archers-look-for-a-clear-shot-every-tick.md).
+
+CI: run 52065162650, green, before the merge of T-1795; after it the shelter tests, the saves' and the world-hash goldens were run again locally.
