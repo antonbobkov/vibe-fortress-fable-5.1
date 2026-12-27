@@ -82,6 +82,8 @@ export interface OrderStatus {
   readonly kind: 'in_progress' | 'queued' | 'done' | 'stocked' | 'waiting' | 'out_of_reach' | 'fuel' | 'no_workshop' | 'suspended' | 'no_magma' | 'no_worker' | 'other';
   readonly short: string;
   readonly long: string;
+  /** It waits for the cloth kept for wounds alone (`[w]` lets it take it). */
+  readonly clothKept?: true;
 }
 
 export type PickerField = 'recipe' | 'memorial' | 'quantity' | 'mode' | 'material' | 'where';
@@ -1194,13 +1196,9 @@ export class OrdersPanel {
   /** The way out of an order that waits for the cloth kept for wounds, or that it takes it: a caption of `[w]`; '' for any other order. */
   keptLine(ctx: PanelContext, row: OrderRow): string {
     if (row.kind !== 'live') return '';
-    const { order, workshopId } = row.entry;
-    if (order.takesKept === true) return ctx.strings.get('ui.orders.kept_on');
-    const reader = this.reader(ctx);
-    const recipe = reader?.recipe(order.recipe);
-    if (reader === null || recipe === undefined) return '';
-    const shops = workshopId !== 0 ? [workshopId] : buildings(ctx)?.byType(recipe.workshop) ?? [];
-    return shops.some((id) => reader.isRunnable(recipe.id, id, order).reason === CLOTH_KEPT) ? ctx.strings.get('ui.orders.kept_off') : '';
+    if (row.entry.order.takesKept === true) return ctx.strings.get('ui.orders.kept_on');
+    // The status is worked out once a tick: a frame counts no stock again.
+    return this.status(ctx, row).clothKept === true ? ctx.strings.get('ui.orders.kept_off') : '';
   }
 
   /**
@@ -1565,7 +1563,7 @@ export class OrdersPanel {
     const long = workshopBlockText(ctx, reason, recipe, order);
     const far = outOfReach(ctx, reason, recipe);
     if (far !== null) return { kind: 'out_of_reach', short: s.get('ui.orders.status.out_of_reach', { item: far.item }), long };
-    if (reason === CLOTH_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.cloth_kept', { n: figure(clothInStock(ctx)) }), long };
+    if (reason === CLOTH_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.cloth_kept', { n: figure(clothInStock(ctx)) }), long, clothKept: true };
     if (reason === FOOD_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.food_kept', { n: figure(foodInStock(ctx)) }), long };
     const kept = materialKept(ctx, reason);
     if (kept !== null) return { kind: 'waiting', short: s.get('ui.orders.status.material_kept', { material: kept.material, recipe: kept.recipe }), long };

@@ -209,7 +209,8 @@ export class JobsPanel {
   }
 
   private build(ctx: PanelContext): JobsView {
-    const jobs = this.jobs(ctx);
+    const all = this.allJobs(ctx);
+    const jobs = this.jobs(ctx, all);
     const clock = ctx.noPathClock?.() ?? null;
     const placed = new Map<number, Placed>();
     const parts: Record<JobPart, Placed[]> = { stuck: [], work: [], aside: [] };
@@ -226,7 +227,7 @@ export class JobsPanel {
     const fold = aside.length > 0 && this.filter.value === '';
     if (fold) rows.push({ jobs: aside.map((p) => p.job), part: 'aside', fold: true, key: FOLD_KEY });
     if (!fold || this.asideOpen) rows.push(...this.batches(ctx, 'aside', aside));
-    return { jobs, rows, placed, doing: dwarvesLine(ctx), tools: toolLines(ctx, this.allJobs(ctx)) };
+    return { jobs, rows, placed, doing: dwarvesLine(ctx), tools: toolLines(ctx, all) };
   }
 
   /** The rows of one part: each batch one row until `Enter` opens it, in the place of its first job. */
