@@ -6,7 +6,7 @@
 
 import { isBodiless } from '@core/species-flags';
 import { C, type Hostile } from '@core/components';
-import { TICKS_PER_HOUR } from '@core/constants';
+import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
@@ -21,6 +21,7 @@ import type { PathingReader } from '@core/readers';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import {
   CAVE_BALK_TICKS,
+  CAVE_ENOUGH_DAYS,
   CAVE_FAR_SHORE,
   CAVE_HOME_LEAST,
   CAVE_RETURN_TICKS,
@@ -536,19 +537,23 @@ export function settleHallPiece(ctx: TickContext, rng: RngStream, tier: number, 
   const ground = cavernGround(map, pathing, tier);
   const home = (label: number): boolean => (ground.get(label) ?? 0) >= CAVE_HOME_LEAST;
   const hall = hallWalk(ctx);
+  const sleep = (): Tick => ctx.tick + rng.int(...CAVE_SLEEP_HOURS) * TICKS_PER_HOUR;
+  // Whatever sleeps there already sleeps on as they do, each to its own hour, and so does one that waited for the way.
+  if (open && home(hall)) for (const [id, info] of monsterInfo) {
+    const H = entities.get(id, C.Hostile);
+    const at = entities.get(id, C.Position);
+    if (info.tier !== tier || H?.behaviorState !== 'asleep' || at === undefined || (H.wakesAt ?? 0) !== 0 || (H.wakesNear === true && H.wakesAt === undefined)
+      || pathing.labelOf(map.index(at.x, at.y, at.z), 'walker') !== hall) continue;
+    Object.assign(H, { wakesNear: true, wakesAt: sleep() });
+    delete H.unheralded;
+  }
   for (const { species } of walkers(ctx, tier)) {
     const tiles = layingTiles(map, pathing, tier, species);
     const piece = open ? hall : nearestPiece(map, pathing, tiles.filter((t) => home(pathing.labelOf(t, 'walker'))), way);
     if (!home(piece)) continue;
-    const wakesAt = open ? ctx.tick + rng.int(...CAVE_SLEEP_HOURS) * TICKS_PER_HOUR : 0;
+    const wakesAt = open ? sleep() : 0;
     const kind = kindOf(ctx, tier, species, monsterInfo);
-    const there = kind.filter((m) => m.walk === piece);
-    for (const { id } of there) {
-      // One laid here at the breach, when the way was not open yet: now it is.
-      const H = entities.get(id, C.Hostile);
-      if (open && H?.behaviorState === 'asleep' && H.wakesAt === 0) H.wakesAt = wakesAt;
-    }
-    if (there.length > 0) continue;
+    if (kind.some((m) => m.walk === piece)) continue;
     const far = farEnd(map, tiles.filter((t) => pathing.labelOf(t, 'walker') === piece), way);
     if (far.length === 0) continue;
     const bed = far[rng.int(0, far.length - 1)] as TileIndex;
@@ -910,6 +915,24 @@ function pickRandomCavernTile(myTile: TileIndex, tier: number, ctx: TickContext,
 }
 
 /**
+ * 18 § Cavern monsters, in a quiet region (T-1782): a blow of a cavern's creature has wounded a dwarf. As a wild animal of the
+ * surface there (08 § Wild behavior, *Loses its nerve*) it has had enough: it lets go, goes home, and for `CAVE_ENOUGH_DAYS`
+ * goes for nobody who does not strike it. The wyrm keeps its nerve.
+ */
+export function cavernDrewBlood(ctx: TickContext, id: EntityId, victim: EntityId, monsterInfo: Map<EntityId, CavernMonsterInfo>): void {
+  const { entities, services } = ctx.world;
+  const info = monsterInfo.get(id);
+  const H = entities.get(id, C.Hostile);
+  if (info === undefined || H === undefined || info.tier === 0 || info.species === 'magma_wyrm' || !entities.has(victim, C.Brain)) return;
+  const first = H.hadEnough === undefined;
+  H.hadEnough = ctx.tick;
+  services.combat?.setTarget(id, 0);
+  services.movement?.stopWalking(id);
+  info.noTargetTicks = CAVE_RETURN_TICKS;
+  if (first) ctx.emit({ type: 'AnimalLostNerve', id, dwarfId: victim, species: info.species, count: 1, how: 'one' });
+}
+
+/**
  * Steps cavern monsters: seeking fortress creatures, wandering in band, or returning to band.
  */
 export function stepCavernMonsters(
@@ -959,6 +982,11 @@ export function stepCavernMonsters(
     const spRow = creature ? spTable.byIndex(creature.species) : undefined;
     const breaksDoors = spRow?.flags?.breaksDoors === true || spRow?.breaksDoors === true;
 
+    // One that has had enough goes for nobody but who goes for it.
+    if (H.hadEnough !== undefined && ctx.tick - H.hadEnough >= CAVE_ENOUGH_DAYS * TICKS_PER_DAY) delete H.hadEnough;
+    const combat = ctx.world.services.combat;
+    if (H.hadEnough !== undefined && combat !== null && combat.targetOf(m) !== 0 && combat.targetOf(combat.targetOf(m)) !== m) combat.setTarget(m, 0);
+
     // 1. Check current combat target
     const currentTarget = ctx.world.services.combat?.targetOf(m) ?? 0;
     if (currentTarget !== 0 && entities.alive(currentTarget)) {
@@ -987,7 +1015,7 @@ export function stepCavernMonsters(
 
     // 3. An aggressive one goes for the nearest fortress creature on its own walk within CAVE_SEEK_RADIUS tiles of it, any
     // level; not again for a while after no way led there (a shut door, a stair for the large).
-    if (spRow?.temper === 'aggressive' && info.noTargetTicks > 0) {
+    if (spRow?.temper === 'aggressive' && info.noTargetTicks > 0 && H.hadEnough === undefined) {
       let bestTarget = 0;
       let bestDist = CAVE_SEEK_RADIUS + 1;
       const label = ctx.readers.pathing.labelOf(myTile, 'walker');

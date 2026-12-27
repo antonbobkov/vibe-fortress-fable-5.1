@@ -101,6 +101,7 @@ export function hostileFields(ctx: HostileContext, id: EntityId): HostileField[]
   if (hostile.breakingDoorId !== 0) state.push(strings.get('ui.look.hostile.door'));
   const carries = party !== undefined && party.loot.some((item) => (readers.entities.get(item, C.Item)?.carriedBy ?? party.animalCarriers?.[item] ?? 0) === id);
   if (carries) state.push(strings.get('ui.look.hostile.loot'));
+  if (hostile.hadEnough !== undefined) state.push(strings.get('ui.look.lost_nerve'));
   if (hostile.nerveLost === true) state.push(strings.get('ui.look.hostile.nerve'));
   row('state', text(state.join(', ')));
   // 13 § Artifacts: "Mirebrow, an iron mace. Its blows do 30% more damage."

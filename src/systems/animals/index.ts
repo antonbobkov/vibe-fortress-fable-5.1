@@ -75,7 +75,7 @@ import { unmarkSale } from '@systems/trade/depot-goods';
 import type { DueParty } from '@systems/threats/reader';
 import { AnimalFacts } from './facts';
 import { dropIfDown, flierLanded, flierStruck, isFlier, roostColony, tickFlier } from './fliers';
-import { drewBlood, timorous } from './nerve';
+import { drewBlood, ofACavern, timorous } from './nerve';
 import { chunkCentre, fightNoise, hearsNoise, isDwarf, isHeavySleeperId, movementClassOf, packOf, senseless, strikeBack, tickAnimal, tileOf, wakeStruck, woundedToFlee, type BrainHost } from './brain';
 import { CONDITION_MAX, STARVE_TICKS, breedRadiusOk, conditionRise, isAdult, isDoorTile, pastureSide, stepOffDoor, thinkTame, type TameHost } from './tame';
 import { AnimalsProducer, cageAnimalKey, productKey, slaughterKey, trainKey, type AnimalsProducerHost } from './producer';
@@ -2200,7 +2200,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       pastureOf: (id) => this.entities.get(id, C.Tame)?.pastureId ?? 0,
       condition: (id) => this.entities.get(id, C.Tame)?.condition ?? 0,
       assignedTo: (id) => this.entities.get(id, C.Tame)?.assignedTo ?? 0,
-      holdsBack: (id, target) => this.entities.has(id, C.Wild) && isDwarf(this.brain, target) && timorous(this.brain, id),
+      holdsBack: (id, target) => isDwarf(this.brain, target) && (this.entities.has(id, C.Wild) ? timorous(this.brain, id) : this.brain.quietRegion === true && ofACavern(this.brain, id)),
       drivenOff: (id) => {
         const state = this.entities.get(id, C.Wild)?.state ?? '';
         return (state === 'flee' || state === 'leave') && woundedToFlee(this.brain, id);

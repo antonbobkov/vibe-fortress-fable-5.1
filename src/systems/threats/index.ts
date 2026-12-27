@@ -124,6 +124,7 @@ import {
   spinSpiderWebs,
   stepCavernMonsters,
   clearTheBreach,
+  cavernDrewBlood,
   settleHallPiece,
   wakeCavernMonsters,
   wakeNearBlast,
@@ -1123,6 +1124,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (event['outcome'] !== 'hit') return;
       beastDived(ctx, event['attackerId'] as EntityId);
       pointMade(ctx, event['attackerId'] as EntityId);
+      if (this.peril === 0 && Number(event['amount']) > 0) cavernDrewBlood(ctx, event['attackerId'] as EntityId, event['defenderId'] as EntityId, this.monsterInfo);
       // T-826: a blow on a powder crew's packer at work may set its charge off.
       powderHit(event['defenderId'] as EntityId, ctx);
       const a = ctx.world.entities.get(event['attackerId'] as EntityId, C.Hostile);
