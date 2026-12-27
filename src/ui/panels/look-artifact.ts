@@ -5,6 +5,7 @@
  * without a screen.
  */
 
+import { inVault } from '@systems/combat/equipment';
 import { OLDER_THAN_THE_HALL } from '@core/artifacts';
 import { TICKS_PER_YEAR } from '@core/constants';
 import { C, ItemFlag } from '@core/components';
@@ -62,7 +63,7 @@ export function fetchedFor(readers: ReaderSet, itemId: EntityId): EntityId {
 /** Whether it is nobody's yet: a ruin's or a lost caravan's that no dwarf has taken up, no trader's and no foe's. */
 export function nobodys(readers: ReaderSet, itemId: EntityId): boolean {
   const it = readers.entities.get(itemId, C.Item);
-  if (it === undefined || it.carriedBy !== 0 || (it.flags & (ItemFlag.Merchant | ItemFlag.AtDepot | ItemFlag.Foreign)) !== 0) return false;
+  if (it === undefined || it.carriedBy !== 0 || (it.flags & (ItemFlag.Merchant | ItemFlag.AtDepot | (inVault(it) ? 0 : ItemFlag.Foreign))) !== 0) return false;
   const record = readers.of<ItemsReader>('13').artifactList?.().find((r) => r.itemId === itemId);
   return record !== undefined && record.held !== true;
 }

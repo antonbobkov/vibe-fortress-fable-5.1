@@ -70,7 +70,7 @@ import { canBuildText } from './workshop-cost';
 import { newcomersHungry, wealthFell } from './wealth-mark';
 import type { ImmigrationReader } from '@systems/immigration/reader';
 import { carverText, firstMetal } from './first-metal';
-import { brinkWords, farShoreParams, feastTile, paleFrom, wonderText } from './great-moments';
+import { brinkWords, farShoreParams, feastTile, paleFrom, vaultHolds, vaultTaken, wonderText } from './great-moments';
 import { oreSignWords } from './ore-hint';
 import { longestOtherBeds } from './other-beds';
 import { placedWait } from './placed-wait';
@@ -714,7 +714,7 @@ export class AnnouncementLog {
     }
     // 18 § Player-facing behavior: a breach names its place ("Cavern 2 is open at (2,14,z13)."), as
     // does a vein seen and not dug (03 § Discovery: "Deepsilver has been seen at (20,21,z4)."), and the revenant's skull, his rising and his axe.
-    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened' || event.type === 'CavernHallSeen' || event.type === 'FarShoreSeen' || event.type === 'GroveLit' || event.type === 'VeinFound' || event.type === 'WaterStruck' || event.type === 'WaterOverhead' || event.type === 'MagmaLoose' || REVENANT_PLACED.has(event.type)) && typeof e['tile'] === 'number' && e['tile'] >= 0) {
+    if ((event.type === 'CavernBreached' || event.type === 'CavernOpened' || event.type === 'CavernHallSeen' || event.type === 'FarShoreSeen' || event.type === 'GroveLit' || event.type === 'VaultFound' || event.type === 'VaultCarvingRead' || event.type === 'VaultOpened' || event.type === 'VeinFound' || event.type === 'WaterStruck' || event.type === 'WaterOverhead' || event.type === 'MagmaLoose' || REVENANT_PLACED.has(event.type)) && typeof e['tile'] === 'number' && e['tile'] >= 0) {
       const at = readers.map.unpack(e['tile']);
       out['x'] = at.x;
       out['y'] = at.y;
@@ -740,6 +740,8 @@ export class AnnouncementLog {
       const material = this.registry.table<NamedRow>('materials').byId(String(e['relicMaterial'] ?? ''))?.name ?? '';
       out['relicItem'] = materialItemName(material, this.registry.table<NamedRow>('items').byId(e['relicType']) ?? { name: '' });
     }
+    if (event.type === 'VaultOpened') Object.assign(out, vaultHolds(readers, this.registry, this.strings, Number(e['vault'])));
+    if (event.type === 'VaultEntered') Object.assign(out, vaultTaken(readers, this.registry, this.strings, e));
     // 18 § Mist nights: the mere's lines by their place, the bog bodies that lie out, what came up with one, the count.
     if (event.type === 'MistGathering' || event.type === 'BogBodySurfaced') Object.assign(out, readers.map.unpack(Number(e['tile'])));
     if (event.type === 'MistGathering') {
@@ -1530,7 +1532,8 @@ export class AnnouncementLog {
     if (event.type === 'MereKnown' && params['x'] === undefined) key = 'announce.mere.known_unplaced';
     if (event.type === 'BogBodySurfaced' && params['find'] !== undefined) key = 'announce.bog_body.surfaced_find';
     if (event.type === 'MereQuiet' && fields['buried'] !== fields['total']) key = 'announce.mere.quiet_gone';
-    if ((event.type === 'VaultCarvingRead' || event.type === 'VaultOpened') && params['x'] === undefined) key = `${event.type === 'VaultOpened' ? 'announce.vault_opened_unplaced' : 'announce.vault_read_unplaced'}.${String(fields['kind'])}`;
+    if (((event.type === 'VaultCarvingRead' && params['x'] === undefined) || (event.type === 'VaultOpened' && (params['x'] === undefined || params['hoard'] === undefined)))) key = `${event.type === 'VaultOpened' ? 'announce.vault_opened_unplaced' : 'announce.vault_read_unplaced'}.${String(fields['kind'])}`;
+    if (event.type === 'ArtifactGained' && fields['how'] === 'vault' && params['dwarf'] === undefined) key = 'announce.artifact.gained.vault_held';
     // 03 § Discovery: a vein seen when its tiles were discovered has no finder.
     if (event.type === 'VeinFound' && fields['finderId'] === 0 && params['x'] !== undefined) key = 'announce.vein_seen';
     // 03 § Digging as a job: an engraved masterwork is a tile, named by the room it is in.
@@ -3562,6 +3565,8 @@ export function focusOf(event: GameEvent, readers?: ReaderSet): TileIndex | unde
   const e = event as unknown as Record<string, unknown>;
   // 08 § Habits: a thing taken to a nest is found at the nest, not where it lay.
   if (typeof e['nest'] === 'number') return e['nest'];
+  // 03 § Sealed vaults: an opened vault is looked at in its middle, not at the hole in its wall.
+  if (event.type === 'VaultOpened' && typeof e['centre'] === 'number') return e['centre'];
   if (typeof e['tile'] === 'number') return e['tile'] < 0 ? undefined : e['tile'];
   const tiles = e['tiles'];
   if (Array.isArray(tiles) && typeof tiles[0] === 'number') return tiles[0];

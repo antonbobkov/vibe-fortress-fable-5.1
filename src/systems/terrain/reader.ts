@@ -156,6 +156,8 @@ export interface VaultSeen {
   readonly tile: TileIndex;
   readonly kind: string | null;
   readonly opened: boolean;
+  /** It is open and nobody of the hall has stood in it: the things that lie in it. */
+  readonly waits?: readonly EntityId[];
   /** What its carving names, once read and while it is shut: the artifact's kind of thing and how deeply it is cut. */
   readonly artClass?: VaultArtClass;
   readonly artCut?: number;
@@ -244,7 +246,7 @@ export function makeReader(
       ...(c.rune === undefined ? {} : { rune: c.rune }),
     })),
     fuseZoneAt: (i) => core.closedZoneAt(i),
-    vaultsFound: () => core.vaults.flatMap((v, index) => v.seenAt < 0 ? [] : [{ index, tile: v.seenAt, kind: v.read || v.opened ? v.kind : null, opened: v.opened, ...(v.read ? vaultCarving(v, facts.registry) : {}) }]),
+    vaultsFound: () => core.vaults.flatMap((v, index) => v.seenAt < 0 ? [] : [{ index, tile: v.seenAt, kind: v.read || v.opened ? v.kind : null, opened: v.opened, ...(v.unentered === undefined ? {} : { waits: v.unentered }), ...(v.read ? vaultCarving(v, facts.registry) : {}) }]),
     isWardstone: (i) => map.validIndex(i) && facts.isWardstone(map.materialAt(i)),
     barrows: () => core.barrows.map(({ centre, stone, opened, keeperId, laid, quiet, amends }) => ({
       centre, stone, opened, ...(keeperId === undefined ? {} : { keeperId }), ...(laid === undefined ? {} : { laid: [...laid] }),

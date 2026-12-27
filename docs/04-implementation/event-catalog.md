@@ -52,6 +52,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BarrowsKnown` | `count, tile` | 03 (at arrival, on a map with barrows still shut; `tile` the first one's stone) | ui |
 | `MereKnown` | `tile` | 03 (at arrival, on a map with the black mere; `tile` its shore's nearest the wagon, 03 § The black mere) | ui |
 | `VaultOpened` | `vault, kind, tile, centre, species, relic, relicType, relicMaterial[, artifact]` | 03 (the first chamber tile of a found vault discovered: what it holds is laid, a drowned vault's water let in; `centre` the chamber's middle floor tile; a king's tomb's alone carry `species`, its guardian, and `relic`, `relicType`, `relicMaterial`; `artifact`, its artifact's name) | 18 (a treasure vault's renown, a tomb's guardian, a Hollow vault's pressure and emergence), ui |
+| `VaultEntered` | `vault, kind, dwarfId, tile, ours[], left[]` | 03 (the first dwarf of the hall to stand in an open vault: `ours`, the things in it that are the hall's by it, `left`, the artifact, arms, tools and armor that wait to be taken up) | ui |
 | `FluidsChanged` | `chunks[]` | 04 | 05, 09, 11, 19, 22, 23 |
 | `ObsidianFormed` | `tile` | 04 | ui |
 | `MagmaLoose` | `tile, way` | 04 (magma has come onto a floor dwarves can walk to: `way` is `cavern_1`, `cavern_2`, `cavern_3`, `floor`, `corridor` or `stair`) | ui |

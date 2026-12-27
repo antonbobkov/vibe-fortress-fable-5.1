@@ -324,7 +324,7 @@ describe('T-M1-14 announcements', () => {
       MereKnown: 'note',
       VaultFound: 'note',
       VaultCarvingRead: 'note',
-      VaultOpened: 'alert',
+      VaultOpened: 'alert', VaultEntered: 'alert',
       StockpileFull: 'note',
       PowderSpoiled: 'note',
       MiasmaSpread: 'alert',

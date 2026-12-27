@@ -259,7 +259,7 @@ describe('T-831 wardstone', () => {
     expect(threats.serialize().renownEarned).toBe(10);
     // Opened once: a second dig into the shell lays nothing more.
     expect(terrainOf(w).core.vaults[0]!.contents).toEqual([]);
-    expect(terrainOf(w).reader().vaultsFound()).toEqual([{ index: 0, tile: w.events('VaultFound')[0]!['tile'], kind: 'treasure', opened: true }]);
+    expect(terrainOf(w).reader().vaultsFound()).toEqual([{ index: 0, tile: w.events('VaultFound')[0]!['tile'], kind: 'treasure', opened: true, waits: expect.any(Array) }]);
   });
 
   it('any blast clears it and drops nothing of it; what the cube reached inside is lost, but metal', () => {

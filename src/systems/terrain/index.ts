@@ -248,6 +248,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     const kinds = VAULT_KINDS.map(([kind]) => kind);
     ctx.register.announcement('VaultCarvingRead', { severity: 'note', stringKey: 'announce.vault_read', keyField: 'kind', oneOf: { field: 'kind', values: kinds } });
     ctx.register.announcement('VaultOpened', { severity: 'alert', stringKey: 'announce.vault_opened', keyField: 'kind', oneOf: { field: 'kind', values: kinds } });
+    // The first dwarf to stand in one.
+    ctx.register.announcement('VaultEntered', { severity: 'alert', stringKey: 'announce.vault_entered', keyField: 'kind', oneOf: { field: 'kind', values: kinds } });
     // `03` § Barrows, § The black mere: the first tick's notes that name them.
     ctx.register.announcement('BarrowsKnown', { severity: 'note', stringKey: 'announce.barrows.known' });
     // Its opening, its goods put back, and its robbing again, each with the Hillfolk's standing.
@@ -276,11 +278,20 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     if (this.pendingMoves.length === 0) return;
     const moves = this.pendingMoves;
     this.pendingMoves = [];
+    const waiting = core.vaults.some((v) => v.unentered !== undefined);
     for (const [id, , to] of moves) {
       if (to < 0 || !core.isFortressCreature(id)) continue;
       if (!core.allDiscoveredAround(to)) core.discoverAround(to, id);
+      if (waiting) this.watchThreshold(id, to, ctx);
     }
     this.lookRound(moves, ctx);
+  }
+
+  /** `03` § Sealed vaults: the first dwarf of the hall on a floor of an open vault's chamber. */
+  private watchThreshold(id: EntityId, to: TileIndex, ctx: TickContext): void {
+    const core = this.core;
+    if (!ctx.world.entities.has(id, C.Worker)) return;
+    core.vaults.forEach((v, k) => { if (v.unentered !== undefined && core.stepsIntoVault(v, to)) core.enterVault(k, id, to); });
   }
 
   /** `03` § Discovery, the word at the brink, and § The lanternwood grove: the first dwarf on a cavern's own floor, and the dwarves by the grove. */
@@ -612,7 +623,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       ...(core.blastCharges.size > 0 ? { blastCharges: Array.from(core.blastCharges).sort((a, b) => a[0] - b[0]).map(([t, c]): [TileIndex, BlastCharge] => [t, { ...c }]) } : {}),
       ...(core.misfires.size > 0 ? { misfires: Array.from(core.misfires).sort((a, b) => a[0] - b[0]) } : {}),
       ...(core.charges.length > 0 ? { charges: core.charges.map((c) => ({ ...c })) } : {}),
-      ...(core.vaults.length > 0 ? { vaults: core.vaults.map((v) => ({ ...v, contents: v.contents.map((c) => ({ ...c })), blasted: v.blasted.slice() })) } : {}),
+      ...(core.vaults.length > 0 ? { vaults: core.vaults.map((v) => ({ ...v, contents: v.contents.map((c) => ({ ...c })), blasted: v.blasted.slice(), ...(v.unentered === undefined ? {} : { unentered: v.unentered.slice() }) })) } : {}),
       ...(core.barrows.length > 0 ? { barrows: core.barrows.map(copyBarrow) } : {}),
       ...(core.mere !== null ? { mere: copyMere(core.mere) } : {}),
       ...(core.grove !== null ? { grove: core.grove.slice() } : {}),
@@ -679,7 +690,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     core.charges.length = 0;
     for (const c of state.charges ?? []) core.charges.push({ ...c });
     core.vaults.length = 0;
-    for (const v of state.vaults ?? []) core.vaults.push({ ...v, contents: v.contents.map((c) => ({ ...c })), blasted: v.blasted.slice() });
+    for (const v of state.vaults ?? []) core.vaults.push({ ...v, contents: v.contents.map((c) => ({ ...c })), blasted: v.blasted.slice(), ...(v.unentered === undefined ? {} : { unentered: v.unentered.slice() }) });
     core.barrows.length = 0;
     for (const b of state.barrows ?? []) core.barrows.push(copyBarrow(b));
     core.mere = state.mere === undefined ? null : copyMere(state.mere);
@@ -695,6 +706,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     }
     // § Discovery: an older build saw a cavern without its lakes, and none of its halls but the first.
     if (state.cavernsWhole !== true) core.finishCaverns();
+    // § Sealed vaults: an older build opened a vault in the dark.
+    for (const v of core.vaults) if (v.opened) core.seeVault(v);
     this.rng?.setState(state.rng);
   }
 

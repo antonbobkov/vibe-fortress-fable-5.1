@@ -810,7 +810,7 @@ export function vaultText(ctx: PanelContext, v: VaultSeen): string {
   const place = { x: at.x, y: at.y, z: at.z };
   if (v.kind === null) return ctx.strings.get('ui.threats.vault_unread', place);
   const kind = ctx.strings.get(`ui.threats.vault_kind.${v.kind}`);
-  return ctx.strings.get(v.opened ? 'ui.threats.vault_opened' : 'ui.threats.vault_sealed', { ...place, kind });
+  return ctx.strings.get(v.waits !== undefined ? 'ui.threats.vault_waits' : v.opened ? 'ui.threats.vault_opened' : 'ui.threats.vault_sealed', { ...place, kind });
 }
 
 /**
