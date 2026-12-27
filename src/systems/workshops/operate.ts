@@ -1286,6 +1286,7 @@ export class WorkshopOperator {
             ...(choice.order.memorialDwarfId === undefined ? {} : { memorialDwarfId: choice.order.memorialDwarfId }),
             labor, skill: recipe.skill, assignedWorker: choice.order.forWish?.by ?? this.holderFor(ctx, ws, labor), workshopWorker: ws.assignedWorker,
             inputUnits: true,
+            ...(this.noHurry(recipe, choice.order) ? { noHurry: true } : {}),
             anchorTile: this.workTile(b) } });
         this.save(id, { ...this.withoutOutOfReach(this.workshop(id) as Workshop, recipe.id, choice.order), currentJobId: jobId, lastBlockedReason: null });
         this.markWaiting(id, choices, choice, ctx.tick);
@@ -1360,6 +1361,11 @@ export class WorkshopOperator {
       this.save(host, { ...ws, orders: [local, ...ws.orders] });
       this.reindexGlobalJobs();
     }
+  }
+
+  /** 11 § Assignment, *A bench keeps its hand*: an order that keeps a stock up is in no hurry while half of it is there. */
+  private noHurry(recipe: RecipeRow, order: WorkOrder): boolean {
+    return order.mode === 'maintain' && this.items.countAvailable(outputFilter(this.ctx.registry, recipe, order)) * 2 >= order.threshold;
   }
 
   /** The labor a recipe's jobs go by: its skill's. */

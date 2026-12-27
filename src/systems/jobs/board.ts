@@ -30,6 +30,8 @@ import {
   FACE_STAY_TILES,
   FAR_FACE_STEPS,
   HAND_NEAR_TILES,
+  HAND_SECOND_TICKS,
+  HAND_WAIT_LONG_TICKS,
   HAND_WAIT_TICKS,
   BLOCKED_RETRIES_PER_TICK,
   BLOCKED_RETRY_TICKS,
@@ -1457,49 +1459,50 @@ export class JobBoard implements JobsApi, JobSink {
 
   /**
    * Before the queue is answered: each open job at a bench that is nobody's by order is kept for the best hand who could
-   * come, for `HAND_WAIT_TICKS` from the tick it opened, and one who can come no longer gives his place to the next.
+   * come, for a while from the tick it opened, and then for the next best for a shorter one. Who can come no longer gives
+   * his place to the next. A job that is in no hurry (12) waits longer, for one who sleeps too.
    */
   private keepForHands(): void {
     let taken: Set<EntityId> | null = null;
     for (const id of this.bench) {
       const job = this.jobs.get(id) as Job;
       if (job.state !== 'open') {
-        if (job.state === 'blocked' && job.data['handUntil'] !== undefined) {
-          delete job.data['hand'];
-          delete job.data['handUntil'];
-        }
+        if (job.state === 'blocked') forgetHand(job);
         continue;
       }
       const assigned = job.data['assignedWorker'];
-      if (typeof assigned === 'number' && assigned !== 0) continue;
-      const until = job.data['handUntil'];
-      if (typeof until === 'number' && (this.now >= until || job.data['hand'] === 0)) continue;
-      taken ??= new Set();
       const had = job.data['hand'];
-      if (typeof had === 'number' && this.mayCome(had) && !taken.has(had)) {
+      if (had === 0 || (typeof assigned === 'number' && assigned !== 0)) continue;
+      const patient = job.data['noHurry'] === true;
+      const over = this.now >= Number(job.data['handUntil'] ?? Infinity);
+      taken ??= new Set();
+      if (!over && typeof had === 'number' && this.mayCome(had, patient) && !taken.has(had)) {
         taken.add(had);
         continue;
       }
-      const hand = this.bestHand(job, taken);
+      const second = over && job.data['handSecond'] !== true;
+      const hand = over && !second ? 0 : this.bestHand(job, taken, second ? Number(had) : 0, patient && !second);
       if (hand !== 0) taken.add(hand);
       job.data['hand'] = hand;
-      if (until === undefined) job.data['handUntil'] = this.now + HAND_WAIT_TICKS;
+      if (second) job.data['handSecond'] = true;
+      if (second) job.data['handUntil'] = this.now + HAND_SECOND_TICKS;
+      else job.data['handUntil'] ??= this.now + (patient ? HAND_WAIT_LONG_TICKS : HAND_WAIT_TICKS);
       this.invalidateWorkAvailability();
     }
   }
 
-  /** Whether a worker may soon be free for a bench: on his feet and off duty, at some other work, idle, or eating or drinking. One at a bench already stays there. */
-  private mayCome(workerId: EntityId): boolean {
+  /** Whether a worker may soon be free for a bench: on his feet and off duty, at some other work, idle, or at a want; asleep only for a job that waits so long. One at a bench already stays there. */
+  private mayCome(workerId: EntityId, asleep: boolean): boolean {
     if (!this.world.entities.alive(workerId) || this.isDown(workerId)) return false;
     const brain = this.world.entities.get(workerId, C.Brain);
-    if (brain !== undefined && !(HAND_COMES.includes(brain.behavior) || (brain.behavior === 'need' && HAND_WAITS_OUT.includes(brain.activity)))) return false;
+    if (brain !== undefined && (!HAND_COMES.includes(brain.behavior) || (!asleep && brain.behavior === 'need' && brain.activity === 'sleep'))) return false;
     if (this.readers.has('16') && this.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(workerId)) return false;
     const at = this.jobs.get(this.workerOf(workerId).jobId);
     return at === undefined || (this.typeId(at) !== BENCH_WORK && at.data['assignedWorker'] !== workerId);
   }
 
-  /** The best hand for a bench job among those who may come, are near enough and could take it, and are not asked for another; 0 for none. */
-  private bestHand(job: Job, taken: ReadonlySet<EntityId>): EntityId {
+  /** The best hand for a bench job among those who may come, are near enough and could take it, and are not asked for another; not `but`, who was asked before; 0 for none. */
+  private bestHand(job: Job, taken: ReadonlySet<EntityId>, but: EntityId, asleep: boolean): EntityId {
     const override = job.data['skill'];
     const skill = this.skillIndexOf(typeof override === 'string' ? override : this.typeRow(job).skill);
     if (skill === 0) return 0;
@@ -1510,7 +1513,7 @@ export class JobBoard implements JobsApi, JobSink {
     for (const id of this.workers()) {
       const xp = this.world.entities.get(id, C.Skills)?.xp;
       const mine = xp?.[skill] ?? 0;
-      if (mine === 0 || taken.has(id) || !this.laborEnabled(id, labor) || !this.mayCome(id)) continue;
+      if (mine === 0 || id === but || taken.has(id) || !this.laborEnabled(id, labor) || !this.mayCome(id, asleep)) continue;
       const distance = estDistance(map.unpack(this.workerTile(id)), at);
       if (distance <= HAND_NEAR_TILES) comers.push({ id, xp: mine, best: this.benchSkills.every((s) => (xp?.[s] ?? 0) <= mine), distance });
     }
@@ -2521,8 +2524,7 @@ export class JobBoard implements JobsApi, JobSink {
       this.items.reserve(tool, job.id);
       job.data['toolToFetch'] = tool;
     }
-    delete job.data['hand'];
-    delete job.data['handUntil'];
+    forgetHand(job);
     this.notify(job, { type: 'JobClaimed', jobId: job.id, jobType: this.typeId(job), workerId, target: job.target.ref });
     return true;
   }
@@ -2846,9 +2848,15 @@ export class JobBoard implements JobsApi, JobSink {
 /** What drives workers off a job (`11` § Job steps, *Turned back*). */
 export type TurnDanger = 'water' | 'fire' | 'foe';
 
-/** What (10's behaviors) a worker is at who may come to a bench when he is done, and the wants (activities) that are soon over. */
-const HAND_COMES: readonly string[] = ['work', 'idle', 'social'];
-const HAND_WAITS_OUT: readonly string[] = ['hunger', 'thirst'];
+/** What (10's behaviors) a worker is at who may come to a bench when he is done. */
+const HAND_COMES: readonly string[] = ['work', 'idle', 'social', 'need'];
+
+/** A bench job that is taken or blocked is asked for anew when it opens again. */
+function forgetHand(job: Job): void {
+  delete job.data['hand'];
+  delete job.data['handUntil'];
+  delete job.data['handSecond'];
+}
 
 /** The errands (10's activities) a far digger comes back to his face from. */
 const STAY_NEEDS: readonly string[] = ['sleep', 'thirst', 'hunger'];
