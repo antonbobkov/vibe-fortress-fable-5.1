@@ -61,10 +61,10 @@ describe('T-M7-07 settings and keymap overrides', () => {
     await instance.start({ embark: 'default' });
     const panel = instance.keymap.bindings.findIndex((row) => row.context === 'fortress_panel' && row.id === 'population');
     expect(panel).toBeGreaterThanOrEqual(0);
-    expect(instance.keymap.rebind(panel, { key: 'h', ctrl: false, shift: false })).toBeNull();
-    expect(instance.fortress.key(press('h'))).toBe(true);
+    expect(instance.keymap.rebind(panel, { key: 'q', ctrl: false, shift: false })).toBeNull();
+    expect(instance.fortress.key(press('q'))).toBe(true);
     expect(instance.ui.panel).toBe('population');
-    expect(instance.fortress.panels().find((row) => row.id === 'population')?.hotkey).toBe('h');
+    expect(instance.fortress.panels().find((row) => row.id === 'population')?.hotkey).toBe('q');
   });
 
   it('applies the alternate palette and auto-pause on alerts', async () => {

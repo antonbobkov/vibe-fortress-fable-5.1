@@ -1374,7 +1374,8 @@ export class AnnouncementLog {
     if (event.type === 'BeastLeft') return this.announceBeastLeft(fields, readers, tick, spec);
     if (event.type === 'MonsterSpawned') return this.announceMonster(fields, readers, tick, spec);
     if (event.type === 'CavernKeptOut') {
-      const { cavern, beasts, below } = keepOutView(readers, Number(fields['cavern']));
+      const { cavern, beasts: about, below } = keepOutView(readers, Number(fields['cavern']));
+      const beasts = about.length === 0 ? [Number(fields['id'])] : about;
       const said = this.say(beasts.length === 1 ? 'announce.cavern_kept_out' : 'announce.cavern_kept_out_many', { cavern, beasts: theBeasts(readers, this.registry, this.strings, beasts) });
       const text = below.length === 0 ? said.text : `${said.text} ${this.strings.get('announce.cavern_kept_out.come_up', { n: below.length })}`;
       return { line: this.append(spec.severity, text, tick, undefined, spec.category, said.key), severity: spec.severity, focus: undefined };
