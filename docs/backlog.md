@@ -23,5 +23,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1829 | [What can be made on top](work/T-1829-what-can-be-made-on-top.md) | the owner, 2026-12-27 | — | open |
 | T-1830 | [One empty barrel](work/T-1830-one-empty-barrel.md) | the owner, 2026-12-27 | — | open |
 | T-1831 | [Research and Designate](work/T-1831-research-and-designate.md) | the owner, 2026-12-27 | — | open |
+| T-1832 | [Night falls evenly](work/T-1832-night-falls-evenly.md) | the owner, 2026-12-27 | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
