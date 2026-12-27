@@ -379,7 +379,7 @@ Keys: `↑` `↓` and the wheel scroll the record a row, `PageUp` `PageDown` a p
 
 ## Far places
 
-`far_map`, over the fortress from Our raids `[w]`; the simulation keeps its speed under it. The land about the hall, close up, out to the reach of a march, with the hall and every far place the hall has heard of: the mark of its kind (a rumour has a mark of its own), its name and the days to it. No name covers a mark or another name. The road to the chosen place is drawn over the land. At the side the places as rows, the nearest first, and the chosen one told as in Our raids; of an old hall that was scouted, who lived there and how it ended.
+`far_map`, over the fortress from Our raids `[w]`; the simulation keeps its speed under it. The land about the hall, close up, out to the reach of a march, with the hall and every far place the hall has heard of: the mark of its kind (a rumour has a mark of its own), its name and the days to it. No name covers a mark or another name: among many places close together the words slide up or down beside their mark, and a name with no room left is not written; the rows at the side say it, and the cursor on the place writes it. The road to the chosen place is drawn over the land. At the side the places as rows, the nearest first, and the chosen one told as in Our raids; of an old hall that was scouted, who lived there and how it ended.
 
 `↑` `↓` or a click choose a place; `Enter` or a double click opens the send screen for it, `s` the same with scouts; `Esc` goes back. The marks are `src/render/sprites/art/places.ts`, the picture `src/render/far-map.ts`, the screen `src/ui/screens/far_map.ts`.
 

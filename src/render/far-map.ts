@@ -93,7 +93,8 @@ export function farCorner(plan: Pick<FarPlan, 'units' | 'x0' | 'y0'>, size: numb
  * Lay the map out with the hall in the middle, or as near it as the world's edges let it stand with no
  * blank beside them. The words of a mark stand to its right, or to its left, under it or over it where
  * they would cover another mark, other words, the road or the edge, and at last off a corner of it (the road before the rest, when no
- * side is free of all); the chosen place's are set first, then the hall's, then the nearest first.
+ * side is free of all); among many places close together they slide up or down beside it, and a name that would still cover
+ * something is left out, for the list and the cursor to say; the chosen place's are set first, then the hall's, then the nearest first.
  */
 export function farMapPlan(frame: FarMapFrame, units: FarUnits): FarPlan {
   const { size } = frame.world;
@@ -123,12 +124,18 @@ export function farMapPlan(frame: FarMapFrame, units: FarUnits): FarPlan {
       // Two places side by side: off a corner of the mark.
       [mark.x + u + off, mark.y + u, 'left'], [mark.x + u + off, mark.y - h, 'left'], [mark.x - off - w, mark.y + u, 'right'], [mark.x - off - w, mark.y - h, 'right'],
     ];
+    // Many places close together: up or down beside the mark, a quarter of a region at a time.
+    const slid = [1, 2, 3, 4, 5, 6].flatMap((n) => [n, -n]).flatMap((n): (typeof ways)[number][] => {
+      const y = midY + Math.round((n * u) / 4);
+      return [[mark.x + u + off, y, 'left'], [mark.x - off - w, y, 'right']];
+    });
     const free = ([x, y]: readonly [number, number, unknown]): boolean => {
       const box = { x, y, w, h };
       return within(box, units) && !taken.some((b) => meets(b, box)) && !marks.some((m) => m !== mark && meets(m, box));
     };
     const clear = ([x, y]: readonly [number, number, unknown]): boolean => !road.some((r) => meets(r, { x, y, w, h }));
-    const [x, y, side] = ways.find((way) => free(way) && clear(way)) ?? ways.find(free) ?? (ways[0] as (typeof ways)[number]);
+    const [x, y, side] = ways.find((way) => free(way) && clear(way)) ?? ways.find(free) ?? slid.find(free) ?? [mark.x, mark.y, 'left'];
+    if (!free([x, y, side]) && place?.key !== frame.chosen) return { place, mark, words: { ...mark, w: 0, h: 0 }, lines: [] };
     const words = { x, y, w, h };
     taken.push(words);
     const lines = texts.map((t, row) => {
