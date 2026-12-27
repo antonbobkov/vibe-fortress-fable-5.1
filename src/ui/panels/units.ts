@@ -26,9 +26,9 @@
 import { C } from '@core/components';
 import type { Command } from '@core/commands';
 import { SQUAD_MAX_SIZE } from '@core/constants';
-import { TileKind } from '@core/map3d';
+import { Designation, TileKind } from '@core/map3d';
 import { liesAsleep } from '@core/movement';
-import type { EntityId, MoodTier } from '@core/types';
+import type { EntityId, MoodTier, TileIndex } from '@core/types';
 import type { KeyPress } from '@platform/input';
 import type { Rect } from '@render/cellbuffer';
 import type { CombatReader, SquadWithId } from '@systems/combat';
@@ -40,7 +40,7 @@ import { TITLE_IDS, UI_COMPACT_SPACING, UNITS_ACTIVITY_MIN_COLS } from '../const
 import type { Surface } from '../surface';
 import { awayRoll } from '../sorties/words';
 import { captionButtons, clampList, label, Marks, separator, table, tabs, tabsWidth, type ListState } from '../widgets';
-import { whimBeddingText, whimElsewhere, whimHalfText, whimKind, whimMaker, whimNearestText, whimOrder, whimProgressText, whimSkillText, whimToMake, whimToPlace, whimWhereMade, wrapText, zoneName } from '../messages';
+import { jobBlockText, whimBeddingText, whimElsewhere, whimHalfText, whimKind, whimMaker, whimNearestText, whimOrder, whimProgressText, whimSkillText, whimToMake, whimToPlace, whimWhereMade, wrapText, zoneName } from '../messages';
 import { chiefMedicJoins } from '../wounded-wait';
 import { roomRaiseLines } from './zones';
 import type { BuildingsReader } from '@systems/buildings';
@@ -113,6 +113,43 @@ const ACTION_ROWS = 6;
 const WHIM_ROWS = 10;
 
 /**
+ * T-1794: which smoothed tiles of the Thane's bedroom are still to be marked, by the wall they lie in, and how many
+ * marked ones wait and for what: " Not marked: 5 in the east wall, 2 in the south wall. 3 wait: no path."
+ */
+function engraveLeft(ctx: PanelContext): string {
+  if (!ctx.readers.has('11') || !ctx.readers.has('14') || !ctx.readers.has('10')) return '';
+  const { readers: { map }, strings } = ctx;
+  const b = ctx.readers.of<BuildingsReader>('14');
+  const dwarves = ctx.readers.of<{ list(): EntityId[]; titles(id: EntityId): readonly string[] }>('10');
+  const thane = dwarves.list().find((id) => dwarves.titles(id).includes('thane'));
+  const zoneId = thane === undefined ? 0 : b.bedroomOf(thane);
+  const room = zoneId === 0 ? undefined : b.zone(zoneId);
+  const plain = room === undefined ? [] : b.roomDiagnostics(zoneId)?.plainTiles ?? [];
+  if (room === undefined || plain.length === 0) return '';
+  const own = new Set(room.tiles);
+  const at = room.tiles.map((t) => map.unpack(t));
+  const [west, east] = [Math.min(...at.map((p) => p.x)), Math.max(...at.map((p) => p.x))];
+  const north = Math.min(...at.map((p) => p.y));
+  const sideOf = (t: TileIndex): string => {
+    const p = map.unpack(t);
+    return own.has(t) ? 'floor' : p.x < west ? 'west' : p.x > east ? 'east' : p.y < north ? 'north' : 'south';
+  };
+  const unmarked = plain.filter((t) => map.designationAt(t) !== Designation.Engrave);
+  // Nothing engraved and nothing marked yet: the wish's own words say what to do.
+  const begun = unmarked.length < plain.length || (b.roomDiagnostics(zoneId)?.engraved ?? 0) > 0;
+  const parts = !begun ? [] : ['floor', 'north', 'east', 'south', 'west'].flatMap((side) => {
+    const n = unmarked.filter((t) => sideOf(t) === side).length;
+    return n === 0 ? [] : [strings.get(`ui.units.whim_engrave.${side}`, { n })];
+  });
+  const marked = new Set(plain);
+  const jobs = ctx.readers.of<JobsReader>('11');
+  const stuck = jobs.list('blocked').filter((job) => job.target.kind === 'tile' && marked.has(job.target.ref) && jobs.typeOf(job.id) === 'engrave');
+  const first = stuck[0];
+  return (parts.length === 0 ? '' : ` ${strings.get('ui.units.whim_engrave_unmarked', { list: parts.join(', ') })}`)
+    + (first === undefined ? '' : ` ${strings.get('ui.units.whim_engrave_stuck', { n: stuck.length, why: jobBlockText(ctx, first).short })}`);
+}
+
+/**
  * 24 § Panels, the units panel's Thane line (10 § The Thane's whim): what the Thane wishes for, by
  * the end of which season, how far the fortress is with it and whether it is met now, then, while it
  * is not, where its item is made.
@@ -124,7 +161,7 @@ export function whimLine(ctx: PanelContext, whim: { readonly id: string; readonl
   const text = s.get(whim.met ? 'ui.units.whim_met' : 'ui.units.whim_unmet', { whim: whim.text, season: ctx.readers.calendar.seasonName, progress });
   if (!whim.met && whimKind(ctx.registry, whim.id) === 'tier') return whimHallText(ctx, text);
   if (!whim.met && whimKind(ctx.registry, whim.id) === 'smoothed') return s.get('ui.units.whim_smooth', { text });
-  if (!whim.met && whimKind(ctx.registry, whim.id) === 'engraved') return s.get('ui.units.whim_engrave', { text });
+  if (!whim.met && whimKind(ctx.registry, whim.id) === 'engraved') return `${s.get('ui.units.whim_engrave', { text })}${engraveLeft(ctx)}`;
   // A bed made up and a masterwork of any craft name no workshop of their item: how each comes about is its own sentence.
   const how = whim.met ? '' : whimBeddingText(ctx.registry, whim.id, s, ctx.readers) || whimNearestText(ctx.registry, whim.id, s, ctx.readers);
   if (how !== '') return `${text} ${how}`;

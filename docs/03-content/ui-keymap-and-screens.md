@@ -111,7 +111,7 @@ The music key and the mute key act on every screen, not only the fortress: a scr
 | `Delete` | with a selection: cancel designations / remove zone / cancel building |
 | `w` | playground: the erase tool |
 
-`End` goes to the newest danger, marked: in graphics mode, while a raid's banner shows, where its `Go there` goes (the party where it is now); otherwise the wild beast hunting or attacking the fortress that is nearest its quarry; otherwise the place of the newest danger line that has one (`02-systems/24-ui-and-input.md` § Graphical interface › The alert moment).
+`End` goes to the newest danger, marked: in graphics mode, while a raid's banner shows, where its `Go there` goes (the party where it is now); otherwise the wild beast hunting or attacking the fortress that is nearest its quarry; otherwise the place of the newest danger line, or line of a dangerous animal's arrival, that has one (`02-systems/24-ui-and-input.md` § Graphical interface › The alert moment).
 
 In a playground `w` arms the erase tool, and `w` again or `Esc` puts it away (`02-systems/24-ui-and-input.md` § Playground); in a fortress the key does nothing.
 
@@ -168,7 +168,7 @@ The keys of a rectangle dragged with no tool (§ Mouse); `Delete` is the Map con
 | `[f]` | traffic (again: the next traffic mode) |
 | `[p]` | give the tool's priority to the last box drawn |
 
-While the designation tool is open, `+` (or `=`) and `-` step its priority up and down, as the two brackets of its `Priority [-] n [+]` row do, in place of the game speed.
+While the designation tool is open, `+` (or `=`) and `-` step its priority up and down, as the two brackets of its `Priority [-] n [+]` row do, in place of the game speed; the status row says so ("The tool's priority is 6 (normal). Close the tool, and [+] [-] change the speed again."). A new or loaded fortress begins at 5 (T-1794).
 
 ### Build panel
 
@@ -822,7 +822,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.titled_name` | "{name}, {titles}," |
 | `announce.the_title` | "the {title}" |
 | `announce.trade_missed` | "The {civ} caravan is leaving without trading. {why}" |
-| `announce.caravan_leaving` | "The {civ} caravan leaves tomorrow: [c] [t] to trade." |
+| `announce.caravan_leaving` | "The {civ} caravan trades until this time tomorrow: [c] [t] to trade." |
 | `announce.caravan_leaving_asleep` | "The {civ} caravan leaves tomorrow, and its merchants lie unconscious: no trade unless one wakes before then." |
 | `announce.caravan_leaving_waiting` | "The {civ} caravan leaves tomorrow: build a trade depot it can reach." |
 | `announce.caravan_depot_lost` | "The {civ} caravan has no depot to trade at: build another before it leaves." |

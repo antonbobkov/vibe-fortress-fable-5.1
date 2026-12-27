@@ -399,6 +399,8 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
           if (lead !== undefined && lead !== null) s.hit({ col, row, cols: width, rows: 1 }, () => ctx.focusOn(lead));
           row += 1;
         }
+        // T-1794: who bandits are, and what a snatcher is after.
+        if (p.purpose === 'thief' || p.purpose === 'bandits') beastLine({ text: ctx.strings.get(`ui.threats.who.${p.purpose}`), indent: 2, tone: 'dim' });
         // 18 § Great beasts: what it does, what answers it, and when it goes if nobody fights it.
         for (const line of beastHereLines(ctx.strings, ctx.registry, ctx.readers, p, ctx.readers.calendar.tick)) beastLine(line);
         // 18 § What an old hall is worth: what it is there for, and whom the hall can send out to it.
@@ -598,6 +600,7 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   if (preview['bandits'] !== undefined && preview['bandits'] !== null && hillfolk < BANDIT_REPUTATION_LIMIT) {
     label(s, col, row, ctx.strings.get('ui.threats.bandits', { when: shortSchedule(ctx.strings, preview['bandits']) }), { width });
     row += 1;
+    beastLine({ text: ctx.strings.get('ui.threats.who.bandits'), indent: 2, tone: 'dim' });
   }
   label(s, col, row, quiet ? ctx.strings.get('ui.threats.thieves_quiet') : ctx.strings.get('ui.threats.thieves', { when: shortSchedule(ctx.strings, preview['thief']) }), { width });
   row += 1;

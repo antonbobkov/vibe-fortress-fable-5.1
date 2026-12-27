@@ -656,7 +656,11 @@ export class SendSortieScreen implements Screen {
     let row = top;
     for (const line of lines) row += wrapLabel(s, col, row, line.text, { fg: line.fg, width: cols, keys: false });
     const send = strings.get(scouting ? 'ui.send_sortie.key.send_scouts' : 'ui.send_sortie.key.send');
-    const n = button(s, col, row, 'Enter', send, () => this.send(), { enabled: this.refusals(check).length === 0 });
+    const refusals = this.refusals(check);
+    // T-1794: in winter no choice makes it possible, and the button's place says so.
+    const winter = refusals.some((refusal) => refusal.reason === 'winter_closed');
+    const n = winter ? label(s, col, row, strings.get('ui.send_sortie.wait_for_spring'), { fg: s.theme.alert, width: cols, keys: false })
+      : button(s, col, row, 'Enter', send, () => this.send(), { enabled: refusals.length === 0 });
     button(s, col + n + 2, row, 'Esc', strings.get('ui.send_sortie.key.back'), () => this.host.back());
     row += 1;
     const other = this.draft.place.known === 'rumoured' && scouting ? '' : strings.get(scouting ? 'ui.send_sortie.key.raid' : 'ui.send_sortie.key.scouts');
