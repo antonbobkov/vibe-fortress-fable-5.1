@@ -203,8 +203,11 @@ async function play(options: ScreensOptions): Promise<ScreensRun> {
   const step = game.host.step.bind(game.host);
   game.host.step = (n: number): void => {
     for (let k = 0; k < n; k += 1) {
+      // The tick a hall falls on turns its game view only: the twin plays that tick too, and none after.
+      const live = shadow !== null && game.host.headless === shadowOf && !game.host.viewOnly;
+      const before = game.host.headless.tick;
       step(1);
-      if (shadow !== null && game.host.headless === shadowOf && !game.host.viewOnly) shadow.step(1);
+      if (live && shadow !== null && shadowOf !== null && shadowOf.tick > before) shadow.step(1);
     }
   };
   const compare = (): void => {

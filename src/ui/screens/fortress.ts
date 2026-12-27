@@ -3818,6 +3818,9 @@ export class FortressScreen implements Screen {
     // Only what the open panel shows is a step: one left open in a panel that is not on the screen is none.
     const shows = (id: string): boolean => this.ui.panel === id && this.ui.sidebar;
     const picking = this.military.settingStation || this.military.settingPatrol || this.military.settingKill || this.military.settingFollow;
+    // A selection left on a level that is not on the screen goes with the step, and is none of its own.
+    const left = this.selection;
+    if (left !== null && !this.erasing && (this.ui.z < Math.min(left.a.z, left.b.z) || this.ui.z > Math.max(left.a.z, left.b.z))) this.selection = null;
     // A panel hidden with `Tab` closes whole, and with nothing of it on the map the same press goes on to the game menu.
     if (this.ui.panel !== null && !this.ui.sidebar && !this.toolActive && !this.erasing && !picking && this.selection === null) {
       const marked = this.ui.cursor !== null;

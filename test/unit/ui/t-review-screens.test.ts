@@ -70,6 +70,26 @@ describe('a panel hidden with Tab is asleep', () => {
   });
 });
 
+describe('Esc does something the player sees', () => {
+  it('a selection left on another level is no step of its own', async () => {
+    const { game } = await hall('played-halls');
+    const at = { x: 20, y: 20, z: game.ui.z };
+    game.fortress.selection = { a: at, b: { x: 22, y: 22, z: at.z } };
+    keys(game, 'z');
+    game.ui.z = at.z - 2;
+    game.render();
+    keys(game, 'Esc');
+    expect(game.fortress.selection).toBe(null);
+    expect(game.ui.panel).toBe(null);
+    // One in view is a step.
+    keys(game, 'z');
+    game.fortress.selection = { a: { ...at, z: game.ui.z }, b: { x: 22, y: 22, z: game.ui.z } };
+    keys(game, 'Esc');
+    expect(game.fortress.selection).toBe(null);
+    expect(game.ui.panel).toBe('zones');
+  });
+});
+
 /** The open panel's lines, its edge and blanks left out. */
 function side(game: Game): string[] {
   const bar = game.compositor.layout.sidebar;
