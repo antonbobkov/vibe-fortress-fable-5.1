@@ -184,7 +184,8 @@ export class ThingLayers {
     const col = this.colors;
     let glyph = row.glyph ?? '?';
     let fg = this.material(b.material);
-    switch (b.role) {
+    // 10 § The harvest evening: its fire is drawn as a hearth's.
+    switch (row.tags.includes('bonfire') ? 'hearth' : b.role) {
       case 'pattern':
         glyph = patternCell(this.patterns.get(row.pattern ?? '') ?? [], b.orientation, b.dx, b.dy);
         if (b.magma) fg = col['magma'] as Rgb;

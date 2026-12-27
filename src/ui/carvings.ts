@@ -69,12 +69,13 @@ export function carvingText(readers: ReaderSet, registry: Registry, strings: Str
   const motif = scene === undefined ? 1 + p.x + p.y * 23 + p.z * 7 : carving.motif;
   const self = scene?.who !== undefined && scene.who === by && strings.has(`ui.carving.${k}.self`);
   const key = self ? `ui.carving.${k}.self` : `ui.carving.${k}.${1 + ((motif - 1) % wordings(strings, `ui.carving.${k}`))}`;
-  const text = strings.get(key, scene === undefined || k === 'small' ? { by } : params(registry, strings, scene, by));
+  const text = strings.get(key, scene === undefined || k === 'small' ? { by } : sceneWords(registry, strings, scene, by));
   const tail = carving.quality === MASTERWORK ? 'tail_masterwork' : carving.quality === POOR && motif % POOR_EVERY === 0 ? 'tail_poor' : '';
   return tail === '' ? text : strings.get(`ui.carving.${tail}.${1 + (motif % wordings(strings, `ui.carving.${tail}`))}`, { text });
 }
 
-function params(registry: Registry, strings: Strings, scene: NonNullable<CarvingLike['scene']>, by: string): Record<string, string | number> {
+/** The words of a scene for a sentence about it. */
+export function sceneWords(registry: Registry, strings: Strings, scene: NonNullable<CarvingLike['scene']>, by: string): Record<string, string | number> {
   const what = scene.what === undefined ? { one: strings.get('ui.carving.metal_word'), many: '' } : whatWords(registry, strings, scene.k, scene.what);
   const n = scene.n ?? 0;
   const foeKey = `ui.carving.foes.${scene.what ?? ''}`;

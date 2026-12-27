@@ -32,6 +32,8 @@ import { rollQuality } from '@systems/terrain/rules/engrave';
 import { CROP_DROWN_LEVEL, FERTILIZER_YIELD_BONUS, HARVEST_TICKS, PLANT_TICKS, SEED_EXTRA_PERMILLE, SEEDS_PER_HARVEST } from './constants';
 import type { PlantFacts } from './facts';
 import { harvestCount, isMature, ripensInTime, seasonGrowthOf, stageLength } from './growth';
+import { HARVEST_SEED_BONUS } from '@systems/dwarves/constants';
+import { goodSeed } from '@systems/dwarves/good-seed';
 import { FARM_PLOT, cropsOf, fertilizeOf, isAshTile } from './plots';
 
 /** `11` § Standing orders: "`autoHarvest` (07)". */
@@ -363,7 +365,9 @@ export class PlantsProducer implements JobProducer {
     const [lo, hi] = row.yield ?? [1, 1];
     // `07` § Fertilizer: a fertilized crop yields `FERTILIZER_YIELD_BONUS` more, beyond the skill cap too.
     const bonus = crop.fertilized !== true ? 0 : crop.fertilizedTwice === true ? FERTILIZER_YIELD_BONUS * 2 : FERTILIZER_YIELD_BONUS;
-    const count = harvestCount(row, this.host.rng.int(lo, hi), skill) + bonus;
+    // 10 § The harvest evening, The seed: the best was put by, and each plant gives one more.
+    const better = goodSeed(ctx.readers, row.yieldMaterial ?? row.id) ? HARVEST_SEED_BONUS : 0;
+    const count = harvestCount(row, this.host.rng.int(lo, hi), skill) + bonus + better;
     const quality = rollQuality(skill, this.host.rng);
     const yieldItem = facts.yieldItemOf(crop.plant);
     if (yieldItem !== 0 && count > 0) ctx.spawn.item(yieldItem, facts.yieldMaterialOf(crop.plant), tile, count, quality);

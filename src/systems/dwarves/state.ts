@@ -4,6 +4,7 @@
  */
 
 import type { EmbersState } from './embers';
+import type { HarvestState } from './harvest';
 import type { MidwinterState } from './midwinter';
 import type { RngState } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
@@ -91,6 +92,8 @@ export interface DwarvesStateV1 extends InspirationState {
   missedWishes?: [string, number, number][];
   /** `10` § The midwinter feast: this winter's, or the last. Absent: none was ever offered. */
   midwinter?: MidwinterState;
+  /** `10` § The harvest evening: this year's, or the last. Absent: none was ever offered. */
+  harvest?: HarvestState;
   /** `10` § The lingering: the dead not laid to rest and not lingering yet, oldest first. Absent: none; a save from before the lingering keeps none of its old dead. */
   unlaid?: UnlaidDead[];
   /** § The lingering, The line of the week: when the log last spoke of the dead; absent: none linger. */

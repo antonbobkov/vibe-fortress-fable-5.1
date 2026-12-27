@@ -666,6 +666,32 @@ furniture('cage_building', { head: 13, facings: 1, frames: { idle: 1, back: 1, f
   }
 });
 
+/** 10 § The harvest evening: a fire of whole logs on the grass, higher than a hearth's, and the baskets of the year beside it. */
+furniture('harvest_fire', { head: 24, facings: 1, frames: { idle: 3 }, tint: 'none' }, (p) => {
+  for (let k = 0; k < 9; k += 1) {
+    const a = (k / 9) * Math.PI * 2;
+    p.solid(0.45 + Math.cos(a) * 0.34, 0.45 + Math.sin(a) * 0.34, 0, 0.12, 0.12, 0.08, shade(0x8a8680, 0.85 + hash01(k, 3) * 0.3));
+  }
+  p.solid(0.26, 0.42, 0.02, 0.5, 0.12, 0.11, WOOD);
+  p.solid(0.42, 0.26, 0.1, 0.12, 0.5, 0.11, shade(WOOD, 0.85));
+  p.solid(0.32, 0.36, 0.2, 0.36, 0.1, 0.1, shade(WOOD, 1.1));
+  // Two baskets, heaped.
+  for (const [u, v, one, two] of [[0.76, 0.06, 0xd8782a, 0x9a4a90], [0.04, 0.78, 0x74a840, 0xe0c060]] as const) {
+    p.shaded(u, v, 0, 0.22, 0.22, 0.17, (side, a, b) => (side === 'top' ? shade(WOOD, 0.6) : (Math.floor(a * 6) + Math.floor(b * 4)) % 2 === 0 ? 0xb08a50 : 0x927040));
+    for (const [du, dv, c] of [[0.02, 0.02, one], [0.11, 0.03, two], [0.03, 0.11, two], [0.11, 0.11, one]] as const) p.solid(u + du, v + dv, 0.16, 0.09, 0.09, 0.08, c);
+  }
+  const c = p.at(0.5, 0.5, 0.28);
+  const frameNo = p.ctx.frame;
+  p.afterOutline((r) => {
+    p.in('glow', () => {
+      flame(r, c.x, c.y, 19, frameNo, 21);
+      flame(r, c.x - 5, c.y + 2, 11, frameNo + 1, 23);
+      flame(r, c.x + 5, c.y + 2, 12, frameNo + 2, 27);
+      for (let k = 0; k < 4; k += 1) r.set(c.x + Math.round((hash01(k, frameNo, 31) - 0.5) * 12), c.y - 15 - Math.floor(hash01(k, frameNo, 33) * 8), EMBER);
+    });
+  });
+});
+
 furniture('hearth', { head: 14, facings: 1, frames: { idle: 3, off: 1 } }, (p) => {
   // A ring of fitted stones round a pit, two logs crossed in it, and the fire.
   p.shaded(0.04, 0.04, 0, 0.92, 0.92, 0.2, (side, a, b, px, py) => {

@@ -99,6 +99,8 @@ function lamps(readers: ReaderSet): Lamp[] {
   }
   // 14 § The pyre: one on fire (its `BuildingStateChanged` says when).
   for (const id of b.pyresBurning?.() ?? []) out.push({ id, source: { seeds: b.get(id)?.footprint ?? [], ...ISO_FIRE_LIGHT.pyre }, candle: false });
+  // 10 § The harvest evening.
+  for (const id of b.byTag('bonfire')) out.push({ id, source: { seeds: b.get(id)?.footprint ?? [], ...ISO_FIRE_LIGHT.harvest }, candle: false });
   // 14 § Candle stands and lanterns: what is built of a wood that shines.
   for (const id of b.glowing?.() ?? []) {
     const v = b.get(id);

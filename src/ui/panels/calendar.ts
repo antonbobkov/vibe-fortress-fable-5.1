@@ -9,7 +9,7 @@ import { DAYS_PER_SEASON } from '@core/constants';
 import type { ReaderSet } from '@core/readers';
 import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
-import { FEAST_DAY } from '@systems/dwarves/constants';
+import { FEAST_DAY, HARVEST_DAY } from '@systems/dwarves/constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { PlantsReader } from '@systems/plants';
 import type { TradeReader } from '@systems/trade';
@@ -119,6 +119,9 @@ export function comingRows(ctx: PanelContext): ComingRow[] {
 
   // 10 § The midwinter feast: its evening once it is called, else the day it is held on. One declined is not to come.
   if (readers.has('10')) {
+    // § The harvest evening: while it is offered or called; before that nobody has thought of it.
+    const harvest = readers.of<DwarvesReader>('10').harvest?.() ?? null;
+    if (harvest !== null && harvest.state !== 'declined') add(Math.max(0, until(cal.year, 2, HARVEST_DAY)), strings.get('ui.calendar.harvest'));
     const feast = readers.of<DwarvesReader>('10').midwinter?.() ?? null;
     if (feast !== null && feast.state !== 'declined') add(feast.days, strings.get('ui.calendar.feast'));
     else if (feast === null && until(cal.year, 3, FEAST_DAY) > 0) add(until(cal.year, 3, FEAST_DAY), strings.get('ui.calendar.feast'));

@@ -738,11 +738,20 @@ export class Activities {
   /** Whether a midwinter feast is called, for which the hall keeps its good meals; set by `midwinter.ts`. */
   keepsMeals: (tick: number) => boolean = () => false;
 
-  /** § The midwinter feast: sets out for a free seat at a table that nobody else is heading to, else a place in the hearth hall. */
-  startFeastErrand(ctx: TickContext, id: EntityId, b: Brain): boolean {
+  /** § The midwinter feast: sets out for a free seat at a table that nobody else is heading to, else a place in the hearth hall. `places`: those of the harvest evening instead. */
+  startFeastErrand(ctx: TickContext, id: EntityId, b: Brain, places?: readonly TileIndex[]): boolean {
     const from = tile(ctx, id);
     if (from < 0) return false;
     const taken = new Set(Array.from(this.plans.values(), (p) => p.target));
+    if (places !== undefined) {
+      // § The harvest evening: the innermost place free round the fire, the nearest of those as near to it; else, and by the hearth, a place in the hall.
+      const place = places.find((to) => !taken.has(to) && ctx.readers.pathing.passable(to, 'walker') && reachable(ctx, from, to)) ?? this.hallSeat(ctx, id);
+      if (place < 0) return false;
+      this.plans.set(id, plan('comfort', place, { roomTier: roomTier(ctx, place), hall: true, feast: true }));
+      b.behavior = 'need'; b.activity = 'harvest';
+      b.targetTile = place;
+      return true;
+    }
     const seats = activityTargets(ctx).dining.map((s) => s.tile).filter((to) => !taken.has(to) && reachable(ctx, from, to) &&
       !ctx.readers.entities.at(to).some((other) => other !== id && ctx.world.entities.has(other, C.Brain)));
     const target = seats.length > 0 ? nearest(ctx, from, seats) : this.hallSeat(ctx, id);
