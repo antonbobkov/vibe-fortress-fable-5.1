@@ -124,6 +124,7 @@ import {
   spinSpiderWebs,
   stepCavernMonsters,
   clearTheBreach,
+  cavernDrewBlood,
   settleHallPiece,
   wakeCavernMonsters,
   wakeNearBlast,
@@ -476,6 +477,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       severity: 'danger',
       stringKey: 'announce.ambush_sprung',
     });
+    // T-1783: one that wakes, comes, or is let in can now walk to the hall, and that is an alert.
+    ctx.register.announcement('MonsterSpawned', { severity: 'alert', stringKey: 'announce.monster_came', oneOf: { field: 'how', values: ['way', 'woke', 'came'] } });
     ctx.register.announcement('MonsterSpawned', {
       severity: 'note',
       stringKey: 'announce.monster_spawned',
@@ -1121,6 +1124,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (event['outcome'] !== 'hit') return;
       beastDived(ctx, event['attackerId'] as EntityId);
       pointMade(ctx, event['attackerId'] as EntityId);
+      if (Number(event['amount']) > 0) cavernDrewBlood(ctx, event['attackerId'] as EntityId, event['defenderId'] as EntityId, this.peril, this.monsterInfo);
       // T-826: a blow on a powder crew's packer at work may set its charge off.
       powderHit(event['defenderId'] as EntityId, ctx);
       const a = ctx.world.entities.get(event['attackerId'] as EntityId, C.Hostile);
@@ -1147,7 +1151,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       lineBroken(ctx);
     } else if (event.type === 'TilesChanged') {
       // 18 § Cavern monsters: a dug tile that joins a sealed pocket to the halls heralds its monsters.
-      heraldReached(ctx, this.monsterInfo);
+      heraldReached(ctx, this.monsterInfo, Array.isArray(event['tiles']) ? event['tiles'] as TileIndex[] : []);
       for (const pId of ctx.world.entities.with(C.Party)) {
         const P = ctx.world.entities.get(pId, C.Party);
         // A party whose own walk failed is not sent back by any terrain change (18 § Loiter): the

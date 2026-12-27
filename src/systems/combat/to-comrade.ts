@@ -6,7 +6,7 @@ import { C, type Squad } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import type { TickContext } from '@core/system';
 import type { Alert, EntityId, TileIndex } from '@core/types';
-import { COMRADE_FOE_SIZE, COMRADE_LEASH_TILES, COMRADE_ODDS_PERCENT, COMRADE_TILES } from './constants';
+import { COMRADE_FOE_SIZE, COMRADE_LEASH_TILES, COMRADE_ODDS_PERCENT, COMRADE_TILES, DRILL_COMRADE_TILES } from './constants';
 import { isCreatureHostile, isGuest } from './factions';
 import { nearPrey } from './muster';
 import type { TargetManager } from './targets';
@@ -57,13 +57,24 @@ function fightsNow(ctx: TickContext, targets: Pick<TargetManager, 'targets' | 't
   });
 }
 
+/** The tiles of the way from one tile to another, or `most` + 1 when it is longer than that. */
+function walkLength(ctx: TickContext, from: TileIndex, to: TileIndex, most: number): number {
+  const steps = ctx.readers.pathing.searchEdges('walker');
+  const met = new Map<TileIndex, number>([[from, 0]]);
+  for (const [t, n] of met) {
+    if (t === to) return n;
+    if (n < most) steps(t, (next) => { if (!met.has(next)) met.set(next, n + 1); });
+  }
+  return most + 1;
+}
+
 /**
  * One tick, for all squads together. `ready` are the members with no foe of their own who may go ({@link goesToComrades}).
  * Each takes the nearest fight within `COMRADE_TILES` of him (the larger horizontal offset plus twice the levels) that he can
- * walk to. They go when the foes are not more than `COMRADE_ODDS_PERCENT` of them and the hall's soldiers at the fight, he too if he is one;
+ * walk to; for one of `drilling`, whose squad only drills, it must be `DRILL_COMRADE_TILES` of walk away at most (T-1784). They go when the foes are not more than `COMRADE_ODDS_PERCENT` of them and the hall's soldiers at the fight, he too if he is one;
  * and one who is ahead stands still while those not `COMRADE_LEASH_TILES` farther off than he are too few by that count.
  */
-export function stepToComrades(ctx: TickContext, ready: readonly EntityId[], targets: TargetManager): ToComrade {
+export function stepToComrades(ctx: TickContext, ready: readonly EntityId[], targets: TargetManager, drilling: ReadonlySet<EntityId> = new Set()): ToComrade {
   if (ready.length === 0) return NOBODY;
   const fights = fightsNow(ctx, targets);
   if (fights.length === 0) return NOBODY;
@@ -79,6 +90,7 @@ export function stepToComrades(ctx: TickContext, ready: readonly EntityId[], tar
     for (const f of fights) {
       const far = Math.max(Math.abs(map.xOf(f.tile) - p.x), Math.abs(map.yOf(f.tile) - p.y)) + 2 * Math.abs(map.zOf(f.tile) - p.z);
       if (f.victim === id || far >= least || !walksTo(ctx.readers, entities, id, at, f.tile)) continue;
+      if (drilling.has(id) && walkLength(ctx, at, f.tile, DRILL_COMRADE_TILES) > DRILL_COMRADE_TILES) continue;
       best = f;
       least = far;
     }
@@ -98,8 +110,11 @@ export function stepToComrades(ctx: TickContext, ready: readonly EntityId[], tar
   return { tiles, aid };
 }
 
-/** Whether a squad's members go to a comrade: active, on `pursue`, with no kill or follow order, and not under the Hearth alert, which keeps people in. */
+/**
+ * Whether a squad's members go to a comrade: active, on `pursue`, with no kill or follow order, and not under the Hearth alert,
+ * which keeps people in. A squad in `train` goes too, those of it who only drill, to one who is fought near by (T-1784).
+ */
 export function goesToComrades(squad: Squad, alert: Alert): boolean {
-  if (alert === 'hearth' || squad.stance === 'hold' || (alert !== 'watchful' && squad.mode !== 'active')) return false;
+  if (alert === 'hearth' || squad.stance === 'hold' || (alert !== 'watchful' && squad.mode === 'off')) return false;
   return !squad.orders.some((o) => o.kind === 'kill' || o.kind === 'follow');
 }

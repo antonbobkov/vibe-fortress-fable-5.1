@@ -23,11 +23,18 @@ export function gathersFor(entities: Pick<EntityStore, 'get'>, prey: EntityId): 
   return hostile === undefined || hostile.partyId === 0 || hostile.quiet === true;
 }
 
+/** Whether a creature can strike anybody now: it is conscious, and its kind has a blow to give. */
+function couldHurt(ctx: TickContext, id: EntityId): boolean {
+  const entities = ctx.world.entities;
+  if (entities.get(id, C.Body)?.conscious === false) return false;
+  return entities.has(id, C.Equipment) || (ctx.registry.table<{ id: string; attacks?: readonly unknown[] }>('creatures').byIndex(entities.get(id, C.Creature)?.species ?? 0)?.attacks?.length ?? 1) > 0;
+}
+
 /**
  * One tick of a squad with a kill order: the members who are there and hold back for the others, or null when nobody
  * does: all are there, a foe goes for anybody of the hall, or `MUSTER_WAIT_TICKS` are out (twice that while somebody is
  * walking there). From then on the squad gathers no more for this creature. The squad waits for whoever is on the way or
- * on a short errand, not for one asleep or in bed.
+ * on a short errand, not for one asleep or in bed, and for nobody at all before a creature that can hurt none.
  */
 export function stepMuster(ctx: TickContext, squad: Squad, prey: EntityId, targets: TargetManager): ReadonlySet<EntityId> | null {
   const entities = ctx.world.entities as EntityStore;
@@ -35,6 +42,11 @@ export function stepMuster(ctx: TickContext, squad: Squad, prey: EntityId, targe
   const was = squad.muster?.targetId === prey ? squad.muster : undefined;
   if (was === undefined && squad.muster !== undefined) delete squad.muster;
   const p = entities.get(prey, C.Position);
+  // T-1784: one that lies senseless, or that could hurt nobody, is ended by the first to come.
+  if (was?.closed !== true && !couldHurt(ctx, prey)) {
+    if (was !== undefined) squad.muster = { targetId: prey, since: was.since, closed: true };
+    return null;
+  }
   if (was?.closed === true || p === undefined || squad.stance === 'hold' || !gathersFor(entities, prey)) return null;
   const to = map.index(p.x, p.y, p.z);
   const here: EntityId[] = [];

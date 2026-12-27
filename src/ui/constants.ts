@@ -40,6 +40,8 @@ export const LOG_DEDUP_TICKS = 100;
 
 /** The fortress's engagement line stays open while its blows come within this many ticks of each other; a blow after a longer quiet opens a new one. */
 export const LOG_ENGAGEMENT_TICKS = 300;
+/** How near a way just made to a cavern one of ours must be to say a word over it (T-1785). */
+export const WAY_WORD_TILES = 12;
 
 /**
  * A fight (a raid, a siege, an ambush, a beast attack) ends when no hostile is on the map, or when no

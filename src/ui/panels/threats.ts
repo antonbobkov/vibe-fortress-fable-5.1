@@ -9,9 +9,12 @@ import type { AnimalsReader } from '@systems/animals';
 import { NEAR_DWARF_RADIUS } from '@systems/animals/constants';
 import type { SchedulePreview, ThreatsReader } from '@systems/threats';
 import { BANDIT_REPUTATION_LIMIT } from '@systems/threats/constants';
+import type { BuildingsReader } from '@systems/buildings';
 import type { TradeReader } from '@systems/trade';
 import type { TerrainReader, VaultSeen } from '@systems/terrain';
-import { CAVERN_BANDS, cavernAt } from '@systems/terrain/api';
+import { CAVERN_BANDS, cavernOver } from '@systems/terrain/api';
+import type { FarShore } from '@systems/terrain/far-shore';
+import { farShorePrice } from '../great-moments';
 import type { Surface } from '../surface';
 import { bar, button, label, scrolledBody, scrollKey, scrollView, separator, wrapHang, wrapLabel, type ScrollView } from '../widgets';
 import type { Strings } from '../strings';
@@ -146,6 +149,32 @@ export function cavernMonstersText(ctx: PanelContext, threats: ThreatsReader | n
   return ctx.strings.get('ui.threats.cavern_monsters', { n: ids.length, reach: reach === 0 ? ctx.strings.get('ui.threats.reach_none') : reach });
 }
 
+/** The level of the ground over the hearth, or in the middle of the map without one. */
+function surfaceAtHearth(ctx: PanelContext): number {
+  const { map } = ctx.readers;
+  const buildings = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null;
+  const hearth = buildings?.get(buildings.hearth())?.footprint[0];
+  const at = hearth === undefined ? { x: map.w >> 1, y: map.h >> 1 } : map.unpack(hearth);
+  return map.columnSurfaceZ(at.x, at.y);
+}
+
+/** The far shore as an aim with its price: "Goes on: 2 floors at (70,24,z17). Across the water: 2 cave crawlers." */
+export function farShoreText(ctx: PanelContext, threats: ThreatsReader | null, far: FarShore): string {
+  const labels = hallLabels(ctx);
+  const creatures = ctx.registry.table<{ id: string; name: string; plural?: string }>('creatures');
+  const kinds = new Map<number, number>();
+  for (const id of threats?.cavernMonsters(far.cavern) ?? []) {
+    const species = ctx.readers.entities.get(id, C.Creature)?.species;
+    if (species !== undefined && !reachesFortress(ctx.readers, id, labels)) kinds.set(species, (kinds.get(species) ?? 0) + 1);
+  }
+  const monsters = listText(ctx.strings, Array.from(kinds, ([species, n]) => {
+    const row = creatures.byIndex(species);
+    return n === 1 ? withArticle(ctx.strings, (row?.name ?? '').toLowerCase()) : `${n} ${row === undefined ? '' : speciesPlural(row)}`;
+  }), 'and');
+  const goes = ctx.strings.get('ui.threats.far_shore', { price: farShorePrice(ctx.strings, far.floors, far.rock), ...ctx.readers.map.unpack(far.at) });
+  return monsters === '' ? goes : `${goes} ${ctx.strings.get(far.floors > 0 ? 'ui.threats.far_shore_lives' : 'ui.threats.far_shore_lives_rock', { monsters })}`;
+}
+
 /** The hall as a walk (03): what a cavern's monsters must reach to reach the halls. A dwarf locked out below is not the hall. */
 function hallLabels(ctx: PanelContext): ReadonlySet<number> | null {
   const hall = ctx.readers.has('03') ? ctx.readers.of<TerrainReader>('03').hallWalk() : 0;
@@ -176,7 +205,7 @@ export function cavernWayText(ctx: PanelContext, threats: ThreatsReader | null, 
   const labels = hallLabels(ctx);
   const reach = (threats?.cavernMonsters(cavern) ?? []).filter((id) => reachesFortress(ctx.readers, id, labels));
   if (reach.length === 0) return null;
-  const at = reach.map((id) => ctx.readers.entities.get(id, C.Position)).find((p) => p !== undefined && cavernAt(p.z) === cavern);
+  const at = reach.map((id) => ctx.readers.entities.get(id, C.Position)).find((p) => p !== undefined && cavernOver(ctx.readers.map, ctx.readers.map.index(p.x, p.y, p.z)) === cavern);
   if (at === undefined) return ctx.strings.get('ui.threats.cavern_breached', { n: cavern });
   return ctx.strings.get('ui.threats.cavern_open_near', { n: cavern, x: at.x, y: at.y, z: at.z });
 }
@@ -615,10 +644,20 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
       if (row >= rect.row + rect.rows) break;
       // A fact: it wraps under itself rather than being cut (24 § Input model).
       row += wrapLabel(s, col + 3, row, cavernMonstersText(ctx, threats, c), { width: width - 3, maxRows: rect.row + rect.rows - row }) - 1;
+      // The far shore a dwarf named, what would reach it, and who lives there (03 § Discovery, T-1785).
+      const far = terrain?.farShore(c) ?? null;
+      if (far !== null && row + 1 < rect.row + rect.rows) {
+        row += 1;
+        const lines = wrapLabel(s, col + 3, row, farShoreText(ctx, threats, far), { width: width - 3, maxRows: rect.row + rect.rows - row });
+        s.hit({ col, row, cols: width, rows: lines }, () => ctx.focusOn(far.at));
+        row += lines - 1;
+      }
     } else {
       // A miner knows by the sound: the next one down says how deep (T-1765), its ground under the ground of the one above.
       const [over, own] = [CAVERN_BANDS[c - 1], CAVERN_BANDS[c]];
-      const text = c > 1 && over !== undefined && own !== undefined && terrain?.cavernBreached(c - 1) === true
+      // T-1786: the first as deep as it lies under the grass by the hearth (or the middle of the map).
+      const grass = c === 1 && own !== undefined ? surfaceAtHearth(ctx) - (own[0] - 1) : 0;
+      const text = grass > 0 ? ctx.strings.get('ui.threats.cavern_sealed_first', { levels: grass }) : c > 1 && over !== undefined && own !== undefined && terrain?.cavernBreached(c - 1) === true
         ? ctx.strings.get('ui.threats.cavern_sealed_depth', { n: c, levels: over[0] - own[0] })
         : ctx.strings.get('ui.threats.cavern_sealed', { n: c });
       row += wrapLabel(s, col, row, text, { fg: t.dim, width, maxRows: rect.row + rect.rows - row }) - 1;
