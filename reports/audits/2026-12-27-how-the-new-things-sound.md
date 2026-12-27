@@ -1,6 +1,6 @@
 # How the new things sound
 
-**Date:** 2026-12-27 · **For:** T-1788 · **Read:** the event catalogue (`src/core/event-types.ts`), 26-audio.md, sounds.md, and the code that sends each event · **Heard:** nothing. The sounds were measured, not listened to; the page to listen to them is `out/t-new-sounds/index.html` in the main checkout.
+**Date:** 2026-12-26, for the build of the 27th · **For:** T-1788 · **Read:** the event catalogue (`src/core/event-types.ts`), 26-audio.md, sounds.md, and the code that sends each event · **Heard:** nothing. The sounds were measured, not listened to; the page to listen to them is `out/t-new-sounds/index.html` in the main checkout.
 
 Before this, no event of the raids, the ghosts, the risen dead, the mist, artifacts, the beasts, the shut-in raiders, the pyre, falls, the feast, the traveller or the duel had a sound. The rule for each choice: a sound of its own only where the player should feel something before he reads the line; an existing sound where the event is of its kind; silence for the rest.
 
