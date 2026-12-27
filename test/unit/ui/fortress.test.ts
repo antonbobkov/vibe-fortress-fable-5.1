@@ -567,6 +567,7 @@ describe('T-M1-14 announcements', () => {
       HarvestOffered: 'alert',
       HarvestBrought: 'note',
       HarvestPassed: 'note',
+      HarvestCalled: 'alert',
       HarvestEvening: 'alert',
       HarvestLine: 'note',
       TravellerOffered: 'alert',

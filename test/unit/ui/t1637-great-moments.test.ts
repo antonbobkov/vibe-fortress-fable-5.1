@@ -22,12 +22,12 @@ const CAVE_Z = 20;
 
 function setup(seed: string) {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
-  const state = { speed: 4 as Speed, centred: [] as number[] };
+  const state = { speed: 4 as Speed, speeds: [] as Speed[], centred: [] as number[] };
   const ui = defaultUiState(Z);
   const layout = computeLayout(80, 42, true);
   const host: FortressHost = {
     readers: w.readers, registry: w.game.registry, ui, submit: (c) => w.submit(c),
-    speed: () => state.speed, setSpeed: (s) => { state.speed = s; },
+    speed: () => state.speed, setSpeed: (s) => { state.speed = s; state.speeds.push(s); },
     pan: () => {}, changeZ: () => {}, centerOn: (x, y, z) => { state.centred.push(w.index(x, y, z)); }, home: () => {}, zoom: () => {},
     layout: () => layout, precondition: () => true,
     registeredPanels: () => w.game.world.registrations.panels, announcements: () => w.game.world.registrations.announcements, now: () => 0,
@@ -90,7 +90,7 @@ describe('T-1637 the first sight of a cavern', () => {
 });
 
 describe('T-1637 the midwinter feast', () => {
-  it('slows the game, takes the view to the hall, and names the dead in a line of their own', () => {
+  it('stops the game at its call, takes the view to the hall, and names the dead in a line of their own', () => {
     const f = setup('t1637-feast');
     const seats = [[10, 10], [12, 10], [14, 10]].map(([x, y]) => f.w.index(x as number, y as number, Z));
     for (const [k, seat] of seats.entries()) {
@@ -98,8 +98,9 @@ describe('T-1637 the midwinter feast', () => {
       f.w.game.world.entities.add(id, C.Brain, { ...f.w.game.world.entities.get(id, C.Brain)!, activity: 'feast', targetTile: seat });
     }
     f.screen.onEvents([f.called]);
-    expect([f.state.speed, f.state.centred]).toEqual([1, [seats[1]]]);
-    expect([f.screen.log.lines.at(-1)!.severity, f.screen.log.lines.at(-1)!.text]).toEqual(['alert', 'The hall is called to the feast.']);
+    // T-1827: it stops once, and goes on at normal speed.
+    expect([f.state.speeds, f.state.centred]).toEqual([[1, 0], [seats[1]]]);
+    expect([f.screen.log.lines.at(-1)!.severity, f.screen.log.lines.at(-1)!.text]).toEqual(['alert', 'The hall is called to the feast. [v] watches. [Space] goes on.']);
     // How it went is told hours later, and leaves the game as the player has it by then.
     f.state.speed = 4;
     f.screen.onEvents([f.feast(['Ketil Ironvein', 'Vera Runeshield'])]);

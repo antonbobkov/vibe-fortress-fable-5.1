@@ -739,6 +739,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     ctx.register.announcement('HarvestOffered', { severity: 'alert', stringKey: 'announce.harvest.offered' });
     ctx.register.announcement('HarvestBrought', { severity: 'note', stringKey: 'announce.harvest.brought', keyField: 'want', oneOf: { field: 'want', values: ['crop', 'brew', 'roast', 'fish', 'yard', 'wood'] } });
     ctx.register.announcement('HarvestPassed', { severity: 'note', stringKey: 'announce.harvest.passed' });
+    ctx.register.announcement('HarvestCalled', { severity: 'alert', stringKey: 'announce.harvest.called', keyField: 'where', oneOf: { field: 'where', values: ['fire', 'hearth'] } });
     ctx.register.announcement('HarvestEvening', { severity: 'alert', stringKey: 'announce.harvest.evening', keyField: 'grade', oneOf: { field: 'grade', values: ['full', 'some', 'bare'] } });
     ctx.register.announcement('HarvestLine', { severity: 'note', stringKey: 'announce.harvest.line', keyField: 'line', oneOf: { field: 'line', values: ['tale', 'scene', 'morning'] } });
     // `10` § Mourning: the wake and the Night of Names are notes.

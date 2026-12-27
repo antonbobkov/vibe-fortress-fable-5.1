@@ -779,3 +779,6 @@ export const QUIET_EVERY_DAYS = 4;
 export const QUIET_AGAIN_DAYS = 336;
 /** Days before one who was named is named again. */
 export const QUIET_NAME_DAYS = 20;
+
+/** 24 § Announcements and the log, Fine stone: a stone of this value or more is not to be made into anything that comes. */
+export const FINE_STONE_VALUE = 3;

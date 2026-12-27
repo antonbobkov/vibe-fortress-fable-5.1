@@ -99,7 +99,7 @@ The music key and the mute key act on every screen, not only the fortress: a scr
 | `>` `.` | z-level up |
 | `Home` | center on the hearth (or wagon) |
 | `End` | go to the newest danger (the raiders while their banner shows) |
-| `v` | the tale of a party that is home, while its line stands |
+| `v` | the tale of a party that is home, while its line stands; else what the hall is at |
 | `h` | keep everyone out of a cavern with a beast about until it is gone, or let them back |
 | `Ctrl+↑` / `Ctrl+↓` | zoom in / out |
 | `Ctrl+←` | turn the camera a quarter left |

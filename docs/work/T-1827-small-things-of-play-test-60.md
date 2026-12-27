@@ -15,3 +15,12 @@
 11. Marble bought for statues went into rings and chairs. An order can name its stone (`[f]`), and the player never found it. Say so when fine stone comes in and an order for "any stone" stands.
 
 The saves are in the main checkout's `out/t-playtest-60-saves/`.
+
+## Decision
+
+Items 2, 3, 4 and 11 are done on `t-what-the-hall-knows` (24 § Announcements and the log; `test/unit/ui/t1827-moments.test.ts`):
+
+- 2: the embers lifted, the call to the harvest fire (a new event, `HarvestCalled`) and the call to the feast stop the game once while either auto-pause setting is on, and `[v]` goes there for as long as they last. A guest's coming paused before; the reminder of one who still waits now does too. The feast's call used to slow the game and not stop it (T-1804); how the harvest evening went no longer takes the view, as its call has.
+- 3: dying of thirst, shut in, is a danger line, for the first dwarf of a day. Starving, shut in, stays an alert: it takes weeks.
+- 4: the line is told four hours after sunset at the latest, and some come later. Its count now goes on with them.
+- 11: a note when a trade leaves stone of value 3 or more (marble) at the depot while an order that takes any stone stands.

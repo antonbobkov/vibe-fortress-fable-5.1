@@ -516,6 +516,14 @@ export const VOICES: Readonly<Record<string, readonly string[]>> = Object.freeze
   'announce.harvest.passed': [
     'The harvest is in, and there was no evening for it. Somebody had been practising a song.',
   ],
+  'announce.harvest.called.fire': [
+    'There is smoke over the field, and it is ours. The hall is called to the harvest fire.',
+    'Somebody has lit the harvest fire, and somebody else is putting it right. The hall is called.',
+  ],
+  'announce.harvest.called.hearth': [
+    'The benches are carried to the hearth. The hall is called to its harvest evening.',
+    'The harvest evening is indoors this year. The hall is called, and wipes its boots.',
+  ],
   'announce.harvest.evening.full': [
     'The harvest evening: {where}, with {table}. Nothing was wanting, though it was looked for. {who}{best}',
     'The harvest evening: {where}, with {table}, and nothing wanting but room to put it. {who}{best}',

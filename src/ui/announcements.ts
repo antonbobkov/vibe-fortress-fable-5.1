@@ -55,6 +55,7 @@ import { fishingTrouble } from './fishing';
 import { inspirationParams } from './inspiration';
 import { harvestParams } from './harvest-lines';
 import { calledDead, lastOfFirst } from './persons';
+import { fineStoneNews } from './fine-stone';
 import { freshVoices, remember, Voices, whenOf, type VoiceMemory } from './voices';
 import { midwinterLacks, midwinterOf } from './panels/units-midwinter';
 import { guestParams } from './panels/units-guest';
@@ -347,6 +348,8 @@ export class AnnouncementLog {
   private dawnLine: { kind: string; line: LogLine; n: number } | null = null;
   /** The open line of what each party escaped with (`announceTheft`). */
   private readonly theftLines = new Map<number, { line: LogLine; stolen: Stolen[] }>();
+  /** The line of the feast or the harvest evening that is on, and the count it gives. */
+  private evening: { readonly line: LogLine; came: number; readonly hall: number; readonly enough: boolean } | null = null;
   /** The day's starving line of each need and the dwarves it names (`announceStarving`). */
   private readonly starving = new Map<string, { line: LogLine; ids: number[]; names: string[]; told: { readonly n: number; readonly tick: number } }>();
   /** The once-per-alert lines of sheltering dwarves locked away from their drink or food (`announceShutIn`; not saved). */
@@ -1229,6 +1232,10 @@ export class AnnouncementLog {
     }
     const idea = (event as unknown as Record<string, unknown>)['inspirationId'];
     if (typeof idea === 'number' && event.type !== 'ArtifactMade') line.idea = idea;
+    if (event.type === 'MidwinterFeast' || event.type === 'HarvestEvening') {
+      const { came, hall, grade } = event as unknown as { came: number; hall: number; grade: string };
+      this.evening = { line, came, hall, enough: event.type === 'MidwinterFeast' && grade === 'great' };
+    }
     if (event.type === 'MidwinterOffered') line.feast = true;
     if (event.type === 'HarvestOffered') line.harvest = true;
     if (event.type === 'TravellerOffered') line.traveller = event['id'] as EntityId;
@@ -2375,7 +2382,9 @@ export class AnnouncementLog {
     const p = readers.entities.get(id, C.Position);
     const at = p === undefined ? { x: 0, y: 0, z: 0 } : p;
     const focus = p === undefined ? undefined : readers.map.index(p.x, p.y, p.z);
-    const done = this.appendStanding(spec.severity, this.strings.get(key, { dwarf: name, x: at.x, y: at.y, z: at.z }), tick, focus, spec.category, key);
+    // T-1827: dying of thirst behind a wall is a life lost unless the player acts, so it stops the clock, for the first of them in a day.
+    const first = need === 'thirst' && !this.lines.some((l) => l.key === key && l.severity === 'danger' && tick - (l.last ?? l.tick) < TICKS_PER_DAY && l.subject !== id);
+    const done = this.appendStanding(first ? 'danger' : spec.severity, this.strings.get(key, { dwarf: name, x: at.x, y: at.y, z: at.z }), tick, focus, spec.category, key);
     done.line.subject = id;
     return done;
   }
@@ -3138,6 +3147,26 @@ export class AnnouncementLog {
     return this.strings.get(`announce.midwinter.came.${enough && came * 2 < hall ? 'few' : 'some'}`, { came, hall });
   }
 
+  /** T-1827: some come to the fire hours after the line was told. While they sit there its count is of those who have come. */
+  followEvening(readers: ReaderSet): void {
+    const told = this.evening;
+    if (told === null) return;
+    const guests = readers.has('10') ? readers.of<DwarvesReader>('10').feasting()?.guests.length : undefined;
+    if (guests === undefined || !this.lines.includes(told.line)) { this.evening = null; return; }
+    if (guests <= told.came) return;
+    const [before, now] = [this.feastCame(told.came, told.hall, told.enough), this.feastCame(guests, told.hall, told.enough)];
+    told.line.text = told.line.text.replace(before, () => now);
+    told.came = guests;
+  }
+
+  /** 24 § Announcements and the log, Fine stone: told once a season for the same order. */
+  fineStoneNote(readers: ReaderSet, tick: number): void {
+    const key = 'announce.fine_stone';
+    const news = fineStoneNews(readers, this.registry, this.strings);
+    if (news === null || this.toldThisSeason(key, news.text, tick)) return;
+    this.append('note', news.text, tick, news.workshopId === 0 ? undefined : entityTile(readers, news.workshopId), undefined, key);
+  }
+
   /** The same: who stood the watch meanwhile, and whether an alarm broke the feast up. */
   private feastWatch(readers: ReaderSet, e: Record<string, unknown>): string {
     const names = (Array.isArray(e['watch']) ? (e['watch'] as EntityId[]) : []).map((id) => this.creatureLabel(readers, id, false));
@@ -3327,8 +3356,8 @@ export class AnnouncementLog {
       this.collecting.push(line);
       return { line, severity, focus };
     }
-    const folded = severity === 'alert' && category !== 'combat' ? this.fold(text, tick, focus, key) : null;
-    if (folded !== null) return { line: folded, severity, focus: folded.focus, folded: true };
+    const folded = severity !== 'note' && category !== 'combat' ? this.fold(text, tick, focus, key) : null;
+    if (folded !== null) return { line: folded, severity: folded.severity, focus: folded.focus, folded: true };
     const line = this.append(severity, text, tick, focus, category, key);
     return { line, severity, focus };
   }
@@ -3340,7 +3369,7 @@ export class AnnouncementLog {
     const day = dayIndexOf(tick);
     for (let k = this.lines.length - 1; k >= 0; k -= 1) {
       const prev = this.lines[k] as LogLine;
-      if (prev.key !== key || prev.severity !== 'alert' || prev.category === 'combat' || this.condition(key, prev.text) !== which) continue;
+      if (prev.key !== key || prev.severity === 'note' || prev.category === 'combat' || this.condition(key, prev.text) !== which) continue;
       // The newest line of this condition: it folds only when it came the day before, or, told on an earlier day, came today already.
       const since = day - dayIndexOf(prev.last ?? prev.tick);
       if (since > (LOG_ROT_ALERTS.includes(key) ? LOG_ROT_GAP_DAYS : 1) || (since === 0 && prev.last === undefined)) return null;

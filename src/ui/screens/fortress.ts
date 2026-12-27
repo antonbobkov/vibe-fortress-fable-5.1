@@ -37,6 +37,7 @@ import { creatureNameOf, hasOwnName } from '../creature-name';
 import { FightWatch } from '../fight-watch';
 import { HintEngine, type HintRow } from '../hints';
 import { Persons } from '../persons';
+import { momentTile } from '../great-moments';
 import { DayWatch, quietEvening } from '../quiet-days';
 import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, SEAL_PART_TILES, SEAL_PREVIEW_TICKS, STATUS_HINT_SECONDS, TALE_LINE_ROWS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
@@ -785,7 +786,7 @@ export class FortressScreen implements Screen {
           this.flashUntil = this.host.now() + ALERT_FLASH_MS;
           continue;
         }
-        if (done.severity === 'danger') {
+        if (done.severity === 'danger' && done.folded !== true) {
           if (raidArrival(event as Readonly<Record<string, unknown>>)) this.banner.open(Number(event['partyId'] ?? 0), done.line);
           this.pinned = done.line;
           if (this.settings.autoPauseDanger) this.host.setSpeed(0);
@@ -795,6 +796,9 @@ export class FortressScreen implements Screen {
     }
     // 14 § Burial, The remembered: the last of those who came with the wagon has a line of their own, after that of the death.
     if (lastOfFirst !== null) this.log.append('note', this.strings.get('announce.last_of_first', { name: lastOfFirst }), readers.calendar.tick, undefined, undefined, 'announce.last_of_first');
+    // T-1827: who sits there by now; and stone too good for what comes.
+    this.log.followEvening(readers);
+    if (events.some((event) => event.type === 'TradeCompleted')) this.log.fineStoneNote(readers, readers.calendar.tick);
     // The same section, Quiet weeks: once all else of the hour is told, and only if there was nothing of anybody.
     if (events.some((event) => event.type === 'HourPassed')) {
       this.days.hour(readers);
@@ -841,19 +845,22 @@ export class FortressScreen implements Screen {
     if (event.type === 'SortieShort' && (this.settings.autoPauseDanger || this.settings.autoPauseAlert)) this.host.openMuster?.();
     // 27 § The tale: somebody died on a raid. The hall stops for it, with the tale a key away.
     const fell = event.type === 'SortieReturned' && done.line.tale !== undefined && Array.isArray(event['dead']) && event['dead'].length > 0;
-    if (event.type !== 'CavernBreached' && event.type !== 'VaultOpened' && event.type !== 'DeepsilverMined' && event.type !== 'MidwinterCalled' && event.type !== 'HarvestEvening' && event.type !== 'TravellerOffered' && event.type !== 'GuestCame' && event.type !== 'RaidersOffer' && !fell) return;
+    // T-1827: what goes on for an hour or an evening. The game stops once as it begins, and goes on at normal speed, with a key to go there.
+    const evening = event.type === 'EmbersLifted' || event.type === 'HarvestCalled' || event.type === 'MidwinterCalled';
+    const waits = event.type === 'GuestLine' && done.line.guest !== undefined;
+    if (event.type !== 'CavernBreached' && event.type !== 'VaultOpened' && event.type !== 'DeepsilverMined' && !evening && !waits && event.type !== 'TravellerOffered' && event.type !== 'GuestCame' && event.type !== 'RaidersOffer' && !fell) return;
     if (this.settings.autoPauseDanger || this.settings.autoPauseAlert) {
       // 21 § The traveller snowed in; 18 § Party AI, Shut in: a question that only the player can answer, and a life hangs on it.
-      if (event.type !== 'MidwinterCalled' && event.type !== 'HarvestEvening') {
-        this.pinned = done.line;
-        this.host.setSpeed(0);
-      } else if (this.host.speed() > 1) this.host.setSpeed(1);
-    }
+      if (evening && this.host.speed() > 1) this.host.setSpeed(1);
+      this.pinned = done.line;
+      this.host.setSpeed(0);
+      if (evening) done.line.text += this.strings.get('announce.watch_paused');
+    } else if (evening) done.line.text += this.strings.get('announce.watch');
     if (done.focus === undefined || this.occupied()) return;
     // 03 § Sealed vaults: the middle of a tomb is its coffin, which no mark is to hide.
     if (event.type === 'VaultOpened') this.focusOn(done.focus);
     // 10 § The harvest evening: the view goes there, and the fire is mark enough.
-    else if (event.type === 'HarvestEvening') this.focusOn(done.focus);
+    else if (event.type === 'HarvestCalled') this.focusOn(done.focus);
     else this.focusLine(done.focus);
   }
 
@@ -1198,6 +1205,16 @@ export class FortressScreen implements Screen {
     if (line === undefined) return false;
     this.pinned = null;
     this.host.openTale?.(this.taleLine(line));
+    return true;
+  }
+
+  /** `[v]` on the main screen with no tale to open: the view goes to what the hall is at ({@link momentTile}). False with nothing of the kind. */
+  private goToMoment(): boolean {
+    const tile = momentTile(this.host.readers);
+    if (tile === undefined) return false;
+    this.pinned = null;
+    this.lookFollow = false;
+    this.focusOn(tile);
     return true;
   }
 
@@ -4533,7 +4550,7 @@ export class FortressScreen implements Screen {
           this.goToDanger();
           return true;
         case 'told_tale':
-          if (this.openToldTale()) return true;
+          if (this.openToldTale() || this.goToMoment()) return true;
           break;
         case 'keep_out': {
           const orders = keepOutKey(this.host.readers);
