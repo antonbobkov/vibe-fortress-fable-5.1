@@ -129,12 +129,17 @@ describe('T-1697 the tutorial, followed to the letter', () => {
     expect(step()).toBe('dig');
     expect(g.fortress.log.lines.some((line) => line.text.includes('Designate a place to dig'))).toBe(false);
 
-    // 4 and 5: five by five in the grey beside open ground, and a shaft four levels down in its corner.
+    // 4 and 5: a passage one tile wide and three long into the grey beside open ground, five by five behind it (T-1791),
+    // and a shaft four levels down in the room's corner.
     const open = (x: number, y: number): boolean => kind(x, y) === TileKind.Floor;
     // The site is always the same one (TUTORIAL_WORLD_SEED): the grey west of the wagon, beside open ground.
-    const room = { x: 36, y: 54 };
+    const room = { x: 34, y: 55 };
+    const passage = { x: 39, y: 57 };
+    expect(every(passage.x, passage.y - 1, 3, 3, (x, y) => kind(x, y) === TileKind.Wall)).toBe(true);
     expect(every(room.x, room.y, 5, 5, (x, y) => !open(x, y))).toBe(true);
     keys('d');
+    box(passage.x, passage.y, 3, 1);
+    expect(step(), 'the passage alone').toBe('dig');
     box(room.x, room.y, 5, 5);
     expect(step()).toBe('stairs');
     keys('w');
@@ -206,5 +211,9 @@ describe('T-1697 the tutorial, followed to the letter', () => {
     expect(g.host.readers.calendar.dayOfSeason, 'within the first ten days').toBeLessThanOrEqual(10);
     g.render();
     expect(g.textRows().join('\n')).toContain('Tutorial · done');
+    // T-1791: the door the last box speaks of can be hung in the passage, and nowhere in the room.
+    const door = (x: number, y: number): number => buildings.ghost('door', map.index(x, y, z), 0).bad.length;
+    expect(door(passage.x + 1, passage.y)).toBe(0);
+    expect(door(room.x + 1, room.y + 2)).toBe(1);
   }, 240_000);
 });

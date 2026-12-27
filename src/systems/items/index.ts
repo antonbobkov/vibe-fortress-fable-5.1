@@ -254,6 +254,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       }),
       (id) => this.rotRef?.outlook(id, world.calendar.tick) ?? null,
       (id) => this.hauling.haulState(id),
+      { beyond: () => this.hauling.beyondCount(), waitsForRoom: (id) => this.hauling.waitsForRoom(id) },
       {
         raisableAt: (id) => raisableAt(core, ctx.registry, world.entities, id),
         raisableBodies: () => raisableBodies(core, ctx.registry, world.entities),
@@ -268,6 +269,9 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     const b = (): BuildingsView | null => (readers.has('14') ? readers.of<BuildingsView>('14') : null);
     const zoneTypes = new Map<EntityId, string>();
     let zoneTypesAt = -1;
+    /** The areas the hall's dwarves stand in, read once a tick, when hauling first asks. */
+    let peopled: ReadonlySet<number> | null = null;
+    let peopledAt = -1;
     /** 14's side of 13 § Buildings that want items. */
     type HoldersView = { withWants(): EntityId[]; holderWants(id: EntityId): HolderWant[] };
     const hauling = new Hauling({
@@ -307,6 +311,21 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
         return label !== 0 && label === readers.pathing.labelOf(b, 'walker');
       },
       areaOf: (t) => (readers.has('pathing') ? readers.pathing.labelOf(t, 'walker') : 1),
+      peopled: () => {
+        if (!readers.has('pathing')) return null;
+        if (peopledAt !== world.calendar.tick) {
+          peopledAt = world.calendar.tick;
+          const areas = new Set<number>();
+          for (const id of world.entities.with(C.Brain, C.Creature, C.Position)) {
+            const p = world.entities.get(id, C.Position);
+            if (p === undefined || world.entities.get(id, C.Creature)?.faction !== 'fortress' || !world.map.inBounds(p.x, p.y, p.z)) continue;
+            areas.add(readers.pathing.labelOf(world.map.index(p.x, p.y, p.z), 'walker'));
+          }
+          areas.delete(0);
+          peopled = areas.size === 0 ? null : areas;
+        }
+        return peopled;
+      },
       emit: (event) => world.emit(event),
       holders: () => (readers.has('14') ? readers.of<HoldersView>('14').withWants() : []),
       holderWants: (id) => {
@@ -586,6 +605,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       this.hauling.sweepRefuse();
       this.hauling.sweepForeign();
       this.hauling.drawArtifacts();
+      this.hauling.letGoBeyond();
     } else if (event.type === 'SeasonChanged' || event.type === 'IceMelted') {
       // 13 § Rot: a season's weather, or an ice larder's walls gone (05), changes rot speeds.
       this.rotRef?.resample();

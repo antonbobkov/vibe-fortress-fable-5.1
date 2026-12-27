@@ -112,7 +112,7 @@ export class PlantsProducer implements JobProducer {
     if (!this.due) return;
     this.due = false;
     const sink = sinkIn as JobSink;
-    this.fertilizerLeft = null;
+    this.fertilizerLeft.clear();
     // A harvest the player cancels takes its mark with it, as 03's designations do.
     for (const [tile, id] of this.host.cropAtTile) {
       if (this.dropped.has(id) && this.host.map.designationAt(tile) === Designation.Harvest) ctx.terrain.setDesignation(tile, Designation.None, 0);
@@ -123,24 +123,26 @@ export class PlantsProducer implements JobProducer {
     this.harvestJobs(ctx, sink);
   }
 
-  /** The fertilizer this scan may still give to new `plant` jobs, counted when a plot first asks; null before. */
-  private fertilizerLeft: number | null = null;
+  /** The fertilizer this scan may still give to new `plant` jobs, by the walkers' area it is asked from, counted when a tile there first asks. */
+  private readonly fertilizerLeft = new Map<number, number>();
+
+  /** The walkers' area of a plot tile (22's label); 0 for all with no labels to ask. */
+  private areaOf(tile: TileIndex): number {
+    return this.host.readers.has('pathing') ? this.host.readers.pathing.labelOf(tile, 'walker') : 0;
+  }
 
   /**
-   * `07` § Fertilizer: the units tagged `fertilizer` to be had (not forbidden, reserved, owned or carried), less those
-   * promised to `plant` jobs that have not reserved theirs yet.
+   * `07` § Fertilizer: the units tagged `fertilizer` to be had by whoever plants the tile (not forbidden, reserved, owned
+   * or carried, and with a way to them: T-1790), less those this scan has given out ({@link cancelStale}, {@link plantJobs}).
    */
-  private fertilizer(): number {
-    if (this.fertilizerLeft !== null) return this.fertilizerLeft;
+  private fertilizer(tile: TileIndex): number {
+    const area = this.areaOf(tile);
+    const kept = this.fertilizerLeft.get(area);
+    if (kept !== undefined) return kept;
     const items = this.items();
-    let left = items === null ? 0 : items.countAvailable(FERTILIZER_FILTER);
-    if (left > 0 && this.host.readers.has('11')) {
-      for (const job of this.host.readers.of<JobsReader>('11').list()) {
-        if (job.producer === this.id && job.key.startsWith('plant:') && takesFertilizer(job) && (job.inputs[1]?.reserved.length ?? 0) === 0) left -= 1;
-      }
-    }
-    this.fertilizerLeft = Math.max(0, left);
-    return this.fertilizerLeft;
+    const left = items === null || items.countAvailable(FERTILIZER_FILTER) === 0 ? 0 : items.countReachable(FERTILIZER_FILTER, tile);
+    this.fertilizerLeft.set(area, left);
+    return left;
   }
 
   /** Jobs whose tile grew a crop, left its plot, or grows another crop now, or whose crop is gone. */
@@ -155,8 +157,13 @@ export class PlantsProducer implements JobProducer {
         if (this.host.cropAtTile.has(tile) || !stillInPlot || this.unplantable(tile)) sink.cancel(job.id, 'target_invalid');
         // `07` § Farm plots: the season has turned, or the player has chosen another crop: the job is made again for that.
         else if (job.workerId === 0 && job.data['species'] !== this.cropNow(zone)) sink.cancel(job.id, 'crop_changed');
-        // `07` § Fertilizer: the job does not wait for fertilizer; it is made again without it.
-        else if (takesFertilizer(job) && job.workerId === 0 && job.blockedReason === 'missing_input' && this.fertilizer() <= 0) sink.cancel(job.id, 'no_fertilizer');
+        // `07` § Fertilizer: what there is goes to the jobs in their order. One that is left without does not wait for
+        // fertilizer: it is made again without it.
+        else if (takesFertilizer(job) && (job.inputs[1]?.reserved.length ?? 0) + (job.inputs[1]?.delivered.length ?? 0) === 0) {
+          const left = this.fertilizer(tile);
+          if (left > 0) this.fertilizerLeft.set(this.areaOf(tile), left - 1);
+          else if (job.workerId === 0 && job.blockedReason === 'missing_input') sink.cancel(job.id, 'no_fertilizer');
+        }
       } else if (job.key.startsWith('harvest:')) {
         const tile = typeof job.data['tile'] === 'number' ? (job.data['tile'] as TileIndex) : -1;
         // Neither the standing order nor a mark asks for it any more: the mark was taken off, or the order.
@@ -255,8 +262,8 @@ export class PlantsProducer implements JobProducer {
         }
         available -= 1;
         // `07` § Fertilizer: a second input while fertilizer is to be had; without it otherwise.
-        const fertilized = fertilize && this.fertilizer() > 0;
-        if (fertilized) this.fertilizerLeft = this.fertilizer() - 1;
+        const fertilized = fertilize && this.fertilizer(tile) > 0;
+        if (fertilized) this.fertilizerLeft.set(this.areaOf(tile), this.fertilizer(tile) - 1);
         planting += 1;
         sink.create(key, {
           type: 'plant',

@@ -55,7 +55,7 @@ import { drawStocksPanel, StocksPanel } from '../panels/stocks';
 import { artifactCount } from '../panels/stocks-artifacts';
 import { drawUnitsPanel, dwarvesOf, idleCount, UnitsPanel } from '../panels/units';
 import { drawZonesPanel, removalConfirm, ZoneTool, zoneList } from '../panels/zones';
-import { ROOM_ZONE, siteOf, sketchText, type RoomActions } from '../panels/rooms';
+import { missingText, ROOM_ZONE, siteOf, sketchText, type RoomActions } from '../panels/rooms';
 import type { RoomSite, RoomSketch } from '../room-plan';
 import { countStep, drawOrdersPanel, drawWorkshopPanel, OrdersPanel, type PickerPreset } from '../panels/orders';
 import { drawAnimalsPanel, AnimalsPanel } from '../panels/animals';
@@ -732,7 +732,7 @@ export class FortressScreen implements Screen {
       const blows = event.type !== 'AttackResolved' || this.settings.combatLog === 'all' || (this.settings.combatLog === 'hits only' && event['outcome'] === 'hit');
       const lines = !blows ? []
         : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick, this.ui.cropHarvested), this.log.foodOrderAlert(readers, readers.calendar.tick, this.ui), this.log.unburiedAlert(readers, readers.calendar.tick),
-          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.newcomersAlert(readers, readers.calendar.tick), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.hiveAlerts(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick), this.log.looseGoodsNote(readers, this.ui, readers.calendar.tick)]
+          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.newcomersAlert(readers, readers.calendar.tick), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.hiveAlerts(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick), this.log.looseGoodsNote(readers, this.ui, readers.calendar.tick), this.log.plotWaitNote(readers, this.ui.onceTold, readers.calendar.tick)]
         : event.type === 'HourPassed' ? [this.log.announce(event, readers, readers.calendar.tick), this.drinkLine()]
         : [this.log.announce(event, readers, readers.calendar.tick)];
       for (const done of fight === null ? lines : [fight]) {
@@ -752,7 +752,10 @@ export class FortressScreen implements Screen {
           // The first sighting pauses once per fortress, as a first raid does; later ones never do.
           if (!this.ui.wildlifeAlerted) {
             this.ui.wildlifeAlerted = true;
-            if (this.settings.autoPauseDanger) this.host.setSpeed(0);
+            if (this.settings.autoPauseDanger) {
+              this.host.setSpeed(0);
+              this.notice(this.keymap.relabel(this.strings.get('ui.status.beast_there'), this.labelContexts()));
+            }
           }
         }
         // T-741: a standing alert folded into its line of the day before is no news: no flash, no pause.
@@ -957,6 +960,16 @@ export class FortressScreen implements Screen {
     this.banner.reset();
     this.orders.reset();
     this.ui.mark = null;
+    // T-1794: a priority set in the fortress before is not this one's.
+    this.tool.priority = PRIORITY_DEFAULT;
+    this.build.priority = PRIORITY_DEFAULT;
+    this.zones.rooms.priority = PRIORITY_DEFAULT;
+  }
+
+  /** 24 § Input model (T-1794): `+` and `-` over an armed tool step its priority and not the speed, and the status row says so. */
+  private stepPriority(tool: { priority: number; setPriority(n: number): void }, step: number): void {
+    tool.setPriority(tool.priority + step);
+    this.notice(this.strings.get('ui.status.tool_priority', { priority: priorityWithWord(this.strings, tool.priority) }));
   }
 
   /** 24 § State: a new fortress, or a load with no `ui` section, starts its own UI state afresh. */
@@ -1941,7 +1954,7 @@ export class FortressScreen implements Screen {
    * whichever it is. With none, the status row says so.
    */
   goToDanger(): void {
-    const line = [...this.log.lines].reverse().find((l) => l.severity === 'danger' && l.focus !== undefined);
+    const line = [...this.log.lines].reverse().find((l) => (l.severity === 'danger' || l.key?.startsWith('announce.dangerous_arrived') === true) && l.focus !== undefined);
     const tile = this.banner.target(this.host.readers) ?? nearestBeast(this.host.readers) ?? line?.focus ?? null;
     if (tile === null) this.notice(this.strings.get('ui.status.no_danger'));
     else this.focusLine(tile);
@@ -2248,6 +2261,21 @@ export class FortressScreen implements Screen {
    * meadow below the ground in view) says where its ground is and how to go there, after its
    * refusal; '' for any other box.
    */
+  /** T-1794: whether a box holds nothing but rock, as far as anybody has seen. */
+  private undugBox(a: TilePoint, b: TilePoint): boolean {
+    const map = this.host.readers.map;
+    return rectTiles(map, a, b).every((t) => (map.flagsAt(t) & TileFlag.Discovered) === 0 || map.kindAt(t) === TileKind.Wall);
+  }
+
+  /** T-1794: the box tool's work of the level below, where the box on this one takes none: on a slope the trees stand lower. */
+  private levelBelow(a: TilePoint, b: TilePoint): string {
+    const { kind } = this.tool;
+    if (this.tool.clearing || a.z !== b.z || a.z < 1 || (kind !== 'chop' && kind !== 'gather')) return '';
+    const map = this.host.readers.map;
+    const plan = this.tool.plan({ map, precondition: (i, k) => this.host.precondition(i, k) }, { ...a, z: a.z - 1 }, { ...b, z: b.z - 1 });
+    return plan.designated === 0 ? '' : ` ${this.keymap.relabel(this.strings.get(`ui.status.${kind}_below`, { n: plan.designated, z: a.z - 1 }), this.labelContexts())}`;
+  }
+
   private groundBelowBox(a: TilePoint, b: TilePoint, fishing = false): string {
     const map = this.host.readers.map;
     if (a.z !== b.z) return '';
@@ -3447,8 +3475,12 @@ export class FortressScreen implements Screen {
   /** `[o]`: the order picker, preset to the bed or the door that is short. */
   private orderRoomPiece(): boolean {
     const missing = this.zones.rooms.missing(this.ctx);
-    if (missing === null) return false;
-    this.openOrder({ recipeId: missing.recipeId, quantity: missing.quantity });
+    if (missing.length === 0) return false;
+    // T-1794: all the plans lack in one press, the doors with the beds.
+    for (const { recipeId, quantity } of missing) {
+      this.host.submit({ type: 'AddWorkOrder', workshopId: 0, order: { recipeId, mode: 'once', remaining: quantity, threshold: 0, priority: PRIORITY_DEFAULT, materialFilter: null } });
+    }
+    this.notice(this.strings.get('ui.room.ordered', { list: missingText(this.ctx, missing) }));
     return true;
   }
 
@@ -3496,7 +3528,9 @@ export class FortressScreen implements Screen {
       const s = this.strings;
       const out = this.zoneOutcome(type, a, b, 0, except);
       const rule = out.another > 0 ? out.reasons : s.has(`ui.zone.rule.${type}`) ? s.get(`ui.zone.rule.${type}`) : s.get('ui.zone.rule.default');
-      this.notice(s.get('ui.status.zone_none', { tool: s.get(`ui.zone.type.${type}`), n: rectTiles(this.host.readers.map, a, b).length, rule }) + this.groundBelowBox(a, b, type === 'fishing'));
+      const solid = out.another === 0 && type !== 'fishing' && this.undugBox(a, b);
+      this.notice(solid ? this.keymap.relabel(s.get('ui.status.zone_undug', { tool: s.get(`ui.zone.type.${type}`) }), this.labelContexts())
+        : s.get('ui.status.zone_none', { tool: s.get(`ui.zone.type.${type}`), n: rectTiles(this.host.readers.map, a, b).length, rule }) + this.groundBelowBox(a, b, type === 'fishing'));
       if (type === 'farm_plot') this.hints.show('hint_farm', this.host.readers.calendar.tick, this.hintsOn);
     }
     const create = commands.length > 0 && type !== '' && commands[0]?.type === 'CreateZone';
@@ -3876,7 +3910,7 @@ export class FortressScreen implements Screen {
     }
     if (commands.length === 0) {
       this.notice(plan.already > 0 && plan.skipped.length === 0 ? this.strings.get('ui.status.stairs_already')
-        : plan.skipped.some((r) => r.reason === OUT_OF_REACH) ? this.skippedText(plan) : this.emptyRectText() + this.groundBelowBox(a, b));
+        : plan.skipped.some((r) => r.reason === OUT_OF_REACH) ? this.skippedText(plan) : this.emptyRectText() + (this.levelBelow(a, b) || this.groundBelowBox(a, b)));
     }
     let said: string | null = null;
     if (commands.length > 0 && !this.reachNotice(plan, commands, a, b)) {
@@ -4323,7 +4357,7 @@ export class FortressScreen implements Screen {
           const plan = this.zones.rooms.cycle(this.ctx, own.shift ? -1 : 1);
           if (plan !== null) { this.showRoom(plan); return true; }
         }
-        if (own.key === '+' || own.key === '=' || own.key === '-') { this.zones.rooms.setPriority(this.zones.rooms.priority + (own.key === '-' ? -1 : 1)); return true; }
+        if (own.key === '+' || own.key === '=' || own.key === '-') { this.stepPriority(this.zones.rooms, own.key === '-' ? -1 : 1); return true; }
       }
       // `Tab` in Jobs moves the cursor between the job list and the waiting orders, when there are any.
       if (this.ui.panel === 'jobs' && this.ui.sidebar && own.key === 'Tab' && !own.shift && this.jobs.toggleWaiting(this.waitingOrders())) return true;
@@ -4336,7 +4370,7 @@ export class FortressScreen implements Screen {
       if (this.ui.panel === 'population' && this.ui.sidebar && (own.key === '+' || own.key === '-')) return this.panelKey(this.ui.panel, own);
       // The Designate tool's `Priority [-] n [+]`: the keys step its priority before they are the game-speed keys.
       if (this.tool.active && (own.key === '+' || own.key === '=' || own.key === '-')) {
-        this.tool.setPriority(this.tool.priority + (own.key === '-' ? -1 : 1));
+        this.stepPriority(this.tool, own.key === '-' ? -1 : 1);
         return true;
       }
     }

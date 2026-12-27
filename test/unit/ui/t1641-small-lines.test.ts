@@ -42,7 +42,7 @@ function setup(seed: string, history: ConstructorParameters<typeof AnnouncementL
 }
 
 describe('T-1641 an idle workshop', () => {
-  it('names the order its missing input holds up, once a season for each', () => {
+  it('names the order its missing input holds up, once a year for each (T-1793)', () => {
     const { w, tell, texts } = setup('t1641-idle');
     const shop = w.build('carpenter', w.index(20, 20, Z));
     w.step(1);
@@ -50,9 +50,10 @@ describe('T-1641 an idle workshop', () => {
     const idle = { type: 'WorkshopBlocked', workshopId: shop, reason: 'missing_input', input: 'log' };
     expect(tell(idle, 100)?.line.text).toBe("Carpenter's workshop #1 is idle: no log for its door order.");
     expect(tell(idle, 100 + 3 * TICKS_PER_DAY)).toBeNull();
-    // Another thing missing is another line; the next season tells each again.
+    // Another thing missing is another line; the next season does not tell them again, the next year does.
     expect(tell({ ...idle, input: 'nail' }, 100 + 4 * TICKS_PER_DAY)).not.toBeNull();
-    expect(tell(idle, 100 + SEASON)).not.toBeNull();
+    expect(tell(idle, 100 + SEASON)).toBeNull();
+    expect(tell(idle, 100 + 5 * SEASON)).not.toBeNull();
     expect(texts()).toHaveLength(3);
   });
 });
@@ -99,7 +100,12 @@ describe('T-1641 a stockpile', () => {
     w.spawnItem('raw_stone', 'granite', tiles[1]!, 1);
     items.freeSlots = free;
     expect(pileFull(w.readers, id)).toBe('lies');
+    // T-1793: a pile that holds all there is, is as it should be; one more stone outside is news.
     tell({ type: 'HourPassed', hour: 2 }, 200);
+    expect(texts()).toEqual([]);
+    w.spawnItem('raw_stone', 'granite', w.index(40, 40, Z), 1);
+    w.step(20);
+    tell({ type: 'HourPassed', hour: 3 }, 250);
     expect(texts()).toEqual(['Stockpile #1 (Stone) is full.']);
   });
 });

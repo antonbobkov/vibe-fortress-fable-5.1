@@ -1141,7 +1141,7 @@ export class Game {
         this.lastSaveId = id;
         this.lastSaveTick = savedAt;
         this.lastSaveCommands = savedCommands;
-        this.note('note', this.strings.get('ui.save.saved', { fortress: this.host.world.fortress.name, date: formatDate(savedAt) }));
+        this.fortress.notice(this.strings.get('ui.save.saved', { fortress: this.host.world.fortress.name, date: formatDate(savedAt) }));
         await this.refreshListing();
       })(),
     );
@@ -1344,7 +1344,8 @@ export class Game {
         this.lastSaveTick = savedAt;
         this.lastSaveCommands = savedCommands;
         this.lastSavedLine = this.strings.get('ui.save.saved', { fortress: this.host.world.fortress.name, date: formatDate(savedAt) });
-        this.note('note', this.lastSavedLine);
+        // T-1793: a save is said on the status row, and is no news for the log.
+        this.fortress.notice(this.lastSavedLine);
         await this.refreshListing();
       })(),
     );
@@ -1992,12 +1993,18 @@ export class Game {
       this.openWorldGen();
       return;
     }
-    this.userSettings.tutorialOffered = true;
-    this.persistSettings();
+    this.tutorialKnown();
     this.confirm('c_tutorial', {}, (yes) => {
       if (yes) void this.startTutorial();
       else this.openWorldGen();
     });
+  }
+
+  /** The player has heard of the tutorial, asked or by the menu: New world asks no more (T-1791). */
+  private tutorialKnown(): void {
+    if (this.userSettings.tutorialOffered) return;
+    this.userSettings.tutorialOffered = true;
+    this.persistSettings();
   }
 
   /**
@@ -2006,6 +2013,7 @@ export class Game {
    * and the tutorial's box over the fortress screen.
    */
   async startTutorial(): Promise<void> {
+    this.tutorialKnown();
     await this.working(this.strings.get('ui.busy.tutorial'));
     let world: WorldMap;
     let regionId: number;

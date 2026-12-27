@@ -97,6 +97,8 @@ export interface RoomDiagnostics {
   readonly missing: readonly ('bed' | 'table_chair' | 'hearth' | 'chest' | 'coffin' | 'rune_circle')[];
   /** Smoothed, unengraved floor tiles inside and wall tiles on the border that a dwarf can get at: engraving's room. */
   readonly plainSmoothed: number;
+  /** Those tiles, in the order counted (T-1794: the Thane's wish says which are not marked to be engraved). */
+  readonly plainTiles: readonly TileIndex[];
   /** Engraved floor tiles inside and wall tiles on the border. */
   readonly engraved: number;
   /** The most engraving them all could add, before the enclosure multiplier (a masterwork on each). */
@@ -276,7 +278,7 @@ export class RoomStore {
       }
       return b?.state !== 'built' || !(tags.includes('door') || tags.includes('hatch'));
     });
-    const surface = { plainSmoothed: 0, engraved: 0, engraveMax: 0, rough: 0, smoothGain: 0 };
+    const surface = { plainTiles: [] as TileIndex[], plainSmoothed: 0, engraved: 0, engraveMax: 0, rough: 0, smoothGain: 0 };
     // A floor is worked from its own tile, a wall from one beside it (03): the stone under a hearth or a statue, and
     // a corner behind a chest, cannot be smoothed, and count only when they are engraved already.
     const walkable = (t: TileIndex): boolean => this.host.buildings.host.walkable(t);
@@ -328,7 +330,7 @@ export class RoomStore {
    * an engraved one 3 + quality; a smoothed wall 2 and an engraved one 2 + quality / 2; rough stone
    * scores 1 as a floor and 0 as a wall.
    */
-  private countSurface(t: TileIndex, floor: boolean, into: { plainSmoothed: number; engraved: number; engraveMax: number; rough: number; smoothGain: number }, workable: boolean): void {
+  private countSurface(t: TileIndex, floor: boolean, into: { plainTiles: TileIndex[]; plainSmoothed: number; engraved: number; engraveMax: number; rough: number; smoothGain: number }, workable: boolean): void {
     const map = this.map;
     if (map.hasFlag(t, TileFlag.Constructed)) return;
     if (map.hasFlag(t, TileFlag.Engraved)) { into.engraved += 1; return; }
@@ -336,6 +338,7 @@ export class RoomStore {
     const top = QUALITY_TIER_COUNT - 1;
     if (map.hasFlag(t, TileFlag.Smoothed)) {
       into.plainSmoothed += 1;
+      into.plainTiles.push(t);
       into.engraveMax += floor ? top : top / 2;
     } else if (this.materials[map.materialAt(t)]?.class === 'stone' && (floor ? map.kindAt(t) === TileKind.Floor : true)) {
       into.rough += 1;

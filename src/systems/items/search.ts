@@ -524,6 +524,22 @@ export class ItemSearch {
     return n;
   }
 
+  /** `items.countReachable(filter, from)`: the units of the items a `{ reservable: true }` search from the tile could find. */
+  countReachable(filter: ItemFilter, from: TileIndex): number {
+    const core = this.host.core;
+    if (!core.host.map.validIndex(from)) return 0;
+    const pathing = this.host.pathing();
+    const label = pathing === null ? 1 : pathing.labelOf(from, 'walker');
+    if (label === 0) return 0;
+    let n = 0;
+    const see = (id: EntityId): void => {
+      if (this.acceptable(id, filter, { reservable: true }, label, 'walker') >= 0) n += core.item(id).count;
+    };
+    if (byType(filter)) core.forEachOfTypes(this.candidateTypes(filter), see);
+    else for (const id of this.host.entities.with(C.Item)) see(id);
+    return n;
+  }
+
   /**
    * `items.availableByMaterial(filter)`: the units {@link countAvailable} counts, by material index, in no order; a
    * material with none is not in it. One look at the stock answers for every material (T-1595).

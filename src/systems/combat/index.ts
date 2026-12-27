@@ -32,7 +32,7 @@ import {
 } from './constants';
 import { isCreatureHostile, isFactionHostile } from './factions';
 import { bloodBelowPercent, getSkill, outOfPerception, resolveMelee, targetLost, weaponOf } from './melee';
-import { advanceProjectiles, blocksProjectile, bresenhamRay, findAmmoForShooter, fireRanged, lineOfSightRanged, shotCooldownTicks } from './ranged';
+import { advanceProjectiles, blocksProjectile, bresenhamRay, findAmmoForShooter, fireRanged, lineOfSightRanged, shotCooldownTicks, stepShut } from './ranged';
 import { NOBODY, type ToComrade } from './to-comrade';
 import { raidCall, stepRaidWatch, type RaidWatch } from './raid-watch';
 import { makeCombatReader, type CombatReader } from './reader';
@@ -452,7 +452,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       if (!this.lineOfFire(from, tile)) return null;
       const apart = Math.max(Math.abs(map.xOf(tile) - map.xOf(from)), Math.abs(map.yOf(tile) - map.yOf(from)));
       const ray = bresenhamRay(map, from, tile, Math.min(range, apart + HELD_SHOT_TILES_PAST));
-      const stop = ray.findIndex((t, i) => i >= apart && blocksProjectile(map, t, from, tile, buildings));
+      const stop = ray.findIndex((t, i) => i >= apart && (blocksProjectile(map, t, from, tile, buildings) || (i > 0 && stepShut(map, ray[i - 1] as TileIndex, t, from, tile, buildings))));
       return { tile, ray: stop < 0 ? ray : ray.slice(0, stop) };
     };
   }

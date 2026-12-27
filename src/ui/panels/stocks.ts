@@ -595,6 +595,7 @@ export class StocksPanel {
     const by: Partial<Record<UnusableReason, number>> = {};
     let n = 0;
     let unusable = 0;
+    const owners = new Set<EntityId>();
     for (const id of this.selectedItems(ctx)) {
       const rec = it.get(id);
       if (rec === undefined || (rec.flags & ItemFlag.Merchant) !== 0) continue;
@@ -603,9 +604,13 @@ export class StocksPanel {
       if (reason === null) continue;
       by[reason] = (by[reason] ?? 0) + rec.count;
       unusable += rec.count;
+      if (reason === 'owned') owners.add(rec.ownerId);
     }
     if (unusable === 0) return { text: '', alert: false };
-    const reasons = UNUSABLE_REASONS.filter((reason) => (by[reason] ?? 0) > 0).map((reason) => ctx.strings.get(`ui.stocks.why.${reason}`, { n: by[reason] ?? 0 }));
+    // T-1794: by whom, where it is one dwarf's.
+    const name = owners.size === 1 ? ctx.readers.entities.get([...owners][0] as EntityId, C.Creature)?.name ?? '' : '';
+    const key = (reason: UnusableReason): string => (reason === 'owned' && name !== '' ? 'ui.stocks.why.owned_by' : `ui.stocks.why.${reason}`);
+    const reasons = UNUSABLE_REASONS.filter((reason) => (by[reason] ?? 0) > 0).map((reason) => ctx.strings.get(key(reason), { n: by[reason] ?? 0, name }));
     return { text: ctx.strings.get('ui.stocks.usable', { usable: n - unusable, n, reasons: reasons.join(', ') }), alert: unusable === n };
   }
 

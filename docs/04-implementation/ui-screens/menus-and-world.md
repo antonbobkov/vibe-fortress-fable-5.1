@@ -74,7 +74,7 @@ It plays at launch, before the main menu, when the Intro at launch setting is `a
 └────────────────────────────────────────────────────────────────┘
 ```
 
-`Continue` loads the save written last that is not a final one (an ended fortress's view-only record, § Load), whatever its game date: two saves made at the same tick (a quick save, work done while paused, another) give the later, and so does a save of an older game loaded, played and saved, and its line names that save's fortress and year (`ui.menu.continue_sub`, "Emberhall · Year 2"); it is hidden when no such save exists, so a fortress that has just fallen is never reopened by `Continue`. `About` is hidden until the app has an About screen. `Tutorial` starts the tutorial (§ Tutorial). The first time `New world` is chosen, before any tutorial has been offered, it asks first with the `c_tutorial` confirmation ("Is this your first fortress? The tutorial sets up a friendly site and walks you through the basics, a step at a time. Play it?"): `Yes` starts the tutorial, `No` (the default) opens world generation. That it was offered is saved with the settings, as whether the intro has played is, and Reset to defaults keeps it. A test build makes no offer unless the page is opened with `?tutorial=offer`.
+`Continue` loads the save written last that is not a final one (an ended fortress's view-only record, § Load), whatever its game date: two saves made at the same tick (a quick save, work done while paused, another) give the later, and so does a save of an older game loaded, played and saved, and its line names that save's fortress and year (`ui.menu.continue_sub`, "Emberhall · Year 2"); it is hidden when no such save exists, so a fortress that has just fallen is never reopened by `Continue`. `About` is hidden until the app has an About screen. `Tutorial` starts the tutorial (§ Tutorial). The first time `New world` is chosen, before any tutorial has been offered or started from this menu, it asks first with the `c_tutorial` confirmation ("Is this your first fortress? The tutorial sets up a friendly site and walks you through the basics, a step at a time. Play it?"): `Yes` starts the tutorial, `No` (the default) opens world generation. That it was offered is saved with the settings, as whether the intro has played is, and Reset to defaults keeps it. A test build makes no offer unless the page is opened with `?tutorial=offer`.
 
 The menu, and at launch the intro before it, is up before the game itself has come (`01-architecture/architecture-overview.md` § The parts of the page), and looks and answers the same. An entry chosen before then is done as soon as the game is there; until then a line under the menu says so ("New world: one moment, the rest of the game is still on its way."), and another entry may be chosen instead. When the rest does not come, or graphics mode's art does not, the line says why in the alert colour (no connection; a newer release is out; not known) and what will happen, and where loading the page again is a way on, `[r] Load the page again` stands first in the menu. With no connection it does not load the page, which would be gone, and says so.
 
@@ -91,12 +91,14 @@ The tutorial walks a new player through the basics of a fortress, one step at a 
 ```
 ┌─ Tutorial · step 4 of 15 ────────────────┐
 │ Open Designate with [d]: Dig is chosen.  │
-│ Click one corner of a box in the grey,   │
-│ right beside open ground, then the       │
-│ opposite corner (or Enter twice): five   │
-│ by five is a good first room. Dwarves    │
-│ dig in from the side. They start once    │
-│ time runs: [Space].                      │
+│ First the way in: click the grey right   │
+│ beside open ground, then the third tile  │
+│ straight into it (or Enter twice), a     │
+│ passage one tile wide. It can take a     │
+│ door. Behind it dig a box from corner to │
+│ corner: five by five is a good first     │
+│ room. They start once time runs:         │
+│ [Space].                                 │
 │ [F1] skip step  [Shift+F1] end tutorial  │
 └──────────────────────────────────────────┘
 ```
@@ -111,7 +113,7 @@ Every key a step's text or a button names is the key its binding has now (24 § 
 |---|---|
 | `view_moved` | the camera has moved (or the whole map fits the view), and the level has changed and come back to the one the step began on |
 | `looked` | the look panel has shown a tile with no dwarf of the fortress on it, and one with a dwarf of the fortress |
-| `dig_designated` | a tile is designated for digging |
+| `dig_designated` | `TUTORIAL_DIG_TILES` tiles or more are designated for digging at once: more than the passage, so the room is marked too |
 | `stairs_designated` | a tile is designated for down stairs or up/down stairs, or more tiles are down or up/down stairs than when the step began |
 | `stockpile_made` | a stockpile zone exists that accepts at least one item category (a new stockpile takes nothing until its preset or a category is chosen) |
 | `workshop_placed` | a workshop exists, planned, under construction or built |
@@ -129,7 +131,7 @@ The checks are made after every key and click, after a save is written, and othe
 
 **Highlights.** A step's highlight draws over the UI in the key colour, without any glyph changed: a panel id highlights that panel's title row while the panel is open, and otherwise its entry in the hotkey strip of status row 2; `z`, `speed` and `menu` highlight the level, the speed and the `[Esc] menu` fields of status row 1. A highlight that is not on screen (a strip entry a narrow window drops) is not drawn. Highlights never block input: they take no click and no key.
 
-**The end.** After the last step, the box says `ui.tutorial.done` ("The hearth is lit. This is a deepholm now, and it is yours. A door for it comes next, and then ore: a stair down into the rock, and your miners say when they notice some. [?] has a page, Start, on what to do first, and lists every key."), or, when the last step was skipped, `ui.tutorial.done_skipped` ("That is the tutorial. The fortress is yours. Lost? [?] has a page, Start, on what to do first, and lists every key."), with one button, `[F1] close`. The tutorial ends when it is closed or ended, and when the fortress is left: a load, a new game or the main menu. It is presentation state and is not saved: a saved tutorial fortress loads as a plain fortress.
+**The end.** After the last step, the box says `ui.tutorial.done` ("The hearth is lit. This is a deepholm now, and it is yours. A door in the passage comes next: order one with [o], set it with [b], and choose Lock on alert in its panel. Then comes ore: a stair down into the rock, and your miners say when they notice some. [?] has a page, Start, on what to do first, and lists every key."), or, when the last step was skipped, `ui.tutorial.done_skipped` ("That is the tutorial. The fortress is yours. Lost? [?] has a page, Start, on what to do first, and lists every key."), with one button, `[F1] close`. The tutorial ends when it is closed or ended, and when the fortress is left: a load, a new game or the main menu. It is presentation state and is not saved: a saved tutorial fortress loads as a plain fortress.
 
 Strings: `ui.menu.tutorial` "Tutorial", `ui.busy.tutorial` "Making the tutorial world...", `ui.tutorial.title` "Tutorial · step {n} of {total}", `ui.tutorial.done_title` "Tutorial · done", `ui.tutorial.skip` "[F1] skip step", `ui.tutorial.end` "[Shift+F1] end tutorial", `ui.tutorial.close` "[F1] close", `ui.tutorial.done`, `ui.tutorial.done_skipped`, `ui.tutorial.wait.<what>`.
 
@@ -407,7 +409,7 @@ The window is 47 rows, 54 for a place whose people have something to say back, a
 
 **The red box** says what is gone if none come home: the dwarves, the animals, the worth of the kit, and how many the hall goes on with.
 
-**The last word** is the day they are home, over it how many days of food or drink are left to those at home where they are fewer than `SORTIE_LARDER_KEEP_DAYS` ("The hall has 9 days of drink left."), or in its place up to two of the reasons the order would be refused, in plain words, and then `Enter` is dim. The screen asks 27's `check` at every draw, so `SendSortie` never surprises. Three confirmations may follow, all defaulting to No: first, before a settlement is robbed, `c_sortie_robs` with their regard before and after (`c_sortie_robs_deep` when it falls so low that no caravan comes for longer than the two years), `c_sortie_odds` when a third of the trials were lost, once for an order, and `c_sortie_artifact` for each artifact that goes along.
+**The last word** is the day they are home, over it how many days of food or drink are left to those at home where they are fewer than `SORTIE_LARDER_KEEP_DAYS` ("The hall has 9 days of drink left."), or in its place up to two of the reasons the order would be refused, in plain words, and then `Enter` is dim; in winter, when no choice helps, "Not before spring." stands in its place (T-1794). The screen asks 27's `check` at every draw, so `SendSortie` never surprises. Three confirmations may follow, all defaulting to No: first, before a settlement is robbed, `c_sortie_robs` with their regard before and after (`c_sortie_robs_deep` when it falls so low that no caravan comes for longer than the two years), `c_sortie_odds` when a third of the trials were lost, once for an order, and `c_sortie_artifact` for each artifact that goes along.
 
 Every line that can be changed takes the cursor: `↑` `↓` within a column, `←` `→` `Tab` across, `Space` changes it, `+` `-` step a count or a name; a click does what `Space` does. `s` changes between scouts and fighters; a place only rumoured takes scouts alone. `Enter` sends and closes the far map too, so that the party stands in Our raids; `Esc` or a right click goes back with nothing sent. The choices are `src/ui/sorties/draft.ts`, the words `send-words.ts`, the drawing `src/ui/screens/send_sortie.ts`.
 

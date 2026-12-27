@@ -12,6 +12,7 @@ import type { EntityId } from '@core/types';
 import { butcherYields, CARRY_MAX_SIZE, FIELD_BUTCHER_PERCENT, fieldYields } from '@systems/foraging';
 import type { JobsReader } from '@systems/jobs';
 import { TestWorld } from '../../scenarios/test-world';
+import { AnnouncementLog } from '@ui/announcements';
 import { strings } from '../ui/ui-fixture';
 
 const Z = 32;
@@ -87,6 +88,28 @@ describe('T-1267 a hunt is a kill only when its quarry dies', () => {
     w.until((v) => v.events('HuntKill').length > 0, 50);
     expect(w.events('HuntKill')).toEqual([expect.objectContaining({ hunterId: hunter, targetId: quarry })]);
     expect(w.events('HuntAbandoned')).toEqual([]);
+  });
+
+  it('one struck dead on its last step off the map is a kill, and did not get away (T-1793)', () => {
+    const { w, hunter, quarry } = huntWorld('t1793-edge', 'fox');
+    w.until((v) => v.events('HuntStarted').length > 0, TICKS_PER_DAY);
+    w.game.world.emit({ type: 'DamageDealt', defenderId: quarry, attackerId: hunter, part: 'torso', damageType: 'pierce', amount: w.game.world.entities.get(quarry, C.Body)!.parts[1]!.maxHp * 2 });
+    // Its death is out at the end of this tick and read at the end of the next: in between 08 takes it off the map.
+    w.until(() => w.game.world.entities.get(quarry, C.Body)!.parts[1]!.hp <= 0, 3);
+    w.game.world.entities.destroy(quarry);
+    w.until((v) => v.events('HuntKill').length > 0, 50);
+    expect(w.events('HuntKill')).toEqual([expect.objectContaining({ hunterId: hunter, targetId: quarry })]);
+    expect(w.events('HuntAbandoned')).toEqual([]);
+  });
+
+  it('a deer hunted is one line in the log (T-1793)', () => {
+    const { w } = huntWorld('t1793-lines', 'deer');
+    const log = new AnnouncementLog(strings, w.game.registry);
+    log.register(w.game.world.registrations.announcements);
+    w.game.world.listeners.add((events) => { for (const event of events) log.announce(event, w.readers, w.tick); });
+    w.until((v) => v.events('HuntKill').length > 0, 3 * TICKS_PER_DAY);
+    w.step(5);
+    expect(log.lines.map((l) => l.text).filter((t) => t.includes('deer'))).toEqual([expect.stringMatching(/ has brought down a deer\.$/)]);
   });
 
   it('a kill that a hauler has in his arms already stays with him, though he walks over the hunter\'s tile (review of daily life)', () => {

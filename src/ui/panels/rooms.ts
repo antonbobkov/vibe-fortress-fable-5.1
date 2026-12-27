@@ -214,15 +214,20 @@ export class RoomTool {
     return whileWorldStands(ctx, `room-piece:${type}`, () => pieceStock(ctx, type));
   }
 
-  /** The first of the bed and the door that is short and that a built workshop makes: what `[o]` orders. */
-  missing(ctx: PanelContext): { readonly type: string; readonly recipeId: string; readonly quantity: number } | null {
-    for (const type of [this.bed, DOOR]) {
+  /** The beds and the doors that are short and that a built workshop makes: what `[o]` orders, both at once (T-1794). */
+  missing(ctx: PanelContext): MissingPiece[] {
+    return [this.bed, DOOR].flatMap((type) => {
       const s = this.stock(ctx, type);
-      if (s.short > 0 && s.recipeId !== null) return { type, recipeId: s.recipeId, quantity: s.short };
-    }
-    return null;
+      return s.short > 0 && s.recipeId !== null ? [{ type, recipeId: s.recipeId, quantity: s.short }] : [];
+    });
   }
 }
+
+interface MissingPiece { readonly type: string; readonly recipeId: string; readonly quantity: number }
+
+/** "3 (bed), 2 (door)": the pieces ordered, or to order. */
+export const missingText = (ctx: PanelContext, missing: readonly MissingPiece[]): string =>
+  missing.map(({ type, quantity }) => ctx.strings.get('ui.room.piece', { n: quantity, item: typeName(ctx, type) })).join(', ');
 
 /** The size and the door of a room that is there: its zone's box, and the door in the wall round it. */
 export function patternOf(ctx: PanelContext, tiles: readonly TileIndex[], known?: TileIndex): RoomPattern {
@@ -357,7 +362,7 @@ export function drawRoomPanel(s: Surface, rect: Rect, tool: RoomTool, ctx: Panel
     row += wrapLabel(s, col, row, strings.get('ui.room.short', { item: typeName(ctx, type), have: stock.have, n: stock.waiting }), { width, fg: t.alert, maxRows: 2 });
   }
   const missing = tool.missing(ctx);
-  if (missing !== null) line(`${key('o')} ${strings.get('ui.room.order', { n: missing.quantity, item: typeName(ctx, missing.type) })}`, act.order);
+  if (missing.length > 0) line(`${key('o')} ${strings.get('ui.room.order', { list: missingText(ctx, missing) })}`, act.order);
   const plans = buildings(ctx)?.roomPlans() ?? [];
   if (plans.length === 0 || row >= bottom) return;
   separator(s, col, row, width, strings.get('ui.room.list', { n: plans.length }));
