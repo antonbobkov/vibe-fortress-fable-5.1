@@ -402,12 +402,15 @@ export function reachOf(ctx: TickContext): ReachFn {
   };
 }
 
+/** How a cavern monster comes to be told: by its cavern's breach, by a way that was made to it (at a tile, when it is known), by waking, or by coming to the cavern. */
+type Heard = 'breach' | 'way' | 'woke' | 'came';
+
 /**
  * 18 § Cavern monsters: emits a cavern monster's `MonsterSpawned`. One that cannot walk to the fortress
  * now makes no line by it (24 drops it), so it is `unheralded` until it can ({@link heraldReached}).
  */
-function herald(world: WorldLike, id: EntityId, tier: number, H: { unheralded?: boolean }, reach: ReachFn): void {
-  world.emit({ type: 'MonsterSpawned', id, cavern: tier });
+function herald(world: WorldLike, id: EntityId, tier: number, H: { unheralded?: boolean }, reach: ReachFn, how: Heard, tile: TileIndex = -1): void {
+  world.emit({ type: 'MonsterSpawned', id, cavern: tier, how, ...(tile < 0 ? {} : { tile }) });
   if (reach(id)) delete H.unheralded;
   else H.unheralded = true;
 }
@@ -429,7 +432,7 @@ function wakeMonster(
   H.behaviorState = 'wander';
   delete H.wakesAt;
   if (info.tier <= 0) return;
-  if (breached(info.tier)) herald(world, id, info.tier, H, reach);
+  if (breached(info.tier)) herald(world, id, info.tier, H, reach, 'woke');
   else H.unheralded = true;
 }
 
@@ -596,9 +599,9 @@ export function wakeCavernMonsters(
       const H = world.entities.get(id, C.Hostile);
       if (H && H.behaviorState === 'asleep' && H.wakesAt === undefined) {
         H.behaviorState = 'wander';
-        herald(world, id, tier, H, reach);
+        herald(world, id, tier, H, reach, 'breach');
       } else if (H && H.unheralded === true && reach(id)) {
-        herald(world, id, tier, H, reach);
+        herald(world, id, tier, H, reach, 'breach');
       }
     }
   }
@@ -606,9 +609,10 @@ export function wakeCavernMonsters(
 
 /**
  * 18 § Cavern monsters, on `TilesChanged`: each `unheralded` cavern monster that can now walk to the
- * fortress (a dug tile joined its sealed pocket to the halls) has its `MonsterSpawned`, once, ascending id.
+ * fortress (a dug tile joined its sealed pocket to the halls) has its `MonsterSpawned`, once, ascending id, with the
+ * tile of those changed that lets it in.
  */
-export function heraldReached(ctx: TickContext, monsterInfo: Map<EntityId, CavernMonsterInfo>): void {
+export function heraldReached(ctx: TickContext, monsterInfo: Map<EntityId, CavernMonsterInfo>, changed: readonly TileIndex[] = []): void {
   const entities = ctx.world.entities;
   const waiting: [EntityId, number][] = [];
   for (const [id, info] of monsterInfo) {
@@ -618,8 +622,34 @@ export function heraldReached(ctx: TickContext, monsterInfo: Map<EntityId, Caver
   const reach = reachOf(ctx);
   for (const [id, tier] of waiting.sort((a, b) => a[0] - b[0])) {
     const H = entities.get(id, C.Hostile);
-    if (H !== undefined && reach(id)) herald(ctx.world, id, tier, H, reach);
+    if (H !== undefined && reach(id)) herald(ctx.world, id, tier, H, reach, 'way', letsIn(ctx, id, changed));
   }
+}
+
+/** The tile of `changed` by which a monster's walk and the hall are one, the nearest to it: without them it could not come. -1 when it can all the same, or there is none. */
+function letsIn(ctx: TickContext, id: EntityId, changed: readonly TileIndex[]): TileIndex {
+  const { map, entities } = ctx.world;
+  const { pathing } = ctx.readers;
+  const at = entities.get(id, C.Position);
+  if (at === undefined || changed.length === 0) return -1;
+  const from = map.index(at.x, at.y, at.z);
+  const label = pathing.labelOf(from, 'walker');
+  const gone = new Set(changed);
+  const on = (t: TileIndex): boolean => pathing.labelOf(t, 'walker') === label;
+  const hall = new Set<TileIndex>();
+  for (const d of entities.with(C.Brain, C.Position)) {
+    const p = entities.get(d, C.Position);
+    if (p !== undefined && entities.get(d, C.Creature)?.faction === 'fortress' && on(map.index(p.x, p.y, p.z))) hall.add(map.index(p.x, p.y, p.z));
+  }
+  const steps = pathing.searchEdges('walker');
+  const met = new Set<TileIndex>([from]);
+  for (const t of met) {
+    if (hall.has(t)) return -1;
+    steps(t, (to) => { if (!gone.has(to)) met.add(to); });
+  }
+  let best = -1;
+  for (const t of gone) if (on(t) && (best < 0 || tilesApart(map, t, from) < tilesApart(map, best, from))) best = t;
+  return best;
 }
 
 /**
@@ -741,7 +771,7 @@ export function dailyCavernRespawn(
       if (spawnTiles.length === 0) continue;
       const id = layMonster(ctx, tier, r.species, spawnTiles[rng.int(0, spawnTiles.length - 1)] as TileIndex, { behaviorState: 'wander' }, monsterInfo, webs);
       const H = entities.get(id, C.Hostile);
-      if (H !== undefined) herald(ctx.world, id, tier, H, reachOf(ctx));
+      if (H !== undefined) herald(ctx.world, id, tier, H, reachOf(ctx), 'came');
     }
   }
 }
