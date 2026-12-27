@@ -84,7 +84,7 @@ for (const c of COLORS) {
       put.sort((a, b) => a[1] - b[1]);
       for (const [x, y, k] of put) {
         r.set(x - 1, y, LEAF); r.set(x, y, STEM); r.set(x + 1, y + 1, 0x1c4a1c); r.set(x, y + 1, 0x1c4a1c);
-        if (ctx.anim === 'late' && k % 2 === 0) { r.set(x, y - 1, 0xb09050); r.set(x, y - 2, 0xd8c088); } else bloom(r, x, y - 1, c, false, c === 'blue' ? 0x92b4ff : undefined);
+        if (ctx.anim === 'late' && k % 2 === 0) { r.set(x, y - 1, 0xb09050); r.set(x, y - 2, 0xd8c088); } else bloom(r, x, y - 1, c, false, c === 'blue' ? 0x92b4ff : c === 'red' ? 0xf4646c : undefined);
       }
     },
   });
