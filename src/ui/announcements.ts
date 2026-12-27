@@ -881,7 +881,10 @@ export class AnnouncementLog {
    */
   private huntAmmoKey(hunter: EntityId, readers: ReaderSet, params: Record<string, string | number>): string | null {
     const where = huntAmmo(readers, this.registry, hunter);
-    if (where === null || where.loose + where.stocked === 0) return null;
+    if (where === null) return null;
+    // Named, since the stock bar's Ammo counts bolts, arrows and stones together.
+    params['ammo'] = itemName(this.registry, this.strings, where.ammo, 2);
+    if (where.loose + where.stocked === 0) return 'announce.hunt_no_ammo_named';
     params['loose'] = `${where.loose} ${itemName(this.registry, this.strings, where.ammo, where.loose)}`;
     params['stocked'] = `${where.stocked} ${itemName(this.registry, this.strings, where.ammo, where.stocked)}`;
     return where.stocked === 0 ? 'announce.hunt_no_ammo_loose' : where.loose === 0 ? 'announce.hunt_no_ammo_stocked' : 'announce.hunt_no_ammo_both';

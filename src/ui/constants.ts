@@ -126,6 +126,8 @@ export const NEWCOMERS_FOOD_DAYS = 14;
  */
 /** 08 § Player-facing behavior: a pasture whose grass lasts fewer days than this at its grazers is told of (an alert, its panel line in the alert colour). */
 export const PASTURE_BARE_WARN_DAYS = 7;
+/** From this many days before winter (the middle of summer) an outdoor pasture's grass line says that none regrows in it (08 § Player-facing behavior; *unmeasured*). */
+export const PASTURE_WINTER_NOTE_DAYS = 42;
 
 /** `ui-screens/panels.md` § Zones: the dead a tomb's panel names, the latest first; the rest are counted. */
 export const TOMB_NAMES = 5;

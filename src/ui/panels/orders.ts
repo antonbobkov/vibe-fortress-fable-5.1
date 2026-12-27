@@ -31,7 +31,7 @@ import { inputStep } from '../input-step';
 import { materialOptionText, orderMaterials, type MaterialOption } from '../order-materials';
 import { jobLabor, jobWait } from '../job-wait';
 import { buildCostText, onlyTraded, tradedText } from '../workshop-cost';
-import { alternativesName, inputWords, unitsFor, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, lackItemName, jobBlockText, keepCounts, listText, lackHeld, lackText, materialKept, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
+import { alternativesName, inputWords, trialInput, unitsFor, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, lackItemName, jobBlockText, keepCounts, listText, lackHeld, lackText, materialKept, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
@@ -1178,7 +1178,7 @@ export class OrdersPanel {
   nextPriority(ctx: PanelContext): void {
     const order = this.selected(ctx)?.order;
     if (order === undefined) { ctx.notice?.(ctx.strings.get('ui.orders.no_selection')); return; }
-    this.patch(ctx, { priority: order.priority >= PRIORITY_MAX ? PRIORITY_MIN : order.priority + 1 });
+    this.patch(ctx, { priority: order.priority <= PRIORITY_MIN ? PRIORITY_MAX : order.priority - 1 });
   }
 
   /** `[w]`: the selected order takes the cloth kept for wounds, or leaves it again (12 § Cloth kept for dressings, Let go); false when it waits for no kept cloth. */
@@ -1997,7 +1997,7 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
       const order = selected.entry.order;
       about.forEach((line, k) => label(s, col, row + 2 + k, line, { fg: t.dim, width }));
       row += about.length - 1;
-      actionRow(s, col, row + 3, width, [{ text: strings.get('ui.orders.priority', { n: order.priority }), run: () => panel.nextPriority(ctx) }]);
+      actionRow(s, col, row + 3, width, [{ text: strings.get(order.priority === PRIORITY_MAX ? 'ui.orders.priority_last' : 'ui.orders.priority', { n: order.priority }), run: () => panel.nextPriority(ctx) }]);
       actionRow(s, col, row + 5, width, [
         { text: strings.get('ui.orders.actions.remove'), run: () => panel.remove(ctx) },
         { text: strings.get('ui.orders.actions.move'), run: () => void panel.reorder(ctx, ctx.shiftClick() ? -1 : 1) },
@@ -2015,7 +2015,7 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
         captionButtons(s, col + n + used + 1, row + 2, strings.get('ui.orders.count_help'), [[step(1), step(-1)]], { fg: t.dim, width: width - n - used - 1 });
       } else label(s, col, row + 2, strings.get('ui.orders.slab_for', { name: buildings(ctx)?.deadName(dead) ?? '' }), { width, keys: false });
       const mode = strings.get('ui.orders.mode_action', { mode: strings.get(`ui.orders.mode.${order.mode}`) });
-      const priority = strings.get('ui.orders.priority', { n: order.priority });
+      const priority = strings.get(order.priority === PRIORITY_MAX ? 'ui.orders.priority_last' : 'ui.orders.priority', { n: order.priority });
       // Beside "keep in stock" a narrow panel has no room to say which end is first.
       const room = dead === 0 ? width - mode.length - 2 : width;
       actionRow(s, col, row + 3, width, [
@@ -2353,7 +2353,7 @@ export function studyExplain(ctx: PanelContext, study: WorkshopStudy): string {
   const opens = study.row.workshop !== undefined
     ? s.get('ui.study.opens_workshop', { workshop: withArticle(s, (names.byId(study.row.workshop)?.name ?? study.row.name).toLowerCase()) })
     : s.get('ui.study.opens_recipes', { recipes: (study.row.recipes ?? []).map((r) => (recipes.byId(r)?.name ?? r).toLowerCase()).join(', ') });
-  const stuff = trialText(ctx.registry, s, study.row.trial);
+  const stuff = trialText(ctx.registry, s, study.row.trial.map((input) => trialInput(ctx.readers, ctx.registry, input)));
   const worker = studyWorker(ctx, study.row);
   const reader = ctx.readers.of<WorkshopsReader>('12');
   const cost = worker === null
@@ -2373,7 +2373,7 @@ function studyAbout(ctx: PanelContext, panel: OrdersPanel, width: number): strin
   const study = selected?.kind === 'live' ? panel.studyOf(ctx, selected.entry.order.recipe) : undefined;
   if (study === undefined) return [];
   const built = study.workshop === undefined ? '' : ` ${buildCostText(ctx, study.workshop)}`;
-  return wrapText(`${ctx.strings.get('ui.orders.study_line', { stuff: trialText(ctx.registry, ctx.strings, study.trial) })}${built}`, width, WORKSHOP_STUDY_EXPLAIN_MAX);
+  return wrapText(`${ctx.strings.get('ui.orders.study_line', { stuff: trialText(ctx.registry, ctx.strings, study.trial.map((input) => trialInput(ctx.readers, ctx.registry, input))) })}${built}`, width, WORKSHOP_STUDY_EXPLAIN_MAX);
 }
 
 /** T-1677: what the whole study takes of its trial's first good, and what is in stock (" Takes about 10 bars; 5 in stock."). */

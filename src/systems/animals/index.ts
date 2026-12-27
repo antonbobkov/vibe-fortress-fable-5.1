@@ -644,7 +644,13 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       }).map((id) => ({ id, tile: this.letOutTile(id) })),
       letOut: (id) => {
         const cage = this.entities.get(id, C.Creature)?.cagedIn ?? 0;
-        return cage !== 0 && this.openCage(cage, id);
+        const t = this.entities.get(id, C.Tame);
+        // One given no pasture, no mark for sale and no knife goes to the pasture with the most room.
+        const pastureId = t === undefined || t.pastureId !== 0 || t.slaughter || t.forSale !== undefined ? 0 : this.pastureFor(id);
+        if (cage === 0 || !this.openCage(cage, id)) return false;
+        const out = this.entities.get(id, C.Tame);
+        if (pastureId !== 0 && out !== undefined) this.entities.add(id, C.Tame, { ...out, pastureId });
+        return true;
       },
       buildings: () => (this.readers.has('14') ? this.readers.of<BuildingsReader>('14') : null),
       jobs: () => (this.readers.has('11') ? this.readers.of<JobsReader>('11') : null),
@@ -1728,11 +1734,27 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     const loose = (cage.flags & (ItemFlag.Installed | ItemFlag.AtDepot)) === 0;
     // *Sold*: it waits in its cage while there are merchants to sell it to, and no longer.
     if (t.forSale === true && this.saleDepot() !== null) return null;
-    if (t.forSale === undefined && t.pastureId === 0 && !t.slaughter && (!loose || this.facts.dietOf(creature.species) === 'grazer')) return null;
+    if (t.forSale === undefined && t.pastureId === 0 && !t.slaughter && (!loose || this.facts.dietOf(creature.species) === 'grazer')
+      && ((cage.flags & ItemFlag.Installed) !== 0 || this.pastureFor(id) === 0)) return null;
     const at = this.cageTile(id);
     if (at === null || at >= 0 || cage.carriedBy !== 0 || (cage.flags & ItemFlag.Forbidden) !== 0) return at;
     // Bought, it still stands in the depot: it is opened there.
     return this.readers.has('13') ? this.readers.of<ItemsReader>('13').tileOf(creature.cagedIn as EntityId) : -1;
+  }
+
+  /** § Cages, *Let out*: the pasture for a grazer in a crate that was given none, the one whose grass feeds the most grazers more than are assigned to it; 0 for no grazer and when none has room. */
+  private pastureFor(id: EntityId): EntityId {
+    if (this.facts.dietOf(this.entities.get(id, C.Creature)?.species ?? 0) !== 'grazer' || !this.readers.has('14')) return 0;
+    const buildings = this.readers.of<BuildingsReader>('14');
+    const plants = this.readers.has('07') ? this.readers.of<PlantsReader>('07') : null;
+    let best = 0;
+    let most = 0;
+    for (const zoneId of buildings.zonesOfType(PASTURE_ZONE)) {
+      const on = this.entities.with(C.Tame).filter((a) => this.entities.get(a, C.Tame)?.pastureId === zoneId && this.facts.dietOf(this.entities.get(a, C.Creature)?.species ?? 0) === 'grazer').length;
+      const room = pastureGrass(buildings.zone(zoneId)?.tiles ?? [], plants).supported - on;
+      if (room > most) { best = zoneId; most = room; }
+    }
+    return best;
   }
 
   /** Opens a cage: the creature steps out beside it, or on its tile with no floor free there, and the cage stays, empty. False when there is no floor for it. */

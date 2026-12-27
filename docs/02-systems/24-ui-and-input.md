@@ -602,6 +602,7 @@ This entire document.
 | `HIVE_EMPTY_DAYS` | 10 | days a hive stands empty for want of flowers before the log says why |
 | `ROT_SURPLUS_NOTE_DAYS` | 28 | With a surplus (a season's eating left after the rot), the rot line is a note at most once in this many days (*unmeasured*) |
 | `PASTURE_BARE_WARN_DAYS` | 7 | A pasture whose grass lasts fewer days than this at its grazers raises its standing alert, and its panel line is in the alert colour (08 § Player-facing behavior) (*unmeasured*) |
+| `PASTURE_WINTER_NOTE_DAYS` | 42 | From this many days before winter (the middle of summer) an outdoor pasture's grass line says that none regrows in it (08 § Player-facing behavior) (*unmeasured*) |
 | `HERD_WINTER_NOTE_DAYS` | 20 | Days before winter the winter-feeding note comes, for a herd with no pasture under a roof (08 § Player-facing behavior) (*unmeasured*) |
 | `LOOSE_FOOD_NOTE_MIN` | 40 | Units of loose food from which the stocks panel's food row counts them: what one rat lives on (08 § Vermin; *unmeasured*) |
 | `ROT_ALERT_DAYS` | 3 | Days ahead the stocks panel counts, and the alert warns of, food that will rot (*unmeasured*) |
