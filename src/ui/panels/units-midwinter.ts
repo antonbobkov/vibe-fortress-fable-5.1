@@ -97,16 +97,21 @@ export function midwinterRows(ctx: Ctx, feast: MidwinterView): IdeaRow[][] {
 
 /** The page in the panel's place, its answers under it as buttons. */
 export function drawMidwinterPage(s: Surface, whole: Rect, ctx: Ctx, feast: MidwinterView, keys: { yes(): void; no(): void; back(): void }): void {
+  drawFeastPage(s, whole, ctx, feast.state, midwinterRows(ctx, feast), keys);
+}
+
+/** A feast's page and the answers to it: midwinter's, and the harvest evening's. */
+export function drawFeastPage(s: Surface, whole: Rect, ctx: Ctx, state: MidwinterView['state'], groups: IdeaRow[][], keys: { yes(): void; no(): void; back(): void }): void {
   const col = whole.col + 1;
   const cols = whole.cols - 2;
   const answers: readonly (readonly [string, string, () => void])[] = [
-    ...(feast.state === 'called' ? [] : [['y', ctx.strings.get('ui.midwinter.yes'), keys.yes] as const]),
-    ...(feast.state === 'declined' ? [] : [['x', ctx.strings.get(feast.state === 'called' ? 'ui.midwinter.call_off' : 'ui.midwinter.no'), keys.no] as const]),
+    ...(state === 'called' ? [] : [['y', ctx.strings.get('ui.midwinter.yes'), keys.yes] as const]),
+    ...(state === 'declined' ? [] : [['x', ctx.strings.get(state === 'called' ? 'ui.midwinter.call_off' : 'ui.midwinter.no'), keys.no] as const]),
     ['Esc', ctx.strings.get('ui.inspiration.back'), keys.back],
   ];
   const end = whole.row + whole.rows - answers.length;
   let row = whole.row;
-  midwinterRows(ctx, feast).forEach((group, k) => {
+  groups.forEach((group, k) => {
     if (row >= end) return;
     if (k > 0) { separator(s, col, row, cols); row += 1; }
     row += drawRows(s, { col, row, cols, rows: Math.max(0, end - row) }, group);

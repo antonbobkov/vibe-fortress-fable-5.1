@@ -429,7 +429,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'let it go, or call it off': 'no',
   'build with the piece in stock that the Thane\'s wish waits for': 'place_wish',
   'order what the Thane wishes for from the best craftsman': 'order_wish',
-  'the midwinter feast, while it is offered': 'feast',
+  'the harvest evening or the midwinter feast, while it is offered': 'feast',
   'let them in': 'yes',
   'turn them away, or send them on': 'no',
   'let the raiders shut in go home': 'yes',

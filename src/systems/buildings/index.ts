@@ -68,6 +68,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     'HearthMoved',
     'OutdoorWrecked',
     'BeastBuilt',
+    'HarvestFire',
     'MechanismTriggered',
     'MistProduced',
     'CorpseCreated',
@@ -394,6 +395,11 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     } else if (event.type === 'BeastBuilt') {
       // 18 § Great beasts, By night: the heap of stones a troll sleeps under, and the statue it is in the sun.
       this.buildings.placeLeft(String(event['buildingType']), event['tile'] as TileIndex, event['inputs'] as readonly string[], Number(event['under']) as EntityId);
+    } else if (event.type === 'HarvestFire') {
+      // 10 § The harvest evening: the fire out of doors, and the grass again when it has burnt out.
+      const tile = event['tile'] as TileIndex;
+      if (event['lit'] === true) this.buildings.placeLeft('harvest_fire', tile, [], 0);
+      else for (const id of this.buildings.byType('harvest_fire')) this.buildings.remove(id);
     } else if (event.type === 'HearthMoved') {
       this.buildings.hearthMoved(event['id'] as EntityId);
     } else if (event.type === 'LockPicked') {

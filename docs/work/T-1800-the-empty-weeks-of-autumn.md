@@ -42,4 +42,8 @@ In the halls as they were played 1.0 to 1.3 guests a year came from the second y
 
 **What it is worth.** The number of guests stays: within 1.5 to 2.2 a year in quiet valleys, and under it at peril 2 as before, and the longest empty run is some two days shorter: a small gain. A guest still rests 30 days after the last, and one in a year or two cannot fill a season.
 
-**Open, for the owner:** ideas 2 and 3. The gain above is a reason for them.
+## Built: idea 2
+
+The harvest evening, offered on Summer 15 and kept on Autumn 19: [a task of its own](../archive/tasks/T-1813-a-harvest-evening.md). No stranger comes to it.
+
+**Open, for the owner:** idea 3.

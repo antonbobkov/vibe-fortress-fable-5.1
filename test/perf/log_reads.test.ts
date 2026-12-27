@@ -106,6 +106,7 @@ async function play(hall: string): Promise<Record<string, unknown>> {
       if (e.type === 'RaidArrived' && ['raid', 'siege', 'ambush', 'bandits', 'bandit'].includes(String(e['kind']))) parties.add(Number(e['partyId']));
       if (e.type === 'RaidEnded') parties.delete(Number(e['partyId']));
       const type = e.type as string;
+      if (type === 'HarvestOffered') todo.push(() => command({ type: 'AnswerHarvest', answer: 'yes' }));
       if (type === 'MidwinterOffered') todo.push(() => command({ type: 'AnswerMidwinter', answer: 'yes' }));
       if (type === 'TravellerOffered') todo.push(() => command({ type: 'AnswerTraveller', answer: 'yes' }));
       if (type === 'GuestCame') todo.push(() => command({ type: 'AnswerGuest', answer: 'yes' }));

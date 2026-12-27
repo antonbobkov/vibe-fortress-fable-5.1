@@ -53,6 +53,7 @@ import { moodTierName } from './panels/mood';
 import { grassOutlook, overGrazed, pastureFeed, shutInOf, sparePasture } from './pasture';
 import { fishingTrouble } from './fishing';
 import { inspirationParams } from './inspiration';
+import { harvestParams } from './harvest-lines';
 import { midwinterLacks, midwinterOf } from './panels/units-midwinter';
 import { guestParams } from './panels/units-guest';
 import { travellerParams } from './panels/units-traveller';
@@ -145,6 +146,8 @@ export interface LogLine {
   idea?: number;
   /** The line is the offer of a midwinter feast: while it may be answered the line opens it (10 § The midwinter feast). Saved with the line. */
   feast?: true;
+  /** The line is the offer of a harvest evening, which it opens as a feast's does. Saved with the line. */
+  harvest?: true;
   /** The line is the knock of a traveller, by their id: while they are here it opens their page (21 § The traveller snowed in). Saved with the line. */
   traveller?: EntityId;
   /** The line is the coming of a guest, by their name: while they are here or to come it opens their page (28). Saved with the line. */
@@ -662,6 +665,9 @@ export class AnnouncementLog {
     if (event.type === 'DeepsilverWord') out['way'] = paleFrom(readers, this.strings, Number(e['vein']));
     if (event.type === 'MidwinterFeast') out['short'] = e['short'] === '' ? '' : this.strings.get(`announce.midwinter.short.${String(e['short'])}`);
     if (event.type === 'MidwinterFeast') out['who'] = this.feastCame(Number(e['came'] ?? 0), Number(e['hall'] ?? 0), e['grade'] === 'great') + this.feastWatch(readers, e);
+    // 10 § The harvest evening: what it asks, what came in, how it is kept, and what is told there.
+    if (/^Harvest/.test(event.type)) Object.assign(out, harvestParams({ readers, registry: this.registry, strings: this.strings }, e));
+    if (event.type === 'HarvestEvening') out['who'] = this.feastCame(Number(e['came'] ?? 0), Number(e['hall'] ?? 0), false) + this.feastWatch(readers, e);
     // 21 § The traveller snowed in: who they are, and what they paid with.
     if (/^Traveller/.test(event.type)) Object.assign(out, travellerParams({ readers, registry: this.registry, strings: this.strings }, e));
     // 28: who comes, for what, and what it came to.
@@ -1211,6 +1217,7 @@ export class AnnouncementLog {
     const idea = (event as unknown as Record<string, unknown>)['inspirationId'];
     if (typeof idea === 'number' && event.type !== 'ArtifactMade') line.idea = idea;
     if (event.type === 'MidwinterOffered') line.feast = true;
+    if (event.type === 'HarvestOffered') line.harvest = true;
     if (event.type === 'TravellerOffered') line.traveller = event['id'] as EntityId;
     if (event.type === 'GuestCame' || (event.type === 'GuestLine' && /waits$/.test(String(event['line'])))) line.guest = String(event['name']);
     const sortieId = (event as unknown as Record<string, unknown>)['sortieId'];
@@ -1631,7 +1638,7 @@ export class AnnouncementLog {
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
     const pet = event.type === 'PetAdopted' && typeof fields['animalId'] === 'number' ? fields['animalId'] : undefined;
     const focus = (pet === undefined ? undefined : entityTile(readers, pet)) ?? sulkPiece(event, readers)?.tile ?? focusOf(event, readers) ??
-      (event.type === 'StockpileFull' ? zoneFocus(readers, fields['id']) : event.type === 'MidwinterCalled' || event.type === 'MidwinterFeast' ? feastTile(readers) : undefined);
+      (event.type === 'StockpileFull' ? zoneFocus(readers, fields['id']) : event.type === 'MidwinterCalled' || event.type === 'MidwinterFeast' || event.type === 'HarvestEvening' ? feastTile(readers) : undefined);
     const category = killTold ? 'combat' : spec.category;
     let severity = spec.severity;
     if (event.type === 'CreatureDied' && typeof creatureId === 'number' && !dwarfDeath) {
