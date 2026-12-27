@@ -7,6 +7,7 @@
  * shown (`Tab` "toggles it without changing the panel").
  */
 
+import { freshVoices, readVoices, type VoiceMemory } from './voices';
 import type { LogLine, VerminTaken } from './announcements';
 import { LOG_SAVED_LINES } from './constants';
 import type { DrinkTold, FoodTold } from './drink-low';
@@ -56,6 +57,8 @@ export interface UiState {
   cropHarvested: boolean;
   /** 08 § Vermin: what the hall's animals caught since the season began, for the season's last note. */
   verminTaken: VerminTaken[];
+  /** 24 § Announcements and the log, More than one voice: the wordings told, and how the last of a kind went (saved when there are any). */
+  voices: VoiceMemory;
   /** 24 § Announcements and the log, Drink runs low: what the drink line told last, or null (saved when told). */
   drinkTold: DrinkTold | null;
   /** 24 § Announcements and the log, Food a standing order eats: what its line told last, or null (saved when told). */
@@ -107,6 +110,7 @@ export interface SavedUiState {
   readonly waterFroze?: boolean;
   readonly cropHarvested?: boolean;
   readonly verminTaken?: readonly VerminTaken[];
+  readonly voices?: { readonly told?: Readonly<Record<string, readonly string[]>>; readonly last?: Readonly<Record<string, string>> };
   readonly drinkTold?: { readonly level: number; readonly tick: number };
   readonly foodTold?: { readonly food: number; readonly tick: number };
   readonly fires?: readonly FireTold[];
@@ -116,7 +120,7 @@ export interface SavedUiState {
 
 export function defaultUiState(z: number): UiState {
   return { camX: 0, camY: 0, z, zoom: 1, panel: null, sidebar: true, overlays: ['designations', 'zones'],
-    hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, wealthStood: 0, hallShut: null, hallHole: null, onceTold: [], looseGoods: null, waterFroze: false, cropHarvested: false, verminTaken: [], drinkTold: null, foodTold: null, fires: null, breaches: [], cursor: null, mark: null };
+    hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, wealthStood: 0, hallShut: null, hallHole: null, onceTold: [], looseGoods: null, waterFroze: false, cropHarvested: false, verminTaken: [], voices: freshVoices(), drinkTold: null, foodTold: null, fires: null, breaches: [], cursor: null, mark: null };
 }
 
 /**
@@ -168,6 +172,7 @@ export function toSaved(ui: UiState, log: readonly LogLine[]): SavedUiState {
     ...(ui.waterFroze ? { waterFroze: true } : {}),
     ...(ui.cropHarvested ? { cropHarvested: true } : {}),
     ...(ui.verminTaken.length === 0 ? {} : { verminTaken: ui.verminTaken.map((t) => ({ ...t, by: [...t.by] })) }),
+    ...(Object.keys(ui.voices.told).length + Object.keys(ui.voices.last).length === 0 ? {} : { voices: readVoices(ui.voices) }),
     ...(ui.drinkTold === null ? {} : { drinkTold: { level: ui.drinkTold.level, tick: ui.drinkTold.tick } }),
     ...(ui.foodTold === null ? {} : { foodTold: { food: ui.foodTold.food, tick: ui.foodTold.tick } }),
     ...(ui.fires === null || ui.fires.length === 0 ? {} : { fires: ui.fires.map(copyFire) }),
@@ -213,6 +218,7 @@ export function fromSaved(ui: UiState, saved: SavedUiState): LogLine[] {
   ui.waterFroze = saved.waterFroze === true;
   ui.cropHarvested = saved.cropHarvested === true;
   ui.verminTaken = (saved.verminTaken ?? []).map((t) => ({ species: t.species, by: [...t.by], n: t.n }));
+  ui.voices = readVoices(saved.voices);
   const told = saved.drinkTold;
   ui.drinkTold = told !== undefined && (told.level === 0 || told.level === 1 || told.level === 2) && Number.isInteger(told.tick) ? { level: told.level, tick: told.tick } : null;
   const food = saved.foodTold;
