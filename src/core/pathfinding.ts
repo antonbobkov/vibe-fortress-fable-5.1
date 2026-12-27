@@ -669,6 +669,18 @@ export class TileGraph implements ConnectivityGraph {
 }
 
 /**
+ * `22` § Line of sight, at arm's length: whether a hand, a tooth or a blade on `a` reaches `b`. On one level, at most one
+ * step apart, and not past a corner that two walls close (T-1789): the line of one step diagonally is that corner's rule.
+ */
+export function atArmsLength(map: Pick<Map3D, 'unpack'>, pathing: Pick<TileGraph, 'lineOfFire'>, a: TileIndex, b: TileIndex): boolean {
+  if (a < 0 || b < 0) return false;
+  const [p, q] = [map.unpack(a), map.unpack(b)];
+  const dx = Math.abs(p.x - q.x);
+  const dy = Math.abs(p.y - q.y);
+  return p.z === q.z && dx <= 1 && dy <= 1 && (dx + dy < 2 || pathing.lineOfFire(a, b));
+}
+
+/**
  * `22` § Line of sight, the sky: the tile `SKY_SIGHT_LEVELS` or fewer levels straight above `low` on the higher
  * one's level, when the higher tile is open air and every tile above `low` up to that level is open (nothing roofs
  * it), else -1. From there the line runs on the higher level: a dwarf under the open sky sees a flier above it,

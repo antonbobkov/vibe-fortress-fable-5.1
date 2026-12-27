@@ -9,6 +9,7 @@ import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { TICKS_PER_DAY } from '@core/constants';
+import { atArmsLength } from '@core/pathfinding';
 import {
   DEEP_PRESSURE_PER_TILE,
   DEEP_THRESHOLDS,
@@ -402,11 +403,6 @@ export function stepHollowBorn(
     const targetPos = entities.get(target, C.Position);
     if (!targetPos) continue;
 
-    const dx = Math.abs(pos.x - targetPos.x);
-    const dy = Math.abs(pos.y - targetPos.y);
-    const dz = Math.abs(pos.z - targetPos.z);
-    const isAdjacent = dz === 0 && Math.max(dx, dy) <= 1;
-
     const creature = entities.get(id, C.Creature);
     const spDef = creature ? spTable.byIndex(creature.species) : undefined;
     const breaksDoors = spDef?.flags?.breaksDoors === true || spDef?.breaksDoors === true;
@@ -421,8 +417,8 @@ export function stepHollowBorn(
       }
     }
 
-    if (!isAdjacent) {
-      const targetTile = map.index(targetPos.x, targetPos.y, targetPos.z);
+    const targetTile = map.index(targetPos.x, targetPos.y, targetPos.z);
+    if (!atArmsLength(map, ctx.readers.pathing, myTile, targetTile)) {
       ctx.world.services.movement?.walkTo(id, targetTile, 'combat', ctx);
     }
   }

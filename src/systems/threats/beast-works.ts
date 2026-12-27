@@ -4,6 +4,7 @@
  */
 
 import { C } from '@core/components';
+import { atArmsLength } from '@core/pathfinding';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { chebyshevDist } from './ai';
@@ -38,7 +39,7 @@ export function findWork(b: Beast, ground: ReadonlySet<TileIndex>): boolean {
 }
 
 function standBeside(b: Beast, tiles: readonly TileIndex[], ground: ReadonlySet<TileIndex>): TileIndex {
-  for (const t of tiles) for (const n of round(b.ctx, t)) if (!tiles.includes(n) && ground.has(n)) return n;
+  for (const t of tiles) for (const n of round(b.ctx, t)) if (!tiles.includes(n) && ground.has(n) && atArmsLength(b.ctx.world.map, b.ctx.readers.pathing, n, t)) return n;
   return -1;
 }
 
