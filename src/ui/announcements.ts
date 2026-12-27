@@ -1571,7 +1571,7 @@ export class AnnouncementLog {
     // A breach that names no cavern or place keeps the plain line.
     if ((event.type === 'CavernBreached' || event.type === 'CavernOpened') && (typeof fields['cavern'] !== 'number' || params['x'] === undefined)) key = 'announce.cavern_breached_unplaced';
     // T-1783: with what lives there all on far shores, nothing can walk in, and the line says that.
-    else if ((event.type === 'CavernOpened' || (event.type === 'CavernBreached' && fields['open'] !== false)) && keptFromUs(readers, Number(fields['cavern']))) key = `${key}_kept`;
+    else if (fields['hole'] !== true && (event.type === 'CavernOpened' || (event.type === 'CavernBreached' && fields['open'] !== false)) && keptFromUs(readers, Number(fields['cavern']))) key = `${key}_kept`;
     if (event.type === 'AnimalStarving') key = this.animalStarvingKey(creatureId, readers, params);
     // 09 § Hunting: a hunter out of ammunition that can fetch none says where its launcher's lies.
     if (event.type === 'HuntAbandoned' && fields['reason'] === 'no_ammo' && typeof fields['hunterId'] === 'number') key = this.huntAmmoKey(fields['hunterId'], readers, params) ?? key;

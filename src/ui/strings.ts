@@ -1078,7 +1078,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // T-1765: the next one down, once the one above has been seen.
   'ui.threats.cavern_sealed_first': '1: sealed, its floor some {levels} levels under the grass',
   'ui.threats.cavern_sealed_depth': '{n}: sealed, its floor some {levels} levels under the last',
-  'ui.threats.cavern_open_near': '{n}: open near ({x},{y},z{z})',
+  'ui.threats.cavern_open_ledge': '{n}: open on a ledge at ({x},{y},z{z})',
+  'ui.threats.cavern_stray': '{n}: shut, but one of its monsters is on our side, at ({x},{y},z{z})',
+  'ui.threats.cavern_strays': '{n}: shut, but {count} of its monsters are on our side, one of them at ({x},{y},z{z})',
   'ui.threats.cavern_shut': '{n}: shut',
   'ui.threats.cavern_stranded': '{n|dwarf is|dwarves are} cut off on the far side.',
   // 18 § Cavern monsters, Keep out.
@@ -4976,6 +4978,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.cavern_breached': 'Cavern {cavern} is open at ({x},{y},z{z}). What lives there can walk in.',
   // T-1783: while water and rock lie between the hall and all that lives there.
   'announce.cavern_breached_kept': 'Cavern {cavern} is open at ({x},{y},z{z}). Water and rock keep what lives there from us, for now.',
+  'announce.cavern_hole': 'The dig has broken through to cavern {cavern} at ({x},{y},z{z}): one more way in, to wall up or to hang a door in.',
   'announce.cavern_breached_unplaced': 'A cavern has been breached.',
   // 03 § Discovery, T-1764: a further hall of a cavern breached before.
   'announce.cavern_hall.1': 'The first cavern goes on here: a hall we had not seen, by ({x},{y},z{z}).',
