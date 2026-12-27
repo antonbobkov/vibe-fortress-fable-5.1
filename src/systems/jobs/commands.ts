@@ -39,8 +39,12 @@ export function applySetLabor(board: JobBoard, cmd: Command): CommandResult {
   const byte = labor >> 3;
   const bit = 1 << (labor & 7);
   enabled[byte] = on ? ((enabled[byte] ?? 0) as number) | bit : ((enabled[byte] ?? 0) as number) & ~bit;
-  entities.add(id, C.Labors, { enabled });
+  // 09 § Hunting: Hunting turned on for one dwarf is the player's word that he hunts what fights back too; on for a
+  // whole column, a whole row or by a template (`all`) it names nobody.
+  const byHand = labor !== board.laborOf('hunting') ? labors.huntsByHand === true : on && (cmd['all'] !== true || labors.huntsByHand === true);
+  entities.add(id, C.Labors, { enabled, ...(byHand ? { huntsByHand: true as const } : {}) });
   board.trigger('no_worker');
+  board.trigger('no_hunter');
   board.trigger('unreachable');
   return OK;
 }

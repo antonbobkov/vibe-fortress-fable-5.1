@@ -214,6 +214,8 @@ export interface Brain {
 export interface Labors {
   /** Bitset over labor indices. */
   enabled: Uint8Array;
+  /** The player turned Hunting on for this one by name: it goes after what fights back whatever its skill (09 § Hunting). Absent: it does not. */
+  huntsByHand?: true;
 }
 
 export interface Worker {
