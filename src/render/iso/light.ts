@@ -14,13 +14,13 @@
  *   whole picture changes at once, by less than a shade a frame, and nothing is built as it does. With
  *   Reduced motion the light keeps the day's until sunset and the night's until sunrise.
  * - **What is shown** ({@link LightShown}) follows that: it begins a passage only once the view is
- *   built in the light it goes to, and moves no faster than one passage in {@link ISO_LIGHT_SHIFT_MS},
+ *   built in the light it goes to, or has waited {@link ISO_LIGHT_WAIT_MS} for it, and moves no faster than one passage in {@link ISO_LIGHT_SHIFT_MS},
  *   which is also how a change of the weather (a sky clouding over, fog) comes.
  */
 
 import { TICKS_PER_HOUR } from '@core/constants';
 import type { ReaderSet } from '@core/readers';
-import { DIM_FACTOR, ISO_GLOOM_STEPS, ISO_LIGHT_PARTS, ISO_TWILIGHT_AFTER, ISO_TWILIGHT_AHEAD_HOURS, ISO_TWILIGHT_HOURS, ISO_LIGHT_SHIFT_MS } from '../constants';
+import { DIM_FACTOR, ISO_GLOOM_STEPS, ISO_LIGHT_PARTS, ISO_TWILIGHT_AFTER, ISO_TWILIGHT_AHEAD_HOURS, ISO_TWILIGHT_HOURS, ISO_LIGHT_EASE_MS, ISO_LIGHT_SHIFT_MS, ISO_LIGHT_WAIT_MS } from '../constants';
 
 /** The weather reader's part the light reads (06 § Interfaces). */
 interface DaylightReader {
@@ -92,7 +92,11 @@ export class LightShown {
   from: SkyLight | null = null;
   to: SkyLight | null = null;
   t = 0;
+  /** How long the passage has waited to begin, ms. */
+  waited = 0;
+  /** The time of the last frame, ms, and how long before it the one before was. */
   private at = 0;
+  private frame = 0;
 
   /** Forget it: the next frame shows the light asked for at once. */
   reset(): void {
@@ -135,10 +139,17 @@ export class LightShown {
   advance(sky: SkyNow, ms: number, ready: boolean): void {
     const dt = Math.max(0, ms - this.at);
     this.at = ms;
-    if (this.to === null || !ready) return;
+    this.frame = dt;
+    this.waited = this.to === null || this.t > 0 ? 0 : this.waited + Math.min(dt, ISO_LIGHT_EASE_MS);
+    if (this.to === null || (!ready && this.waited < ISO_LIGHT_WAIT_MS)) return;
     const want = this.want(sky);
     const most = dt / ISO_LIGHT_SHIFT_MS;
     this.t = Math.max(0, Math.min(1, this.t + Math.max(-most, Math.min(most, want - this.t))));
+  }
+
+  /** The ms of a frame to be spent on making the light waited for ready: `ease` for each 60th of a second a frame takes, and `most` at most, or once it has waited long. */
+  spare(ease: number, most: number): number {
+    return this.waited >= ISO_LIGHT_EASE_MS ? most : Math.max(ease, Math.min(most, (ease * this.frame * 60) / 1000));
   }
 
   /** Whether it shows the light asked for. */
