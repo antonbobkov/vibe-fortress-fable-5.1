@@ -38,6 +38,7 @@ import { bloodBelowPercent, getSkill, outOfPerception, resolveMelee, targetLost,
 import { advanceProjectiles, blocksProjectile, bresenhamRay, findAmmoForShooter, fireRanged, lineOfSightRanged, shotCooldownTicks, stepShut } from './ranged';
 import { NOBODY, type ToComrade } from './to-comrade';
 import { insideCall, stepFoesInside, type FoesInside } from './foe-inside';
+import { calledFor, NO_CALLS, squadCall, stepSquadCalls, type SquadCall, type SquadCalls } from './squad-call';
 import { raidCall, stepRaidWatch, type RaidWatch } from './raid-watch';
 import { makeCombatReader, type CombatReader } from './reader';
 import {
@@ -161,6 +162,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
   private raid: RaidWatch | null = null;
   /** § Squads, a foe inside the doors. Saved, omitted when nobody is in. */
   private inside: FoesInside | null = null;
+  /** § Squads, one of theirs is fought: the squads that are called. */
+  private calls: SquadCalls = NO_CALLS;
   /**
    * § Training: the tick from which each member may start its next session. Saved (T-1448): the
    * entries still to come, which are all that a later tick can tell from an absent one.
@@ -230,7 +233,14 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       (tile) => this.brokenDoors.has(tile),
       (id) => this.comrades.aid.get(id) ?? null,
       () => raidCall(this.raid, this.world?.calendar.tick ?? 0),
-      (id) => insideCall(ctx, this.inside, id, this.world?.calendar.tick ?? 0),
+      (id) => {
+        const now = this.world?.calendar.tick ?? 0;
+        const within = insideCall(ctx, this.inside, id, now);
+        if (within === 'near' || within === 'up') return within;
+        const squad = squadCall(ctx, this.callOf(id), id, now);
+        return squad === 'none' ? within : squad;
+      },
+      (id) => insideCall(ctx, this.inside, id, this.world?.calendar.tick ?? 0) !== 'none' ? null : calledFor(this.callOf(id), id, (e) => this.targets.targetOf(e)),
     );
 
     // Registrations
@@ -700,6 +710,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       this.holdPosts,
       (m, tile) => this.breakerInShot(ctx, m, tile, breakers),
       this.options.toComrades,
+      this.calls,
     );
 
     // Step barracks & archery range training
@@ -954,6 +965,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     if (this.options.toComrades !== false) {
       this.raid = stepRaidWatch(ctx, this.raid, this.targets);
       this.inside = stepFoesInside(ctx, this.inside);
+      this.calls = stepSquadCalls(ctx, this.calls, this.targets, this.alertState, this.raid !== null);
       this.standDownLate(ctx);
     }
 
@@ -966,6 +978,11 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
    */
   private foeAbout(squad: Squad): boolean {
     return (this.inside?.foes.length ?? 0) > 0 || squad.members.some((m) => this.targets.targetOf(m) !== 0) || (squad.mode === 'active' && this.raid !== null);
+  }
+
+  /** § Squads, one of theirs is fought: the call of the squad a soldier is in. */
+  private callOf(id: EntityId): SquadCall | undefined {
+    return this.calls.size === 0 ? undefined : this.calls.get(this.world?.entities.get(id, C.Soldier)?.squadId ?? 0);
   }
 
   private standDownLate(ctx: TickContext): void {
@@ -1223,6 +1240,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       ...(this.charges.runs.size > 0 ? { charges: this.charges.save() } : {}),
       ...(this.raid !== null ? { raid: this.raid } : {}),
       ...(this.inside !== null ? { inside: this.inside } : {}),
+      ...(this.calls.size > 0 ? { calls: [...this.calls].sort((a, b) => a[0] - b[0]) } : {}),
       alert: this.alertState,
       targets: this.targetManager ? Array.from(this.targetManager.targets.entries()) : [],
       cooldownUntil: this.targetManager ? Array.from(this.targetManager.cooldownUntil.entries()) : [],
@@ -1251,6 +1269,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     this.charges.load(state.charges);
     this.raid = state.raid ?? null;
     this.inside = state.inside ?? null;
+    this.calls = state.calls === undefined ? NO_CALLS : new Map(state.calls);
     if (this.targetManager !== null) {
       this.targetManager.targets.clear();
       for (const [k, v] of state.targets ?? []) this.targetManager.targets.set(k, v);

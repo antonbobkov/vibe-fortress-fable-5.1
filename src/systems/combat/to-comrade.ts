@@ -70,11 +70,11 @@ function walkLength(ctx: TickContext, from: TileIndex, to: TileIndex, most: numb
 
 /**
  * One tick, for all squads together. `ready` are the members with no foe of their own who may go ({@link goesToComrades}).
- * Each takes the nearest fight within `COMRADE_TILES` of him (the larger horizontal offset plus twice the levels) that he can
+ * Each takes the nearest fight, one of his own squad's that is called ({@link stepSquadCalls}) at any distance and else within `COMRADE_TILES` of him (the larger horizontal offset plus twice the levels) that he can
  * walk to; for one of `drilling`, whose squad only drills, it must be `DRILL_COMRADE_TILES` of walk away at most (T-1784). They go when the foes are not more than `COMRADE_ODDS_PERCENT` of them and the hall's soldiers at the fight, he too if he is one;
  * and one who is ahead stands still while those not `COMRADE_LEASH_TILES` farther off than he are too few by that count.
  */
-export function stepToComrades(ctx: TickContext, ready: readonly EntityId[], targets: TargetManager, drilling: ReadonlySet<EntityId> = new Set()): ToComrade {
+export function stepToComrades(ctx: TickContext, ready: readonly EntityId[], targets: TargetManager, drilling: ReadonlySet<EntityId> = new Set(), own: (id: EntityId, victim: EntityId) => boolean = () => false): ToComrade {
   if (ready.length === 0) return NOBODY;
   const fights = fightsNow(ctx, targets);
   if (fights.length === 0) return NOBODY;
@@ -86,11 +86,12 @@ export function stepToComrades(ctx: TickContext, ready: readonly EntityId[], tar
     if (p === undefined) continue;
     const at = map.index(p.x, p.y, p.z);
     let best: Fight | null = null;
-    let least = COMRADE_TILES + 1;
+    let least = Infinity;
     for (const f of fights) {
       const far = Math.max(Math.abs(map.xOf(f.tile) - p.x), Math.abs(map.yOf(f.tile) - p.y)) + 2 * Math.abs(map.zOf(f.tile) - p.z);
-      if (f.victim === id || far >= least || !walksTo(ctx.readers, entities, id, at, f.tile)) continue;
-      if (drilling.has(id) && walkLength(ctx, at, f.tile, DRILL_COMRADE_TILES) > DRILL_COMRADE_TILES) continue;
+      const his = own(id, f.victim);
+      if (f.victim === id || far >= least || (!his && far > COMRADE_TILES) || !walksTo(ctx.readers, entities, id, at, f.tile)) continue;
+      if (!his && drilling.has(id) && walkLength(ctx, at, f.tile, DRILL_COMRADE_TILES) > DRILL_COMRADE_TILES) continue;
       best = f;
       least = far;
     }

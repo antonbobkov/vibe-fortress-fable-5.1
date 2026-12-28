@@ -30,6 +30,13 @@ export const ARRIVAL_INTERVAL_TICKS = 20;
 export const WAVE_WAITS_FOR: readonly string[] = ['raid', 'siege', 'bandits'];
 /** 21 § Arrival: the longest a wave waits on the road before it comes in whatever is about (*unmeasured*). */
 export const WAVE_WAIT_DAYS = 14;
+/** 21 § Arrival, Hunters on the way: the longest a wave waits for what hunts near its way in (*unmeasured*). */
+export const HUNTER_WAIT_DAYS = 3;
+/** How near the way in, on open ground, what hunts dwarves is in the way of newcomers, and within how many levels (*unmeasured*). */
+export const HUNTER_TILES = 20;
+export const HUNTER_LEVELS = 4;
+/** `ImmigrantsWaiting.kind` of a wave that waits for them. */
+export const HUNTERS = 'hunters';
 /** How long a wave finds no way in before the player is told: a gate shut for an alarm opens again sooner. */
 export const WAVE_SHUT_OUT_TICKS = 600;
 export const FINE_INDEX = 2;
