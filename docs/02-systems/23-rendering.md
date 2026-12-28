@@ -516,7 +516,7 @@ Everything visible, in the display mode the player chose. The overlay menu (24) 
 | `ISO_AHEAD_DRAW_MS` | 1 | On the game's clock, the ms of ops (as the frames before drew them) the canvas backend draws of those layers in a settled frame (*unmeasured*) |
 | `ISO_AHEAD_CANVAS_SHARE` | 0.75 | The share of `ISO_LAYER_CANVAS_BYTES` the kept canvases may come to with a layer built ahead drawn: one past it waits for its view (*unmeasured*) |
 | `ISO_LAYER_CANVAS_BYTES` | 60 MB | Layer canvases the canvas backend keeps, width × height × 4: with the atlas and the composer's canvases, within the presentation's 100 MB |
-| `ISO_PASSING_CANVAS_SHARE` | 2 | What `ISO_LAYER_CANVAS_BYTES` is multiplied by while the light passes and the view is kept in both lights, let go when it has passed; at zoom 1 the presentation is past its 100 MB for those seconds (120 MB of layers), where within it a tenth of the frames at speed 4 took 17 ms |
+| `ISO_PASSING_CANVAS_SHARE` | 2 | What `ISO_LAYER_CANVAS_BYTES` is multiplied by while the light passes and the view is kept in both lights, let go when it has passed; the presentation is past its 100 MB for those seconds (98 MB of layers at zoom 2, 120 MB at zoom 1), where within it at zoom 1 a tenth of the frames at speed 4 took 17 ms |
 | `SPRITE_PAGE_PX` | 1024 | Side of an atlas page of sprites, px |
 | `SPRITE_TINT_CACHE` | 2048 | Tinted sprite frames kept on canvases of their own (by the raster backend, and by the canvas backend for those with no room on its pages): more than a turn of the reference fortress's view draws |
 | `CREATURE_RIM_LUMINANCE` | 0.07 | Relative luminance of a species colour under which its creatures are drawn with a rim (*unmeasured*) |
