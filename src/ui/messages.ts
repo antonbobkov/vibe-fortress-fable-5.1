@@ -2267,8 +2267,9 @@ export function speciesPlural(row: { readonly name: string; readonly plural?: st
 }
 
 /** 21 § Arrival, Hunters on the way: what newcomers wait for: "10 wolves", "a bear". */
-export function huntersText(strings: Strings, registry: Registry, species: number, n: number): string {
-  const row = registry.table<{ id: string; name: string; plural?: string }>('creatures').byIndex(species);
+export function huntersText(strings: Strings, registry: Registry, species: number | string, n: number): string {
+  const table = registry.table<{ id: string; name: string; plural?: string }>('creatures');
+  const row = typeof species === 'string' ? table.byId(species) : table.byIndex(species);
   return n === 1 ? withArticle(strings, (row?.name ?? 'creature').toLowerCase()) : `${n} ${speciesPlural(row).toLowerCase()}`;
 }
 

@@ -583,7 +583,7 @@ export class AnnouncementLog {
       Object.assign(out, habitParams({ readers, registry: this.registry, strings: this.strings }, e));
     }
     // A warning words its size band ("a horde") and the day its party comes, as the Coming line does.
-    if (event.type === 'ImmigrantsWaiting' && typeof e['species'] === 'number') out['foes'] = capitalize(huntersText(this.strings, this.registry, e['species'], Number(e['n'])));
+    if (event.type === 'ImmigrantsWaiting' && (typeof e['species'] === 'number' || typeof e['species'] === 'string')) out['foes'] = capitalize(huntersText(this.strings, this.registry, e['species'], Number(e['n'])));
     if (event.type === 'ThreatWarning') {
       if (typeof e['sizeBand'] === 'string') out['band'] = sizeWords(this.strings, e['sizeBand']);
       out['when'] = warningWhen(this.strings, readers, e);
