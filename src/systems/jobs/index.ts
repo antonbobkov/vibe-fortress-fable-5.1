@@ -31,7 +31,7 @@ import { makeReader, type JobsReader } from './reader';
 import type { Job, JobsStateV1 } from './state';
 
 export { JobBoard, RETRY_TRIGGERS, type JobTypeRow } from './board';
-export { NO_ITEMS, type ItemSource, type JobSink, type JobSpec } from './producers';
+export { callOffUnclaimed, NO_ITEMS, type ItemSource, type JobSink, type JobSpec } from './producers';
 export type { JobsReader, JobCounts } from './reader';
 export type { DeathView } from './death-place';
 export * from './assign';
