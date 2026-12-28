@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deepholm Daily Dec 27</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#f6f3ee;--fg:#211d18;--mute:#6b6257;--card:#fffdf9;--line:#e2dbd0;--accent:#9a4b16;--ok:#2f6b3a;--warn:#8a5a00;--ask:#2c4f86;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#15130f;--fg:#ece6dc;--mute:#a59b8d;--card:#1e1b16;--line:#352f27;--accent:#e08a4a;--ok:#7cc48a;--warn:#e0b45a;--ask:#8fb3ef;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 Inter,system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+h1{font:600 26px/1.2 "IBM Plex Mono",monospace;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 24px;max-width:68ch}
+h2{font:600 13px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:34px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+ul{padding-left:20px;margin:0;max-width:72ch}li{margin:6px 0}
+a{color:var(--accent)}
+.tag{font:600 11px "IBM Plex Mono",monospace;padding:1px 6px;border-radius:3px;border:1px solid currentColor;margin-right:6px;white-space:nowrap}
+.fix{color:var(--warn)}.keep{color:var(--ok)}.ask{color:var(--ask)}
+figure{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}
+figure img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:3px;background:#000}
+figcaption{color:var(--mute);font-size:13.5px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:0 16px}
+code{font:13px "IBM Plex Mono",monospace;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:0 4px;overflow-wrap:anywhere}
+figure img{cursor:zoom-in}
+#lb{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+#lb[hidden]{display:none}
+#lb img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.snd audio{display:block;width:min(100%,420px);margin:4px 0 10px}
+</style>
+<script>
+/* Lightbox: click any picture or clip to see it full screen; click, Esc or Back closes. Kept in <head> so it is copied with the head. */
+document.addEventListener('click',function(e){
+  var lb=document.getElementById('lb');
+  if(lb&&!lb.hidden&&lb.contains(e.target)){lb.hidden=true;if(document.fullscreenElement)document.exitFullscreen().catch(function(){});return}
+  var i=e.target.closest&&e.target.closest('figure img');if(!i)return;
+  if(!lb){lb=document.createElement('div');lb.id='lb';lb.hidden=true;lb.appendChild(document.createElement('img'));document.body.appendChild(lb)}
+  lb.firstChild.src=i.src;lb.firstChild.alt=i.alt;lb.hidden=false;
+  if(lb.requestFullscreen)lb.requestFullscreen().catch(function(){});
+});
+document.addEventListener('keydown',function(e){var lb=document.getElementById('lb');if(e.key==='Escape'&&lb)lb.hidden=true});
+document.addEventListener('fullscreenchange',function(){var lb=document.getElementById('lb');if(lb&&!document.fullscreenElement)lb.hidden=true});
+</script>
+</head>
+<body>
+<main>
+<h1>Deepholm daily · 27 Dec</h1>
+<p class="sub">The hall has guests, a harvest evening, and a memory. The deep can be reached, and shut out. Click any picture to see it full screen.</p>
+
+<h2>1 · What you asked for today</h2>
+<p>All of it is in the game, but for the workshop's list, which waits for your pick (section 11).</p>
+<figure><img src="night-switch.webp" alt="Clip, before and after: a level opened at night, first bright squares that go dark one by one, then dark at once"><figcaption>A level opened at night. Before, left: squares of daylight that go dark one by one. After, right: dark at once (clip).</figcaption></figure>
+<figure><img src="dusk.webp" alt="Clip, before and after: dusk over a valley"><figcaption>Dusk at normal speed. It takes 7.5 seconds instead of 2.5, and the whole view darkens together (clip). Shorter or longer is easy: say so.</figcaption></figure>
+<ul>
+<li><b>One empty barrel.</b> A stockpile keeps the barrels its goods fill, and one more. The number you set is now the most it may have. In a hall already begun, the spare ones go as they are used.</li>
+<li><b>"Research"</b> instead of "To work out", and <b>"Designate"</b> instead of "Dig" for the menu.</li>
+</ul>
+
+<h2>2 · Guests at the door</h2>
+<p>In quiet weeks somebody may knock, once or twice a year. You decide who comes in.</p>
+<figure><img src="supper.webp" alt="Clip: a dining hall full of dwarves round the fire, visitors in blue cloaks between them"><figcaption>A Thane from next door sups with us. In the morning: "Leif Saltbeard was found under the table when the others were halfway to Darkcrown." He stayed (clip, from a played game).</figcaption></figure>
+<ul>
+<li><b>A neighbour Thane</b> sends word ahead, and wants a feast.</li>
+<li><b>Kin of one of your dead</b> look for the grave. Some stay, and sometimes the ghost goes home with them.</li>
+<li><b>A smith who has heard of your best piece.</b> Most leave a lesson. Three in ten came to steal it, and ask first where it is kept at night.</li>
+<li><b>The mother of a dead goblin captain,</b> with a white cloth. Give her his bones, and no goblins set out for a month. But she looks at your traps on her way out.</li>
+</ul>
+<div class="grid">
+<figure><img src="mother.webp" alt="An old goblin with a white cloth stands in the gate of a snowed-in hall"><figcaption>Skulk's mother in the gate, on her way home.</figcaption></figure>
+<figure><img src="taken.webp" alt="Goblins fill the rooms of a small hall, the screen's edge glowing red"><figcaption>The spring after a visit like hers. The horde "had heard about your gateway". It came while the soldiers were away freeing two friends. They freed both, and came home to an empty hall. Nobody wrote that story: the game did.</figcaption></figure>
+</div>
+
+<h2>3 · The harvest evening</h2>
+<p>Late summer and autumn were empty. Now the hall asks for a harvest: a few things to grow, gather or brew by a day in autumn. Then there is a fire in the meadow, a song, and tales of what the hall really did, told a little larger than it was.</p>
+<figure><img src="harvest.webp" alt="Clip: dwarves sit round a fire under yellow trees at dusk"><figcaption>"Ivar Mossdelve corrected the size of it, upward." (clip)</figcaption></figure>
+
+<h2>4 · The hall remembers</h2>
+<p>We played one hall for three years to see if it is worth living in. It is, because of its dwarves. But the log made them into somebody, and their pages forgot it. No longer.</p>
+<div class="grid">
+<figure><img src="leif.webp" alt="A dwarf's page with a part called What the hall tells of him"><figcaption>What the hall tells of Leif: he came, slew a spider, and is Thane.</figcaption></figure>
+<figure><img src="feast.webp" alt="Clip: dwarves and dogs round the fire of a great hall in the first winter"><figcaption>The same hall at its first midwinter feast (clip, from the played game).</figcaption></figure>
+</div>
+<ul>
+<li><b>Quiet weeks have small true lines,</b> 79 of them: "Nobody has died here for 60 days. Nobody says so aloud."</li>
+<li><b>Things are said in more than one way.</b> 310 new wordings, so that the second goblin mother is not the first one again.</li>
+<li><b>A workbench gets to know a dwarf,</b> so the hall grows a mason, a brewer and a cook without you setting anything.</li>
+</ul>
+
+<h2>5 · The deep: reach it, or shut it out</h2>
+<figure><img src="far-shore.webp" alt="Clip: a squad crosses to the far side of a cavern lake"><figcaption>A squad on the far shore (clip).</figcaption></figure>
+<ul>
+<li><b>The far deep can be reached.</b> Long walks used to fail without a word. One old hall had 1,465 failed walks a day, and now has none. It also runs twice as fast.</li>
+<li><b>A shut cavern is shut.</b> Spiders used to turn up inside rooms you had sealed. Three of them sat down at our tables. Now nothing comes from a cavern that has no opening.</li>
+<li><b>One key keeps everybody out</b> while a beast is about. Those below come up by a way that keeps clear of it.</li>
+<li><b>Fewer bleed to death.</b> Once the foe is gone, 71 in 100 of the wounded in our played halls are now bandaged in time; it was 54. Down there a friend holds the wound shut.</li>
+<li><b>Miners notice ore near by:</b> "There is rust in the cracks."</li>
+</ul>
+<div class="grid">
+<figure><img src="spiders.webp" alt="Clip: giant spiders among tables and webs in a room"><figcaption>How it was: guests we had not asked (clip).</figcaption></figure>
+<figure><img src="vault.webp" alt="Clip: a wall gives way and a tomb with a gold crown lies open"><figcaption>A vault opens, and you see all of it at once (clip).</figcaption></figure>
+</div>
+
+<h2>6 · Danger, and what is fair</h2>
+<ul>
+<li><b>This week's changes had made the game deadlier,</b> and today's mends took most of that back. Ten test halls were played for five years each. The middle one lost 6 dwarves a week ago, 21 this morning and 9 by this afternoon. What is left is mostly soldiers who die in goblin ambushes. We are looking for the cause.</li>
+<li><b>The old hearth was a trap.</b> After the fire was carried to a new one, whoever stepped on the old one stayed there. Mended.</li>
+<li><b>Soldiers come when a foe is inside.</b> They used to finish their break first.</li>
+<li><b>Nobody walks alone to a body beside the beast that killed.</b> The hall waits up to four days. One key leaves the body for longer, one has it fetched now.</li>
+<li><b>Nobody shoots through a closed corner</b> any more. Five dwarves of ours were hit that way, and could not have known.</li>
+<li><b>Hunting off means off.</b> The hunts already ordered used to stand, and a mechanic with no bow died on one. Newcomers who cannot shoot no longer hunt until you say so.</li>
+<li><b>Blocking the only way in asks first,</b> and says what you would lose.</li>
+<li><b>Masterworks are rare again,</b> after one of our own changes had made them common for a few hours.</li>
+</ul>
+
+<h2>7 · Faster</h2>
+<ul>
+<li>A large hall under the shelter alert plays ten times faster.</li>
+<li>The hitches of old halls are nearly gone.</li>
+<li>The game's first download is half of what it was.</li>
+</ul>
+
+<h2>8 · New sounds</h2>
+<p>They are quiet in the game too, so turn it up a little.</p>
+<ul class="snd">
+<li>A feast, from sunset to its end<audio controls preload="none" src="sounds/scene_feast.wav"></audio></li>
+<li>A mist night begins: the crickets stop<audio controls preload="none" src="sounds/scene_mist.wav"></audio></li>
+<li>A ghost is near<audio controls preload="none" src="sounds/scene_ghost.wav"></audio></li>
+<li>A raid comes home, everyone alive<audio controls preload="none" src="sounds/horn_home.wav"></audio></li>
+<li>A raid comes home, and somebody is missing<audio controls preload="none" src="sounds/horn_thin.wav"></audio></li>
+</ul>
+
+<h2>9 · Another year in that hall</h2>
+<p>We played Leif's hall on, from Year 4 into Year 5. It is still fun once the hall stands, and it has become a place with a past. It cost 13 dwarves.</p>
+<div class="grid">
+<figure><img src="pt61-raid.webp" alt="Goblins with a captain force their way into the gate of a hall in autumn"><figcaption>The autumn raid. Idunn Veinbrow, one of the first to come, held the door and died there. At the harvest fire: "A place was left at the fire for Idunn Veinbrow. Nobody says whose idea it was."</figcaption></figure>
+<figure><img src="pt61-feast.webp" alt="Dwarves at long tables in a hall lined with memorial stones"><figcaption>Midwinter, in a hall three years in the building. "Better than last winter's, and those who cooked last winter's say so too."</figcaption></figure>
+<figure><img src="pt61-troll.webp" alt="Dwarves at the mouth of a tunnel meet a troll at the edge of a cavern"><figcaption>A post at the mouth of a tunnel, with cage traps behind it. It killed a stalker and a troll, and the cavern was ours.</figcaption></figure>
+</div>
+<ul>
+<li><b>Plans of your own work.</b> We left the door open on purpose. A bandit walked in, and the hall said: "It was the cage trap. We only set it."</li>
+<li><b>A child grew up.</b> Oddvar was shut outside in the raid, and Katla died in the doorway while they were out there. Oddvar carried Katla to the grave, came of age in spring, and is a soldier now.</li>
+<li><b>Leif is dead.</b> The Thane bled to death on the evening we had put the hall's last cloth up for sale. The depot no longer offers your last cloth, and cloth already there may be fetched for a wound.</li>
+<li><b>Mended since: soldiers go to help their own outside.</b> When one of a squad on duty is attacked, the rest of the squad go to them together, unless they are badly outnumbered. In the troll's fight, played again, the soldier who had bled to death alone lived.</li>
+<li><b>Mended since: newcomers keep clear of wolves.</b> They come by a clear way, or wait on the road up to three days. Three of twelve had died before they saw our door; played again, all twelve came in.</li>
+</ul>
+
+<h2>10 · Fun bits</h2>
+<ul>
+<li><span class="tag keep">keep</span>Goblins fought their way in and got away with forty rotten cabbages.</li>
+<li><span class="tag keep">keep</span>"11 more mugs are unaccounted for. Egil Veinfell looks no fuller." Egil is dead.</li>
+<li><span class="tag keep">keep</span>"There is a bear asleep outside, and Vera has been very quiet about it for three hours. That will have to do."</li>
+<li><span class="tag keep">keep</span>Bandits slipped past five squads and stole four dead goblins. The hall was glad to be rid of them.</li>
+<li><span class="tag keep">keep</span>"The Thane asked for a statue, and was given reasons."</li>
+<li><span class="tag fix">fix</span>A wounded dwarf in the reeds, forty steps from a bed, thought: "I cannot leave my bed." Mended.</li>
+</ul>
+
+<h2>11 · Questions for you</h2>
+<ol>
+<li><span class="tag ask">decide</span><b>The workshop's list,</b> as you asked: what can be made on top. A two parts, B with categories, C the rest folded away, D the rest by what is missing. We suggest D. <a href="designs/2026-12-27-workshop-list-mockups.html">Try them</a>
+<figure><img src="wlist-d.webp" alt="Two workshop panels side by side: the list as it is now, and option D with what can be made on top"><figcaption>Now, and D</figcaption></figure></li>
+<li><span class="tag ask">decide</span><b>Flowers.</b> Today they can hardly be seen. A1 larger, A2 drifts, A3 clumps. We suggest A2.</li>
+<li><span class="tag ask">decide</span><b>A garden.</b> B1 a kitchen garden, B2 a hall garden with a hedge and lanterns, B3 one below by the cave. We suggest B2. <a href="designs/2026-12-27-garden-mockups.html">All the mock-ups</a>
+<div class="grid">
+<figure><img src="a-now-spring.webp" alt="A meadow with hardly visible flowers"><figcaption>Now</figcaption></figure>
+<figure><img src="a2-spring.webp" alt="The same meadow with drifts of yellow flowers"><figcaption>A2, our suggestion</figcaption></figure>
+<figure><img src="b1-day.webp" alt="A kitchen garden with planked beds and bean poles"><figcaption>B1</figcaption></figure>
+<figure><img src="b2-evening-close.webp" alt="A hedged garden at evening with lanterns, a statue and dwarves on benches"><figcaption>B2, our suggestion</figcaption></figure>
+<figure><img src="b3-close.webp" alt="A mossy room with a pool and pale mushrooms beside a cave"><figcaption>B3</figcaption></figure>
+</div></li>
+<li><span class="tag ask">decide</span><b>Three small things we would build.</b> Say no to any you do not want:
+<ul>
+<li>a runner, sent to call home those who are away on a raid;</li>
+<li>a camp below, with food and beds, for those who dig far down;</li>
+<li>a bandage in the belt of whoever works far from the hall. It would save about one in five of those who still bleed to death.</li>
+</ul></li>
+<li><span class="tag ask">decide</span><b>Still open from yesterday:</b> the <a href="../2026-12-26/">dead men's swords, the sally, whether sieges are too hard, and the ASCII view</a>. From the day before: <a href="../2026-12-25/">the looks of the raids, a great work, and the Thane's word once a season</a>.</li>
+</ol>
+</main>
+</body>
+</html>
