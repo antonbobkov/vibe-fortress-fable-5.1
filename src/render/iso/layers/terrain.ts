@@ -398,7 +398,7 @@ registerDirtyRule((e, marks) => {
 function sky(ctx: LayerContext, tile: LayerTile): void {
   if (tile.z !== ctx.fromZ || !ctx.readers.map.isOutdoor(tile.i)) return;
   const c = colors(ctx.palette);
-  const color = ctx.scene.daylight ? c.skyDay : c.skyNight;
+  const color = (ctx.night ?? !ctx.scene.daylight) ? c.skyNight : c.skyDay;
   ctx.flat(true);
   ctx.push({ kind: 'diamond', x: tile.sx, y: tile.sy, w: 32, h: 24, color, alpha: 1, fill: true });
   ctx.flat(false);

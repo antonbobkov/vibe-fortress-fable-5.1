@@ -25,13 +25,21 @@ export class RasterBackend {
 
   /** The list drawn into a new raster of its view's size (or into `out`, from its top left). */
   draw(list: DrawList, out: Raster = new Raster(list.viewW, list.viewH)): Raster {
+    this.lit(out, list);
+    // The same view in the light being passed to, laid over it; then a flash, over both.
+    if (list.over !== undefined) overRaster(out, this.lit(new Raster(list.viewW, list.viewH), list.over.list), list.over.share);
+    if (list.flash !== undefined && list.flash.length > 0) flashRaster(out, list);
+    return out;
+  }
+
+  /** A list drawn in its own light alone, with no flash. */
+  private lit(out: Raster, list: DrawList): Raster {
     out.rect(0, 0, list.viewW, list.viewH, list.background);
     for (const level of list.levels) {
       for (const layer of level.layers) for (const op of layer.ops) this.op(out, list, op);
       for (const op of level.moving) this.op(out, list, op);
     }
     for (const op of list.top) this.op(out, list, op);
-    if (list.flash !== undefined && list.flash.length > 0) flashRaster(out, list);
     return out;
   }
 
@@ -134,6 +142,19 @@ export class RasterBackend {
         }
         return;
       }
+    }
+  }
+}
+
+/** A view in the light being passed to (`DrawList.over`) laid over the same view, every pixel at `share`. */
+export function overRaster(out: Raster, over: Raster, share: number): void {
+  const w = Math.min(out.width, over.width);
+  const h = Math.min(out.height, over.height);
+  for (let y = 0; y < h; y += 1) {
+    let p = y * out.width * 4;
+    let q = y * over.width * 4;
+    for (let x = 0; x < w; x += 1, p += 4, q += 4) {
+      for (let c = 0; c < 3; c += 1) out.data[p + c] = Math.round((out.data[p + c] as number) * (1 - share) + (over.data[q + c] as number) * share);
     }
   }
 }

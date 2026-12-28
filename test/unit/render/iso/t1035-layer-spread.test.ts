@@ -130,7 +130,7 @@ describe('T-1035 static layer rebuilds spread over frames', () => {
 
   it('keeps the last layer of each place while it is kept, and forgets it with it', () => {
     const cache = new LayerCache<{ key: string; version: number }>(64, 64, 4);
-    const place = layerPlace(1, 1, 2, 0, 2);
+    const place = layerPlace(1, 1, 2, 0, 0, 2);
     expect(cache.standIn(place)).toBeUndefined();
     const a = { key: 'a', version: 0 };
     const b = { key: 'b', version: 0 };
