@@ -5,6 +5,7 @@
  * - A level last seen by day and opened at night is the night's in the first frame that shows it.
  * - Every frame of dusk is one blend of the day's whole view and the night's, no layer ahead of the
  *   rest, in small steps; a change of the weather's light too.
+ * - A light waits a few seconds at most for the view to be ready in it, whatever keeps it (T-1835).
  * - The canvas backend's composer lays the one over the other as the backend drawing op by op does.
  */
 
@@ -40,7 +41,7 @@ const Z = 2;
 const FRAME_MS = 1000 / 60;
 
 /** Granite under an outdoor floor on level 2, a hall dug on level 1, a hill a level tall. */
-function scene() {
+function scene(slow?: { readonly fps: number }) {
   const W = 48;
   const map = new Map3D(W, W, 5);
   for (let i = 0; i < map.tileCount; i += 1) {
@@ -64,10 +65,14 @@ function scene() {
   const camera = new IsoCamera(world.readers.map);
   camera.resize(480, 320);
   camera.centreOn(24, 24, Z);
-  const renderer = new IsoRenderer({ registry, palette, atlas, paced: true });
+  // `slow`: as the game's map runs, with a clock (every look at it a quarter of a ms on, so a layer takes many frames' spare time) and building ahead.
+  let now = 0;
+  const renderer = new IsoRenderer({ registry, palette, atlas, paced: true, ...(slow === undefined ? {} : { ahead: true, clock: () => (now += 0.25) }) });
+  const frameMs = slow === undefined ? FRAME_MS : 1000 / slow.fps;
   const raster = new RasterBackend(atlas);
   let ms = 0;
-  const build = (r: IsoRenderer, reducedMotion: boolean): DrawList => r.build({ readers: world.readers, view: { reducedMotion, animFrame: 0 }, camera, marks: [], animMs: ms, behind: false });
+  let behind = false;
+  const build = (r: IsoRenderer, reducedMotion: boolean): DrawList => r.build({ readers: world.readers, view: { reducedMotion, animFrame: 0 }, camera, marks: [], animMs: ms, behind });
   const advance = (ticks: number): void => {
     for (let n = 0; n < ticks; n += 1) world.calendar.advance(() => undefined);
     world.calendar.isDaylight = world.calendar.hour >= 6 && world.calendar.hour < SUNSET;
@@ -81,9 +86,17 @@ function scene() {
     at(hour: number): void {
       while (world.calendar.hour !== hour || world.calendar.tick % TICKS_PER_HOUR !== 0) advance(1);
     },
+    /** The backend never done with what it was handed. */
+    stall(): void {
+      behind = true;
+    },
+    /** A tile in view changed. */
+    dirty(): void {
+      renderer.markPaused([map.index(24, 24, Z)], []);
+    },
     /** The next frame as the game draws it. */
     frame(): DrawList {
-      ms += FRAME_MS;
+      ms += frameMs;
       return build(renderer, false);
     },
     /** The same view drawn whole in the light of the day or the night (Reduced motion: at once). */
@@ -172,6 +185,90 @@ describe('T-1832 night falls evenly', () => {
     for (let k = 1; k < passing.length; k += 1) expect((passing[k] as number) - (passing[k - 1] as number)).toBeLessThan(0.03);
     // Done: the one light again.
     expect(shares.at(-1)).toBe(-1);
+  });
+});
+
+describe('T-1835 a light never waits long to be shown', () => {
+  const LONGEST_MS = 3000 + 1500 + 500;
+  /** Frames until the one light asked for is shown, each after `each`: at most the wait's bound and the passage's time. */
+  const settles = (s: ReturnType<typeof scene>, fps: number, light: number, each: () => void = () => undefined): void => {
+    const most = Math.ceil((LONGEST_MS / 1000) * fps);
+    for (let f = 0; f < most; f += 1) {
+      each();
+      const list = s.frame();
+      if (list.over === undefined && list.light === light) return;
+    }
+    throw new Error(`still not in light ${light} after ${most} frames`);
+  };
+  const DAY = 0;
+  const NIGHT = 9;
+
+  describe.each([60, 9])('at %i frames a second', (fps) => {
+    /** A game loaded at an hour, its levels just looked through. */
+    const loaded = (hour: number): ReturnType<typeof scene> => {
+      const s = scene({ fps });
+      s.at(hour);
+      for (const z of [Z - 1, Z + 1, Z]) {
+        s.camera.z = z;
+        for (let f = 0; f < 3; f += 1) s.frame();
+      }
+      return s;
+    };
+
+    it('the first day after a load at night, and the first night after one by day, the clock stopped as the light turns', () => {
+      const s = loaded(1);
+      s.at(12);
+      settles(s, fps, DAY);
+      s.at(23);
+      settles(s, fps, NIGHT);
+      const d = loaded(12);
+      d.at(23);
+      settles(d, fps, NIGHT);
+    });
+
+    it('while the ground in view changes every frame', () => {
+      const s = loaded(23);
+      s.at(12);
+      settles(s, fps, DAY, () => s.dirty());
+    });
+
+    it('while the backend is never done', () => {
+      const s = loaded(23);
+      s.stall();
+      s.at(12);
+      settles(s, fps, DAY);
+    });
+
+    it('a change of the weather by day and by night, and one that comes as the light turns', () => {
+      const s = loaded(12);
+      s.sky.weather = 'rain';
+      settles(s, fps, 4);
+      s.sky.weather = 'clear';
+      settles(s, fps, DAY);
+      s.sky.weather = 'storm';
+      for (let f = 0; f < 4; f += 1) s.frame();
+      s.at(23);
+      s.sky.weather = 'clear';
+      settles(s, fps, NIGHT);
+      s.sky.weather = 'storm';
+      settles(s, fps, 17);
+    });
+
+    it.each([['dusk', SUNSET - 1, 23, NIGHT], ['dawn', 6, 12, DAY]] as const)('levels changed all through %s, and a pause in it', (_name, during, after, light) => {
+      const s = loaded(during === 6 ? 2 : 14);
+      s.at(during);
+      for (let f = 0; f < fps * 6; f += 1) {
+        if (f % Math.ceil(fps / 2) === 0) s.camera.z = Z - (f % 2);
+        s.frame();
+      }
+      // Paused part way: the light stands part way too.
+      let list = s.frame();
+      for (let f = 0; f < fps * 5; f += 1) list = s.frame();
+      expect(list.over?.share).toBeGreaterThan(0);
+      expect(list.over?.share).toBeLessThan(1);
+      s.at(after);
+      settles(s, fps, light);
+    });
   });
 });
 

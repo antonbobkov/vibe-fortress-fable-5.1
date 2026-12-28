@@ -246,6 +246,8 @@ export interface DrawList {
    * ready out of sight: at ease, in the frames' spare time, and kept until the passage begins.
    */
   readonly toward?: number;
+  /** With `toward`: the ms of the frame to be spent on it. */
+  readonly towardMs?: number;
 }
 
 /**

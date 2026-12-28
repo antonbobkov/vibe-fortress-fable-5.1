@@ -157,8 +157,8 @@ export class CanvasBackend {
    * `level`'s op `op`); then its base, and with `frame` a frame of it ahead.
    */
   private readying: Readying | null = null;
-  /** Whether what is made ready is only the light the view is about to pass to (`DrawList.toward`): nobody waits for it. */
-  private atEase = false;
+  /** The ms of the frame for what is made ready when it is only the light the view is about to pass to (`DrawList.toward`); null, a held view's. */
+  private easeMs: number | null = null;
   /** What a step of making a held-back view ready has taken on the clock, ms, over the frames before (null before the first). */
   private readyMsPerStep: number | null = null;
   /** The bytes of the kept layers' canvases, and the most they may come to. */
@@ -302,7 +302,7 @@ export class CanvasBackend {
     if (list.over !== undefined) this.warmRuns(list.over.list);
     this.sheet.flush();
     // The tinted frames of the layers being built, made in the frames they are built over.
-    this.atEase = list.toward !== undefined;
+    this.easeMs = list.toward === undefined ? null : (list.towardMs ?? ISO_AHEAD_DRAW_MS);
     const cap = list.over === undefined && list.toward === undefined ? this.cap : this.cap * ISO_PASSING_CANVAS_SHARE;
     if (cap !== this.keptCap) {
       this.keptCap = cap;
@@ -565,7 +565,7 @@ export class CanvasBackend {
 
   /** The layers handed over as pending: a held view's within ISO_HELD_DRAW_MS, those of the light a view is about to pass to at ease. */
   private drawHeld(): void {
-    this.drawQueued(this.drawing, this.atEase ? ISO_AHEAD_DRAW_MS : ISO_HELD_DRAW_MS, false);
+    this.drawQueued(this.drawing, this.easeMs ?? ISO_HELD_DRAW_MS, false);
   }
 
   /**
@@ -648,7 +648,7 @@ export class CanvasBackend {
     if (r.frame && !this.readyRuns(r)) return;
     const clock = this.clock;
     const rate = this.readyMsPerStep;
-    const steps = clock === null || rate === null || rate <= 0 ? ISO_READY_STEPS_PER_FRAME : Math.max(ISO_READY_STEPS_MIN, Math.min(ISO_READY_STEPS_MAX, Math.floor((this.atEase ? ISO_AHEAD_DRAW_MS : ISO_READY_DRAW_MS) / rate)));
+    const steps = clock === null || rate === null || rate <= 0 ? ISO_READY_STEPS_PER_FRAME : Math.max(ISO_READY_STEPS_MIN, Math.min(ISO_READY_STEPS_MAX, Math.floor((this.easeMs ?? ISO_READY_DRAW_MS) / rate)));
     const t0 = clock === null ? 0 : clock();
     const done = composer.prepare(r.list, steps, r.frame);
     const used = composer.readySteps;
