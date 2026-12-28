@@ -8,11 +8,15 @@ Today a stockpile fetches as many barrels as its wanted number says (`StockpileS
 
 A stockpile has as many barrels as its goods fill, and one empty one; the wanted number is the most it may have.
 
-## Progress
+## Decision
 
-2026-12-27, paused for the quota. Done: the rule (`requestContainers`, `packWaiting`, `canFetch`, `eachFree`, `sendSpares` in `hauling.ts`; `emptiesIn`, `noneComing` in `stockpiles.ts`), the editor's words, the specification (13, 14, items, jobs-and-hauling, panels, components), `test/unit/items/t1830-one-empty-barrel.test.ts`, the probe `test/perf/t1830_barrels_probe.test.ts`.
+- The wanted number (`containersWanted`) is the most a stockpile may have. It fetches a container for goods that wait and find no room, and keeps one more empty. Barrels (a pot counts), bags and bins run on the same code.
+- Another stockpile may take the empties beyond that one, never the last. A stockpile that takes empty barrels as goods now gives them to one that needs them; before, they were shut in there.
+- Spares go to a stockpile that takes them as goods once a day, not at once, so that a barrel emptied and filled by turns makes one trip a day at the most. Without such a stockpile they stay where they stand.
+- Food waits for a barrel that is coming, rather than lie loose on a stockpile farther off.
 
-Next:
-1. Measurements: GitHub runs 52174657533 (before, branch t-one-barrel-probe-base) and 52174660415 (after, branch t-one-barrel-probe, at dd843b589: before the last tightening of which barrels may be taken, so run it again on the newest code). Played saves: `out/scratch/saves.sh` in the worktree, stopped part way; only the base's s18 is done.
-2. `maxFreeRoom` does not leave out a container another stockpile is fetching, as `scanContainers` does now: make them agree.
-3. Merge origin/t-batch-next, static checks, the tests named in the task, `ci.yml` once, delete both probe branches and the worktree t-one-barrel-base.
+## Measured
+
+The three-year script on six seeds (18 hall-years a side; before: measure.yml 52174657533, after: 52188836069): empties standing in stockpiles 3.5 to 1.4 a hall on average; food rotted 64,520 to 63,245; drink made 21,960 to 24,920; waits of a still for a barrel 592 to 594; hauls of goods asked for 95,755 to 83,557 and done, all hauls, 39,106 to 46,012; hauls of empty containers 2,152 to 2,615; deaths 84 to 95 (after: killed, bled out and one burnt, none of hunger or thirst). No need reached its worst on either side. An earlier version of the rule (52174660415) gave 108 deaths and the same picture otherwise; six seeds do not tell 84 from 95.
+
+Two played saves of play-tests 60 and 61, left alone for 56 days: empties 13.0 to 4.6, food rotted 694 to 530, drink made 780 to 720, stills' waits 0 to 2, deaths 9 to 11 (wounds).
