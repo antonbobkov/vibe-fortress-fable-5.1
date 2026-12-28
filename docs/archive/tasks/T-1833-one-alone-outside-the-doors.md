@@ -29,3 +29,5 @@
 ## Checked
 
 Replays from `s13-wi26-y4-troll`: before, Norna fights alone and bleeds to death. After, all five set out within the hour, two are at her side after three and a half hours, the troll dies, and Norna is bandaged and lies in the hospital.
+
+The station by turns, from `s18-sp7-y5-cavern-ours`: two squads of six with one station in the tunnel mouth, played two days at Calm. After the first half day, 4.9 of the twelve stood within six tiles of it on average (3 to 7), against 0.8 (0 to 2) with the rule switched off. The rest were on the way, 14 levels and an hour's walk and more each way, or served needs past their hold marks.
