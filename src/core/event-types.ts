@@ -804,7 +804,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   GuestGone: "id, kind, name, civ, end[, item, bars, byId, skill, pupil, dead, deadName, hall]",
   GuestDied: "id, kind, name, civ, first",
   ImmigrationSkipped: "reason[, wealth, need, spirit, asked]",
-  ImmigrantsWaiting: "count, kind",
+  ImmigrantsWaiting: "count, kind[, species, n, days]",
   EntitiesMoved: "moves: [id, from, to][]",
   Fell: "id, levels, landedOn",
   AttuneSession: "id, xp, mishap",

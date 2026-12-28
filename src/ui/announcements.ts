@@ -46,7 +46,7 @@ import { looseGoods, type LooseGoods } from './loose-goods';
 import { standsInRooms } from './panels/look-artifact';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
 import { droveWords } from './drove-off';
-import { artifactWords, capitalize, enchantedName, finePiece, qualityWord, inputLackOf, inputNamed, inputWords, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimBackText, whimHowText, whimProgressText, withArticle, zonesByNumber, type NamedInput } from './messages';
+import { artifactWords, capitalize, enchantedName, finePiece, huntersText, qualityWord, inputLackOf, inputNamed, inputWords, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimBackText, whimHowText, whimProgressText, withArticle, zonesByNumber, type NamedInput } from './messages';
 import { markFigure } from './panels/context';
 import { NAMES_LONG, NAMES_READ } from '@systems/dwarves/constants';
 import { moodTierName } from './panels/mood';
@@ -583,6 +583,7 @@ export class AnnouncementLog {
       Object.assign(out, habitParams({ readers, registry: this.registry, strings: this.strings }, e));
     }
     // A warning words its size band ("a horde") and the day its party comes, as the Coming line does.
+    if (event.type === 'ImmigrantsWaiting' && typeof e['species'] === 'number') out['foes'] = capitalize(huntersText(this.strings, this.registry, e['species'], Number(e['n'])));
     if (event.type === 'ThreatWarning') {
       if (typeof e['sizeBand'] === 'string') out['band'] = sizeWords(this.strings, e['sizeBand']);
       out['when'] = warningWhen(this.strings, readers, e);

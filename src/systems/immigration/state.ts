@@ -25,6 +25,8 @@ export interface PendingWave {
   heard?: { zoneId: EntityId; type: string; tier: string };
   /** Since when it waits, or first waited, for a battle or a warned raid (omitted while it never did). */
   waitSince?: number;
+  /** Since when it waits, or first waited, for what hunts dwarves near its way in, which kind that is and how many (`species`, its index), and `over` when it waits no more. */
+  hunted?: { since: number; species: number; n: number; over?: true };
   /** Since when no way leads in from the edge (omitted while one does), and that the player has been told of it. */
   shutOutSince?: number;
   shutOutTold?: true;
