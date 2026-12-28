@@ -171,3 +171,15 @@ describe('T-1824 where one of us fell', () => {
     expect('deaths' in saved(new TestWorld({ seed: 't1824-none', world: 'flat-test', embark: 'none' }))).toBe(false);
   });
 });
+
+describe('T-1833 the days the hall waits by its own rule', () => {
+  it('do not make a ghost of the dead', () => {
+    const s = lake('ghost');
+    s.move(LAKE + 4);
+    // No coffin: she stays where she is, and only the days are looked at.
+    s.world.entities.with(C.Building).forEach((id) => s.world.entities.destroy(id));
+    const days = (n: number): number => { for (let d = 0; d < n; d += 1) { for (let h = 0; h < 24; h += 1) { for (const id of s.world.entities.with(C.Needs)) for (const need of ['hunger', 'thirst', 'rest'] as const) s.w.setNeed(id, need, 0); s.go(TICKS_PER_HOUR); } } return s.w.events('Lingered').length; };
+    expect(days(5)).toBe(0);
+    expect(days(3)).toBe(1);
+  }, 120_000);
+});
