@@ -3,7 +3,7 @@
  * `01-architecture/graphical-mode.md` § Draw lists and backends).
  *
  * The graphical map draws the static pictures of each level by chunk: one layer per chunk column
- * `(cx, cy)` of `CHUNK_SIZE` tiles, per level, turn, light step and view level. Each chunk column
+ * `(cx, cy)` of `CHUNK_SIZE` tiles, per level, turn, steady light and view level. Each chunk column
  * has a version, and each chunk of it (the column on one level) a version of its own; a layer's
  * version is the sum of the two. The render-dirty events the compositor listens to (23 § Events
  * consumed) bump the versions of the columns they touch, every level of them, since a tile's change
