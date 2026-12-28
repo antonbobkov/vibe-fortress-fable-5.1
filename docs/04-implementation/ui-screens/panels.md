@@ -118,9 +118,11 @@ A stockpile made while paused can be configured immediately, before its `ZoneCha
 │ ▸ Food          [■]               │
 │ ▸ Drink         [□]               │
 │ ▸ Seed          [▪]               │
-│ Barrels wanted [-]   8 [+]         │
-│ Bags wanted    [-]   4 [+]         │
-│ Bins wanted    [-]   0 [+]         │
+│ Most barrels   [-]   8 [+]         │
+│ Most bags      [-]   4 [+]         │
+│ Most bins      [-]   0 [+]         │
+│ Keeps one empty, fetches more as  │
+│ goods fill them, up to this.      │
 │ Priority       [-]   5 [+]         │
 │ Min quality    [-]   0 [+]         │
 │ Max quality    [-]   5 [+]         │
@@ -139,7 +141,7 @@ The settings of a zone other than a stockpile (a farm plot, a pasture, a hospita
 
 In the stockpile inspector, `[Del] remove zone` uses Delete and its clickable footer action with the usual default-No confirmation; `[x]` is reserved for unlink. Other zone inspectors keep `[x] remove zone`. Help lists all these controls.
 
-In the category tree, arrows select and expand/collapse (Left on a collapsed child selects its parent), and Space toggles the tri-state checkbox. In numeric settings, arrows or Tab/Shift+Tab choose a field; Left/Right or +/- adjust it, just like the mouse buttons. The fields submit `SetStockpileContainers`, `SetStockpilePriority` and `SetStockpileFilter`, preserving unrelated settings. Counts stay non-negative, priority stays 1–9, and quality stays 0–5 with minimum no greater than maximum; a refused adjustment explains why in the status row.
+In the category tree, arrows select and expand/collapse (Left on a collapsed child selects its parent), and Space toggles the tri-state checkbox. In numeric settings, arrows or Tab/Shift+Tab choose a field; Left/Right or +/- adjust it, just like the mouse buttons. The fields submit `SetStockpileContainers`, `SetStockpilePriority` and `SetStockpileFilter`, preserving unrelated settings. The container counts are the most the stockpile may have (13 § Stockpiles, One empty container); the dim line under them says so while one is above 0 or has the focus. Counts stay non-negative, priority stays 1–9, and quality stays 0–5 with minimum no greater than maximum; a refused adjustment explains why in the status row.
 
 In graphics mode (24 § Graphical interface › Graphical layouts) the category tree is drawn as toggle tiles, two to a line in the tree's order, each line two rows tall: the category's picture two cells square, its name on the first row with its box as a switch at the tile's right end (a partial `[▪]` one with its knob mid-way), a blank cell between the name's last cell and the switch, and the tree's arrow on the second row under the name's last cell (in that blank cell when the panel's foot cuts the tile to one row); a tile's tooltip reads its row as the tree draws it ("▸ Food [▪]"). The tree's keys move through the tiles in that order and scroll them a line at a time; a click on a tile's name selects it and opens or closes it, a click on its box toggles it. The tiles take the lines they need, keeping at least four rows under them, when the panel has six rows (three lines) for the tiles, for `Holds:` and what lies on the stockpile's tiles now, its containers' contents too: each item type and material as its picture two cells square with its units beside its top, the most first, its name and count in its tooltip ("oak logs ×4"; a thing with a name of its own is one of its own, "the skull of Hrolf Notchbrow ×1"); `Holds nothing` when it is empty, and `+n` in the last place for the stacks that do not fit, named in its tooltip.
 
