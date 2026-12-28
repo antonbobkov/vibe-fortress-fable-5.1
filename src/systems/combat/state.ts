@@ -5,6 +5,7 @@
 import type { Alert, EntityId, Tick, TileIndex } from '@core/types';
 import type { ChargeRun } from './charge';
 import type { FoesInside } from './foe-inside';
+import type { SquadCall } from './squad-call';
 import type { RaidWatch } from './raid-watch';
 
 export interface CombatStateV1 {
@@ -42,4 +43,6 @@ export interface CombatStateV1 {
   raid?: RaidWatch;
   /** § Squads, a foe inside the doors: who is in and since when; absent when nobody is, and in older saves. */
   inside?: FoesInside;
+  /** § Squads, one of theirs is fought: each squad that is called, by id; absent when none, and in older saves. */
+  calls?: [EntityId, SquadCall][];
 }

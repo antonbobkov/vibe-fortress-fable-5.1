@@ -123,6 +123,8 @@ export const INSIDE_TILES = 8;
 export const INSIDE_LOOK_TICKS = 5;
 /** A foe inside the doors: how near him, a level counting two, a soldier who sleeps is woken by the noise (*unmeasured*). */
 export const NOISE_TILES = 12;
+/** § Squads, one of theirs is fought: how near its station, a level counting two, a foe calls a squad together (*unmeasured*). */
+export const STATION_FOE_TILES = 14;
 
 /** § Training: how long a squad set to train has had no barracks when the log says so. */
 export const TRAIN_IDLE_HOURS = 3;
