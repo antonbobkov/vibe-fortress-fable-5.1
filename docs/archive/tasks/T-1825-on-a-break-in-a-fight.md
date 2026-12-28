@@ -1,6 +1,8 @@
 # T-1825 — On a break while a spider stands in the street
 
-**Source:** [play-test 60](../../reports/audits/2026-12-27-playtest-60.md), finding 6 · **Kind:** idea · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-27.
+
+**Source:** [play-test 60](../../../reports/audits/2026-12-27-playtest-60.md), finding 6 · **Kind:** idea · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

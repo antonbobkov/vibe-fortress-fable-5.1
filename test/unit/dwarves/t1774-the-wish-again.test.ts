@@ -8,6 +8,7 @@ import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { C } from '@core/components';
 import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
 import type { DwarvesReader } from '@systems/dwarves';
+import type { HallMoment } from '@systems/legend';
 import { whimFacts, whimNear, whimNearer, whimRows, whimsToDraw } from '@systems/dwarves/whims';
 import type { WorkshopsReader } from '@systems/workshops';
 import { AnnouncementLog, lineText } from '@ui/announcements';
@@ -107,5 +108,20 @@ describe('T-1774 the order for it', () => {
     w.game.world.emit({ type: 'CreatureDied', id: best, cause: 'test', killerId: 0 });
     w.step(2);
     expect(orders()).toBe(0);
+  });
+
+  it('T-1826: a new Thane does not wish for what one before him got, while there is anything else', () => {
+    const { w, thane } = hall('t1826-next-thane');
+    const wishes = (moments: readonly HallMoment[]): Set<string> => {
+      const legend = w.readers.of<{ moments(): readonly HallMoment[] }>('24');
+      legend.moments = () => moments;
+      return new Set((w.dwarves as unknown as { gotBefore(ctx: unknown, thane: number): string[] }).gotBefore({ readers: w.readers, world: w.game.world }, thane));
+    };
+    const name = w.game.world.entities.get(thane, C.Creature)!.name;
+    const met = { k: 'whim', t: 10, what: FINE } as const;
+    expect(wishes([met, { k: 'thane', t: 20, who: name }])).toEqual(new Set([FINE]));
+    // His own, and those of a hall whose Thane was so from the start, are of no account here.
+    expect(wishes([{ k: 'thane', t: 5, who: name }, met]).size).toBe(0);
+    expect(wishes([met]).size).toBe(0);
   });
 });

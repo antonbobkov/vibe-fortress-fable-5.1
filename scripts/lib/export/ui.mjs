@@ -231,3 +231,11 @@ export function exportStrings(thoughts) {
   for (const key of Object.keys(strings).sort()) sorted[key] = strings[key];
   return sorted;
 }
+
+/** What the main menu and the intro draw, by the head of its key (`architecture-overview.md` § The parts of the page). */
+const FIRST_HEADS = ['ui.menu.', 'ui.part.', 'ui.intro.', 'intro.', 'deep_intro.'];
+
+/** The rows of `strings.json` that the page's first load brings: the intros' captions, and any row over a word of `ui/strings-first.ts`. */
+export function exportFirstStrings(strings) {
+  return Object.fromEntries(Object.entries(strings).filter(([key]) => FIRST_HEADS.some((head) => key.startsWith(head))));
+}

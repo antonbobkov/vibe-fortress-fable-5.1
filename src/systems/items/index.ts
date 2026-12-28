@@ -231,7 +231,10 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     this.stockpileHost = {
       store,
       materialClasses: classes,
-      changed: (id) => this.stockpileChanged(id),
+      changed: (id) => {
+        this.hauling.refused(id);
+        this.stockpileChanged(id);
+      },
       judgeCellar: (id) => judgeCellar(cellar, store.tilesOf(id)),
     };
     this.search = new ItemSearch({
@@ -651,7 +654,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     if (cmd.type === 'ReturnGraveGood') return this.returnsRef?.order(cmd, ctx) ?? reject('not_found');
     const handler = COMMAND_HANDLERS[cmd.type];
     if (handler === undefined) return reject('not_found');
-    return handler({ core: this.core, entities: ctx.readers.entities, jobs: ctx.jobs, inGrave: (id) => this.returnsRef?.inGrave(id) === true }, cmd);
+    return handler({ core: this.core, entities: ctx.readers.entities, jobs: ctx.jobs, inGrave: (id) => this.returnsRef?.inGrave(id) === true, keep: (id) => this.hauling.keep(id) }, cmd);
   }
 
   override reader(): ItemsReader {

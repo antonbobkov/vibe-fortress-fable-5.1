@@ -49,6 +49,7 @@ import { Embers } from './embers';
 import { HarvestEvening } from './harvest';
 import { Midwinter, type FeastGrade } from './midwinter';
 import type { WhimView } from './reader';
+import type { HallMoment } from '@systems/legend';
 import { habitThoughts, keepCompany } from './habits';
 import { Inspirations } from './inspiration';
 import { Lingerers } from './lingering';
@@ -351,6 +352,15 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     return new Set(this.missedWishes.filter(([id, , near]) => !whimNearer(ctx.readers, ctx.registry, rows.get(id) as WhimRow, facts, thane, near, (item) => ctx.world.entities.get(item, C.Item))).map(([id]) => id));
   }
 
+  /** `10` § The Thane's whim: the wishes the hall met for those who were Thane before this one, as its moments tell it. */
+  private gotBefore(ctx: TickContext, thane: EntityId): string[] {
+    const moments = ctx.readers.has('24') ? ctx.readers.of<{ moments?(): readonly HallMoment[] }>('24').moments?.() ?? [] : [];
+    const name = ctx.world.entities.get(thane, C.Creature)?.name;
+    const since = moments.filter((m) => m.k === 'thane' && m.who === name).at(-1)?.t;
+    if (since === undefined) return [];
+    return moments.filter((m) => m.k === 'whim' && m.t < since).flatMap((m) => m.what ?? []);
+  }
+
   /**
    * `10` § The Thane's whim: on `WISH_DAY`, a whim missed last season is told (`WhimJudged`; 15 gives the Thane alone
    * `thane_grumbled`), then, if the fortress has a Thane, one possible whim is drawn on `WHIMS_STREAM` (`WhimSet`): not the whim
@@ -370,7 +380,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     const when = { winter: seasonOf(ctx.tick) === WINTER, first: yearOf(ctx.tick) === 1 };
     const facts = whimFacts(this.reader(), ctx.world.entities);
     const stuck = this.stuckWishes(ctx, facts, thane);
-    const recent = new Set(this.wished.map((w) => w[0]));
+    const recent = new Set([...this.wished.map((w) => w[0]), ...this.gotBefore(ctx, thane)]);
     const possible = whimsToDraw(ctx.readers, ctx.registry, facts, thane, when, { id: previous, missed }, recent, stuck);
     if (possible.length === 0) {
       // Wishes that would be possible but were missed and are no nearer: the Thane names the last of them, and wishes for nothing.
@@ -482,7 +492,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
         this.interruptFlags.add(id);
       }
       // 16 § Squads, up for a raid: one of a squad that rests by turns looks each hour whether it is its turn.
-      if (brain?.behavior === 'duty' && brain.raid === 'turns') this.interruptFlags.add(id);
+      if (brain?.behavior === 'duty' && (brain.raid === 'turns' || brain.inside === 'turns')) this.interruptFlags.add(id);
       // T-1178: a civilian's stretch in shelter is as long as a watch. One whose stretch has run out selects
       // again, to serve its wants or take a turn, or to begin a new stretch where it is.
       if (brain?.behavior === 'retreat' && brain.shelterSince !== undefined && ctx.tick - brain.shelterSince >= WATCH_TICKS) {
@@ -628,7 +638,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       { lingerers: () => this.lingerers.list(ctx), bodyState: (dwarfId) => this.lingerers.bodyState(ctx, dwarfId), nightWatch: () => this.lingerers.watch(ctx), fallen: (corpseId) => this.lingerers.fallen(ctx, corpseId),
         inspirations: () => this.inspirations.views(), hasIdeaNamed: (name) => this.inspirations.all.some((i) => i.design.name === name), inspired: () => this.inspirations.marks(), restingMakers: () => this.inspirations.resting(), keptByInspirations: () => this.inspirations.kept(), inspiredJob: (benchId) => this.inspirations.jobAt(benchId),
         midwinter: () => this.midwinter.view(ctx.world.entities, ctx.registry, ctx.readers, this.reader(), ctx.world.calendar.tick), feasting: () => this.midwinter.feasting(), feastWord: (season, year) => this.midwinter.word(season, year),
-        harvest: () => this.harvest.view(this.reader(), ctx.world.calendar.tick), harvestFire: () => this.harvest.fire(), goodSeed: (kind) => this.harvest.goodSeed(kind, ctx.world.calendar.tick),
+        harvest: () => this.harvest.view(ctx, this.reader(), ctx.world.calendar.tick), harvestFire: () => this.harvest.fire(), goodSeed: (kind) => this.harvest.goodSeed(kind, ctx.world.calendar.tick),
         guestTable: (n) => this.midwinter.guestTable(ctx.world.entities, ctx.registry, ctx.readers, this.reader(), n),
         embers: () => this.embers.view(), drinkingWater: (from) => drinkingWater(ctx, from) },
       () => this.whimBedView());
@@ -704,6 +714,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     // (note), came of age (note), legendary (note)"; 17 owns "passed out" (`CreatureUnconscious`),
     // whose severity its own document gives (D-201).
     ctx.register.announcement('BeastLetLie', { severity: 'note', stringKey: 'announce.beast_let_lie' });
+    // 16 § Squads, a foe inside the doors: what the first of them left.
+    ctx.register.announcement('SoldierCalled', { severity: 'note', stringKey: 'announce.soldier_called', keyField: 'from' });
     ctx.register.announcement('WentPastBeast', { severity: 'alert', stringKey: 'announce.went_past_beast', keyField: 'need' });
     ctx.register.announcement('Starving', { severity: 'alert', stringKey: 'announce.starving' });
     ctx.register.announcement('TitleAssigned', { severity: 'note', stringKey: 'announce.title_assigned', atLeast: { field: 'dwarfId', value: 1 } });
@@ -727,8 +739,10 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     for (const grade of ['great', 'fair', 'poor']) ctx.register.announcement('MidwinterFeast', { severity: 'alert', stringKey: `announce.midwinter.${grade}`, oneOf: { field: 'grade', values: [grade] } });
     // `10` § The harvest evening: the offer and the evening are alerts, the rest notes.
     ctx.register.announcement('HarvestOffered', { severity: 'alert', stringKey: 'announce.harvest.offered' });
+    ctx.register.announcement('HarvestPlace', { severity: 'note', stringKey: 'announce.harvest.place' });
     ctx.register.announcement('HarvestBrought', { severity: 'note', stringKey: 'announce.harvest.brought', keyField: 'want', oneOf: { field: 'want', values: ['crop', 'brew', 'roast', 'fish', 'yard', 'wood'] } });
     ctx.register.announcement('HarvestPassed', { severity: 'note', stringKey: 'announce.harvest.passed' });
+    ctx.register.announcement('HarvestCalled', { severity: 'alert', stringKey: 'announce.harvest.called', keyField: 'where', oneOf: { field: 'where', values: ['fire', 'hearth'] } });
     ctx.register.announcement('HarvestEvening', { severity: 'alert', stringKey: 'announce.harvest.evening', keyField: 'grade', oneOf: { field: 'grade', values: ['full', 'some', 'bare'] } });
     ctx.register.announcement('HarvestLine', { severity: 'note', stringKey: 'announce.harvest.line', keyField: 'line', oneOf: { field: 'line', values: ['tale', 'scene', 'morning'] } });
     // `10` § Mourning: the wake and the Night of Names are notes.

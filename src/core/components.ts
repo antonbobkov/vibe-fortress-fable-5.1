@@ -195,6 +195,8 @@ export interface Brain {
    * rest by turns. Absent: no raid, not such a soldier, and older saves.
    */
   raid?: 'up' | 'turns';
+  /** What a foe inside the doors asks of this soldier on duty, as it last heard (16 § Squads, *A foe inside the doors*). Absent: none is, and older saves. */
+  inside?: 'up' | 'near' | 'turns';
   /**
    * The tick this civilian's stretch in shelter under a `hearth` alert began (10 § Behavior selection step 2,
    * `WATCH_HOURS`, T-1178); absent out of shelter and in older saves.
@@ -544,7 +546,7 @@ export interface Squad {
   leaderId: EntityId;
   members: EntityId[];
   mode: 'off' | 'train' | 'active';
-  /** `16` § Squads, standing down: its mode when the alert was raised; absent under a calm alert, and for a squad made since. */
+  /** `16` § Squads, standing down: its mode when the alert was raised, kept until it has gone back to it; absent under a calm alert with nobody about, and for a squad made since. */
   modeBefore?: 'off' | 'train' | 'active';
   station: TileIndex | null;
   patrol: TileIndex[] | null;
@@ -552,7 +554,11 @@ export interface Squad {
     weaponClass: string | 'any'; armor: 'metal' | 'leather' | 'any'; ranged: boolean;
     /** The draughts each member carries, by item id, in the order they are drunk (`25` § Draughts); absent is none. */
     draughts?: string[];
+    /** Every member takes a weapon of the squad's class, a master of another too (`16` § Equipment, *His own weapon*); absent: no. */
+    oneKind?: true;
   };
+  /** `16` § Training: since when the squad is set to train and has no barracks; -1 once the log has told of it. Absent: it trains, or is not to. */
+  idleSince?: Tick;
   orders: SquadOrder[];
   barracksZoneId: EntityId;
   /** The stance every member takes (`16` § Squads, `SetSquadStance`); absent: `pursue`, which is never stored. */

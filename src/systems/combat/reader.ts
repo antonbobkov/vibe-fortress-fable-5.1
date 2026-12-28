@@ -12,6 +12,7 @@ import { armorReduction } from './melee';
 import type { TargetManager } from './targets';
 import { drillsOnly } from './ward-call';
 import type { Aid } from './to-comrade';
+import type { InsideCall } from './foe-inside';
 import type { RaidCall } from './raid-watch';
 import type { BearerRefusal } from './bearer';
 import type { BearerWorth } from './bearer-worth';
@@ -43,6 +44,8 @@ export interface CombatReader extends BearerRules {
   aidOf(id: EntityId): Aid | null;
   /** § Squads, up for a raid: what a raid in view asks of an active squad now. */
   raidCall(): RaidCall;
+  /** § Squads, a foe inside the doors: what it asks of a soldier on duty now; `none` for anybody else. */
+  insideCall(id: EntityId): InsideCall;
   /** Last melee/ranged attack opportunity, from the saved engagement map. */
   lastEngagementTick(id: EntityId): number | undefined;
   squads(): readonly SquadWithId[];
@@ -89,11 +92,13 @@ export function makeCombatReader(
   brokenDoorAt: (tile: TileIndex) => boolean = () => false,
   aidOf: (id: EntityId) => Aid | null = () => null,
   raidCall: () => RaidCall = () => 'none',
+  insideCall: (id: EntityId) => InsideCall = () => 'none',
 ): CombatReader {
   return {
     ...bearer,
     aidOf,
     raidCall,
+    insideCall: (id: EntityId): InsideCall => (entities.get(id, C.Soldier)?.onDuty === true ? insideCall(id) : 'none'),
     isHostile: (a: EntityId, b: EntityId): boolean => {
       return isCreatureHostile(entities, a, b, (id) => targets.targetOf(id));
     },

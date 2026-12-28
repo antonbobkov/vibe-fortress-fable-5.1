@@ -6,7 +6,7 @@ import type { TradeReader } from '@systems/trade';
 import type { ItemsReader } from '@systems/items';
 import { brokerOnWay, buildingName, caravanUnreachable, civName, materialItemName, ownName, qualityWord, tradeAskedLine, tradeBlocked, tradeWait, unreachableFrom, wrapHang } from '../messages';
 import { DEPOT_OFFER_DAYS, DEPOT_WARNING_ROWS } from '../constants';
-import { depotOffers, type DepotOffer } from '../depot-offers';
+import { depotOffers, dressingsKept, type DepotOffer } from '../depot-offers';
 import type { Surface } from '../surface';
 import { clampList, CursorHold, cutText, elsewhere, label, type ListState } from '../widgets';
 import { drawIcon, itemIcon } from './building';
@@ -166,7 +166,7 @@ function drawOffers(s: Surface, col: number, width: number, top: number, bottom:
     const text = ctx.strings.get('ui.depot.offer', { key: k + 1, ...words });
     label(s, col, row, cutText(text, width - Array.from(value).length - 2), { width });
     label(s, col + width - Array.from(value).length, row, value, { fg: s.theme.value });
-    s.tooltip({ col, row, cols: width, rows: 1 }, ctx.strings.get('ui.depot.offer.help', { ...words, depot: buildingName(ctx, depotId), days: DEPOT_OFFER_DAYS }));
+    s.tooltip({ col, row, cols: width, rows: 1 }, ctx.strings.get('ui.depot.offer.help', { ...words, depot: buildingName(ctx, depotId), days: DEPOT_OFFER_DAYS, cloth: dressingsKept(ctx) }));
     s.hit({ col, row, cols: width, rows: 1 }, () => void panel.send(ctx, k));
     row += 1;
   });

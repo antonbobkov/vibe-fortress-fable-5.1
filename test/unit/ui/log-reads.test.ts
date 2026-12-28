@@ -47,6 +47,18 @@ describe("a day's wounded are one line", () => {
     expect(log.lines).toHaveLength(2);
   });
 
+  it('T-1827: one that has died since is named no more', () => {
+    const { ids, log, say, w } = setup('log-reads-dead');
+    const at = (k: number) => say({ type: 'CreatureUnconscious', id: ids[k] });
+    at(0);
+    w.game.world.entities.destroy(ids[0] as EntityId);
+    expect(at(1)?.line.text).toBe('Njal Stone has lost consciousness.');
+    at(2);
+    w.game.world.entities.destroy(ids[1] as EntityId);
+    at(3);
+    expect(log.lines.map((l) => l.text)).toEqual(['Asa Stone has lost consciousness.', '2 dwarves have lost consciousness: Liv, Dain.']);
+  });
+
   it('each kind of such news has its own line and words for several', () => {
     const { ids, log, say } = setup('log-reads-kinds');
     for (const id of ids.slice(0, 2)) {

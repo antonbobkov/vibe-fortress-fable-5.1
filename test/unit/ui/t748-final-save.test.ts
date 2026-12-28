@@ -105,7 +105,8 @@ describe('T-748 Continue skips a fallen fortress, and a final save says it is vi
     expect(rows().some((row) => row.includes('║'))).toBe(false);
     // The last death's line, pinned when it came, is in the strip once.
     const last = `Dwarf ${ids[ids.length - 1]}`;
-    expect(rows().filter((row) => row.includes(last))).toHaveLength(1);
+    // T-1826: a line of its own follows it, for the last of those who came with the wagon.
+    expect(rows().filter((row) => row.includes(last)).map((row) => /has died|last of the first seven/.exec(row)?.[0])).toEqual(['has died', 'last of the first seven']);
     game.handleKey(press(' '));
     game.handleKey(press(' '));
     expect(game.host.speed()).toBe(0);

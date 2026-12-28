@@ -33,6 +33,8 @@ export interface ImmigrationReader {
   traveller(): TravellerView | null;
   /** `28`: who else is at the door, in the hall, on the way here or going; null for nobody. */
   guest(): GuestView | null;
+  /** `28` § The Thane next door: how many guests the hall is to feast on an evening to come; 0 for none. */
+  supperGuests(): number;
 }
 
 export interface HeardRoom {

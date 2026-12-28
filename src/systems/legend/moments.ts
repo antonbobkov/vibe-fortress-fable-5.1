@@ -106,7 +106,7 @@ export function momentOf(event: GameEvent, ctx: TickContext, registry: Registry)
       return of(speciesOf(killer.species) === 'dwarf' ? 'kill' : 'pet_kill', { who: killer.name, what });
     }
     case 'VerminKilled': return entities.has(num(event, 'by'), C.Tame) ? of('ratter', { what: str(event, 'species') }) : null;
-    case 'CavernBreached': case 'CavernOpened': return of('cavern', { n: num(event, 'cavern') });
+    case 'CavernBreached': case 'CavernOpened': return event['hole'] === true ? null : of('cavern', { n: num(event, 'cavern') });
     case 'VaultOpened': return of('vault', { what: str(event, 'kind') });
     case 'BarrowOpened': return ours('barrow', num(event, 'byId')) ?? of('barrow');
     case 'MereKnown': return of('mere');

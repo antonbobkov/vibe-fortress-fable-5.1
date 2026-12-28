@@ -204,6 +204,9 @@ export class TradeSessionScreen implements Screen {
    */
   private workOut(side: 'merchant' | 'fortress'): GoodsColumn {
     const stacks = this.rawGoods(side);
+    // A stack that has grown less while the screen was hidden, a cloth of it taken for a wound, is offered as it is now.
+    const chosen = side === 'merchant' ? this.take : this.give;
+    for (const { id, count } of stacks) if ((chosen.get(id) ?? 0) > count) chosen.set(id, count);
     const groups = new Map<string, GoodsRow & { members: GoodsMember[] }>();
     for (const row of stacks) {
       const group = groups.get(row.key);

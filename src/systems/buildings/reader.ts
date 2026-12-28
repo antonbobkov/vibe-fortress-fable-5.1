@@ -171,6 +171,8 @@ export interface BuildingsReader {
   ownerOf(zoneId: EntityId): EntityId;
   /** The hearth hall's tier (a `hearth_hall` zone with the hearth, else the 5×5 around the hearth). */
   hearthHallTier(): number;
+  /** The zone that counts as the hearth hall: a `hearth_hall` with the hearth, else the dining hall the hearth burns in; 0 for neither. */
+  hearthHallZone(): EntityId;
   hearthHallTiles(): TileIndex[];
   /**
    * How many `lock_on_alert` doors, locked or not, lie between the hearth and each tile (19 § Hearth alert retreat);
@@ -397,6 +399,7 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     bedroomOf: (dwarfId) => rooms.bedroomOf(dwarfId),
     ownerOf: (zoneId) => rooms.room(zoneId)?.ownerId ?? 0,
     hearthHallTier: () => rooms.hearthHallTier(),
+    hearthHallZone: () => rooms.hearthHallZone(),
     hearthHallTiles: () => rooms.hearthHallTiles(),
     alertLayers: () => buildings.alertLayers(),
       hearthLightAt: (i) => rooms.hearthLightAt(i),

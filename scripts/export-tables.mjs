@@ -69,6 +69,7 @@ import {
 } from './lib/export/meta.mjs';
 import {
   exportConfirmations,
+  exportFirstStrings,
   exportGlyphs,
   exportHints,
   exportTutorial,
@@ -91,6 +92,7 @@ function build() {
   const items = exportItems();
   const recipes = exportRecipes();
   const thoughts = exportThoughts();
+  const strings = exportStrings(thoughts);
 
   // workshops-and-recipes.md marks quality-bearing recipes with `Q`; an item type is
   // quality-bearing when a recipe that produces it is. An output names either an item id or an
@@ -188,7 +190,8 @@ function build() {
     sounds: exportSounds(),
     intro: exportIntro(),
     deepIntro: exportDeepIntro(),
-    strings: exportStrings(thoughts),
+    strings,
+    firstStrings: exportFirstStrings(strings),
   };
 }
 

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { Command } from '@core/commands';
 import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
 import type { TileIndex } from '@core/types';
+import type { BuildingsReader } from '@systems/buildings';
 import type { DwarvesReader } from '@systems/dwarves';
 import { AnnouncementLog } from '@ui/announcements';
 import { THANE_HINT_DWARVES } from '@ui/constants';
@@ -71,6 +72,22 @@ describe('T-1353 the Thane\'s whims', () => {
     w.build('hearth', w.index(14, 14, Z), 'granite');
     return { w, tiles, thane };
   }
+
+  it('T-1827: the dining hall the hearth burns in counts as the hearth hall, its tier and what raises it', () => {
+    const { w, tiles } = hall('t1827-dining');
+    const b14 = w.readers.of<BuildingsReader>('14');
+    w.dwarves.whim = { id: 'whim_hall_tier', setTick: SEASON, target: 5 };
+    const dining = w.zone('dining_hall', tiles);
+    w.step(1);
+    expect(b14.hearthHallZone()).toBe(0);
+    w.build('table', w.index(11, 11, Z), 'granite');
+    w.build('chair', w.index(12, 11, Z), 'granite');
+    w.step(TICKS_PER_DAY + 1);
+    expect(b14.hearthHallZone()).toBe(dining);
+    expect(b14.room(dining)?.tier).toBeGreaterThan(0);
+    expect(b14.hearthHallTier()).toBe(b14.room(dining)?.tier);
+    expect(whimLine(ctxOf(w), w.readers.of<DwarvesReader>('10').whim()!)).toMatch(/not yet\. Dining hall #1: .*Raises it: .*Zones \[z\]\.$/);
+  });
 
   it('a grander hall names what raises it, from the hall\'s own settings', () => {
     const { w, tiles } = hall('t1353-tier');

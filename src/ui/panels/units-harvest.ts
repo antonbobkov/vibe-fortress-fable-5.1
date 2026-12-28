@@ -4,10 +4,11 @@
  */
 
 import type { Rect } from '@render/cellbuffer';
+import { dayOfSeasonOf, seasonOf, SEASON_NAMES } from '@core/calendar';
 import type { ReaderSet } from '@core/readers';
 import type { DwarvesReader, HarvestView } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
-import { harvestShort, harvestWantWord } from '../harvest-lines';
+import { harvestPlace, harvestShort, harvestWantWord } from '../harvest-lines';
 import { capitalize, listText } from '../messages';
 import type { Surface } from '../surface';
 import type { PanelContext } from './context';
@@ -30,6 +31,15 @@ export function harvestLine(ctx: Ctx, harvest: HarvestView): string {
   return `${text} ${wanting.length === 0 ? s.get('ui.harvest.everything') : s.get('ui.harvest.still', { list: harvestShort(ctx.registry, s, wanting) })}`;
 }
 
+/** The last day to sow a crop of the fields for it, or that it is past, and what stands there. */
+function sowWords({ readers, strings: s }: Ctx, lacks: number, { by, stands }: { readonly by: number; readonly stands: number }): string {
+  if (stands >= lacks) return s.get('ui.harvest.how.enough');
+  if (by < 0) return s.get(stands > 0 ? 'ui.harvest.how.late_some' : 'ui.harvest.how.late', { n: stands });
+  if (by <= readers.calendar.tick) return s.get('ui.harvest.how.sow_today');
+  const date = s.get('ui.guest.date', { n: dayOfSeasonOf(by), season: s.get(`ui.season.${SEASON_NAMES[seasonOf(by)] ?? 'spring'}`) });
+  return s.get(stands > 0 ? 'ui.harvest.how.sow_rest' : 'ui.harvest.how.sow', { n: stands, date });
+}
+
 /** The page's rows in their groups: when it is; what it asks, and what is in; what it takes; what it pays. */
 export function harvestRows(ctx: Ctx, harvest: HarvestView): IdeaRow[][] {
   const s = ctx.strings;
@@ -43,6 +53,7 @@ export function harvestRows(ctx: Ctx, harvest: HarvestView): IdeaRow[][] {
     const have = Math.min(want.have, want.need);
     asks.push({ text: s.get(want.met ? 'ui.inspiration.has' : 'ui.inspiration.lacks', { text }), tone: want.met ? 'text' : 'bad', hang: 2, right: s.get('ui.harvest.of', { have, need: want.need }), rightTone: want.met ? 'good' : 'bad' });
     if (want.met) continue;
+    if (want.sow !== undefined) { asks.push({ text: sowWords(ctx, want.need - have, want.sow), tone: want.sow.by < 0 && want.sow.stands < want.need - have ? 'bad' : 'dim', indent: 2 }); continue; }
     const drinks = listText(s, harvest.cellar.map((kind) => (ctx.registry.table<{ id: string; name: string }>('materials').byId(kind)?.name ?? kind).toLowerCase()), 'and');
     asks.push({ text: s.get(want.id === 'crop' && want.wild === true ? 'ui.harvest.how.wild' : want.id === 'brew' && drinks === '' ? 'ui.harvest.how.brew_any' : `ui.harvest.how.${want.id}`, { drinks }), tone: 'dim', indent: 2 });
   }
@@ -51,6 +62,7 @@ export function harvestRows(ctx: Ctx, harvest: HarvestView): IdeaRow[][] {
     [
       { text: s.get('ui.harvest.title'), tone: 'key' },
       { text: capitalize(s.get(harvest.days === 0 ? 'ui.harvest.tonight' : 'ui.harvest.when', { n: harvest.days })), tone: 'dim' },
+      ...(harvest.place === undefined ? [] : [{ text: harvestPlace(ctx, harvest.place.indoors, harvest.place.tile, harvest.place.blocker), tone: harvest.place.indoors === '' ? 'dim' as const : 'bad' as const }]),
       { text: s.get(`ui.harvest.state.${harvest.state}`, { kinds: harvestShort(ctx.registry, s, harvest.wants.filter((w) => w.id === 'crop').slice(0, 1).map((w) => `crop:${w.kind ?? ''}`)) || s.get('ui.harvest.stores') }), tone: 'text' },
     ],
     asks,

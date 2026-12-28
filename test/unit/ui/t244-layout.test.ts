@@ -74,8 +74,8 @@ describe('T-244 complete text at eighty columns', () => {
   it('shows orders, military and labors as whole entries in the decided strip order', async () => {
     const g = await fortress(), s = surface(80, 50); g.fortress.draw(s);
     const row = s.lines()[g.compositor.layout.status.row + 1]!;
-    expect(row).toMatch(/\[d\] dig  \[b\] build  \[z\] zones  \[o\] orders  \[m\] military  \[l\] labors/);
-    expect(row.trimEnd()).toMatch(/\[[a-z]\] [a-z]+  \[≡\] more$/);
+    expect(row).toMatch(/\[d\] designate \[b\] build \[z\] zones \[o\] orders \[m\] military \[l\] labors/);
+    expect(row.trimEnd()).toMatch(/\[[a-z]\] [a-z]+ \[≡\] more$/);
   });
   it('keeps a complete prefix of shortcuts on row 2 and the tile summary on the hover line under it', async () => {
     const g = await fortress(), s = surface(80, 50); g.fortress.draw(s);
@@ -84,9 +84,9 @@ describe('T-244 complete text at eighty columns', () => {
     const row = s.lines()[g.compositor.layout.status.row + 1]!.trim();
     expect(s.lines()[g.compositor.layout.status.row + 2]!.trim()).toBe(g.fortress.hoverLine());
     expect(g.fortress.hoverLine()).not.toBe('');
-    const entries = row.split('  ');
+    const entries = row.split(/ +(?=\[)/);
     expect(entries[entries.length - 1]).toBe('[≡] more');
-    expect(entries.slice(0, -1)).toEqual(['[d] dig', '[b] build', '[z] zones', '[o] orders', '[m] military', '[l] labors', '[u] units', '[j] jobs', '[s] stocks', '[k] look'].slice(0, entries.length - 1));
+    expect(entries.slice(0, -1)).toEqual(['[d] designate', '[b] build', '[z] zones', '[o] orders', '[m] military', '[l] labors', '[u] units', '[j] jobs', '[s] stocks', '[k] look'].slice(0, entries.length - 1));
   });
 
 });

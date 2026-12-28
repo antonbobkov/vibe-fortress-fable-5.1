@@ -1,6 +1,8 @@
 # T-1822 — The hall eats the Thane's supper, and the harvest sheet does not say when to sow
 
-**Source:** [play-test 60](../../reports/audits/2026-12-27-playtest-60.md), finding 3 · **Kind:** bug · **Severity:** medium · **Size:** S to M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-27.
+
+**Source:** [play-test 60](../../../reports/audits/2026-12-27-playtest-60.md), finding 3 · **Kind:** bug · **Severity:** medium · **Size:** S to M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

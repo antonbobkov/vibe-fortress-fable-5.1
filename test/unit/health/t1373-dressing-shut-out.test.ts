@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { BuildingsReader } from '@systems/buildings';
@@ -85,6 +85,24 @@ describe('T-1373 a bleeding dwarf whose cloth is outside the locked doors', () =
     expect(f.alerts()).toHaveLength(1);
     expect(f.death()?.['untreated']).toBe('dressing_shut_out');
     expect(f.line(f.death())).toBe(`${f.name} has bled to death: the cloth was outside the locked doors. Keep cloth in the hospital.`);
+  });
+
+  it('for sale at a depot outside the locked doors, the lines name the depot (play-test 61)', () => {
+    const f = hall('t1373-depot', 'none');
+    const depot = f.w.build('trade_depot', f.w.index(46, 26, Z), 'granite');
+    const cloth = f.w.spawnItem('cloth', 'flax_cloth', f.w.index(46, 26, Z), 5);
+    if (!f.w.game.world.entities.has(depot, C.Container)) f.w.game.world.entities.add(depot, C.Container, { contents: [], capacity: Number.MAX_SAFE_INTEGER, classId: 'wagon' });
+    f.w.game.world.services.items!.putIn(cloth, depot);
+    f.w.game.world.services.items!.setFlag(cloth, ItemFlag.AtDepot, true);
+    f.hearth();
+    f.cut();
+    f.w.until(() => f.alerts().length > 0, TICKS_PER_DAY / 4);
+    expect(f.alerts()).toEqual([{ type: 'NoDressing', id: f.hurt, reason: 'dressing_shut_out', depotId: depot }]);
+    expect(f.line(f.alerts()[0])).toBe(`${f.name} is bleeding and the cloth is at Trade depot #1, outside the locked doors: [m] [1] opens them; keep cloth in the hospital.`);
+    expect(f.care()).toBe('Care: bleeding, and the cloth is at Trade depot #1, outside the locked doors. [m] [1] opens them.');
+    dead(f);
+    expect(f.death()?.['untreated']).toBe('dressing_shut_out.depot');
+    expect(f.line(f.death())).toBe(`${f.name} has bled to death: the cloth was at the depot, outside the locked doors. Keep cloth in the hospital.`);
   });
 
   it('with no cloth anywhere, the same dwarf gets `no_dressing` and the line to buy or weave it', () => {

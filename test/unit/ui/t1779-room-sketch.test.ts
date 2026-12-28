@@ -132,6 +132,20 @@ describe('T-1779 the bedroom tool', () => {
     for (const p of plans) expect(p.pieces.map((x) => x.buildingType)).toEqual(['bed', 'door']);
   });
 
+  it('T-1827: with only stone beds in stock the rooms get stone beds, as many as lie there; [b] chooses for good', () => {
+    const h = hall('t1827-stone-beds');
+    for (const x of [30, 31]) h.w.spawnItem('stone_bed', 'granite', h.w.index(x, 41, Z));
+    h.w.step(1);
+    const kinds = (): (string | undefined)[] => h.b.roomPlans().map((p) => p.pieces[0]?.buildingType);
+    h.box(30, 37, 32, 39);
+    h.w.step(1);
+    for (let k = 0; k < 2; k += 1) { h.screen.key(press('r')); h.w.step(1); }
+    expect(kinds()).toEqual(['stone_bed', 'stone_bed', 'bed']);
+    h.screen.key(press('b'));
+    h.screen.key(press('r'));
+    expect(kinds()[3]).toBe('pallet');
+  });
+
   it('x and undo take the last room back; w and d change what the next box plans; y goes back to the menu', () => {
     const h = hall('t1779-back');
     h.box(30, 37, 32, 39);

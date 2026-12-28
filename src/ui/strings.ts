@@ -8,12 +8,21 @@
  * the screen wireframes (`04-implementation/ui-screens/*.md`) and the system documents, live in
  * this default table under the key names those documents use. A row of the content table with
  * the same key wins, so moving a row into `strings.json` needs no code change. docs/archive/decisions-archive.md D-061.
+ *
+ * A new word goes here: this file comes with the game, behind the main menu. The few words that are drawn before the
+ * game has come are in `strings-first.ts`; `strings:check` names a word that is on the wrong side
+ * (`01-architecture/content-pipeline.md` § Strings).
  */
 
 import type { Registry } from '@core/registry';
+import { StringTable } from './string-table';
+import { FIRST_STRINGS } from './strings-first';
+
+export { fill } from './string-table';
 
 /** The UI's default rows, by `StringKey`. */
 export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
+  ...FIRST_STRINGS,
   'ui.settings.binding_modifiers': 'Use a key with optional Ctrl or Shift.',
   'ui.settings.binding_conflict': 'Conflicts with {context}: {action}',
   'ui.settings.binding_fixed': '{key} is a fixed key and cannot be rebound.',
@@ -301,28 +310,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.creature.risen_named': 'the risen {name}',
   'ui.creature.unknown': 'creature',
   'ui.creature.unknown_animal': 'animal',
-  // Main menu (`ui-screens/menus-and-world.md` § Main menu).
-  'ui.menu.title': 'D E E P H O L M',
-  'ui.menu.subtitle': 'a hall beneath the world',
-  'ui.menu.new_world': 'New world',
-  'ui.menu.continue': 'Continue',
-  // The Continue button's sub-label: the newest playable save.
-  'ui.menu.continue_sub': '{fortress} · Year {year}',
-  'ui.menu.load': 'Load',
-  'ui.menu.legends': 'Legends',
-  'ui.menu.settings': 'Settings',
-  'ui.menu.about': 'About',
-  'ui.menu.intro': 'Intro',
-  'ui.menu.tutorial': 'Tutorial',
-  'ui.menu.playground': 'Playground',
-  'ui.menu.reload': 'Load the page again',
-  // The parts of the page (`01-architecture/architecture-overview.md`): the menu is up before the game has come.
-  'ui.part.coming': '{entry}: one moment, the rest of the game is still on its way.',
-  'ui.part.starting': 'One moment, the game is on its way...',
-  'ui.part.game.slow': 'The rest of the game is taking long to come. It is still being fetched; loading the page again may be quicker.',
-  'ui.part.game.offline': 'The rest of the game has not come: there seems to be no connection. It is tried again every few seconds.',
-  'ui.part.game.newer': 'A newer release of the game came out while this page was open. Load the page again to play it. Your saves are kept.',
-  'ui.part.game.broken': 'The rest of the game has not come, and the site does not say why. It is tried again every few seconds; loading the page again may help.',
+  // Graphics mode's art did not come (`01-architecture/architecture-overview.md` § The parts of the page).
   'ui.part.graphics.offline': 'The graphics have not come: there seems to be no connection. The game is drawn in glyphs; the display key tries again.',
   'ui.part.graphics.newer': 'The graphics have not come: a newer release of the game is out. The game is drawn in glyphs until the page is loaded again.',
   'ui.part.graphics.broken': 'The graphics have not come. The game is drawn in glyphs; the display key tries again, and loading the page again may help.',
@@ -347,8 +335,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.playground.erase_armed': 'Erase: drag a box; what it covers is erased when you let go · [Esc] cancel',
   'ui.playground.erase_drag': 'Erase {w}×{h} ({n} tiles): let go to erase · [Esc] cancel',
   'ui.playground.not_saved': 'A playground is not saved.',
-  // The intro (`ui-screens/menus-and-world.md` § Intro); its captions are `intro.*` rows of strings.json.
-  'ui.intro.skip': 'Any key or click to skip',
+  // The game menu's own entries of a fortress (`ui-screens/menus-and-world.md` § Game menu).
   'ui.menu.rename': 'Rename fortress',
   'ui.menu.abandon': 'Abandon fortress',
   'ui.menu.rename_title': 'Rename {fortress}',
@@ -803,6 +790,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.alert_calm_doors': 'Calm: everyone works; Lock on alert doors stay open.',
   'ui.military.alert_calm_but_doors': 'Calm: everyone works but {list}; Lock on alert doors stay open.',
   'ui.military.alert_calm_part_train': '{n} in {squad} (Train)',
+  'ui.military.alert_calm_part_kept': '{n} in {squad} (a foe is about)',
+  'ui.military.mode_kept': 'On duty while a foe is about, then as before the alert.',
   'ui.military.alert_calm_part_active': '{n} in {squad} (Active)',
   'ui.military.alert_watchful': 'Watch: squads stand to; civilians work.',
   'ui.military.alert_watchful_open': 'Watch: squads stand to; civilians work; Lock on alert doors stay open.',
@@ -1078,7 +1067,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // T-1765: the next one down, once the one above has been seen.
   'ui.threats.cavern_sealed_first': '1: sealed, its floor some {levels} levels under the grass',
   'ui.threats.cavern_sealed_depth': '{n}: sealed, its floor some {levels} levels under the last',
-  'ui.threats.cavern_open_near': '{n}: open near ({x},{y},z{z})',
+  'ui.threats.cavern_open_ledge': '{n}: open on a ledge at ({x},{y},z{z})',
+  'ui.threats.cavern_stray': '{n}: shut, but one of its monsters is on our side, at ({x},{y},z{z})',
+  'ui.threats.cavern_strays': '{n}: shut, but {count} of its monsters are on our side, one of them at ({x},{y},z{z})',
   'ui.threats.cavern_shut': '{n}: shut',
   'ui.threats.cavern_stranded': '{n|dwarf is|dwarves are} cut off on the far side.',
   // 18 § Cavern monsters, Keep out.
@@ -1702,7 +1693,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.trade.no_broker': 'none',
   'ui.trade.totals': 'We take {take} ☼ · We give {give} ☼ (their valuation) · They want at least {margin}% over: {required} ☼',
   'ui.trade.totals_short': 'We take {take} ☼ · We give {give} ☼ · +{margin}%: {required} ☼',
-  'ui.status.strip': '[d] dig  [b] build  [z] zones  [o] orders  [m] military  [l] labors  [u] units  [j] jobs  [s] stocks  [k] look',
+  'ui.status.strip': '[d] designate  [b] build  [z] zones  [o] orders  [m] military  [l] labors  [u] units  [j] jobs  [s] stocks  [k] look',
   'ui.status.strip_more': '[≡] more',
   'ui.status.strip_more_tip': 'Every panel in a list: a click on a row opens it, as its key does.',
   'ui.status.panel_closed': '{panel} closed · [{key}] opens it again',
@@ -1753,8 +1744,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.status.no_dwarf': 'No dwarf there.',
   'ui.status.no_danger': 'No danger line has a place to go to.',
   'ui.status.build_choose': '↑↓ choose · Enter pick · Esc back',
-  'ui.status.build_study': '↑↓ choose · Enter work it out · Esc back',
-  'ui.status.build_study_ordered': '↑↓ choose · being worked out · Esc back',
+  'ui.status.build_study': '↑↓ choose · Enter research · Esc back',
+  'ui.status.build_study_ordered': '↑↓ choose · being researched · Esc back',
   'ui.status.squad_limit': 'There can be at most {max} squads.',
   'ui.status.no_depot': 'There is no trade depot: build one [b > Special].',
   'ui.status.no_caravan': 'No caravan is at the depot. Caravans come: {when}.',
@@ -2038,19 +2029,19 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.build.reason.out_of_bounds': 'off the map',
   'ui.build.reason.not_found': 'unknown building',
   'ui.build.reason.out_of_range': 'too large',
-  'ui.build.reason.not_known_at': 'not worked out yet: studied at the {host}',
-  // 12 § Studies: the Build list's workshops to work out (fortress-screen.md § Build tool).
-  'ui.build.to_work_out': 'To work out',
+  'ui.build.reason.not_known_at': 'not researched yet: that is done at the {host}',
+  // 12 § Studies: the Build list's workshops to research (fortress-screen.md § Build tool).
+  'ui.build.to_work_out': 'Research',
   'ui.build.study_at': 'at the {host}',
   'ui.build.study_cost': '{size} points: {n|trial|trials} of {stuff}',
   'ui.build.study_cost_stock': '{size} points: {n|trial|trials} of {stuff}, {have} in stock',
   'ui.build.study_wants': 'then wants {item}: the hall has none',
-  'ui.build.study_ordered': 'being worked out · {points}/{size} points',
+  'ui.build.study_ordered': 'being researched · {points}/{size} points',
   'ui.build.study_more': '{n} more at workshops not built yet',
   'ui.build.study_more_stock': '{n} more with nothing in stock for a trial',
   'ui.build.study_help': 'Dwarves with {labor} make trials at the {host} until the hall knows it.',
-  'ui.build.study_being': 'Being worked out at {workshop}.',
-  'ui.build.order_study': '[Enter] work it out',
+  'ui.build.study_being': 'Being researched at {workshop}.',
+  'ui.build.order_study': '[Enter] research',
   'ui.build.rule.magma': 'needs magma (level {level} or more) directly below',
   'ui.build.rule.hinge': 'its {side} edge must rest on floor: [r] turns it',
   // Zones panel (`panels.md` § Zones).
@@ -2304,9 +2295,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.stockpile.material_help': '↑↓ select  Space toggle  Esc back',
   'ui.stockpile.tree_help': '↑↓ select  ←→ open  Space toggle',
   'ui.stockpile.number_help': 'Tab field  ←→ or +/- adjust',
-  'ui.stockpile.field.barrel': 'Barrels wanted',
-  'ui.stockpile.field.bag': 'Bags wanted',
-  'ui.stockpile.field.bin': 'Bins wanted',
+  'ui.stockpile.field.barrel': 'Most barrels',
+  'ui.stockpile.field.bag': 'Most bags',
+  'ui.stockpile.field.bin': 'Most bins',
+  'ui.stockpile.containers_note': 'Keeps one empty, fetches more as goods fill them, up to this.',
   'ui.stockpile.field.priority': 'Priority',
   'ui.stockpile.field.minQuality': 'Min quality',
   'ui.stockpile.field.maxQuality': 'Max quality',
@@ -2549,7 +2541,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.units.need.comfort': 'Resting',
   'ui.units.need.joy': 'Visiting the hearth',
   'ui.units.recipe_job': '{job}: {recipe}',
-  'ui.units.study_job': 'Working out: {study}',
+  'ui.units.study_job': 'Researching: {study}',
   'ui.units.row_tip': '{name}, {profession}',
   'ui.units.row_tip_titled': '{name}, {profession}, {titles}',
   'ui.units.peasant': 'Peasant',
@@ -2735,6 +2727,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.jobs.reason.threatened': 'threatened',
   // 18 § Cavern monsters, Keep out.
   'ui.jobs.reason.kept_out': 'set aside',
+  'ui.jobs.reason.death_place': 'not safe there',
+  'ui.jobs.reason_long.death_place': 'Waits: {beast} is still about where {name} was killed. Nobody goes there until it is gone, {n|day|days} at most.',
+  'ui.jobs.reason_long.death_place_left': 'Waits: {name} is left there until {beast} is gone. [x] takes that back.',
+  'ui.jobs.reason_long.death_place_any': 'Waits: a beast is still about where one of us was killed.',
   'ui.jobs.reason_long.kept_out': 'Set aside: nobody goes into the cavern until {what} is gone. [t] [h] takes that back.',
   'ui.jobs.reason_long.kept_out_many': 'Set aside: nobody goes into the caverns until {what} are gone. [t] [h] takes that back.',
   'ui.jobs.reason_long.kept_out_input': 'Set aside: what it needs lies in the cavern, and nobody goes there until {what} is gone.',
@@ -2966,7 +2962,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.long.done': 'Done. [r] orders it again.',
   'ui.orders.long.stocked': 'Stocked: {n} in stock, kept at {threshold} or more.',
   'ui.orders.long.stocked_empty': 'Stocked: {n} of {all} in stock empty, kept at {threshold} or more empty.',
-  'ui.orders.long.unknown_workshop': 'The {workshop} is not worked out yet: it is studied at {host}.',
+  'ui.orders.long.unknown_workshop': 'The {workshop} is not researched yet: that is done at {host}.',
   'ui.orders.long.no_workshop': 'No {workshop} is built: [b] build > Workshops.',
   'ui.orders.long.fuel': 'Needs fuel',
   'ui.orders.long.suspended': 'The workshop is suspended.',
@@ -3006,7 +3002,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.standing_off': '{order}: off',
   'ui.orders.added': 'Ordered: {qty} {recipe} · {where}',
   'ui.orders.added_takes': '{line} · {stuff} each',
-  'ui.orders.added_unknown_workshop': 'Ordered: {qty} {recipe}. The {workshop} is not worked out yet: it is studied at {host}.',
+  'ui.orders.added_unknown_workshop': 'Ordered: {qty} {recipe}. The {workshop} is not researched yet: that is done at {host}.',
   'ui.orders.added_no_workshop': 'Ordered: {qty} {recipe}. No {workshop} is built yet: [b] Build > Workshops.',
   'ui.orders.added_planned': 'Ordered: {qty} {recipe}. The {workshop} is placed and will be built once time runs.',
   'ui.orders.added_planned_running': 'Ordered: {qty} {recipe}. The {workshop} is placed and waits for a builder.',
@@ -3023,7 +3019,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.pick.eats_food': '· takes {input} you could eat ({food} food, the hall eats {need} a season)',
   'ui.orders.pick.material_kept': '· {material} kept for {recipe}',
   'ui.orders.pick.out_of_reach': '· {item} out of reach',
-  'ui.orders.pick.study_ordered': '· being worked out',
+  'ui.orders.pick.study_ordered': '· being researched',
   'ui.orders.pick.unknown': '{recipe} · opens with {study} at the {workshop}',
   // One step back for a missing input (`panels.md` § Add order, and an idea's page): the recipe that makes it, or where it comes from.
   'ui.orders.pick.make_at': '{recipe} at {where}',
@@ -3090,9 +3086,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.count_limit': 'An order is for {min} to {max}.',
   'ui.orders.vanished': 'That order has finished.',
   'ui.orders.done_fixed': 'That order is finished: [r] orders it again.',
-  'ui.orders.study_fixed': 'A study is ordered once, of its trials: only its priority and place change.',
-  'ui.orders.study_row': 'Study: {study} {points}/{size} points · {status}',
-  'ui.orders.study_done': 'Study: {study} · worked out',
+  'ui.orders.study_fixed': 'Research is ordered once, for all its trials: only its priority and place change.',
+  'ui.orders.study_row': 'Research: {study} {points}/{size} points · {status}',
+  'ui.orders.study_done': 'Research: {study} · done',
   'ui.orders.study_line': 'A trial uses {stuff}.',
   'ui.orders.first': 'That order is already first in its queue.',
   'ui.orders.last': 'That order is already last in its queue.',
@@ -3100,8 +3096,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.picker.title': 'Add order',
   'ui.orders.picker.find': 'Find',
   'ui.orders.picker.recent': 'Recent',
-  'ui.orders.picker.to_work_out': 'To work out',
-  'ui.orders.picker.not_worked_out': 'Not worked out yet',
+  'ui.orders.picker.to_work_out': 'Research',
+  'ui.orders.picker.not_worked_out': 'Not researched yet',
   'ui.orders.picker.other': 'Other',
   'ui.orders.picker.quantity': 'Quantity',
   'ui.orders.picker.keep': 'Keep ≥',
@@ -3110,7 +3106,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.picker.mode.maintain': 'keep ≥ {n} in stock',
   'ui.orders.picker.material': 'Material',
   'ui.orders.picker.where': 'Where',
-  'ui.orders.picker.study': 'A study is ordered once: dwarves make its trials until the hall knows it.',
+  'ui.orders.picker.study': 'Research is ordered once: dwarves make its trials until the hall knows it.',
   'ui.orders.picker.memorial': 'For',
   'ui.orders.picker.slab_choose': 'whose name? ({n} to choose from)',
   'ui.orders.picker.slab_blank': 'nobody yet: a blank slab',
@@ -3140,21 +3136,21 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.workshop.suspend': '[S-s] suspend',
   'ui.workshop.resume': '[S-s] resume',
   'ui.workshop.deconstruct': '[x] take apart',
-  // 12 § Studies: the Workshop panel's "To work out" (panels.md § Workshop).
-  'ui.workshop.study': '[t] work it out',
-  'ui.workshop.to_work_out': 'To work out',
+  // 12 § Studies: the Workshop panel's "Research" (panels.md § Workshop).
+  'ui.workshop.study': '[t] research',
+  'ui.workshop.to_work_out': 'Research',
   'ui.workshop.study_after': '· after {study}',
   'ui.workshop.study_points': '{points}/{size} points',
   'ui.workshop.study_size': '{size} points',
-  'ui.workshop.no_studies': 'Nothing is left to work out here.',
-  'ui.workshop.study_again': '[t] again works out {study}.',
+  'ui.workshop.no_studies': 'Nothing is left to research here.',
+  'ui.workshop.study_again': '[t] again researches {study}.',
   'ui.study.the': 'the {name}',
-  'ui.study.worked_out_at': '{workshop} (worked out at {host})',
-  'ui.study.recipe_first': '{workshop} (work out {study} first)',
-  'ui.hint.study_where': 'The hall works out {workshop} at {host} before it can build one.',
-  'ui.study.ordered': 'Ordered: work out {study} at {where}.',
-  'ui.study.already': 'Already being worked out at {workshop}.',
-  'ui.study.after': '{study} must be worked out first.',
+  'ui.study.worked_out_at': '{workshop} (researched at {host})',
+  'ui.study.recipe_first': '{workshop} (research {study} first)',
+  'ui.hint.study_where': 'The hall researches {workshop} at {host} before it can build one.',
+  'ui.study.ordered': 'Ordered: research {study} at {where}.',
+  'ui.study.already': 'Already being researched at {workshop}.',
+  'ui.study.after': '{study} must be researched first.',
   'ui.study.opens_workshop': 'Lets the hall build {workshop}.',
   'ui.study.opens_recipes': 'Opens {recipes}.',
   // T-1662: what the workshop itself takes, said with its study and with the study's end (`workshop-cost.ts`).
@@ -3299,7 +3295,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.depot.offers': 'To send, a key a kind',
   'ui.depot.offers.for': 'To send, at {civ} prices',
   'ui.depot.offer': '[{key}] {n} {goods}',
-  'ui.depot.offer.help': 'Sends {n} {goods} to {depot}. Food and drink: only what the hall does not need for {days} days.',
+  'ui.depot.offer.help': 'Sends {n} {goods} to {depot}. The hall keeps food and drink for {days} days, {cloth} cloth and bandages for wounds, and what its orders, buildings and wishes wait for.',
   'ui.depot.on_way': '{n|stack|stacks} on the way here.',
   'ui.depot.sent': '{n} {goods} marked for {depot}.',
   'ui.depot.trade': '[t] trade',
@@ -3772,6 +3768,12 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.build.would_seal': 'seals {n|dwarf|dwarves} from the {home}',
   'ui.build.powder_way': 'The powder will pass the {fire} at ({x},{y},z{z}). It may go off.',
   'ui.build.powder_way.flames': 'fire',
+  // T-1827: the parts of the question `c_shuts_off`.
+  'ui.build.ask.hearth': '{n|dwarf|dwarves} would have no way to the hearth.',
+  'ui.build.ask.behind': 'No way would be left to {what}.',
+  'ui.build.ask.beds': '{n|bed|beds}',
+  'ui.build.ask.drink': 'the drink in store',
+  'ui.build.ask.both': '{beds} and {drink}',
   'ui.build.would_shut_out': 'shuts {n|dwarf|dwarves} out',
   'ui.build.seals.hall': 'hall',
   'ui.build.seals.wagon': 'wagon',
@@ -3870,6 +3872,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.weapon': 'Gear [w] weapon [{value} ▾]',
   'ui.military.armor': '  [g] armor [{value} ▾]',
   'ui.military.ranged': '  [j] ranged {mark}',
+  'ui.military.one_kind': '  [u] one kind for all {mark}',
+  'ui.military.own_kind': '    {name} keeps to the {weapon}.',
+  'ui.military.own_kind_lacks': '    {name} is best with the {weapon}, and none is free.',
   'ui.military.draughts': '  [S-d] draughts: {list}',
   'ui.military.draughts_none': 'none',
   'ui.military.choice.draughts': 'Draughts, in the order drunk',
@@ -4013,7 +4018,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'reject.out_of_bounds': 'out of bounds',
   'reject.not_discovered': 'that is not discovered yet',
   'reject.precondition_failed': 'that cannot be done here',
-  'reject.not_known': 'not worked out yet',
+  'reject.not_known': 'not researched yet',
   'reject.no_inspiration': 'that idea is gone',
   'reject.no_traveller': 'nobody is at the door, or by the hearth, to answer',
   'reject.no_feast': 'there is no feast to answer for now',
@@ -4079,7 +4084,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.reject.not_found.SendSortie': 'the place, or somebody who was to go, is not there any more',
   'ui.reject.not_found.PayRansom': 'nobody asks a price for that one now',
   'ui.reject.precondition_failed.CancelSortie': 'they have left the map and nothing can be sent after them',
-  'ui.reject.not_known.building': '{name} is not worked out yet: it is studied at the {host}.',
+  'ui.reject.not_known.building': '{name} is not researched yet: that is done at the {host}.',
   'ui.reject.fixed_footprint.building': '{name} has a fixed footprint; width and height cannot be changed.',
   'reject.fixed_footprint': 'The building has a fixed footprint.',
   'ui.reject.not_found.zone': 'that zone no longer exists',
@@ -4548,6 +4553,11 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 24 § Inspection: a dead dwarf's body, which is no goods.
   'ui.look.dead.was_titled': 'Was {profession}, and the {title}. {death}',
   'ui.look.dead.waiting': 'Waits for a coffin: [o] makes one, [b] sets it in a tomb [z].',
+  'ui.look.dead.awaited.wait': 'Nobody goes for the body: {beast} is still about here. {n|day|days} more at most. [x] leaves it here for now.',
+  'ui.look.dead.awaited.leave': 'Left here until {beast} is gone. [x] takes that back.',
+  'ui.look.dead.awaited.now': 'To be fetched, though {beast} is still about here.',
+  'ui.look.dead.fetch': '[b] fetch it now',
+  'ui.look.dead.fetch_not': '[b] wait for the beast to go',
   'ui.look.dead.ready': 'A coffin is ready. A hauler will come.',
   'ui.look.dead.begun': 'A hauler is on the way, to the coffin.',
   'ui.look.dead.carried': '{name} carries the body to its coffin.',
@@ -4838,6 +4848,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.care.no_way': 'Care: bleeding, and no medic can reach it to bandage it.',
   'ui.look.care.dressing_shut_out': 'Care: bleeding, and the cloth is outside the locked doors. [m] [1] opens them.',
   'ui.look.care.dressing_out_of_reach': 'Care: bleeding, and no medic can reach the cloth to bandage it.',
+  'ui.look.care.dressing_shut_out.depot': 'Care: bleeding, and the cloth is at {depot}, outside the locked doors. [m] [1] opens them.',
+  'ui.look.care.dressing_out_of_reach.depot': 'Care: bleeding, and the cloth is at {depot}, where no medic can reach it.',
   'ui.look.care.no_animal_care': 'Care: no one has Animal care enabled ([l] Labors).',
   'ui.look.care.bandage_waiting': 'Care: waiting to be bandaged.',
   'ui.look.care.waiting': 'Care: waiting for a medic.',
@@ -4976,6 +4988,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.cavern_breached': 'Cavern {cavern} is open at ({x},{y},z{z}). What lives there can walk in.',
   // T-1783: while water and rock lie between the hall and all that lives there.
   'announce.cavern_breached_kept': 'Cavern {cavern} is open at ({x},{y},z{z}). Water and rock keep what lives there from us, for now.',
+  'announce.cavern_hole': 'The dig has broken through to cavern {cavern} at ({x},{y},z{z}): one more way in, to wall up or to hang a door in.',
   'announce.cavern_breached_unplaced': 'A cavern has been breached.',
   // 03 § Discovery, T-1764: a further hall of a cavern breached before.
   'announce.cavern_hall.1': 'The first cavern goes on here: a hall we had not seen, by ({x},{y},z{z}).',
@@ -5602,6 +5615,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 17 § Player-facing behavior: the fortress has cloth, but none its carers can reach.
   'announce.dressing_shut_out': '{dwarf} is bleeding and the cloth is outside the locked doors: [m] [1] opens them; keep cloth in the hospital.',
   'announce.dressing_out_of_reach': '{dwarf} is bleeding and no medic can reach the cloth: keep cloth in the hospital.',
+  'announce.dressing_shut_out.depot': '{dwarf} is bleeding and the cloth is at {depot}, outside the locked doors: [m] [1] opens them; keep cloth in the hospital.',
+  'announce.dressing_out_of_reach.depot': '{dwarf} is bleeding and the cloth is at {depot}, where no medic can reach it: keep cloth in the hospital.',
+  'announce.dressing_shut_out.depot.many': '{count} dwarves are bleeding and the cloth is at {depot}, outside the locked doors: [m] [1] opens them; keep cloth in the hospital. {names}.',
+  'announce.dressing_out_of_reach.depot.many': '{count} dwarves are bleeding and the cloth is at {depot}, where no medic can reach it: keep cloth in the hospital. {names}.',
   'announce.dressing_held': '{dwarf} is bleeding and every bandage and cloth ({n}) is held for {others} other wounded, some of whom no one is tending: more dwarves with Medicine [l], or Calm [m] [1], free the carers.',
   'announce.dressing_promised': '{dwarf} is bleeding and every bandage and cloth ({n}) is on its way to {others} other wounded: weave more cloth at a loom, or buy some from a caravan.',
   'announce.no_dressing.many': '{count} dwarves are bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom. {names}.',
@@ -5659,6 +5676,15 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.engagement.fallen.many': '{fallen} have fallen.',
   'announce.alert_changed': 'The fortress alert is now {to}.',
   'announce.alert_changed.back': 'The fortress alert is now {to}. {squads} {n|!goes|!go} back to what {n|!it|!they} did before.',
+  'announce.alert_changed.stay': '{squads} {n|!stays|!stay} on duty while a foe is about.',
+  'announce.squads_stood_down': 'The danger is over. {squads} {n|!goes|!go} back to what {n|!it|!they} did before.',
+  'announce.soldier_called.hunger': 'A foe is inside the doors. {dwarf} has left a good soup to get cold.',
+  'announce.soldier_called.thirst': 'A foe is inside the doors. {dwarf} has put the mug down half full.',
+  'announce.soldier_called.sleep': 'The noise has woken {dwarf}, who is out of bed with one boot on.',
+  'announce.soldier_called.bed': 'A foe is inside the doors. {dwarf} was on the way to bed, and has turned round.',
+  'announce.soldier_called.seat': 'A foe is inside the doors. {dwarf} has got up from a well-earned seat.',
+  'announce.soldier_called.talk': 'A foe is inside the doors. {dwarf} has broken off in the middle of a story.',
+  'announce.training_idle': '{squad} is set to train and has no barracks to do it in. Zone one with [z] Barracks, then give it to the squad in Military with [b].',
   'announce.kill_recorded': '{killer} has slain {victim}.',
   'announce.killed_by_mistake': '{name} has died of {killer}\'s {missile}. It was a mistake.',
   'announce.kill_recorded.mistake': '{killer}\'s {missile} was the death of {victim}. It was a mistake.',
@@ -5739,6 +5765,12 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.loose_goods': '{things} lie loose: no stockpile takes them. Zones [z] sets what each takes.',
   'announce.loose_goods.one': '{things} lies loose: no stockpile takes it. Zones [z] sets what each takes.',
   'announce.loose_goods.more': 'other things',
+  // 24 § Announcements and the log, The great moments: the way to what the hall is at.
+  'announce.watch': ' [v] watch.',
+  'announce.watch_paused': ' [v] watch, [Space] go on.',
+  // 24 § Announcements and the log, Fine stone.
+  'announce.fine_stone': '{stone} ({n|# piece|# pieces}) has come in, and the order "{order}" takes any stone there is{more}. [o], then [f] on the order, names its stone.',
+  'announce.fine_stone.more': ', like {n|# other|# others}',
   'announce.sortie.home_tale': ' [v] The tale.',
   'announce.sortie.home_tale_dead': ' [v] The tale. [Space] goes on.',
   'announce.sortie.home.won': 'Our raiding party is home from {place}, and the place is taken: {home} of {sent} dwarves{beasts}.{tale}{taken}{takings}',
@@ -5865,6 +5897,11 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.monster_way': 'Something can now walk in from cavern {cavern}: {monsters}.',
   'announce.monster_way_at': 'Something can now walk in from cavern {cavern}: {monsters}. The way is open at ({x},{y},z{z}).',
   // 18 § Cavern monsters, Keep out (T-1810).
+  'announce.dead_awaited.offer': 'Nobody goes for the body while {beast} is about there, for {n|day|days} at most. [x] Leave {name} there for now.',
+  'announce.dead_awaited.leave': '{who} {n|!lies|!lie} out there until {beast} is gone. The friends will have their say, and perhaps the dead. [x] takes that back.',
+  'announce.dead_awaited.now': 'Somebody goes for {who}, whether {beast} is about or not.',
+  'announce.dead_awaited.wait': 'Nobody goes for {who} while {beast} is about, for a few days at most.',
+  'announce.dead_awaited.over': '{who} {n|!has|!have} lain out there for {days|day|days}, and {beast} is still about. Whoever fetches the dead goes now. [x] leaves {n|!the body|!them} there for now.',
   'announce.keep_out.below': '{n|of us is|of us are} down there.',
   'announce.keep_out.no_drink': 'All we have to drink is down there.',
   'announce.keep_out.no_water': 'There is no drink, and the nearest water is down there.',
@@ -5990,6 +6027,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // Kept in Memory (14 § Burial, The remembered; 24 § Inspection, Epitaphs): the epitaph's sentences.
   'ui.epitaph.name': '{name}.',
   'ui.epitaph.profession': '{profession}.',
+  'ui.epitaph.thane': 'Thane.',
+  'ui.epitaph.profession_thane': '{profession} and Thane.',
+  'ui.epitaph.tail_last': 'The last of the first seven.',
   'ui.epitaph.age': 'Aged {n}.',
   'ui.epitaph.kills': 'Slew {n|enemy|enemies}.',
   'ui.epitaph.death': '{death}, Year {year}.',
@@ -6012,17 +6052,123 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.epitaph.died.held_abroad': 'Taken on our raid',
   'ui.epitaph.died.other': 'Died',
   'ui.epitaph.tail.stoic': 'Did not complain.',
+  'ui.epitaph.tail.stoic.2': 'Said it was nothing. It was something.',
+  'ui.epitaph.tail.stoic.3': 'Had seen worse. Would not say where.',
   'ui.epitaph.tail.sensitive': 'Felt it all.',
+  'ui.epitaph.tail.sensitive.2': 'Cried at the good news too.',
+  'ui.epitaph.tail.sensitive.3': 'Minded, and said so kindly.',
   'ui.epitaph.tail.gregarious': 'Told the one about the cat.',
+  'ui.epitaph.tail.gregarious.2': 'Knew everybody. Was late for that reason.',
+  'ui.epitaph.tail.gregarious.3': 'Had one more story. There is always one more.',
   'ui.epitaph.tail.solitary': 'Preferred it quiet. Has it now.',
+  'ui.epitaph.tail.solitary.2': 'Ate at the end of the table, and liked it there.',
+  'ui.epitaph.tail.solitary.3': 'Left before the singing.',
   'ui.epitaph.tail.brave': 'Went first.',
+  'ui.epitaph.tail.brave.2': 'Never asked how many there were.',
+  'ui.epitaph.tail.brave.3': 'Was told to wait. Did not hear it.',
   'ui.epitaph.tail.timid': 'Went last, and said so.',
+  'ui.epitaph.tail.timid.2': 'Checked the door twice. Rightly.',
+  'ui.epitaph.tail.timid.3': 'Was afraid, and came all the same.',
   'ui.epitaph.tail.patient': 'Was in no hurry.',
+  'ui.epitaph.tail.patient.2': 'Could wait for bread to rise, and did.',
+  'ui.epitaph.tail.patient.3': 'Let the others go first. All of them.',
   'ui.epitaph.tail.restless': 'Could not sit still. Can now.',
+  'ui.epitaph.tail.restless.2': 'Was always just back from somewhere.',
+  'ui.epitaph.tail.restless.3': 'Paced. There is a groove.',
   'ui.epitaph.tail.tidy': 'Kept a clean bench.',
+  'ui.epitaph.tail.tidy.2': 'Would have straightened this stone.',
+  'ui.epitaph.tail.tidy.3': 'Folded things. Then folded them again.',
   'ui.epitaph.tail.messy': 'Never found the same tool twice.',
+  'ui.epitaph.tail.messy.2': 'The tools are still turning up.',
+  'ui.epitaph.tail.messy.3': 'Knew where everything was, roughly.',
   'ui.epitaph.tail.greedy': 'Owed nobody. Was owed by several.',
+  'ui.epitaph.tail.greedy.2': 'Counted it every evening. It was all there.',
+  'ui.epitaph.tail.greedy.3': 'Meant to give it back.',
   'ui.epitaph.tail.ascetic': 'Needed little.',
+  'ui.epitaph.tail.ascetic.2': 'Left one spoon.',
+  'ui.epitaph.tail.ascetic.3': 'Slept on the floor by choice. The bed is as new.',
+  // 24 § Inspection, What the hall tells of him: each deed in one line, the many of a kind as one.
+  'ui.person.head.0': 'What the hall tells of him',
+  'ui.person.head.1': 'What the hall tells of her',
+  'ui.person.when.this': 'this {season}',
+  'ui.person.when.of': 'in the {season} of Year {year}',
+  'ui.person.came.first': 'Came with the first wagon.',
+  'ui.person.came.known': 'Came to the hall {when}.',
+  'ui.person.came.wave': 'Came to the door {when}, one of {many}.',
+  'ui.person.came.wave.alone': 'Came to the door {when}, alone.',
+  'ui.person.came.child': 'Came to the hall {when}, as a child.',
+  'ui.person.came.feast': 'Came {when}, having heard about the feast.',
+  'ui.person.came.heard': 'Came {when}, having heard about our {room}.',
+  'ui.person.came.traveller': 'Knocked, out of the snow, {when}, and stayed.',
+  'ui.person.came.guest': 'Came as a guest {when}, and has not left.',
+  'ui.person.came.guest.thane': 'Was found under the table {when}, after the guests had gone home, and stayed.',
+  'ui.person.came.guest.kin': 'Came {when} to the grave of {dead}, and stayed near it.',
+  'ui.person.came.guest.kin.bare': 'Came to a grave of ours {when}, and stayed near it.',
+  'ui.person.came.freed': 'Was let out of a cage by our raid {when}, and came along.',
+  'ui.person.captive.one': 'Was lost at {place}, and came home {when}, after {n|day|days}.',
+  'ui.person.artifact.one': 'Made {what} {when}.',
+  'ui.person.thane.one': 'Became Thane {when}.',
+  'ui.person.thane.was': 'Was made Thane {when}, and is no longer.',
+  'ui.person.buried.one': 'Carried {one} to the grave {when}.',
+  'ui.person.buried.two': 'Carried {one} to the grave, and {last} after.',
+  'ui.person.buried.many': 'Has carried {n} of ours to the grave, {last} the latest.',
+  'ui.person.kill.one': 'Slew {a_what} {when}.',
+  'ui.person.kill.bare': 'Has slain {n|enemy|enemies}.',
+  'ui.person.kill.many': 'Has slain {n} enemies, {a_what} among them.',
+  'ui.person.embers.one': 'Carried the embers to the new hearth {when}.',
+  'ui.person.legendary.one': 'Became a legend at {what} {when}.',
+  'ui.person.barrow.one': 'Opened the old mound {when}.',
+  'ui.person.star.one': 'Was the first of us down in the pit where the star fell, {when}.',
+  'ui.person.bones.one': 'Stood in the ribs of something long dead {when}.',
+  'ui.person.hart.one': 'Saw the white hart {when}.',
+  'ui.person.saved.one': 'Stopped the bleeding of {one} {when}.',
+  'ui.person.saved.many': 'Has stopped somebody\'s bleeding {n} times, {one} the latest.',
+  'ui.person.limb.one': 'Lost {a_what} {when}.',
+  'ui.person.adult.one': 'Grew up here, and came of age {when}.',
+  'ui.person.names.one': 'Read the names on the Night of Names {when}.',
+  'ui.person.names.many': 'Has read the names on {n} Nights of Names.',
+  'ui.person.sortie.one': 'Went out to {place} {when}, and came home.',
+  'ui.person.sortie.many': 'Has gone out {n} times and come home {n} times, from {place} the last.',
+  'ui.person.blast.one': 'Set off a blast {when}.',
+  'ui.person.visit.one': 'Sat by the grave of {one} {when}.',
+  'ui.person.visit.many': 'Has sat {n} times with {one}, who is dead.',
+  'ui.person.spit.one': 'Was spat on by a camel {when}.',
+  'ui.person.spit.many': 'Has been spat on by a camel {n} times.',
+  'ui.person.fall.one': 'Fell {n|level|levels} {when}, and got up.',
+  'ui.person.study.one': 'Worked out {a_what} {when}, before anybody else here.',
+  'ui.person.masterwork.one': 'Made a masterwork {when}: {a_what}.',
+  'ui.person.masterwork.many': 'Has made {n} masterworks, {a_what} the latest.',
+  'ui.person.broke.one': 'Had a bad day {when}, and something got broken.',
+  'ui.person.meals.one': 'Cooked the hall\'s first fine meal {when}.',
+  'ui.person.brew.one': 'Brewed the hall\'s first barrel {when}.',
+  'ui.person.metal.one': 'Poured the hall\'s first bar {when}: {what}.',
+  'ui.person.hunt.one': 'Brought down {a_what} {when}.',
+  'ui.person.hunt.many': 'Has brought down {n} beasts, {a_what} the latest.',
+  'ui.person.grove.one': 'Was the first of us among the trees that shine, {when}.',
+  'ui.person.fossil.one': 'Found a fish in the rock {when}.',
+  'ui.person.bats.one': 'Found where the bats hang {when}.',
+  'ui.person.best.one': 'Brought in the most for the harvest {when}, and was told so.',
+  'ui.person.best.many': 'Has brought in the most for {n} harvests, and was told so each time.',
+  'ui.person.fish.one': 'Caught {a_what} {when}.',
+  'ui.person.vein.one': 'Struck the first {what} {when}.',
+  'ui.person.wake.one': 'Sat up at the wake of {one} {when}.',
+  'ui.person.wake.many': 'Has sat up at {n} wakes, that of {one} the latest.',
+  'ui.person.healed.one': 'Was mended in our hospital {when}.',
+  'ui.person.pet_the': 'The {species}',
+  'ui.person.pet_named': '{name} the {species}',
+  'ui.person.pet.0': '{pet} has him. He was not asked.',
+  'ui.person.pet.1': '{pet} has her. She was not asked.',
+  'ui.person.pets.0': 'Belongs to {n} animals. He was not asked.',
+  'ui.person.pets.1': 'Belongs to {n} animals. She was not asked.',
+  // The dead by what they were: the Night of Names.
+  'ui.person.dead.craft': '{name} the {craft}',
+  'ui.person.dead.thane': '{name} the Thane',
+  'ui.person.dead.craft_thane': '{name} the {craft} and Thane',
+  'announce.names_read.last_of_first': 'With {name} the first seven are all gone.',
+  'announce.last_of_first': '{name} was the last of the first seven. Nobody is left who saw the place before there was a door.',
+  // 24 § Announcements and the log, Quiet weeks (`ui/quiet-days.ts`): the pronouns of a line (its words are in `ui/quiet-lines.ts`).
+  'ui.person.words.0': 'he him his',
+  'ui.person.words.1': 'she her her',
   // The tomb panel's dead (`ui-screens/panels.md` § Zones) and the legend record's.
   'ui.zone.tomb.rest': "Rest here: {n} of the hall's dead",
   'ui.zone.tomb.ancestors': 'Ancestors near: +{n} to all',
@@ -6064,7 +6210,15 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.harvest.where.rain': 'by the hearth, for the rain',
   'ui.harvest.where.cold': 'by the hearth, for the cold',
   'ui.harvest.where.wood': 'by the hearth, for want of a log',
+  'ui.harvest.where.shut': 'by the hearth, for the {what} shuts the way out',
+  'ui.harvest.where.no_way': 'by the hearth, for want of a way out',
   'ui.harvest.where.door': 'by the hearth, for want of level ground outside',
+  'ui.harvest.place.out': 'The fire will burn at ({x},{y},z{z}), if the sky stays dry.',
+  'ui.harvest.place.door': 'The hall will sit by its hearth: there is no level ground for a fire before the way out.',
+  'ui.harvest.place.shut': 'The hall will sit by its hearth: the {what} at ({x},{y},z{z}) shuts the way out.',
+  'ui.harvest.place.no_way': 'The hall will sit by its hearth: there is no way out.',
+  'ui.harvest.place.wood': 'The hall will sit by its hearth: there is no log for a fire.',
+  'announce.harvest.place': 'Tomorrow is the harvest evening. {place}',
   'ui.harvest.no_table': 'good intentions',
   'ui.harvest.best': '{name} brought in the most, and was told so.',
   'ui.harvest.morning.seed': 'The best of the {kinds} is put by for seed. Next year should be the better for it.',
@@ -6083,6 +6237,12 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.harvest.many.frostberry': 'frostberries',
   'ui.harvest.want.crop': '{n} {kinds}',
   'ui.harvest.how.crop': 'From the fields: there is seed for it, or it stands there.',
+  'ui.harvest.how.sow': 'From the fields: sow it by {date}.',
+  'ui.harvest.how.sow_today': 'From the fields: today is the last day to sow it.',
+  'ui.harvest.how.sow_rest': 'What stands in the fields will give about {n}. Sow the rest by {date}.',
+  'ui.harvest.how.enough': 'From the fields: enough of it stands there.',
+  'ui.harvest.how.late': 'Too late to sow: it would not be ripe in time.',
+  'ui.harvest.how.late_some': 'Too late to sow more. What stands in the fields will give about {n}.',
   'ui.harvest.how.wild': 'Off the bushes: Designate [d], Gather plants.',
   'ui.harvest.how.brew_any': 'From the still, of any crop that makes one.',
   'ui.harvest.title': 'The harvest evening',
@@ -6145,6 +6305,12 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.harvest.tale.hunt': '{by} told of {who} and {a_what}, and the tree they were both behind.',
   'ui.harvest.tale.fish': '{by} told of {who} and {a_what}. The arms went very far apart.',
   'ui.harvest.tale.hearth': '{by} told of the first night at the hearth, which some of them remember being at.',
+  // The one it happened to is dead, or away, and says nothing.
+  'ui.harvest.tale.kill.gone': '{by} told how {who} slew {a_what}. {who} was not there to correct the size of it, so it was left as it was.',
+  'ui.harvest.tale.fall.gone': '{by} told how {who} fell {n} levels, and got up again. It was told twice.',
+  'ui.harvest.tale.hart.gone': '{by} told of the white hart that {who} saw, exactly as {who} used to tell it.',
+  'ui.harvest.tale.spit.gone': '{by} told of {who} and the camel, and did both voices.',
+  'ui.harvest.tale.broke.gone': '{by} told of {who} and the bad day, kindly. Everybody has had one.',
   'ui.harvest.tale_again': 'It has grown since it was last told.',
   'ui.units.midwinter.offered': 'A midwinter feast in {n|day|days}? Your answer: [f].',
   'ui.units.midwinter.called': 'The midwinter feast is in {n|day|days} [f].',
@@ -6345,6 +6511,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.guest.takes.thane': 'For one evening the whole hall sits down with them. They will look for:',
   'ui.guest.part.ale': '{n|drink|drinks}',
   'ui.guest.part.meals': '{n|good meal|good meals}',
+  'ui.guest.kept': 'The good meals are kept for the guests: till that evening the hall eats what else there is first.',
   'ui.guest.part.seats': '{n|seat|seats} at a table',
   'ui.guest.part.hall': 'A hall to eat in, {tier} at least',
   'ui.guest.part.beds': '{n|bed|beds} that nobody owns',
@@ -6899,51 +7066,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.with_carving': '{summary} · {carving}',
 });
 
-/** A `StringKey`'s text with `{placeholders}` filled; the key itself when no row has it. */
-export class Strings {
-  private readonly content: Readonly<Record<string, string>>;
-
+/** The game's words: the table over every default. */
+export class Strings extends StringTable {
   constructor(registry?: Registry) {
-    this.content =
-      registry !== undefined && registry.hasDerived('strings')
-        ? registry.derived<Readonly<Record<string, string>>>('strings')
-        : {};
+    super(registry, UI_STRINGS);
   }
-
-  has(key: string): boolean {
-    return this.content[key] !== undefined || UI_STRINGS[key] !== undefined;
-  }
-
-  get(key: string, params: Readonly<Record<string, string | number>> = {}): string {
-    const raw = this.content[key] ?? UI_STRINGS[key] ?? key;
-    return fill(raw, params);
-  }
-
-  /** Every template whose key starts with `prefix`, the content's over the UI table's (T-720: the legend reads a line's key back from its text). */
-  templates(prefix: string): [string, string][] {
-    const out = new Map<string, string>();
-    for (const [key, value] of Object.entries(UI_STRINGS)) if (key.startsWith(prefix)) out.set(key, value);
-    for (const [key, value] of Object.entries(this.content)) if (key.startsWith(prefix)) out.set(key, value);
-    return [...out];
-  }
-}
-
-/**
- * `"{dwarf} has found {material}."` with the named values; unknown placeholders stay.
- * Plural forms `{count|singular|plural}` format as count and chosen noun (e.g. `{n|table|tables}`
- * yields "1 table" or "4 tables"; `!` prefix on singular yields only the noun).
- */
-export function fill(template: string, params: Readonly<Record<string, string | number>>): string {
-  return template.replace(/\{(\w+)(?:\|([^|}]+)\|([^|}]+))?\}/g, (whole, name: string, singular?: string, plural?: string) => {
-    const value = params[name];
-    if (value === undefined) return whole;
-    if (singular !== undefined && plural !== undefined) {
-      const isOne = Number(value) === 1;
-      const form = isOne ? singular : plural;
-      if (form.startsWith('!')) return form.slice(1);
-      if (form.includes('#')) return form.replace(/#/g, String(value));
-      return `${value} ${form}`;
-    }
-    return String(value);
-  });
 }

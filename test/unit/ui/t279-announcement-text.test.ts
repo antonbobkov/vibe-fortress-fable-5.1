@@ -28,12 +28,13 @@ function world(seed: string): { w: TestWorld; log: AnnouncementLog } {
 const ABROAD: Record<string, unknown> = { ransom: true, good: 'drink', material: 'ale', skill: 'cooking', civ: 'hillfolk' };
 
 /** An event with every field of its catalog row filled with a value the announcement can read. */
-function sample(type: EventType, ids: { dwarf: number; beast: number; item: number; tile: number }, keyValue: string | undefined, keyField: string | undefined): GameEvent {
+function sample(type: EventType, ids: { dwarf: number; beast: number; item: number; tile: number; squad: number }, keyValue: string | undefined, keyField: string | undefined): GameEvent {
   const event: Record<string, unknown> = { type };
   for (const raw of EVENT_FIELDS[type].split(',')) {
     const name = raw.replace(/[[\]\s?]/g, '').replace(/\{.*$/, '');
     if (name === '') continue;
     if (name === 'itemId') event[name] = ids.item;
+    else if (name === 'squads') event[name] = [ids.squad];
     else if (name === 'tile') event[name] = ids.tile;
     else if (name === 'foot') event[name] = ids.tile;
     else if (name === 'heads') event[name] = [ids.tile];
@@ -69,6 +70,8 @@ describe('T-279 no announcement prints a raw placeholder, an empty hole or a dou
     const dwarf = w.spawnDwarf({ at: w.index(10, 10, Z) });
     const beast = w.spawnCreature('deer', w.index(11, 10, Z), 'wild');
     const item = w.spawnItem('log', 'pine', w.index(12, 10, Z), 1);
+    w.game.world.applyCommand({ type: 'CreateSquad', name: 'The Hearthguard' });
+    const squad = w.game.world.entities.with(C.Squad)[0] ?? 0;
     // A barrow's lines name its place, which is read from 03's record of it.
     (w.game.world.scheduler.byId('03') as TerrainSystem).core.barrows.push({ centre: w.index(20, 20, Z - 1), stone: w.index(20, 20, Z + 1), openAt: -1, byId: 0, opened: false, goods: [] });
     // A far place is read as the hall has been told of it (27).
@@ -86,7 +89,7 @@ describe('T-279 no announcement prints a raw placeholder, an empty hole or a dou
       const values: (string | undefined)[] = spec.keyField === undefined ? [undefined]
         : Object.keys(UI_STRINGS).filter((key) => key.startsWith(`${spec.stringKey}.`)).map((key) => key.slice(spec.stringKey.length + 1));
       for (const value of values) {
-        const event = sample(type, { dwarf, beast, item, tile: w.index(12, 10, Z) }, value, spec.keyField);
+        const event = sample(type, { dwarf, beast, item, tile: w.index(12, 10, Z), squad }, value, spec.keyField);
         const fields = event as unknown as Record<string, number>;
         if (spec.atLeast !== undefined) fields[spec.atLeast.field] = spec.atLeast.value;
         if (spec.atMost !== undefined) fields[spec.atMost.field] = spec.atMost.value;

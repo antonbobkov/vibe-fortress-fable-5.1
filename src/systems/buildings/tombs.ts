@@ -203,7 +203,8 @@ export class TombKeeper {
     for (const t of candidates) {
       const after = parts(t);
       if (after.n > before.n) continue;
-      if (pass.some((p) => p !== t && !after.entered.has(after.of.get(p) ?? -1))) continue;
+      // A tile already shut off (by a statue, by a coffin placed by hand) is no worse for one coffin more (T-1827).
+      if (pass.some((p) => p !== t && before.entered.has(before.of.get(p) ?? -1) && !after.entered.has(after.of.get(p) ?? -1))) continue;
       const coffins = [...blocked.filter((c) => sides(c).some((s) => before.of.has(s))), t];
       if (!coffins.every((c) => sides(c).some((s) => s !== t && after.of.has(s)))) continue;
       if (this.buildings.ghost(typeId, t, 0).reason !== null) continue;

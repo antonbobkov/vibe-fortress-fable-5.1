@@ -213,6 +213,9 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | The size of it, corrected upward | At the harvest fire a deed out of the hall's own past is told larger than it was, and the one who did it corrects it, upward (T-1813) | 10 § The harvest evening | Keep |
 | A place left at the fire | Where somebody was buried of late, a place is left for them at the harvest evening. "Nobody says whose idea it was" (T-1813) | 10 § The harvest evening | Keep |
 | Asleep with the harvest | Somebody falls asleep by the fire with both arms round the berries; a pumpkin is weighed by sitting on it (T-1813) | 10 § The harvest evening | Keep |
+| What the hall tells of him | A dwarf's card says what the log used to forget: whom he carried to the grave, what he slew, whose wake he sat at, that the cat has him, and that he was found under the table after the guests had gone home (T-1826) | 24 § Inspection, *What the hall tells of him* | `persons` of the UI's state |
+| No two stones alike | The dead lie under their craft, "Cook and Thane", not "Recruit"; no two epitaphs in a hall end with the same words; the last of the first seven has a line of his own; and at the harvest fire the dead do not correct the tale (T-1826) | 24 § Inspection, *Epitaphs* | `lastSentences` |
+| Quiet weeks | When nothing has happened to anybody for days, the log says one small true thing: who has not been outside since the snow, who still lays two places, who sleeps in a bed another made, who has one friend. Seventy-nine of them, each only when it is so, none twice in three years (T-1826) | 24 § Announcements and the log, *Quiet weeks* | `QUIET_LINES` |
 
 ## Candidates, not yet planned
 
@@ -484,6 +487,9 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | Nobody goes down there | A beast is about below, and the hall may be told to stay out until it is gone: ten put down their axes and come up the long way round, and the mushroom wood waits. Whoever has the thing between him and the stair sits still in the dark (T-1810) | 18 § Cavern monsters, *Keep out* | the `h` key; `threats.keptOut` |
 | Let it lie | A bear asleep outside a door keeps who is behind it in for three hours. Then he goes round it, and the log says so once: "It did neither, and Olaf goes round it." | 10 § Behavior selection | `dwarves/sleeping-beast.ts` |
 | A hand on the wound | Down in the dark, with the beast between them and the stair, somebody kneels by the one who lies there and holds the wound shut, for hours if need be. Another looks for a rag. She is still alive when the way is clear, unless the one who holds her gets too thirsty (T-1815) | 18 § Cavern monsters, *The wounded* | `Brain.holds`, `WOUND_LOOK_TICKS` |
+| One boot on | A foe is in the street, and the squad is at supper: "A foe is inside the doors. Leif Saltbeard has left a good soup to get cold." The noise wakes who sleeps near it, "out of bed with one boot on" (T-1825). The soup stays cold | 16 § Squads, *A foe inside the doors* | `INSIDE_TILES`, `NOISE_TILES` |
+| Leave her for now | The boar that killed one of the hall is still there, and nobody goes for the body. The player may say how long: fetch it now and perhaps lose another, or leave it, and have the friends and perhaps the ghost to answer to (T-1824) | 11 § Blocking and retry, *Where one of us fell* | the `x` key; `DEATH_WAIT_DAYS` |
+| The statue in the doorway | The evening before the harvest fire: "The hall will sit by its hearth: the statue at (82,46,z24) shuts the way out." There is one day to move a masterpiece that somebody was proud of (T-1822) | 10 § The harvest evening, *The place is known beforehand* | the `HarvestPlace` line |
 
 ## Declined
 

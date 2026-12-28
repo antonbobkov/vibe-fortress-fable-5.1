@@ -147,7 +147,7 @@
   {
     "context": "map",
     "key": "v",
-    "action": "the tale of a party that is home, while its line stands"
+    "action": "the tale of a party that is home, while its line stands; else what the hall is at"
   },
   {
     "context": "map",
@@ -202,7 +202,7 @@
   {
     "context": "map",
     "key": "x",
-    "action": "with a building tool: cycle material"
+    "action": "with a building tool: cycle material; with none: leave the dead where a beast is about, or take that back"
   },
   {
     "context": "map",
@@ -837,7 +837,7 @@
   {
     "context": "workshop_panel",
     "key": "[t]",
-    "action": "work out the chosen study here (a fortress that studies)"
+    "action": "research the chosen entry here"
   },
   {
     "context": "workshop_panel",
@@ -1103,6 +1103,11 @@
     "context": "military_panel",
     "key": "[j]",
     "action": "ranged or melee"
+  },
+  {
+    "context": "military_panel",
+    "key": "[u]",
+    "action": "one kind of weapon for all"
   },
   {
     "context": "military_panel",

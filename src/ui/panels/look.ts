@@ -26,9 +26,11 @@ import { carvingAt } from '../carvings';
 import { graveGoodLine, keeperLine, restlessLine } from '../barrows';
 import { creatureName, creatureNameOf } from '../creature-name';
 import { epitaphAt } from '../epitaph';
+import { personLines } from '../persons';
 import { goodsWaiting, goodsWaitText } from '../goods-wait';
 import { jobWaitText } from '../job-wait';
 import { stocksTopCategory } from '../stock-category';
+import { dressingsDepot } from '@systems/health/depot-dressings';
 import { noDressingToBeHad } from '../hospital';
 import { locksHold } from '../shut-in';
 import type { AnimalsReader } from '@systems/animals/reader';
@@ -478,7 +480,8 @@ export function careLine(readers: ReaderSet, registry: Registry, strings: String
     if (bandaging?.state === 'blocked' && bandaging.blockedReason === 'missing_input') {
       const away = noDressingToBeHad({ readers, registry }) ? 'ui.look.care.no_dressing'
         : locksHold(readers) ? 'ui.look.care.dressing_shut_out' : 'ui.look.care.dressing_out_of_reach';
-      return say(away, {}, true);
+      const depot = away === 'ui.look.care.no_dressing' ? 0 : dressingsDepot(readers, registry);
+      return depot === 0 ? say(away, {}, true) : say(`${away}.depot`, { depot: buildingName({ readers, registry }, depot) }, true);
     }
     // T-1364: its bandaging waits for a medic who cannot get to it (a locked door, a cut-off hall).
     if (bandaging?.state === 'blocked' && bandaging.blockedReason === 'unreachable' &&
@@ -1194,6 +1197,12 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
       const likes = likesText(readers, registry, strings, id);
       if (likes !== null) for (const text of hangingRows(likes, rect.cols - 2)) line(text);
       line(productivityText(readers, strings, id));
+    }
+    // § Inspection, What the hall tells of him: after what it is, what it has done.
+    const told = dwarf ? personLines({ readers, registry, strings }, id) : [];
+    if (told.length > 0) {
+      line(strings.get(`ui.person.head.${readers.entities.get(id, C.Creature)?.sex ?? 0}`), t.key);
+      for (const text of told) wrapped('  ', text);
     }
     // 15 gives moods to dwarves: a fortress animal has no mood line.
     if (dwarf && has(readers, '15')) {

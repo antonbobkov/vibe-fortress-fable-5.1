@@ -183,7 +183,7 @@ describe('T-M1-14 mouse model', () => {
     const game = await fortressGame();
     game.pointerMove(cell(game, 5, 6));
     expect(game.fortress.hoverLine()).toBe('Loam floor');
-    expect(game.fortress.statusRow2()).toMatch(/^\[d\] dig/);
+    expect(game.fortress.statusRow2()).toMatch(/^\[d\] designate/);
   });
 });
 
@@ -276,6 +276,7 @@ describe('T-M1-14 announcements', () => {
       CavernBreached: 'alert',
       // T-1753: three have fled one job in a day.
       JobTurnedBack: 'alert',
+      DeadAwaited: 'note',
       // T-1643: 14's dormitory given to one dwarf.
       RoomAssigned: 'note',
       CavernOpened: 'alert',
@@ -307,6 +308,9 @@ describe('T-M1-14 announcements', () => {
       ArtifactTakenUp: 'note',
       // T-1593: 16 § Squads, giving ground.
       SquadGaveGround: 'alert',
+      SquadsStoodDown: 'note',
+      SoldierCalled: 'note',
+      TrainingIdle: 'alert',
       ArtifactGained: 'note',
       ArtifactLost: 'note',
       BarrowDisturbed: 'alert',
@@ -566,7 +570,9 @@ describe('T-M1-14 announcements', () => {
       MidwinterFeast: 'alert',
       HarvestOffered: 'alert',
       HarvestBrought: 'note',
+      HarvestPlace: 'note',
       HarvestPassed: 'note',
+      HarvestCalled: 'alert',
       HarvestEvening: 'alert',
       HarvestLine: 'note',
       TravellerOffered: 'alert',

@@ -1,6 +1,8 @@
 # T-1824 — Whoever fetches the dead dies on the same spot
 
-**Source:** [play-test 60](../../reports/audits/2026-12-27-playtest-60.md), finding 5 · **Kind:** idea · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-27.
+
+**Source:** [play-test 60](../../../reports/audits/2026-12-27-playtest-60.md), finding 5 · **Kind:** idea · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

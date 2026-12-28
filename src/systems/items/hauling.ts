@@ -30,7 +30,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { ItemCore, ItemChange } from './api';
 import { UNRESERVABLE } from './counts';
 import { categoryUnder } from './facts';
-import { CHUNK_SIZE } from '@core/constants';
+import { CHUNK_SIZE, TICKS_PER_DAY } from '@core/constants';
 import { ASIDE_RADIUS, HAUL_JOBS_PER_TICK, HAUL_TURN_TICKS, JOB_KEYS_KEPT, NO_HOME_RETURNS_PER_TICK } from './constants';
 import { HAUL_PRIORITY } from '@systems/jobs/constants';
 import { lowerBound, sortedHas, sortedInsert, sortedMerge, sortedRemove } from './state';
@@ -156,6 +156,16 @@ interface AsideBlock {
   readonly tiles: readonly TileIndex[];
 }
 
+/** What `requestContainers` reads of a stockpile's containers of a class. */
+interface ContainerPlan {
+  /** The room left in each, and whether nothing is laid in it. */
+  readonly rooms: { room: number; empty: boolean }[];
+  /** The least room a waiting good wants that no container has (0: none waits so). */
+  short: number;
+}
+
+type WantedClass = ContainerNeeded['needContainer'];
+
 interface PassCache {
   key: number;
   readonly stockpiles: readonly EntityId[];
@@ -166,7 +176,7 @@ interface PassCache {
    * `bestFor`'s answers that found no slot, by what it read of the item (its kind, the stockpile it lies on, its age and its units), for the kinds whose stockpiles
    * all answer by kind from the shared scans (`sharedKinds`). Forgotten with any reservation (`reserving`).
    */
-  readonly outcomes: Map<number, Map<number, Map<number, 'wait' | 'full' | null>>>;
+  readonly outcomes: Map<number, Map<number, Map<number, 'wait' | 'soon' | 'full' | null>>>;
   readonly sharedKinds: Map<number, boolean>;
 }
 
@@ -207,6 +217,8 @@ export class Hauling {
   private readonly beyond = new Set<EntityId>();
   private roomCache: { readonly key: number; readonly rooms: Map<string, number> } | null = null;
   private passCache: PassCache | null = null;
+  /** By stockpile and class, the most room a container `canFetch` could bring has; kept within a tick while nothing it reads changes. */
+  private fetchKept: { readonly tick: number; readonly key: number; readonly rooms: Map<string, number> } | null = null;
   /** Each item's haul and dump job keys, made once (a pass asks thousands of items whether they have a job). */
   private readonly jobKeys = new Map<EntityId, readonly [string, string]>();
   /**
@@ -247,6 +259,7 @@ export class Hauling {
 
   constructor(host: HaulHost) {
     this.host = host;
+    host.store.canFetch = (sp, cls, needs) => this.canFetch(sp, cls, needs);
     this.waiting = new WaitingIndex((id) => {
       const it = this.core.get(id);
       return it === undefined || (it.flags & ItemFlag.Forbidden) !== 0 ? NO_KIND : this.filterKind(it, this.core.container(id));
@@ -331,6 +344,7 @@ export class Hauling {
     this.foreignMaybe = null;
     this.roomCache = null;
     this.passCache = null;
+    this.fetchKept = null;
     this.asideBlocks = null;
     this.asideAnswers = null;
     this.asideFreeKept = null;
@@ -734,6 +748,25 @@ export class Hauling {
     }
   }
 
+  /** The player took back the order to dump the item (§ Commands, `DumpItem` off): who carries it there puts it down. */
+  keep(id: EntityId): void {
+    const job = this.host.jobsView()?.byKey(dumpKey(id));
+    if (job !== undefined) this.host.jobs().cancel(job.id, 'target_invalid');
+    this.examine(id);
+  }
+
+  /** The player changed what a stockpile takes: the hauls to it of what it takes no longer, that nobody has taken up, go. */
+  refused(spId: EntityId): void {
+    for (const job of this.host.jobsView()?.list() ?? []) {
+      const id = job.target?.ref;
+      if (job.producer !== 'items' || id === undefined || job.data['stockpile'] !== spId || !this.core.isItem(id) || this.host.store.belongs(spId, id)) continue;
+      const state = this.host.jobsView()?.get(job.id)?.state;
+      if (state !== 'open' && state !== 'blocked') continue;
+      this.host.jobs().cancel(job.id, 'target_invalid');
+      this.examine(id);
+    }
+  }
+
   /** A stockpile was created, changed or removed: `noHome` returns to the set; its own items are looked at again. */
   stockpileChanged(spId: EntityId, tiles: readonly TileIndex[]): void {
     this.noHomeReturns();
@@ -892,7 +925,7 @@ export class Hauling {
       if (cls === 'none' || slot === null || 'needContainer' in slot) spc.slots.set(kind, slot);
     }
     // No container to fill and none on its way: the goods lie loose (T-676), from the tiles scanned once.
-    const vain = slot !== null && cls !== 'none' && store.waitsInVain(slot, spc.containers.get(cls) as ContainerScan);
+    const vain = slot !== null && cls !== 'none' && store.waitsInVain(sp, id, slot, spc.containers.get(cls) as ContainerScan);
     if ((slot === null || vain) && cls !== 'none' && store.mayLieLoose(id)) {
       // The wagon's food waits there for a container (13 § Stockpiles, the wagon's larder).
       const wait = store.wagonWait(id, cls);
@@ -927,15 +960,19 @@ export class Hauling {
   }
 
   /**
-   * `bestStockpileFor(it)`: accepting stockpiles with a slot; `full` when some accept but none has room. An artifact goes
+   * `bestStockpileFor(it)`: accepting stockpiles with a slot; `full` when some accept but none has room; `wait` for a
+   * container on its way (or wanted, with none to be had), `soon` for one the next tick asks for. An artifact goes
    * to a strongroom that has room and is reached before any other, and to one that is not reached after all others.
    */
-  bestFor(id: EntityId, notStored = false): { sp: EntityId; slot: Slot } | 'wait' | 'full' | null {
+  bestFor(id: EntityId, notStored = false): { sp: EntityId; slot: Slot } | 'wait' | 'soon' | 'full' | null {
     const store = this.host.store;
     const tile = this.core.tileOf(id);
     let best: { sp: EntityId; slot: Slot; d: number; p: number } | null = null;
     let accepted = false;
     let waiting = false;
+    let soon = false;
+    /** How far the nearest stockpile is that a container is coming to for it. */
+    let comingD = Number.POSITIVE_INFINITY;
     const cache = this.cache();
     const it = this.core.get(id);
     if (it === undefined) return null;
@@ -959,7 +996,7 @@ export class Hauling {
     // found, which is not kept. Hundreds of goods without a home go back to the set together.
     // (Kept by the kind, then the stockpile it lies on with whether it is stored and holds a container, then its age and
     // units, as numbers: an age or a count past what one number holds apart is not kept.)
-    let outcomes: Map<number, 'wait' | 'full' | null> | null = null;
+    let outcomes: Map<number, 'wait' | 'soon' | 'full' | null> | null = null;
     let unitsKey = 0;
     const age = it.age ?? 0;
     if (kind >= 0 && it.containerId === 0 && (it.flags & ItemFlag.Forbidden) === 0 && Number.isInteger(age) && age >= 0 && age < OUTCOME_AGE_LIMIT &&
@@ -991,6 +1028,13 @@ export class Hauling {
       if (slot === null) continue;
       if ('needContainer' in slot) {
         waiting = true;
+        const scan = spc.containers.get(cls) ?? store.scanContainers(sp, cls);
+        const asked = store.noneComing(slot, scan) && this.canFetch(sp, 'barrel', this.core.needs(id, cls));
+        if (asked) soon = true;
+        if (asked || scan.present > scan.lying) {
+          spc.centre ??= this.centroid(store.tilesOf(sp));
+          comingD = Math.min(comingD, this.distanceTo(tile, store.tilesOf(sp), spc.centre));
+        }
         continue;
       }
       spc.centre ??= this.centroid(store.tilesOf(sp));
@@ -999,9 +1043,11 @@ export class Hauling {
       const p = store.stockpile(sp)?.priority ?? 0;
       if (best === null || d < best.d || (d === best.d && p < best.p)) best = { sp, slot, d, p };
     }
+    // It does not go to lie loose farther off than the stockpile a container is coming to. (Not kept: it reads where the item lies.)
+    if (best !== null && best.slot.container === 0 && cls !== 'none' && comingD <= best.d) return soon ? 'soon' : 'wait';
     if (best !== null) return { sp: best.sp, slot: best.slot };
     // A wanted container is on its way (or will be asked for): the item waits in the set.
-    const outcome = waiting ? 'wait' : accepted ? 'full' : null;
+    const outcome = soon ? 'soon' : waiting ? 'wait' : accepted ? 'full' : null;
     if (outcomes !== null && this.passCache === cache) outcomes.set(unitsKey, outcome);
     return outcome;
   }
@@ -1079,6 +1125,7 @@ export class Hauling {
     }
     this.returnSome();
     let created = this.requestContainers();
+    created += this.sendSpares(HAUL_JOBS_PER_TICK - created);
     created += this.fillHolders(HAUL_JOBS_PER_TICK - created);
     const jobs = this.host.jobs();
     // A hospital takes an item into a chest, which no container count or room tells: a waiting item is looked at
@@ -1134,6 +1181,8 @@ export class Hauling {
           this.park(id);
           continue;
         }
+        // A barrel can be fetched for it, and the next tick asks for one.
+        if (best === 'soon') continue;
         if (best === null || best === 'full') {
           // An item on a stockpile that does not take it is moved off it, out of the way (T-677).
           if (this.clearAside(id, jobs)) {
@@ -1537,54 +1586,206 @@ export class Hauling {
     if (this.foreignMaybe !== null && this.looseOnStockpile(id)) this.foreignMaybe.add(id);
   }
 
-  /** `containersWanted` "produces haul jobs for empty containers from wherever they are": one per class per tick. */
+  /**
+   * 13 § Stockpiles, One empty container: a stockpile that may have more containers of a class (`containersWanted` is the
+   * most) is brought one, the nearest free, while a good that waits finds no room, or while no container there, or on
+   * its way, is left empty by what waits. One per class per stockpile per tick.
+   */
   private requestContainers(): number {
     const store = this.host.store;
-    const jobs = this.host.jobs();
-    let n = 0;
+    const asks: { readonly sp: EntityId; readonly cls: WantedClass }[] = [];
     for (const sp of store.all()) {
       const rec = store.stockpile(sp);
       if (rec === undefined) continue;
       for (const cls of WANTED_CLASSES) {
         // (None wanted: as many are present as wanted, with no read of the tiles.)
-        if (rec.containersWanted[cls] <= 0 || rec.containersWanted[cls] <= store.containersPresent(sp, cls)) continue;
-        const container = this.freeContainer(cls, sp);
-        if (container === 0) continue;
-        const slot = store.containerSlot(sp);
-        if (slot === null) continue;
-        store.incomingContainers.set(container, sp);
-        this.createHaul(container, sp, slot, jobs);
-        n += 1;
+        if (rec.containersWanted[cls] > 0 && rec.containersWanted[cls] > store.containersPresent(sp, cls)) asks.push({ sp, cls });
       }
+    }
+    if (asks.length === 0) return 0;
+    const jobs = this.host.jobs();
+    const plans = this.packWaiting(new Set(asks.map((a) => a.cls)));
+    let n = 0;
+    for (const { sp, cls } of asks) {
+      const plan = this.planOf(plans, sp, cls);
+      let container = plan.short > 0 ? this.freeContainer(cls, sp, plan.short) : 0;
+      if (container === 0 && !plan.rooms.some((r) => r.empty)) container = this.freeContainer(cls, sp, 0);
+      if (container === 0) continue;
+      const slot = store.containerSlot(sp);
+      if (slot === null) continue;
+      store.incomingContainers.set(container, sp);
+      this.createHaul(container, sp, slot, jobs);
+      n += 1;
     }
     return n;
   }
 
-  /** The nearest empty container of a class that a hauler may take and bring here, not already stored where it is wanted or on its way. */
-  private freeContainer(cls: string, sp: EntityId): EntityId {
+  /** What a stockpile's containers of a class, and those on their way to it, hold room for, once. */
+  private planOf(plans: Map<string, ContainerPlan>, sp: EntityId, cls: WantedClass): ContainerPlan {
+    const key = `${sp}:${cls}`;
+    let plan = plans.get(key);
+    if (plan === undefined) {
+      const store = this.host.store;
+      const empties = new Set(store.emptiesIn(sp, cls));
+      const rooms = store.scanContainers(sp, cls).rooms.map((r) => ({ room: r.room, empty: empties.delete(r.container) }));
+      // (An empty one that a job has reserved stands there still: it is the empty one until it is taken.)
+      for (let k = empties.size; k > 0; k -= 1) rooms.push({ room: 0, empty: true });
+      for (const [c, to] of store.incomingContainers) if (to === sp && this.core.container(c)?.classId === cls) rooms.push({ room: this.core.room(c), empty: true });
+      plan = { rooms, short: 0 };
+      plans.set(key, plan);
+    }
+    return plan;
+  }
+
+  /**
+   * The goods in the set that go into containers of these classes, laid out in the room there is and is coming, each at
+   * the nearest stockpile that takes it: a good that finds no room is short at the nearest that could be brought a
+   * container for it. Read from the set alone, so that a loaded game asks for the same.
+   */
+  private packWaiting(classes: ReadonlySet<string>): Map<string, ContainerPlan> {
+    const store = this.host.store;
+    const facts = this.core.host.facts;
+    const plans = new Map<string, ContainerPlan>();
+    const cache = this.cache();
+    for (const id of this.wants) {
+      const it = this.core.get(id);
+      if (it === undefined) continue;
+      const cls = facts.row(it.type).container as WantedClass;
+      if (!classes.has(cls) || (it.flags & ItemFlag.Dump) !== 0 || (it.containerId !== 0 && this.core.isItem(it.containerId)) || this.core.container(id) !== undefined) continue;
+      if (this.hasJob(id) || this.outOfTheHall(id) || this.refuseStays(id) || !this.wantsHauling(id)) continue;
+      const kind = this.filterKind(it, undefined);
+      const needs = this.core.needs(id, cls);
+      const tile = this.core.tileOf(id);
+      const here = store.stockpileAt(tile);
+      const takers: { readonly sp: EntityId; readonly d: number }[] = [];
+      for (const sp of this.mayAccept(cache, kind, it)) {
+        const spc = this.stockpileCache(cache, sp);
+        if (sp === here || store.isCompost(sp) || !this.accepts(spc, sp, id, it, kind)) continue;
+        spc.centre ??= this.centroid(store.tilesOf(sp));
+        takers.push({ sp, d: this.distanceTo(tile, store.tilesOf(sp), spc.centre) });
+      }
+      takers.sort((a, b) => a.d - b.d);
+      // As `bestFor` answers it: the nearest room, else the nearest stockpile to bring a container to, unless it would lie
+      // loose nearer than that.
+      const loose = store.mayLieLoose(id) && store.wagonWait(id, cls) === null;
+      let laid = false;
+      let at: EntityId = 0;
+      for (const { sp } of takers) {
+        const room = this.planOf(plans, sp, cls).rooms.find((r) => r.room >= needs);
+        if (room !== undefined) {
+          room.room -= needs;
+          room.empty = false;
+          laid = true;
+          break;
+        }
+        if (at !== 0) continue;
+        if (this.canFetch(sp, cls, needs)) at = sp;
+        else if (loose && store.emptyTile(sp) >= 0) break;
+      }
+      if (laid || at === 0) continue;
+      const plan = this.planOf(plans, at, cls);
+      plan.short = plan.short === 0 ? needs : Math.min(plan.short, needs);
+    }
+    return plans;
+  }
+
+  /**
+   * Whether a free container of a class with room for so much could be brought to the stockpile now: it may have more,
+   * there is one, and an empty tile to set it on.
+   */
+  canFetch(sp: EntityId, cls: WantedClass, needs: number): boolean {
+    const store = this.host.store;
+    const key = this.slotKey() + store.incomingContainers.changes;
+    const tick = this.core.host.tick();
+    if (this.fetchKept === null || this.fetchKept.key !== key || this.fetchKept.tick !== tick) this.fetchKept = { tick, key, rooms: new Map() };
+    const at = `${sp}:${cls}`;
+    let room = this.fetchKept.rooms.get(at);
+    if (room === undefined) {
+      room = -1;
+      if ((store.stockpile(sp)?.containersWanted[cls] ?? 0) > store.containersPresent(sp, cls) && store.containerSlot(sp) !== null) this.eachFree(cls, sp, (id) => { room = Math.max(room as number, this.core.room(id)); });
+      this.fetchKept.rooms.set(at, room);
+    }
+    return room >= needs;
+  }
+
+  /** The nearest free container of a class with room for so much. */
+  private freeContainer(cls: WantedClass, sp: EntityId, needs: number): EntityId {
+    let best: EntityId = 0;
+    let bestD = Number.POSITIVE_INFINITY;
+    this.eachFree(cls, sp, (id, d) => {
+      if (d >= bestD || this.core.room(id) < needs) return;
+      bestD = d;
+      best = id;
+    });
+    return best;
+  }
+
+  /**
+   * The empty containers of a class that a hauler may take and bring to the stockpile, with how far each is: not on its
+   * way anywhere, nor the one empty container of another stockpile that keeps one. A stockpile that takes empty
+   * containers as goods and keeps none for itself gives any.
+   */
+  private eachFree(cls: WantedClass, sp: EntityId, found: (id: EntityId, d: number) => void): void {
     const store = this.host.store;
     const tiles = store.tilesOf(sp);
     const ground = tiles.find((t) => store.host.standable(t)) ?? -1;
-    if (ground < 0) return 0;
-    let best: EntityId = 0;
-    let bestD = Number.POSITIVE_INFINITY;
+    if (ground < 0) return;
+    const centre = this.centroid(tiles);
+    /** By stockpile that keeps an empty container: those it has to spare. */
+    const spares = new Map<EntityId, readonly EntityId[]>();
     for (const id of this.core.host.entities.with(C.Container)) {
       const c = this.core.container(id);
       if (c === undefined || c.classId !== cls || c.contents.length > 0) continue;
       const it = this.core.get(id);
       if (it === undefined || it.carriedBy !== 0 || (it.flags & UNRESERVABLE) !== 0) continue;
-      if (store.incomingContainers.has(id) || this.hasJob(id)) continue;
+      if (store.incomingContainers.has(id) || (store.reservations.promisedTo(id)?.size ?? 0) > 0 || this.hasJob(id)) continue;
       const t = this.core.tileOf(id);
       if (t < 0) continue;
       const here = store.stockpileAt(t);
-      if (here !== 0 && ((store.stockpile(here)?.containersWanted[cls as 'barrel'] ?? 0) > 0 || store.accepts(here, id))) continue;
-      const d = this.distanceTo(t, tiles);
-      if (d < bestD && this.reaches(t, ground)) {
-        bestD = d;
-        best = id;
+      if (here === sp) continue;
+      if (here !== 0 && (store.stockpile(here)?.containersWanted[cls] ?? 0) > 0) {
+        let spare = spares.get(here);
+        if (spare === undefined) {
+          spare = this.sparesOn(here, cls);
+          spares.set(here, spare);
+        }
+        if (!spare.includes(id)) continue;
+      }
+      if (this.reaches(t, ground)) found(id, this.distanceTo(t, tiles, centre));
+    }
+  }
+
+  /** The empty containers of a class on a stockpile that nobody has spoken for, but for the first, which it keeps. */
+  private sparesOn(sp: EntityId, cls: WantedClass): EntityId[] {
+    return this.host.store.emptiesIn(sp, cls)
+      .filter((id) => ((this.core.get(id)?.flags ?? 0) & UNRESERVABLE) === 0 && !this.hasJob(id)).slice(1);
+  }
+
+  /**
+   * 13 § Stockpiles, One empty container: at the first items tick of each day the empty containers a stockpile has to
+   * spare go to a stockpile that takes them as goods, where one has room; else they stay where they are. Once a day, so
+   * that a barrel drunk empty today and wanted tomorrow is not carried off and back all day.
+   */
+  private sendSpares(budget: number): number {
+    if (this.core.host.tick() % TICKS_PER_DAY >= (this.host.cadence ?? 1)) return 0;
+    const store = this.host.store;
+    const jobs = this.host.jobs();
+    let n = 0;
+    for (const sp of store.all()) {
+      for (const cls of WANTED_CLASSES) {
+        if ((store.stockpile(sp)?.containersWanted[cls] ?? 0) <= 0) continue;
+        for (const id of this.sparesOn(sp, cls)) {
+          if (n >= budget) return n;
+          // (It is a good of the stockpile's own.)
+          if (store.accepts(sp, id)) break;
+          const best = this.bestFor(id, true);
+          if (best === null || typeof best === 'string') break;
+          this.createHaul(id, best.sp, best.slot, jobs);
+          n += 1;
+        }
       }
     }
-    return best;
+    return n;
   }
 
   /** `haul_to_dump`: the nearest dump zone's first standable tile; with no dump zone the item has no home. */

@@ -65,6 +65,7 @@ import { FISH_BASE_PERMILLE, FISH_PER_SKILL, FISH_PER_TILE, MIN_FISHING_TILES } 
 import type { Rgb } from '@render/palette';
 import { drawBuildingLines, ownerPickLines, type BuildingLine } from './building';
 import { cellIcon, rowMark } from './gfx';
+import { deadWords } from '../persons';
 import { carvingAt } from '../carvings';
 import { dwarvesOf, nameOf, professionOf } from './units';
 import { drawStockpileEditor, StockpileEditor, PRESET_ORDER } from './stockpile-editor';
@@ -1388,8 +1389,8 @@ export function tombDeadLines(ctx: PanelContext, zone: ZoneView): { readonly fac
   if (buried !== undefined) facts.push(s.get('ui.zone.tomb.burial_worth', { n: tierValue(buried, tier + 1) }));
   const who = resting.slice(0, TOMB_NAMES).map((entry) => {
     const year = yearOf(entry.facts?.tick ?? entry.tick);
-    const profession = entry.facts?.profession;
-    return profession === undefined ? s.get('ui.zone.tomb.who_row_plain', { name: entry.name, year })
+    const profession = deadWords(ctx, entry.dwarfId, entry.facts?.profession).craft;
+    return profession === '' ? s.get('ui.zone.tomb.who_row_plain', { name: entry.name, year })
       : s.get('ui.zone.tomb.who_row', { name: entry.name, profession: profession.toLowerCase(), year });
   });
   if (resting.length > TOMB_NAMES) who.push(s.get('ui.zone.tomb.who_more', { n: resting.length - TOMB_NAMES }));

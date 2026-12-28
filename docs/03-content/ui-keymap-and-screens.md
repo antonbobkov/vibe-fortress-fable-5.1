@@ -99,7 +99,7 @@ The music key and the mute key act on every screen, not only the fortress: a scr
 | `>` `.` | z-level up |
 | `Home` | center on the hearth (or wagon) |
 | `End` | go to the newest danger (the raiders while their banner shows) |
-| `v` | the tale of a party that is home, while its line stands |
+| `v` | the tale of a party that is home, while its line stands; else what the hall is at |
 | `h` | keep everyone out of a cavern with a beast about until it is gone, or let them back |
 | `Ctrl+↑` / `Ctrl+↓` | zoom in / out |
 | `Ctrl+←` | turn the camera a quarter left |
@@ -108,7 +108,7 @@ The music key and the mute key act on every screen, not only the fortress: a scr
 | `Enter` | act at the map cursor |
 | `1`–`9` | with a designation or zone tool: set priority |
 | `r` | with a building tool: rotate |
-| `x` | with a building tool: cycle material |
+| `x` | with a building tool: cycle material; with none: leave the dead where a beast is about, or take that back |
 | `Delete` | with a selection: cancel designations / remove zone / cancel building |
 | `w` | playground: the erase tool |
 
@@ -319,7 +319,7 @@ The count keys take precedence over the speed keys only while an order is select
 
 ### Workshop panel
 
-A click on a workshop opens it; `↑` `↓` choose a recipe and `Enter` adds an order for it. In a fortress that studies (12 § Studies), the list ends with the studies done at the workshop, under "To work out": `Enter` or `[t]` on one orders it here; `[t]` elsewhere in the list moves to the first study that can start.
+A click on a workshop opens it; `↑` `↓` choose a recipe and `Enter` adds an order for it. In a fortress that studies (12 § Studies), the list ends with the studies done at the workshop, under "Research": `Enter` or `[t]` on one orders it here; `[t]` elsewhere in the list moves to the first study that can start.
 
 | Key | Action |
 |---|---|
@@ -327,7 +327,7 @@ A click on a workshop opens it; `↑` `↓` choose a recipe and `Enter` adds an 
 | `[o]` | this workshop's orders |
 | `[f]` | the material of the orders here |
 | `[w]` | the next worker |
-| `[t]` | work out the chosen study here (a fortress that studies) |
+| `[t]` | research the chosen entry here |
 | `[S-s]` | suspend (confirm) or resume |
 | `[x]` | take the workshop apart (confirm) |
 
@@ -401,6 +401,7 @@ The building panel's keys (`ui-screens/panels.md` § Building). The panel opens 
 | `[a]` | add members |
 | `[r]` | remove members |
 | `[j]` | ranged or melee |
+| `[u]` | one kind of weapon for all |
 | `[i]` | squad stance: pursue or hold |
 
 `1` and `2` lower the alert at once, except while a hostile party is on the map (from Hearth, also while one is announced as coming): then they ask first, default No (`c_lower_alert`, `c_lower_alert_coming`; `ui-screens/panels.md` § Military). Raising the alert never asks.
@@ -883,6 +884,8 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.harvest.brought.fish` | "There is fish for the harvest evening. {left}" |
 | `announce.harvest.brought.wood` | "There is wood enough for the harvest fire. {left}" |
 | `announce.harvest.passed` | "The harvest is in, and nobody has sat down to it. The hall had other things to see to." |
+| `announce.harvest.called.fire` | "The harvest fire is lit, and the hall is called out to it." |
+| `announce.harvest.called.hearth` | "The hall is called to the hearth for the harvest evening." |
 | `announce.harvest.evening.full` | "The harvest evening: {where}, with {table}, and nothing wanting. {who}{best}" |
 | `announce.harvest.evening.some` | "The harvest evening: {where}, with {table}. {who}{best}" |
 | `announce.harvest.evening.bare` | "The harvest evening: {where}, with nothing much to put beside it. {who}It is a good fire." |
@@ -996,6 +999,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.miasma_advice` | "A refuse stockpile outdoors, or a dump, takes rotten food away." |
 | `announce.rot_soon` | "{n} food will rot within {days\|day\|days}; the largest stack is {stack} in {place}." |
 | `announce.unburied` | "{n\|dead dwarf waits\|dead wait} for burial and no coffin is free: build coffins [b > Furniture], best in a tomb [z]." |
+| `announce.unburied.awaited` | "{n\|dead dwarf waits\|dead wait} for burial: {beast} is still about where {who} lies, and nobody goes there." |
 | `announce.unburied.few` | "{n\|dead dwarf waits\|dead wait} for burial and only {free\|coffin is\|coffins are} free: build {more} more [b > Furniture]." |
 | `announce.unburied.free` | "{n\|dead dwarf waits\|dead wait} for burial: {free\|coffin is\|coffins are} free." |
 | `announce.unburied.shut` | "{n\|dead dwarf waits\|dead wait} for burial and {shut\|coffin stands\|coffins stand} empty where no one can reach, {shut\|!at\|!the first at} ({x},{y},z{z}): something shuts the way in." |
@@ -1036,6 +1040,8 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.died.bled_out.no_dressing` | "{name} has bled to death: there was no bandage or cloth to bandage the wound. Buy them [c] or weave cloth at a loom." |
 | `announce.died.bled_out.dressing_shut_out` | "{name} has bled to death: the cloth was outside the locked doors. Keep cloth in the hospital." |
 | `announce.died.bled_out.dressing_out_of_reach` | "{name} has bled to death: no medic could reach the cloth. Keep cloth in the hospital." |
+| `announce.died.bled_out.dressing_shut_out.depot` | "{name} has bled to death: the cloth was at the depot, outside the locked doors. Keep cloth in the hospital." |
+| `announce.died.bled_out.dressing_out_of_reach.depot` | "{name} has bled to death: the cloth was at the depot, where no medic could reach it. Keep cloth in the hospital." |
 | `announce.died.bled_out.no_medic` | "{name} has bled to death: no one else had Medicine enabled to bandage the wound ([l] Labors)." |
 | `announce.died.bled_out.no_way` | "{name} has bled to death where no medic could reach." |
 | `announce.died.bled_out.dressing_held` | "{name} has bled to death: every bandage and cloth was held for other wounded. More cloth, or more dwarves with Medicine [l], tend more of them at once." |
@@ -1085,7 +1091,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 
 ## Hints
 
-Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly, except the hauling shortage on DayPassed, `hint_starving` on its `Starving` event, `hint_quality` on the `ItemCrafted` of the first item of fine quality or better whose maker is not Legendary in its recipe's skill (a beginner's hint; a fortress's hints shown are saved, so it never shows again after a load), `hint_mood` on the `MoodTierChanged` event that made the first miserable line, `hint_alert` on a raid's event when no warning came before it, `hint_walk_beds` and `hint_walk_food` on 10's sleep, meal and drink events, `hint_study_done` on the first `StudyCompleted` and `hint_brought` on the first `WorkshopBrought`, `hint_named_captain` on the first `CaptainArtifactWarned`, `hint_artifact` on the first `ArtifactGained`, `hint_born` on the first `AnimalBorn`, `hint_carving` on the first engraving done, `hint_stone` and `hint_ore` on the `WorkshopBlocked` that calls them, `hint_thane` on `SeasonChanged`, and `hint_panel_letters`, `hint_paused`, `hint_water` and `hint_study` at the player's action that triggers them). In a fortress that studies, a hint that names a workshop the hall has not worked out adds, for each, "The hall works out the clothier's shop at the carpenter's workshop before it can build one." (`ui.hint.study_where`): `hint_containers` the clothier's shop, `hint_fuel` the wood furnace, `hint_cage` the kennel, `hint_magma` the forge, `hint_glowcap` the jeweler's workshop, `hint_cap` the runeforge. Ids and triggers:
+Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly, except the hauling shortage on DayPassed, `hint_starving` on its `Starving` event, `hint_quality` on the `ItemCrafted` of the first item of fine quality or better whose maker is not Legendary in its recipe's skill (a beginner's hint; a fortress's hints shown are saved, so it never shows again after a load), `hint_mood` on the `MoodTierChanged` event that made the first miserable line, `hint_alert` on a raid's event when no warning came before it, `hint_walk_beds` and `hint_walk_food` on 10's sleep, meal and drink events, `hint_study_done` on the first `StudyCompleted` and `hint_brought` on the first `WorkshopBrought`, `hint_named_captain` on the first `CaptainArtifactWarned`, `hint_artifact` on the first `ArtifactGained`, `hint_born` on the first `AnimalBorn`, `hint_carving` on the first engraving done, `hint_stone` and `hint_ore` on the `WorkshopBlocked` that calls them, `hint_thane` on `SeasonChanged`, and `hint_panel_letters`, `hint_paused`, `hint_water` and `hint_study` at the player's action that triggers them). In a fortress that studies, a hint that names a workshop the hall has not researched adds, for each, "The hall researches the clothier's shop at the carpenter's workshop before it can build one." (`ui.hint.study_where`): `hint_containers` the clothier's shop, `hint_fuel` the wood furnace, `hint_cage` the kennel, `hint_magma` the forge, `hint_glowcap` the jeweler's workshop, `hint_cap` the runeforge. Ids and triggers:
 
 | id | Trigger | Text |
 |---|---|---|
@@ -1153,10 +1159,10 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_cap` | the living dwarves of the fortress reach its population cap (21), hourly | "The fortress has reached its population cap: [p] raises it. The idle wait in the hearth hall. For more to do, put a squad on Train [m], dig down to the caverns and what the deep holds, or build a runeforge [b > Workshops] for runecraft." |
 | `hint_powder_fire` | a stockpile that takes blasting powder or kegs has a tile within 2 tiles of a fire (a burning tile, or a forge, furnace, kiln, kitchen, still, smokehouse or hearth), hourly | "Powder goes off near fire and heat. Keep its stockpile 3 tiles or more from forges, furnaces, kitchens, stills, the hearth, magma and burning ground; a powder keg goes up as a blast, and takes the kegs beside it." |
 | `hint_walk_beds` | the last `WALK_HINT_ERRANDS` sleeps of the fortress (`Slept`) were walked to over `WALK_HINT_TILES` tiles on average (10's `walked`); `{tiles}` is that average | "Dwarves walk {tiles} tiles to bed on average. Beds near the workshops save long walks." |
-| `hint_study` | Build › Workshops is shown in a fortress that studies (12 § Studies) while some workshop type is not known: listed under To work out, or counted by its last line | "A workshop the hall does not know is worked out at one it has. The list ends with them, headed To work out: Enter on one orders its trials once that workshop stands. A dwarf with a workshop's craft at level 5 brings it outright." |
-| `hint_study_done` | the fortress's first `StudyCompleted` (12 § Studies), after its line | "Trials go faster for a dwarf with more of the study's craft, and a dwarf with a workshop's craft at level 5 brings that workshop outright. A workshop's panel lists what can be worked out there." |
-| `hint_brought` | the fortress's first `WorkshopBrought` (12 § Studies), after its line | "A dwarf with a workshop's craft at level 5 brings that workshop: the hall can build it without working it out. Migrants bring theirs when they come, and a dwarf brings one on reaching level 5." |
-| `hint_butcher_unknown` | a fortress that studies does not know the butcher's shop, and a corpse of a butcherable species fresh enough to butcher lies on the map, hourly | "A kill lies unbutchered: the hall has not worked out the butcher's shop. It is worked out at the kitchen, a trial at a time, from meat, fish or a meal; Build [b] lists it under To work out." |
+| `hint_study` | Build › Workshops is shown in a fortress that studies (12 § Studies) while some workshop type is not known: listed under Research, or counted by its last line | "A workshop the hall does not know is researched at one it has. The list ends with them, headed Research: Enter on one orders its trials once that workshop stands. A dwarf with a workshop's craft at level 5 brings it outright." |
+| `hint_study_done` | the fortress's first `StudyCompleted` (12 § Studies), after its line | "Trials go faster for a dwarf with more of the craft they take, and a dwarf with a workshop's craft at level 5 brings that workshop outright. A workshop's panel lists what can be researched there." |
+| `hint_brought` | the fortress's first `WorkshopBrought` (12 § Studies), after its line | "A dwarf with a workshop's craft at level 5 brings that workshop: the hall can build it without research. Migrants bring theirs when they come, and a dwarf brings one on reaching level 5." |
+| `hint_butcher_unknown` | a fortress that studies does not know the butcher's shop, and a corpse of a butcherable species fresh enough to butcher lies on the map, hourly | "A kill lies unbutchered: the hall has not researched the butcher's shop. That is done at the kitchen, a trial at a time, from meat, fish or a meal; Build [b] lists it under Research." |
 | `hint_thane` | at a `SeasonChanged`, the fortress has no living Thane and at least `THANE_HINT_DWARVES` living dwarves, and had both at the `SeasonChanged` before (24 § Hints) | "Nobody is Thane. A Thane wishes for something each season, and a wish met cheers the whole fortress. Units [u], then [t] on a dwarf, to give a title." |
 | `hint_walk_food` | the last `WALK_HINT_ERRANDS` meals and drinks of the fortress (`MealEaten`, `DrankAlcohol`, `DrankWater`, `DrankFromPlant`) were walked to over `WALK_HINT_TILES` tiles on average; `{tiles}` is that average | "Dwarves walk {tiles} tiles to their food and drink on average. Food and drink near the workshops save long walks." |
 | `hint_inspiration` | the fortress's first `InspirationOffered` (10 § Inspiration), after its line | "A master has an idea for one great work. A click on its line in the log reads it, or Units [u], then [v] and [Enter]. Yes costs nothing until the work is done; no costs a small sulk." |
@@ -1193,7 +1199,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `stairs` | `stairs_designated` | `designate` | "Under the soil is rock, and workshops want its stone. In Designate, [w] chooses stairs: press Enter in a corner of your first room, go four levels down with [<], and press Enter again. That is a whole shaft." |
 | `stockpile` | `stockpile_made` | `zones` | "Hauled goods need a place. Go back up with [>], open Zones with [z], choose a stockpile with [s], and drag a rectangle over open floor. A new stockpile takes nothing: choose its Preset with [p] (Everything will do)." |
 | `workshop` | `workshop_placed` | `build` | "Close Zones with Esc (twice from a zone's settings), then open Build with [b] and [w] for the workshops. Choose the mason's workshop with ↑↓ and Enter, then click a free spot, or Enter at the cursor. It wants 2 stone: dig a room at the foot of the shaft too. Three tiles of rock in ten give one." |
-| `study` | `study_ordered` | `orders` | "A hall works out its other workshops at the ones it knows, by trials. Open Orders with [o]; [n] adds an order. Type craftsdwarf, and Enter orders the craftsdwarf's workshop, listed under To work out. What it makes sells to caravans." |
+| `study` | `study_ordered` | `orders` | "A hall researches its other workshops at the ones it knows, by trials. Open Orders with [o]; [n] adds an order. Type craftsdwarf, and Enter orders the craftsdwarf's workshop, listed under Research. What it makes sells to caravans." |
 | `order` | `order_queued` | `orders` | "Workshops make what is ordered. In Orders, [n] adds another order: type blocks, or part of any name. The hearth will want 3 and a stone gives 2, so make the quantity 2 with [+]; then press Enter. An order waits for a workshop that can make it." |
 | `farm` | `farm_plot_made` | `zones` | "Food grows on soil. In Zones ([z]), [f] chooses a farm plot: drag it over soil or grass. Its settings then show the seasons: Enter lists this season's crops, and ↑↓ and Enter choose one." |
 | `labors` | `labors_changed` | `labors` | "A dwarf works only at the labors that are on. Open Labors with [l]: ↑↓ choose a dwarf, a click on a cell turns that labor on or off, and [a] turns the whole row." |
@@ -1286,6 +1292,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_sortie_robs` | "{people} will not trade with us for two years, and will not forget. Their regard for us falls from {now} to {after}. Send them?" | No |
 | `c_sortie_robs_deep` | "{people} will not trade with us for two years, and will not forget. Their regard for us falls from {now} to {after}, and while it is so low no caravan of theirs comes at all. Send them?" | No |
 | `c_call_in` | "{who} would step on at the {edge} edge{hurt}. {foe} What they carry they lay down there, and from there they are under your orders. Call them in?" | No |
+| `c_shuts_off` | "{tool}: this closes the only way. {what} Place it all the same?" | No |
 
 ## Settings
 
@@ -1325,4 +1332,4 @@ A refused fixed-footprint placement names the building and explains that width a
 
 Pasture rejection defaults include `reject.not_tame` ("that animal is not tame") and `reject.not_grazer` ("that animal does not graze").
 
-Player-facing text uses string keys. The UI reads `strings.json` together with the `UI_STRINGS` defaults in `ui/strings.ts`; a content row wins over a default of the same key. A story line of the log has other wordings beside its key's text, in `ui/voices-lines.ts` (24 § Announcements and the log, *More than one voice*). Screen wireframes list the keys per screen; announcement, thought, hint, milestone and confirmation texts above are their canonical values. Count placeholders in strings support plural forms `{count|singular|plural}` (such as `{n|table|tables}`), evaluating to `{count} singular` when `count` is 1 and `{count} plural` otherwise; prefixing the singular form with `!` (`{count|!singular|!plural}`) outputs only the chosen noun without the count number. The strings check audits both tables, used keys, and the bidirectional text mirrors for confirmations, hints, milestones and thoughts. It also reads every string and template literal of the UI's code (`ui/`: the screens, the panels, the widgets and the shared modules, all but the default table itself) and fails on one that reads as text for the player: a literal with a word in it that is not a key or id, a command type or a key name. A literal that only looks like text (a setting key, a stored setting value, a command or event type of one word, a size band a reader gives, a keymap binding name) is listed with its reason in the check's allow-list, and the check skips no file; the UI's words themselves, labels, key hints and the words that join a list (`ui.list.and` "{rest} and {last}", `ui.list.or`) alike, are keys. The keymap's action wordings are not keys: `keymap.json` carries each as its § Keymap row's own text, the keymap loader's table that names each wording with an action id is allowed whole, and Help and the keybinding editor draw the row's text; the section headings they draw are `ui.keymap.context.<context>` keys.
+Player-facing text uses string keys. The UI reads `strings.json` together with the `UI_STRINGS` defaults in `ui/strings.ts`; a content row wins over a default of the same key. The few defaults that are drawn before the game has come stand in `ui/strings-first.ts` ([content-pipeline.md](../01-architecture/content-pipeline.md) § Strings). A story line of the log has other wordings beside its key's text, in `ui/voices-lines.ts` (24 § Announcements and the log, *More than one voice*). Screen wireframes list the keys per screen; announcement, thought, hint, milestone and confirmation texts above are their canonical values. Count placeholders in strings support plural forms `{count|singular|plural}` (such as `{n|table|tables}`), evaluating to `{count} singular` when `count` is 1 and `{count} plural` otherwise; prefixing the singular form with `!` (`{count|!singular|!plural}`) outputs only the chosen noun without the count number. The strings check audits both tables, used keys, and the bidirectional text mirrors for confirmations, hints, milestones and thoughts. It also reads every string and template literal of the UI's code (`ui/`: the screens, the panels, the widgets and the shared modules, all but the two files of the default table) and fails on one that reads as text for the player: a literal with a word in it that is not a key or id, a command type or a key name. A literal that only looks like text (a setting key, a stored setting value, a command or event type of one word, a size band a reader gives, a keymap binding name) is listed with its reason in the check's allow-list, and the check skips no file; the UI's words themselves, labels, key hints and the words that join a list (`ui.list.and` "{rest} and {last}", `ui.list.or`) alike, are keys. The keymap's action wordings are not keys: `keymap.json` carries each as its § Keymap row's own text, the keymap loader's table that names each wording with an action id is allowed whole, and Help and the keybinding editor draw the row's text; the section headings they draw are `ui.keymap.context.<context>` keys.

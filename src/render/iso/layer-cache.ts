@@ -3,7 +3,7 @@
  * `01-architecture/graphical-mode.md` § Draw lists and backends).
  *
  * The graphical map draws the static pictures of each level by chunk: one layer per chunk column
- * `(cx, cy)` of `CHUNK_SIZE` tiles, per level, turn, light step and view level. Each chunk column
+ * `(cx, cy)` of `CHUNK_SIZE` tiles, per level, turn, steady light and view level. Each chunk column
  * has a version, and each chunk of it (the column on one level) a version of its own; a layer's
  * version is the sum of the two. The render-dirty events the compositor listens to (23 § Events
  * consumed) bump the versions of the columns they touch, every level of them, since a tile's change
@@ -264,7 +264,7 @@ export class LayerCache<T extends Versioned = Versioned> {
 
   /**
    * Keep a layer built for its key at its version, and as the latest of its `place` (the chunk and
-   * level under one turn and view level: {@link layerPlace}), which {@link standIn} gives.
+   * level under one turn, light and view level: {@link layerPlace}), which {@link standIn} gives.
    */
   put(layer: T, place?: string): void {
     this.built.delete(layer.key);
@@ -302,6 +302,11 @@ export class LayerCache<T extends Versioned = Versioned> {
     return this.latest.get(place);
   }
 
+  /** Forget which layer stands in for a place (a chunk whose layer was one for every light and is not any more). */
+  dropPlace(place: string): void {
+    this.latest.delete(place);
+  }
+
   private forget(key: string): void {
     const layer = this.built.get(key)?.layer;
     this.built.delete(key);
@@ -316,16 +321,18 @@ export class LayerCache<T extends Versioned = Versioned> {
   }
 }
 
-/**
- * Where a static layer lies: the chunk column, the level, the turn and the view's level. Layers of
- * one place differ only in what they show there (the light step), not in where their pictures are,
- * so one stands in for another while it is built.
- */
-export function layerPlace(cx: number, cy: number, level: number, turn: number, viewZ: number): string {
-  return `${cx},${cy},${level},${turn},${viewZ}`;
-}
+/** The light of a layer that no light changes (no tile of it lies outdoors): it is one for them all. */
+export const ANY_LIGHT = -1;
 
-/** The key of a static layer: the chunk column, the level, the turn, the light step and the view's level. */
-export function layerKey(cx: number, cy: number, level: number, turn: number, light: number, viewZ: number): string {
+/**
+ * Where a static layer lies, and in which light: the chunk column, the level, the turn, the light and
+ * the view's level. Layers of one place differ only in what they show there (a tile changed, the
+ * overlays), so one stands in for another while it is built. One in another light never does: a level
+ * seen by day and opened at night would show its day (T-1832).
+ */
+export function layerPlace(cx: number, cy: number, level: number, turn: number, light: number, viewZ: number): string {
   return `${cx},${cy},${level},${turn},${light},${viewZ}`;
 }
+
+/** The key of a static layer but its overlays' part: its place. */
+export const layerKey = layerPlace;

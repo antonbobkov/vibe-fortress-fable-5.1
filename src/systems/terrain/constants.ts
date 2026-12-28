@@ -374,3 +374,5 @@ export const HEARSAY_FAR = 24;
 
 /** `03` § Discovery: tiles of its band from which a further hall of a cavern has a line of its own. */
 export const CAVERN_HALL_TILES = 160;
+/** `03` § Discovery, one more hole: a dig that joins the hall to a breached cavern is told where no way led there within so many steps. */
+export const CAVERN_HOLE_STEPS = 12;

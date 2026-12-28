@@ -71,8 +71,8 @@ describe('T-1431 small wording fixes', () => {
 
   it('the study hint quotes no heading as a verb', () => {
     const text = strings.get('hint.hint_study');
-    expect(text).not.toContain('Under To work out,');
-    expect(text).toContain('headed To work out:');
+    expect(text).not.toContain('Under Research,');
+    expect(text).toContain('headed Research:');
   });
 
   it('a fortress with no metal marked to melt: the melt recipe lacks "metal item marked to melt", and says where to mark it', async () => {

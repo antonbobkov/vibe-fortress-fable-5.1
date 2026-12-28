@@ -38,6 +38,17 @@ export interface JobSink {
   keysWithPrefix?(prefix: string): string[];
 }
 
+/**
+ * `11` § Standing orders: the jobs of a switch that was turned off, by key. Those nobody has taken up are called off;
+ * one under way is finished.
+ */
+export function callOffUnclaimed(sink: Pick<JobSink, 'byKey' | 'cancel'>, keys: Iterable<string>): void {
+  for (const key of keys) {
+    const job = sink.byKey(key);
+    if (job !== undefined && (job.state === 'open' || job.state === 'blocked')) sink.cancel(job.id, 'target_invalid');
+  }
+}
+
 /** 13's item search and item handling, as 11 uses them. */
 export interface ItemSource {
   /** `findItems(filter, n, from, cls, {reservable: true})`, nearest first; `allowed` rejects the items it refuses a location of. */

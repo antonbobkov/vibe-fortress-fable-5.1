@@ -88,6 +88,7 @@ export const LOG_STARVING_NAMES = 6;
 export const LOG_CROWDS: readonly string[] = Object.freeze([
   'announce.patient_admitted', 'announce.dwarf_unconscious', 'announce.limb_lost', 'announce.no_dressing',
   'announce.dressing_promised', 'announce.dressing_held', 'announce.dressing_shut_out', 'announce.dressing_out_of_reach',
+  'announce.dressing_shut_out.depot', 'announce.dressing_out_of_reach.depot',
   'announce.sulk.day_off', 'announce.sulk.argue', 'announce.sulk.weep',
 ]);
 
@@ -160,6 +161,7 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.pasture_bare.now': ['pasture'],
   'announce.pasture_bare.now.spare': ['pasture'],
   'announce.unburied': [],
+  'announce.unburied.awaited': [],
   'announce.unburied.few': [],
   'announce.unburied.free': [],
   'announce.starving_shut_in': ['dwarf'],
@@ -259,6 +261,8 @@ export const DEPOT_OFFERS = 9;
 export const DEPOT_OFFER_CATEGORIES: readonly string[] = ['craft', 'stone/gem_cut', 'textile/cloth', 'drink', 'food/meal', 'food/fish/cured', 'food/meat/cured', 'food/cheese', 'food/honey'];
 /** The days of the hall's own eating and drinking that stay out of what it offers. */
 export const DEPOT_OFFER_DAYS = 28;
+/** The bandages and cloth, for each dwarf of the hall, that stay out of what it offers: at least what its hospitals keep. */
+export const DEPOT_OFFER_DRESSINGS_PER_DWARF = 1;
 /** The marks a kind is worth, all of it, to be offered. */
 export const DEPOT_OFFER_MIN_VALUE = 10;
 
@@ -759,3 +763,26 @@ export const TALE_LINE_ROWS = 3;
 export const LOOSE_GOODS_WORTH = 50;
 export const LOOSE_GOODS_DAYS = 7;
 export const LOOSE_GOODS_KINDS = 3;
+
+/** 24 § Inspection, What the hall tells of him: the deeds kept of a dwarf beside how it came, the lightest going first. */
+export const PERSON_DEEDS = 8;
+/** The lines of a card at most, how it came among them. */
+export const PERSON_LINES = 5;
+/** The dead of whom craft, traits and deed are kept, for their epitaphs. */
+export const PERSON_DEAD = 300;
+
+/** 24 § Announcements and the log, Quiet weeks: the hour of the evening the line comes at. */
+export const QUIET_HOUR = 20;
+/** Days in which no line named anybody of the hall before one of these does. */
+export const QUIET_AFTER_DAYS = 3;
+/** Days without an alert that is news. */
+export const QUIET_ALERT_DAYS = 1;
+/** Days between two of them. */
+export const QUIET_EVERY_DAYS = 4;
+/** Days, three years, before a line is told again. */
+export const QUIET_AGAIN_DAYS = 336;
+/** Days before one who was named is named again. */
+export const QUIET_NAME_DAYS = 20;
+
+/** 24 § Announcements and the log, Fine stone: a stone of this value or more is not to be made into anything that comes. */
+export const FINE_STONE_VALUE = 3;

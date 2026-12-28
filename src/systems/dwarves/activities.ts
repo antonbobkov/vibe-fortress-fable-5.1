@@ -735,8 +735,8 @@ export class Activities {
 
   /** § The midwinter feast: until when a guest who sits down now stays; a feast of an older save, an hour or two. */
   feastUntil: (tick: number) => number = (tick) => tick + SIT_TICKS;
-  /** Whether a midwinter feast is called, for which the hall keeps its good meals; set by `midwinter.ts`. */
-  keepsMeals: (tick: number) => boolean = () => false;
+  /** The good meals the hall keeps, for a midwinter feast that is called or a Thane who is to come, while there are no more of them than that takes; null for none. Set by `midwinter.ts`. */
+  keepsMeals: (ctx: TickContext) => ReadonlySet<EntityId> | null = () => null;
 
   /** § The midwinter feast: sets out for a free seat at a table that nobody else is heading to, else a place in the hearth hall. `places`: those of the harvest evening instead. */
   startFeastErrand(ctx: TickContext, id: EntityId, b: Brain, places?: readonly TileIndex[]): boolean {
@@ -1023,9 +1023,10 @@ export class Activities {
     if (need === 'hunger') {
       if (stocked === null) return null;
       // A feast's serving is taken before any other meal (10 § Eating and drinking, Feasts).
-      if (this.keepsMeals(ctx.tick) && GOOD_MEAL_TYPES.reduce((n, type) => n + stocked.available(type), 0) <= ctx.readers.of<{ list(): readonly EntityId[] }>('10').list().length) {
-        // Kept for the midwinter feast that is called: anything else that feeds comes first (10 § The midwinter feast).
-        const other = find({ edible: true, category: EASY_MEAL_CATEGORY }, searchOptions) || find({ edible: true, types: plainFoodTypes(ctx) }, searchOptions);
+      const kept = this.keepsMeals(ctx);
+      if (kept !== null) {
+        // Kept for the midwinter feast that is called, or for guests: anything else that feeds comes first (10 § The midwinter feast; 28 § The Thane next door).
+        const other = find({ edible: true, category: EASY_MEAL_CATEGORY, excludeIds: Array.from(kept) }, searchOptions) || find({ edible: true, types: plainFoodTypes(ctx) }, searchOptions);
         if (other !== 0) return placed(other);
       }
       const feast = stocked.available(FEAST) > 0 ? find({ edible: true, category: FEAST_CATEGORY }, searchOptions) : 0;

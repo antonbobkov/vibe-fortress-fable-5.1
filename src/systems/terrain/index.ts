@@ -214,6 +214,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     // can cross into it or not; one that opens later has a plainer line (`CavernOpened`).
     ctx.register.announcement('CavernBreached', { severity: 'alert', stringKey: 'announce.cavern_first.shut', oneOf: { field: 'open', values: [false] } });
     ctx.register.announcement('CavernBreached', { severity: 'alert', stringKey: 'announce.cavern_first.open' });
+    ctx.register.announcement('CavernOpened', { severity: 'alert', stringKey: 'announce.cavern_hole', oneOf: { field: 'hole', values: [true] } });
     ctx.register.announcement('CavernOpened', { severity: 'alert', stringKey: 'announce.cavern_breached' });
     // § Discovery: a further hall of a cavern breached before (T-1764).
     ctx.register.announcement('CavernHallSeen', { severity: 'alert', stringKey: 'announce.cavern_hall', keyField: 'cavern' });

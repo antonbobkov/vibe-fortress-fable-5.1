@@ -27,8 +27,8 @@ let lookId = 0;
 function draw(which: PanelName): Surface {
   // The military panel's squad has one more row, its status line (T-771), and its Stance row under
   // the barracks, with two under it on what the stance is good for: 36 rows hold all its lines,
-  // which scroll on a shorter panel (T-1254).
-  const height = which === 'military' ? 36 : 32;
+  // which scroll on a shorter panel (T-1254). A dwarf's view has two more for what the hall tells of it (T-1826).
+  const height = which === 'military' ? 36 : which === 'look' ? 34 : 32;
   const s = surface(36, height);
   const rect = { col: 0, row: 0, cols: 36, rows: height };
   const f = game.fortress;
@@ -223,6 +223,8 @@ describe('T-332 panels: military, threats, hospital, creature health, and combat
     // T-848: a dwarf's likes follow its personality.
     expect(rows[17]).toMatch(/^Likes \S/);
     expect(rows[18]).toMatch(/^Productivity \d+%$/);
+    // T-1826: what the hall tells of it.
+    expect(rows.splice(19, 2)).toEqual([expect.stringMatching(/^What the hall tells of h(im|er)$/), '  Came with the first wagon.']);
     expect(rows[19]).toMatch(/^Mood: Fine \(\d+\)$/);
     // A thought that rounds to 0 ("0 The Thane sleeps in a hovel.") is not listed: the health follows the mood.
     expect(rows[20]).toMatch(/^Health: Blood 100%, Pain \d+$/);

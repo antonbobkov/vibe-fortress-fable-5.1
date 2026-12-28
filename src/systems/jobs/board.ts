@@ -23,6 +23,7 @@ import { shelterArea, type ShelterArea } from '@systems/dwarves/shelter';
 import { AMMO_FETCH } from '@systems/foraging/constants';
 import { BANDAGE_TICKS, BLOOD_DEATH_PERCENT, CARE_PARTY_MIN, HEALTH_TICKS } from '@systems/health/constants';
 import { bleedsOn, medicNear } from '@systems/health/wounds';
+import { DeathPlaces, type DeathView } from './death-place';
 import { choose, effectivePriority, estDistance, type Candidate, type Xyz } from './assign';
 import {
   ASSIGN_WORKERS_PER_TICK,
@@ -234,6 +235,7 @@ export class JobBoard implements JobsApi, JobSink {
     });
     this.registry = registry;
     this.readers = readers;
+    this.deaths = new DeathPlaces({ world, readers, registry });
     const types = registry.table<JobTypeRow>('jobTypes');
     for (let t = 1; t <= types.size; t += 1) this.types[t] = types.byIndex(t);
     const labors = registry.table<LaborRow>('labors');
@@ -879,7 +881,7 @@ export class JobBoard implements JobsApi, JobSink {
    * cavern that nobody goes to now ({@link keptOut}); null otherwise.
    */
   openProblem(job: Job): string | null {
-    if (this.keptOut(job)) return 'kept_out';
+    if (this.keptOut(job)) return this.keptReason(job);
     const labor = this.jobLabor(job);
     if (labor === 0) return null;
     const seats = this.laborSeats(labor);
@@ -1051,9 +1053,10 @@ export class JobBoard implements JobsApi, JobSink {
         job.retryTick = this.now + this.retryWait(job);
         continue;
       }
-      if (reason === 'no_worker' || reason === 'unreachable' || reason === 'turned_back' || reason === 'kept_out') {
-        const still = this.openProblem(job) ?? (reason === 'kept_out' && this.wantsKept(job) ? 'kept_out' : null);
-        if (reason === 'kept_out' && still !== 'kept_out') delete job.data['keptInput'];
+      if (reason === 'no_worker' || reason === 'unreachable' || reason === 'turned_back' || reason === 'kept_out' || reason === 'death_place') {
+        const kept = reason === 'kept_out' || reason === 'death_place';
+        const still = this.openProblem(job) ?? (kept && this.wantsKept(job) ? this.keptReason(job) : null);
+        if (kept && still !== 'kept_out' && still !== 'death_place') delete job.data['keptInput'];
         if (still !== null) {
           job.blockedReason = still;
           this.noteBlocked(job.id, still);
@@ -2186,8 +2189,35 @@ export class JobBoard implements JobsApi, JobSink {
     return found.reduce((sum, id) => sum + count(id), 0) >= needed;
   }
 
-  /** 18, when it keeps out of a cavern now; else null. */
+  /** § Blocking and retry, *Where one of us fell*. */
+  readonly deaths: DeathPlaces;
+
+  /** What the hall is kept from now, a cavern kept out of (18) or a place where a beast killed one of us; null while there is neither. */
   private keeper(): { keptOut(tile: TileIndex): boolean } | null {
+    const cavern = this.cavernKeeper();
+    const fell = this.deaths.shut();
+    if (fell === null) return cavern;
+    return { keptOut: (tile) => fell(tile) || cavern?.keptOut(tile) === true };
+  }
+
+  /** Why a job that is kept back is so, for its block: for the cavern first. */
+  private keptReason(job: Job): 'kept_out' | 'death_place' {
+    const cavern = this.cavernKeeper();
+    if (cavern === null) return 'death_place';
+    return this.deaths.shut() === null || job.data['keptInput'] === true || this.keptOut(job, cavern) ? 'kept_out' : 'death_place';
+  }
+
+  /** The place where one of us fell that keeps everybody from a job, by what it names, where it is worked, or what it needs; null when none does. */
+  fellBy(job: Job): DeathView | null {
+    if (this.deaths.shut() === null || job.blockedReason !== 'death_place') return null;
+    const at = this.deaths.over([...this.namedInputTiles(job, 0), ...this.standTiles(job), this.anchorTile(job)]);
+    if (at !== null) return at;
+    const waiting = this.deaths.list.map((p) => this.deaths.seen(p)).filter((p) => p.beast !== 0);
+    return waiting[0] ?? null;
+  }
+
+  /** 18, when it keeps out of a cavern now; else null. */
+  private cavernKeeper(): { keptOut(tile: TileIndex): boolean } | null {
     if (!this.readers.has('18')) return null;
     const threats = this.readers.of<{ keptOutOf?(): readonly number[]; keptOut(tile: TileIndex): boolean }>('18');
     return (threats.keptOutOf?.().length ?? 0) === 0 ? null : threats;
@@ -2199,7 +2229,7 @@ export class JobBoard implements JobsApi, JobSink {
    * goes for nothing past the beast.
    */
   private careCutOff(job: Job, workerId: EntityId): boolean {
-    const shut = this.isPatientCare(job) ? this.keptTiles() : null;
+    const shut = this.isPatientCare(job) ? this.cavernTiles() : null;
     if (shut === null) return false;
     const threats = this.keptWays();
     const lies = this.workerTile(job.target.ref);
@@ -2232,7 +2262,7 @@ export class JobBoard implements JobsApi, JobSink {
    * what he carries and waits. Looked at as the word is given and each hour after; one within a beast's reach already goes on.
    */
   setDownBelow(): void {
-    const shut = this.keptTiles();
+    const shut = this.cavernTiles();
     if (shut === null) return;
     const threats = this.keptWays();
     const onDuty = this.readers.has('16') ? this.readers.of<{ onDuty(id: EntityId): boolean }>('16') : null;
@@ -2253,7 +2283,7 @@ export class JobBoard implements JobsApi, JobSink {
    * One that holds the wound of `holding` lets go of it for the bandage only when that is there and back in time (T-1815).
    */
   careBelow(workerId: EntityId, holding: EntityId = 0): boolean {
-    const shut = this.keptTiles();
+    const shut = this.cavernTiles();
     if (shut === null || !shut(this.workerTile(workerId)) || this.world.entities.with(C.Patient).length === 0) return false;
     return this.ids.some((id) => {
       const job = this.jobs.get(id) as Job;
@@ -2270,6 +2300,12 @@ export class JobBoard implements JobsApi, JobSink {
   }
 
   /** Whether a tile lies in, or beyond, a cavern that nobody goes to now; null while there is none. */
+  private cavernTiles(): ((tile: TileIndex) => boolean) | null {
+    const keeper = this.cavernKeeper();
+    return keeper === null ? null : (tile) => keeper.keptOut(tile);
+  }
+
+  /** The same, or by a place where one of us fell to a beast that is still about. */
   keptTiles(): ((tile: TileIndex) => boolean) | null {
     const keeper = this.keeper();
     return keeper === null ? null : (tile) => keeper.keptOut(tile);
@@ -2292,12 +2328,11 @@ export class JobBoard implements JobsApi, JobSink {
   }
 
   /**
-   * 18 § Cavern monsters, Keep out: whether a job lies in, or beyond, a cavern that nobody goes to now: what it names
-   * and has not fetched, or every tile it is worked from (its anchor when it has none). A wounded dwarf is fetched and
-   * cared for wherever it lies.
+   * 18 § Cavern monsters, Keep out: whether a job lies in, or beyond, a cavern that nobody goes to now, or by a place
+   * where one of us fell (§ Blocking and retry): what it names and has not fetched, or every tile it is worked from (its anchor
+   * when it has none). A wounded dwarf is fetched and cared for wherever it lies, and a hunt of the beast itself goes on.
    */
-  keptOut(job: Job): boolean {
-    const keeper = this.keeper();
+  keptOut(job: Job, keeper: { keptOut(tile: TileIndex): boolean } | null = this.huntsKiller(job) ? this.cavernKeeper() : this.keeper()): boolean {
     if (keeper === null || this.isPatientCare(job)) return false;
     const carried = job.workerId === 0 ? 0 : this.workerOf(job.workerId).carrying;
     // Whoever has it on the shoulder already brings it home; a hunter's kill is no input of his job.
@@ -2311,6 +2346,13 @@ export class JobBoard implements JobsApi, JobSink {
     if (job.workTile !== 'ranged' && ![anchor, ...map.neighbors(anchor), ...map.neighbors8(anchor), ...(map.validIndex(over) ? [over, ...map.neighbors8(over)] : [])].some((t) => keeper.keptOut(t))) return false;
     const stands = this.standTiles(job);
     return (stands.length > 0 ? stands : [anchor]).every((t) => keeper.keptOut(t));
+  }
+
+  /** Whether a job is the hunt of a beast like one that killed a dwarf of ours. */
+  private huntsKiller(job: Job): boolean {
+    if (this.deaths.list.length === 0 || this.typeId(job) !== 'hunt') return false;
+    const species = this.world.entities.get(Number(job.data['animal'] ?? job.target.ref), C.Creature)?.species;
+    return this.deaths.list.some((p) => p.species === species);
   }
 
   /** Whether a job blocked for what lies in a cavern that is kept out of (`data.keptInput`), its tool among it, still finds none of it elsewhere. */
@@ -2346,15 +2388,16 @@ export class JobBoard implements JobsApi, JobSink {
         if ((this.jobs.get(id)?.state ?? 'done') !== 'open') continue;
       }
       this.releaseReservations(job, true);
-      this.block(job, 'kept_out');
+      this.block(job, this.keptReason(job));
     }
     this.setDownBelow();
   }
 
   /** A job blocked for any reason waits for the cavern first. */
   private heldKeptOut(job: Job): void {
-    job.blockedReason = 'kept_out';
-    this.noteBlocked(job.id, 'kept_out');
+    const reason = this.keptReason(job);
+    job.blockedReason = reason;
+    this.noteBlocked(job.id, reason);
     job.retryTick = this.now + this.retryWait(job);
   }
 
@@ -2363,7 +2406,7 @@ export class JobBoard implements JobsApi, JobSink {
     this.freeToolCache.tick = -1;
     for (const id of this.ids) {
       const job = this.jobs.get(id) as Job;
-      if (job.state === 'blocked' && job.blockedReason === 'kept_out') job.retryTick = this.now;
+      if (job.state === 'blocked' && (job.blockedReason === 'kept_out' || job.blockedReason === 'death_place')) job.retryTick = this.now;
     }
   }
 
@@ -2814,7 +2857,7 @@ export class JobBoard implements JobsApi, JobSink {
     const threatened = this.threatenedInputs(job, workerId);
     if (!this.reserveInputs(job, origin, inside, threatened, this.supplyPlacesOf(job, workerId))) {
       const held = threatened !== null && this.onlyByThreat(job, workerId, origin, inside);
-      this.unclaim(job, !held ? 'missing_input' : job.data['keptInput'] === true ? 'kept_out' : 'threatened');
+      this.unclaim(job, !held ? 'missing_input' : job.data['keptInput'] === true ? this.keptReason(job) : 'threatened');
       return false;
     }
     if (job.tool === 'ranged' && this.items.findRangedKit !== undefined) {
@@ -2853,7 +2896,7 @@ export class JobBoard implements JobsApi, JobSink {
   private unclaimNoTool(job: Job, workerId: EntityId, from: TileIndex): void {
     const kept = this.toolKept(job, from, workerId);
     if (kept) job.data['keptInput'] = true;
-    this.unclaim(job, kept ? 'kept_out' : 'no_tool');
+    this.unclaim(job, kept ? this.keptReason(job) : 'no_tool');
   }
 
   /**
@@ -3096,7 +3139,11 @@ export class JobBoard implements JobsApi, JobSink {
         this.lapseReservations();
         this.releaseAbsentHolders();
         this.stepFaces();
-        if (ctx.tick % TICKS_PER_HOUR === 0) this.setDownBelow();
+        if (ctx.tick % TICKS_PER_HOUR === 0) {
+          for (const p of this.deaths.look()) ctx.emit({ type: 'DeadAwaited', id: p.id, name: p.name, tile: p.tile, beast: p.beast, how: 'over' });
+          if (this.deaths.shut() !== null) this.setAsideKeptOut();
+          else this.setDownBelow();
+        }
         this.retryBlocked();
         this.keepForHands();
         this.summonForPatients();
@@ -3131,11 +3178,13 @@ export class JobBoard implements JobsApi, JobSink {
       blockedRetryCursor: this.blockedRetryCursor,
       ...(this.faces.size > 0 ? { faces: Array.from(this.faces.entries()).sort((a, b) => a[0] - b[0]).map(([id, f]) => [id, f.tile, f.until, f.next.slice(), f.far] as [EntityId, TileIndex, number, number[], boolean]) } : {}),
       ...(this.turnsTold.size > 0 ? { turnsTold: Array.from(this.turnsTold.entries()).sort((a, b) => (a[0] < b[0] ? -1 : 1)) } : {}),
+      ...(this.deaths.list.length > 0 ? { deaths: this.deaths.list.map((p) => ({ ...p })) } : {}),
       ...(this.toolAway.size > 0 ? { toolAway: Array.from(this.toolAway.entries()).sort((a, b) => a[0] - b[0]) } : {}),
     };
   }
 
   deserialize(state: JobsStateV1): void {
+    this.deaths.load(state.deaths ?? []);
     this.invalidateWorkAvailability();
     this.workAvailability.clear();
     this.jobs.clear();

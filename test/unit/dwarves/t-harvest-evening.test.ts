@@ -81,8 +81,10 @@ describe('the harvest evening', () => {
     wait(w, ids, () => w.events('HarvestOffered').length > 0, 2);
     expect([seasonOf(w.tick), dayOfSeasonOf(w.tick)]).toEqual([1, 15]);
     // Barley and strawberries are no crops of autumn, and cabbages sown in autumn come too late: rye first, which the hall has none of. A wine would be new.
+    const sow = { by: expect.any(Number) as number, stands: 0 };
     expect(reader(w).harvest()).toEqual({ state: 'offered', days: 32, cellar: ['ale'], drinks: 12, logs: 4, full: false, wants: [
-      { id: 'crop', kind: 'rye', need: 4, have: 0, met: false }, { id: 'crop', kind: 'turnip', need: 4, have: 0, met: false }, { id: 'brew', need: 12, have: 0, met: false }] });
+      { id: 'crop', kind: 'rye', need: 4, have: 0, met: false, sow }, { id: 'crop', kind: 'turnip', need: 4, have: 0, met: false, sow }, { id: 'brew', need: 12, have: 0, met: false }] });
+    for (const want of reader(w).harvest()!.wants.slice(0, 2)) expect(want.sow!.by).toBeGreaterThanOrEqual(w.tick - TICKS_PER_DAY);
     expect(say(w, w.events('HarvestOffered')[0]!)).toBe('! Shall the hall keep a harvest evening in 32 days? It asks for rye, turnips and a new barrel: [u] [f].');
     expect(answer(w, 'maybe')).toEqual({ ok: false, reason: 'bad_setting' });
     expect(answer(w, 'yes')).toEqual({ ok: true });

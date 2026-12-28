@@ -22,6 +22,7 @@ import { CRITICAL, NEED_NAMES, pastHoldMark, WANT, type NeedName } from './needs
 import { Activities, isMiserable, leisureMark } from './activities';
 import { avoidsFire, BLAST_FLEE_ACTIVITY, burnsNear, DREAD_FLEE_ACTIVITY, FIRE_FLEE_ACTIVITY, findFireRefuge, findWaterRefuge, fireDanger, WATER_FLEE_ACTIVITY, waterDanger } from './fire';
 import { PRIORITY_MAX, TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
+import { liesAsleep } from '@core/movement';
 import { atArmsLength } from '@core/pathfinding';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { HealthReader } from '@systems/health/reader';
@@ -31,6 +32,7 @@ import type { JobsReader } from '@systems/jobs';
 import { PATIENT_SUMMON_PRIORITY } from '@systems/jobs/constants';
 import type { CombatReader } from '@systems/combat/reader';
 import type { ThreatsReader } from '@systems/threats/reader';
+import type { InsideCall } from '@systems/combat/foe-inside';
 import type { RaidCall } from '@systems/combat/raid-watch';
 import { cavernOver } from '@systems/terrain/api';
 import { HARMLESS_FIGHT_TICKS, PERCEPTION_RADIUS } from '@systems/combat/constants';
@@ -544,10 +546,18 @@ function comeUp(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain, tile:
   b.activity = belowActivity(b, waits);
 }
 
-/** Noncritical targets stay outside the remembered danger around `avoidTile`, and out of a cavern that is kept out of. */
+/** The tiles no errand of a dwarf's own is made to, for one on duty none: a cavern kept out of (18), and where a beast that is still about killed one of ours (11 § Blocking and retry, *Where one of us fell*). */
+function shunned(ctx: TickContext, id: EntityId): ((tile: TileIndex) => boolean) | null {
+  const shut = keptOutOf(ctx, id);
+  const fell = ctx.readers.has('11') ? ctx.readers.of<JobsReader>('11').deathGround?.() ?? null : null;
+  if (fell === null || (ctx.readers.has('16') && ctx.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(id))) return shut;
+  return shut === null ? fell : (tile) => fell(tile) || shut(tile);
+}
+
+/** Noncritical targets stay outside the remembered danger around `avoidTile`, and off the ground that is {@link shunned}. */
 function safeTargetOf(ctx: TickContext, avoidTile: TileIndex, id: EntityId = 0): ((tile: TileIndex) => boolean) | undefined {
   const near = safeOfDanger(ctx, avoidTile, id);
-  const shut = id === 0 ? null : keptOutOf(ctx, id);
+  const shut = id === 0 ? null : shunned(ctx, id);
   if (shut === null) return near;
   return (tile: TileIndex): boolean => tile >= 0 && !shut(tile) && near?.(tile) !== false;
 }
@@ -1044,8 +1054,9 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
       const from = waits ? ctx.world.services.movement?.tileOf(id) ?? -1 : -1;
       // 18 § Cavern monsters, Keep out: what lies below is gone for only when there is none elsewhere.
       const shut = waits ? null : keptOutOf(ctx, id);
+      const away = waits ? null : shunned(ctx, id);
       const at = shut === null ? -1 : ctx.world.services.movement?.tileOf(id) ?? -1;
-      if ((shut !== null && host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds(), (tile: TileIndex) => tile >= 0 && !shut(tile), true)) ||
+      if ((away !== null && host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds(), (tile: TileIndex) => tile >= 0 && !away(tile), true)) ||
         // Whom the beast keeps from his bed sleeps where he waits.
         (shut !== null && critical === 'rest' && at >= 0 && shut(at) && host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds(), (tile: TileIndex) => tile === at)) ||
         host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds(), ...(waits ? [(tile: TileIndex) => tile === from] : []))) {
@@ -1088,12 +1099,15 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     // 16 § Squads, up for a raid: only hunger and thirst are served, or while they rest by turns and the squad cannot spare
     // this one, a rest past its hold mark too. One that is worn out has gone to bed above (step 4).
     const asks = raidAsks(ctx, id);
-    const keptUp = asks === 'up' || (asks === 'turns' && !squadSpares(ctx, id));
+    // A foe inside the doors: hunger, thirst and rest are served past their hold marks, and nothing else is.
+    const within = insideAsks(ctx, id);
+    const inside = within === 'up' || within === 'near';
+    const keptUp = asks === 'up' || inside || ((asks === 'turns' || within === 'turns') && !squadSpares(ctx, id));
     // T-1806: one on duty far below does not climb home for a talk or a seat: he takes them before he sets out.
     const farOff = n !== undefined && LEISURE.some((want) => n[want] >= WANT[want]) && !isMiserable(ctx, id) &&
       host.hasJobs && ctx.readers.of<JobsReader>('11').farFromHall(id);
     const wants = n === undefined ? [] : ranked(n, false).filter((want) => want !== 'purpose' && !(farOff && LEISURE.includes(want)) &&
-      (!keptUp || want === 'hunger' || want === 'thirst' || (asks === 'turns' && pastHoldMark(n, want))));
+      (!keptUp || ((want === 'hunger' || want === 'thirst') && !inside) || ((asks !== 'up' || want !== 'rest') && pastHoldMark(n, want))));
     const sleepWindow = !keptUp && n !== undefined && schedule !== undefined && hourOf(ctx.tick) === schedule.sleepStartHour && n.rest > SLEEP_NEED_MIN;
     // Under an alert every squad is treated as active (16 § Squads). The sight scan runs only
     // when there is a want to hold back and no alert order already holds it; combat keeps its
@@ -1123,7 +1137,7 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     // T-1555: by turns, and not while a raid is near: a raider on the stair above is out of sight, and all began their watch with the alert.
     let raidMemo: boolean | undefined;
     const raid = (): boolean => (raidMemo ??= raiderNear(ctx, id));
-    const relieved = ordered && ctx.tick - (b.watchSince as number) >= WATCH_TICKS && asks !== 'up' && squadSpares(ctx, id) && !raid();
+    const relieved = ordered && ctx.tick - (b.watchSince as number) >= WATCH_TICKS && asks !== 'up' && !inside && squadSpares(ctx, id) && !raid();
     if (ordered && b.watchLeft === true && !relieved) {
       b.watchSince = ctx.tick;
       delete b.watchLeft;
@@ -1153,7 +1167,7 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
         : (tile: TileIndex): boolean => tile >= 0 && (safeTarget === undefined || safeTarget(tile)) && !inReachOf(ctx, hostiles, tile);
     };
     // § The lingering (T-1616): a soldier that only trains leaves the yard for the hour a lingerer waits for it.
-    if (!sleepWindow && combat?.onlyTrains(id) === true && host.sitWithLingerer?.(ctx, id, b, safeTarget) === true) {
+    if (!sleepWindow && !inside && combat?.onlyTrains(id) === true && host.sitWithLingerer?.(ctx, id, b, safeTarget) === true) {
       host.setCombatTarget(id, 0);
       return;
     }
@@ -1272,6 +1286,26 @@ function alarmFetches(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain)
   const need = b.behavior === 'need' ? host.activities.plans.get(id)?.need : undefined;
   if (need === undefined || need === 'hunger' || need === 'thirst') return false;
   return need !== 'rest' || (ctx.world.entities.get(id, C.Needs)?.rest ?? 0) < (CRITICAL.rest as number);
+}
+
+/** 16 § Squads, a foe inside the doors: what it asks of the dwarf, a soldier on duty who can walk to one. */
+function insideAsks(ctx: TickContext, id: EntityId): InsideCall {
+  return ctx.readers.has('16') ? ctx.readers.of<CombatReader>('16').insideCall(id) : 'none';
+}
+
+/**
+ * The same: what the soldier leaves for it, or null. A meal, a drink, a talk, a seat and the walk to bed when it is first heard of
+ * (`fresh`), and sleep when it comes near (`loud`); nothing that is past its hold mark, and nothing of a patient's.
+ */
+function leavesForFoe(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain, fresh: boolean, loud: boolean): string | null {
+  if (ctx.world.entities.has(id, C.Patient)) return null;
+  if (b.behavior === 'social') return fresh ? 'talk' : null;
+  const need = b.behavior === 'need' ? host.activities.plans.get(id)?.need : undefined;
+  const n = ctx.world.entities.get(id, C.Needs);
+  if (need === undefined || n === undefined || pastHoldMark(n, need as NeedName)) return null;
+  if (need === 'rest' && liesAsleep(ctx.world.entities, ctx.world.map, id)) return loud ? 'sleep' : null;
+  if (!fresh) return null;
+  return need === 'rest' ? 'bed' : need === 'hunger' || need === 'thirst' ? need : 'seat';
 }
 
 /** Since when the soldier stands by its squad's wounded (16 § Squads, T-1603); -1 while it does not. */
@@ -1558,6 +1592,23 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
     write(ctx, id, b);
     return;
   }
+  // 16 § Squads, a foe inside the doors: breaks, meals and the walk to bed end, and the noise wakes who sleeps by it.
+  const before = b.inside;
+  const within = insideAsks(ctx, id);
+  if (within === 'none') delete b.inside;
+  else b.inside = within;
+  const wanted = within === 'up' || within === 'near';
+  if (wanted && before !== within) {
+    const from = leavesForFoe(host, ctx, id, b, before !== 'up' && before !== 'near', within === 'near');
+    if (from !== null) {
+      host.activities.cancel(ctx, id);
+      movement?.stopWalking(id);
+      select(host, ctx, id, b);
+      write(ctx, id, b);
+      ctx.emit({ type: 'SoldierCalled', id, from });
+      return;
+    }
+  }
   // 11 § Assignment, *Who brings the bandage* (T-1815): the board gave it one to bring while it idled, ate, slept or sat.
   if (((b.behavior === 'idle' && b.activity !== FIGHTING_ACTIVITY) || b.behavior === 'need' || b.behavior === 'social') && host.hasJobs && bandages(ctx, id)) {
     host.activities.cancel(ctx, id);
@@ -1681,7 +1732,7 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
   } else if (b.behavior === 'duty') {
     const civ = !ctx.readers.has('16') || !ctx.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(id);
     // Off duty, or admitted as a patient with no hostile in sight: the soldier selects again.
-    if (civ || shouldRestPatient(ctx, id) || (heard !== undefined && heard !== asks)) {
+    if (civ || shouldRestPatient(ctx, id) || (heard !== undefined && heard !== asks) || (before !== undefined && before !== within && !wanted)) {
       reselect = true;
     }
   } else if (b.behavior === 'work') {

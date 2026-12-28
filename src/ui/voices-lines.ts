@@ -516,6 +516,14 @@ export const VOICES: Readonly<Record<string, readonly string[]>> = Object.freeze
   'announce.harvest.passed': [
     'The harvest is in, and there was no evening for it. Somebody had been practising a song.',
   ],
+  'announce.harvest.called.fire': [
+    'There is smoke over the field, and it is ours. The hall is called to the harvest fire.',
+    'Somebody has lit the harvest fire, and somebody else is putting it right. The hall is called.',
+  ],
+  'announce.harvest.called.hearth': [
+    'The benches are carried to the hearth. The hall is called to its harvest evening.',
+    'The harvest evening is indoors this year. The hall is called, and wipes its boots.',
+  ],
   'announce.harvest.evening.full': [
     'The harvest evening: {where}, with {table}. Nothing was wanting, though it was looked for. {who}{best}',
     'The harvest evening: {where}, with {table}, and nothing wanting but room to put it. {who}{best}',
@@ -531,6 +539,136 @@ export const VOICES: Readonly<Record<string, readonly string[]>> = Object.freeze
     '{name} brought in the most, and has not mentioned it more than twice.',
     '{name} brought in the most, and was given the good stool.',
     '{name} brought in the most. The others say that it was a good field.',
+  ],
+  'ui.harvest.tale.beast_slain': [
+    '{by} told of the {what} that is dead, and what {by} would have done with one more minute.',
+    '{by} told of the end of the {what}. It dies more slowly every year.',
+  ],
+  'ui.harvest.tale.siege': [
+    '{by} told of the siege, with {foes} set out in turnips. The turnips lost.',
+    '{by} told of the siege. {foes} stood outside, and it has never once rained in the tale.',
+  ],
+  'ui.harvest.tale.raid_wiped': [
+    '{by} told of {foes} who did not go home. Somebody asked who had their boots. It went quiet.',
+    '{by} told of {foes} who came through the gate and not back. The dog knows this one, and left.',
+  ],
+  'ui.harvest.tale.captain': [
+    '{by} told of {who}, who would not lie still. Everybody looked at the door, which was shut.',
+    '{by} told of {who}, who died here twice. The second time is the better tale.',
+  ],
+  'ui.harvest.tale.pet_stand': [
+    '{by} told of {pet}, who held the gate and never mentions it.',
+    '{by} told of the night when {pet} stood alone at the gate. {pet} slept through the telling.',
+  ],
+  'ui.harvest.tale.kill': [
+    '{by} told how {who} slew {a_what}. {who} looked at the fire, and asked for more ale.',
+    '{by} told how {who} slew {a_what}, and got the hand wrong. {who} showed them which.',
+    '{by} told how {who} slew {a_what}. {who} said that anybody would have. Nobody agreed.',
+  ],
+  'ui.harvest.tale.pet_kill': [
+    '{by} told how {pet} slew {a_what}, and did the teeth.',
+    '{by} told how {pet} slew {a_what}. {pet} was scratched behind the ear for it, again.',
+  ],
+  'ui.harvest.tale.raid_shut': [
+    '{by} told of {foes} who knocked, and a hall that was not in.',
+    '{by} told of {foes} outside a shut wall. The wall was praised at length.',
+  ],
+  'ui.harvest.tale.raid_fled': [
+    '{by} told of {foes} who left in a hurry, and what they dropped.',
+    '{by} told of {foes} who thought better of it. It is the only thing they are praised for.',
+  ],
+  'ui.harvest.tale.cavern': [
+    '{by} told of the first look into the cavern, and of the smell, which nobody had asked about.',
+    '{by} told of the day we dug into the cavern, and who said it was only a crack.',
+  ],
+  'ui.harvest.tale.vault': [
+    '{by} told of the vault, and how long everybody stood there being polite to each other.',
+    '{by} told of the vault and its door. {by} does the door very well.',
+  ],
+  'ui.harvest.tale.barrow': [
+    '{by} told of the mound, and how the lamp went out. Somebody put another log on.',
+    '{by} told of the mound we opened, and lowered the voice for it. The children moved in.',
+  ],
+  'ui.harvest.tale.fall': [
+    '{by} told how {who} fell {n} levels. {who} counted them again, aloud.',
+    '{by} told how {who} fell {n} levels. {who} has kept the hat, and passed it round.',
+  ],
+  'ui.harvest.tale.blast': [
+    '{by} told of the blast. Two people still say "What?" at the right moment.',
+    '{by} told of the blast, and of the wall that used to be there.',
+  ],
+  'ui.harvest.tale.trap': [
+    '{by} told of {a_what} and our trap. The trap is oiled more often since.',
+    '{by} told of {a_what} that took one step more. A foot was put down, to show it. Everybody jumped.',
+  ],
+  'ui.harvest.tale.thief': [
+    '{by} told of the thief who went off with {goods}. Everybody looked at their own things.',
+    '{by} told of the thief and {goods}, and what will be said if the thief comes back.',
+  ],
+  'ui.harvest.tale.spit': [
+    '{by} told of {who} and the camel. {who} still will not stand near one.',
+    '{by} told of {who} and the camel, with a mouthful of ale, for the likeness. The front row moved.',
+  ],
+  'ui.harvest.tale.artifact': [
+    '{by} told how {what} came to be made, and everybody turned to look where it is.',
+    '{by} told of the making of {what}, and of the days when nobody dared to ask.',
+  ],
+  'ui.harvest.tale.hart': [
+    '{by} told of the white hart that {who} saw. {who} was asked if it might have been a goat. It was not.',
+    '{by} told of the white hart that {who} saw. {who} was asked to stand as it stood, and did.',
+  ],
+  'ui.harvest.tale.bones': [
+    '{by} told of {who} in the ribs of the old thing, and how small the lamp looked.',
+    '{by} told of {who} and the ribs. The question of who ate it was raised, and put off.',
+  ],
+  'ui.harvest.tale.star': [
+    '{by} told of {who} and the pit where the star fell. It was still warm, in the tale.',
+    '{by} told of {who}, down where the star fell, and the wish that was made. It has not come true yet.',
+  ],
+  'ui.harvest.tale.broke': [
+    '{by} told of {who} and the bad day. It ends well. There is a new stool in it.',
+    '{by} told of {who} and the bad day, and stopped when nobody laughed. Then somebody did.',
+  ],
+  'ui.harvest.tale.caravan': [
+    '{by} told of the first wagons of the {civ}, and what we thought a fair price was.',
+    '{by} told of the first wagons of the {civ}. The mules come out of it best.',
+  ],
+  'ui.harvest.tale.arrivals': [
+    '{by} told how {newcomers} stood at the door, and nobody could find the key. There is no key.',
+    '{by} told of {newcomers} at the door, and how the soup was made longer with water.',
+  ],
+  'ui.harvest.tale.hunt': [
+    '{by} told of {who} and {a_what}. It was nearer than people think.',
+    '{by} told of {who} and {a_what}, and how quiet everybody had to be. The fire was quiet too.',
+  ],
+  'ui.harvest.tale.fish': [
+    '{by} told of {who} and {a_what}. A bench had to be moved for the size of it.',
+    '{by} told of {who} and {a_what}. It was weighed again, by hand, in the air.',
+  ],
+  'ui.harvest.tale.hearth': [
+    '{by} told of the first night at the hearth, and the soup, which was mostly the pot.',
+    '{by} told of the first night at the hearth. The smoke went the wrong way then as well.',
+  ],
+  'ui.harvest.tale.kill.gone': [
+    '{by} told how {who} slew {a_what}, and told it slowly, since {who} is not here to correct it.',
+    '{by} told how {who} slew {a_what}. A cup was poured for {who}, and stood there.',
+    '{by} told how {who} slew {a_what}. Nobody corrected the size of it.',
+  ],
+  'ui.harvest.tale.fall.gone': [
+    '{by} told how {who} fell {n} levels, and what {who} used to say about it.',
+    '{by} told how {who} fell {n} levels. The number was agreed on, for once.',
+  ],
+  'ui.harvest.tale.hart.gone': [
+    '{by} told of the white hart that {who} saw. Nobody asked if it was a goat.',
+    '{by} told of the white hart, and of {who}, who saw it. It looked back, in the tale.',
+  ],
+  'ui.harvest.tale.spit.gone': [
+    '{by} told of {who} and the camel, and it was like having {who} there.',
+    '{by} told of {who} and the camel. Everybody was on the side of {who}.',
+  ],
+  'ui.harvest.tale.broke.gone': [
+    '{by} told of {who} and the bad day, kindly, and then of a better one.',
+    '{by} told of {who} and the bad day. It was longer ago than it seemed.',
   ],
   'ui.harvest.tale_again': [
     'It did not go quite like that the last time.',

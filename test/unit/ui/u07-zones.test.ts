@@ -125,7 +125,7 @@ describe('U-07 stockpile editor (M7)', () => {
     expect(f.it.stockpile(f.pile)?.filter.categories).toEqual(['weapon', 'ammo', 'armor']);
     expect(draw().tooltips.some((t) => t.text.includes('Weapons and armor'))).toBe(true);
     const s = draw();
-    const row = s.lines().findIndex((r) => r.includes('Barrels wanted'));
+    const row = s.lines().findIndex((r) => r.includes('Most barrels'));
     s.hitAt(26, row)?.action();
     expect(f.it.stockpile(f.pile)?.containersWanted.barrel).toBe(1);
     click(draw(), '[v] materials');

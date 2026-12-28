@@ -65,6 +65,8 @@ describe('T-716 the embark screen says to bring linen', () => {
     let now = 0;
     const screen = new EmbarkScreen(registry, 'embark-ui', { name: 'Greenhollow', peril: 0, tempC: 12 },
       { embark: () => {}, back: () => {}, now: () => now }, keymap, strings);
+    // The first preset brings linen, and then the line rests (T-1827).
+    screen.session.apply({ type: 'SetSupply', entry: 'e_cloth', count: 0 });
     screen.tab = 1;
     const shown = (): string => {
       const s = surface(100, 45);

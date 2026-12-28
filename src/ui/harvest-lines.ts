@@ -7,6 +7,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import { sceneWords } from './carvings';
+import type { BuildingsReader } from '@systems/buildings';
 import { capitalize, listText } from './messages';
 import type { Strings } from './strings';
 
@@ -16,6 +17,9 @@ type Fields = Readonly<Record<string, unknown>>;
 
 const voiced = (env: Env, key: string, params: Readonly<Record<string, string | number>> = {}): string => env.voice?.(key, params) ?? env.strings.get(key, params);
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
+
+/** "statue", "drawbridge". */
+const kindOf = (registry: Registry, type: string): string => (registry.table<{ id: string; name: string }>('buildings').byId(type)?.name ?? type.replace(/_/g, ' ')).toLowerCase();
 
 /** Crops by their material, as many: "turnips", "rye". */
 export function cropsWord(registry: Registry, strings: Strings, material: string): string {
@@ -34,6 +38,15 @@ export function harvestShort(registry: Registry, strings: Strings, keys: readonl
   return listText(strings, keys.map((key) => (key.startsWith('crop:') ? cropsWord(registry, strings, key.slice('crop:'.length)) : strings.get(`ui.harvest.short.${key}`))), 'and');
 }
 
+/** Where the hall will sit, and what keeps it from the sky: "The hall will sit by its hearth: the statue at (30,41,z27) shuts the way out." */
+export function harvestPlace(env: Pick<Env, 'readers' | 'registry' | 'strings'>, indoors: string, tile: number, blocker: number | undefined): string {
+  const { readers, registry, strings } = env;
+  const building = blocker === undefined || blocker === 0 || !readers.has('14') ? undefined : readers.of<BuildingsReader>('14').get(blocker);
+  const key = indoors === '' ? 'out' : indoors === 'shut' && building === undefined ? 'no_way' : indoors;
+  const at = building?.origin ?? tile;
+  return strings.get(`ui.harvest.place.${key}`, { what: building === undefined ? '' : kindOf(registry, building.typeId), ...(at < 0 ? {} : readers.map.unpack(at)) });
+}
+
 /** The parameters of a harvest line of the log. */
 export function harvestParams(env: Env, e: Fields): Record<string, string | number> {
   const { readers, registry, strings } = env;
@@ -45,6 +58,7 @@ export function harvestParams(env: Env, e: Fields): Record<string, string | numb
   switch (e['type']) {
     case 'HarvestOffered':
       return { n: Number(e['days'] ?? 0), wants: view === null ? '' : plain(view.wants.map((w) => (w.kind === undefined ? w.id : `${w.id}:${w.kind}`))) };
+    case 'HarvestPlace': return { place: harvestPlace(env, String(e['indoors'] ?? ''), Number(e['tile'] ?? -1), typeof e['blocker'] === 'number' ? e['blocker'] : undefined) };
     case 'HarvestBrought':
       return {
         kind: e['kind'] === '' ? '' : capitalize(cropsWord(registry, strings, String(e['kind']))),
@@ -53,7 +67,7 @@ export function harvestParams(env: Env, e: Fields): Record<string, string | numb
     case 'HarvestEvening': {
       const table = [...list(e['kinds']).map((kind) => `crop:${kind}`), ...list(e['extras'])];
       return {
-        where: strings.get(`ui.harvest.where.${String(e['indoors'] ?? '') || 'out'}`), table: table.length === 0 ? strings.get('ui.harvest.no_table') : plain(table),
+        where: whereWords(env, e), table: table.length === 0 ? strings.get('ui.harvest.no_table') : plain(table),
         best: Number(e['best'] ?? 0) === 0 ? '' : voiced(env, 'ui.harvest.best', { name: name(e['best']) }),
       };
     }
@@ -73,13 +87,23 @@ export function harvestParams(env: Env, e: Fields): Record<string, string | numb
   }
 }
 
-/** A moment of the hall as it is told there; one told in another year has grown. */
+/** "round a fire under the sky", "by the hearth, for the statue shuts the way out". */
+function whereWords({ readers, registry, strings }: Env, e: Fields): string {
+  const building = readers.has('14') && Number(e['blocker'] ?? 0) !== 0 ? readers.of<BuildingsReader>('14').get(Number(e['blocker']) as EntityId) : undefined;
+  const key = String(e['indoors'] ?? '') || 'out';
+  return building === undefined ? strings.get(`ui.harvest.where.${key === 'shut' ? 'no_way' : key}`) : strings.get('ui.harvest.where.shut', { what: kindOf(registry, building.typeId) });
+}
+
+/** A moment of the hall as it is told there, in other words than the last of its kind; one told in another year has grown. */
 function tale(env: Env, e: Fields, by: string): string {
   const { registry, strings } = env;
   const k = String(e['k']);
   const scene = {
     k, t: 0, ...(typeof e['who'] === 'string' ? { who: e['who'] } : {}), ...(typeof e['n'] === 'number' ? { n: e['n'] } : {}), ...(typeof e['what'] === 'string' ? { what: e['what'] } : {}),
   };
-  const text = strings.get(`ui.harvest.tale.${k}`, sceneWords(registry, strings, scene, by));
+  // Who is not at the fire, dead or away or asleep, is not made to answer.
+  const sits = env.readers.has('10') ? env.readers.of<Partial<import('@systems/dwarves').DwarvesReader>>('10').feasting?.()?.guests.some((id) => env.readers.entities.get(id, C.Creature)?.name === scene.who) ?? false : false;
+  const gone = !sits && strings.has(`ui.harvest.tale.${k}.gone`);
+  const text = voiced(env, `ui.harvest.tale.${k}${gone ? '.gone' : ''}`, sceneWords(registry, strings, scene, by));
   return e['again'] === true ? `${text} ${voiced(env, 'ui.harvest.tale_again')}` : text;
 }

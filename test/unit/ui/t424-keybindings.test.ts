@@ -140,7 +140,7 @@ describe('T-424 saved keymaps', () => {
       // The map's own `h` keeps everyone out of a cavern: the z-level up does not get it.
       { index: LEGACY_BINDINGS.indexOf('map/>'), spec: key('h') },
       { index: LEGACY_BINDINGS.indexOf('fortress_panel/p'), spec: key('q') },
-      { index: LEGACY_BINDINGS.indexOf('military_panel/w'), spec: key('u') },
+      { index: LEGACY_BINDINGS.indexOf('military_panel/w'), spec: key('z') },
       { index: LEGACY_BINDINGS.indexOf('global/Shift+Y'), spec: key('F2') },
       { index: 0, spec: key('F7') },
       { index: 9999, spec: key('F6') },
@@ -150,7 +150,7 @@ describe('T-424 saved keymaps', () => {
     expect(keys.resolve('map', press(';'))?.id).toBe('look');
     expect(keys.resolve('map', press('>'))?.id).toBe('z_up');
     expect(keys.panelLetters().has('q')).toBe(true);
-    expect(keys.resolve('military_panel', press('U', { shift: true }))?.id).toBe('weapon');
+    expect(keys.resolve('military_panel', press('Z', { shift: true }))?.id).toBe('weapon');
     // D-253: the calendar's old global row is its panel letter now.
     expect(keys.resolve('fortress_panel', press('F2'))?.id).toBe('calendar');
     // `Esc` is fixed: an old rebinding of it is not loaded.
@@ -450,11 +450,11 @@ describe('T-424 a rebound key is named wherever a key is named', () => {
     const g = game();
     await g.start({ embark: 'default' });
     expect(g.keymap.rebind(at(g.keymap, 'fortress_panel', 'designate'), key('q'))).toBeNull();
-    expect(g.fortress.statusRow2()).toContain('[q] dig');
+    expect(g.fortress.statusRow2()).toContain('[q] designate');
     g.render();
-    expect(g.textRows().join('\n')).toContain('[q] dig');
-    const row = g.textRows().findIndex((r) => r.includes('[q] dig'));
-    const col = (g.textRows()[row] as string).indexOf('[q] dig');
+    expect(g.textRows().join('\n')).toContain('[q] designate');
+    const row = g.textRows().findIndex((r) => r.includes('[q] designate'));
+    const col = (g.textRows()[row] as string).indexOf('[q] designate');
     const center = g.cellCenter(col + 1, row);
     g.pointerDown({ x: center.x, y: center.y, button: 0, shift: false, ctrl: false, alt: false, meta: false });
     expect(g.ui.panel).toBe('designate');
