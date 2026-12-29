@@ -1062,7 +1062,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     for (const id of entities.with(C.Tame)) {
       const t = entities.get(id, C.Tame);
       const creature = entities.get(id, C.Creature);
-      if (t === undefined || t.petOf !== 0 || t.forSale === true || !this.facts.adopts(creature?.species ?? 0)) continue;
+      if (t === undefined || t.petOf !== 0 || t.slaughter || t.forSale === true || !this.facts.adopts(creature?.species ?? 0)) continue;
       // A merchant's cat is the merchant's, and one in a crate has met nobody.
       if (creature?.faction !== 'fortress' || (creature.cagedIn ?? 0) !== 0) continue;
       if (!this.rng.chance(ADOPT_PERMILLE)) continue;
