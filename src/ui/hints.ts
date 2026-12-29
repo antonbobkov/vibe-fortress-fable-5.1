@@ -779,6 +779,8 @@ export class HintEngine {
     const waits = this.waitsForDigs(readers, jobs);
     this.ui.hintUnreachableSince = jobs.filter(j => !waits.has(j.id))
       .map((j): [number, number] => [j.id, since.get(j.id) ?? readers.calendar.tick]).sort((a, b) => a[0] - b[0]);
+    // 24 § Hints: behind doors shut for an alert, work without a way is no news.
+    if (readers.has('16') && readers.of<CombatReader>('16').alert() !== 'calm') return false;
     return this.ui.hintUnreachableSince.some(([, tick]) => readers.calendar.tick - tick >= TICKS_PER_DAY);
   }
 
