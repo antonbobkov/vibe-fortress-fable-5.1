@@ -5348,6 +5348,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.buried.counted': '{dwarf} and {n} others have been laid to rest.',
   'announce.buried.counted.tomb': '{dwarf} and {n} others have been laid to rest in {tomb}.',
   'announce.buried.nameless': 'a dwarf',
+  'ui.dead.of_caravan': 'a dwarf of the Mountainhome',
   // `10` § The lingering: the last dwarf's company, and the line of the week (T-1619), by the deed.
   'announce.habit.sits_with_the_last': '{name} has come to sit with {by}. There is nobody else left to.',
   'announce.lingerer_week.rattles_a_door': '{name} has tried the door at ({x},{y},z{z}) again. It was not locked.',

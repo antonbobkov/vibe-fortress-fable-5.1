@@ -845,7 +845,7 @@ export class FortressScreen implements Screen {
 
   /**
    * 24 § Announcements and the log, The great moments (T-1637): the first sight of a cavern or of the inside of a sealed vault pauses, holds its
-   * line and takes the view there, as does the knock of a stranger in the snow (T-1732); the call to the midwinter feast slows the game to normal speed and takes the view to
+   * line and takes the view there; the call to the midwinter feast slows the game to normal speed and takes the view to
    * the hall (T-1804: how it went is told hours later). Either pauses or slows while one of the auto-pause settings is on, and the view stays where it is
    * for a player in the middle of something ({@link occupied}).
    */

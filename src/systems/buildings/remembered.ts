@@ -86,6 +86,8 @@ export class RememberedStore {
     // A stranger's remains are laid to rest, and not remembered.
     if (!this.burial.dead.has(dwarfId)) return;
     const name = text(event['name']) ?? '';
+    // Nor is one of a caravan's people, who never had a name here and bears its kind's.
+    if (name === ctx.registry.table<{ id: string; name: string }>('creatures').byId('dwarf')?.name) return;
     const coffinId = event['coffinId'] as EntityId;
     const buildingId = coffinId !== 0 ? coffinId : this.slabOf(dwarfId, ctx);
     if (this.buildings.get(buildingId)?.state !== 'built') return;
