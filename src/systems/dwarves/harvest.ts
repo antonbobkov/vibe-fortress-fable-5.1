@@ -246,7 +246,7 @@ export class HarvestEvening {
       by.set(it.material, (by.get(it.material) ?? 0) + it.count);
     }
     for (const [material, n] of seeds) {
-      const row = plants.def(materials.idOf(material)) as PlantLike | undefined;
+      const row = plants.def(materials.byIndex(material)?.id ?? '') as PlantLike | undefined;
       if (row === undefined || row.yieldItem !== RAW) continue;
       const tiles = free[row.kind === 'cave_crop' ? 'cave' : 'surface'].filter((from) => (row.stageDays ?? 0) * 400 <= has(row, from + SOWING_MARGIN_DAYS)).length;
       at(kindOf(row)).field += Math.min(n, tiles) * givesOf(row);
@@ -262,13 +262,13 @@ export class HarvestEvening {
       const row = plants.def(plants.speciesAt(tile)) as PlantLike | undefined;
       if (row !== undefined && row.yieldItem === RAW) at(kindOf(row)).bush += givesOf(row);
     }
-    for (const [material, n] of stored) { const reach = out.get(materials.idOf(material)); if (reach !== undefined) reach.has += n; }
+    for (const [material, n] of stored) { const reach = out.get(materials.byIndex(material)?.id ?? ''); if (reach !== undefined) reach.has += n; }
     return { reach: Array.from(out.values()).filter((reach) => reach.field + reach.bush > 0).sort((a, b) => (a.kind < b.kind ? -1 : 1)), trees };
   }
 
   /** The drinks in store, by material. */
   private cellar(ctx: TickContext): string[] {
-    return Array.from(new Set((this.stock(ctx).get('drink') ?? []).map((d) => d.material))).sort();
+    return Array.from(new Set((this.stock(ctx).get('drink') ?? []).map((d) => d.material).filter((m) => m !== ''))).sort();
   }
 
   /** What this hall is asked for: baskets of what it has least of, and two of the rest, which take turns from year to year; more baskets where there is less of the rest. */
@@ -510,7 +510,8 @@ export class HarvestEvening {
       const type = items.idOf(it.type);
       if (!COUNTED.has(type)) continue;
       const list = out.get(type) ?? [];
-      list.push({ id, material: materials.idOf(it.material), count: it.count });
+      // A log out of a building whose material nobody wrote down has none: it burns as well as another.
+      list.push({ id, material: materials.byIndex(it.material)?.id ?? '', count: it.count });
       out.set(type, list);
     }
     for (const list of Array.from(out.values())) list.sort((a, b) => a.id - b.id);
