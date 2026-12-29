@@ -37,7 +37,7 @@ import { capitalize, freesSoldier, jobBlockText, jobThreatText, listText, nothin
 import { activityLabel } from './panels/units';
 
 /** Why an open job waits, most decisive first. */
-export type JobWaitReason = 'no_labor' | 'party' | 'on_duty' | 'hurt' | 'maimed' | 'sheltering' | 'lever' | 'away' | 'fled' | 'tool_held' | 'tool_short' | 'ahead' | 'nearer' | 'busy' | 'unreachable' | 'needs' | 'kept_by_threat' | 'hand' | 'not_taken';
+export type JobWaitReason = 'no_labor' | 'party' | 'on_duty' | 'hurt' | 'maimed' | 'armed' | 'sheltering' | 'lever' | 'away' | 'fled' | 'tool_held' | 'tool_short' | 'ahead' | 'nearer' | 'busy' | 'unreachable' | 'needs' | 'kept_by_threat' | 'hand' | 'not_taken';
 
 export interface JobWait {
   readonly reason: JobWaitReason;
@@ -162,6 +162,23 @@ function inHall(env: MessageEnv, job: Job): boolean {
   return env.readers.of<JobsReader>('11').standTiles(job.id).some((t) => hall.has(t));
 }
 
+/** 11 § Blocking and retry: every place to stand for it is under water, as why it waits; null otherwise. */
+function underWaterWait(env: MessageEnv, job: Job): JobWait | null {
+  const wet = underWaterText(env, job);
+  return wet === null ? null : { reason: 'unreachable', text: wet.long };
+}
+
+/** Whether none of `workers` can walk to a tile the job is done from. */
+function cutOff(env: MessageEnv, job: Job, workers: readonly EntityId[]): boolean {
+  if (!env.readers.has('pathing')) return false;
+  const { map, entities, pathing } = env.readers;
+  const stands = env.readers.of<JobsReader>('11').standTiles(job.id);
+  return !workers.some((id) => {
+    const pos = entities.get(id, C.Position);
+    return pos !== undefined && stands.some((t) => pathing.reachable(map.index(pos.x, pos.y, pos.z), t, 'walker'));
+  });
+}
+
 /** Whether a dwarf can walk to the job's tile or beside it (a dig's rock, a build's footprint). */
 function canReach(env: MessageEnv, from: EntityId, tile: TileIndex): boolean {
   if (!env.readers.has('pathing') || tile < 0) return true;
@@ -226,14 +243,15 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
   // 17 § Patients and hospitals, *A party by the patient*: nobody sets out for it, sheltering or not.
   const foes = job.producer === 'health' && job.target.kind === 'entity' ? jobs.partyByPatient(job.target.ref) : 0;
   if (foes > 0) return { reason: 'party', text: s.get('ui.job_wait.party', { n: foes }) };
+  const noWay = (among: readonly EntityId[]): JobWait => {
+    const why = noWayText(env, job, among);
+    return { reason: 'unreachable', text: why === null ? s.get('ui.job_wait.unreachable', { labor }) : s.get('ui.job_wait.unreachable_why', { labor, why }) };
+  };
   // 11 § Assignment, a lever under the Hearth alert: somebody of the shelter goes out to it, or it says why nobody does.
   const lever = jobs.leverWay(job.id);
-  if (lever === 'shut') {
-    const why = noWayText(env, job, workers);
-    return { reason: 'unreachable', text: why === null ? s.get('ui.job_wait.unreachable', { labor }) : s.get('ui.job_wait.unreachable_why', { labor, why }) };
-  }
+  if (lever === 'shut') return noWay(workers);
   if (lever !== null) return { reason: 'lever', text: s.get(`ui.job_wait.lever.${lever}`) };
-  let duty = 0; let hurt = 0; let maimed = 0; let sheltering = 0;
+  let duty = 0; let hurt = 0; let maimed = 0; let armed = 0; let sheltering = 0;
   // Under the Hearth alert whoever eats or sleeps in the shelter is in it as well, and what he does there comes to an end without this job.
   const alert = combat?.alert() === 'hearth';
   const outside = alert && DIGGING.includes(jobs.typeOf(job.id) ?? '') && !inHall(env, job);
@@ -243,6 +261,7 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
     if (combat?.onDuty(id) === true) duty += 1;
     else if ((health !== null && (!health.isConscious(id) || health.isPatient(id))) || behavior === 'patient') hurt += 1;
     else if (health?.canWork(id) === false) maimed += 1;
+    else if (jobs.armedOtherwise(job.id, id)) armed += 1;
     else if (behavior === 'retreat' || (alert && (outside || jobs.forWorker(id) === undefined) && dwarves?.isUnsheltered(id) !== true)) sheltering += 1;
     else available.push(id);
   }
@@ -250,11 +269,15 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
     if (duty === workers.length) return say('on_duty', { free: capitalize(freesSoldier(env, workers)) });
     if (hurt === workers.length) return say('hurt');
     if (maimed === workers.length) return assigned === 0 ? say('maimed') : { reason: 'maimed', text: s.get('ui.job_wait.maimed_for', { name: name(first) }) };
+    if (armed > 0 && duty + armed === workers.length) return say('armed');
     if (sheltering === workers.length) return say('sheltering');
     return sheltering > 0
       ? { reason: 'away', shut: true, text: s.get('ui.job_wait.away_shelter', { whom }) }
       : { reason: 'away', text: s.get('ui.job_wait.away', { whom, labor }) };
   }
+
+  // The way there was cut after the job was made: no work of theirs that comes first brings one of them to it.
+  if (quarry === 0 && cutOff(env, job, available)) return underWaterWait(env, job) ?? noWay(available);
 
   // 11 § Assignment, A bench keeps its hand.
   const hand = Number(job.data['hand'] ?? 0);
@@ -292,15 +315,12 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
   const near = nearer(env, job, mine, effective, available);
   if (near > 0) return { reason: 'nearer', text: s.get(near === 1 ? 'ui.job_wait.nearer.one' : 'ui.job_wait.nearer.many', { n: near, whom }) };
   // 11 § Blocking and retry: every place to stand for it is under water.
-  const wet = underWaterText(env, job);
-  if (wet !== null) return { reason: 'unreachable', text: wet.long };
+  const wet = underWaterWait(env, job);
+  if (wet !== null) return wet;
   const free = available.filter((id) => jobs.forWorker(id) === undefined);
   if (free.length === 0) return say('busy');
   const tile = jobTile(env, job);
-  if (!free.some((id) => canReach(env, id, tile))) {
-    const why = noWayText(env, job, free);
-    return { reason: 'unreachable', text: why === null ? s.get('ui.job_wait.unreachable', { labor }) : s.get('ui.job_wait.unreachable_why', { labor, why }) };
-  }
+  if (!free.some((id) => canReach(env, id, tile))) return noWay(free);
   if (free.every((id) => { const b = dwarves?.behavior(id) ?? ''; return b === 'need' || b === 'social'; })) {
     return { reason: 'needs', text: s.get(`ui.job_wait.needs.${free.length === available.length ? number : 'many'}`, { who, whom, labor }) };
   }

@@ -257,6 +257,7 @@ Priority 1 jobs are done before a want-level need; priority ≥ 3 jobs yield to 
 - `jobs.hasUrgent(dwarfId, priority)` — an open job of that priority or more urgent exists that this worker could take (the dwarf brain's interrupt check). For the civilians sheltering in the hearth hall under a `hearth` alert the board keeps one list of the jobs they might be offered there (T-1467): every job but those whose anchor, fixed by the job itself, lies neither inside the hall nor beside it, and that cannot be patient care. The list is kept until a job is made, a job's anchor moves or the board is loaded; the check reads it in id order with the same tests, so its answer is the one a walk over every job gives. A job that is not the worker's by its own fields, labor or skill is passed over first; whether what a job lacks lies inside the shelter is asked of the goods inside it alone (13 `foundWithin`, T-1796), each time afresh
 - `jobs.keptByThreat(jobId, dwarfId)` — the dwarf's remembered threat keeps it from the job (§ Assignment; the Jobs panel names the hostile)
 - `jobs.leavesForTool(jobId, dwarfId)` — the dwarf, without the job's tool, leaves the job to another worker with the labor who carries one, no free one being within its reach (§ Assignment; the Jobs panel's "the only axe is with Dis")
+- `jobs.armedOtherwise(jobId, dwarfId)` — the job is done with a bow or a crossbow and the dwarf has another weapon in hand, so the job is not offered to it (§ Assignment, step 5)
 
 ### Commands
 
