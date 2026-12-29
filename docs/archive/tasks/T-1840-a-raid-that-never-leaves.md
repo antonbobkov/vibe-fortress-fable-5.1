@@ -1,6 +1,8 @@
 # T-1840 — A raid that never leaves
 
-**Source:** [play-test 61](../../reports/audits/2026-12-27-playtest-61.md), finding 1 · **Kind:** bug · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-28.
+
+**Source:** [play-test 61](../../../reports/audits/2026-12-27-playtest-61.md), finding 1 · **Kind:** bug · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
