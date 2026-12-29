@@ -18,6 +18,7 @@ import { PERCEPTION_RADIUS, STAND_BY_TILES } from './constants';
 import { breachAt } from './breach';
 import { stepCloseUp, strikesFromHere, strikeWhoIsBeside } from './close-up';
 import { shotAtSquads, stepCover, type Posted } from './cover';
+import { foeAtEnd, foesOnStairs, pastEnd, spreadsOut, stepStairEnd, type Climber } from './stair-end';
 import { isCreatureHostile, isGuest } from './factions';
 import { attackersOfTheHall, stepRescue } from './rescue';
 import { gathersFor, nearPrey, stepMuster } from './muster';
@@ -681,6 +682,9 @@ export function stepSquads(
       entities.get(m, C.Body)?.conscious !== false && targets.targetOf(m) === 0 && goesToKill(entities, ctx.registry, m, ctx.readers));
   }), targets, drilling, own);
 
+  // § Squads, the end of a stair: a rule of the hall, as going to a comrade is.
+  const onStairs = toComrades ? foesOnStairs(ctx) : [];
+
   for (const squadId of entities.with(C.Squad)) {
     const squad = entities.get(squadId, C.Squad);
     if (squad === undefined) continue;
@@ -738,6 +742,28 @@ export function stepSquads(
       if (closeUp?.size === 0) closeUp = stepRescue(ctx, posted, attackers, targets);
     }
 
+    // § Squads, the end of a stair: where those on their way over one that foes come by stand to meet them.
+    let stairs: ReadonlyMap<EntityId, TileIndex> | null = null;
+    if (squad.stairEnd !== undefined || (onStairs.length > 0 && !holds)) {
+      const climbers: Climber[] = [];
+      for (const m of holds || onStairs.length === 0 ? [] : squad.members) {
+        const pos = entities.get(m, C.Position);
+        const soldier = entities.get(m, C.Soldier);
+        if (pos === undefined || soldier?.onDuty !== true || soldier.duel !== undefined || entities.get(m, C.Body)?.conscious === false || !followsSquad(entities, m)) continue;
+        if (wounded !== 0 && standsBy(ctx.readers, squad, m)) continue;
+        const tile = map.index(pos.x, pos.y, pos.z);
+        const goesFor = targets.targetOf(m) !== 0 ? targets.targetOf(m) : currentOrder?.kind === 'kill' ? currentOrder.targetId : currentOrder?.kind === 'follow' ? currentOrder.dwarfId : 0;
+        const to = comrades.tiles.get(m) ?? (goesFor !== 0 ? undefined : fixedPost(ctx, squadId, squad, m, tile, alert, currentOrder));
+        const toward = goesFor !== 0 ? entities.get(goesFor, C.Position)?.z : to === undefined || to === null ? undefined : map.zOf(to);
+        if (toward !== undefined && toward !== pos.z) climbers.push({ id: m, tile, toward });
+        else if (targets.targetOf(m) !== 0) {
+          const past = pastEnd(ctx, targets.targetOf(m), onStairs);
+          if (past !== null) climbers.push({ id: m, tile, toward: past });
+        }
+      }
+      stairs = stepStairEnd(ctx, squadId, squad, climbers, onStairs, targets);
+    }
+
     for (const m of squad.members) {
       const soldier = entities.get(m, C.Soldier);
       // § Squads, a duel: one that is over is over for him in his bed too.
@@ -759,6 +785,16 @@ export function stepSquads(
         else if (nearPrey(entities, m, soldier.duel)) {
           if (targets.targetOf(m) !== soldier.duel) targets.setTarget(m, soldier.duel);
         } else ctx.world.services.movement?.walkTo(m, map.index(posD.x, posD.y, posD.z), 'combat', ctx);
+        continue;
+      }
+
+      // § Squads, the end of a stair: he stands there and strikes who comes off it, and goes for nobody farther on.
+      const end = stairs?.get(m);
+      if (end !== undefined) {
+        const foe = end !== tileM && spreadsOut(ctx, squad, tileM, onStairs) ? 0 : foeAtEnd(ctx, m, tileM, end, targets, losFn);
+        if (targets.targetOf(m) !== foe) targets.setTarget(m, foe);
+        if (foe === 0 && end !== tileM) ctx.world.services.movement?.walkTo(m, end, 'combat', ctx);
+        else if (foe === 0) ctx.world.services.movement?.stopWalking(m);
         continue;
       }
 

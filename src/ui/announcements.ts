@@ -560,7 +560,7 @@ export class AnnouncementLog {
       out['squad'] = readers.entities.get(Number(e['squadId'] ?? 0), C.Squad)?.name ?? '';
       out['foe'] = theCreature(this.strings, this.registry, readers.entities.get(Number(e['targetId'] ?? 0), C.Creature));
     }
-    if (event.type === 'TrainingIdle') out['squad'] = readers.entities.get(Number(e['squadId'] ?? 0), C.Squad)?.name ?? '';
+    if (event.type === 'TrainingIdle' || event.type === 'SquadHoldsStair') out['squad'] = readers.entities.get(Number(e['squadId'] ?? 0), C.Squad)?.name ?? '';
     if (event.type === 'SquadsStoodDown') {
       const ids = Array.isArray(e['squads']) ? e['squads'] as EntityId[] : [];
       Object.assign(out, { n: ids.length, squads: this.squadNames(readers, ids) });

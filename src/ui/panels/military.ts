@@ -21,6 +21,7 @@ import { CARELESS_SAFE_SKILL } from '@systems/combat/constants';
 import { ownWeaponClass } from '@systems/combat/equipment';
 import { nearPrey } from '@systems/combat/muster';
 import { carriesHome, standsBy } from '@systems/combat/stand-by';
+import { waitsAtStair } from '@systems/combat/stair-end';
 import { drillsOnly } from '@systems/combat/ward-call';
 import { type CombatReader, type KitKept, kitKept, type SquadWithId } from '@systems/combat';
 import { Strings } from '../strings';
@@ -193,7 +194,7 @@ function readyToKill(ctx: PanelContext, id: EntityId): boolean {
 }
 
 /** What a member of a squad on duty is doing, in the order the status line counts them. */
-const SQUAD_STATES = ['on_raid', 'duel', 'at_post', 'standing', 'in_cover', 'fighting', 'shut_in', 'holding', 'waiting', 'gathering', 'standing_by', 'carrying', 'with_wounded', 'to_comrade', 'too_few', 'on_the_way', 'no_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'in_shelter', 'down', 'fled'] as const;
+const SQUAD_STATES = ['on_raid', 'duel', 'at_post', 'standing', 'in_cover', 'fighting', 'at_foot', 'at_head', 'shut_in', 'holding', 'waiting', 'gathering', 'standing_by', 'carrying', 'with_wounded', 'to_comrade', 'too_few', 'on_the_way', 'no_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'in_shelter', 'down', 'fled'] as const;
 type SquadState = typeof SQUAD_STATES[number];
 
 /** What a member that its kill order cannot send is doing, by what holds it back ({@link heldBack}). */
@@ -236,6 +237,8 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   // 16 § Squads: a medic who left the drill, or his post, for the wounded.
   if (!combat.onDuty(id) && (drillsOnly(squad, id, combat.alert(), readers.calendar.tick) || (readers.has('11') && readers.of<JobsReader>('11').bandages(id)))) return 'with_wounded';
   if (combat.targetOf(id) === 0 && standsBy(readers, squad, id)) return 'standing_by';
+  // 16 § Squads, the end of a stair: he waits there, whatever he was on his way to.
+  if (combat.targetOf(id) === 0 && waitsAtStair(readers, squad, id, readers.calendar.tick)) return squad.stairEnd?.up === true ? 'at_foot' : 'at_head';
   const first = squad.orders[0];
   const held = first?.kind === 'kill' ? heldBack(readers, ctx.registry, id, first.targetId) : null;
   // One it fights at hand on the way is a fight, whatever the order waits for.

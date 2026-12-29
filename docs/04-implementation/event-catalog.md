@@ -166,6 +166,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BearerSet` | `itemId, dwarfId, prevId[, fell, name, bearer, tile]` | 13 (`dwarfId` 0: nobody now; `fell`, when no order took it: `death` or `dropped`, with its `name`, the last bearer's (`bearer`) and the `tile` it lies on) | ui |
 | `ArtifactTakenUp` | `itemId, dwarfId, name` | 16 (a squad's look at kit takes up a plain artifact, by no order) | ui |
 | `SquadGaveGround` | `squadId, targetId` | 16 (a squad on hold leaves its posts for a foe that strikes from where none of it can strike back; once a party, or a lone foe) | ui |
+| `SquadHoldsStair` | `squadId, tile, end` | 16 (a squad stops at the `foot` or the `head` of a stair that foes are on, to meet them there; once a party, or a lone foe) | ui |
 | `SquadsStoodDown` | `squads[]` | 16 (the squads that stayed on duty under a calm alert for a foe who is gone, and are what they were before it) | ui |
 | `SoldierCalled` | `id, from[, who, foe]` | 10 (a soldier on duty leaves what he is at for a foe inside the doors, or for `who` of his squad whom `foe` fights, 0 for a foe near its station, 16 § Squads; `from`: `hunger`, `thirst`, `talk`, `seat`, `bed`, `sleep`) | ui |
 | `TrainingIdle` | `squadId` | 16 (a squad set to train has no barracks; once) | ui |
