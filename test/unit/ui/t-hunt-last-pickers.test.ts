@@ -191,3 +191,22 @@ describe('Animals: a name half typed', () => {
     expect(h.f.animals.name.focused).toBe(false);
   });
 });
+
+describe('the Build list left open while a study is worked out', () => {
+  it('the building in hand stays the one chosen, not the one that moved into its row', () => {
+    const h = hall('last-pick-build');
+    h.w.studies();
+    h.w.build('mason', h.w.index(30, 30, Z));
+    h.w.step(1);
+    h.f.openPanel('build');
+    h.f.build.choose('w');
+    h.f.build.list.selected = h.f.build.rows(h.f.ctx).findIndex((r) => r.id === 'mason');
+    h.keys('Enter');
+    h.text();
+    expect(h.f.build.active).toBe(true);
+    h.w.completeStudy('ws_craftdwarf');
+    h.w.step(1);
+    expect(h.f.build.rows(h.f.ctx).map((r) => r.id)).toContain('craftdwarf');
+    expect(h.f.build.current(h.f.ctx)?.id).toBe('mason');
+  });
+});
