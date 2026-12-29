@@ -86,7 +86,7 @@ Feed the fortress from the wild: hunt animals with ranged weapons, gather plants
 
 ### Commands
 
-`SetHuntable { species, on, anybody? }`; `anybody` counts only with `on` and for a species that fights back. (Gather and fishing zones are created through 14's `CreateZone` with the zone type; this system reads them.)
+`SetHuntable { species, on[, anybody] }`; `anybody` counts only with `on` and for a species that fights back. (Gather and fishing zones are created through 14's `CreateZone` with the zone type; this system reads them.)
 
 ### Events consumed
 
