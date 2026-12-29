@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { HeadlessGame } from '@app/headless';
 import { roundTrip } from '@app/game-save';
-import { WORLD_SIZE_STANDARD, TICKS_PER_DAY } from '@core/constants';
+import { WORLD_SIZE_STANDARD, TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import type { TickContext } from '@core/system';
 import { contentRegistry } from '@content/loader';
 import { generate, travelCosts, wayTo, type WorldMap } from '@systems/worldgen';
@@ -15,6 +15,7 @@ import { Strings } from '@ui/strings';
 import { placeHeldBy, placeTitle } from '@ui/place-lines';
 // @ts-expect-error -- a plain .mjs script without type declarations
 import { ownerlessRaids } from '../../../scripts/strings-check.mjs';
+import { NEWS_YEAR } from '@systems/sorties/constants';
 
 const registry = contentRegistry();
 const SEEDS = ['t1646-a', 't1646-b', 't1646-c'];
@@ -33,7 +34,7 @@ function hall(map: WorldMap, regionId: number): { game: HeadlessGame; talk(civ: 
   const game = new HeadlessGame({ seed: map.seed, world: 'empty', worldMap: map, systems: [system] });
   expect(region).toBeDefined();
   const ctx = { world: game.world, tick: game.tick, emit: (e: never) => game.world.events.emit(e) } as unknown as TickContext;
-  return { game, system, ctx, reader: () => system.reader(), talk: (civ) => system.handle({ type: 'CaravanAtDepot', civ, partyId: 1, depotId: 1 }, ctx) };
+  return { game, system, ctx, reader: () => system.reader(), talk: (civ) => system.handle({ type: 'CaravanAtDepot', civ, partyId: 1, depotId: 1 }, { ...ctx, tick: (NEWS_YEAR - 1) * TICKS_PER_YEAR }) };
 }
 
 describe('T-1646 places of a region', () => {

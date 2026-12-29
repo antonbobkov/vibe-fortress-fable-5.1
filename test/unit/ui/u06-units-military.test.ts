@@ -443,7 +443,7 @@ describe('U-06 help and the app', () => {
     const rows = helpKeyRows(keymap, strings).map((r) => r.text);
     for (const text of [
       'Space  mark the dwarf',
-      '+ -  labor priority up / down',
+      '+ -  labor later / sooner (1 comes first)',
       '1–9  set the labor priority',
       't  profession templates',
       '[t]  give or take away a title',

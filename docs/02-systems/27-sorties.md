@@ -111,7 +111,7 @@ A dwarf at home makes some `HOME_DAY_WORTH` ☼ a day, and a caravan brings abou
 
 ### What the hall lacks
 
-`RARE_GOODS` are the goods worth a walk: `sorties.lacks()` gives those of which the hall has nothing in stock, what its own rock does not bear first, and then in the order of the list. A metal is had in its ores too, any flux stone is flux, and salt is had in halite. The traders have ears for it (§ What the hall knows), the panel names the first of them in its line "We lack", after iron, copper and cloth while the hall has none of those, five in all, and the send screen sets a mark at the good.
+`RARE_GOODS` are the goods worth a walk: `sorties.lacks()` gives those of which the hall has nothing in stock, what its own rock does not bear first, and then in the order of the list. A metal is had in its ores too, any flux stone is flux, and salt is had in halite. The traders have ears for it (§ What the hall knows), the panel names the first of them in its line "We lack", after iron, copper and cloth while the hall has none of those (of a metal, no bar and no ore: a pick or a bolt of it is no iron to work), five in all, and the send screen sets a mark at the good.
 
 ### What the hall knows
 
@@ -122,6 +122,8 @@ A hall knows nothing of a place until it is told, and what it knows only grows.
 | `rumoured` | traders' talk | what a rumour calls the kind ("a cave"), how far and which way |
 | `known` | more talk | its name and kind, who holds it and about how many (18's few, band, horde; one alone is one), and the `PLACE_KNOWN_GOODS` dearest of its goods |
 | `scouted` | the hall's scouts | the count of its holders on the day they looked, and all its goods with their counts |
+
+**Who can go.** Nobody tells a hall of places it can send nobody to. In the hall's first year the traders are silent about places until `NEWS_ARMED` of its squads' members hold a weapon; from the year `NEWS_YEAR` on they talk to any hall (play-test 62: three raids on offer to eleven dwarves with two picks). The tables below were measured before this rule, with talk from the first caravan on.
 
 **Traders' talk.** When a caravan reaches a depot, its people, if their standing is `PLACE_TALK_MIN_STANDING` or more, tell of two places, each on a line of its own in the log, with no draw:
 
@@ -1030,6 +1032,8 @@ They are in `src/systems/sorties/constants.ts`.
 | `SCOUT_FRESH_DAYS` | 28 | days | a season |
 | `PLACE_TALK_MIN_STANDING` | 0 | standing | |
 | `NEWS_NEAR_TRAVEL` | 4 | travel cost | |
+| `NEWS_ARMED` | 4 | dwarves | armed members of squads (*unmeasured*) |
+| `NEWS_YEAR` | 2 | year | the hall's year from which the traders talk of places to anybody (*unmeasured*) |
 | `NEWS_LAIR_YEAR` | 3 | year | a great beast may come to the gate from then on |
 | `PLACE_KNOWN_GOODS` | 3 | goods | |
 | `LAIR_TRAVEL_LEAST` | 2 | travel cost | |

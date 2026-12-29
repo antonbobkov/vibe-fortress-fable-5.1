@@ -9,6 +9,7 @@ import type { EntityId } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { DwarvesReader, DwarvesSystem } from '@systems/dwarves';
 import type { HarvestState } from '@systems/dwarves/harvest';
+import { deadSince } from '@systems/dwarves/midwinter';
 import type { ItemsReader } from '@systems/items';
 import { BASE_GROWTH } from '@systems/plants/constants';
 import type { MoraleReader } from '@systems/morale';
@@ -85,7 +86,7 @@ describe('the harvest evening', () => {
     expect(reader(w).harvest()).toEqual({ state: 'offered', days: 32, cellar: ['ale'], drinks: 12, logs: 4, full: false, wants: [
       { id: 'crop', kind: 'rye', need: 4, have: 0, met: false, sow }, { id: 'crop', kind: 'turnip', need: 4, have: 0, met: false, sow }, { id: 'brew', need: 12, have: 0, met: false }] });
     for (const want of reader(w).harvest()!.wants.slice(0, 2)) expect(want.sow!.by).toBeGreaterThanOrEqual(w.tick - TICKS_PER_DAY);
-    expect(say(w, w.events('HarvestOffered')[0]!)).toBe('! Shall the hall keep a harvest evening in 32 days? It asks for rye, turnips and a new barrel: [u] [f].');
+    expect(say(w, w.events('HarvestOffered')[0]!)).toBe('! Shall the hall keep a harvest evening in 32 days? It asks for rye, turnips and a drink of a new kind: [u] [f].');
     expect(answer(w, 'maybe')).toEqual({ ok: false, reason: 'bad_setting' });
     expect(answer(w, 'yes')).toEqual({ ok: true });
     const make = (type: string, material: string, count: number): void => {
@@ -95,9 +96,9 @@ describe('the harvest evening', () => {
     make('plant_food', 'rye', 3); make('drink', 'ale', 20);
     expect(w.events('HarvestBrought')).toEqual([]);
     make('plant_food', 'rye', 1);
-    expect(say(w, w.events('HarvestBrought')[0]!)).toBe('Rye for the harvest evening: a basket is in. Still wanted: turnips and a new barrel.');
+    expect(say(w, w.events('HarvestBrought')[0]!)).toBe('Rye for the harvest evening: a basket is in. Still wanted: turnips and a drink of a new kind.');
     make('drink', 'strawberry_wine', 20);
-    expect(say(w, w.events('HarvestBrought')[1]!)).toBe('A new barrel for the harvest evening, of a kind the cellar had not. Still wanted: turnips.');
+    expect(say(w, w.events('HarvestBrought')[1]!)).toBe('A new drink for the harvest evening, of a kind the cellar had not. Still wanted: turnips.');
     make('plant_food', 'turnip', 5);
     expect(say(w, w.events('HarvestBrought')[2]!)).toBe('Turnips for the harvest evening: a basket is in. That is everything.');
     expect(reader(w).harvest()).toMatchObject({ full: true });
@@ -109,7 +110,7 @@ describe('the harvest evening', () => {
     wait(w, ids, () => evening(w) !== undefined, 2);
     expect(dayOfSeasonOf(w.tick)).toBe(19);
     expect(evening(w)).toMatchObject({ grade: 'full', indoors: '', came: DWARVES, hall: DWARVES, kinds: ['cabbage', 'turnip'], extras: ['brew'], ale: 12, best: ids[2] });
-    expect(say(w, evening(w)!)).toMatch(/^! The harvest evening: round a fire under the sky, with cabbages, turnips and a new barrel, and nothing wanting\. The whole hall came\. .+ brought in the most, and was told so\.$/);
+    expect(say(w, evening(w)!)).toMatch(/^! The harvest evening: round a fire under the sky, with cabbages, turnips and a drink of a new kind, and nothing wanting\. The whole hall came\. .+ brought in the most, and was told so\.$/);
     expect([stock(w, 'drink'), stock(w, 'plant_food'), stock(w, 'log')]).toEqual([8, 7, 16]);
     expect([fires(w), reader(w).harvestFire() >= 0]).toEqual([1, true]);
     // They sit in a ring round it, each in a place of its own, and nobody is in drink.
@@ -151,11 +152,45 @@ describe('the harvest evening', () => {
     expect(fires(held.w)).toBe(1);
   });
 
+  it('T-1852: they drink first to those who died since midwinter, the unburied too, and not to last winter\'s', () => {
+    const { w, ids } = called('harvest-dead', ALL, { year: 2 });
+    const kill = (id: EntityId): string => {
+      const { name } = w.game.world.entities.get(id, C.Creature)!;
+      w.game.world.emit({ type: 'DamageDealt', defenderId: id, attackerId: 0, part: 'head', damageType: 'edge', amount: 10_000 } as never);
+      w.step(3);
+      return name;
+    };
+    const today = kill(ids[5]!);
+    const living = ids.slice(0, 5);
+    wait(w, living, () => evening(w) !== undefined, 2);
+    expect(evening(w)).toMatchObject({ names: [today] });
+    const log = new AnnouncementLog(new Strings(w.game.registry), w.game.registry);
+    log.register(w.game.world.registrations.announcements);
+    log.announce(evening(w)!, w.readers, w.tick);
+    expect(log.lines.map((l) => l.text)).toEqual([expect.stringContaining('The harvest evening'), expect.stringMatching(new RegExp(`drank.* to ${today}\\.$`))]);
+    // A place is left for one who is not buried yet.
+    wait(w, living, () => w.events('HarvestLine').some((e) => e['line'] === 'scene'), 1);
+    expect(w.events('HarvestLine').find((e) => e['line'] === 'scene')).toMatchObject({ scene: 'empty_place', who: today });
+    // Those of before midwinter were drunk to then.
+    const died = w.readers.of<BuildingsReader>('14').hallDead()[0]!.died!;
+    const at = (day: number): string[] => deadSince({ readers: w.readers } as never, day).map((d) => d.name);
+    expect([at(died), at(died + 1)]).toEqual([[today], []]);
+  });
+
+  it('T-1852: it comes up again only when it has come up before', () => {
+    const { w } = called('harvest-again', ALL);
+    const log = new AnnouncementLog(new Strings(w.game.registry), w.game.registry);
+    log.register(w.game.world.registrations.announcements);
+    const offer = (): string => log.announce({ type: 'HarvestOffered', days: 32 } as never, w.readers, w.tick)!.line.text;
+    expect(offer()).toMatch(/^Shall the hall keep a harvest evening in 32 days\?/);
+    expect(offer()).toMatch(/^It has come up at supper again\./);
+  });
+
   it('something wanting costs only the seed', () => {
     const { w, ids } = called('harvest-some', [['plant_food:cabbage', 6], ['plant_food:turnip', 9]]);
     wait(w, ids, () => w.events('HarvestLine').some((e) => e['line'] === 'morning'), 3);
     expect(evening(w)).toMatchObject({ grade: 'some', ale: 0 });
-    expect(say(w, w.events('HarvestLine').at(-1)!)).toBe('No seed is put by this year, for want of a new barrel. The fire was good all the same.');
+    expect(say(w, w.events('HarvestLine').at(-1)!)).toBe('No seed is put by this year, for want of a drink of a new kind. The fire was good all the same.');
     expect(reader(w).goodSeed('turnip')).toBe(false);
     expect(thoughts(w, ids[0]!)).toContain('harvest_evening');
   });
@@ -167,7 +202,7 @@ describe('the harvest evening', () => {
     expect([evening(w)!['tile'], fires(w)]).toEqual([undefined, 0]);
     const wet = called('harvest-rain', ALL);
     wait(wet.w, wet.ids, () => evening(wet.w) !== undefined, 2, 'rain');
-    expect(say(wet.w, evening(wet.w)!)).toContain('The harvest evening: by the hearth, for the rain, with cabbages, turnips and a new barrel, and nothing wanting.');
+    expect(say(wet.w, evening(wet.w)!)).toContain('The harvest evening: by the hearth, for the rain, with cabbages, turnips and a drink of a new kind, and nothing wanting.');
     expect(stock(wet.w, 'log')).toBe(20);
   });
 

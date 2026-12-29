@@ -1040,6 +1040,8 @@ export interface Hostile {
   quiet?: true;
   /** 18 § Great beasts: a great beast nobody has struck, and one that flies whatever has struck it, goes only on tiles under the open sky. Absent: anywhere. */
   outdoors?: true;
+  /** It opens a door that is not locked, whatever its species does (18 § What a grave wants back). Absent: as its species does. */
+  opens?: true;
   /** 18 § Party composition, The dead who rise: the tile a restless dead stood up on; absent for every other hostile, and in older saves. */
   rose?: TileIndex;
   /** 27 § The fight: the post of one of a people who hold a place, and how far from it he goes after a foe; absent for every other hostile. */

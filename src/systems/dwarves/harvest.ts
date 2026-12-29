@@ -21,16 +21,18 @@ import { seasonGrowthOf } from '@systems/plants/growth';
 import type { WeatherReader } from '@systems/weather';
 import { brewByMaterial } from '@systems/workshops/operate';
 import {
+  FEAST_DAY,
   HARVEST_BASKET_MAX, HARVEST_BASKET_MIN, HARVEST_COLD_C, HARVEST_DAY, HARVEST_DRINKS_EACH, HARVEST_FAR, HARVEST_HOURS, HARVEST_KINDS, HARVEST_KINDS_LARGE, HARVEST_LARGE_HALL, HARVEST_LAST_DAY,
   HARVEST_LINE_HOURS, HARVEST_LOGS, HARVEST_MORNING_HOUR, HARVEST_NEAR, HARVEST_OFFER_DAY, HARVEST_OFFER_LAST_DAY, HARVEST_OTHERS, HARVEST_PART, HARVEST_RING_MAX, HARVEST_RING_MIN, HARVEST_SEARCH_TILES, HARVEST_SHARE, HARVEST_WILD_SPARE,
 } from './constants';
-import type { FeastEvening, Midwinter } from './midwinter';
+import { deadSince, type FeastEvening, type Midwinter } from './midwinter';
 import { quiet, type Mourning } from './mourning';
 import type { DwarvesReader } from './reader';
 import { HELD } from './whims';
 
 const SUMMER = 1;
 const AUTUMN = 2;
+const WINTER = 3;
 const EVENING_HOUR = 18;
 const RAW = 'plant_food';
 const WET: readonly string[] = ['rain', 'storm'];
@@ -639,8 +641,10 @@ export class HarvestEvening {
     if (now === null) return;
     const best = now.hands.filter(([id, n]) => n > 0 && evening.came.includes(id)).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? 0;
     const watch = this.midwinter.watching(ctx, dwarves).filter((id) => !evening.came.includes(id));
+    // Those of last winter were drunk to at midwinter.
+    const midwinter = (((now.year - 2) * 4 + WINTER) * DAYS_PER_SEASON + FEAST_DAY - 1) * TICKS_PER_DAY;
     ctx.emit({
-      type: 'HarvestEvening', grade: now.full === true ? 'full' : now.wants.some((w) => w.met === true) ? 'some' : 'bare', indoors: evening.indoors ?? '', ...(evening.blocker === undefined ? {} : { blocker: evening.blocker }), came: evening.came.length, hall: dwarves.list().length,
+      type: 'HarvestEvening', grade: now.full === true ? 'full' : now.wants.some((w) => w.met === true) ? 'some' : 'bare', indoors: evening.indoors ?? '', ...(evening.blocker === undefined ? {} : { blocker: evening.blocker }), came: evening.came.length, hall: dwarves.list().length, names: deadSince(ctx, midwinter).map((dead) => dead.name),
       kinds: now.table ?? [], extras: now.wants.filter((w) => w.met === true && ['roast', 'fish', 'yard', 'brew'].includes(w.id)).map((w) => w.id), ale: evening.ale, best,
       ...(now.fire === undefined ? {} : { tile: now.fire }), ...(watch.length === 0 ? {} : { watch }), ...(alarm ? { alarm } : {}),
     });
@@ -701,7 +705,7 @@ export class HarvestEvening {
     const adults = came.filter((id) => !dwarves.isChild(id));
     const child = came.find((id) => dwarves.isChild(id)) ?? 0;
     const since = ctx.tick - DAYS_PER_SEASON * TICKS_PER_DAY;
-    const lost = ctx.readers.of<BuildingsReader>('14').remembered().filter((dead) => dead.tick >= since).at(-1)?.name ?? '';
+    const lost = deadSince(ctx, since).at(-1)?.name ?? '';
     const pet = entities.with(C.Tame).find((id) => (entities.get(id, C.Tame)?.petOf ?? 0) !== 0 && came.includes(entities.get(id, C.Tame)?.petOf ?? 0) && this.dog(ctx, id)) ?? 0;
     const table = now.table ?? [];
     const who = (skip = 0): EntityId => adults.filter((id) => id !== thane && id !== skip)[now.year % Math.max(1, adults.filter((id) => id !== thane && id !== skip).length)] ?? 0;

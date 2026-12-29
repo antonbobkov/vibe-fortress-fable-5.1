@@ -38,6 +38,8 @@ const scenario: Scenario = {
     // Mining needs a pick (13; the D-070 shim went with T-M2-08) and the Balanced wagon holds two:
     // five more beside the wagon let every dwarf mine, which is what the scenario compares.
     for (let k = 0; k < COUNT - 2; k += 1) w.spawnItem('pick', 'iron', w.index(wagon.x - 2 + k, wagon.y + 2, wagon.z));
+    // Everybody has both labors on: the founders leave mining to their miners otherwise (T-1848).
+    for (const dwarfId of dwarves(w)) w.game.world.applyCommand({ type: 'SetLabor', dwarfId, labor: 'mining', on: true });
     let made = false;
     const producer: JobProducer = {
       id: 'items',

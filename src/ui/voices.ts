@@ -82,6 +82,7 @@ export function whenOf(event: GameEvent, readers: ReaderSet, voices: Voices, par
     return [...(readers.entities.with(C.Lingering).some((id) => id !== e['id']) ? [] : ['last']), ...(params['n'] >= LONG_STAY_DAYS ? ['long'] : [])];
   }
   if (event.type === 'WakeHeld') return Number(e['came']) === 1 ? ['one'] : Number(e['came']) >= WAKE_MANY ? ['many'] : [];
+  if (event.type === 'HarvestOffered') return how('harvest') === '' ? [] : ['again'];
   if (event.type === 'NamesRead') {
     const before = how('names');
     return before === '' ? [] : Number(e['count']) > Number(before) ? ['longer'] : ['none_new'];
@@ -98,5 +99,6 @@ export function whenOf(event: GameEvent, readers: ReaderSet, voices: Voices, par
 export function remember(event: GameEvent, voices: Voices): void {
   const e = event as unknown as Record<string, unknown>;
   if (event.type === 'WhimJudged') voices.note('whim', e['met'] === true ? 'met' : 'missed');
+  if (event.type === 'HarvestOffered') voices.note('harvest', 'asked');
   if (event.type === 'NamesRead') voices.note('names', String(e['count']));
 }

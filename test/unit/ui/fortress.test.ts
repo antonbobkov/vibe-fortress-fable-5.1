@@ -649,9 +649,9 @@ describe('T-M3-06 announcements: weather and seasons', () => {
     expect(log.announce({ type: 'WeatherChanged', from: 'clear', to: 'rain' } as never, readers, 1)).toBeNull();
     expect(log.announce({ type: 'WeatherChanged', from: 'rain', to: 'storm' } as never, readers, 2)?.line.text).toBe('A storm rolls in from the west.');
     expect(log.announce({ type: 'WeatherChanged', from: 'clear', to: 'cold_snap' } as never, readers, 3)?.severity).toBe('note');
-    // The river line follows outdoor water that froze (06 § Registrations).
+    // The line of the ice follows outdoor water that froze; this map has no river (06 § Registrations).
     expect(log.announce({ type: 'TileFrozen', tile: 1 } as never, readers, 4)).toBeNull();
-    expect(log.announce({ type: 'SeasonChanged', season: 0, year: 2 } as never, readers, 4)?.line.text).toBe('Spring, Year 2. The river runs again.');
+    expect(log.announce({ type: 'SeasonChanged', season: 0, year: 2 } as never, readers, 4)?.line.text).toBe('Spring, Year 2. The ice breaks up.');
     expect(log.announce({ type: 'SeasonChanged', season: 3, year: 1 } as never, readers, 5)?.line.text).toBe('Winter, Year 1.');
   });
 });

@@ -36,6 +36,10 @@ describe('T-1704 small lines', () => {
     const w = flat('t1704-wants');
     const words = (): string[] => hallWants({ readers: w.readers, registry, strings }).map((want) => want.word).slice(0, 5);
     expect(words().slice(0, 3)).toEqual(['iron', 'copper', 'cloth']);
+    // T-1852: the wagon's picks and bolts are no metal to work.
+    w.spawnItem('pick', 'iron', w.index(22, 20, Z));
+    w.spawnItem('bolt', 'copper', w.index(23, 20, Z), 20);
+    expect(words().slice(0, 3)).toEqual(['iron', 'copper', 'cloth']);
     w.spawnItem('bar', 'iron', w.index(20, 20, Z));
     w.spawnItem('cloth', 'wool', w.index(21, 20, Z));
     expect(words()[0]).toBe('copper');

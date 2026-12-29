@@ -165,9 +165,11 @@ export class WorldGenScreen implements Screen, ScreenPictures {
     label(surface, col, row, s.get('ui.worldgen.title'), { fg: t.key });
     label(surface, col, row + 1, s.get('ui.worldgen.seed'));
     textField(surface, col + 6, row + 1, 20, this.seed, () => this.setFocus('seed'));
-    button(surface, col + 31, row + 1, 'r', s.get('ui.worldgen.random'), () => this.randomize());
+    // A key stands on its button only while it is one: in the seed field a letter is typed.
+    button(surface, col + 31, row + 1, this.focus === 'seed' ? '' : 'r', s.get('ui.worldgen.random'), () => this.randomize());
     // The seed's keys beside it; on a grid too narrow for them there, beside Generate (24 § Screens outside the fortress).
-    const seedHint = s.get('ui.worldgen.seed_hint');
+    const typed = this.focus === 'seed' && this.seedEdited;
+    const seedHint = s.get(typed ? 'ui.worldgen.seed_hint_typed' : 'ui.worldgen.seed_hint');
     const hintBeside = col + 45 + drawnCols(surface, seedHint) <= right;
     if (this.focus === 'seed' && hintBeside) label(surface, col + 45, row + 1, seedHint, { fg: t.dim, width: Math.max(0, right - col - 45) });
 
@@ -184,7 +186,7 @@ export class WorldGenScreen implements Screen, ScreenPictures {
       c += n + 3;
     });
     if (this.focus === 'size') surface.invert({ col, row: row + 2, cols: 4, rows: 1 });
-    const generateCols = button(surface, col, row + 3, 'g', s.get('ui.worldgen.generate'), () => this.generate(), { focused: this.focus === 'generate' });
+    const generateCols = button(surface, col, row + 3, typed ? '' : 'g', s.get('ui.worldgen.generate'), () => this.generate(), { focused: this.focus === 'generate' });
     if (this.focus === 'seed' && !hintBeside) label(surface, col + generateCols + 3, row + 3, seedHint, { fg: t.dim, width: Math.max(0, right - col - generateCols - 3) });
   }
 

@@ -20,7 +20,7 @@ describe('the page of the harvest evening', () => {
   it('counts what is in, names what there is time for, and takes the answer', () => {
     const f = summer('harvest-page');
     f.screen.openPanel('units');
-    expect(f.read().join(' ')).toContain('A harvest evening in 32 days? Your answer: [f]. Still wanted: rye, turnips and a new barrel.');
+    expect(f.read().join(' ')).toContain('A harvest evening in 32 days? Your answer: [f]. Still wanted: rye, turnips and a drink of a new kind.');
     f.screen.key(press('f'));
     expect(f.screen.keyContexts()).toContain('midwinter');
     f.w.spawnItem('plant_food', 'turnip', f.w.index(9, 6, Z), 5);
@@ -33,7 +33,7 @@ describe('the page of the harvest evening', () => {
     expect(f.sent).toEqual([{ type: 'AnswerHarvest', answer: 'yes' }]);
     expect(f.read()).toContain('[x] Call it off  costs nothing');
     f.screen.key(press('Esc'));
-    expect(f.read().join(' ')).toContain('The harvest evening is in 32 days: [f]. Still wanted: rye and a new barrel.');
+    expect(f.read().join(' ')).toContain('The harvest evening is in 32 days: [f]. Still wanted: rye and a drink of a new kind.');
     f.screen.key(press('f'));
     f.screen.key(press('x'));
     f.w.step(1);

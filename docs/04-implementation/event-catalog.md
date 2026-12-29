@@ -125,7 +125,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `HarvestPassed` | — | 10 (at sunset of the last day it could be put off to) | ui |
 | `HarvestCalled` | `hall, where[, tile]` | 10 (at the sunset of its evening, as the hall sets out: how many dwarves it has, and whether it goes to the `fire`, at `tile`, or the `hearth`) | ui |
 | `HarvestFire` | `tile, lit` | 10 (as the hall goes out to it, and at the evening's end) | 14 (places and removes `harvest_fire`) |
-| `HarvestEvening` | `grade, indoors, came, hall, kinds[], extras[], ale, best[, tile, blocker, watch[], alarm]` | 10 (once those who come sit there, or at the alarm that ends it: `grade` is `full`, `some` or `bare`; `indoors` is why they sit by the hearth, `rain`, `cold`, `wood` or `door`, or empty; `best` who brought in the most, or 0) | 15, ui |
+| `HarvestEvening` | `grade, indoors, came, hall, names[], kinds[], extras[], ale, best[, tile, blocker, watch[], alarm]` | 10 (once those who come sit there, or at the alarm that ends it: `grade` is `full`, `some` or `bare`; `indoors` is why they sit by the hearth, `rain`, `cold`, `wood` or `door`, or empty; `best` who brought in the most, or 0; `names` the hall's dead since midwinter) | 15, ui |
 | `HarvestLine` | `line[, by, k, who, what, n, again / scene, id, who, kind / kinds[], missing[]]` | 10 (that night the `tale` and the `scene`, in the `morning` the seed put by or what was wanting) | ui |
 | `DwarfOutdoorsIn` | `id, weather` | 10 | 15 |
 | `SawMasterwork` | `id, itemId` | 10 | 15 |
@@ -385,8 +385,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BeastLetLie` | `dwarfId, id, species` | 10 (§ Behavior selection, *Let it lie*: a dwarf who has hidden for `LET_LIE_TICKS` from a wild beast `id` that sleeps goes about past it; once for each beast) | ui |
 | `WoundedCutOff` | `dwarfId[, friendId]` | 18 (§ Cavern monsters, Keep out: a wounded dwarf lies in a cavern that is kept out of, and every way to him leads past a beast; `friendId`: who is with him and binds or holds the wound; once a day for each) | ui |
 | `GraveRobbed` | `place, graves` | 27 (`graves`: `{ grave, things[] }` for each mound whose own dead was left; 18 § What a grave wants back) | 18, ui |
-| `GraveWalkerCame` | `id, place, tile, goods, nights` | 18 (§ What a grave wants back; `goods`: `{ type, material, quality }` each; `nights`: how often it has come) | ui |
-| `GraveWalkerGone` | `id, place, grave, how, took, left, again[, killerId]` | 18 (`how`: `has`, `dawn` or `slain`; `again`: it comes another night) | 20, ui |
+| `GraveWalkerCame` | `id, place, tile, goods, nights, how` | 18 (§ What a grave wants back; `goods`: `{ type, material, quality }` each; `nights`: how often it has come; `how`: `edge`, `nearer`, `last` or `shut`) | ui |
+| `GraveWalkerGone` | `id, place, grave, how, took, left, again[, tile][, killerId]` | 18 (`how`: `has`, `dawn`, `waits` or `slain`; `again`: it comes another night; `tile`: where it went into the ground) | 20, ui |
 | `BeastRobbed` | `species, place[, out]` | 18 (§ Great beasts, A lair robbed; `out`: it was not at home) | ui |
 | `GoblinsQuiet` | `place, until, how` | 18 (§ The answer; `how`: `lull`, `settled` or `used`) | ui |
 | `GrudgeWritten` | `place, lines` | 27 (a party is gone, or a raid of the hall's left something: the numbers of the lines written) | ui |

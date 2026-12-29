@@ -26,12 +26,17 @@ function setBits(labors: Labors, indices: readonly number[], on: boolean): Uint8
   return enabled;
 }
 
+/** The labors with these turned off and remembered as left to better hands. */
+export function withoutTrades(had: Labors, off: readonly number[]): Labors {
+  return { enabled: setBits(had, off, false), left: [...new Set([...had.left ?? [], ...off])].sort((a, b) => a - b) };
+}
+
 /** Turns these labors of a dwarf off, those that are on, and remembers them as left to better hands. */
 export function leaveTrades(board: JobBoard, id: EntityId, labors: readonly string[]): void {
   const had = board.world.entities.get(id, C.Labors);
   const off = labors.map((labor) => board.laborOf(labor)).filter((k) => k > 0 && board.laborEnabled(id, k));
   if (had === undefined || off.length === 0) return;
-  board.world.entities.add(id, C.Labors, { enabled: setBits(had, off, false), left: [...new Set([...had.left ?? [], ...off])].sort((a, b) => a - b) });
+  board.world.entities.add(id, C.Labors, withoutTrades(had, off));
 }
 
 export interface TakenUp { readonly labors: readonly string[]; readonly ids: readonly EntityId[] }

@@ -24,7 +24,7 @@ import type { ArtifactRecord } from '@systems/items/artifact-list';
 import type { ItemsReader } from '@systems/items/reader';
 import { sizeBandOf } from '@systems/threats/reader';
 import { wayTo, type WorldMap } from '@systems/worldgen';
-import { EMPTY_FOR_GOOD, LAIR_HOME_DAYS, LAIR_MUSTER_TICKS, NEAR_TRAVEL, NEWS_LAIR_YEAR, NEWS_NEAR_TRAVEL, PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, PLACE_WAVE_BUILT, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, SORTIE_REACH, TALES_KEPT, TALES_PINNED_MOST } from './constants';
+import { EMPTY_FOR_GOOD, LAIR_HOME_DAYS, LAIR_MUSTER_TICKS, NEAR_TRAVEL, NEWS_ARMED, NEWS_LAIR_YEAR, NEWS_NEAR_TRAVEL, NEWS_YEAR, PLACE_KNOWN_GOODS, PLACE_TALK_MIN_STANDING, PLACE_WAVE_BUILT, SCOUT_FRESH_DAYS, SORTIE_DAYS_PER_COST, SORTIE_REACH, TALES_KEPT, TALES_PINNED_MOST } from './constants';
 import { GrudgeBook, type GrudgeNews } from './grudge';
 import { caveBeast, placeHolders, placeStrength, withoutFallen, type Holders } from './holders';
 import { Captivity, lostAt } from './held';
@@ -50,7 +50,7 @@ export { caveBeast, caveBeasts, foundStrength, placeHolders, placeStrength, plac
 export { lostAt } from './held';
 export type { LostThing } from './grudge-things';
 export { lostKey, type GrudgeEnd, type GrudgeLine, type GrudgeNews, type GrudgeView, type LostDwarf } from './grudge';
-export { goodAnswers } from './lacks';
+export { goodAnswers, materialAnswers } from './lacks';
 export { cagesFor, comesOnARope } from './loot';
 export { SETTLEMENT } from './steading';
 export { drawHolds, goodWorth, type HeldGood, type SortOfGood } from './holds';
@@ -410,7 +410,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
    * or when there is none left, more of the nearest rumour.
    */
   private tradersTalk(civ: Civ, ctx: TickContext): void {
-    if ((ctx.world.fortress.reputation[civ] ?? 0) < PLACE_TALK_MIN_STANDING) return;
+    if ((ctx.world.fortress.reputation[civ] ?? 0) < PLACE_TALK_MIN_STANDING || !this.canGo(ctx)) return;
     const other = (place: Pick<HeardPlace, 'kind' | 'region'>): boolean => {
       const region = this.map?.regions[place.region];
       return place.kind !== SETTLEMENT || region === undefined || settledBy(region) !== civ;
@@ -443,6 +443,13 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       const rumour = rumours.find((p) => p !== sought);
       if (rumour !== undefined) this.learn(rumour, 'known', 'traders', ctx, civ);
     }
+  }
+
+  /** § What the hall knows, *Who can go*: a hall with nobody to send is told of nowhere to go, in its first year (play-test 62). */
+  private canGo(ctx: TickContext): boolean {
+    if (yearOf(ctx.tick) >= NEWS_YEAR) return true;
+    const { entities } = ctx.world;
+    return entities.with(C.Soldier, C.Equipment).filter((id) => (entities.get(id, C.Equipment)?.weapon ?? 0) !== 0).length >= NEWS_ARMED;
   }
 
   /** § What the hall lacks. */

@@ -158,6 +158,12 @@ function spares(squad: Squad): boolean {
   return squad.standBy === undefined && !squad.orders.some((order) => order.kind === 'kill' || order.kind === 'follow');
 }
 
+/** The hall's dead who died since a tick, buried or not, in the order they died. */
+export function deadSince(ctx: TickContext, since: number): readonly { readonly name: string; readonly buried: boolean }[] {
+  if (!ctx.readers.has('14')) return [];
+  return ctx.readers.of<BuildingsReader>('14').hallDead().filter((dead) => (dead.died ?? -1) >= since).sort((a, b) => (a.died ?? 0) - (b.died ?? 0) || a.id - b.id);
+}
+
 export class Midwinter {
   private feast: MidwinterState | null = null;
 
@@ -485,7 +491,7 @@ export class Midwinter {
     const hall = dwarves.list();
     const came = evening.came.length;
     const since = ctx.tick - FEAST_MOURN_DAYS * TICKS_PER_DAY;
-    const names = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14').remembered().filter((dead) => dead.tick >= since).map((dead) => dead.name) : [];
+    const names = ctx.readers.has('14') ? [...ctx.readers.of<BuildingsReader>('14').remembered().filter((dead) => dead.tick >= since).map((dead) => dead.name), ...deadSince(ctx, since).filter((dead) => !dead.buried).map((dead) => dead.name)] : [];
     const { grade, again, more, ale, meals, short } = evening;
     const watch = Array.from(this.watch(ctx, dwarves)).filter((id) => !evening.came.includes(id));
     ctx.emit({ type: 'MidwinterFeast', grade, again, ...(more === true ? { more } : {}), came, hall: hall.length, ale, meals, short, names,

@@ -1177,7 +1177,15 @@ export function sourceOf(env: MessageEnv, itemIds: readonly string[]): { where: 
     .filter((row): row is BuildingInputsRow => row !== undefined && (!takes(row) || built(row) || buildable(row)));
   const stone = itemIds.some((id) => /^stone\/(raw|block)$/.test(items.byId(id)?.category ?? ''));
   if (stone && !listed.some((row) => built(row) || buildable(row))) return { where: '', count: 0, advice: stoneAdvice(env) };
+  if (itemIds.includes('straw')) return { where: '', count: 0, advice: strawAdvice(env, itemIds) };
   return { where: workshopList(env.registry, listed.map((row) => row.id), env.strings, env.readers, itemIds), count: listed.length, advice: '' };
+}
+
+/** No workshop makes straw: it comes with the harvest of a grain. Where flax fiber and reeds serve too, that is said. */
+function strawAdvice(env: MessageEnv, itemIds: readonly string[]): string {
+  const plants = env.registry.table<{ id: string; name: string; straw?: number }>('plants');
+  const grains = plants.ids().map((id) => plants.byId(id)).filter((p) => (p?.straw ?? 0) > 0).map((p) => p?.name ?? '');
+  return env.strings.get(itemIds.includes('fiber') ? 'ui.advice.straw_or_fiber' : 'ui.advice.straw', { grains: listText(env.strings, grains, 'or') });
 }
 
 /** The tile a command is about, for the log line's focus (24 § Announcements: "jumps to the focus"). */
