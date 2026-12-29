@@ -2150,7 +2150,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.zone.raise.engrave': 'engrave {n|tile|tiles} (about +{score})',
   'ui.zone.raise.smooth': 'smooth {n|tile|tiles} (+{score})',
   'ui.zone.raise.dig': 'dig it wider: {n|more tile|more tiles} would count (about +{score})',
-  'ui.zone.raise.furniture': 'statues and fine furniture',
+  'ui.zone.raise.furniture': 'statues and fine furniture (poor work adds nothing)',
   'ui.zone.enclosed': 'Enclosed',
   'ui.zone.enclosed_view': 'Enclosed, with a view over the cavern',
   'ui.zone.open_key': 'go to the open border',
@@ -5348,6 +5348,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.buried.counted': '{dwarf} and {n} others have been laid to rest.',
   'announce.buried.counted.tomb': '{dwarf} and {n} others have been laid to rest in {tomb}.',
   'announce.buried.nameless': 'a dwarf',
+  'ui.dead.of_caravan': 'a dwarf of the Mountainhome',
   // `10` § The lingering: the last dwarf's company, and the line of the week (T-1619), by the deed.
   'announce.habit.sits_with_the_last': '{name} has come to sit with {by}. There is nobody else left to.',
   'announce.lingerer_week.rattles_a_door': '{name} has tried the door at ({x},{y},z{z}) again. It was not locked.',

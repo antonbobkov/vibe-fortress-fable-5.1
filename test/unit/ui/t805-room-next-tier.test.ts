@@ -119,7 +119,7 @@ describe('T-805 the room inspector says what the next tier needs', () => {
     }
     const hall = f.w.zone('barracks', big);
     f.tool.selected = hall;
-    expect(f.panel()).toContain('Raises it: statues and fine furniture');
+    expect(f.panel().replace(/\s+/g, ' ')).toContain('Raises it: statues and fine furniture (poor work adds nothing)');
     // A royal room has no tier above it, so neither line shows.
     const royal = { ...f.b.roomScore(hall)!, score: 1200, tier: 5 as const };
     expect(roomRaiseLines(f.ctx, royal, f.b.roomDiagnostics(hall)!, f.b.roomGrowth(hall)!)).toEqual([]);
