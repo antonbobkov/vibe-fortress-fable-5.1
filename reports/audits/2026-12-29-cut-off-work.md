@@ -76,3 +76,13 @@ within 20 tiles on its level. There it runs from him and is gone once none sees 
 
 **The halls:** the same twelve, twice as many courses: the 40 from before and 40 fresh ones. `work` against `soft`, which is `work` with the smaller mend.
 All 80 count together. What decides is the table above, unchanged. Vermin that leaves the larder is not counted as vanishing: that is its rule (08 § Vermin).
+
+## A wider look at the hour's tick
+
+Written at 15:55, before its run. The year on the clock (52631326273, on the first form of the mend, c57a1d14f) gave the hour's tick
+as 4.6 ms before and after in the hall of Year 5, but 3.3 ms before and 3.5 after in the one of Year 11: 6% dearer, over the line of 5%.
+The two years are not the same year, as the mend changes what is done in them, so one hall cannot tell the mend's cost from another year's.
+
+So the same year is timed again with T-1867 as it is now (62544e5b5), in six old halls: `56 s10`, `58 d01`, `59 H5`, `61 s29`,
+`63 a00` and `63 s17`. **It goes in if** the median hour's tick is no more than 5% dearer in the mean of the six, and no more than 10% in any.
+This rule is easier than the first on one hall and asks more halls; the first look stays in the report as a miss.
