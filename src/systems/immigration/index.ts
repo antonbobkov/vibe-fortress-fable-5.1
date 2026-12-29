@@ -121,6 +121,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       traveller: () => this.traveller.view(ctx),
       guest: () => this.guests.view(ctx),
       supperGuests: () => this.guests.supperGuests(),
+      supperAt: () => this.guests.supperAt(ctx.world.calendar.tick),
     };
     ctx.register.announcement('ImmigrantsArrived', { severity: 'alert', stringKey: 'announce.immigrants_arrived' });
     ctx.register.announcement('ImmigrationSkipped', { severity: 'note', stringKey: 'announce.immigration_skipped' });

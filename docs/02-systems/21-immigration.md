@@ -103,6 +103,7 @@ In a later winter somebody stands at the hall's door in the snow. (Who else may 
 - `immigration.lastSkipWealth()` — `{ wealth, need }` as they were at the last skip when it was for wealth, or null
 - `immigration.traveller()` — the traveller at the door, by the hearth or on their way out: who they are, what they take till spring and what of it there is, whom they teach, how long they wait, and what such a one may pay with; or null. `immigration.guest()`: [28](28-guests.md)
 - `immigration.supperGuests()` — how many guests the hall is to feast on an evening to come, else 0 ([28](28-guests.md) § The Thane next door)
+- `immigration.supperAt()` — the tick by which they sit down to it, as things stand; now with none to come
 
 ### Commands
 

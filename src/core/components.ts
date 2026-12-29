@@ -454,7 +454,7 @@ export interface WorkOrder {
   memorialDwarfId?: EntityId;
   /** A transform recipe's target: one of input 0's item types (`12` § Work orders); absent: any of them. */
   targetType?: Idx<'ItemTypeDef'>;
-  /** The tomb a standing coffin order makes coffins for (`12` § Work orders, Coffins for a tomb); absent: none. */
+  /** The tomb a standing coffin order makes coffins for, or the hospital that one for its supplies is for (`12` § Work orders, Coffins for a tomb, For the hospital); absent: none. */
   forZoneId?: EntityId;
   /** Made for the Thane's wish (`12` § Work orders, For the Thane's wish): by this dwarf alone, and only a piece of this quality or better counts; absent: an ordinary order. */
   forWish?: { by: EntityId; quality: number };

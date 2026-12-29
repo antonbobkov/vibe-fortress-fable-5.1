@@ -193,12 +193,12 @@ function thaneMayCome(ctx: InitContext, tick: Tick): boolean {
     seasonOf(due) !== WINTER && seasonOf(due + (THANE_PUT_OFF_DAYS + 3) * TICKS_PER_DAY) !== WINTER;
 }
 
-/** What the hall has for a Thane and those with them, and what they would think well of. */
-export function thaneParts(ctx: InitContext): { part: GuestPart; have: number; need: number }[] {
+/** What the hall will have on the evening for a Thane and those with them, and what they would think well of. */
+export function thaneParts(ctx: InitContext, evening: Tick): { part: GuestPart; have: number; need: number; spoils?: number }[] {
   const b = buildings(ctx);
   const free = b.byType('bed').filter((id) => { const bed = b.get(id); return bed?.state === 'built' && bed.ownerId === 0 && b.bedHolder(id) === 0; }).length;
   return [
-    ...dwarves(ctx).guestTable(THANE_PARTY),
+    ...dwarves(ctx).guestTable(THANE_PARTY, evening),
     { part: 'hall', have: Math.max(0, ...diningHalls(ctx).map((id) => b.room(id)?.tier ?? 0)), need: THANE_HALL_TIER },
     { part: 'beds', have: free, need: THANE_PARTY },
   ];
