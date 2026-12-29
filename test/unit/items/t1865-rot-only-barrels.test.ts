@@ -14,10 +14,10 @@ const Z = 32;
 const apply = (w: TestWorld, cmd: Record<string, unknown>): void => { expect((w.game.world.applyCommand(cmd as never) as { ok: boolean }).ok).toBe(true); };
 const world = (seed: string): TestWorld => new TestWorld({ seed, world: 'flat-test', embark: 'default', surfaceWildlife: 'none' });
 
-function pile(w: TestWorld, x: number, filter: string, barrels = 0): number {
+function pile(w: TestWorld, x: number, filter: string, barrels?: number): number {
   const sp = w.zone('stockpile', rect(w, x, 20, Z, 1, 1));
   apply(w, { type: 'SetStockpileFilter', zoneId: sp, filter });
-  if (barrels > 0) apply(w, { type: 'SetStockpileContainers', zoneId: sp, wants: { barrel: barrels, bag: 0, bin: 0 } });
+  if (barrels !== undefined) apply(w, { type: 'SetStockpileContainers', zoneId: sp, wants: { barrel: barrels, bag: 0, bin: 0 } });
   return sp;
 }
 
@@ -53,6 +53,18 @@ describe('T-1865 a barrel with nothing but rot in it', () => {
     const { barrel } = barrelOf(w, 40, true);
     w.step(2 * TICKS_PER_DAY);
     expect(items.stockpileAt(items.tileOf(barrel))).toBe(larder);
+  });
+
+  it('leaves the stockpile within a day or so once what it held is gone, where no barrels are wanted', () => {
+    const w = new TestWorld({ seed: 't1865-emptied', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    w.spawnDwarf({ at: w.index(44, 24, Z), ageYears: 30 });
+    const items = w.readers.of<ItemsReader>('13');
+    const larder = pile(w, 40, 'food', 0);
+    const { barrel, turnip } = barrelOf(w, 40, false);
+    w.step(5);
+    expect(items.stockpileAt(items.tileOf(barrel))).toBe(larder);
+    w.game.world.services.items!.destroy(turnip, 'rotted');
+    w.until(() => items.stockpileAt(items.tileOf(barrel)) !== larder, 2 * TICKS_PER_DAY);
   });
 
   it('keeps goods four times as long as the ground does, and rot no longer', () => {
