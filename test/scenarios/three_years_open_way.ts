@@ -31,7 +31,7 @@ const SITE_EXPECTED = ['bad_placement', 'occupied', 'footprint_blocked', 'precon
  * second line's doors stood open under an alert to let the hall's own in; three raids looted it, and in Calm it was shut.
  *
  * A way that a sapper dug is its keepers' alone (`keepTunnelsWalled`, `shaftTops`): run 52603825817 walled the hall's own
- * passage inside as well, on the day the tunnel was filled in, and in seven halls of twelve those left between the two
+ * passage inside as well, on the day the tunnel was filled in, and in six halls of twelve those left between the two
  * died of thirst. A wall that shuts anybody in all the same comes down again (`letOut`).
  */
 export function closeOpenWay(w: TestWorld, state: OpenWayState, quiet: boolean): void {
