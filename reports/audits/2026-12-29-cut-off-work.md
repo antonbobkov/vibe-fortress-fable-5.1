@@ -63,3 +63,16 @@ of a 95% bootstrap over the halls.
 | Meat | what the butcher cuts: not a quarter or more less with the interval clear of zero |
 
 What an interval is too wide to show is said so.
+
+## The second plan, for a smaller mend of T-1868
+
+Written at 15:55, when eleven of the twelve halls were in and before the first run of what follows.
+
+The first mend of T-1868 stays out by its own rule: with it wild beasts hit dwarves 13.4 times a year and hall, and without it 9.2
+(45% more, 9 to 100). By the code, a hurt boar or cave ox that used to be gone when it fled near the map's edge stayed, healed and came back.
+
+**The smaller mend (f917a2484):** an animal that leaves goes as it did, also when it can come to no edge, but not in sight of a dwarf
+within 20 tiles on its level. There it runs from him and is gone once none sees it. It does not turn back into a beast of the map.
+
+**The halls:** the same twelve, twice as many courses: the 40 from before and 40 fresh ones. `work` against `soft`, which is `work` with the smaller mend.
+All 80 count together. What decides is the table above, unchanged. Vermin that leaves the larder is not counted as vanishing: that is its rule (08 § Vermin).
