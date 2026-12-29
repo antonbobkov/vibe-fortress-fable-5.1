@@ -101,9 +101,11 @@ async function hall(seed: string, peril: number, years: number, tree: string, fr
 interface Seen { x: number; y: number; z: number; out: boolean; soldier: boolean; duty: boolean; does: string; awake: boolean }
 
 /** One fight from its save, combat's stream of chance moved on by `luck` draws. */
-async function fight(s: State, arm: string, luck: number): Promise<Record<string, unknown>> {
+export async function fight(s: State, arm: string, luck: number): Promise<Record<string, unknown>> {
   const flags = globalThis as { T1854_OFF?: string };
-  flags.T1854_OFF = arm;
+  // `sally` and `sallystair`: every squad is sent at the party with a kill order, looked at again every 100 ticks, without and with the stair rule.
+  const sally = arm.startsWith('sally');
+  flags.T1854_OFF = arm === 'sallystair' ? 'stair' : arm;
   const { game } = await loadGame(new Uint8Array(readFileSync(`${STATES}/${s.name}.deepholm`)), { compress: compressor });
   const { world, map } = game;
   const { entities } = world;
@@ -117,6 +119,8 @@ async function fight(s: State, arm: string, luck: number): Promise<Record<string
   const marks: Record<string, number> = {};
   const mark = (what: string): void => { marks[what] ??= game.tick - start; };
   let foes = 0;
+  let holds = 0;
+  let few = 0;
   let gone = -1;
   let outcome = '';
   const table = game.registry.table<{ id: string }>('creatures');
@@ -160,11 +164,20 @@ async function fight(s: State, arm: string, luck: number): Promise<Record<string
       if (c.cmd.type === 'SetAlert' && c.cmd.level === 'calm' && gone < 0) held.push(c); else { if (c.cmd.type === 'SetAlert') held.length = 0; give(c); }
     }
     if (gone >= 0) for (const c of held.splice(0)) give(c);
+    if (sally && gone < 0 && (game.tick - start) % 100 === 50) {
+      const target = (party()?.members ?? []).find((m) => entities.has(m as never, C.Position) && entities.get(m as never, C.Body)?.conscious !== false && entities.get(m as never, C.Hostile)?.stealthed !== true);
+      if (target !== undefined) for (const q of entities.with(C.Squad)) {
+        if ((entities.get(q, C.Squad)?.members.length ?? 0) === 0) continue;
+        world.applyCommand({ type: 'SquadOrder', squadId: q, order: { kind: 'cancel' } } as never);
+        world.applyCommand({ type: 'SquadOrder', squadId: q, order: { kind: 'kill', targetId: target } } as never);
+      }
+    }
     world.step();
+    for (const q of entities.with(C.Squad)) { const e = (entities.get(q, C.Squad) as { stairEnd?: { seen: number; closed?: boolean; few?: boolean } } | undefined)?.stairEnd; if (e !== undefined && game.tick - e.seen <= 1 && e.closed !== true) { if (e.few === true) few += 1; else holds += 1; } }
     if ((game.tick - start) % 5 === 0) look();
   }
   flags.T1854_OFF = '';
-  return { state: s.name, hall: s.hall, peril: s.peril, day: s.day, kind: s.kind, size: s.size, aim: s.aim, arm, luck, folk, soldiers, n: dead.length, foes, outcome, ticks: game.tick - start, marks, dead };
+  return { state: s.name, hall: s.hall, peril: s.peril, day: s.day, kind: s.kind, size: s.size, aim: s.aim, arm, luck, folk, soldiers, n: dead.length, foes, holds, few, outcome, ticks: game.tick - start, marks, dead };
 }
 
 async function replay(part: string, set: string, tree: string, arms: string, times: number): Promise<void> {

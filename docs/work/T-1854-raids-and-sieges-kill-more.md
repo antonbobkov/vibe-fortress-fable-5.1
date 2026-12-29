@@ -67,6 +67,8 @@ An arm counts as a cause only if its own interval lies wholly below zero; with f
 - **It goes in** if deaths in all (soldiers and others) in raids and sieges are not up: the mean change per raid is at or below zero, or the upper end of its 95 % interval (whole halls drawn) is below 0.2, one more death in five raids.
 - **Else it stays on the shelf.** Soldiers and others are given apart, and decide nothing.
 
+Added 00:25, when the first 280 pairs were in: they are the same to the last blow but one, so in a raid the rule as good as never acts. The script keeps its squads at a station below under the alarm; only a squad on its way to another level can be stopped at a stair, and in an ambush the script sends them up with a kill order. A player may do that in a raid as well. So two arms more, on the states of today, four fights each: every squad sent at the party with a kill order all the while, without the rule (`sally`) and with it (`sallystair`). They do not change what decides, but if the rule plainly costs lives there (the interval of all deaths above zero), the advice is not to merge it.
+
 The front of a tile (T-1630) is settled by fresh ambushes (67 soldiers dead with it, 65 without), so its arm is left out.
 
 ## Progress
