@@ -181,8 +181,8 @@ describe('T-432 the hospital supply buttons', () => {
   it('with the default keys the two buttons are the drawn [-] and [+] at the right edge', () => {
     const f = setup();
     const s = drawn(f, new Keymap(defaultKeymap.bindings), 36);
-    const { col, row } = find(s, 'Cloth: 0/10');
-    expect(s.lines()[row]).toMatch(/Cloth: 0\/10 +\[-\]\[\+\]\s*$/);
+    const { col, row } = find(s, 'Cloth: 0/6');
+    expect(s.lines()[row]).toMatch(/Cloth: 0\/6 +\[-\]\[\+\]\s*$/);
     const end = (s.lines()[row] as string).trimEnd().length;
     expect(s.hitAt(end - 6, row)?.rect).toMatchObject({ col: end - 6, cols: 3 });
     expect(s.hitAt(end - 3, row)?.rect).toMatchObject({ col: end - 3, cols: 3 });
@@ -195,8 +195,8 @@ describe('T-432 the hospital supply buttons', () => {
     rebind(keys, 'zone_inspector', key('F7', { ctrl: true }), '-');
     rebind(keys, 'zone_inspector', key('F8', { ctrl: true }), '+');
     const s = drawn(f, keys, 36);
-    const row = s.lines().findIndex((l) => l.includes('Cloth: 0/10'));
-    expect(s.lines()[row]).toMatch(/Cloth: 0\/10 +\[Ctrl\+F7\]\[Ctrl\+F8\]\s*$/);
+    const row = s.lines().findIndex((l) => l.includes('Cloth: 0/6'));
+    expect(s.lines()[row]).toMatch(/Cloth: 0\/6 +\[Ctrl\+F7\]\[Ctrl\+F8\]\s*$/);
     const at = (s.lines()[row] as string).indexOf('[Ctrl+F7]');
     const minus = s.hitAt(at, row);
     const plus = s.hitAt(at + '[Ctrl+F7]'.length, row);
@@ -208,8 +208,8 @@ describe('T-432 the hospital supply buttons', () => {
     // The last cell of each runs its own button.
     plus?.action();
     expect(f.sent.map((c) => c.type)).toEqual(['SetHospitalSupplies']);
-    expect((f.sent[0] as unknown as { wants: Record<string, number> }).wants.cloth).toBe(11);
+    expect((f.sent[0] as unknown as { wants: Record<string, number> }).wants.cloth).toBe(7);
     minus?.action();
-    expect((f.sent[1] as unknown as { wants: Record<string, number> }).wants.cloth).toBe(9);
+    expect((f.sent[1] as unknown as { wants: Record<string, number> }).wants.cloth).toBe(5);
   });
 });

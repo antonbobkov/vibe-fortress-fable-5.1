@@ -6,7 +6,7 @@
 import type { Registry } from '@core/registry';
 import type { WorkOrder } from '@core/components';
 import type { ItemFilter, ItemsReader } from '@systems/items';
-import { brewByMaterial, recipeInputFilter, type RecipeRow } from '@systems/workshops';
+import { brewByMaterial, recipeInputFilter, type RecipeRow, type WorkshopsReader } from '@systems/workshops';
 import type { MessageEnv } from './messages';
 import type { Strings } from './strings';
 import { sortByWords } from './words-order';
@@ -17,6 +17,8 @@ export interface MaterialOption {
   readonly name: string;
   /** Units in the store the order could take now; absent for "any" and for a class. */
   readonly have?: number;
+  /** A material the site lacks, left by an order for any material for the rest of the store (12 § Scarce materials). */
+  readonly scarce?: true;
 }
 
 interface MaterialRow { readonly id: string; readonly name: string; readonly class: string; readonly tags?: readonly string[]; readonly nextStage?: string }
@@ -102,12 +104,25 @@ export function orderMaterials(env: MessageEnv, recipe: RecipeRow, asked?: strin
     if (row !== undefined) rows.set(id, row);
   }
   const sorted = sortByWords([...rows.values()], (m) => m.name);
-  const option = (m: MaterialRow): MaterialOption => ({ id: m.id, name: m.name, have: stock.get(m.id) ?? 0 });
+  const lacked = env.readers.has('12') ? env.readers.of<WorkshopsReader>('12').scarceMaterials() : new Set<number>();
+  const scarce = (id: string): boolean => lacked.has(materials.index(id));
+  // With nothing but what is scarce in the store an order takes that, and there is nothing to say.
+  const leaves = Array.from(stock.keys()).some((id) => !scarce(id));
+  const option = (m: MaterialRow): MaterialOption => ({ id: m.id, name: m.name, have: stock.get(m.id) ?? 0,
+    ...(leaves && stock.has(m.id) && scarce(m.id) ? { scarce: true as const } : {}) });
   return [any, ...several.map((id) => ({ id, name: strings.get('ui.orders.material_class', { class: id }) })),
     ...sorted.filter((m) => stock.has(m.id)).map(option), ...sorted.filter((m) => !stock.has(m.id)).map(option)];
 }
 
-/** An option as a list shows it: "lanternwood (12)", and the bare name of one there is none of. */
+/** An option as a list shows it: "lanternwood (12)", "dolomite (5) · scarce here", and the bare name of one there is none of. */
 export function materialOptionText(strings: Strings, option: MaterialOption): string {
-  return (option.have ?? 0) === 0 ? option.name : strings.get('ui.orders.material_have', { name: option.name, n: option.have as number });
+  return (option.have ?? 0) === 0 ? option.name
+    : strings.get(option.scarce === true ? 'ui.orders.material_scarce' : 'ui.orders.material_have', { name: option.name, n: option.have as number });
+}
+
+/** The filter of an order that names no material, by its options: "any material but dolomite" while it leaves what is scarce here for the rest of the store. */
+export function anyMaterialText(strings: Strings, options: readonly MaterialOption[]): string {
+  const scarce = options.filter((o) => o.scarce === true);
+  if (scarce.length === 0) return strings.get('ui.orders.any_material');
+  return scarce.length === 1 ? strings.get('ui.orders.any_material_but', { material: scarce[0]?.name ?? '' }) : strings.get('ui.orders.any_material_but_scarce');
 }

@@ -61,8 +61,8 @@ export const HOSPITAL_BEDS_PER = 10;
 export const HOSPITAL_ALERT_DWARVES = 30;
 
 export const HOSPITAL_DEFAULT_SUPPLIES: Readonly<Record<string, number>> = Object.freeze({
-  cloth: 10,
-  bandages: 0,
+  cloth: 6,
+  bandages: 4,
   thread: 5,
   splints: 4,
   crutches: 2,

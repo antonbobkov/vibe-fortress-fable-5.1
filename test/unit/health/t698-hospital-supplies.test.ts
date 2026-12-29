@@ -57,6 +57,7 @@ describe('T-698 a hospital stocks honey', () => {
 describe('T-698 a raised supply calls the goods lying loose', () => {
   it('bandages lying loose with no home are hauled in once the hospital\'s bandages are raised from 0', () => {
     const a = ward('t698-raised', 'bandage', 'flax_cloth');
+    a.want('bandages', 0);
     // Wanted by nobody, the bandages have no home and stay.
     a.w.step(TICKS_PER_DAY / 8);
     expect(a.inChest()).toBe(0);

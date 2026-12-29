@@ -138,7 +138,7 @@ interface Building { type: Idx<BuildingDef>; material: Idx<MaterialDef>; state: 
 interface WorkOrder { serial?: number /* stable global identity */; recipe: Idx<RecipeDef> /* a study order: minus its Idx<StudyDef> (12 § Studies) */; remaining: number; mode: 'once'|'maintain'; threshold: number; forWish?: { by: EntityId; quality: number } /* 12 § Work orders, For the Thane's wish; absent: an ordinary order */;
                       priority: Priority; materialFilter: Idx<MaterialDef> | string | null;
                       targetType?: Idx<ItemTypeDef> /* a transform recipe's input 0 narrowed to one type; absent: any */;
-                      forZoneId?: EntityId /* the tomb a standing coffin order makes coffins for (12 § Work orders); absent: none */;
+                      forZoneId?: EntityId /* the tomb a standing coffin order makes coffins for, or the hospital a standing order for its supplies is for (12 § Work orders); absent: none */;
                       waitingSince?: Tick /* a workshop has started other orders before it since then (12 § Work orders, Turns); absent: it waits for nobody */;
                       takesKept?: true /* it takes the cloth kept for wounds too (12 § Cloth kept for dressings, Let go); absent: it leaves it */ }
 interface OutOfReach { recipe: string /* recipe id */; material?: Idx<MaterialDef> | string /* the order's materialFilter; absent: null */;

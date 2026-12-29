@@ -237,6 +237,7 @@ export function touching(readers: ReaderSet, closings: readonly Closing[]): Map<
     }
     if (closing.gone !== true) continue;
     // What was dug away may leave the digger at the bottom of the hole.
+    if (z + 1 < map.d && leanedOn(readers, tile)) meet(map.index(x, y, z + 1));
     let down = z;
     while (down > 0 && map.kindAt(map.index(x, y, down)) === TileKind.Open) down -= 1;
     if (down < z) meet(map.index(x, y, down));
@@ -269,6 +270,14 @@ export function partedFrom(readers: ReaderSet, inside: ReadonlySet<number>, clos
     front = next;
   }
   return out;
+}
+
+/** Whether a ramp beside the tile led up over it while there was rock there: it leans on nothing now. */
+function leanedOn(readers: ReaderSet, tile: TileIndex): boolean {
+  const { map } = readers;
+  const { x, y, z } = map.unpack(tile);
+  return map.kindAt(tile) !== TileKind.Open && ([[0, -1], [-1, 0], [1, 0], [0, 1]] as const).some(([dx, dy]) => map.inBounds(x + dx, y + dy, z) &&
+    map.kindAt(map.index(x + dx, y + dy, z)) === TileKind.Ramp && map.kindAt(map.index(x + dx, y + dy, z + 1)) === TileKind.Open);
 }
 
 function climbs(kind: TileKind): boolean {

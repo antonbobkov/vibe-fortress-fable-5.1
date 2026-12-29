@@ -453,7 +453,7 @@ const MEAL_RESERVE_DAYS = 56;
  * The crops a surface strip may sow in spring, summer and autumn, food first (`plants.md`): a
  * player sows what the seed in stock allows. Cave plots sow one cave crop in every season.
  */
-/** T-572: the cloth and wool the beds leave for the hospital (17's `HOSPITAL_DEFAULT_SUPPLIES` cloth 10). */
+/** T-572: the cloth and wool the beds leave for the hospital (17's `HOSPITAL_DEFAULT_SUPPLIES` cloth and bandages, 10). */
 export const BED_CLOTH_KEPT = 10;
 const SURFACE_CROPS: readonly (readonly string[])[] = [['turnip', 'strawberry', 'barley', 'cabbage'], ['turnip', 'strawberry', 'barley', 'pumpkin'], ['turnip', 'cabbage', 'pumpkin']];
 const CAVE_CROPS: readonly string[] = ['dimcap', 'pale_bell', 'sweetroot', 'cavewheat'];

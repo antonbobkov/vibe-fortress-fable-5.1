@@ -67,7 +67,7 @@ function strait(): { w: TestWorld; crawlers: EntityId[]; dwarf: EntityId; foot: 
   w.step(1);
   const log = new AnnouncementLog(strings, w.game.registry);
   log.register(w.game.world.registrations.announcements);
-  const told = (type: string): string[] => since(w, type).map((e) => log.announce(e as unknown as GameEvent, w.readers, w.tick)).filter((d) => d !== null).map((d) => lineText(d.line, strings));
+  const told = (type: string): string[] => since(w, type).map((e) => log.announce(e as unknown as GameEvent, w.readers, w.tick)).flatMap((d) => (d === null || d.folded === true ? [] : [lineText(d.line, strings)]));
   return { w, crawlers, dwarf, foot, log, told };
 }
 

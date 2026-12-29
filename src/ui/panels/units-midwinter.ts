@@ -65,11 +65,12 @@ export function midwinterRows(ctx: Ctx, feast: MidwinterView): IdeaRow[][] {
     text: s.get('ui.midwinter.takes', { n: feast.guests }), tone: 'text',
     right: lacking === 0 ? s.get('ui.inspiration.all_here') : s.get('ui.inspiration.missing', { n: lacking }), rightTone: lacking === 0 ? 'good' : 'bad',
   }];
-  for (const { part, have, need } of feast.parts) {
+  for (const { part, have, need, spoils } of feast.parts) {
     const text = partText(s, part, need);
     const short = need - have;
-    if (short <= 0) { takes.push({ text: s.get('ui.inspiration.has', { text }), tone: 'text', hang: 2, right: s.get('ui.inspiration.have', { have }), rightTone: 'good' }); continue; }
-    takes.push({ text: s.get('ui.inspiration.lacks', { text }), tone: 'bad', hang: 2, right: s.get('ui.inspiration.have_short', { have, short }), rightTone: 'bad' });
+    const turns: IdeaRow[] = spoils === undefined ? [] : [{ text: s.get('ui.midwinter.spoils', { n: spoils }), tone: 'dim', indent: 2 }];
+    if (short <= 0) { takes.push({ text: s.get('ui.inspiration.has', { text }), tone: 'text', hang: 2, right: s.get('ui.inspiration.have', { have }), rightTone: 'good' }, ...turns); continue; }
+    takes.push({ text: s.get('ui.inspiration.lacks', { text }), tone: 'bad', hang: 2, right: s.get('ui.inspiration.have_short', { have, short }), rightTone: 'bad' }, ...turns);
     const parts = MADE_OF[part];
     const step = parts === undefined ? s.get('ui.midwinter.seats_how') : inputStep(ctx, { parts })?.text ?? '';
     if (step !== '') takes.push({ text: capitalize(step), tone: 'dim', indent: 2 });

@@ -1,6 +1,8 @@
 # T-1841 — A dig that shuts the digger in
 
-**Source:** [play-test 61](../../reports/audits/2026-12-27-playtest-61.md), finding 2 · **Kind:** interface · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-28, in 031297486.
+
+**Source:** [play-test 61](../../../reports/audits/2026-12-27-playtest-61.md), finding 2 · **Kind:** interface · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
