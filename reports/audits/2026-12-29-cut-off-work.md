@@ -66,10 +66,10 @@ What an interval is too wide to show is said so.
 
 ## The second plan, for a smaller mend of T-1868
 
-Written at 15:55, when eleven of the twelve halls were in and before the first run of what follows.
+Written at 15:47, when eleven of the twelve halls were in and before the first run of what follows.
 
 The first mend of T-1868 stays out by its own rule: with it wild beasts hit dwarves 13.4 times a year and hall, and without it 9.2
-(45% more, 9 to 100). By the code, a hurt boar or cave ox that used to be gone when it fled near the map's edge stayed, healed and came back.
+(45% more, 9 to 100). Probably a hurt beast that used to be gone when it fled near the map's edge now stays, heals and comes back (read from the code, not watched).
 
 **The smaller mend (f917a2484):** an animal that leaves goes as it did, also when it can come to no edge, but not in sight of a dwarf
 within 20 tiles on its level. There it runs from him and is gone once none sees it. It does not turn back into a beast of the map.
