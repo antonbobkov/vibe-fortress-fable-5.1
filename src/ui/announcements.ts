@@ -1199,7 +1199,7 @@ export class AnnouncementLog {
     return readers.of<DwarvesReader>('10').holder('broker') === 0 ? this.strings.get('ui.trade.wait.no_broker') : null;
   }
 
-  /** 10 § The midwinter feast: the dead it drank to first, in a line of their own after the feast's (T-1637); none, no line. */
+  /** 10 § The midwinter feast, § The harvest evening: the dead it drank to first, in a line of their own after the feast's (T-1637); none, no line. */
   private feastMourned(names: readonly string[], tick: number, focus: TileIndex | undefined): void {
     if (names.length === 0) return;
     const told = names.slice(-NAMES_READ).reverse();
@@ -1783,7 +1783,7 @@ export class AnnouncementLog {
     // 21 § Registrations: the newcomers a named wave's line names, in its order.
     if (key === 'announce.immigrant_named' || key === 'announce.immigrants_named') done.line.named = immigrantIds(fields);
     if (event.type === 'ImmigrantsArrived') this.tradesLeft(fields, readers, tick);
-    if (event.type === 'MidwinterFeast') this.feastMourned(stringsOf(fields['names']), tick, focus);
+    if (event.type === 'MidwinterFeast' || event.type === 'HarvestEvening') this.feastMourned(stringsOf(fields['names']), tick, focus);
     if (dwarfDeath && typeof creatureId === 'number') this.rememberDeath(creatureId, done.line, key, params, tick);
     return done;
   }

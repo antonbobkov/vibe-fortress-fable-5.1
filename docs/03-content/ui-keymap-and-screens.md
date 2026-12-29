@@ -532,14 +532,14 @@ Opened with `Enter` in the labors panel, or from the units panel with dwarves ma
 | `Enter` | toggle the labor (for every marked dwarf when the row is marked) |
 | `a` | whole row on / off |
 | `c` | whole column on / off (the marked dwarves, or everyone) |
-| `+` `-` | labor priority up / down |
+| `+` `-` | labor later / sooner (1 comes first) |
 | `1` `9` | set the labor priority |
 | `t` | profession templates |
 | letters | jump to the next labor starting with that letter (`Shift` and the letter for `a`, `c`, `t`) |
 | `Esc` | close |
 | `Home` | first dwarf |
 | `End` | last dwarf |
-| `=` | labor priority up / down |
+| `=` | labor later / sooner (1 comes first) |
 
 ### Profession templates
 
@@ -878,7 +878,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.midwinter.poor` | "The midwinter feast: {ale} drinks and {meals} good meals. {who}{short} It was a short evening." |
 | `announce.harvest.offered` | "Shall the hall keep a harvest evening in {n\|day\|days}? It asks for {wants}: [u] [f]." |
 | `announce.harvest.brought.crop` | "{kind} for the harvest evening: a basket is in. {left}" |
-| `announce.harvest.brought.brew` | "A new barrel for the harvest evening, of a kind the cellar had not. {left}" |
+| `announce.harvest.brought.brew` | "A new drink for the harvest evening, of a kind the cellar had not. {left}" |
 | `announce.harvest.brought.roast` | "There is something for the spit at the harvest evening. {left}" |
 | `announce.harvest.brought.yard` | "The yard has done its share for the harvest evening. {left}" |
 | `announce.harvest.brought.fish` | "There is fish for the harvest evening. {left}" |

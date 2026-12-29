@@ -340,7 +340,7 @@ x 20 drinks other than last winter's
 
 ### The harvest evening
 
-From its offer to its evening (10 § The harvest evening) it has the same line, `[f]` and page: `A harvest evening in 32 days? Your answer: [f]. Still wanted: turnips, bramble berries and a new barrel.` The two are never offered at once. Its keys are the feast's (`midwinter`). Under a crop of the fields that is wanting, the last day to sow it, or that it is too late, and what stands in the plots; from the day before on, the place of the fire or what keeps the hall by its hearth.
+From its offer to its evening (10 § The harvest evening) it has the same line, `[f]` and page: `A harvest evening in 32 days? Your answer: [f]. Still wanted: turnips, bramble berries and a drink of a new kind.` The two are never offered at once. Its keys are the feast's (`midwinter`). Under a crop of the fields that is wanting, the last day to sow it, or that it is too late, and what stands in the plots; from the day before on, the place of the fire or what keeps the hall by its hearth.
 
 ```
 The harvest evening
@@ -567,7 +567,7 @@ A full-window screen over the fortress (`labor_manager`), opened with `Enter` in
    …
  ──────────────────────────────────────────────────────────────────────────────
  [Space] mark  [*] mark all  [Enter] toggle  [a] whole row  [c] whole column
- [-] priority down  [+] priority up  [t] templates
+ [-] sooner (1 first)  [+] later  [t] templates
  Miner: 12 labors changed for 2 dwarves.
 ```
 

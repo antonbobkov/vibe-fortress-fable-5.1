@@ -574,7 +574,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   HarvestCalled: "hall, where[, tile]",
   HarvestFire: "tile, lit",
   HarvestPlace: "indoors, tile[, blocker]",
-  HarvestEvening: "grade, indoors, came, hall, kinds[], extras[], ale, best[, tile, blocker, watch[], alarm]",
+  HarvestEvening: "grade, indoors, came, hall, names[], kinds[], extras[], ale, best[, tile, blocker, watch[], alarm]",
   HarvestLine: "line[, by, k, who, what, n, again / scene, id, who, kind / kinds[], missing[]]",
   DwarfOutdoorsIn: "id, weather",
   SawMasterwork: "id, itemId",

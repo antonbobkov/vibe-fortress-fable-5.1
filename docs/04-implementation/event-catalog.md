@@ -125,7 +125,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `HarvestPassed` | — | 10 (at sunset of the last day it could be put off to) | ui |
 | `HarvestCalled` | `hall, where[, tile]` | 10 (at the sunset of its evening, as the hall sets out: how many dwarves it has, and whether it goes to the `fire`, at `tile`, or the `hearth`) | ui |
 | `HarvestFire` | `tile, lit` | 10 (as the hall goes out to it, and at the evening's end) | 14 (places and removes `harvest_fire`) |
-| `HarvestEvening` | `grade, indoors, came, hall, kinds[], extras[], ale, best[, tile, blocker, watch[], alarm]` | 10 (once those who come sit there, or at the alarm that ends it: `grade` is `full`, `some` or `bare`; `indoors` is why they sit by the hearth, `rain`, `cold`, `wood` or `door`, or empty; `best` who brought in the most, or 0) | 15, ui |
+| `HarvestEvening` | `grade, indoors, came, hall, names[], kinds[], extras[], ale, best[, tile, blocker, watch[], alarm]` | 10 (once those who come sit there, or at the alarm that ends it: `grade` is `full`, `some` or `bare`; `indoors` is why they sit by the hearth, `rain`, `cold`, `wood` or `door`, or empty; `best` who brought in the most, or 0; `names` the hall's dead since midwinter) | 15, ui |
 | `HarvestLine` | `line[, by, k, who, what, n, again / scene, id, who, kind / kinds[], missing[]]` | 10 (that night the `tale` and the `scene`, in the `morning` the seed put by or what was wanting) | ui |
 | `DwarfOutdoorsIn` | `id, weather` | 10 | 15 |
 | `SawMasterwork` | `id, itemId` | 10 | 15 |

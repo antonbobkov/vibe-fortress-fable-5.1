@@ -498,14 +498,14 @@ export const VOICES: Readonly<Record<string, readonly string[]>> = Object.freeze
     'Before anybody ate, they drank to {names}.',
   ],
   // 10 § The harvest evening.
-  'announce.harvest.offered': [
+  'announce.harvest.offered@again': [
     'It has come up at supper again. Shall the hall keep a harvest evening in {n|day|days}? It asks for {wants}: [u] [f].',
   ],
   'announce.harvest.brought.crop': [
     '{kind} for the harvest evening: a basket is in, and somebody sits by it. {left}',
   ],
   'announce.harvest.brought.brew': [
-    'The cellar has a new kind of barrel for the harvest evening. Three dwarves have made sure of it. {left}',
+    'The cellar has a new kind of drink for the harvest evening. Three dwarves have made sure of it. {left}',
   ],
   'announce.harvest.brought.fish': [
     'There is fish for the harvest evening. The one that got away was larger. {left}',

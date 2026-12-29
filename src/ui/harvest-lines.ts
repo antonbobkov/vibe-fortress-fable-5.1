@@ -33,7 +33,7 @@ export function harvestWantWord(registry: Registry, strings: Strings, want: { re
   return strings.get(`ui.harvest.want.${want.id}`, { n: want.need, kinds: want.kind === undefined ? '' : cropsWord(registry, strings, want.kind) });
 }
 
-/** Wants by their keys, in few words: "turnips and a new barrel". */
+/** Wants by their keys, in few words: "turnips and a drink of a new kind". */
 export function harvestShort(registry: Registry, strings: Strings, keys: readonly string[]): string {
   return listText(strings, keys.map((key) => (key.startsWith('crop:') ? cropsWord(registry, strings, key.slice('crop:'.length)) : strings.get(`ui.harvest.short.${key}`))), 'and');
 }
