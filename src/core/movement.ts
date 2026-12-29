@@ -146,6 +146,7 @@ export class MovementHelper implements MovementApi {
     this.entities = entities;
     this.spatial = spatial;
     this.pathing = pathing;
+    entities.onDestroy((id) => { this.forget(id); });
   }
 
   /**
@@ -179,6 +180,8 @@ export class MovementHelper implements MovementApi {
     }
     this.tooFar.clear();
     for (const [id, target, until] of state.tooFar ?? []) this.tooFar.set(id, { target, until });
+    // An older save has the walks of all who ever died on their way.
+    for (const id of [...this.walks.keys()]) if (!this.entities.alive(id)) this.forget(id);
     this.moves.length = 0;
     for (const m of state.moves) this.moves.push([m[0], m[1], m[2]]);
   }
@@ -420,12 +423,21 @@ export class MovementHelper implements MovementApi {
 
   /** Forget a mover's walk and its path request. */
   stopWalking(id: EntityId): void {
+    if (this.dropWalk(id)) this.clearPath(id);
+  }
+
+  private dropWalk(id: EntityId): boolean {
     const walk = this.walks.get(id);
-    if (walk === undefined) return;
+    if (walk === undefined) return false;
     this.pathing.pathfinder.release(walk.request);
     if (walk.ahead !== undefined) this.pathing.pathfinder.release(walk.ahead.request);
-    this.walks.delete(id);
-    this.clearPath(id);
+    return this.walks.delete(id);
+  }
+
+  /** The mover is no more: nothing of it is kept, for a hall of ten years sees a thousand die on their way. */
+  private forget(id: EntityId): void {
+    this.dropWalk(id);
+    this.tooFar.delete(id);
   }
 
   /** The target of a mover's current walk, or -1. */
