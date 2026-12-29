@@ -78,7 +78,8 @@ export function wrongWith(input: PocketInput, r: PocketResult): string[] {
   const h = r.holders;
   if (h.dead + h.fled + h.down + h.standing !== h.came) say(`the holders do not add up: ${JSON.stringify(h)}`);
   if (sum(r.slain.map((s) => ({ count: s.n }))) !== h.dead) say(`the slain are not the dead: ${JSON.stringify([r.slain, h.dead])}`);
-  if (r.outcome === 'won' && (h.standing > 0 || r.left.length + r.taken.length > 0)) say(`won, with ${h.standing} standing, ${r.left.length} left and ${r.taken.length} taken`);
+  // The dead of an old hall whom the sunrise laid down count as standing: they rise again.
+  if (r.outcome === 'won' && ((h.standing > 0 && input.ground.kind !== 'old_hall') || r.left.length + r.taken.length > 0)) say(`won, with ${h.standing} standing, ${r.left.length} left and ${r.taken.length} taken`);
   if ((r.outcome === 'lost') !== (r.home.length === 0)) say(`${r.outcome} with ${r.home.length} home`);
   if (r.outcome === 'slipped_out' && r.seen) say('slipped out and seen');
   if (r.ticks > pocketClock(input.ground.kind).max) say('the fight is past its time');
