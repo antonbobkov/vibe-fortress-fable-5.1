@@ -24,7 +24,7 @@ import { AMMO_FETCH } from '@systems/foraging/constants';
 import type { ForagingReader } from '@systems/foraging';
 import { BANDAGE_TICKS, BLOOD_DEATH_PERCENT, CARE_PARTY_MIN, HEALTH_TICKS } from '@systems/health/constants';
 import { wasKilled } from '@systems/health/tick';
-import { bleedsOn, medicNear } from '@systems/health/wounds';
+import { bleedsOn, limbless, medicNear } from '@systems/health/wounds';
 import { DeathPlaces, type DeathView } from './death-place';
 import { choose, effectivePriority, estDistance, type Candidate, type Xyz } from './assign';
 import {
@@ -425,11 +425,11 @@ export class JobBoard implements JobsApi, JobSink {
   }
 
   /**
-   * A worker that is down gives its job back as an interruption does, progress kept; true when it held
-   * one. `knockedOut` says it is going down in this dispatch (a stun) though its body does not say so yet.
+   * A worker that is down, or has just lost its last arm or leg (no hand would ever finish the work), gives its job
+   * back as an interruption does, progress kept; true when it held one. `knockedOut` says it is going down in this dispatch (a stun) though its body does not say so yet.
    */
   releaseDown(workerId: EntityId, knockedOut = false): boolean {
-    if (this.workerOf(workerId).jobId === 0 || (!knockedOut && !this.isDown(workerId))) return false;
+    if (this.workerOf(workerId).jobId === 0 || (!knockedOut && !this.isDown(workerId) && !limbless(this.world.entities.get(workerId, C.Body)))) return false;
     this.interrupt(workerId, true);
     return true;
   }

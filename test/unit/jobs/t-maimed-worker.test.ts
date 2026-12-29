@@ -53,6 +53,23 @@ describe('a dwarf who works no more', () => {
     expect(w.events('JobCompleted').find((e) => e['jobType'] === 'chop')?.['workerId']).toBe(bob);
   }, 60_000);
 
+  it('gives back the job he was at when he was maimed, for one who can do it', () => {
+    for (const limb of ['arm', 'leg'] as const) {
+      const { w, dis, bob } = hall(`maimed-at-work-${limb}`);
+      only(w, dis, 'woodcutting');
+      only(w, bob, 'hauling');
+      w.spawnItem('axe', 'iron', w.index(12, 12, Z));
+      tree(w);
+      const jobs = w.readers.of<JobsReader>('11');
+      w.until(() => jobs.list().some((j) => j.workerId === dis && j.state === 'working'), TICKS_PER_DAY);
+      maim(w, dis, limb);
+      w.step(20);
+      expect(w.game.world.entities.get(dis, C.Worker)!.jobId).toBe(0);
+      w.setLabor(bob, 'woodcutting', true);
+      w.until(() => w.events('JobCompleted').some((e) => e['jobType'] === 'chop' && e['workerId'] === bob), 2 * TICKS_PER_DAY);
+    }
+  }, 60_000);
+
   it('is named by the Jobs panel as why his work waits', () => {
     const { w, dis, bob } = hall('maimed-wait');
     only(w, dis, 'woodcutting');

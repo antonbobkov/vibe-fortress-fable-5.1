@@ -160,6 +160,11 @@ export function bedridden(body: Body | undefined): boolean {
   return body !== undefined && body.permanent.includes('lost_left_leg') && body.permanent.includes('lost_right_leg');
 }
 
+/** 17 § Permanent injuries: whether a body has lost both arms or both legs: its dwarf does no more jobs. */
+export function limbless(body: Body | undefined): boolean {
+  return bedridden(body) || (body !== undefined && body.permanent.includes('lost_left_arm') && body.permanent.includes('lost_right_arm'));
+}
+
 /** Whether a wound of a body bleeds until it is bandaged: a light one closes by itself. */
 export function bleedsOn(body: Body | undefined): boolean {
   return body?.parts.some((p) => p.wounds.some((w) => w.bleed > 0 && !w.bandaged && w.severity !== 'light')) === true;
