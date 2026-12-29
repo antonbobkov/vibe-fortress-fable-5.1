@@ -64,6 +64,7 @@ function look(ctx: TickContext, squad: Squad, afoot: readonly EntityId[], target
  * station or a kill order. Not while a raid is in view: up for a raid says who stays up then, and nobody leaves the walls for it.
  */
 export function stepSquadCalls(ctx: TickContext, was: SquadCalls, targets: TargetManager, alert: Alert, raid: boolean): SquadCalls {
+  if ((globalThis as { T1854_OFF?: string }).T1854_OFF === 'help') return NO_CALLS; // probe only
   if (ctx.tick % INSIDE_LOOK_TICKS !== 0) return was;
   const entities = ctx.world.entities as EntityStore;
   const squads = entities.with(C.Squad);

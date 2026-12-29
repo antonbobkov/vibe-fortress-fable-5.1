@@ -182,6 +182,7 @@ function dropLadder(m: EntityId, H: Hostile, plan: BreachPlan, pos: TileIndex, c
  * the loiter clock); a ladder pushed down that held, they raise again. True when this was its think.
  */
 export function ladderThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, ctx: TickContext): boolean {
+  if ((globalThis as { T1854_OFF?: string }).T1854_OFF === 'breach') return false; // probe only
   if (H.role !== LADDER_ROLE || ctx.tick - P.arrivedTick < ARRIVAL_TICKS || P.state === 'retreat') return false;
   ensureLadders(P, ctx);
   const plan = laddersOf(P).find((p) => p.crew?.includes(m) === true);
@@ -528,6 +529,7 @@ export function engineThink(m: EntityId, H: Hostile, P: Party | undefined, pos: 
  * was its think; false leaves it to its party, as a warrior.
  */
 export function engineerThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, ctx: TickContext): boolean {
+  if ((globalThis as { T1854_OFF?: string }).T1854_OFF === 'breach') return false; // probe only
   if (H.role !== ENGINEER_ROLE || P.state === 'retreat' || P.goalUnreachable !== true) return false;
   const entities = ctx.world.entities;
   const engine = P.members.find((id) => entities.alive(id) && entities.get(id, C.Hostile)?.role === ENGINE_ROLE);

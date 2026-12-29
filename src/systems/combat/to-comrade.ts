@@ -116,6 +116,7 @@ export function stepToComrades(ctx: TickContext, ready: readonly EntityId[], tar
  * which keeps people in. A squad in `train` goes too, those of it who only drill, to one who is fought near by (T-1784).
  */
 export function goesToComrades(squad: Squad, alert: Alert): boolean {
+  if ((globalThis as { T1854_OFF?: string }).T1854_OFF === 'help') return false; // probe only
   if (alert === 'hearth' || squad.stance === 'hold' || (alert !== 'watchful' && squad.mode === 'off')) return false;
   return !squad.orders.some((o) => o.kind === 'kill' || o.kind === 'follow');
 }

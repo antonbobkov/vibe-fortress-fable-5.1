@@ -40,7 +40,7 @@ export function stepRescue(ctx: TickContext, members: readonly Posted[], attacke
   const entities = ctx.world.entities as EntityStore;
   const { map } = ctx.world;
   const out = new Map<EntityId, TileIndex>();
-  if (attackers.length === 0 || members.some((m) => foesBeside(ctx, m.id, m.post, targets).length > 0)) return out;
+  if ((globalThis as { T1854_OFF?: string }).T1854_OFF === 'help' || attackers.length === 0 || members.some((m) => foesBeside(ctx, m.id, m.post, targets).length > 0)) return out;
   for (const m of members) {
     const p = entities.get(m.id, C.Position);
     if (!m.up || p === undefined || rangeOf(entities, ctx.registry, m.id) !== undefined) continue;

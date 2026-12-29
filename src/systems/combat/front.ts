@@ -10,6 +10,7 @@ import { STRIKERS_PER_TILE } from './constants';
 
 /** Whether a creature on `tile` is of its side's front there: fewer than `cap` before it, by id, are on their feet with their target at arm's length. */
 export function inFront(readers: Pick<ReaderSetLike, 'entities' | 'map' | 'pathing' | 'spatial'>, id: EntityId, tile: TileIndex, targetOf: (id: EntityId) => EntityId, cap = STRIKERS_PER_TILE): boolean {
+  if ((globalThis as { T1854_OFF?: string }).T1854_OFF === 'front') return true; // probe only
   const { entities, map, pathing } = readers;
   const here = readers.spatial.at(tile);
   if (here.length <= cap) return true;

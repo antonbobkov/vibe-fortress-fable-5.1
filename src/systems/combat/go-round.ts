@@ -36,6 +36,7 @@ export class GoRound {
    * `STRIKERS_PER_TILE` of its side, at most `steps` steps off; -1 where there is none, or where nobody needs one.
    */
   step(ctx: TickContext, id: EntityId, from: TileIndex, target: EntityId, to: TileIndex, targetOf: TargetOf, moverOf: () => MoverOptions | undefined, steps = GO_ROUND_STEPS, room = STRIKERS_PER_TILE): TileIndex {
+    if ((globalThis as { T1854_OFF?: string }).T1854_OFF === 'round') return -1; // probe only
     const entities = ctx.world.entities as EntityStore;
     const creature = entities.get(id, C.Creature);
     if (creature === undefined) return -1;
