@@ -123,6 +123,8 @@ A hall knows nothing of a place until it is told, and what it knows only grows.
 | `known` | more talk | its name and kind, who holds it and about how many (18's few, band, horde; one alone is one), and the `PLACE_KNOWN_GOODS` dearest of its goods |
 | `scouted` | the hall's scouts | the count of its holders on the day they looked, and all its goods with their counts |
 
+**Who can go.** Nobody tells a hall of places it can send nobody to. In the hall's first year the traders are silent about places until `NEWS_ARMED` of its squads' members hold a weapon; from the year `NEWS_YEAR` on they talk to any hall (play-test 62: three raids on offer to eleven dwarves with two picks). The tables below were measured before this rule, with talk from the first caravan on.
+
 **Traders' talk.** When a caravan reaches a depot, its people, if their standing is `PLACE_TALK_MIN_STANDING` or more, tell of two places, each on a line of its own in the log, with no draw:
 
 1. *Of what the hall lacks.* The first of all is the first cave, `known` at once, so that the hall can go there. After it, a place that holds something the hall lacks, if no place it knows of has that already: the most wanted lack first, the nearest place that has it, but any lack that a place within `NEWS_NEAR_TRAVEL` answers before one that lies farther. Such a place is `known` at once, told by that good (`said`). Where nothing answers, they tell only the second.
@@ -205,7 +207,7 @@ Until they have left the order can be called off (`CancelSortie`). It is called 
 
 A trip is the days out, `SORTIE_DAYS_AT_PLACE` there and the same days home, and the party is due on the day the order named. The fight is worked out on a small map of its own in the day after they leave, two of its ticks to one of the hall's, and sealed. No save holds a fight half worked out: after a load it is begun again, and what it is behind is spread over the rest of that day, never made up in one tick. Nothing shows it: the hall hears of it from a runner, at the gate, or not at all.
 
-- **The runner.** From a place taken or slipped out of, with `RUNNER_MIN_ROAD` days or more to walk home and somebody unhurt besides another, the quickest of the unhurt comes in `RUNNER_DAYS_AHEAD` days before the rest and tells who is hurt and who is dead.
+- **The runner.** From a place taken or slipped out of, with `RUNNER_MIN_ROAD` days or more to walk home and somebody unhurt besides another, the quickest of the unhurt comes in `RUNNER_DAYS_AHEAD` days before the rest and tells who was hurt there and who is dead. A wound one went with is not told of.
 - **In the hills.** A party due while a hostile party is on the map, or will be within `COME_IN_TICKS`, waits off the map until it has gone. One that is warned of and farther off does not keep them out: the hall wants its fighters at home for it.
 - **Calling them in** (`CallInSortie`). While they wait, the player may call them in at once. They step on together at the tile they left by; is a foe that can be seen within `CALL_IN_CLEAR` tiles of it, or one on its way by that edge, they go round to the tile, on any edge a foe can be walked to from, that is farthest from the nearest foe. All they carry, the dead among it, is laid down where they step on, and nobody walks them to the depot: the squads are under the player's orders, hands and animals do as they do at home. The count at the gate is made as always, and the tale ends with a line of it (`home.called`). Before it is done the player is told how many they are, how many of them hurt and senseless, the edge, which enemies are seen and how many tiles the nearest is from there; or that nobody can see them; or when they come and where (`callIn()` of the reader, `c_call_in`).
 - **Overdue and lost.** A party of which nobody is coming home is due like any other. `OVERDUE_DAYS` later the log says so. `STRAY_DAYS` after the day due one of its animals comes back alone. `LOST_DAYS` after it a trader's boy brings the word, and only then are they dead to the hall.
@@ -1030,6 +1032,8 @@ They are in `src/systems/sorties/constants.ts`.
 | `SCOUT_FRESH_DAYS` | 28 | days | a season |
 | `PLACE_TALK_MIN_STANDING` | 0 | standing | |
 | `NEWS_NEAR_TRAVEL` | 4 | travel cost | |
+| `NEWS_ARMED` | 4 | dwarves | armed members of squads (*unmeasured*) |
+| `NEWS_YEAR` | 2 | year | the hall's year from which the traders talk of places to anybody (*unmeasured*) |
 | `NEWS_LAIR_YEAR` | 3 | year | a great beast may come to the gate from then on |
 | `PLACE_KNOWN_GOODS` | 3 | goods | |
 | `LAIR_TRAVEL_LEAST` | 2 | travel cost | |

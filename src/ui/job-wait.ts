@@ -434,14 +434,15 @@ function holderDoing(env: MessageEnv, job: Job, id: EntityId, available: readonl
 function toolShort(env: MessageEnv, job: Job, workers: readonly EntityId[], available: readonly EntityId[]): JobWait | null {
   const category = job.tool === null ? undefined : TOOL_CATEGORY[job.tool];
   if (category === undefined || job.tool === null || !env.readers.has('13')) return null;
-  const items = env.readers.of<ItemsReader>('13');
   const jobs = env.readers.of<JobsReader>('11');
   const dwarves = env.readers.has('10') ? env.readers.of<DwarvesReader>('10') : null;
-  const holders = [...workers.filter((id) => holdsTool(env, items, id, category)), ...awayWith(env, items, category)];
+  // Every holder counts, one with the labor off too: "the only pick" is the hall's only one (T-1848).
+  const all = holdersOf(env, category);
+  const holders = [...all.filter((id) => workers.includes(id)), ...all.filter((id) => !workers.includes(id))];
   const first = holders[0];
   if (first === undefined) return null;
   const atNeed = (id: EntityId): boolean => { const b = dwarves?.behavior(id) ?? ''; return b === 'need' || b === 'social'; };
-  if (holders.some((id) => available.includes(id) && !drafted(env, id) && jobs.forWorker(id) === undefined && !atNeed(id))) return null;
+  if (holders.some((id) => workers.includes(id) && available.includes(id) && !drafted(env, id) && jobs.forWorker(id) === undefined && !atNeed(id))) return null;
   const others = available.filter((id) => !holders.includes(id));
   if (others.length === 0 || !others.every((id) => jobs.leavesForTool(job.id, id))) return null;
   const s = env.strings;
@@ -496,15 +497,19 @@ export function toolLines(env: MessageEnv, all: readonly Pick<Job, 'state' | 'to
       if (env.readers.entities.has(id, C.Away) || drafted(env, id) || env.readers.entities.get(id, C.Patient) !== undefined) kept.push(id);
       else if (job !== undefined && job.tool !== tool) other.push({ id, labor: jobLabor(env, job) });
     }
-    if (kept.length + other.length === 0) continue;
+    // Those who may still take one up: with fewer of them than free tools, another tool alone helps nobody (T-1848).
+    const dwarves = env.readers.has('10') ? env.readers.of<DwarvesReader>('10') : null;
+    const hands = (dwarves?.list() ?? []).filter((id) => !holders.includes(id) && dwarves?.isChild(id) !== true && jobs.laborEnabled(id, laborId)).length;
+    if (kept.length + other.length === 0 && (free === 0 || hands > 0)) continue;
     const labors = env.registry.table<{ id: string; name: string }>('labors');
     const work = [...new Set(other.map((o) => labors.byId(o.labor)?.name.toLowerCase() ?? s.get('ui.jobs.tools.chores')))].slice(0, 2).join(', ');
     const parts = [
       ...kept.map((id) => s.get('ui.jobs.tools.kept', { name: name(id), where: whereAway(env, id) })),
       ...(other.length === 0 ? [] : [other.length === 1 ? s.get('ui.jobs.tools.other_one', { name: name((other[0] as { id: EntityId }).id), work }) : s.get('ui.jobs.tools.other', { n: other.length, work })]),
     ];
+    if (free > 0) parts.push(s.get(`ui.jobs.tools.free.${free === 1 ? 'one' : 'many'}`, { n: free }));
     const n = holders.length + free;
-    out.push(s.get('ui.jobs.tools', {
+    out.push(s.get(hands > 0 ? 'ui.jobs.tools' : free > 0 ? 'ui.jobs.tools.hands' : 'ui.jobs.tools.both', {
       jobs: s.get(`ui.jobs.tools.${tool}`, { n: waiting.length }), n, tool: s.get(`ui.job_wait.tool.${tool}.${n === 1 ? 'one' : 'many'}`),
       parts: parts.join('; '), labor: labors.byId(laborId)?.name.toLowerCase() ?? laborId, one: s.get(`ui.job_wait.tool.${tool}.one`),
     }));

@@ -1,11 +1,12 @@
 /** T-1690: the first place a hall is told of is a cave near home, with a little less in it than another (27 § The first cave). */
 import { describe, expect, it } from 'vitest';
 import { HeadlessGame } from '@app/headless';
-import { WORLD_SIZE_STANDARD } from '@core/constants';
+import { TICKS_PER_YEAR, WORLD_SIZE_STANDARD } from '@core/constants';
 import type { TickContext } from '@core/system';
 import { contentRegistry } from '@content/loader';
 import { drawnPlaces, FIRST_CAVE_GRAINS, FIRST_CAVE_TRAVEL, placeKind, placesInReach, placeStrength, SORTIE_REACH, SortiesSystem } from '@systems/sorties';
 import { generate, travelCosts } from '@systems/worldgen';
+import { NEWS_YEAR } from '@systems/sorties/constants';
 
 const registry = contentRegistry();
 const [LEAST, MOST] = FIRST_CAVE_TRAVEL;
@@ -31,7 +32,7 @@ describe('T-1690 the first cave', () => {
         const system = new SortiesSystem({ spec: { regionId: id }, world: map });
         system.wave = wave;
         const game = new HeadlessGame({ seed: map.seed, world: 'empty', worldMap: map, systems: [system] });
-        system.handle({ type: 'CaravanAtDepot', civ: 'hillfolk', partyId: 1, depotId: 1 } as never, { world: game.world, tick: game.tick, emit: () => undefined } as unknown as TickContext);
+        system.handle({ type: 'CaravanAtDepot', civ: 'hillfolk', partyId: 1, depotId: 1 } as never, { world: game.world, tick: (NEWS_YEAR - 1) * TICKS_PER_YEAR, emit: () => undefined } as unknown as TickContext);
         expect(system.reader().seen()).toContainEqual(expect.objectContaining({ kind: 'beast_cave', known: 'known', region: first[0]?.region }));
         expect(system.reader().seen().filter((p) => p.known === 'known')).toHaveLength(1);
         told += 1;

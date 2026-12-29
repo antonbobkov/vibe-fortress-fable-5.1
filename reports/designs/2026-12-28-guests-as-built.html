@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guests at the door, as built: a record before removal (Deepholm design, 2026-12-28)</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8; --panel: #fffdf9; --panel-2: #efe9df;
+    --accent: #9a4a1c; --accent-soft: #f3e2d6; --ok: #3f6b3a; --warn: #8a5a00; --danger: #a3302a;
+    --code-bg: #ece5d9; --screen: #1b1814; --screen-fg: #d9d2c4; --screen-dim: #8c8475;
+    --screen-key: #e0a252; --screen-new: #8cc083; color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c; --panel: #1f1c16; --panel-2: #29251d;
+      --accent: #e08a52; --accent-soft: #3a2517; --ok: #8cc083; --warn: #e0b45a; --danger: #f07b72;
+      --code-bg: #2c2820; --screen: #0f0d0a; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 1180px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1, h2, h3, th, .eyebrow { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 46px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 24px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--accent); }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .callout { background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 16px 0; }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  .fork { background: var(--accent-soft); }
+  .toc { columns: 3; column-gap: 28px; font-size: 14px; padding-left: 20px; margin: 10px 0 0; }
+  .toc li { break-inside: avoid; margin-bottom: 4px; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); letter-spacing: 0.02em; }
+  tr:last-child td { border-bottom: 0; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.k { white-space: nowrap; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 6px; }
+  .tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; }
+  .tile .v { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 24px; font-weight: 600; line-height: 1.1; }
+  .tile .k { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .tag { font-size: 11px; font-family: ui-monospace, Menlo, Consolas, monospace; border-radius: 4px; padding: 0 5px; white-space: nowrap; border: 1px solid var(--muted); color: var(--muted); }
+  .tag.g { border-color: var(--ok); color: var(--ok); }
+  .tag.p { border-color: var(--warn); color: var(--warn); }
+  .tag.r { border-color: var(--danger); color: var(--danger); }
+  .line { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--panel-2); border-radius: 4px; padding: 2px 6px; }
+  ul.lines { list-style: none; padding-left: 0; }
+  ul.lines li { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--panel-2); border-radius: 4px; padding: 5px 8px; margin-bottom: 5px; }
+  ul.lines li b { color: var(--accent); font-weight: 600; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; margin: 14px 0 10px; align-items: start; }
+  .screen { background: var(--screen); color: var(--screen-fg); border-radius: 6px; padding: 10px 10px 12px; overflow-x: auto; }
+  .screen .cap { font-family: system-ui, sans-serif; font-size: 12px; color: var(--screen-dim); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .screen pre { margin: 0; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.35; white-space: pre; }
+  .screen .d { color: var(--screen-dim); }
+  .screen .k { color: var(--screen-key); }
+  .screen .g { color: var(--screen-new); }
+  @media (max-width: 760px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .toc { columns: 1; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Deepholm · record of a removed feature · 2026-12-28 · built, merged, taken out</div>
+  <h1>Guests at the door, as built</h1>
+  <p class="lede">Five kinds of visitor came to the hall's door, asked one question each, and left something behind: a traveller snowed in, a maker, kin of the dead, a goblin captain's mother and a neighbour Thane. The owner did not ask for them and has had them removed. This page records what was built, so that a later designer can bring some of it back without reading old commits.</p>
+  <p class="meta">A record, not a pitch. Read from the code, the specification, the tasks and the play-test reports at master <code>761b9b182</code> (2026-12-28), <b>the state with the features that this page records</b>. While it was written master moved on to <code>bd8563211</code>, a merge about jobs that touches none of these files; the removal comes after that. Nothing in the repository was changed but this page. Tags: <span class="tag g">seen in play</span> a play-test report tells of it; <span class="tag p">unmeasured</span> the number was chosen by feel and never counted; <span class="tag r">opinion</span> the writer's own reading. Constant names are in <code>src/systems/immigration/constants.ts</code> unless the text says otherwise.</p>
+
+  <div class="callout">
+    <p><b>The owner's message, word for word (2026-12-28).</b> "I don't like this direction. Summarize current guest mechanics into a design (save alongside other designs) in case we want to revisit in the future. Otherwise remove all implemented visitor features."</p>
+  </div>
+
+  <ol class="toc">
+    <li><a href="#one">In one screen</a></li>
+    <li><a href="#words">The word "guest": which is which</a></li>
+    <li><a href="#shared">Rules the four guests share</a></li>
+    <li><a href="#traveller">The traveller snowed in</a></li>
+    <li><a href="#maker">The maker</a></li>
+    <li><a href="#kin">Kin of the dead</a></li>
+    <li><a href="#mother">The captain's mother</a></li>
+    <li><a href="#thane">The Thane next door</a></li>
+    <li><a href="#home">What they say at home, and what the hall thinks</a></li>
+    <li><a href="#touch">What they touch in the rest of the game</a></li>
+    <li><a href="#screen">How it was told on screen</a></li>
+    <li><a href="#play">What play showed</a></li>
+    <li><a href="#again">What a second try might do differently (opinion)</a></li>
+    <li><a href="#back">How to bring it back</a></li>
+    <li><a href="#gaps">What this page did not read or confirm</a></li>
+  </ol>
+
+  <h2 id="one"><span class="num">1</span>In one screen</h2>
+  <div class="tiles">
+    <div class="tile"><div class="v">5</div><div class="k">kinds of visitor: one in winter, four in the quiet weeks</div></div>
+    <div class="tile"><div class="v">1 to 2 a year</div><div class="k">guests from Year 2, as measured; a traveller once in five years or so</div></div>
+    <div class="tile"><div class="v">24 hours</div><div class="k">each waits at the door; no answer is a no</div></div>
+    <div class="tile"><div class="v">3 days</div><div class="k">in the game: merged 12-25 and 12-26, removed 12-28</div></div>
+  </div>
+  <ul>
+    <li><b>What it is.</b> When nothing is the matter, somebody comes to the door who wants something. The game pauses once. A page in the Units panel says who they are, what it takes and what may come of it, and takes a yes or a no. Each kind has one surprise that grows out of something already in the game: a theft, a ghost laid to rest, a raid warned of the traps, a fight at the supper table.</li>
+    <li><b>Where it came from.</b> Play-tests 36 and 37 (2026-12-24) found the first winter empty. Task T-1584 listed four cures. The orchestrator built A and B (a winter wish, the midwinter feast) and noted C, "a traveller snowed in", as "a good later addition". C became T-1693, marked "Needs: the owner's yes before it is merged", and was merged on 2026-12-25 (<code>a9620c84e</code>). On 2026-12-26 the orchestrator widened it by its own decision to four more kinds, T-1787 (source: "orchestrator, 2026-12-26"), merged the same day (<code>bcfe65955</code>). The owner asked for none of it.</li>
+    <li><b>What followed.</b> Play-tests 58 and 60 met the guests and liked most of them. Six tasks came out of those tests in two days: T-1799, T-1800, T-1817, T-1822, T-1827 and T-1839 (§ 12).</li>
+    <li><b>The end.</b> Removed at the owner's request on 2026-12-28. This page was read at <code>761b9b182</code> ("Merge t-playtest-62"), which has all of it. § 14 lists where it lived.</li>
+  </ul>
+
+  <div class="table-wrap"><table>
+    <tr><th>Visitor</th><th>Comes when</th><th>Asks</th><th>A yes costs</th><th>Leaves</th><th>The surprise</th></tr>
+    <tr><td><b>Traveller</b> (T-1693)</td><td>Snow, a winter from Year 2, one in three at most</td><td>To sit by the hearth till spring</td><td>A meal and a drink an evening, 13 to 27 of each</td><td>A tale, a mark on the map, or themselves as a dwarf; a level of teaching meanwhile</td><td>One in six has a flaw: drinks for two, or tells the tale of the goose every evening</td></tr>
+    <tr><td><b>Maker</b></td><td>The hall has an artifact, or a masterwork worth 250 ☼</td><td>To look at the piece for three days</td><td>Four suppers</td><td>A lesson, 200 XP; or gold for the piece at 160%</td><td>Three in ten came to steal it at three in the morning</td></tr>
+    <tr><td><b>Kin</b></td><td>12 days to 2 years after a dwarf died</td><td>For the grave</td><td>Two to seven suppers</td><td>A silver mug; one in four stays as a dwarf</td><td>With no grave they sit up a night with the ghost, and it is gone; or they carry the body home</td></tr>
+    <tr><td><b>Captain's mother</b></td><td>6 to 112 days after a goblin captain died here, his body still lying</td><td>For what is left of him</td><td>Nothing; she eats nothing</td><td>28 days with no goblin raid setting out</td><td>She has seen the traps: every later raid sends somebody ahead of its captain</td></tr>
+    <tr><td><b>Thane</b></td><td>A hall of 10 with a hall to eat in; spring or summer</td><td>A supper for five, 18 days ahead</td><td>Five drinks an adult, a good meal and a seat each, a Fine hall, five beds</td><td>Steel, a barrel of ale, or thanks; up to +10 or −5 standing</td><td>They fight beside the hall; and one of them may be left under the table and stay</td></tr>
+  </table></div>
+
+  <h2 id="words"><span class="num">2</span>The word "guest": which is which</h2>
+  <p>The code uses "guest" for several things. Only some of them are this family. Whoever restores or removes it should know the difference.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Name in the code</th><th>What it means</th><th>Part of this family?</th></tr>
+    <tr><td><code>Guests</code>, <code>GuestState</code>, <code>GuestView</code>, <code>GuestKind</code>, <code>Guest*</code> events, <code>AnswerGuest</code>, <code>announce.guest.*</code>, <code>ui.guest.*</code>, <code>ui.units.guest.*</code></td><td>The four kinds of § 5 to § 8</td><td>Yes</td></tr>
+    <tr><td><code>Traveller</code>, <code>Traveller*</code> events, <code>AnswerTraveller</code>, <code>announce.traveller.*</code>, <code>ui.traveller.*</code></td><td>The traveller snowed in. The texts call them "a stranger" at the door and "the guest by the hearth" once let in. The All tab's fact for all five is <code>ui.units.fact.guest</code>, "Guest"</td><td>Yes</td></tr>
+    <tr><td><code>{guest}</code> in lines of food and drink, <code>ui.and_guest</code> (" and a guest"), <code>guestFare</code>, <code>guestTakes</code>, <code>andGuest</code></td><td>The visitor who eats with the hall, added to every count of how long the stores last</td><td>Yes. Without a visitor the word is the empty string</td></tr>
+    <tr><td><code>dwarves.guestTable(n, evening)</code>, <code>Midwinter.host</code>, the flag <code>guests: true</code> on an evening, <code>supperGuests()</code>, <code>supperAt()</code></td><td>The Thane's supper, held by the midwinter feast's code</td><td>Yes</td></tr>
+    <tr><td><code>isGuest</code>, <code>sparesGuests</code>, <code>GUEST_HOLD_TICKS</code>, <code>guestHeld</code> in <code>src/systems/combat/</code></td><td>T-1607: anyone of a <code>trader:*</code> faction, which is a caravan's people and beasts. A shooter holds its shot for them</td><td><b>No.</b> Older, and the caravans need it. The visitors only profited from it by having that faction</td></tr>
+    <tr><td><code>feasting().guests</code>, <code>MidwinterView.guests</code>, <code>AMBIENCE_FEAST_GUESTS</code>, "A guest that sits down" in 10 § The midwinter feast</td><td>The hall's own dwarves at the table of a feast</td><td>No</td></tr>
+    <tr><td><code>GUEST_NEEDS</code>, <code>ui.sorties.held_guest</code>, <code>ui.grudge.line.kin_guest.*</code>, the grudge kind <code>kin_guest</code></td><td>A dwarf of ours kept at a settlement after a raid of the hall's: "a guest who is not free to go" (27)</td><td>No</td></tr>
+    <tr><td><code>KIN_POPULATION</code> in the same constants file</td><td>The kin-call of immigration: a hall below seven calls newcomers whatever its spirit</td><td>No. Nothing to do with kin at a grave</td></tr>
+    <tr><td><code>st.guests</code> in <code>src/render/iso/layers/creatures.ts</code></td><td>Creatures drawn on a tile of another level while they climb</td><td>No</td></tr>
+    <tr><td>"like a guest who has come on the wrong day" (<code>voices-lines.ts</code>, a ghost's line); "The geese do not know who is a guest" (<code>fun-features.md</code>)</td><td>Plain words</td><td>No</td></tr>
+  </table></div>
+  <p>Three things are shared with what stays in the game and are easy to break:</p>
+  <ul>
+    <li><code>ui.guest.date</code> ("{season} {n}") is also read by the harvest evening's page, <code>src/ui/panels/units-harvest.ts</code>.</li>
+    <li>The sound <code>knock</code> plays for <code>TravellerOffered</code> and <code>GuestCame</code>, and also for <code>RaidersOffer</code> (raiders shut in who make an offer).</li>
+    <li><code>drawVisitorPage</code> in <code>units-traveller.ts</code> draws both pages. <code>guests.ts</code> uses the traveller's <code>TRAVELLER_SEATS</code>, <code>TRAVELLER_MEALS</code>, <code>TRAVELLER_DRINKS</code> and <code>TRAVELLER_SUPPER_HOUR</code>.</li>
+  </ul>
+
+  <h2 id="shared"><span class="num">3</span>Rules the four guests share</h2>
+  <p>From <code>docs/02-systems/28-guests.md</code> and <code>src/systems/immigration/guests.ts</code>. The traveller has rules of their own (§ 4) and counts among the guests only in one way: no guest comes while a traveller is here, and the rest between guests runs from the day the traveller went.</p>
+
+  <h3>When somebody comes</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Rule</th><th>Value</th><th>Constant</th></tr>
+    <tr><td>The hour of the knock</td><td>10:00, once a day</td><td class="k">KNOCK_HOUR (guests.ts)</td></tr>
+    <tr><td>The day's chance</td><td>0.6% for each quiet day behind it, at most 9% (reached after 15 quiet days)</td><td class="k">GUEST_PERMILLE_A_DAY 6, GUEST_PERMILLE_MAX 90</td></tr>
+    <tr><td>A quiet day</td><td>A day since the last guest went and since anything asked something of the player: <code>RaidArrived</code>, <code>AmbushSprung</code>, <code>RaidEnded</code>, <code>BeastArrived</code>, <code>CaravanArrived</code>, <code>ImmigrantsArrived</code>, <code>InspirationOffered</code>, <code>MidwinterOffered</code>, <code>SortieReturned</code></td><td class="k">GUEST_ASKS (guests.ts)</td></tr>
+    <tr><td>Rest after the last guest</td><td>30 days</td><td class="k">GUEST_REST_DAYS 30 <span class="tag p">unmeasured</span></td></tr>
+    <tr><td>Quiet after a raid came or ended, or an ambush sprang</td><td>10 days</td><td class="k">GUEST_QUIET_DAYS 10</td></tr>
+    <tr><td>The first day of all</td><td>Day 57 of Year 1 (Autumn 1), and then only kin</td><td class="k">GUEST_FIRST_DAY 57</td></tr>
+    <tr><td>Maker, mother and Thane</td><td>From Year 2, and never in winter. Kin come in any season</td><td class="k">GUEST_LATER_YEAR 2</td></tr>
+    <tr><td>Who comes, among the kinds with a reason</td><td>By weight: kin 6, mother 6, maker 4, Thane 2; a Thane 7 in summer. Never the kind that came last while another could</td><td class="k">GUEST_WEIGHTS, GUEST_THANE_SUMMER 7 <span class="tag p">unmeasured</span></td></tr>
+    <tr><td>What the hall must have</td><td>An adult at home; the alert <code>calm</code>; no battle and no raid warned of; a hearth under a roof with a way in from their people's edge, with the doors as they stand on a quiet day (18's <code>findHallWay</code>)</td><td class="k">—</td></tr>
+    <tr><td>One at a time</td><td>No second guest while one is at the door, in the hall, on the road or going</td><td class="k">—</td></tr>
+  </table></div>
+  <p>The draw is on streams of its own from the world seed: <code>28.guest.&lt;day&gt;</code> for who comes, <code>28.kin.&lt;dead&gt;</code>, <code>28.party.&lt;due&gt;</code> and <code>28.left.&lt;due&gt;</code> for later draws. A hall that has no guest plays exactly as it did before. With no reason for any kind, nobody comes.</p>
+
+  <h3>At the door, in the hall, and out again</h3>
+  <ul>
+    <li><b>The knock.</b> <code>GuestCame</code> is an alert that pauses the game once, if either auto-pause setting is on. The guest stands on the first roofed tile past the way in, as a creature of faction <code>trader:&lt;civ&gt;</code> with a name and clothes. The mother is drawn as a goblin warrior (species <code>gloam_warrior</code>), the others as dwarves. None has art of their own.</li>
+    <li><b>The wait.</b> 24 hours (<code>GUEST_WAIT_HOURS</code>). Six hours before the end (<code>GUEST_REMIND_HOURS</code>), with no answer yet, a second alert says so (<code>GuestLine</code> <code>waits</code>, or <code>rider_waits</code>); since T-1827 it pauses too. No answer is a no.</li>
+    <li><b>The answer.</b> <code>AnswerGuest { answer }</code>: <code>yes</code> lets them in; <code>no</code> turns them away at the door, or sends home one who is already in the hall; <code>sell</code> is the maker's (§ 5).</li>
+    <li><b>A seat.</b> They sit on free tiles of the hearth hall nearest the hearth, six and one for each guest, and take another every six hours, so they follow a hearth that is moved. A Thane's company stands by the dining tables.</li>
+    <li><b>Supper.</b> At 19:00 each guest takes one meal (any food, for want of a meal) and one drink out of the stock. The mother takes nothing. Two evenings running with no food (<code>GUEST_HUNGRY_DAYS</code> 2), and on the first quiet evening they go: end <code>hungry</code>.</li>
+    <li><b>Leaving.</b> Nobody goes home in a battle or under an alert; they stay in and go on the first quiet morning. They walk to the edge of their own people and are gone. A leave not done in three days (<code>GUEST_LEAVE_DAYS</code>), in a hall shut up with them inside say, is done then. One who lies unconscious does not go.</li>
+    <li><b>The end.</b> <code>GuestGone { end }</code> is one word, one line of the log, and the only thing the other systems read. The 23 ends: <code>declined</code>, <code>no_word</code>, <code>refused</code>, <code>unanswered</code>, <code>sent</code>, <code>hungry</code>, <code>unseen</code>, <code>lesson</code>, <code>sold</code>, <code>caught</code>, <code>robbed</code>, <code>sat</code>, <code>stayed</code>, <code>took</code>, <code>without</code>, <code>bones</code>, <code>earth</code>, <code>great</code>, <code>fair</code>, <code>poor</code>, <code>fought</code>, <code>turned_back</code>, <code>bereft</code>.</li>
+    <li><b>Death.</b> A guest who dies here, whoever killed them, is told of by <code>GuestDied</code> (an alert). It costs 5 standing with their people (§ 9), and the spec says their own kin may come to ask later. If the Thane dies, the others carry the word home (<code>bereft</code>).</li>
+  </ul>
+  <p><b>The lines any of them may end with</b> (first wordings, <code>src/content/strings.json</code>):</p>
+  <ul class="lines">
+    <li><b>waits</b> {name} is still at the door, and goes in {hours} hours if nobody answers: [u] [h].</li>
+    <li><b>refused</b> {name} is turned away, looks at the door for a while, and goes.</li>
+    <li><b>unanswered</b> Nobody has answered the door. {name} goes home.</li>
+    <li><b>sent</b> {name} is asked to leave, and does.</li>
+    <li><b>hungry</b> Two evenings with nothing on the table. {name} goes home, to eat.</li>
+    <li><b>died</b> {name} came here as a guest, and is dead. Their people will want to know how.</li>
+  </ul>
+
+  <h2 id="traveller"><span class="num">4</span>The traveller snowed in</h2>
+  <p>T-1693, merged 2026-12-25. Rules in <code>docs/02-systems/21-immigration.md</code> § The traveller snowed in; code in <code>src/systems/immigration/traveller.ts</code>. The texts say "they" of them. <span class="tag g">seen in play</span></p>
+
+  <h3>When, and who</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Rule</th><th>Value</th><th>Constant</th></tr>
+    <tr><td>The first winter that may have one</td><td>Year 2's. Never the first</td><td class="k">TRAVELLER_FIRST_YEAR 2</td></tr>
+    <tr><td>From one to the next</td><td>Three years at the least, counted from the year the last one came, whatever became of them</td><td class="k">TRAVELLER_REST_YEARS 3</td></tr>
+    <tr><td>Chance in a winter that may have one</td><td>50%, drawn once for the year. Measured: 24 of 28 bot halls had one within five years, 9 of them two</td><td class="k">TRAVELLER_PERMILLE 500</td></tr>
+    <tr><td>The day</td><td>The first hour with snow falling, from a day drawn between Winter 2 and 10, up to Winter 16. No snow by then: nobody. A land with no snow never has one</td><td class="k">TRAVELLER_DAY_MIN 2, _DAY_MAX 10, _LAST_DAY 16</td></tr>
+    <tr><td>What the hall must have</td><td>An adult at home (one away on a raid is not at home); alert <code>calm</code>; no battle, no raid warned of; a way on foot from their people's edge to a hearth under a roof</td><td class="k">—</td></tr>
+    <tr><td>Their people</td><td>Mountainhome 2, Hillfolk 1, Wildwood 1. Hillfolk and Wildwood have 24 names each of their own (<code>names.json</code> <code>travellers</code>): Meg, Tam Shepherd, Sorrel, Quill</td><td class="k">TRAVELLER_CIVS</td></tr>
+    <tr><td>Their trade</td><td>The first skill of one of the key professions, at level 7 to 10</td><td class="k">TRAVELLER_SKILL_MIN 7, _MAX 10 <span class="tag p">unmeasured</span></td></tr>
+    <tr><td>How they will pay</td><td>Drawn at the knock. A dwarf of the Mountainhome: stay 2, tale 1, mark 1. The others: tale 1, mark 1. So one traveller in four stays</td><td class="k">TRAVELLER_DWARF_PAYS, TRAVELLER_PAYS</td></tr>
+    <tr><td>Why they were on the road</td><td>One of three lines for each way of paying, so a reader may guess the pay. The page never says which it will be</td><td class="k">TRAVELLER_WHYS</td></tr>
+    <tr><td>A flaw</td><td>25% draw one of two; "one tale" is kept only for who pays with a tale. So about one in six has any</td><td class="k">TRAVELLER_FLAW_PERMILLE 250</td></tr>
+  </table></div>
+  <p>All of it is drawn on the stream <code>21.traveller.&lt;year&gt;</code>, from the world seed and the year alone.</p>
+
+  <h3>The answers</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Answer</th><th>What follows</th></tr>
+    <tr><td><b>[y] Let them in</b></td><td>They sit by the hearth and do no work. At 19:00 each evening they take 1 meal and 1 drink (<code>TRAVELLER_MEALS</code>, <code>TRAVELLER_DRINKS</code>), till spring: <code>29 − the day of winter</code> evenings, so 13 to 27 of each (T-1693 says 14 to 26). Of that evening the best adult at home in their trade who is still below them has 20 XP in it (<code>TRAVELLER_TEACH_XP</code>): about a level over a winter <span class="tag p">unmeasured</span>. At the first quiet supper of spring they pay and go home.</td></tr>
+    <tr><td><b>[x] Turn them away</b>, or no answer in 24 hours (<code>TRAVELLER_WAIT_HOURS</code>)</td><td>They walk off into the snow. It costs nothing, and nobody thinks anything of it. The page says so beside the key: "costs nothing". On day 3 of spring there is word of them: 70% got home (<code>TRAVELLER_HOME_PERMILLE</code>), else "the snow had them".</td></tr>
+    <tr><td><b>[x] Send them on</b>, once they sit by the hearth</td><td>The same as turning them away, in the middle of winter. They pay nothing.</td></tr>
+    <tr><td>Nothing on the table</td><td>Three evenings running with no food (<code>TRAVELLER_HUNGRY_DAYS</code> 3): on the first of those that is quiet they go on and pay nothing. A larder shut behind the alert's doors sends nobody out into a siege.</td></tr>
+  </table></div>
+
+  <h3>What they pay with in spring</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Pay</th><th>What the hall gets</th></tr>
+    <tr><td><b>A tale</b></td><td>Something true of this world, one drawn among: an artifact the hall lost (stolen, looted, carried off, or left behind by its own raid); a sealed vault nobody has seen, how many levels below the hearth and to which side ("right under it" within 5 tiles, <code>TRAVELLER_UNDER_TILES</code>); a great beast the region sends and the season it comes in. With none of these, the road. Everyone has the thought <code>traveller_tale</code>, +4 for 336 hours.</td></tr>
+    <tr><td><b>A mark on the map</b></td><td>A real place is uncovered (03 § Discovery, hearsay): a sealed vault's shell for one who "was looking for something in these hills", else a whole vein of ore or gems. With neither kind left, a tale instead. Caverns are never marked: to show one is to find it.</td></tr>
+    <tr><td><b>Themselves</b></td><td>Only one of the Mountainhome. The visitor is removed and a dwarf of the hall stands in their place, with their name, sex and trade at its level and a third of that in the related skill (<code>joinHall</code>, <code>newcomer.ts</code>). <code>ImmigrantsArrived { traveller: true }</code>; it counts as no wave. A hall at its population cap has a tale instead.</td></tr>
+  </table></div>
+
+  <h3>The surprise, and the small things</h3>
+  <ul>
+    <li><b>Flaws</b>, told on the fourth evening (<code>TRAVELLER_FLAW_DAYS</code> 4). <code>thirsty</code>: they drink for two. <code>same_tale</code>: one tale every evening, and everyone has <code>traveller_same_tale</code>, −1 for 72 hours. Neither changes what they pay.</li>
+    <li><b>Word travels.</b> One who was turned away and got home tells there that this hall keeps its door shut. One who paid tells of a good fire. The next traveller's page has a dim line of it, and their knock may be worded for it ("Somebody who wintered here has told them where to knock").</li>
+    <li><b>In the counts.</b> Every line and figure that says how long the food or the drink lasts has the guest in it (§ 10).</li>
+    <li><b>Death.</b> <code>TravellerDied</code>. Everyone has <code>traveller_died</code>, −3 for 96 hours, if they had sat at the hearth. Foes take them for a trader. It costs no standing.</li>
+  </ul>
+
+  <h3>The lines the player reads</h3>
+  <ul class="lines">
+    <li><b>knock</b> A stranger stands at the door in the snow: {name}, {who}. Shall they come in?</li>
+    <li><b>knock, other wordings</b> There is a heap of snow at the door, and it says that it is {name}, {who}. Shall it come in?</li>
+    <li><b>let in</b> {name} is let in, and shakes off the snow.</li>
+    <li><b>refused</b> {name} is turned away, and goes on into the snow.</li>
+    <li><b>unanswered</b> Nobody has answered the door. {name} goes on into the snow.</li>
+    <li><b>sent</b> {name} is sent on, in the middle of winter.</li>
+    <li><b>hungry</b> Three evenings with nothing on the table. {name} thanks the hall, and goes on into the snow.</li>
+    <li><b>flaw</b> It has been noticed that {name} drinks for two.</li>
+    <li><b>flaw</b> {name} has told the tale of the goose again. That is every evening so far.</li>
+    <li><b>pay, a tale</b> The road is open. For 23 meals and 22 drinks {name} pays with a tale, and goes home. A king was sealed under this very hill, 14 levels below our hearth and to the north-east of it, with his weapons by him.</li>
+    <li><b>pay, a mark</b> The road is open. For 25 meals and 25 drinks {name} pays with a mark on the map, and goes home. Something is walled up under (x,y,z).</li>
+    <li><b>stays</b> … has come to join the hall. They came in out of the snow, and mean to stay.</li>
+    <li><b>word, home</b> Word from the road: {name} got home. They tell everyone there how our door looks from outside.</li>
+    <li><b>word, snow</b> The snow is off the road, and {name} was under it. It had been a long way to the next door.</li>
+    <li><b>died</b> {name}, who came in out of the snow, is dead. The hall had got used to them.</li>
+  </ul>
+  <p>Why they were on the road, by the pay it hints at (<code>ui.traveller.why.*</code>): a tale, "They collect songs, and had heard that there was one here.", "They were on the way to a wedding. It will be over by now.", "They had a bet that the pass stays open till midwinter."; a mark, "They were looking for something in these hills, and will not say what.", "They are paid to count hills, and have lost count.", "Their map has a road here. It is a good map otherwise."; staying, "They were on the way home, and there is no hall there any more.", "They have knocked at three halls before this one, and nobody was in.", "They have been on the road for nine years, and have had enough of it."</p>
+
+  <h2 id="maker"><span class="num">5</span>The maker</h2>
+  <p>Someone of a trade, of the Mountainhome, who has heard of a piece here. T-1787. No play-test report tells of one (§ 12).</p>
+
+  <h3>When</h3>
+  <ul>
+    <li>The piece is the finest artifact the hall holds that no maker has come for; else the costliest masterwork worth at least 250 ☼ (<code>MAKER_PIECE_WORTH</code> <span class="tag p">unmeasured</span>) that is neither a merchant's nor foreign. It must be within a step of a tile that can be walked to from the hearth, and none that no trader would touch (a goblin captain's). The latest 40 pieces shown are remembered and not asked for again.</li>
+    <li>Their trade is the skill of the recipe that makes such a piece, among twelve: weaponsmith, mailsmith, metalsmith, mason, joiner, carver, leatherworker, tailor, potter, gem cutter, runesmith, mechanic. Their level is 8 to 11 (<code>MAKER_SKILL_MIN</code>, <code>MAKER_SKILL_MAX</code> <span class="tag p">unmeasured</span>).</li>
+    <li>Weight 4 among the kinds. From Year 2, not in winter.</li>
+  </ul>
+
+  <h3>The answers</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Answer</th><th>What follows</th><th>Standing</th></tr>
+    <tr><td><b>[y] Let them in</b></td><td>They walk to where the piece stands, hangs or is worn, and go back and forth between it and the fire (at 6:00 and 12:00 to the piece, at 0:00 and 18:00 to a seat). Three days after they first stood by it (<code>MAKER_LOOK_DAYS</code> 3), on a quiet morning from 9:00, they give a lesson and go: 200 XP in their trade (<code>MAKER_XP</code> <span class="tag p">unmeasured</span>) for the best adult of the hall who is still below them. That dwarf may then have an idea (10 § Inspiration, if a place is free). End <code>lesson</code>. Cost: about four suppers.</td><td class="n">+1</td></tr>
+    <tr><td><b>[s] Sell it</b>, while they are in the hall</td><td>Offered only while the piece lies free: in nobody's hands, owned by nobody, built into nothing, reserved by no job. They pay 160% of its worth (<code>MAKER_OFFER_PERCENT</code> <span class="tag p">unmeasured</span>) in gold bars, laid down in stacks of five where they stand, and leave at once with the piece. An artifact is recorded as sold. End <code>sold</code>.</td><td class="n">+3</td></tr>
+    <tr><td><b>[x] Turn them away</b> / <b>Send them home</b> / no answer</td><td>They go. Nothing else.</td><td class="n">0</td></tr>
+    <tr><td>No way to the piece</td><td>After two days in the hall without reaching it (<code>GUEST_FIND_DAYS</code> 2) they go home and tell that there is none. End <code>unseen</code>.</td><td class="n">0</td></tr>
+  </table></div>
+
+  <h3>The surprise: three in ten came to take it</h3>
+  <ul>
+    <li>Drawn at the knock: 30% (<code>MAKER_THIEF_PERMILLE</code> 300 <span class="tag p">unmeasured</span>). Nothing on the door page tells them apart. The page of every maker says: "Nobody here knows them. Not all who ask after a fine thing come only to look."</li>
+    <li><b>The tell.</b> At the first noon after they have stood by the piece, a thief asks where it is kept at night. That is one note in the log (<code>GuestLine</code> <code>asks</code>) and one red line on their page: "They have asked twice where {item} is kept at night."</li>
+    <li><b>The theft.</b> The night after, at 3:00 (<code>MAKER_THIEF_HOUR</code>), if it is quiet and the piece lies free and they can reach it, they take it and walk for the edge.</li>
+    <li><b>The watch.</b> A soldier on duty who is awake, or a tame dog, within 8 tiles of the piece on its level (<code>MAKER_WATCH_TILES</code>) stops them before they take it. One within 4 tiles of them on their way out stops them too, and the piece is dropped where they stand. End <code>caught</code>; they go home all the same, and nothing more comes of it.</li>
+    <li><b>What defeats it.</b> To take the piece up, build it in, post a guard, tie a dog there, or send the maker home after the question: each is as good. A thief whose piece never lies free at 3:00 stays the three days and gives the lesson like an honest one.</li>
+    <li><b>If it works.</b> They are off the map with it, and only then does the line come: end <code>robbed</code>, an alert. An artifact is recorded as stolen by the Mountainhome. Everyone has <code>guest_robbed_us</code>, −3 for 120 hours. It costs no standing.</li>
+  </ul>
+
+  <h3>The lines the player reads</h3>
+  <ul class="lines">
+    <li><b>knock</b> {name}, a {trade} of the Mountainhome, stands at the door. They have walked for nine days to look at {item}. Your answer: [u] [h].</li>
+    <li><b>let in</b> {name} is let in, and asks for more light.</li>
+    <li><b>asks</b> {name} has asked again where {item} is kept at night.</li>
+    <li><b>lesson</b> {name} has looked at {item} for three days. They show {pupil} how they would have done it, and go home to do it.</li>
+    <li><b>sold</b> {name} pays 34 gold bars for {item}, and does not wait for supper.</li>
+    <li><b>unseen</b> {name} has not got to see {item}, and says that nobody at home will believe that there is one.</li>
+    <li><b>caught</b> {by} met {name} in the night, with {item} under their coat. They say that they were going to ask.</li>
+    <li><b>robbed</b> {name} was gone before breakfast. So was {item}.</li>
+    <li><b>page</b> They have walked for nine days to look at {item}. They would like to look at it for a while. / They stay about four days and eat with the hall. Nobody here knows them. Not all who ask after a fine thing come only to look. / Before they go they show the best of us in their trade how they would have done it.</li>
+  </ul>
+
+  <h2 id="kin"><span class="num">6</span>Kin of the dead</h2>
+  <p>A brother, a sister, an uncle, an aunt or a cousin of one of the hall's dead, with their surname. T-1787. <span class="tag g">seen in play</span> Play-test 60 called them "the best new thing".</p>
+
+  <h3>When</h3>
+  <ul>
+    <li>12 days after the death at the earliest and 2 years at the latest (<code>KIN_AFTER_DAYS</code> 12, <code>KIN_YEARS</code> 2). The dead must have a surname. Of those who qualify the latest five are looked at and one is drawn.</li>
+    <li>Nobody is asked for twice (the latest 40 are remembered). Nobody asks for one burnt on a pyre or already carried home: they lack no grave.</li>
+    <li>The only kind that comes in Year 1 (from Autumn 1) and the only one that comes in winter. Weight 6. So a first year has one guest at the most, and only if somebody has died.</li>
+    <li>The spec says the dead may be a guest who died here. This page did not find that in the code (§ 15).</li>
+  </ul>
+
+  <h3>What happens after a yes</h3>
+  <div class="table-wrap"><table>
+    <tr><th>The hall has</th><th>What follows</th><th>End</th><th>Standing</th></tr>
+    <tr><td><b>A grave</b>: a coffin with the body, or a slab with the name</td><td>They walk to it and sit by it two days (<code>KIN_SIT_DAYS</code> 2), going between it and the fire. A tomb they cannot get into in six days counts: they sit outside it. Then, on a quiet morning, three in four leave their silver mug where they stand (a mug of silver, quality 3) and go home. Everyone has <code>guest_at_the_grave</code>, +3 for 168 hours.</td><td><code>sat</code></td><td class="n">+2</td></tr>
+    <tr><td>The same, and the draw falls the other way</td><td>One in four (<code>KIN_STAY_PERMILLE</code> 250 <span class="tag p">unmeasured</span>) asks for a bed instead and is a dwarf of the hall from then on, with a key trade at level 3 to 6. Not if the hall is at its population cap: then the mug. The same thought.</td><td><code>stayed</code></td><td class="n">+2</td></tr>
+    <tr><td><b>A body and no grave</b></td><td>They wait six days for one (<code>KIN_WAIT_DAYS</code> 6), "which is time enough to make it". If a grave is made in that time they sit by it as above. If not, they lift the body and carry it home. What it wore stays where it lay. The dead is at rest, and the hall has no grave to tend (<code>Buried { home: true }</code>). Everyone has <code>guest_took_the_dead</code>, −3 for 168 hours.</td><td><code>took</code></td><td class="n">−2</td></tr>
+    <tr><td><b>Neither</b>, or a body they cannot come to</td><td>They wait the six days, one more at the most, and go as they came. The same thought, −3.</td><td><code>without</code></td><td class="n">−3</td></tr>
+  </table></div>
+  <p>A no at the door costs 2 standing with the Mountainhome (<code>kin.refused</code>); sending them home from the hall costs 1 (<code>kin.sent</code>). They are the only single guest whom it costs anything to refuse.</p>
+
+  <h3>The surprise: one of them in the morning</h3>
+  <p>While there is no grave: if the dead has not left (10 § The lingering), then at 22:00 on a night of the wait they sit up together, and in the morning the ghost is gone (<code>GuestLine</code> <code>sat_up</code>, then <code>LaidToRest { by: 'kin' }</code> at sunrise). No grave was needed and no wish was met: somebody came from home. The kin still waits out the days for a grave afterwards.</p>
+
+  <h3>The lines the player reads</h3>
+  <ul class="lines">
+    <li><b>knock</b> {name} stands at the door, {relation} of {dead}, and asks where the grave is. Your answer: [u] [h].</li>
+    <li><b>let in</b> {name} is let in, and does not want to sit down.</li>
+    <li><b>sat up</b> {name} and {dead} sat up the night together. In the morning there was one of them.</li>
+    <li><b>sat</b> {name} has sat by {dead} for two days, and leaves a silver mug. Somebody ought to drink from it, they say.</li>
+    <li><b>stayed</b> {name} has sat by {dead} for two days, and has asked if there is a bed.</li>
+    <li><b>stayed, another wording</b> After two days beside {dead}, {name} has unpacked. Nobody had said anything about it, and nobody does now.</li>
+    <li><b>took</b> {name} has waited long enough, and takes {dead} home.</li>
+    <li><b>without</b> There is nothing here to sit by. {name} goes home without {dead}.</li>
+    <li><b>page</b> They want to sit by the grave. / The grave is there, and in order. / There is no grave, only the body. They wait six days for one. Then they take it home. / There is no grave, and nothing to put in one. A slab with the name on it would do. They wait six days. / Who finds a grave leaves something of theirs. Some have not left at all.</li>
+  </ul>
+
+  <h2 id="mother"><span class="num">7</span>The captain's mother</h2>
+  <p>An old goblin with a white cloth on a stick. T-1787. <span class="tag g">seen in play</span> Play-test 58 called her first visit "the best minute of the year", and her second, word for word the same, not worth the pause; T-1817 then gave her other wordings.</p>
+
+  <h3>When</h3>
+  <ul>
+    <li>6 to 112 days after a goblin captain (<code>gloam_captain</code>) died here, while his body or his bones still lie about (<code>MOTHER_AFTER_DAYS</code> 6, <code>MOTHER_LAST_DAYS</code> 112). Of several, the latest. No captain is asked for twice.</li>
+    <li>From Year 2, not in winter. Weight 6.</li>
+    <li>She is named for her son: "Skulk's mother". She is a creature of faction <code>trader:gloam</code>, so the hall's squads, dogs and traps let her be.</li>
+  </ul>
+
+  <h3>The answers</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Answer</th><th>What follows</th><th>End</th></tr>
+    <tr><td><b>[y] Let them in</b>, and she can come to him</td><td>She walks to where he lies, wraps him up and carries him home. What he wore stays where he lay. No goblin raid and no siege sets out for 28 days: the next of each on the schedule is put off to then at the least. One already warned of still comes. Bandits are not held back.</td><td><code>bones</code></td></tr>
+    <tr><td><b>[y]</b>, and he is gone by then, or held by a job, or there is no way to him in two days</td><td>She takes a handful of earth. The lull is 14 days.</td><td><code>earth</code></td></tr>
+    <tr><td><b>[x] Turn them away</b>, or no answer</td><td>Nothing. It costs nothing and gains nothing. The goblins have no regard to lose.</td><td><code>refused</code>, <code>unanswered</code></td></tr>
+  </table></div>
+  <p><code>MOTHER_LULL_DAYS</code>: bones 28, earth 14 <span class="tag p">unmeasured</span>. She eats nothing and leaves no thing. After <code>bones</code> or <code>earth</code> everyone has the thought <code>goblin_said_thanks</code>, "She said thank you. That made it worse.", −1 for 72 hours.</p>
+
+  <h3>The surprise: she has seen the gate</h3>
+  <p>If any trap stands built anywhere in the hall when she goes home with bones or earth, the goblins have "heard of the gateway" from then on, for good (18, <code>heardOfTraps</code>). Every raid and siege of theirs warned of after that is <code>wary</code>: its warning ends "They have heard about your gateway: somebody else will walk in front of their captain." Before her, only a captain killed or caged by a trap taught them that. The page hints at the price in one sentence: "She will see the way in, and what stands in it, and she has other sons." So a yes buys a month of peace and spends the trick of the trapped gateway.</p>
+
+  <h3>The lines the player reads</h3>
+  <ul class="lines">
+    <li><b>knock</b> An old goblin stands at the door with a white cloth. Her son was a captain, and she asks for what is left of him. Your answer: [u] [h].</li>
+    <li><b>knock, after one was let in</b> A white cloth, and an old goblin behind it. The last one has told her to ask politely. She asks for what is left of her son, a captain. Your answer: [u] [h].</li>
+    <li><b>knock, after one was sent away</b> An old goblin with a white cloth. The last one has told her that it is a wasted walk. She asks for what is left of her son, a captain. Your answer: [u] [h].</li>
+    <li><b>let in</b> The goblin is let in. She says thank you, which nobody was ready for.</li>
+    <li><b>bones</b> She wraps {dead} in the white cloth and carries him home. On the way out she looks at our gate for a long time.</li>
+    <li><b>earth</b> Nobody can show her where {dead} lies. She takes a handful of earth, and looks at our gate for a long time.</li>
+    <li><b>page</b> An old goblin, with a white cloth on a stick. / Her son was a captain. He came here with some friends, and stayed. She asks for what is left of {dead}. / She eats nothing. She will see the way in, and what stands in it, and she has other sons. / She has no money. She says that they listen to her at home, for a time.</li>
+  </ul>
+
+  <h2 id="thane"><span class="num">8</span>The Thane next door</h2>
+  <p>A Thane of another hall of the Mountainhome, who sends a rider ahead and comes with four of their people to be feasted. T-1787; changed by T-1799, T-1800, T-1822, T-1834 and T-1839. <span class="tag g">seen in play</span> Play-test 58: "That is the cure for the empty weeks". Play-test 60's best moment was this supper.</p>
+
+  <h3>When</h3>
+  <ul>
+    <li>A hall of 10 dwarves or more (<code>THANE_POPULATION</code> <span class="tag p">unmeasured</span>) with a dining hall or a hearth hall. From Year 2.</li>
+    <li>Never for a winter: the day they would come, and nine days after it, must not be in winter. With 18 days of warning, a rider comes in spring or summer only, but for a day.</li>
+    <li>Weight 2 among the kinds, and 7 in summer (T-1800, idea 3), so that 62 to 74% of riders come in summer and the number of Thanes in a year stays as it was: 0.2 to 0.35 by the draw.</li>
+    <li>Their hall's name is made from the fortress names' halves: Frostholm, Darkcrown, Coldhold.</li>
+  </ul>
+
+  <h3>The rider, and the answers</h3>
+  <p>The rider is words only: nobody stands on the map. The line pauses the game. The rider waits 24 hours, with a reminder at 6 hours left.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Answer</th><th>What follows</th><th>End</th><th>Standing</th></tr>
+    <tr><td><b>[y] Let them come</b></td><td>The Thane comes on the 18th day from the rider's (<code>THANE_WARN_DAYS</code> 18), at 10:00. Until then the page counts what the supper takes against what the hall has, afresh each time it is opened.</td><td>—</td><td class="n">—</td></tr>
+    <tr><td><b>[x] Tell them not to come</b>, also later while they are on the road</td><td>Nobody comes.</td><td><code>declined</code></td><td class="n">−2</td></tr>
+    <tr><td>No answer in 24 hours</td><td>Nobody comes. Since T-1799 silence costs nothing.</td><td><code>no_word</code></td><td class="n">0</td></tr>
+    <tr><td><b>[x] Send them home</b>, once they are in the hall</td><td>All of them go, supper or none.</td><td><code>sent</code></td><td class="n">0</td></tr>
+  </table></div>
+
+  <h3>What the supper takes</h3>
+  <div class="table-wrap"><table>
+    <tr><th>They look for</th><th>How much</th><th>Constant</th></tr>
+    <tr><td>Drink</td><td>5 for each adult of the hall and each of the 5 guests</td><td class="k">FEAST_ALE_EACH 5 (dwarves/constants.ts), THANE_PARTY 5</td></tr>
+    <tr><td>Good meals</td><td>One for each dwarf and each guest: a feast, a fine or a lavish meal, or any meal of fine quality. Only meals that will still be good at 22:00 of the evening count; the page says how many more "will not keep till then" (T-1839)</td><td class="k">THANE_LAST_HOUR 22</td></tr>
+    <tr><td>Seats at a table</td><td>One each, 40 at the most</td><td class="k">FEAST_SEATS_MAX 40 (dwarves/constants.ts)</td></tr>
+    <tr><td>A hall to eat in</td><td>A dining hall or hearth hall of tier 3, Fine, or better</td><td class="k">THANE_HALL_TIER 3 <span class="tag p">unmeasured</span></td></tr>
+    <tr><td>Beds</td><td>Five built beds that nobody owns</td><td class="k">THANE_PARTY 5</td></tr>
+  </table></div>
+  <p>Play-test 58's hall of 18 was asked for 115 drinks, 23 good meals, 23 seats, a Fine hall and five free beds.</p>
+  <ul>
+    <li><b>Great:</b> all five are there. <b>Poor:</b> less than half the drink, or less than half the good meals. <b>Fair:</b> anything between. Nothing is drawn.</li>
+    <li><b>The meals are kept</b> (T-1822). From the yes to the evening the hall keeps its good meals while there are no more of them than the supper takes. A hungry dwarf takes one only when it finds nothing else, and one that would not keep before the others. Nobody goes hungry for it. T-1839 says that the depot does not offer a coming supper's meals and drink for sale; this page did not find that in the code (§ 15).</li>
+    <li><b>Three days before</b> (<code>THANE_SOON_DAYS</code> 3) a note says what is still wanting: "Thane {name} of {hall} is three days off. Wanting: seats and beds."</li>
+  </ul>
+
+  <h3>The day, the evening, the morning</h3>
+  <ol>
+    <li><b>They come</b> at 10:00 on foot from their people's edge: five dwarves, armed as their people's caravan guards are (<code>equipGuard</code>). An alert says so. While the road is not quiet, or there is no way in, or a traveller sits by the hearth, or something hunts near their way in (T-1834; not on the last day), they put it off a day at a time: one note, "The road is not quiet, and Thane {name} of {hall} is not a fool. They wait a few days." After six days (<code>THANE_PUT_OFF_DAYS</code> 6) they turn back: end <code>turned_back</code>, standing unchanged.</li>
+    <li><b>They stand by the tables</b> in the room of the dining seats, and move about every six hours.</li>
+    <li><b>The hall sits down</b> between 18:00 and 22:00 (<code>THANE_FEAST_HOUR</code>, <code>THANE_LAST_HOUR</code>), as soon as it is quiet and the Thane is indoors and has found a seat; from 21:00 whether seated or not. <code>GuestFeast</code> hands the evening to the midwinter feast's code: every free dwarf is called to a seat, the drink and the meals of all are used up, who comes is fed and in drink, and the evening lasts 8 hours. The grade is fixed at that moment, by what is there then. The feast's sound is heard.</li>
+    <li><b>They go</b> at 9:00 (<code>THANE_LEAVE_HOUR</code>) on the first quiet morning after the supper. If no supper could be held within two days of their coming, they go then, and it counts as poor.</li>
+  </ol>
+  <div class="table-wrap"><table>
+    <tr><th>End</th><th>They leave</th><th>Standing</th><th>Thought, everyone</th></tr>
+    <tr><td><code>great</code></td><td>A piece of steel, quality 3: a great axe, a warhammer, a breastplate or a shield</td><td class="n">+10</td><td><code>guest_feast_great</code> +5, 336 h</td></tr>
+    <tr><td><code>fair</code></td><td>An oak barrel with 10 black ale</td><td class="n">+3</td><td>—</td></tr>
+    <tr><td><code>poor</code></td><td>Their thanks</td><td class="n">−5</td><td><code>guest_feast_poor</code> −3, 168 h</td></tr>
+    <tr><td><code>fought</code></td><td>The same steel</td><td class="n">+8</td><td><code>guest_fought</code> +5, 336 h</td></tr>
+    <tr><td><code>bereft</code> (the Thane died here)</td><td>Nothing</td><td class="n">−5 for the death</td><td><code>guest_died</code> −3, 96 h</td></tr>
+  </table></div>
+
+  <h3>The two surprises</h3>
+  <ul>
+    <li><b>A supper or a fight.</b> While they are here, every ten ticks, any of the five who has no target takes the nearest foe in sight within 10 tiles on their level (<code>THANE_FIGHT_TILES</code> 10): a creature of a <code>hostile</code> faction that is neither hidden, senseless nor caged. Once one of them has fought, the supper no longer matters: the end is <code>fought</code>, with steel and +8.</li>
+    <li><b>The fifth is under the table.</b> If the drink did not run short at the supper, then with 35% (<code>THANE_LEFT_PERMILLE</code> 350 <span class="tag p">unmeasured</span>) the last of the company does not go home. They are a dwarf of the hall, with a key trade at level 3 to 6, unless the hall is at its cap. It is told as an arrival of one, and as a line of its own. In play-test 60 it happened at both suppers.</li>
+  </ul>
+
+  <h3>The lines the player reads</h3>
+  <ul class="lines">
+    <li><b>rider</b> A rider: Thane {name} of {hall} hears that one eats well here, and would come on {date}, five in all. The rider waits a day for your answer: [u] [h].</li>
+    <li><b>rider, after a poor supper</b> A rider: Thane {name} of {hall} has heard how the last Thane was fed here, and would like to see it. They would come on {date}, five in all. …</li>
+    <li><b>rider waits</b> The rider of Thane {name} of {hall} still waits, and goes in 6 hours if nobody answers: [u] [h].</li>
+    <li><b>yes</b> The rider is sent home with a yes. Thane {name} of {hall} comes on {date}.</li>
+    <li><b>declined</b> The rider is sent home with a no. Thane {name} of {hall} will not ask again soon.</li>
+    <li><b>no word</b> The rider has waited a day for an answer, and goes home without one. Thane {name} of {hall} will eat somewhere else.</li>
+    <li><b>arrived</b> Thane {name} of {hall} is here with four of their people, all of them hungry. The hall sits down this evening.</li>
+    <li><b>supper, great</b> The hall sits down with Thane {name} of {hall}. They look for something to find fault with, and are still looking.</li>
+    <li><b>supper, fair</b> The hall sits down with Thane {name} of {hall}. It is a good evening. Wanting: good meals.</li>
+    <li><b>supper, poor</b> The hall sits down with Thane {name} of {hall}, who says that they were not very hungry. Wanting: drink and good meals.</li>
+    <li><b>gone, great</b> Thane {name} goes home to {hall} and says nothing at all, which means a great deal. They leave a gift of steel.</li>
+    <li><b>gone, fair</b> Thane {name} goes home to {hall}, and leaves a barrel of black ale, to show how it is done.</li>
+    <li><b>gone, poor</b> Thane {name} thanks the hall, and goes home to {hall}. They stop to eat at the first bend of the road.</li>
+    <li><b>gone, fought</b> Thane {name} goes home to {hall}. They came for a supper, got a fight, and liked it better. They leave a gift of steel.</li>
+    <li><b>turned back</b> The road was no road for a Thane. {name} has gone home to {hall}, and has eaten there.</li>
+    <li><b>left behind</b> They have counted themselves in {hall}, and are one short. {name} was under the table.</li>
+    <li><b>bereft</b> They carry the word home to {hall}, and nothing else.</li>
+    <li><b>page</b> Thane {name} of {hall}, the next hall but two. / They mean to come with four of their people, and see how a hall like this one lives. They mean to be fed. / The rider waits 24 hours more. No answer is a no that costs nothing. To say no costs a little of their regard. / A Thane does not come with empty hands, nor go home with a closed mouth. A good evening is told of for years. So is a bad one.</li>
+  </ul>
+
+  <h2 id="home"><span class="num">9</span>What they say at home, and what the hall thinks</h2>
+  <p><b>Standing.</b> Every <code>GuestGone</code> is read by trade (20). The table is <code>GUEST_REP</code> in <code>src/systems/trade/constants.ts</code>, looked up by <code>kind.end</code> first and by <code>end</code> alone second, all <span class="tag p">unmeasured</span>. It applies to the guest's people, which for all but the mother is the Mountainhome; the goblins have no standing. The reason reads "a guest of ours has got home, and speaks well of us", or "…, and speaks of it".</p>
+  <div class="table-wrap"><table>
+    <tr><th>End</th><th class="n">Standing</th><th>End</th><th class="n">Standing</th></tr>
+    <tr><td><code>great</code> (a Thane's supper)</td><td class="n">+10</td><td><code>poor</code></td><td class="n">−5</td></tr>
+    <tr><td><code>fought</code></td><td class="n">+8</td><td><code>without</code> (kin found nothing)</td><td class="n">−3</td></tr>
+    <tr><td><code>fair</code></td><td class="n">+3</td><td><code>took</code> (kin carried the body home)</td><td class="n">−2</td></tr>
+    <tr><td><code>sold</code> (a maker bought the piece)</td><td class="n">+3</td><td><code>hungry</code> (any guest)</td><td class="n">−2</td></tr>
+    <tr><td><code>sat</code>, <code>stayed</code> (kin at a grave)</td><td class="n">+2</td><td><code>thane.declined</code>, <code>kin.refused</code></td><td class="n">−2</td></tr>
+    <tr><td><code>lesson</code></td><td class="n">+1</td><td><code>kin.sent</code></td><td class="n">−1</td></tr>
+    <tr><td colspan="2">A guest who died here, whoever killed them: <code>REP_GUEST_DIED</code></td><td colspan="2" class="n">−5</td></tr>
+  </table></div>
+  <p>Every other end is worth nothing: a maker refused, sent home, robbing or caught; a Thane who turned back or had no word; all that concerns the mother; and everything about the traveller, who touches no standing at all.</p>
+  <p><b>Thoughts</b> (15; <code>src/content/thoughts.json</code>). All are for everyone in the hall, all decay in a line, and none is announced.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Thought</th><th>When</th><th>Text</th><th class="n">Value</th><th class="n">Hours</th></tr>
+    <tr><td class="k">traveller_tale</td><td>A traveller paid with a tale</td><td>A tale from the road, and a true one.</td><td class="n">+4</td><td class="n">336</td></tr>
+    <tr><td class="k">traveller_same_tale</td><td>The flaw is told</td><td>The tale of the goose again.</td><td class="n">−1</td><td class="n">72</td></tr>
+    <tr><td class="k">traveller_died</td><td>One who sat at the hearth died</td><td>The guest by our hearth is dead.</td><td class="n">−3</td><td class="n">96</td></tr>
+    <tr><td class="k">guest_at_the_grave</td><td><code>sat</code>, <code>stayed</code></td><td>They came all that way to sit by one of ours.</td><td class="n">+3</td><td class="n">168</td></tr>
+    <tr><td class="k">guest_took_the_dead</td><td><code>took</code>, <code>without</code></td><td>They had to come and fetch their own dead.</td><td class="n">−3</td><td class="n">168</td></tr>
+    <tr><td class="k">guest_robbed_us</td><td><code>robbed</code></td><td>We gave them supper, and they took it with them.</td><td class="n">−3</td><td class="n">120</td></tr>
+    <tr><td class="k">guest_feast_great</td><td><code>great</code></td><td>The neighbours found nothing to say.</td><td class="n">+5</td><td class="n">336</td></tr>
+    <tr><td class="k">guest_feast_poor</td><td><code>poor</code></td><td>The neighbours were very polite about it.</td><td class="n">−3</td><td class="n">168</td></tr>
+    <tr><td class="k">guest_fought</td><td><code>fought</code></td><td>They put down the cup and stood with us.</td><td class="n">+5</td><td class="n">336</td></tr>
+    <tr><td class="k">guest_died</td><td><code>GuestDied</code></td><td>They came as a guest, and died here.</td><td class="n">−3</td><td class="n">96</td></tr>
+    <tr><td class="k">goblin_said_thanks</td><td><code>bones</code>, <code>earth</code></td><td>She said thank you. That made it worse.</td><td class="n">−1</td><td class="n">72</td></tr>
+  </table></div>
+
+  <h2 id="touch"><span class="num">10</span>What they touch in the rest of the game</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Part of the game</th><th>What the visitors did there</th><th>Where</th></tr>
+    <tr><td><b>Combat: who lets them be</b></td><td>Nothing new. A visitor has faction <code>trader:&lt;civ&gt;</code>, as a merchant has, and the rules for merchants apply: the hall's squads do not target them, a squad does not run to a "comrade" fought by one, raiders and wild beasts do attack them. The spec adds dogs and traps to those who let them be; this page read the faction test and not the trap code.</td><td>16; <code>combat/factions.ts</code> <code>isGuest</code></td></tr>
+    <tr><td><b>Held shots</b></td><td>Older than the visitors (T-1607, T-1634). A fortress shooter holds its shot while one of a <code>trader:*</code> faction stands on its line; after 50 ticks with only such on the line one shot goes through at a foe. A hunter steps aside up to six tiles, and gives the hunt up after 100 ticks held. The visitors inherit it.</td><td>16 § Ranged resolution; 09 § Hunting</td></tr>
+    <tr><td><b>A Thane's company fights</b></td><td>The one new combat rule: <code>combat.setTarget</code> on a foe within 10 tiles (§ 8).</td><td><code>guests.ts</code> <code>stand</code></td></tr>
+    <tr><td><b>Dogs and guards against a thief</b></td><td>A soldier on duty who is awake, or a tame dog, near the piece stops a thieving maker (§ 5). The only use the game had for a dog tied by a treasure.</td><td><code>guest-kinds.ts</code> <code>watchedAt</code></td></tr>
+    <tr><td><b>Food and drink</b></td><td>A meal and a drink for each of them each evening at 19:00, taken straight out of the stock. A Thane's supper uses the drink and good meals of the whole hall and the five.</td><td><code>guests.ts</code> <code>supper</code>; <code>midwinter.ts</code> <code>host</code></td></tr>
+    <tr><td><b>Every count of the stores</b></td><td>What a visitor still takes is in each figure of how long the food or the drink lasts: the lines of drink and food that run low, the stock bar's tip, the newcomers' line and the Population panel, the season's eating that the kitchens keep back (12 <code>keptFood</code>), and the 14 days a raid of the hall's must leave at home (27). Where a line counts dwarves it ends " and a guest": "Drink is running low: 6 left, about 2 days for 7 dwarves and a guest." A traveller's meal counts for four of a dwarf's, since a dwarf's lasts four days.</td><td><code>immigration/reader.ts</code> <code>guestFare</code>, <code>guestTakes</code>; <code>ui/larder-days.ts</code></td></tr>
+    <tr><td><b>Good meals kept back</b></td><td>From a yes to a Thane until the supper, dwarves eat anything else first (§ 8).</td><td>10 § The midwinter feast; <code>dwarves.setAside</code></td></tr>
+    <tr><td><b>Beds</b></td><td>Only counted: five unowned beds for a great evening. No guest sleeps in one. A kin, a Thane's fifth or a traveller who stays claims a bed later as any newcomer does.</td><td><code>guest-kinds.ts</code> <code>thaneParts</code></td></tr>
+    <tr><td><b>The midwinter feast's code</b></td><td>Hosts the Thane's supper on any evening (<code>GuestFeast</code>), with the flag <code>guests: true</code> so that nothing of it is owed or remembered by winter. <code>dwarves.feasting()</code> covers it, so the feast's sound plays.</td><td>10 § The midwinter feast, For guests</td></tr>
+    <tr><td><b>Graves</b></td><td>Kin read <code>buildings.hallDead()</code>: each dwarf that died here, its body, its grave and when. A body carried home is at rest with no coffin: <code>Buried { coffinId: 0, home: true }</code>. The pyre takes no body "of a people that comes as a guest".</td><td>14 § Burial, Gone home; <code>buildings/burial.ts</code></td></tr>
+    <tr><td><b>Ghosts</b></td><td>A night sat up with kin, or a body taken home, sends a lingering dwarf on at the next sunrise: <code>LaidToRest { by: 'kin' }</code>.</td><td>10 § The lingering</td></tr>
+    <tr><td><b>Inspiration</b></td><td>A maker's pupil may be offered an idea, on a stream of its own.</td><td><code>dwarves/inspiration.ts</code> <code>moved</code></td></tr>
+    <tr><td><b>Raids against the hall</b></td><td>The mother's lull (28 or 14 days on the next raid and siege) and her word of the traps (§ 7).</td><td>18 § A mother's word; <code>threats/index.ts</code> <code>motherHome</code></td></tr>
+    <tr><td><b>The way in</b></td><td>All of them need 18's <code>findHallWay</code> to find a way to the hearth "as the doors stand on a quiet day": that reading of the doors was added for the traveller. A Thane's company also waits for hunters near the way, as newcomers do (T-1834).</td><td><code>threats/open-hall.ts</code>; <code>immigration/way-in.ts</code></td></tr>
+    <tr><td><b>The map</b></td><td>A traveller's mark uncovers a vault's shell or a whole vein; a tale reads the first unseen vault. Both readers were added for the traveller.</td><td>03 § Discovery, Hearsay; <code>terrain/hearsay.ts</code></td></tr>
+    <tr><td><b>Artifacts</b></td><td>A piece sold or stolen is recorded as away, <code>sold</code> or <code>stolen</code>, with the Mountainhome. A traveller's tale may be about one the hall lost.</td><td>13 § Artifacts; <code>loseArtifact</code></td></tr>
+    <tr><td><b>Trade and standing</b></td><td>§ 9. Three new reasons for a change of standing: <code>guest_well</code>, <code>guest_ill</code>, <code>guest_died</code>.</td><td>20; <code>reputationEvents.json</code></td></tr>
+    <tr><td><b>Newcomers</b></td><td>One who stays is <code>ImmigrantsArrived</code> with <code>traveller: true</code> or <code>guest: 'kin' | 'thane'</code>. It is no wave: <code>wavesSoFar</code> is as it was. Each has its own ending to the arrival line.</td><td>21; <code>immigration/newcomer.ts</code> <code>joinHall</code></td></tr>
+    <tr><td><b>The dwarf's card</b></td><td>"What the hall tells of him" (T-1826) says how such a dwarf came: "Knocked, out of the snow, {when}, and stayed." "Was found under the table {when}, after the guests had gone home, and stayed." "Came {when} to the grave of {dead}, and stayed near it."</td><td><code>ui/persons.ts</code></td></tr>
+    <tr><td><b>Quiet-week lines</b></td><td>Three of the 79 are about them: "It is {n} days since the guests forgot {a}. {He} has stopped looking up when somebody knocks." "{a} came here for a grave, and has stayed for {n} days of suppers." "{a} came in out of the snow {n} days ago, to wait until it stopped. It has stopped." And no quiet-week line is said at all while a visitor is here.</td><td><code>ui/quiet-lines.ts</code>, <code>ui/quiet-days.ts</code></td></tr>
+    <tr><td><b>More than one voice</b></td><td>T-1817 gave nearly every line above two or three other wordings, and rows that are true only at times: a second mother knows how the first was answered; a Thane has heard how the last was fed; a maker is "looked at twice" after a thief; kin who come in winter stand "in snow to the knees". The page of a visitor speaks in the wording of the line that announced them.</td><td><code>ui/voices-lines.ts</code>, <code>ui/voices.ts</code> <code>whenOf</code>, <code>pageWords</code></td></tr>
+    <tr><td><b>Sound</b></td><td>Three knocks (<code>knock</code>) for a traveller, a guest or a rider. Everything else they do is silent.</td><td>26; <code>sounds.json</code></td></tr>
+    <tr><td><b>The log, Units, Look, Help</b></td><td>§ 11.</td><td>24</td></tr>
+  </table></div>
+
+  <h2 id="screen"><span class="num">11</span>How it was told on screen</h2>
+  <p>No new panel and no art. A visitor is a line in the log, a line at the top of the Units panel, and a page that takes the panel's place. The sketches below are put together from the strings and from <code>docs/04-implementation/ui-screens/panels.md</code> § Units; the widths and the figures are examples.</p>
+
+  <h3>The steps</h3>
+  <ol>
+    <li><b>A knock.</b> Three knocks are heard. The log has an alert, and the game stops once (if either auto-pause setting is on). The line ends with the keys: "Your answer: [u] [h]." The traveller's ends "Shall they come in?"</li>
+    <li><b>[u]</b> opens Units. On the Dwarves tab a line stands over the dwarves, in the value colour until it is answered and dim after.</li>
+    <li><b>[h]</b>, a click on that line, or <b>Enter</b> on the knock's line in the log ("[Enter] who they are") opens the page. With a traveller and a guest both here, [h] opens the traveller's first, and [h] again the guest's.</li>
+    <li><b>The page</b> has three parts: who they are and what they want; what it takes and what may go wrong; what they may leave. "What may go wrong is on the page in plain words. What will is not."</li>
+    <li><b>The keys</b> under it: <b>y</b> let them in (a Thane: let them come); <b>x</b> turn them away, or send them home once they are in; <b>s</b> sell the maker the piece; <b>Esc</b> back. The key contexts are <code>traveller</code> and <code>guest</code> in <code>keymap.json</code>. A short notice confirms: "{name} has a yes."</li>
+    <li><b>Six hours before the end</b> of the wait a second alert pauses again. Its line opens the same page.</li>
+  </ol>
+
+  <div class="screens">
+    <div class="screen"><div class="cap">The log: a knock, and what came of it</div><pre><span class="k">Summer 16, 10:00</span>
+A rider: Thane Yrsa Runeborn of Frostholm
+hears that one eats well here, and would
+come on Autumn 6, five in all. The rider
+waits a day for your answer: <span class="k">[u] [h]</span>.
+<span class="d">                      [Enter] who they are</span>
+
+<span class="k">Autumn 27, 10:00</span>
+An old goblin stands at the door with a
+white cloth. Her son was a captain, and
+she asks for what is left of him. Your
+answer: <span class="k">[u] [h]</span>.
+<span class="d">The goblin is let in. She says thank you,
+which nobody was ready for.
+She wraps Skulk in the white cloth and
+carries him home. On the way out she looks
+at our gate for a long time.</span></pre></div>
+
+    <div class="screen"><div class="cap">Units, Dwarves tab: the line over the dwarves</div><pre><span class="k">A weaponsmith stands at the door, and wants
+to see Grimhammer: Orm Coldvein. Your
+answer: [h].</span>
+<span class="d">───────────────────────────────────────────</span>
+Asa Forgehall      Mason       Smoothing
+Ivar Coaleye       Woodcutter  Felling
+<span class="d">…</span>
+
+<span class="d">Other forms of the line:</span>
+Runa Brightfell, sister of Dagr Brightfell,
+stands at the door. Your answer: [h].
+An old goblin stands at the door with a
+white cloth. Your answer: [h].
+A rider waits: Thane Yrsa Runeborn of
+Frostholm means to come and be feasted.
+Your answer: [h].
+Thane Yrsa Runeborn of Frostholm comes in
+12 days. What is wanting: [h].
+<span class="d">Orm Coldvein is a guest of the hall [h].
+Thane Yrsa Runeborn of Frostholm is here,
+with company [h].
+Orm Coldvein sat at an empty table last
+evening [h].</span></pre></div>
+
+    <div class="screen"><div class="cap">The page: a maker at the door</div><pre><span class="k">Somebody at the door</span>
+Orm Coldvein, a weaponsmith of the
+Mountainhome.
+They have walked for nine days to look
+at Grimhammer. They would like to look
+at it for a while.
+<span class="k">They wait 24 hours more. No answer is
+a no.</span>
+<span class="d">──────────────────────────────────────</span>
+They stay about four days and eat with
+the hall. Nobody here knows them. Not
+all who ask after a fine thing come
+only to look.
+<span class="d">──────────────────────────────────────</span>
+<span class="k">Before they go they show the best of
+us in their trade how they would have
+done it.</span>
+<span class="k">[y]</span> Let them in
+<span class="k">[x]</span> Turn them away
+<span class="k">[Esc]</span> Back</pre></div>
+
+    <div class="screen"><div class="cap">The page: the same maker in the hall, a day later</div><pre><span class="k">A guest of the hall</span>
+Orm Coldvein, a weaponsmith of the
+Mountainhome.
+They have walked for nine days to look
+at Grimhammer. They would like to look
+at it for a while.
+They have asked twice where Grimhammer
+is kept at night.          <span class="d">(in red)</span>
+<span class="d">──────────────────────────────────────</span>
+They stay about four days and eat with
+the hall. Nobody here knows them. …
+<span class="d">──────────────────────────────────────</span>
+<span class="k">Before they go they show the best of
+us in their trade …</span>
+They offer 34 gold bars for Grimhammer.
+<span class="k">[s]</span> Sell it for 34 gold bars
+<span class="d">(no [s] while somebody bears it; then:
+Asa Forgehall has it, and has not been
+asked. They would have to put it down
+first.)</span>
+<span class="k">[x]</span> Send them home
+<span class="k">[Esc]</span> Back</pre></div>
+
+    <div class="screen"><div class="cap">The page: kin at the door, with no grave</div><pre><span class="k">Somebody at the door</span>
+Runa Brightfell, sister of Dagr
+Brightfell.
+They want to sit by the grave.
+There is no grave, only the body. They
+wait six days for one. Then they take
+it home.                   <span class="d">(in red)</span>
+<span class="k">They wait 24 hours more. No answer is
+a no.</span>
+<span class="d">──────────────────────────────────────</span>
+They eat with the hall while they are
+here.
+<span class="d">──────────────────────────────────────</span>
+<span class="k">Who finds a grave leaves something of
+theirs. Some have not left at all.</span>
+<span class="k">[y]</span> Let them in
+<span class="k">[x]</span> Turn them away
+<span class="k">[Esc]</span> Back</pre></div>
+
+    <div class="screen"><div class="cap">The page: a Thane on the way</div><pre><span class="k">Somebody on the way</span>
+Thane Yrsa Runeborn of Frostholm, the
+next hall but two.
+They mean to come with four of their
+people, and see how a hall like this
+one lives. They mean to be fed.
+<span class="k">They come in 12 days, if the road is
+quiet.</span>
+<span class="d">──────────────────────────────────────</span>
+For one evening the whole hall sits
+down with them. They will look for:
+√ 115 drinks                  <span class="g">have 139</span>
+x 23 good meals                <span class="d">have 19</span>
+  <span class="d">And 8 more, which will not keep till
+  then.</span>
+x 23 seats at a table          <span class="d">have 15</span>
+√ A hall to eat in, Fine at least <span class="g">Grand</span>
+x 5 beds that nobody owns       <span class="d">have 2</span>
+<span class="d">The good meals are kept for the guests:
+till that evening the hall eats what
+else there is first.</span>
+<span class="k">As things stand it would do.</span>
+<span class="d">──────────────────────────────────────</span>
+<span class="k">A Thane does not come with empty hands,
+nor go home with a closed mouth. A good
+evening is told of for years. So is a
+bad one.</span>
+<span class="k">[x]</span> Tell them not to come
+<span class="k">[Esc]</span> Back</pre></div>
+
+    <div class="screen"><div class="cap">The page: a stranger in the snow</div><pre><span class="k">A stranger at the door</span>
+Meg, a brewer of the Hillfolk.
+Their map has a road here. It is a
+good map otherwise.
+<span class="k">They wait 24 hours more. No answer is
+a no.</span>
+<span class="d">──────────────────────────────────────</span>
+Till spring, in 22 days, they take:
+√ 22 meals                    <span class="g">have 57</span>
+√ 22 drinks                   <span class="g">have 57</span>
+They do no work, but of an evening
+they teach Orm Ashbrow what they know
+of brewing.
+<span class="d">After three evenings running with no
+food for them they go on.</span>
+<span class="d">──────────────────────────────────────</span>
+<span class="k">They have no money. In spring they pay
+with a tale or a mark on your map.</span>
+<span class="k">[y]</span> Let them in
+<span class="k">[x]</span> Turn them away  <span class="d">costs nothing</span>
+<span class="k">[Esc]</span> Back</pre></div>
+
+    <div class="screen"><div class="cap">Look, the All tab, Help</div><pre><span class="k">Look, on the creature: its activity line</span>
+Waiting at the door for an answer
+A guest, come to see a piece of ours
+A guest, come for one of our dead
+Come for her son
+A guest, come to be feasted
+Going home
+Snowed in, a guest of the hall
+Going on their way
+
+<span class="k">Look, a tile's list; Units, the All tab</span>
+Orm Coldvein                      Guest
+<span class="d">(a merchant reads Merchant or Caravan)</span>
+
+<span class="k">Help, Later: Guests</span>
+In quiet times somebody comes to the
+door who wants something, a time or two
+a year. The game stops, and their page
+in Units [u] says what it takes and
+what may come of it.
+They wait a day, and no answer is a no.
+Nobody comes to a hall that is shut, or
+at war.
+A guest is no foe: squads, dogs and
+traps let them be. What becomes of them
+here is told at home.</pre></div>
+  </div>
+  <p>The Thane's page says how the evening would go as things stand, in one of three lines: "As things stand they would find nothing to say." (great), "As things stand it would do." (fair), "As things stand they would be very polite about it." (poor).</p>
+
+  <h2 id="play"><span class="num">12</span>What play showed</h2>
+  <p>From the tasks in <code>docs/archive/tasks/</code> and the reports in <code>reports/audits/</code>. The play-tests were played by agents, not by the owner.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Source</th><th>What was seen</th><th>What was done</th></tr>
+    <tr><td><code>T-1693-traveller-snowed-in.md</code> (2026-12-25)</td><td>Four scripted winters and one played in graphics: a weaponsmith who stayed, a potter's mark on a vault 13 levels down, a weaver with one tale, a no and its word in spring. In a played siege the food lay behind the alert's doors, and the guest "thanked the hall for three empty evenings and went out among the goblins".</td><td>Fixed before the merge: they go on the first quiet evening only.</td></tr>
+    <tr><td><code>2026-12-26-playtest-50.md</code>, <code>2026-12-26-playtest-51.md</code></td><td>The stranger came by themselves and "still please". But the knock was too quiet: "I missed it, and was told so for it in spring".</td><td>T-1732: the knock stops the clock once and shows the door. T-1788: the sound <code>knock</code>.</td></tr>
+    <tr><td><code>2026-12-26-the-wider-hall-review.md</code></td><td>A run of bot halls on the build "with the guests": "No fault. 52 guests came, and 52 went."</td><td>—</td></tr>
+    <tr><td><code>2026-12-27-playtest-58.md</code>, § 2 Guests</td><td>Six visitors in two halls. Kin who stayed: "yes". The mother: "the best minute of the year". The traveller: "yes: he pays with a tale of a king 14 levels under our hearth". An uncle with a silver mug: "yes, small and good". Its summary: "Guests come by themselves and are worth the pause."</td><td>Kept.</td></tr>
+    <tr><td>The same, finding 2</td><td>The rider's line read as news: "will come on Autumn 6". The player went on, the rider left with a no, and standing fell. With a yes, in a copy: "for once the end of summer had a purpose … That is the cure for the empty weeks, and I had missed it by not knowing that I was asked."</td><td>T-1799: every knock names the keys; a reminder six hours before the end; silence costs a Thane nothing.</td></tr>
+    <tr><td>The same, finding 3</td><td>Weeks with nothing to decide in summer and autumn, in four play-tests. Guests came by a flat 4% a day whatever else went on.</td><td>T-1800: the chance grows with quiet days; a Thane's rider is likeliest in summer. Measured gain: the longest empty run fell from 27 to 25 days. "A small gain … one in a year or two cannot fill a season."</td></tr>
+    <tr><td>The same</td><td>A second mother, "word for word": "no. The second time I read past it".</td><td>T-1817: other wordings, and ones that know how the last was answered.</td></tr>
+    <tr><td><code>2026-12-27-the-unmeasured.md</code></td><td>Counted over bot halls and saves: about one guest a year from Year 2 in bot halls at every peril, 1.1 to 1.6 in saved ones. "In a young hall at peril 0 nobody has died, so no kin can come, and the thane is nearly the only guest." "The maker came in no saved hall": about seven of 23 saves had a piece worth 250. A guest or a traveller who dies in the hall "never came about, in 177 guests and 37 travellers".</td><td>Numbers kept.</td></tr>
+    <tr><td><code>2026-12-27-playtest-60.md</code></td><td>"The best moment: Summer 27, Year 2. The great hall full round the fire, blue cloaks between ours, for a guest I had built twelve chairs for." "Guests at a grave are the best new thing. They wait, they sit up, they take their dead home, and one of them stays." A dwarf died clearing two bandits from a Thane's road. One was left under the table "at both suppers".</td><td>Kept, in <code>docs/fun-features.md</code>.</td></tr>
+    <tr><td>The same, finding 3</td><td>The page showed 31 good meals of 19 wanted, and the log "Nothing is wanting." On the evening: "Wanting: good meals." The hall had eaten them.</td><td>T-1822: the meals are kept from the yes on, and the page says so.</td></tr>
+    <tr><td>The same</td><td>"Runa Brightfell, sister of our cook, 'goes home' on the next day, unanswered." The reminder did not pause.</td><td>T-1827: it does.</td></tr>
+    <tr><td><code>T-1839-a-supper-that-keeps.md</code> (from play-test 61)</td><td>Every row of the Thane's page had its tick, and three kept meals rotted two hours before the table.</td><td>A meal counts only if it will still be good on the evening; the rest are eaten first.</td></tr>
+    <tr><td><code>2026-12-28-playtest-62.md</code></td><td>The page of a guest at the door: "readable, all in style".</td><td>—</td></tr>
+  </table></div>
+  <p><b>Still open when it was removed.</b></p>
+  <ul>
+    <li>No report tells of a maker, a theft, a piece sold, or a Thane's company in a fight. Those rules are covered by unit tests only.</li>
+    <li>Most of the numbers are marked unmeasured in the spec: the weights, the thief's chance, the offer, the lesson, the lull, the chance of staying, the Thane's bar.</li>
+    <li>In a peaceful young hall the Thane was nearly the only guest, and the maker almost never had a reason to come.</li>
+    <li>T-1800's own verdict: guests could not fill the empty weeks they were widened to fill.</li>
+    <li>T-1693 was marked "Needs: the owner's yes before it is merged". The task records no answer.</li>
+  </ul>
+
+  <h2 id="again"><span class="num">13</span>What a second try might do differently <span class="tag r">opinion</span></h2>
+  <div class="callout fork">
+    <p>This section is the writer's own reading as a designer. It is not a finding, and it does not argue for bringing anything back.</p>
+  </div>
+  <h3>Which earned their place</h3>
+  <ul>
+    <li><b>Kin at a grave</b> did the most with the least. It reads what the hall already has (its dead, its graves, its ghosts), asks for something the player can build in six days, and is rare by nature. It also gave the tomb a visitor.</li>
+    <li><b>The Thane's supper</b> was the only one that gave weeks of work with a visible list. The play-tests' best moments were here. It is also the heaviest: a third evening beside midwinter and the harvest, five armed strangers on the map, and most of the follow-up tasks (T-1799, T-1822, T-1834, T-1839).</li>
+    <li><b>The mother</b> was the best single minute, once. Her trade (a month of peace for the trick of the trapped gateway) is a real choice. The second visit had nothing new but words.</li>
+    <li><b>The traveller</b> is a quiet, cheap yes. A no costs nothing, so there is little to decide. Its best part is the tale that is true: a vault 14 levels under the hearth.</li>
+    <li><b>The maker</b> was thin in practice. It needs a piece few halls have, nobody met one in play, and its surprise is a hidden 30% draw that a careful player answers the same way every time (pick the piece up at night).</li>
+  </ul>
+  <h3>What the owner may have disliked</h3>
+  <p>The owner said only "I don't like this direction." The reason is not known. Three honest guesses:</p>
+  <ol>
+    <li><b>It interrupts.</b> Each visitor pauses the game and asks a question on a page. The game already asks through ideas, the midwinter feast, the harvest evening, raiders shut in and the Thane's wishes. Five more askers make the hall feel like an inbox. T-1800 even tuned them to land on the days when the player had been left alone.</li>
+    <li><b>It is told, not played.</b> Nearly all of it is prose in the log and on a page: wry lines, and 23 endings with two or three wordings each. On the map a visitor is one figure who walks to a tile and stands there. The owner's note of this week on the game's text says that some of it is awkward, hints too much and breaks the fourth wall. A page that says "Not all who ask after a fine thing come only to look" is a hint of that kind.</li>
+    <li><b>It was not asked for, and it grew fast.</b> One option of one task became three source files of some 80 KB, a spec document of its own and thirteen events in two days, by the orchestrator's decision. It then drew six follow-up tasks. A colony sim about digging and building got a layer of visiting characters without the owner choosing that.</li>
+  </ol>
+  <h3>Smaller versions that keep the best part</h3>
+  <ul>
+    <li><b>No door, no page.</b> Kin simply come when a dwarf lies in a coffin, sit two days, and leave a mug. One line in the log. No question, no pause, no standing. The ghost rule can stay.</li>
+    <li><b>The Thane's supper as a wish.</b> The hall's own Thane already has wishes with a list. "A supper for the neighbours" could be one of them: the same counts on the page that exists, no rider, no second answer, and guests who are words rather than creatures.</li>
+    <li><b>The true tale without the winter.</b> A caravan's merchant could tell the tale of the vault or the beast when the hall trades well. The hearsay readers in terrain would serve it as they are.</li>
+    <li><b>The mother as part of the raid.</b> One line after a captain dies in a trap, and one choice on the body (burn it, or leave it at the gate), with the same lull and the same price.</li>
+    <li>If a door comes back at all: one kind, no hidden draws, and nothing that pauses.</li>
+  </ul>
+
+  <h2 id="back"><span class="num">14</span>How to bring it back</h2>
+  <p><b>The commit.</b> <code>761b9b182</code> on master (2026-12-28, "Merge t-playtest-62") has all of it and is the state this page describes. <code>bd8563211</code>, the next merge on master, still has it unchanged (<code>git diff 761b9b182 bd8563211</code> touches only jobs and health). The parent of the removal's merge is the true last one; this page was written before that merge existed. The merges that brought it in: <code>a9620c84e</code> (T-1693, 2026-12-25) and <code>bcfe65955</code> (T-1787, 2026-12-26). Later work: <code>e18492677</code> (the counts have the guest in them), <code>a72432bbd</code> (T-1799), <code>9a56017cd</code> and <code>0c03b1588</code> (T-1800), <code>a3044b4db</code> (T-1817), <code>3d55fdaa3</code> (pages speak as the line did), <code>095c229ef</code> and <code>7c88c2788</code> (T-1822), <code>5a4ad21fe</code> (T-1827), <code>39111286c</code> (T-1834), <code>388efb864</code> (T-1839).</p>
+  <p><b>The switches.</b> Each kind could be turned off without removing code:</p>
+  <div class="table-wrap"><table>
+    <tr><th>To switch off</th><th>Set</th></tr>
+    <tr><td>The traveller</td><td class="k">TRAVELLER_PERMILLE = 0</td></tr>
+    <tr><td>The traveller's flaws</td><td class="k">TRAVELLER_FLAW_PERMILLE = 0</td></tr>
+    <tr><td>All four guests</td><td class="k">GUEST_PERMILLE_MAX = 0 (or GUEST_PERMILLE_A_DAY = 0)</td></tr>
+    <tr><td>One kind</td><td class="k">its weight in GUEST_WEIGHTS = 0; for the Thane also GUEST_THANE_SUMMER = 0</td></tr>
+    <tr><td>The thieving maker</td><td class="k">MAKER_THIEF_PERMILLE = 0</td></tr>
+    <tr><td>Kin who stay</td><td class="k">KIN_STAY_PERMILLE = 0</td></tr>
+    <tr><td>The fifth under the table</td><td class="k">THANE_LEFT_PERMILLE = 0</td></tr>
+    <tr><td>The Thane's company in a fight</td><td class="k">THANE_FIGHT_TILES = 0</td></tr>
+    <tr><td>The mother's lull</td><td class="k">MOTHER_LULL_DAYS = { bones: 0, earth: 0 }</td></tr>
+  </table></div>
+  <p class="meta">Rows 1, 2, 4 (for the mother), 5, 7 and 8 are the switches <code>docs/fun-features.md</code> names. The others follow from the code as read and were not tried; a weight of 0 for the only kind that could come was not looked into.</p>
+
+  <p><b>The files that held it</b>, at <code>761b9b182</code>.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Kind</th><th>Files</th></tr>
+    <tr><td>Spec</td><td><code>docs/02-systems/28-guests.md</code> (whole); <code>21-immigration.md</code> § The traveller snowed in, and its State, Interfaces and constants; mentions in <code>03</code> (Hearsay), <code>09</code>, <code>10</code> (For guests; Kin; <code>guestTable</code>), <code>12</code> (<code>keptFood</code>), <code>14</code> (Gone home; the pyre), <code>15</code>, <code>16</code>, <code>18</code> (A mother's word), <code>20</code> (<code>GUEST_REP</code>), <code>24</code>, <code>26</code> (the knock), <code>27</code>, and <code>README.md</code> § 28</td></tr>
+    <tr><td>Content docs</td><td><code>docs/03-content/ui-keymap-and-screens.md</code>, <code>personality-and-thoughts.md</code>, <code>row-order.md</code>, <code>names.md</code> § Traveller names, <code>sounds.md</code>, <code>caravan-goods.md</code></td></tr>
+    <tr><td>Implementation docs</td><td><code>docs/04-implementation/event-catalog.md</code> (13 rows), <code>command-catalog.md</code> (<code>AnswerTraveller</code>, <code>AnswerGuest</code>; rejections <code>no_traveller</code>, <code>no_guest</code>), <code>schemas/system-state.md</code> (<code>traveller</code>, <code>guests</code>), <code>ui-screens/panels.md</code> § Units (The traveller; Guests) and § Help</td></tr>
+    <tr><td>Code, the system</td><td><code>src/systems/immigration/guests.ts</code>, <code>guest-kinds.ts</code>, <code>traveller.ts</code>, <code>newcomer.ts</code> (<code>joinHall</code>), and their wiring in <code>index.ts</code>, <code>reader.ts</code> (<code>guestFare</code>, <code>guestTakes</code>), <code>state.ts</code>, <code>constants.ts</code>; <code>src/core/event-types.ts</code>, <code>command-types.ts</code></td></tr>
+    <tr><td>Code, other systems</td><td><code>dwarves/midwinter.ts</code> (<code>guestTable</code>, <code>host</code>, <code>setAside</code> for a supper), <code>dwarves/index.ts</code> and <code>reader.ts</code>, <code>dwarves/activities.ts</code> (meals kept), <code>dwarves/inspiration.ts</code> (<code>moved</code>); <code>morale/thoughts.ts</code>; <code>trade/index.ts</code> and <code>constants.ts</code> (<code>GUEST_REP</code>, <code>REP_GUEST_DIED</code>); <code>threats/index.ts</code> (<code>motherHome</code>), <code>threats/open-hall.ts</code> (the calm reading of doors); <code>buildings/burial.ts</code> (<code>wentHome</code>), <code>buildings/pyre.ts</code>; <code>terrain/hearsay.ts</code>; <code>workshops/operate.ts</code> and <code>sorties/rules.ts</code> (the guest in the counts)</td></tr>
+    <tr><td>Code, the screens</td><td><code>src/ui/panels/units-guest.ts</code>, <code>units-traveller.ts</code>, and hooks in <code>units.ts</code>, <code>units-all.ts</code>, <code>look.ts</code>, <code>look-activity.ts</code>, <code>log.ts</code>, <code>help.ts</code>, <code>population.ts</code>; <code>ui/screens/fortress.ts</code> (the pause, the log line's page); <code>ui/announcements.ts</code>, <code>voices.ts</code>, <code>voices-lines.ts</code>, <code>persons.ts</code>, <code>quiet-days.ts</code>, <code>quiet-lines.ts</code>, <code>great-moments.ts</code>, <code>larder-days.ts</code>, <code>drink-low.ts</code>, <code>stock-bar.ts</code>, <code>wealth-mark.ts</code>, <code>keymap.ts</code>, <code>ui-state.ts</code></td></tr>
+    <tr><td>Strings and content</td><td><code>src/content/strings.json</code> (<code>announce.traveller.*</code>, <code>announce.guest.*</code>, eleven <code>thought.*</code>); <code>src/ui/strings.ts</code> (<code>ui.traveller.*</code>, <code>ui.guest.*</code>, <code>ui.units.guest.*</code>, <code>ui.units.traveller.*</code>, <code>ui.look.creature.guest.*</code> and <code>.traveller.*</code>, <code>ui.person.came.*</code>, <code>ui.help.later.guests.*</code>, <code>ui.and_guest</code>, the <code>guest_*</code> reasons of standing); <code>thoughts.json</code>, <code>rowOrder.json</code>, <code>keymap.json</code>, <code>sounds.json</code> (<code>knock</code>), <code>reputationEvents.json</code>, <code>names.json</code> and <code>schema.ts</code> (<code>travellers</code>)</td></tr>
+    <tr><td>Tests</td><td><code>test/unit/immigration/guests.test.ts</code>, <code>guest-in-the-counts.test.ts</code>, <code>snowed-in.test.ts</code>, <code>snowed-in-hall.ts</code>; <code>test/unit/ui/guest-page.test.ts</code>, <code>snowed-in-page.test.ts</code>, <code>voices.test.ts</code>, <code>t1826-persons.test.ts</code>, <code>t1827-moments.test.ts</code>, <code>t-1788-sounds-for-the-new.test.ts</code>; <code>test/unit/dwarves/t1822-known-beforehand.test.ts</code>, <code>t1839-supper-that-keeps.test.ts</code>; <code>test/perf/t1800_quiet_weeks.test.ts</code>, <code>unmeasured_watch.ts</code>, <code>rules_watch.ts</code>; and rows in <code>test/unit/events-commands.test.ts</code>, <code>t1425-tuning-mirrors.test.ts</code>, <code>morale/morale.test.ts</code>, <code>test/scenarios/ui_keymap_parity.scenario.ts</code>, and a dozen more that <code>git grep -liE "guest|traveller" -- test</code> lists at that commit</td></tr>
+    <tr><td>Tasks</td><td><code>docs/archive/tasks/</code>: T-1584 (the source), T-1693, T-1787, T-1799, T-1800, T-1817, T-1822, T-1826, T-1827, T-1834, T-1839; also T-1732 and T-1788. <code>docs/work/T-1642</code> and <code>T-1823</code> lean on them</td></tr>
+    <tr><td>Fun features</td><td><code>docs/fun-features.md</code>: "Somebody at the door", "The tale of the goose", "The smith who only wants to look", "One of them in the morning", "They wait six days for a grave", "The captain's mother", "The fifth is under the table", "A supper or a fight", "The mother with the white cloth", "Nothing at all", "The mothers talk"</td></tr>
+  </table></div>
+  <p><b>Saves.</b> Both states are optional fields of the immigration state, <code>traveller</code> and <code>guests</code>, absent in halls that never had a visitor. A save made with a visitor on the map holds a creature of a <code>trader:</code> faction that nothing owns once the code is gone.</p>
+  <p><b>What must stay when it goes</b>, because other things use it: combat's <code>isGuest</code> and the held shot (caravans); the midwinter and harvest feasts' own "guests"; the sorties' <code>GUEST_NEEDS</code>; the string <code>ui.guest.date</code> (the harvest page reads it); the sound <code>knock</code> (raiders shut in). See § 2.</p>
+
+  <h2 id="gaps"><span class="num">15</span>What this page did not read or confirm</h2>
+  <ul>
+    <li><b>Read in full:</b> <code>28-guests.md</code>; 21 § The traveller snowed in with its state, interfaces and constants; <code>guests.ts</code>, <code>guest-kinds.ts</code>, <code>traveller.ts</code>, <code>units-guest.ts</code>; the constants; the strings; the tasks T-1584, T-1693, T-1787, T-1799, T-1800, T-1822, T-1826; the first part of <code>voices-lines.ts</code>.</li>
+    <li><b>Read by search only</b> (the lines that name a guest or a traveller, not the whole file): every other file in § 14, the play-test reports, T-1817, T-1827, T-1834, T-1839.</li>
+    <li><b>Not confirmed in code:</b> that traps and dogs let a visitor be (the spec and Help say so; this page read only the faction test in combat); that kin may come for a guest who died here (the spec says so); that the depot holds back a supper's meals (T-1839 says so); whether a Thane's company uses the five beds (the code only counts them).</li>
+    <li><b>Not run:</b> no test, no build, no game. Every sketch in § 11 is composed from strings and the panel document, not taken from a screen.</li>
+    <li><b>Numbers.</b> Constant values are from <code>constants.ts</code> at <code>761b9b182</code>. Where the spec and the code agree the page gives one figure; no disagreement was found. Rates "as measured" are quoted from <code>2026-12-27-the-unmeasured.md</code> and T-1800 and were not recounted.</li>
+    <li><b>The owner's reasons</b> are not known. § 13 guesses.</li>
+  </ul>
+</main>
+</body>
+</html>

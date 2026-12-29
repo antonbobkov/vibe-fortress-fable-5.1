@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileFlag } from '@core/map3d';
 import type { GameEvent } from '@core/events';
+import type { BuildingsReader } from '@systems/buildings';
 import type { DwarvesReader } from '@systems/dwarves';
+import { WISH_TIER_GAP_EACH } from '@systems/dwarves/constants';
 import { whimFacts, whimsToDraw } from '@systems/dwarves/whims';
 import { AnnouncementLog, lineText } from '@ui/announcements';
 import type { PanelContext } from '@ui/panels/context';
@@ -55,6 +57,21 @@ describe('T-1584 the first winter wish', () => {
     w.dwarves.whim = { id: 'whim_statue_hall', setTick: 0 };
     expect(line(w)).toMatch(/0 of\s1 in place, not yet\. In stock to place: 1 statue\. \[p\] places it\.$/);
     expect(say(w, { type: 'WhimSet', thaneId: thane, whimId: 'whim_statue_hall' })).toMatch(/in place\. In stock to place: 1 statue\. Build \[b\]\.$/);
+  });
+
+  it('a grander hall is a wish of a hall with the hands for it (play-test 62: a royal one, 589 points off, for eleven)', () => {
+    const { w, thane } = hall('t1848-size', 40 * TICKS_PER_DAY);
+    w.step(TICKS_PER_DAY);
+    const buildings = w.readers.of<BuildingsReader>('14');
+    expect(buildings.hearthHallTier()).toBe(3);
+    const off = 400 - buildings.roomScore(buildings.hearthHallZone())!.score;
+    const enough = Math.ceil(off / WISH_TIER_GAP_EACH);
+    expect(enough).toBeGreaterThan(2);
+    const season = { winter: false, first: true };
+    for (let n = 2; n < enough; n += 1) w.spawnDwarf({ at: w.index(12, 15, Z) });
+    expect(draw(w, thane, season)).toEqual(['whim_smooth_hall']);
+    w.spawnDwarf({ at: w.index(12, 15, Z) });
+    expect(draw(w, thane, season)).toEqual(['whim_hall_tier', 'whim_smooth_hall']);
   });
 
   it('a smooth hall: the note says how, a reminder comes a week before the end, and the last tile meets it', () => {

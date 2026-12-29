@@ -93,7 +93,7 @@ A meal records the seasonings among its ingredients: `Item.seasoned`, the materi
 
 An output whose item type carries the tag `stuffed` (`bedding`, `pillow`) records its stuffing: `Item.stuffing`, the material of the recipe's last input (the straw's crop, `wool`, `feather`), read before the inputs are consumed, through `items.setStuffing` (13 § Value: feathers double its worth). Two stacks merge only with the same stuffing.
 
-Delivered inputs stay reserved to the craft job while its order stands, through a need/threat interruption, a block or a reservation timeout. Only undelivered reservations use `RESERVE_KEEP_TICKS`; completed or cancelled jobs release all remaining reservations, and removing the order cancels the job. Haulers cannot remove delivered reserved inputs.
+Delivered inputs stay reserved to the craft job while its order stands, through a need/threat interruption, a block or a reservation timeout. They go free only when nobody takes the job up for days (11 § Job steps, *Goods kept for work*). Only undelivered reservations use `RESERVE_KEEP_TICKS`; completed or cancelled jobs release all remaining reservations, and removing the order cancels the job. Haulers cannot remove delivered reserved inputs.
 
 Suspending a workshop cancels its current job; the order waits until it is resumed. Setting or clearing its assigned worker also cancels the current job, unless it is an inspired work (10 § Inspiration), which keeps its own maker. On `CreatureDied` of an assigned worker, clear `assignedWorker` to 0 and cancel the current job exactly as `SetWorkshopWorker { dwarfId: 0 }` does; another eligible worker can run the retained order.
 

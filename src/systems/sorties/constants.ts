@@ -29,6 +29,10 @@ export const NEAR_TRAVEL = 3;
 export const SCOUT_FRESH_DAYS = 28;
 /** No great beast has its lair nearer to a hall than this. */
 export const LAIR_TRAVEL_LEAST = 2;
+/** § What the hall knows, *Who can go*: the traders talk of places to a hall with this many armed dwarves in its squads (*unmeasured*), */
+export const NEWS_ARMED = 4;
+/** and to any hall from this year on (*unmeasured*). */
+export const NEWS_YEAR = 2;
 /** A trading people talks of places from this standing. */
 export const PLACE_TALK_MIN_STANDING = 0;
 /** What a known place shows of its goods: what it was told of for, then the dearest lots. */

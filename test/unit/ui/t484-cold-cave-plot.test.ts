@@ -88,8 +88,9 @@ describe('T-484 the farm plot panel says when its crop is too cold', () => {
     const text = rows(g).join('\n');
     expect(text).toContain('Too cold to grow: 2 of 3 tiles are');
     expect(text).toContain(`under ${minC}°C for barley.`);
-    expect(text).toContain('Rock 3 levels below the surface');
-    expect(text).toContain('stays warm all year.');
+    expect(text).toContain('3 levels below the surface it');
+    expect(text).toContain('stays warm all year. That is rock');
+    expect(text).toContain('water let in.');
     expect(strings.get('ui.zone.farm_cold', { n: 2, m: 3, min: 2, name: 'dimcap' })).toBe('Too cold to grow: 2 of 3 tiles are under 2°C for dimcap.');
 
     materials.forceTemperature(tiles[0] as number, minC);

@@ -4,9 +4,11 @@
  */
 
 import { C, type Party, type UselessBreaker, type WreckState } from '@core/components';
+import { TICKS_PER_DAY } from '@core/constants';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { BuildingsReader } from '@systems/buildings';
+import { loiterEnds } from '@systems/threats/ai';
 import { beastName } from './beast-lines';
 import { capitalize, listText, nearestPlace, withArticle } from './messages';
 import { faceWords } from './raid-lines';
@@ -66,6 +68,16 @@ function freezingText(strings: Strings, readers: ReaderSet, event: Readonly<Reco
 export function frostLines(strings: Strings, party: Party): string[] {
   if (party.frost?.now !== true || party.frost.told !== true || party.state !== 'loiter') return [];
   return [strings.get(party.wreck?.shutOut !== undefined && party.wreck.nothing !== true ? 'ui.threats.freezing_wreck' : 'ui.threats.freezing')];
+}
+
+/** Whose wait the Threats panel tells the end of (T-1849): not a beast's or the dead's, which have their own. */
+const WAITERS: ReadonlySet<Party['purpose']> = new Set(['raid', 'siege', 'bandits', 'ambush']);
+
+/** The Threats panel's line under a party that stands and waits: it goes home by itself, and when at the latest. */
+export function waitLines(strings: Strings, party: Party, tick: number): string[] {
+  if (party.state !== 'loiter' || party.aim !== undefined || !WAITERS.has(party.purpose)) return [];
+  const days = Math.max(1, Math.ceil((loiterEnds(party) - tick) / TICKS_PER_DAY));
+  return [strings.get(days === 1 ? 'ui.threats.waits.last' : 'ui.threats.waits', { days })];
 }
 
 /** The Threats panel's lines under a party that has found no way in; none while it has one in the making, or a member in the hall. */
