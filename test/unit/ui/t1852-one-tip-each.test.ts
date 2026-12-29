@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
+import { TileKind } from '@core/map3d';
 import { AnnouncementLog } from '@ui/announcements';
 import { HintEngine } from '@ui/hints';
 import { sourceOf } from '@ui/messages';
@@ -39,6 +40,7 @@ describe('T-1852 one tip each', () => {
     a.hour({ type: 'ThreatWarning' });
     expect(a.said('Hearth alert')).toBe(1);
     const b = setup('t1852-alert-done');
+    for (const x of [29, 31]) b.w.carve(b.w.index(x, 30, Z), TileKind.Wall, b.w.game.registry.table('materials').index('granite'));
     const door = b.w.build('door', b.w.index(30, 30, Z));
     b.w.submit({ type: 'SetDoorMode', buildingId: door, mode: 'lock_on_alert' });
     b.w.step(1);
