@@ -682,7 +682,7 @@ export function stepSquads(
     if (drills) for (const m of squad.members) if (drillsOnly(squad, m, alert, ctx.tick)) drilling.add(m);
     return squad.members.filter((m) => (!drills || drilling.has(m) || (calls.get(squadId)?.who.length ?? 0) > 0) && entities.alive(m) && entities.has(m, C.Position) && entities.get(m, C.Soldier)?.onDuty === true && followsSquad(entities, m) &&
       entities.get(m, C.Body)?.conscious !== false && targets.targetOf(m) === 0 && goesToKill(entities, ctx.registry, m, ctx.readers));
-  }), targets, drilling, own);
+  }), targets, drilling, own, alert === 'hearth');
 
   // § Squads, the end of a stair: a rule of the hall, as going to a comrade is.
   const onStairs = toComrades ? foesOnStairs(ctx) : [];

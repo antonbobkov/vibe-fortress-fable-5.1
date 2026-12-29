@@ -1,6 +1,6 @@
 # T-NEW — Under Hearth nobody helps a comrade who fights at the door
 
-**Source:** [play-test 63](../../reports/audits/2026-12-29-playtest-63.md), finding 1 · **Kind:** rule that surprises · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Source:** [play-test 63](../../reports/audits/2026-12-29-playtest-63.md), finding 1 · **Kind:** rule that surprises · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** in progress (t-hearth-helps)
 
 An ambush of ten stood before the door (save `s07-su4-ambush`, Summer 4 of Year 10). I did what the danger line says: [3] Hearth, and every squad at home on Active. Snorri Runedelve went to the door passage alone, had a foe before him, and fought ten goblins for eleven hours until he was dead. Twelve soldiers stood at their posts eight tiles off all that time. Their panel said "5 at post" and "pursue: chase foes".
 
@@ -20,3 +20,27 @@ So Hearth is no disaster, but it never did better, and once it cost a soldier in
 - Or, at the least: the squad's "Now" line says that under Hearth they stay at their posts, and the danger line offers [2] to a hall that has squads.
 
 **Check:** a unit test with one soldier fought in the passage and the squad at a post near by, under Hearth; `s07-su4-ambush` played from the save; the measure of T-1854 (raids and sieges) before and after, since it changes fights.
+
+## The rule and the plan of its measurement
+
+Written on 2026-12-29, before the first run.
+
+**The rule.** Under the Hearth alert *To a comrade* (16 § Squads) works as it does under Watch, with two limits more: the one who is fought must be inside the doors (16's own word for it: under a roof, in no cavern, with something the hall has built or a zone within 8 tiles), and whoever goes must have a way to him under roofs all along, of 60 steps at most. So nobody sets out through a door for one who is fought outside. The rest is as it was: they go together, and not when they are plainly outnumbered. What a soldier on `pursue` does once he sees a foe is not changed: he went out to him under Hearth before.
+
+**The tool** is T-1854's replay (`t-siege-cause`), on the branch `t-hearth-measure` as `test/perf/t1858_hearth_replay.test.ts`: a raid, a siege or an ambush is fought again from the save of the tick it arrives, with and without the rule, with the same moves of combat's chance.
+
+**The states.** The 179 raids and sieges of the twelve nine-year halls `new_*` on `t-siege-cause-states`; and every ambush, raid and siege of twelve halls nobody has replayed, `three-years-p1-5` to `p1-8`, `p2-5` to `p2-8`, `p3-5` to `p3-8`, five years each on today's code without the rule. None is left out and none is added; a job that fails is run again.
+
+**Two ways of playing them,** since the script gives kill orders in many ambushes, and with a kill order the rule does not act:
+
+- *As the script did*: its own orders of those four days. Four fights a state and arm.
+- *As the danger line says*: Hearth, and every squad on Active with no orders, from the arrival of the raid or the spring of the ambush until the party is gone. The script's own orders to squads and its alerts are left out meanwhile; its stations and stances stay. Eight fights a state and arm.
+
+**The number that decides:** all of the hall who die, with the rule less without it, a party (raid, siege or ambush); its interval is the middle 95 % of 10,000 draws of whole halls. The rule goes in if
+
+1. in each of the two ways of playing, over all states together, the mean change is at or below zero, or the upper end of its interval is below 0.2 (one more death in five parties); and
+2. the saved case `s07-su4-ambush` comes out better: fewer of the hall dead in all over 24 fights with the rule than over 24 without.
+
+Else the smaller thing is done: the panel and the danger line say it.
+
+Given apart, and deciding nothing: ambushes, raids and sieges; soldiers and others; who died in the open; foes killed; the saves s18, s19 and s22.

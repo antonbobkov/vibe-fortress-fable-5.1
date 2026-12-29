@@ -152,6 +152,9 @@ export const COMRADE_TILES = 30;
 /** § Squads, to a comrade: how many tiles of walk a soldier leaves the drill for one of the hall who is fought (T-1784; *unmeasured*). */
 export const DRILL_COMRADE_TILES = 16;
 
+/** 16 § Squads, to a comrade: under the Hearth alert, how many steps under roofs he may be away (T-1858). */
+export const HEARTH_COMRADE_STEPS = 60;
+
 /** § Squads, to a comrade: the foes, in percent of those who would fight them, from above which nobody sets out. */
 export const COMRADE_ODDS_PERCENT = 150;
 
