@@ -864,9 +864,6 @@ function marchCall(ctx: TickContext, id: EntityId): TileIndex {
   return tile < 0 || keptByFoe(ctx, id) ? -1 : tile;
 }
 
-/** 27 § The muster, *A foe on the way*: how long one who does not fight stands still before he chooses again. */
-const MUSTER_HOLD_TICKS = 10;
-
 /** Where a raid calls the dwarf to, whatever else is about; -1 for one of no raid, and for a patient. */
 function raidTile(ctx: TickContext, id: EntityId): TileIndex {
   if (!ctx.readers.has('27') || ctx.world.entities.has(id, C.Patient)) return -1;
@@ -1152,9 +1149,10 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
   // *A foe on the way*: a soldier fights it, and anybody else keeps where he is; nobody goes home for a seat meanwhile.
   if (place >= 0) {
     if (host.hasJobs && jobIdOf(ctx, id) !== 0) ctx.jobs.interrupt(id, true);
-    b.behavior = civ ? 'idle' : 'duty';
-    b.activity = civ ? NO_JOB : 'On duty';
-    b.behaviorUntil = civ ? ctx.tick + MUSTER_HOLD_TICKS : b.behaviorUntil;
+    // Not `idle`: the board would find him work at home.
+    if (civ) ctx.world.services.movement?.stopWalking(id);
+    b.behavior = civ ? 'march' : 'duty';
+    b.activity = civ ? MARCHING_ACTIVITY : 'On duty';
     b.targetTile = ctx.world.services.movement?.tileOf(id) ?? -1;
     return;
   }

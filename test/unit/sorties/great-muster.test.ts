@@ -17,11 +17,8 @@ const now = (h: RaidHall): SortieView => h.reader().sent().at(-1)!;
 function thirteen(): { h: RaidHall; party: readonly EntityId[]; asked: GameEvent[] } {
   const h = raidHall({ minDays: 1 });
   const { guard } = fieldSquad(h.w, 'copper', 36, 40, Z);
-  for (const [squadId, x] of [[h.squad, 52], [guard, 32]] as const) {
-    const more = h.w.spawnDwarf({ at: h.w.index(x, 42, Z) });
-    const members = [...h.w.game.world.entities.get(squadId, C.Squad)!.members, more];
-    expect(h.w.game.world.applyCommand({ type: 'SetSquadMembers', squadId, members } as never)).toEqual({ ok: true });
-  }
+  const sixth = h.w.spawnDwarf({ at: h.w.index(52, 42, Z) });
+  expect(h.w.game.world.applyCommand({ type: 'SetSquadMembers', squadId: h.squad, members: [...h.fighters, sixth] } as never)).toEqual({ ok: true });
   const asked: GameEvent[] = [];
   h.w.game.world.onEvents((batch: readonly GameEvent[]) => asked.push(...batch.filter((e) => e.type === 'SortieShort')));
   expect(h.send({ squads: [h.squad, guard], hands: [h.home[0]!] })).toBe('ok');
@@ -59,6 +56,32 @@ describe('27 the muster of thirteen', () => {
     expect(asked).toEqual([]);
     expect([...camped].sort()).toEqual(['hunger', 'sleep', 'thirst']);
     expect(h.lines.join('\n')).toMatch(/has left: 13 dwarves\. Home by [^.]*\.$/m);
+  }, 180_000);
+
+  it('meets a badger on the way to the edge, and nobody goes home for it', () => {
+    const { h, party, asked } = thirteen();
+    const { entities, services } = h.w.game.world;
+    const { map } = h.w.game.world;
+    let badger = 0;
+    let strayed = 0;
+    run(h, 3, () => {
+      if (now(h).state !== 'leaving') return;
+      const tiles = party.map((id) => services.movement!.tileOf(id)).filter((t) => t >= 0);
+      if (badger === 0) {
+        const at = tiles[0]!;
+        badger = h.w.spawnCreature('badger', h.w.index(map.xOf(at) + (map.xOf(at) < map.w / 2 ? 6 : -6), map.yOf(at), Z), 'wild');
+        entities.add(badger, C.Wild, { ...entities.get(badger, C.Wild)!, state: 'attack' });
+      }
+      for (const id of party) {
+        const b = entities.get(id, C.Brain);
+        if (b?.behavior === 'need' && b.targetTile !== services.movement!.tileOf(id)) strayed += 1;
+      }
+    });
+    expect(badger).toBeGreaterThan(0);
+    expect(now(h).state).toBe('away');
+    expect(now(h).members.length).toBeGreaterThanOrEqual(11);
+    expect(strayed).toBe(0);
+    expect(asked).toEqual([]);
   }, 180_000);
 
   it('goes without one in six who does not come, without a question, and the log names them; over a save', () => {
