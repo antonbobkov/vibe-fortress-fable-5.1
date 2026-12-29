@@ -61,3 +61,7 @@ Written on 2026-12-28, before the first run.
 | It holds zero and is wider | Not known; said so |
 
 An arm counts as a cause only if its own interval lies wholly below zero; with five arms one of them may do so by chance, so it is a lead and no more, unless the first comparison says the same.
+
+## Progress
+
+- 2026-12-28 22:15: the probe is written and tried on one raid. The halls play in Measure run 52462467817 (seven jobs; artifacts `case-0` to `case-6`, each with `states/`). Next: put all `states/*` on a branch `t-siege-cause-states` (files at its root), then run `replay:` games of the probe (see its head) on it, and read `out/replay*.json`.
