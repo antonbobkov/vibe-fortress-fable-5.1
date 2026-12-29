@@ -129,7 +129,7 @@ function* entitiesPieces(game: HeadlessGame): Generator<string, void, undefined>
   const { slots, free } = store.exportSlots();
   const n = slots.length;
   const tables = Array.from(store.componentTypes()).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-  yield '{"components":{';
+  yield `{${keyText('components')}{`;
   let before = '';
   for (const type of tables) {
     const table = store.store(type as ComponentType<unknown>);
@@ -157,14 +157,16 @@ function* entitiesPieces(game: HeadlessGame): Generator<string, void, undefined>
     positionY[index] = p.y;
     positionZ[index] = p.z;
   }
-  yield '},"free":';
+  yield `},${keyText('free')}`;
   yield serializeJson(free);
-  yield `,"positionX":${serializeJson(positionX)},"positionY":${serializeJson(positionY)}`;
-  yield `,"positionZ":${serializeJson(positionZ)},"slots":`;
+  for (const [key, axis] of Object.entries({ positionX, positionY, positionZ })) yield `,${keyText(key)}${serializeJson(axis)}`;
+  yield `,${keyText('slots')}`;
   yield* jsonPieces(slots, 1);
   yield '}';
 }
 
+/** A key of an object written out piece by piece. */
+const keyText = (key: string): string => `${JSON.stringify(key)}:`;
 /** Rows of a component's table written at a time. */
 const TABLE_ROWS = 256;
 /** How deep the `systems` section is opened: to the fight of a tale, `27.state.sorties[k].fight`, and a part of it. */
@@ -243,9 +245,9 @@ function* systemsPieces(game: HeadlessGame, never: Set<unknown>): Generator<stri
   for (const id of canonicalKeys([...states.keys()])) {
     const state = states.get(id)?.() ?? null;
     if (id === '27') for (const { fight } of (state as SortiesStateV1 | null)?.sorties ?? []) if (fight !== undefined) never.add(fight);
-    yield `${before}${JSON.stringify(id)}:{"state":`;
+    yield `${before}${keyText(id)}{${keyText('state')}`;
     yield* jsonPieces(state, SYSTEMS_DEPTH - 2, never);
-    yield `,"stateVersion":${serializeJson(state?.stateVersion ?? 1)}}`;
+    yield `,${keyText('stateVersion')}${serializeJson(state?.stateVersion ?? 1)}}`;
     before = ',';
   }
   yield '}';
