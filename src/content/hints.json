@@ -322,7 +322,7 @@
   {
     "id": "hint_study",
     "trigger": "Build › Workshops is shown in a fortress that studies (12 § Studies) while some workshop type is not known: listed under Research, or counted by its last line",
-    "text": "A workshop the hall does not know is researched at one it has. The list ends with them, headed Research: Enter on one orders its trials once that workshop stands. Trials go faster for a dwarf with more of the craft, and one with it at level 5, a migrant too, brings the workshop outright."
+    "text": "A workshop the hall does not know is researched at one it has. The list ends with them, headed Research: Enter orders the trials. More of the craft makes them faster, and a dwarf at level 5, a migrant too, brings the workshop."
   },
   {
     "id": "hint_study_done",

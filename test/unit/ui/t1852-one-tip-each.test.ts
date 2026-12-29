@@ -28,9 +28,9 @@ describe('T-1852 one tip each', () => {
   it('research is explained once: the list of workshops says it all', () => {
     const { hints, hour, said } = setup('t1852-study');
     hints.show('hint_study', 0);
-    expect(said('Trials go faster')).toBe(1);
+    expect(said('level 5')).toBe(1);
     hour({ type: 'StudyCompleted' }, { type: 'WorkshopBrought' });
-    expect(said('Trials go faster')).toBe(1);
+    expect(said('Trials go faster')).toBe(0);
     expect(said('level 5')).toBe(1);
   });
 

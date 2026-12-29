@@ -401,7 +401,7 @@
   "hint.hint_stockpile": "Set up a stockpile [z] so hauled goods have somewhere to go.",
   "hint.hint_stone": "Not every tile of rock gives a stone: about three in ten do. Dig on.",
   "hint.hint_straw": "Straw makes a bed too, and so does flax: gather it and process it at the kitchen. Or let the kept cloth go: [w] in Orders and in Jobs.",
-  "hint.hint_study": "A workshop the hall does not know is researched at one it has. The list ends with them, headed Research: Enter on one orders its trials once that workshop stands. Trials go faster for a dwarf with more of the craft, and one with it at level 5, a migrant too, brings the workshop outright.",
+  "hint.hint_study": "A workshop the hall does not know is researched at one it has. The list ends with them, headed Research: Enter orders the trials. More of the craft makes them faster, and a dwarf at level 5, a migrant too, brings the workshop.",
   "hint.hint_study_done": "Trials go faster for a dwarf with more of the craft they take, and a dwarf with a workshop's craft at level 5 brings that workshop outright. A workshop's panel lists what can be researched there.",
   "hint.hint_thane": "Nobody is Thane. A Thane wishes for something each season, and a wish met cheers the whole fortress. Units [u], then [t] on a dwarf, to give a title.",
   "hint.hint_troll": "Trollkin break doors, and a siege's ram breaks built walls too; raised bridges and rock hold. A metal door holds longest.",
