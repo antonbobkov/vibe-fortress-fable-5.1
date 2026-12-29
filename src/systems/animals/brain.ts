@@ -642,10 +642,9 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
       break;
     }
     case 'flee': {
-      const edge = edgeToFleeTo(host, id);
-      if (edge >= 0) {
+      if (fleesOffMap(host, id)) {
         next.state = 'leave';
-        walk(host, ctx, id, edge);
+        walk(host, ctx, id, edgeTile(host, id));
         break;
       }
       if (threats.length === 0) {
@@ -793,9 +792,10 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
       const walking = host.movement?.walkTarget(id) ?? -1;
       const edge = walking >= 0 && isEdgeTile(host.map, walking) ? walking : edgeTile(host, id);
       if (edge < 0) {
-        // T-1868: with no way out it is gone where it is, but not before a dwarf's eyes: there it runs from him, or stays.
-        if (nearestDwarf(host, at, NEAR_DWARF_RADIUS) === 0) host.despawn(id);
-        else if (threats.length > 0) startFlee(host, ctx, id, next, threats);
+        // T-1868: with no way out it is gone where it is, but not before a dwarf's eyes: there it runs from him.
+        const seer = nearestDwarf(host, at, NEAR_DWARF_RADIUS);
+        if (seer === 0) host.despawn(id);
+        else walk(host, ctx, id, fleeTile(host, id, threats.length > 0 ? threats : [seer]));
         break;
       }
       if (walk(host, ctx, id, edge) === 'arrived' || isEdgeTile(host.map, at)) host.despawn(id);
@@ -993,14 +993,10 @@ function toIdle(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): void 
   host.movement?.stopWalking(id);
 }
 
-/**
- * The edge tile that one that runs with an edge in sight makes for, off the map; -1 when it can come to none and runs on
- * (T-1868), and for vermin, which lives here (08 § Vermin), and the one of its kind (the pale hart).
- */
-function edgeToFleeTo(host: BrainHost, id: EntityId): TileIndex {
+/** One that runs with an edge in sight is off the map: but not vermin, which lives here (08 § Vermin), nor the one of its kind (the pale hart). */
+function fleesOffMap(host: BrainHost, id: EntityId): boolean {
   const species = speciesOf(host, id);
-  if (host.facts.isVermin(species) || host.facts.isOnly(species) || !edgeWithinPerception(host, id)) return -1;
-  return edgeTile(host, id);
+  return !host.facts.isVermin(species) && !host.facts.isOnly(species) && edgeWithinPerception(host, id);
 }
 
 export function startFlee(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild, threats: readonly EntityId[]): void {
@@ -1008,10 +1004,9 @@ export function startFlee(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
   delete w.defendFrom;
   delete w.unseenSince;
   ctx.emit({ type: 'CreatureFled', id, from });
-  const edge = edgeToFleeTo(host, id);
-  if (edge >= 0) {
+  if (fleesOffMap(host, id)) {
     w.state = 'leave';
-    walk(host, ctx, id, edge);
+    walk(host, ctx, id, edgeTile(host, id));
     return;
   }
   w.state = 'flee';

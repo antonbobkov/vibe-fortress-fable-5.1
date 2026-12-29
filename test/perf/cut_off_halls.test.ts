@@ -47,6 +47,7 @@ class Play {
   readonly vanished: Record<string, number> = {};
   /** By where it vanished: with a dwarf within 20 tiles in sight of it. */
   seenVanish = 0;
+  readonly seenKinds: Record<string, number> = {};
   private sum: Record<string, number> = {};
   private readonly done: Record<string, number> = {};
   private readonly bitten = new Set<number>();
@@ -86,7 +87,7 @@ class Play {
     if (p === undefined || p.x === 0 || p.y === 0 || p.x === map.w - 1 || p.y === map.h - 1) { this.left[kind] = (this.left[kind] ?? 0) + 1; return; }
     this.vanished[kind] = (this.vanished[kind] ?? 0) + 1;
     const { entities, readers } = this.game.world;
-    if (entities.with(C.Labors).some((d) => { const q = entities.get(d, C.Position); return q !== undefined && q.z === p.z && Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)) <= 20 && readers.pathing.lineOfSight(this.at(id), this.at(d)); })) this.seenVanish += 1;
+    if (entities.with(C.Labors).some((d) => { const q = entities.get(d, C.Position); return q !== undefined && q.z === p.z && Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)) <= 20 && readers.pathing.lineOfSight(this.at(id), this.at(d)); })) { this.seenVanish += 1; this.seenKinds[kind] = (this.seenKinds[kind] ?? 0) + 1; }
   }
 
   private see(e: Record<string, unknown> & { type: string }): void {
@@ -227,7 +228,7 @@ class Play {
 
   figures(): Record<string, unknown> {
     return { hash: this.game.hash(), days: this.rows.length, folk: this.rows.at(-1)?.['folk'] ?? 0, msPerTick: Math.round((this.ms / Math.max(1, this.rows.length * TICKS_PER_DAY)) * 1000) / 1000,
-      deaths: this.deaths, done: this.done, cutJobs: this.cutJobs, untold: this.untold, back: this.back, hints: this.hints, left: this.left, vanished: this.vanished, seenVanish: this.seenVanish, bitten: this.bitten.size, rows: this.rows };
+      deaths: this.deaths, done: this.done, cutJobs: this.cutJobs, untold: this.untold, back: this.back, hints: this.hints, left: this.left, vanished: this.vanished, seenVanish: this.seenVanish, seenKinds: this.seenKinds, bitten: this.bitten.size, rows: this.rows };
   }
 }
 

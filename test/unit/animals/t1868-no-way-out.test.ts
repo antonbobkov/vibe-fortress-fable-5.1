@@ -25,17 +25,21 @@ function pen(seed: string, gap = false) {
 }
 
 describe('T-1868 an animal with no way out of the map', () => {
-  it('runs from what frightens it, and is not gone', () => {
+  it('runs from the dwarf who frightened it, and is not gone before his eyes', () => {
     const { w, e, deer, state } = pen('t1868-fright');
-    w.spawnDwarf({ at: w.index(12, 20, Z) });
-    let ran = false;
+    const dwarf = w.spawnDwarf({ at: w.index(12, 20, Z) });
+    const tiles = new Set<number>();
     for (let t = 0; t < 400; t += 1) {
       w.step(1);
-      ran ||= state() === 'flee';
       expect(e.alive(deer), `tick ${t}`).toBe(true);
+      tiles.add(w.game.movement.tileOf(deer));
     }
-    expect(ran).toBe(true);
+    expect(state()).toBe('leave');
+    expect(tiles.size, 'it runs').toBeGreaterThan(3);
     expect(roundTrip(w.game).game.hash()).toBe(w.game.hash());
+    e.destroy(dwarf);
+    w.step(20);
+    expect(e.alive(deer), 'out of sight it gets away').toBe(false);
   });
 
   it('leaves the map when there is a way', () => {
