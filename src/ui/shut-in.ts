@@ -100,6 +100,12 @@ export function storeOutOfReach(readers: ReaderSet, from: TileIndex, need: ShutN
   return items.countAvailable(FILTER[need]) > 0 && items.findItem(FILTER[need], from, 'walker', { reservable: true }) === 0;
 }
 
+/** Nothing for `need` lies on the walker label of `from`: no store there, and for thirst no well or water either. */
+export function goesWithout(readers: ReaderSet, from: TileIndex, need: ShutNeed): boolean {
+  return readers.of<ItemsReader>('13').findItem(FILTER[need], from, 'walker', { reservable: true }) === 0 &&
+    (need !== 'thirst' || readers.of<DwarvesReader>('10').drinkingWater(from) < 0);
+}
+
 /** The dwarves the alert Cut off (`cut-off.ts`) knows of now, for each reader set. */
 const cutOffNow = new WeakMap<ReaderSet, ReadonlySet<EntityId>>();
 
@@ -108,9 +114,16 @@ export function markCutOff(readers: ReaderSet, ids: ReadonlySet<EntityId>): void
   cutOffNow.set(readers, ids);
 }
 
-/** 24 § Announcements and the log, Cut off: something built, shut or dug away keeps the dwarf from the drink or the food, needed yet or not. */
+/** The dwarves with no way home now, as the note No way home (`way-home.ts`) last found them. */
+const noWayHomeNow = new WeakMap<ReaderSet, ReadonlySet<EntityId>>();
+
+export function markNoWayHome(readers: ReaderSet, ids: ReadonlySet<EntityId>): void {
+  noWayHomeNow.set(readers, ids);
+}
+
+/** 24 § Announcements and the log, Cut off and No way home: something built, shut or dug away keeps the dwarf from the drink or the food, needed yet or not. */
 export function isCutOff(readers: ReaderSet, id: EntityId): boolean {
-  return cutOffNow.get(readers)?.has(id) === true;
+  return cutOffNow.get(readers)?.has(id) === true || noWayHomeNow.get(readers)?.has(id) === true;
 }
 
 /**

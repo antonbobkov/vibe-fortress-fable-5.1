@@ -28,7 +28,7 @@ import {
   ORDER_COUNT_BIG_STEP, ORDER_COUNT_MAX, ORDER_COUNT_MIN, ORDER_FINISHED_MAX, ORDER_KEEP_DEFAULT, ORDER_RECENT_MAX,
 } from '../constants';
 import { inputStep } from '../input-step';
-import { materialOptionText, orderMaterials, type MaterialOption } from '../order-materials';
+import { anyMaterialText, materialOptionText, orderMaterials, type MaterialOption } from '../order-materials';
 import { jobLabor, jobWait } from '../job-wait';
 import { buildCostText, onlyTraded, tradedText } from '../workshop-cost';
 import { alternativesName, inputWords, trialInput, unitsFor, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, lackItemName, jobBlockText, keepCounts, listText, lackHeld, lackText, materialKept, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
@@ -1488,6 +1488,11 @@ export class OrdersPanel {
     if (typeof filter === 'number') return materials.byIndex(filter)?.name ?? ctx.strings.get('ui.orders.any_material');
     return materials.byId(filter)?.name ?? ctx.strings.get('ui.orders.material_class', { class: filter });
   }
+  /** The selected order's material in words: its filter, or any but what is scarce here and left (12 § Scarce materials). */
+  orderMaterialText(ctx: PanelContext, order: WorkOrder): string {
+    const recipe = order.materialFilter === null || order.materialFilter === '' ? this.reader(ctx)?.recipe(order.recipe) : undefined;
+    return recipe === undefined || recipe.transform === true ? this.materialName(ctx, order.materialFilter) : anyMaterialText(ctx.strings, orderMaterials(ctx, recipe));
+  }
   /** The picker's material in words, with what the store holds of it: "lanternwood (12)". */
   pickerMaterialText(ctx: PanelContext, recipe: RecipeRow | undefined): string {
     const id = this.picker.material;
@@ -2065,7 +2070,7 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
       ]);
       const transform = reader.recipe(order.recipe)?.transform === true;
       actionRow(s, col, row + 4, width, [
-        { text: strings.get('ui.orders.material', { material: panel.materialName(ctx, order.materialFilter) }), run: () => panel.openMaterials(ctx) },
+        { text: strings.get('ui.orders.material', { material: panel.orderMaterialText(ctx, order) }), run: () => panel.openMaterials(ctx) },
         // A transform recipe offers its target type too (12 § Work orders).
         ...(transform ? [{ text: strings.get('ui.orders.target', { target: panel.targetName(ctx, order.targetType) }), run: () => panel.nextTarget(ctx) }] : []),
       ]);
