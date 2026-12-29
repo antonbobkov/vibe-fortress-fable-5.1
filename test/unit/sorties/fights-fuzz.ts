@@ -10,12 +10,14 @@ import { sortieRecord } from '@app/sortie-record';
 import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { pocketClock, type CrossingRow, type PocketGood, type PocketInput, type PocketMarks, type PocketOurs, type PocketResult } from '@core/pocket';
+import type { Registry } from '@core/registry';
 import { serializeJson } from '@core/serialize';
 import type { TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import { placeKey, type SortieOrder } from '@systems/sorties';
 import { PLACE_WAVE_BUILT } from '@systems/sorties/constants';
 import { TURN_BACKS } from '@systems/sorties/order';
+import { TALE_LINES_HOLD, TALE_LINES_MOST, writeTale } from '@systems/sorties/tale';
 import type { ArenaSquad } from '../../scenarios/wild-squad-arena';
 import { dice } from './raids-fuzz';
 import { raidHall } from './raid-hall';
@@ -115,6 +117,22 @@ export function wrongWith(input: PocketInput, r: PocketResult): string[] {
   return [...new Set(out)];
 }
 
+/** What § The tale promises of every tale: the road, the going in, each who fell and how many came home, and words with nothing missing. */
+export function wrongTale(input: PocketInput, r: PocketResult, registry: Registry): string[] {
+  const went = input.party.squads.reduce((n, s) => n + s.members.length, 0) + input.party.hands.length;
+  const tale = writeTale(input, r, { place: 'Crow Hill', days: 3, way: 'ne', left: input.startTick, went, beasts: [], lost: r.home.length === 0, nth: r.ticks % 7, seed: input.seed, name: () => 'Dorin Tin' }, registry);
+  const text = tale.map((l) => l.text).join(' ');
+  const out: string[] = [];
+  if (tale.length > (input.ground.kind === 'hold' ? TALE_LINES_HOLD : TALE_LINES_MOST)) out.push(`the tale has ${tale.length} lines`);
+  for (const beat of ['road', 'in.', 'home.']) if (!tale.some((l) => l.beat.startsWith(beat))) out.push(`the tale has no ${beat} (${tale.map((l) => l.beat).join()})`);
+  if (/[{}]|undefined|NaN| {2}| ,/.test(text) || tale.some((l) => l.text === '')) out.push(`the tale says "${tale.find((l) => l.text === '' || /[{}]|undefined|NaN| {2}| ,/.test(l.text))?.beat}: ${text.slice(0, 300)}"`);
+  for (const d of r.dead) {
+    const name = (input.party.rows.find((row) => row.id === d.id)?.components['Creature'] as { name?: string } | undefined)?.name ?? '';
+    if (!text.includes(name.split(' ')[0] as string)) out.push(`the tale does not name one who fell (${tale.map((l) => l.beat).join()})`);
+  }
+  return out;
+}
+
 const OURS: readonly Omit<PocketOurs, 'key'>[] = [
   { what: 'item', good: 'bar', material: 'silver', count: 6 }, { what: 'item', good: 'axe', material: 'steel', quality: 4, count: 1 },
   { what: 'animal', good: 'goat', count: 1, name: 'Bim' }, { what: 'animal', good: 'mule', count: 1 }, { what: 'body', good: 'dwarf', count: 1, name: 'Urist' },
@@ -161,7 +179,7 @@ export function playFights(options: { readonly seed: number; readonly fights: nu
     try {
       r = new Pocket(input).seal();
       count(`${place.kind}.${r.outcome}`);
-      for (const f of wrongWith(input, r)) faults.push(`${what}: ${f}`);
+      for (const f of [...wrongWith(input, r), ...wrongTale(input, r, w.game.registry)]) faults.push(`${what}: ${f}`);
       const again = new Pocket(JSON.parse(serializeJson(input)) as PocketInput);
       while (!again.runTo(again.ticks + 1 + roll(40)));
       if (serializeJson(again.result()) !== serializeJson(r)) faults.push(`${what}: the record plays another fight`);
