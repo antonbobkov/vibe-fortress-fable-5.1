@@ -1053,6 +1053,10 @@ export class FortressScreen implements Screen {
     this.tool.priority = PRIORITY_DEFAULT;
     this.build.priority = PRIORITY_DEFAULT;
     this.zones.rooms.reset();
+    this.stocks.reset();
+    this.build.reset();
+    this.wantsNow = null;
+    this.selection = null;
     // The first dwarves of every fortress have the same ids: one marked in the last would stand marked in this one.
     this.units.marks.clear();
   }

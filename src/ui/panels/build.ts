@@ -272,6 +272,14 @@ export class BuildTool {
     return this.category !== null && this.armed;
   }
 
+  /** Another game is on the screen: its clock may read the same, and its stock is another. */
+  reset(): void {
+    this.counts.tick = -1;
+    this.cache = null;
+    this.tally = null;
+    this.given = { tick: -1, ids: new Set() };
+  }
+
   cancel(): void {
     this.category = null;
     this.armed = false;
