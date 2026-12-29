@@ -566,8 +566,8 @@ export class StockpileStore {
   }
 
   /**
-   * 13 § Stockpiles (T-677): the stockpile's filter takes the item (a container that holds goods for its goods, an empty
-   * container it wants), whatever its linked sources and a hospital's supply limits say. An item that does not belong on
+   * 13 § Stockpiles (T-677): the stockpile's filter takes the item (a container that holds goods for any of them: one turnip
+   * gone bad sends no barrel out of the larder; an empty container it wants), whatever its linked sources and a hospital's supply limits say. An item that does not belong on
    * the stockpile it lies on is moved off it.
    */
   belongs(spId: EntityId, itemId: EntityId): boolean {
@@ -577,7 +577,7 @@ export class StockpileStore {
     const c = this.core.container(itemId);
     if (c !== undefined && c.contents.length > 0) {
       if (this.isCompost(spId)) return false;
-      return c.contents.every((inner) => {
+      return c.contents.some((inner) => {
         const x = this.core.get(inner);
         return x !== undefined && this.spFilterAccepts(spId, sp.filter, x);
       });
