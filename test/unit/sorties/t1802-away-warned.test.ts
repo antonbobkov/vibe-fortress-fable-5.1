@@ -35,7 +35,7 @@ describe('T-1802 a warning while a party of ours is out', () => {
   }, 240_000);
 
   it('names no squad that could be woken while the only one is away', () => {
-    const h = raidHall({ minDays: 1 });
+    const h = raidHall({ squad: 'iron5', minDays: 1 });
     expect(h.send()).toBe('ok');
     expect(calmTail(strings, h.w.readers)).not.toContain('No soldier');
     h.w.until(() => h.reader().sent().at(-1)!.state === 'away', 2 * TICKS_PER_DAY);
