@@ -63,6 +63,7 @@ export function taleReaders(live: ReaderSet, place: TalePlace, lights: () => Tal
     w: land.w, h: land.h, d: land.d,
     kindAt: (i) => { const j = changed(i); return j < 0 ? land.kindAt(i) : real.kindAt(j); },
     materialAt: (i) => { const j = changed(i); return j < 0 ? land.materialAt(i) : real.materialAt(j); },
+    groundUnder: (i) => (changed(i) < 0 ? place.under.get(i) : undefined),
     flagsAt: (i) => {
       const j = fromPlace(i);
       if (j < 0) return land.flagsAt(i);

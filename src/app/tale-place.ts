@@ -48,6 +48,8 @@ export interface TalePlace {
   /** What burns or drifts there of itself. */
   readonly alive: ReadonlyMap<TileIndex, readonly DressThing[]>;
   readonly hill: ReadonlySet<TileIndex>;
+  /** The stuff of the ground under a plant or a boulder, where it is not that of the rock beneath it. */
+  readonly under: ReadonlyMap<TileIndex, number>;
   /** Where the party sets a torch down as it comes by, in its order. */
   readonly torches: readonly TileIndex[];
   /** What is lit without the party: a camp's fire, a pool of magma. */
@@ -100,6 +102,7 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
   const things = new Map<TileIndex, DressThing[]>();
   const alive = new Map<TileIndex, DressThing[]>();
   const hill = new Set<TileIndex>();
+  const grounds = new Map<TileIndex, number>();
   const chance = (what: number, x: number, y: number): number => hashInts(salt, what, x, y) % 1000;
   /** Slow change over the place, 0 to 1000, each `what` with a period of its own: its points are drawn once. */
   const nets = new Map<number, Float32Array>();
@@ -229,10 +232,10 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
     }
     return rows[0]?.id ?? '';
   };
-  /** A plant or a boulder on a tile: the ground under it is drawn of the rock below, so without grass on it that is given the floor's own stuff. */
+  /** A plant or a boulder on a tile: the ground under it is drawn of the rock below, so without grass on it the floor's own stuff is kept for that. The rock itself stays as it is: it is seen from within the hill and from a cave. */
   const stand = (i: TileIndex, kind: TileKind, material: number): void => {
     const under = map.below(i);
-    if (map.kindAt(under) === TileKind.Wall && !(map.hasFlag(i, TileFlag.Grass) && map.hasFlag(i, TileFlag.Outdoor))) map.material[under] = map.materialAt(i);
+    if (map.kindAt(under) === TileKind.Wall && !(map.hasFlag(i, TileFlag.Grass) && map.hasFlag(i, TileFlag.Outdoor))) grounds.set(i, map.materialAt(i));
     map.kind[i] = kind;
     map.material[i] = material;
   };
@@ -494,5 +497,5 @@ export function talePlace(input: PocketInput, registry: Registry, land: { readon
     torches.push(at({ x: camp.x + 2, y: camp.y }, top));
   }
 
-  return { map, biome, was, things, alive, hill, torches: torches.filter(floor), fires };
+  return { map, biome, was, things, alive, hill, under: grounds, torches: torches.filter(floor), fires };
 }
