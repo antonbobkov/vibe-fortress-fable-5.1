@@ -355,7 +355,7 @@ export class AnnouncementLog {
   /** The same for one of theirs who is fought, by who it is, and by 0 for a foe near the station (16 § Squads). */
   private readonly ownCalled = new Map<number, number>();
   /** The once-a-season lines of farm plots whose crops the heat has stopped (`announceHeat`; not saved). */
-  private readonly heat = new HeatWatch();
+  private heat = new HeatWatch();
   /** The day's line of each kind of news that comes to one dwarf after another (`LOG_CROWDS`) and the dwarves it names (`announceCrowd`; not saved). */
   private readonly crowds = new Map<string, { line: LogLine; ids: number[]; names: string[]; told: { readonly n: number; readonly tick: number } }>();
   /** The day's miserable line, the dwarves it names and the reasons each gave (`announceMiserable`). */
@@ -404,6 +404,22 @@ export class AnnouncementLog {
   /** A story line's words: its own, or another of its wordings (24 § Announcements and the log, More than one voice). The line keeps its key. */
   private voiced(key: string, params: Readonly<Record<string, string | number>> = {}, when: readonly string[] = []): string {
     return this.voices.say(key, this.strings.get(key), params, when);
+  }
+
+  /**
+   * Another fortress, or this one from an earlier save: nothing is told of yet. What was told last is told by its tick, and a tick of
+   * the game before may lie years ahead of the clock: until then "once a day" would be never.
+   */
+  reset(): void {
+    this.lines.length = 0;
+    this.engagement = this.obsidianLine = this.dawnLine = this.evening = this.miserable = this.bleeding = this.burials = this.drove = this.arriving = this.awaited = null;
+    this.restlessNight = this.waterDay = this.bedDay = -1;
+    this.shutCoffins = '';
+    this.calledTold = -Infinity;
+    this.shutIn.reset();
+    this.heat = new HeatWatch();
+    for (const told of [this.killsTold, this.tradersFallen, this.seen, this.frostLines, this.restlessBlows, this.theftLines, this.starving, this.ownCalled, this.crowds, this.masterworks,
+      this.thoughtLines, this.partyTiles, this.monsterLines, this.deaths, this.strikes, this.drivenOff, this.filling]) told.clear();
   }
 
   /** Load the rows systems registered (`register.announcement`). */
