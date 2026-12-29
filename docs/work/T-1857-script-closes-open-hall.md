@@ -7,3 +7,32 @@ The script began a cistern in hall p1-2 and never finished it. Its floodgate sto
 - Finish the cistern, or wall up its stair when the floodgate does not get built.
 - When the alert names a way in, close it as a player would.
 - Check: `test/perf/t1854_way_in.test.ts` on branch `t-siege-cause` finds such a way in a save.
+
+## What was changed
+
+- The stair of a cistern is dug only once the floodgate stands, where its foot would come beside the floodgate's tile (`cistern-well.ts`). In p1-2 it did: the tunnel there is three tiles long.
+- A floodgate whose building has nothing left to be built of is ordered again; one that is broken or taken away before the brook comes in is placed again.
+- The way in that the Hearth alert names is closed once the alert is Calm and nobody hostile is on the map (`three_years_open_way.ts`): the wall or door under way there first, a door set to lock on alert, else a wall on the first floor inside, or a door where a wall would cut off part of the hall. It looks again once a day until the hall is shut.
+
+Tests: `test/unit/t1857-script-closes-open-hall.test.ts`, three, each failing without its mend.
+
+## The base sweep: the plan
+
+Written before any of its results were read.
+
+**Halls.** The twelve of the [week's sweep](../../reports/audits/2026-12-28-week-sweep.md), nine years each (p0-1, p0-2, p1-1, p1-2, p2-1, p2-2, p2-3, p3-1, p3-2, p4-1, p4-2, p4-3), with `test/perf/long_halls.test.ts`, which is the week's tool with more counted. The report's "now" (f09211090) is played again beside it in the same jobs, with its own script, so that tick times come from the same machines and the new counts exist for both. A save is loaded and played beside the game every 41 days in both.
+
+**Arms on today's code**, the same halls and years, each a commit with one thing off:
+- `pain`: the mend of pain (8385ddb2c, 86f20d1f6);
+- `curve`: a level above 10 adds 5 to the quality roll again, not 2 (T-1818).
+
+**What is compared, and what counts as a finding.** The mean over the pairs, with the middle 95 of 100 of 10,000 draws of whole halls.
+
+| Question | Compared | A finding if |
+|---|---|---|
+| Broken | today and f09211090 | any crash, broken rule or parting of a loaded game; a hall that ends below seven dwarves; a tick in Years 5 to 9, or a save, more than a tenth up with its interval above zero |
+| Pain | today and `pain` | the shares of dwarves in pain and in pain without a wound, at work, and the mood change with the interval clear of zero. Too easy: the mood is up by 5 or more, or deaths are halved with the interval below zero |
+| The stair rule | today and f09211090, deaths within four days of an ambush, a raid or a siege, soldiers and others apart | the interval is clear of zero. The clean test of the rule is T-1836's own (193 ambushes, 282 raids), so this can only contradict it, not prove it |
+| Wealth | what it is made of on 12-21 and now, from saves there are; then today and `curve` | T-1818 is the cause if the saves show the fall in goods that crafts pay for, and `curve` trades and owns more with the interval above zero |
+
+Whole halls part company at the first changed roll, so a difference between two sweeps is mostly chance: what the interval holds to be zero is reported as not shown, not as no change.

@@ -39,6 +39,7 @@ import { attachThreeYearsMeasurements, note, observeImmigration, stepThreeYears,
 import { keepWaterInside, watchCistern } from './three_years_cistern';
 import type { CisternWork } from './cistern-well';
 import { askGalleryHatch, galleryColumn, galleryFloor, galleryPost, galleryShut, galleryReserved, keepGallery, keepGalleryHatch, type Gallery } from './three_years_army';
+import { closeOpenWay } from './three_years_open_way';
 import { GATE_JOURNAL, journalGate } from './three_years_gate_journal';
 import { SAPPER_DEPTH, SAPPER_START_RADIUS } from '@systems/threats/constants';
 import { keepMasonStone, stoneInReach } from './three_years_mason';
@@ -452,6 +453,8 @@ export interface FortressState {
   forgeBuiltDay?: number;
   /** T-663: the cistern under the hearth hall and its well (null where the brook is too far; undefined until planned). */
   cistern?: CisternWork | null;
+  /** T-1857: whether the Hearth alert stood at the last look, whether it named a way in not yet closed, the tick that was last looked at, and a door hung to close one (`closeOpenWay`). */
+  openWay?: { alert: boolean; open: boolean; looked: number; door?: number };
   /** T-663: false where the script does not bring water inside (the defence fortress); on by default. */
   waterInside?: boolean;
   /** T-835: the gate's gallery for the marksdwarves (three_years_army.ts; null where no site fits, undefined until planned). */
@@ -3636,6 +3639,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   keepShaftsFilled(w, state);
   keepSoilLined(w, state);
   if (state.strongSquad === true) wallFarmUnderside(w, state);
+  closeOpenWay(w, state, w.game.world.fortress.alert === 'calm' && !threatOnMap(w));
 
   // T-518: a gate door a siege's trollkin broke is placed again, as a player rebuilds it.
   // T-846: a gate door broken by breakers, and how long since (counted again from each alert while it
