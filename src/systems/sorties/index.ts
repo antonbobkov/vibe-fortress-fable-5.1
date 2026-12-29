@@ -672,6 +672,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       lacks: () => this.lacks(),
       marchTile: (id) => this.road.marchTile(this.live(), id),
       marchNeeds: (id) => this.road.marks(this.live(), id),
+      setOut: (id) => this.live()?.state === 'leaving' && this.road.marchTile(this.live(), id) >= 0,
+      campNeeds: (id) => (this.ctxRef === null ? null : this.road.campMarks(this.live(), id, this.ctxRef)),
       waits: (id) => this.ctxRef !== null && this.road.atPlace(this.live(), id, this.ctxRef),
       grudges: () => this.book.read((artifact) => this.isAway(artifact)),
       lostAt: (key) => this.lostAt(key),

@@ -77,7 +77,12 @@ export const MARCH_DAYS = 1;
 /** One is there within so many tiles of its place; looked at every so many ticks. */
 export const MUSTER_REACH = 2;
 export const MUSTER_LOOK_TICKS = 10;
-/** Who is called eats, drinks and sleeps before setting out, from these marks on; and a want met on the way to the edge, from its own mark. */
+/** Who has come once need only be within so many tiles, and so many levels, of his place when they step off. */
+export const MUSTER_NEAR = 20;
+export const MUSTER_NEAR_LEVELS = 3;
+/** One in so many of a party may be missing when the time is up, or be unable to come: the others go without him and without a question. */
+export const MUSTER_SPARE = 6;
+/** Who is called eats, drinks and sleeps before setting out, from these marks on. Later he does so where he is, a want from its own mark. */
 export const MUSTER_NEEDS = { thirst: 40, hunger: 40, rest: 30 } as const;
 /** Somebody is missing when the time is up: so many days more the others wait, for the player's word or on it. */
 export const MUSTER_WAIT_DAYS = 1;

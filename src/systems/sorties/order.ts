@@ -49,7 +49,7 @@ export type MissingWhy = StaysWhy | 'dead' | 'sleeps' | 'eats' | 'drinks' | 'foe
 /** Who of a party that is called has come, and who has not. */
 export interface Muster {
   readonly here: readonly EntityId[];
-  readonly missing: readonly { readonly id: EntityId; readonly why: MissingWhy }[];
+  readonly missing: readonly { readonly id: EntityId; readonly why: MissingWhy; /** He had come, and is gone again. */ readonly came?: true }[];
   /** The time is up and somebody is missing: the player is asked, and with no answer it is called off then. */
   readonly asks?: Tick;
 }
