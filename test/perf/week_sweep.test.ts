@@ -187,15 +187,15 @@ class Watch {
 }
 
 /**
- * T-1836: every ambush played four times from one moment: three loads of the game run beside it from the tick an ambush is sprung,
- * under the same commands of the script, to `FORK_TICKS` after the ambush is sprung: without the held end of a stair, without the front
- * of a tile (T-1630), and without both. The game itself has both. Who died in each.
+ * T-1836, the second measurement: every ambush played three times from the tick it is sprung, to `FORK_TICKS` after it, under the same
+ * commands of the script: the game itself as today (no held end of a stair), a load with the rule, and a load without the front of a
+ * tile (T-1630). Who died in each.
  */
 const FORK_TICKS = 1800;
 const flag = globalThis as { NO_STAIR?: boolean; NO_FRONT?: boolean };
 interface Side { dead: [number, string, boolean][]; foes: number; held: number; onStair: number; trace: string[] }
-const ARMS = [[false, false], [true, false], [false, true], [true, true]] as const;
-const ARM_NAMES = ['rule', 'none', 'rule-nocap', 'none-nocap'];
+const ARMS = [[true, false], [false, false], [true, true]] as const;
+const ARM_NAMES = ['none', 'rule', 'none-nocap'];
 class Forks {
   readonly rows: { sprung: number; party: number; size: number; soldiers: number; sides: Record<string, Side> }[] = [];
   private beside: HeadlessGame[] = [];
@@ -254,7 +254,7 @@ class Forks {
     if (entities.with(C.Soldier).some((id) => { const p = entities.get(id, C.Position); if (p === undefined) return false; const t = g.map.index(p.x, p.y, p.z); return g.map.kindAt(t) >= 5 && g.map.kindAt(t) <= 6 && foes.has(t); })) side.onStair += 1;
   }
 
-  /** Three loads of the game as it stands at the end of the tick in which an ambush is sprung. */
+  /** Two loads of the game as it stands at the end of the tick in which an ambush is sprung. */
   private fork(): void {
     const { entities } = this.a.world;
     const none = (): Side => ({ dead: [], foes: 0, held: 0, onStair: 0, trace: [] });
@@ -262,7 +262,7 @@ class Forks {
     this.row = { sprung: this.a.tick, party: this.sprung, size: entities.get(this.sprung as never, C.Party)?.members.length ?? 0, soldiers: this.guards.size, sides: Object.fromEntries(ARM_NAMES.map((n) => [n, none()])) };
     this.rows.push(this.row);
     this.sprung = 0;
-    this.beside = [1, 2, 3].map((k) => {
+    this.beside = [1, 2].map((k) => {
       const { game } = roundTrip(this.a);
       game.world.onEvents((batch) => { if (this.beside.includes(game)) for (const e of batch) this.see(game, k, e as never); });
       return game;
