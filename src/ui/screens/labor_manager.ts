@@ -20,6 +20,7 @@
 import type { Command } from '@core/commands';
 import { PRIORITY_MAX, PRIORITY_MIN } from '@core/constants';
 import type { ReaderSet } from '@core/readers';
+import { C } from '@core/components';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import type { KeyPress } from '@platform/input';
