@@ -2360,7 +2360,11 @@ function keepInnerLine(w: TestWorld, state: FortressState): void {
   // (`three-years-p4-3`, day 193) shut eighteen civilians in the shaft with an ambush that had hidden
   // there, where on its grace they had come in and the squad hunted the ambush in the halls (nine dead).
   // T-1471: and one walled beside its mouth that is still a way in (`tunnelStillOpen`).
-  const oldTunnel = (state.tunnels ?? []).some((t) => t.walled && (t.sealed !== true || tunnelStillOpen(w, t)) && t.into >= 0 && inFrontOfLine(w, state, t.into)) && threatOnMap(w);
+  // The week's sweep of 2026-12-27: but not while one of the hall is still in front of the line. On `three-years-p3-1` (day 398)
+  // a tunnel of a year before, which no wall could shut, locked the line 35 ticks after an ambush sprang outside: seven soldiers
+  // in steel stood behind it while the ambush, in by the gate, killed seventeen on the stair. Set to lock on the alert, the
+  // doors wait their grace for whoever is out there, and the soldiers can go to him.
+  const oldTunnel = !folkInFront(w, state) && (state.tunnels ?? []).some((t) => t.walled && (t.sealed !== true || tunnelStillOpen(w, t)) && t.into >= 0 && inFrontOfLine(w, state, t.into)) && threatOnMap(w);
   const hearth = w.game.world.fortress.alert === 'hearth';
   const lookOut = state.looking !== undefined && lookersBehind(w, state);
   // T-897: once the look has found something, the line stands open only for those who stood in front of
@@ -4109,7 +4113,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
       // stationed at a mouth in the coal drift so, and the line locked with it in front.
       const mouthBehind = line && mouth >= 0 && !inFrontOfLine(w, state, mouth) && w.readers.pathing.labelOf(mouth, 'walker') === insideLabel;
       const tunnelFront = mouth >= 0 && line && !mouthBehind;
-      const outdoors = (raid && !(siege && line) && !waitBelow && !tunnelFront && !(ambushOnly && ambushIn.length > 0)) || hunted.length > indoors.length + ambushIn.length || mustering;
+      const outdoors = (raid && !(siege && line) && !waitBelow && !standingDown && !tunnelFront && !(ambushOnly && ambushIn.length > 0)) || hunted.length > indoors.length + ambushIn.length || mustering;
       const atMouth = raid && mouth >= 0 && !tunnelFront && w.readers.pathing.passable(mouth, 'walker') && (squad?.members ?? []).some((id) => {
         const q = ent.get(id, C.Position);
         return q !== undefined && w.readers.pathing.reachable(w.index(q.x, q.y, q.z), mouth, 'walker');
@@ -4512,15 +4516,23 @@ function armedSoldiers(w: TestWorld, state: FortressState, adults: readonly numb
   return [...new Set([...members, ...down])].filter((id) => adults.includes(id) && combat.weaponOf(id) !== 0).length;
 }
 
-/** T-575: the squads' members leave them for the alert, as civilians, and are kept to be put back. */
+/**
+ * T-575: the squads' members who are outdoors leave them for the alert, as civilians, and are kept to be put back: on duty they
+ * would fight the ambush where it finds them, one at a time. Those below stay in the squad and on duty, at a post behind the
+ * second line. Until the week's sweep of 2026-12-27 all of them were stood down, and called up again only once an ambusher was
+ * seen in the halls, some 150 ticks after the alarm: the goblins held the stair by then. No player sends his guards to bed
+ * at an alarm.
+ */
 function standDown(w: TestWorld, state: FortressState): void {
+  const ent = w.game.world.entities;
   for (const sid of meleeSquads(state)) {
     const members = w.readers.of<CombatReader>('16').squads().find((sq) => sq.id === sid)?.members ?? [];
-    if (members.length === 0) continue;
-    state.stoodDown = [...new Set([...(state.stoodDown ?? []), ...members])];
+    const out = members.filter((id) => (ent.get(id, C.Position)?.z ?? state.hallZ) >= state.z);
+    if (out.length === 0) continue;
+    state.stoodDown = [...new Set([...(state.stoodDown ?? []), ...out])];
     const from = (state.stoodDownFrom ??= {});
-    for (const id of members) from[id] = sid;
-    command(w, { type: 'SetSquadMembers', squadId: sid, members: [] });
+    for (const id of out) from[id] = sid;
+    command(w, { type: 'SetSquadMembers', squadId: sid, members: members.filter((id) => !out.includes(id)) });
   }
 }
 
@@ -4552,6 +4564,13 @@ function keepSecondFit(w: TestWorld, state: FortressState, fit: (id: number) => 
   const from = (state.stoodDownFrom ??= {});
   for (const id of out) from[id] = sid;
   command(w, { type: 'SetSquadMembers', squadId: sid, members: kept });
+}
+
+/** One of the hall, awake and on this map, is in front of the second line: on the stair, in the gatehouse or outdoors. */
+function folkInFront(w: TestWorld, state: FortressState): boolean {
+  const ent = w.game.world.entities;
+  return ent.with(C.Labors).some((id) => ent.alive(id) && ent.get(id, C.Creature)?.faction === 'fortress' &&
+    ent.get(id, C.Body)?.conscious !== false && inFrontOfLineNow(w, state, id));
 }
 
 /** T-835: a hostile party (anything but a caravan) is on the map. */

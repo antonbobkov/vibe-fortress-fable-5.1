@@ -9,6 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
+import { roundTrip } from '@app/game-save';
 import { C, type Equipment } from '@core/components';
 import { TileKind } from '@core/map3d';
 import { RngStream } from '@core/rng';
@@ -173,6 +174,26 @@ describe('T-483 a launcher holds its shot while an ally is on the ray', () => {
     expect(combat.fireAt(hunter, deer)).toBe(false);
     w.game.world.services.movement?.teleport(dog, w.index(30, 30, Z));
     expect(combat.fireAt(hunter, deer)).toBe(true);
+  });
+
+  it('a hunter\'s shot counts from its own tick, and is told, right after a load as without one', () => {
+    const w = arena('week-sweep-hunt');
+    const hunter = w.spawnDwarf({ at: w.index(40, 40, Z), skills: { crossbow: 10, hunting: 3 } });
+    arm(w, hunter, ['crossbow', 'oak'], ['bolt', 'iron']);
+    const deer = w.spawnCreature('deer', w.index(40, 48, Z), 'wild');
+    w.step(5);
+    const games = [w.game, roundTrip(w.game).game];
+    const shots = games.map((game) => {
+      const told: string[] = [];
+      game.world.onEvents((batch) => { for (const e of batch) if (e.type === 'ProjectileFired') told.push(e.type); });
+      expect(game.world.services.combat!.fireAt(hunter, deer)).toBe(true);
+      const until = (game.world.scheduler.byId('16')!.serialize() as { cooldownUntil: [number, number][] }).cooldownUntil.find(([id]) => id === hunter)![1];
+      const hash = game.hash();
+      game.step(1);
+      return [until, told, hash, game.hash()];
+    });
+    expect(shots[1]).toEqual(shots[0]);
+    expect(shots[0]![1]).toContain('ProjectileFired');
   });
 
   it('a natural ranged attack has no such rule', () => {
