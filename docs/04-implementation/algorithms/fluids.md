@@ -115,6 +115,6 @@ freeze(T): frozenOriginalKind[T] = kind(T); frozenOriginalMaterial[T] = material
 thaw(T):   terrain.setKind(T, frozenOriginalKind[T], frozenOriginalMaterial[T]); fluid[T] &= ~FROZEN; touch(T)
 ```
 
-Keep outdoor liquid or frozen water on level writes and for whole columns named by TilesChanged. A frozen tile that loses its recorded ice kind or material loses its fluid and freeze record; digging itself follows 03's ice-to-floor rule. Wells follow open tiles downward, return the first liquid water tile, and stop at any other non-open tile.
+Keep outdoor liquid or frozen water on level writes and for whole columns named by TilesChanged. Frozen water stays on the list when it is roofed over, so that it thaws; what lies under other ice waits for that ice. A frozen tile that loses its recorded ice kind or material loses its fluid and freeze record; digging itself follows 03's ice-to-floor rule. Wells follow open tiles downward, return the first liquid water tile, and stop at any other non-open tile.
 
 Determinism: the only randomness is `rng.chance` in `spread` and `evaporate`, drawn from the fluids stream in iteration order.

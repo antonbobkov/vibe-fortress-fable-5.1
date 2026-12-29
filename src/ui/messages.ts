@@ -289,8 +289,8 @@ export function tradeBlocked(env: MessageEnv, depotId: EntityId): string | null 
   if (active !== null && (active.state === 'toDepot' || active.state === 'unload') && (active.depotId ?? depotId) === depotId && caravanUnreachable(env, depotId) === null) return null;
   // 20 § Movement: its stay is over and it packs or walks off; it takes no more trade this visit.
   if (active?.state === 'pack' || active?.state === 'leave') return s.get('ui.status.caravan_leaving', { civ: civName(active.civ, s) });
-  // 20 § Movement step 4: its depot is gone, and it has found no other yet.
-  if (active?.state === 'stranded') return s.get('ui.status.caravan_depotless', { civ: civName(active.civ, s) });
+  // 20 § Movement steps 3 and 4: the way to its depot is shut, or the depot is gone, and it has found no other yet.
+  if (active?.state === 'stranded') return s.get(buildingsOf(env.readers)?.get(active.depotId ?? 0) === undefined ? 'ui.status.caravan_depotless' : 'ui.status.caravan_shut_out', { civ: civName(active.civ, s) });
   if (active !== null) return caravanUnreachable(env, depotId) ?? s.get('ui.status.caravan_coming', { civ: civName(active.civ, s) });
   // 20 § Reputation effects: a people that stays away is told apart from those that come.
   const peoples = Object.entries(trade.schedule()).map(([civ, season]) => ({ civ: civName(civ, s), season, until: trade.awayUntil(civ as Parameters<TradeReader['awayUntil']>[0]) }));
