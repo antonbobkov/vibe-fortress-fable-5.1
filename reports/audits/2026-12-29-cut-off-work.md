@@ -79,7 +79,7 @@ All 80 count together. What decides is the table above, unchanged. Vermin that l
 
 ## A wider look at the hour's tick
 
-Written at 15:55, before its run. The year on the clock (52631326273, on the first form of the mend, c57a1d14f) gave the hour's tick
+Written at 15:53, before its run. The year on the clock (52631326273, on the first form of the mend, c57a1d14f) gave the hour's tick
 as 4.6 ms before and after in the hall of Year 5, but 3.3 ms before and 3.5 after in the one of Year 11: 6% dearer, over the line of 5%.
 The two years are not the same year, as the mend changes what is done in them, so one hall cannot tell the mend's cost from another year's.
 
