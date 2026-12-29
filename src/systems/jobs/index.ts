@@ -195,6 +195,7 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
       board.trigger('no_tool');
     } else if (type === 'ImmigrantsArrived') {
       board.trigger('no_worker');
+      board.trigger('no_hunter');
     } else if (type === 'CreatureDied') {
       board.workerDied(event['id'] as EntityId);
       // § Blocking and retry, *Where one of us fell*: nobody else goes there now, nor goes on there.
