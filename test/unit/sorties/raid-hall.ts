@@ -5,7 +5,7 @@ import { roundTrip } from '@app/game-save';
 import { WORLD_SIZE_STANDARD } from '@core/constants';
 import { C } from '@core/components';
 import type { PocketInput, PocketResult } from '@core/pocket';
-import type { EntityId } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 import type { TickContext } from '@core/system';
 import type { GameEvent } from '@core/events';
 import { contentRegistry } from '@content/loader';
@@ -130,9 +130,18 @@ export function shortRaid(more: Partial<SortieOrder> = {}): RaidHall {
 }
 
 /** Goblins on the map: `n` of them, standing about a tile. */
+/** The tile, or the nearest beside it that a walker can stand on: random play builds and lays heaps where it later puts somebody. */
+export function standAt(w: TestWorld, tile: TileIndex): TileIndex {
+  const { map, pathing } = w.game;
+  const free = (i: number): boolean => pathing.graph.passable(i, 'walker');
+  if (free(tile)) return tile;
+  const near = map.neighbors8(tile);
+  return near.find(free) ?? near.flatMap((i) => map.neighbors8(i)).find(free) ?? tile;
+}
+
 export function goblinsAt(w: TestWorld, x: number, y: number, n = 3): EntityId[] {
   const { world, registry } = w.game;
-  const at = (k: number): number => w.index(x + k, y, Z);
+  const at = (k: number): number => standAt(w, w.index(x + k, y, Z));
   const id = world.entities.create('party');
   world.entities.add(id, C.Party, { civ: 'gloam', purpose: 'raid', members: [], leaderId: 0, state: 'approach', goalTile: at(0), goalEntity: 0, arrivedTick: w.tick, stateSince: w.tick, loot: [], edge: 'n', size: n });
   for (let k = 0; k < n; k += 1) spawnHostileMember(world, registry, world.rngFor('18'), id, 'gloam_warrior', 'warrior', at(k), 1, k === 0);
