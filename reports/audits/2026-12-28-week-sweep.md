@@ -8,7 +8,8 @@ What a week of features merged on light tests did to the game: long halls played
 - **One crash was found, in random play,** and mended: goods of no known material stopped the harvest evening. A player cannot get such goods; a test hall made them.
 - **Three ways a loaded game parted from the same game played on** are mended.
 - **It is much faster:** a tick in Year 5 costs 5.1 ms instead of 9.1.
-- **Ambushes at the front door killed more dwarves at perils 1 to 3** than a week ago; at peril 4 far fewer die. Mostly it was the script, which called its soldiers late. With that mended the hall loses about as many as in the days before. What is left is the game's: soldiers crowd onto one stair (T-1836).
+- **Ambushes at the front door killed more dwarves at perils 1 to 3** than a week ago; at peril 4 far fewer die. Mostly it was the script, which called its soldiers late. With that mended ambushes kill 61 in six nine-year halls, not 149; a week ago it was 35. Part of what is left is the game's: soldiers crowd onto one stair (T-1836).
+- **Deaths in raids and sieges at perils 1 to 3 are up too,** and that is not explained: 55 a week ago, 86 on 12-27, 120 tonight, most of tonight's in two halls.
 
 ## What was tested
 
@@ -16,7 +17,7 @@ What a week of features merged on light tests did to the game: long halls played
 |---|---|---|
 | Halls played by the script, nine years, before and now | 12 seeds each, perils 0 to 4 | no crash, no broken rule |
 | The same, five years, for the cause of the deaths | 10 seeds, on 9 commits | below |
-| A save loaded beside the game played on | 25 times in each hall | the game parted in 5 halls, all one fault, mended; none in tonight's |
+| A save loaded beside the game played on | 25 times in each hall | the game parted in 5 halls, all one fault, mended; not tried again in tonight's halls |
 | Old saves of the play-tests | 668: load, 30 days, save, load | all load; 3 partings, 3 causes, mended |
 | Property tests | more runs, other seeds | all pass |
 | Random play | days, raids, screens, things, worlds | 12-27: 1 crash, 4 partings; tonight, the seeds with a crash or a parting again and new ones: neither |
@@ -102,12 +103,16 @@ Nine-year halls, dead in all:
 |---|---|---|---|
 | p1-1 | 15 | 52 | 31 |
 | p1-2 | 0 | 6 | 42 |
-| p2-1 | 21 | 15 | still playing |
-| p2-2 | 12 | 45 | still playing |
+| p2-1 | 21 | 15 | 67 |
+| p2-2 | 12 | 45 | 8 |
 | p3-1 | 14 | 61 | 8 |
 | p3-2 | 28 | 56 | 25 |
+| all six | 90 | 235 | 181 |
+| of them in ambushes | 35 | 149 | 61 |
+| in ambushes with 5 dead or more | 0 | 8 | 2 |
+| all others, mostly raids and sieges | 55 | 86 | 120 |
 
-p1-2 lost its 42 to two sieges of 32, in Years 6 and 9, the second of which got down into the halls. The hall of 12-27 met two as large and lost six; the one of 12-21 met none.
+p1-2 lost its 42 to two sieges of 32, in Years 6 and 9, the second of which got down into the halls. The hall of 12-27 met two as large and lost six; the one of 12-21 met none. p2-1 lost 22 to one raid of 24, on day 675. Two such nights in six halls may be chance. They may also come from the mended script, which now holds the inner doors open while anybody of the hall is in front of them; the five-year halls show no sign of that.
 
 ## Left
 
@@ -130,3 +135,5 @@ Seen in random play, and not followed up:
 - The screens, but for one random run of them.
 - The Windows build.
 - Why wealth is lower.
+- Why raids and sieges kill more than a week ago.
+- A load beside the play in long halls with the mends in. The two old saves that parted and the random play were tried again, and play the same.
