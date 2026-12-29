@@ -86,7 +86,7 @@ import { lingererTile } from '../panels/look-lingerer';
 import { creatureGone, deathKiller, drawGoneView, itemGone, type GoneState, type LookEnd, type LookFoot } from '../panels/look-gone';
 import { standsInRooms } from '../panels/look-artifact';
 import { BearerChoice, bearerFootText, drawBearerChoice, isArtifact } from '../panels/look-bearer';
-import { isSlab, SlabNameChoice, slabNameRows, slabState } from '../panels/slab';
+import { isSlab, SlabNameChoice, slabState } from '../panels/slab';
 import { drawPastureChoice, moveAllGrazers, PastureChoice, pastureFootText, pastureGrazer } from '../panels/look-pasture';
 import type { ItemFilter, ItemsReader } from '@systems/items';
 import { drawLogPanel, drawLogStrip, filterLines, LogView, matchLines, type LogFilter } from '../panels/log';
@@ -3519,7 +3519,7 @@ export class FortressScreen implements Screen {
 
   /** Whose name is cut in the slab, in place of its view's fields: "Whose name?", then the dead who can be named. */
   private drawSlabNames(surface: Surface, region: Rect): void {
-    drawBuildingLines(surface, region, [{ id: 'title', text: this.strings.get('ui.slab.prompt'), tone: 'value' }, ...slabNameRows(this.ctx).map((row) => ({
+    drawBuildingLines(surface, region, [{ id: 'title', text: this.strings.get('ui.slab.prompt'), tone: 'value' }, ...this.lookSlabName.rows(this.ctx).map((row) => ({
       id: `name:${row.dwarfId}`, text: row.text, help: this.strings.get('ui.building.owner_help'), run: (): void => this.lookSlabName.choose(this.ctx, row.dwarfId) }))], this.lookSlabName.list);
   }
 
@@ -5145,7 +5145,7 @@ export class FortressScreen implements Screen {
       case 'animals': {
         if (this.animals.capEditor !== null) return false;
         if (this.animals.name.focused) {
-          if (k === 'Enter') return submit(this.animals.finishName(ctx));
+          if (k === 'Enter') return submit(this.animals.finishName());
           return editText(this.animals.name, press);
         }
         if (this.animals.trainChoice !== null) {
