@@ -143,6 +143,13 @@ export class StocksPanel {
     return this.forest;
   }
 
+  /** Another game is on the screen: what was counted, and what was picked for a depot, is not its. */
+  reset(): void {
+    this.cache = null;
+    this.forestCache = null;
+    this.cancelDepot();
+  }
+
   /** Count and value per node, from the items (cached per tick). */
   totals(ctx: PanelContext): { totals: Map<string, NodeTotals>; types: Map<string, number[]>; itemIds: Map<number, EntityId[]>; rot: Map<string, NodeRot> } {
     const tick = ctx.readers.calendar.tick;

@@ -32,7 +32,7 @@ import {
 import { depotDressings, dressingReached, takeOffTrade, type DepotDressing } from './depot-dressings';
 import { hospitalDressings } from './supplies';
 import { updatePatient } from './tick';
-import { awaitsBandage, clearOfFire, needsCleaning, roofTile, onlyLightBurnsUndressed, woundTreatmentNeeds } from './wounds';
+import { awaitsBandage, bedridden, clearOfFire, needsCleaning, roofTile, onlyLightBurnsUndressed, woundTreatmentNeeds } from './wounds';
 
 /** The cloth `stop_bleeding`, `dress_burn` and `bandage_animal` take when no bandage is to be had. */
 /**
@@ -390,12 +390,13 @@ export class HealthProducer implements JobProducer {
           if (bView) bedTile = bView.origin;
         }
 
-        // Unconscious patient: carry to bed if not at bed, once it is bandaged where it lies
+        // A patient who is unconscious, or has no legs: carry to bed if not at bed, once it is bandaged where it lies
+        const down = !b.conscious || bedridden(b);
         const pos = entities.get(patientId, C.Position);
         const currentTile = pos ? ctx.world.map.index(pos.x, pos.y, pos.z) : -1;
         const carryKey = `carry_patient:${patientId}`;
         // T-1606: a fallen soldier with no bed is carried under the hall's roof; the tile stands while he is carried there.
-        if (patient.bedId === 0 && currentTile >= 0 && !b.conscious) {
+        if (patient.bedId === 0 && currentTile >= 0 && down) {
           const roofed = sink.byKey(carryKey)?.data['bedTile'];
           if (typeof roofed === 'number' && sink.byKey(carryKey)?.data['lifted'] === true) bedTile = roofed;
           else if (ctx.readers.map.isOutdoor(currentTile)) bedTile = roofTile(ctx.readers, patientId);
@@ -411,7 +412,7 @@ export class HealthProducer implements JobProducer {
         if (carry !== undefined && !held && carry.workerId !== 0 && comrade !== 0 && carry.workerId !== comrade) sink.cancelKey(carryKey, 'comrade_carries');
         else if (carry !== undefined && !held && comrade !== 0) carry.data['assignedWorker'] = comrade;
         else if (carry !== undefined && !held) delete carry.data['assignedWorker'];
-        if (!b.conscious && bedTile >= 0 && (currentTile !== bedTile || held)) {
+        if (down && bedTile >= 0 && (currentTile !== bedTile || held)) {
           // The bed it was going to is gone or given up: the carry goes on to its new one.
           if (carry !== undefined) carry.data['bedTile'] = bedTile;
           if (awaitsBandage(ctx.readers, patientId, ctx.tick)) {

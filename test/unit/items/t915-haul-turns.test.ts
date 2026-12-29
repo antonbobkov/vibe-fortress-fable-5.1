@@ -78,4 +78,28 @@ describe('T-915 a haul nobody takes gives its slot to the next good waiting for 
     expect(haul(w, ids[0] as number)?.id).toBe(job?.id);
     expect(items.haulState(ids[1] as number)).toBe('full');
   });
+
+  it('a turn reads a full stockpile once, however many goods wait (a large new stockpile in an old hall: 0.4 s a tick)', () => {
+    const w = new TestWorld({ seed: 't915-reads', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const tiles = Array.from({ length: 30 }, (_, i) => w.index(10 + (i % 10), 10 + Math.floor(i / 10), Z));
+    const sp = w.zone('stockpile', tiles);
+    expect(w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: sp, filter: 'weapons_and_armor' } as never).ok).toBe(true);
+    // Full, with one stack that the bolts far off may join: their haul holds no tile that a helm could lie on.
+    w.spawnItem('bolt', 'oak', tiles[0] as number, 5);
+    for (const t of tiles.slice(1)) w.spawnItem('shield', 'oak', t);
+    const bolts = w.spawnItem('bolt', 'oak', w.index(30, 14, Z), 5);
+    for (let k = 0; k < 40; k += 1) w.spawnItem('helm', 'iron', w.index(30 + (k % 10), 20 + Math.floor(k / 10), Z));
+    w.step(20);
+    const job = haul(w, bolts);
+    expect(job?.workTile).toBe(tiles[0]);
+    const host = sys(w).stockpiles.host as { itemsOn(t: number): readonly number[] };
+    const inner = host.itemsOn.bind(host);
+    let reads = 0;
+    let most = 0;
+    host.itemsOn = (t) => { reads += 1; return inner(t); };
+    for (let k = 0; k < HAUL_TURN_TICKS + 20; k += 1) { reads = 0; w.step(1); most = Math.max(most, reads); }
+    // Its turn came: no helm could take the slot, and it is asked for again.
+    expect(w.events('JobCancelled').some((e) => e['jobId'] === job?.id && e['reason'] === 'waited')).toBe(true);
+    expect(most).toBeLessThan(10 * tiles.length);
+  });
 });

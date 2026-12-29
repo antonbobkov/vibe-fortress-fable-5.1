@@ -1671,6 +1671,9 @@ export class Game {
     this.finished = loaded.header.kind === 'final';
     this.finalEnd = loaded.header.kind === 'final' ? finalEndOf(loaded.header) : null;
     this.autosaveDue = null;
+    // A trading session's screen reads the game it was opened in.
+    this.tradeHidden = false;
+    this.tradeScreen = null;
     this.fortress.resetSession();
     if (loaded.ui !== null) {
       this.fortress.log.lines.push(...fromSaved(this.ui, loaded.ui as SavedUiState));

@@ -496,8 +496,8 @@ export class Hauling {
 
   /**
    * Each hour, and when a strongroom changes: the artifacts on the map are looked at again, for a strongroom that has
-   * room now or is reached now. A haul nobody has taken up to one that is reached no more is called off, and the
-   * artifact finds another home. With no strongroom nothing is read.
+   * room now or is reached now. A haul nobody has taken up to one that is reached no more is called off when the
+   * artifact has another home to go to. With no strongroom nothing is read.
    */
   drawArtifacts(): void {
     if (this.strongrooms().length === 0) return;
@@ -519,6 +519,9 @@ export class Hauling {
       const sp = full?.data['stockpile'];
       if (full === undefined || typeof sp !== 'number' || store.stockpile(sp)?.artifacts !== 'only') continue;
       if ((full.state !== 'open' && full.state !== 'blocked') || typeof full.workTile !== 'number' || this.reaches(at, full.workTile)) continue;
+      // With no home it can reach it would get the same haul again, each hour anew: the one it has waits for the way.
+      const home = this.bestFor(id);
+      if (home === null || home === 'full' || (typeof home === 'object' && !this.reaches(at, home.slot.tile))) continue;
       this.host.jobs().cancel(full.id, 'target_invalid');
       this.examine(id);
     }
@@ -576,7 +579,7 @@ export class Hauling {
    * 13 § Stockpiles: goods counted in units inside a container that stands on no stockpile
    * accepting it, and that found no free tile to go to whole, go by their stack into a container
    * with room on a stockpile that accepts them (brew left in its barrel at the still reaches the
-   * drink stockpile's barrels). Goods in a container on an accepting stockpile stay in it.
+   * drink stockpile's barrels). A good in a container on a stockpile that accepts it stays in it.
    */
   private wantsDecanting(id: EntityId): boolean {
     const it = this.core.get(id);
@@ -589,6 +592,8 @@ export class Hauling {
     const blocked = ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.Merchant | ItemFlag.AtDepot | ItemFlag.Installed;
     if ((it.flags & blocked) !== 0 || (holder.flags & blocked) !== 0 || holder.carriedBy !== 0 || holder.containerId !== 0) return false;
     if (this.core.tileOf(holderId) < 0 || this.host.store.isStored(holderId)) return false;
+    // A good that the stockpile under its container takes stays there, whatever else has gone bad in the container.
+    if (this.host.store.filterTakesKind(this.host.store.stockpileAt(this.core.tileOf(holderId)), it)) return false;
     // The whole container goes first, to a free tile, when one is found.
     return this.inNoHome(holderId) && !this.hasJob(holderId);
   }
@@ -1751,7 +1756,8 @@ export class Hauling {
         }
         if (!spare.includes(id)) continue;
       }
-      if (this.reaches(t, ground)) found(id, this.distanceTo(t, tiles, centre));
+      // (Behind the same locked door as the stockpile, it would be fetched by nobody, and called off each hour: `letGoBeyond`.)
+      if (this.reaches(t, ground) && !this.outOfTheHall(id)) found(id, this.distanceTo(t, tiles, centre));
     }
   }
 

@@ -226,6 +226,22 @@ describe('the harvest evening', () => {
     expect(stock(w, 'drink')).toBe(20);
   });
 
+  it('kept on its last evening, past midnight, it is not cut short by the question of midwinter in a large hall', () => {
+    const { w, ids } = called('harvest-late', ALL);
+    const z = w.game.world.map.columnSurfaceZ(48, 48);
+    while (ids.length <= 30) ids.push(w.spawnDwarf({ at: w.index(38 + ids.length % 20, 50 + Math.floor(ids.length / 20), z), ageYears: 40 }));
+    w.game.world.applyCommand({ type: 'SetAlert', level: 'hearth' } as never);
+    wait(w, ids, () => dayOfSeasonOf(w.tick) === 21, 4);
+    w.game.world.applyCommand({ type: 'SetAlert', level: 'calm' } as never);
+    wait(w, ids, () => fires(w) > 0, 1);
+    expect(dayOfSeasonOf(w.tick)).toBe(21);
+    wait(w, ids, () => dayOfSeasonOf(w.tick) === 22 && hourOf(w.tick) === 1, 1);
+    expect([fires(w), w.events('MidwinterOffered').length]).toEqual([1, 0]);
+    wait(w, ids, () => hourOf(w.tick) === 7, 1);
+    expect([fires(w), reader(w).harvestFire()]).toEqual([0, -1]);
+    wait(w, ids, () => w.events('MidwinterOffered').length > 0, 1);
+  });
+
   it('the second year asks first for what last year\'s table had not, and shows another scene', () => {
     const scenes: unknown[] = [];
     let last: string[] = [];
