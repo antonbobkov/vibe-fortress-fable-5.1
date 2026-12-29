@@ -238,5 +238,10 @@
     "id": "c_sortie_hopeless",
     "text": "We won {n} of {of} tries, and {gone} of the {party} usually do not come home. Send them?",
     "default": "no"
+  },
+  {
+    "id": "c_sortie_artifacts",
+    "text": "{n} named things go along, worth {value} ☼: {list}. What falls there with its bearer stays there. Let them go along?",
+    "default": "no"
   }
 ]

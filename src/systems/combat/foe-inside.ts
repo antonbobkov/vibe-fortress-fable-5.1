@@ -32,7 +32,7 @@ export function foeAfoot(entities: EntityStore, id: EntityId): boolean {
  * Whether he is inside the doors: under a roof, in no cavern, with something the hall has built or a zone within `INSIDE_TILES` of
  * him on his level. So the halls count and the streets between them, and an old tomb, a far tunnel and a cave do not.
  */
-function isInside(ctx: Pick<TickContext, 'world' | 'readers'>, id: EntityId): boolean {
+export function isInside(ctx: Pick<TickContext, 'world' | 'readers'>, id: EntityId): boolean {
   const p = ctx.world.entities.get(id, C.Position);
   if (p === undefined) return false;
   const tile = ctx.world.map.index(p.x, p.y, p.z);

@@ -9,6 +9,11 @@ import type { GameEvent } from '@core/events';
 import { isQuiet } from '@core/keeper';
 import type { EntityId } from '@core/types';
 
+/** § Threat detection: whether a creature lies senseless: it frightens nobody until it wakes (T-1859). */
+export function isSenseless(entities: Pick<EntityStore, 'get'>, id: EntityId): boolean {
+  return entities.get(id, C.Body)?.conscious === false;
+}
+
 /**
  * Checks whether two faction strings are inherently hostile to each other.
  *

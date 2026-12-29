@@ -14,6 +14,7 @@ import type { JobProducer, JobsApi, MovementApi, ReaderSetLike, TickContext, Wor
 import type { Registry } from '@core/registry';
 import type { EntityId, Priority, TileIndex } from '@core/types';
 import { underWater } from '@core/wading';
+import { isSenseless } from '@systems/combat/factions';
 import { hostileReaches, walksTo } from '@systems/combat/threats';
 import { ADULT_AGE_YEARS, THREAT_RADIUS } from '@systems/dwarves/constants';
 import { burnsNear } from '@systems/dwarves/fire';
@@ -2727,10 +2728,10 @@ export class JobBoard implements JobsApi, JobSink {
   /**
    * The tiles a hostile threatens: those on its level within `THREAT_RADIUS` that it can come at, and, for one with a
    * home it goes back to (a barrow's keeper, a restless dead where it rose), as many round that home while it is away
-   * from it (T-1531).
+   * from it (T-1531). None while it lies senseless (16 § Threat detection).
    */
   private threatOf(hostile: EntityId): ((tile: TileIndex) => boolean) | null {
-    if (hostile === 0 || !this.world.entities.alive(hostile)) return null;
+    if (hostile === 0 || !this.world.entities.alive(hostile) || isSenseless(this.world.entities, hostile)) return null;
     const pos = this.world.entities.get(hostile, C.Position);
     if (pos === undefined) return null;
     const map = this.world.map;
@@ -2941,7 +2942,7 @@ export class JobBoard implements JobsApi, JobSink {
     return n;
   }
 
-  /** How many hostiles of parties, not hidden or caged, stand within `THREAT_RADIUS` of a tile on its level and can walk to it (the foe's ground of 10 § Eating and drinking). */
+  /** How many hostiles of parties, not hidden, caged or senseless, stand within `THREAT_RADIUS` of a tile on its level and can walk to it (the foe's ground of 10 § Eating and drinking). */
   countPartyFoes(tile: TileIndex): number {
     const { entities, map } = this.world;
     if (!map.validIndex(tile)) return 0;
@@ -2949,7 +2950,7 @@ export class JobBoard implements JobsApi, JobSink {
     for (const id of entities.with(C.Hostile)) {
       const h = entities.get(id, C.Hostile);
       const p = entities.get(id, C.Position);
-      if (h === undefined || h.partyId === 0 || h.stealthed || h.quiet === true || p === undefined || (entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0) continue;
+      if (h === undefined || h.partyId === 0 || h.stealthed || h.quiet === true || p === undefined || (entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0 || isSenseless(entities, id)) continue;
       const at = map.index(p.x, p.y, p.z);
       if (this.nearTile(at, tile) && walksTo(this.readers, entities, id, at, tile)) n += 1;
     }

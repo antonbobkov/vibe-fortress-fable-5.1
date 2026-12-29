@@ -6,8 +6,9 @@ import { C, type Squad } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import type { TickContext } from '@core/system';
 import type { Alert, EntityId, TileIndex } from '@core/types';
-import { COMRADE_FOE_SIZE, COMRADE_LEASH_TILES, COMRADE_ODDS_PERCENT, COMRADE_TILES, DRILL_COMRADE_TILES } from './constants';
+import { COMRADE_FOE_SIZE, COMRADE_LEASH_TILES, COMRADE_ODDS_PERCENT, COMRADE_TILES, DRILL_COMRADE_TILES, HEARTH_COMRADE_STEPS } from './constants';
 import { isCreatureHostile, isGuest } from './factions';
+import { isInside } from './foe-inside';
 import { nearPrey } from './muster';
 import type { TargetManager } from './targets';
 import { walksTo } from './threats';
@@ -68,18 +69,28 @@ function walkLength(ctx: TickContext, from: TileIndex, to: TileIndex, most: numb
   return most + 1;
 }
 
+/** The tiles under a roof from which somebody comes to a tile without a step into the open, `most` steps away at most. */
+function waysIndoors(ctx: TickContext, to: TileIndex, most: number): ReadonlySet<TileIndex> {
+  const steps = ctx.readers.pathing.searchEdges('walker');
+  const met = new Map<TileIndex, number>([[to, 0]]);
+  for (const [t, n] of met) if (n < most) steps(t, (next) => { if (!met.has(next) && !ctx.readers.map.isOutdoor(next)) met.set(next, n + 1); });
+  return new Set(met.keys());
+}
+
 /**
  * One tick, for all squads together. `ready` are the members with no foe of their own who may go ({@link goesToComrades}).
  * Each takes the nearest fight, one of his own squad's that is called ({@link stepSquadCalls}) at any distance and else within `COMRADE_TILES` of him (the larger horizontal offset plus twice the levels) that he can
  * walk to; for one of `drilling`, whose squad only drills, it must be `DRILL_COMRADE_TILES` of walk away at most (T-1784). They go when the foes are not more than `COMRADE_ODDS_PERCENT` of them and the hall's soldiers at the fight, he too if he is one;
  * and one who is ahead stands still while those not `COMRADE_LEASH_TILES` farther off than he are too few by that count.
+ * With `indoors` (the Hearth alert) they go only to one who is fought inside the doors, and only by a way under roofs (T-1858).
  */
-export function stepToComrades(ctx: TickContext, ready: readonly EntityId[], targets: TargetManager, drilling: ReadonlySet<EntityId> = new Set(), own: (id: EntityId, victim: EntityId) => boolean = () => false): ToComrade {
+export function stepToComrades(ctx: TickContext, ready: readonly EntityId[], targets: TargetManager, drilling: ReadonlySet<EntityId> = new Set(), own: (id: EntityId, victim: EntityId) => boolean = () => false, indoors = false): ToComrade {
   if (ready.length === 0) return NOBODY;
-  const fights = fightsNow(ctx, targets);
+  const fights = fightsNow(ctx, targets).filter((f) => !indoors || isInside(ctx, f.victim));
   if (fights.length === 0) return NOBODY;
   const entities = ctx.world.entities as EntityStore;
   const { map } = ctx.world;
+  const ways = new Map<Fight, ReadonlySet<TileIndex>>();
   const goers = new Map<Fight, { id: EntityId; at: TileIndex; far: number }[]>();
   for (const id of ready) {
     const p = entities.get(id, C.Position);
@@ -92,6 +103,11 @@ export function stepToComrades(ctx: TickContext, ready: readonly EntityId[], tar
       const his = own(id, f.victim);
       if (f.victim === id || far >= least || (!his && far > COMRADE_TILES) || !walksTo(ctx.readers, entities, id, at, f.tile)) continue;
       if (!his && drilling.has(id) && walkLength(ctx, at, f.tile, DRILL_COMRADE_TILES) > DRILL_COMRADE_TILES) continue;
+      if (indoors) {
+        const way = ways.get(f) ?? waysIndoors(ctx, f.tile, HEARTH_COMRADE_STEPS);
+        ways.set(f, way);
+        if (!way.has(at)) continue;
+      }
       best = f;
       least = far;
     }
@@ -112,10 +128,10 @@ export function stepToComrades(ctx: TickContext, ready: readonly EntityId[], tar
 }
 
 /**
- * Whether a squad's members go to a comrade: active, on `pursue`, with no kill or follow order, and not under the Hearth alert,
- * which keeps people in. A squad in `train` goes too, those of it who only drill, to one who is fought near by (T-1784).
+ * Whether a squad's members go to a comrade: active, on `pursue`, with no kill or follow order. Under the Hearth alert,
+ * which keeps people in, they go to one who is fought inside the doors ({@link stepToComrades}). A squad in `train` goes too, those of it who only drill, to one who is fought near by (T-1784).
  */
 export function goesToComrades(squad: Squad, alert: Alert): boolean {
-  if (alert === 'hearth' || squad.stance === 'hold' || (alert !== 'watchful' && squad.mode === 'off')) return false;
+  if (squad.stance === 'hold' || (alert === 'calm' && squad.mode === 'off')) return false;
   return !squad.orders.some((o) => o.kind === 'kill' || o.kind === 'follow');
 }
