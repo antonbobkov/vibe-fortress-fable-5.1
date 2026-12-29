@@ -20,6 +20,10 @@ export const TRIAL_FIGHTS_MOST = 48;
 export const TRIAL_FIGHTS_HOLD = 24;
 /** The odds are asked once more when this share of the trials, one in so many, was lost. */
 export const ODDS_ASKED_ONE_IN = 3;
+/** They are asked too when no more than one trial in so many was won, and the next. */
+export const HOPELESS_WON_ONE_IN = 10;
+/** ... and usually one in so many of the party, or more, did not come home. */
+export const HOPELESS_GONE_ONE_IN = 3;
 
 /** What one trial came to: all that leaves the thread that ran it. */
 export interface TrialEnd {
@@ -79,6 +83,8 @@ export interface Reckoning {
   readonly mayLoseOneIn: number;
   /** A third of the trials were lost: ask before they go. */
   readonly askOdds: boolean;
+  /** Hardly a trial was won, and usually a third of the party or more did not come home: ask before they go. Absent while either is not so, or too few trials have run. */
+  readonly hopeless?: { readonly gone: number; readonly party: number };
   /** Absent until a trial has run. */
   readonly down?: Spread;
   readonly gone?: Spread;
@@ -151,6 +157,12 @@ export function lossAtMost(lost: number, run: number): number {
   return high;
 }
 
+/** `27` § The reckoning, Asked twice: a raid that is not lost, for it always turns back, and yet cannot win and costs a third of those who go. */
+function hopeless(done: readonly TrialEnd[], won: number, party: number): Pick<Reckoning, 'hopeless'> {
+  const gone = spread(done.map((t) => t.gone + t.taken)).usual;
+  return won * HOPELESS_WON_ONE_IN <= done.length && gone > 0 && gone * HOPELESS_GONE_ONE_IN >= party ? { hopeless: { gone, party } } : {};
+}
+
 /** Count the trials that are done. */
 export function reckon(trials: readonly (TrialEnd | null)[], about: boolean, worst: WorstCase): Reckoning {
   const done = trials.filter((t): t is TrialEnd => t !== null);
@@ -181,6 +193,7 @@ export function reckon(trials: readonly (TrialEnd | null)[], about: boolean, wor
     lost,
     mayLoseOneIn: Math.max(1, Math.floor(1 / lossAtMost(lost, done.length))),
     askOdds: done.length > 0 && lost * ODDS_ASKED_ONE_IN >= done.length,
+    ...(enough ? hopeless(done, done.length - turnedBack - lost, worst.dwarves) : {}),
     ...(done.length === 0 ? {} : { down: spread(done.map((t) => t.down)), gone: spread(done.map((t) => t.gone)) }),
     ...(done.some((t) => t.taken > 0) ? { taken: spread(done.map((t) => t.taken)) } : {}),
     takings,

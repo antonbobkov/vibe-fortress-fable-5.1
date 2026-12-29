@@ -29,8 +29,6 @@ import type { Strings } from '../strings';
 import { type Span, stringSpans } from './look-links';
 import { activityLabel, isDown } from './units';
 import { hostileStateWords, stateWords } from './units-all';
-import { guestOf } from './units-guest';
-import { travellerOf } from './units-traveller';
 
 interface ActivityContext {
   readonly readers: ReaderSet;
@@ -61,10 +59,6 @@ function behaviour(ctx: ActivityContext, id: EntityId): string {
     const pasture = tame.pastureId !== 0 ? zoneName({ readers, strings }, tame.pastureId) : '';
     if (pasture !== '') return strings.get('ui.look.creature.pasture', { pasture });
   }
-  const guest = guestOf(readers);
-  if (guest?.ids.includes(id) === true) return strings.get(`ui.look.creature.guest.${guest.phase === 'guest' ? guest.kind : guest.phase}`);
-  const traveller = travellerOf(readers);
-  if (traveller?.id === id) return strings.get(`ui.look.creature.traveller.${traveller.phase}`);
   return strings.get(walking(readers, id) ? 'ui.look.creature.wandering' : 'ui.look.creature.standing');
 }
 

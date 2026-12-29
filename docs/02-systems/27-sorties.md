@@ -111,7 +111,7 @@ A dwarf at home makes some `HOME_DAY_WORTH` ☼ a day, and a caravan brings abou
 
 ### What the hall lacks
 
-`RARE_GOODS` are the goods worth a walk: `sorties.lacks()` gives those of which the hall has nothing in stock, what its own rock does not bear first, and then in the order of the list. A metal is had in its ores too, any flux stone is flux, and salt is had in halite. The traders have ears for it (§ What the hall knows), the panel names the first of them in its line "We lack", after iron, copper and cloth while the hall has none of those, five in all, and the send screen sets a mark at the good.
+`RARE_GOODS` are the goods worth a walk: `sorties.lacks()` gives those of which the hall has nothing in stock, what its own rock does not bear first, and then in the order of the list. A metal is had in its ores too, any flux stone is flux, and salt is had in halite. The traders have ears for it (§ What the hall knows), the panel names the first of them in its line "We lack", after iron, copper and cloth while the hall has none of those (of a metal, no bar and no ore: a pick or a bolt of it is no iron to work), five in all, and the send screen sets a mark at the good.
 
 ### What the hall knows
 
@@ -167,7 +167,7 @@ A party that comes home from a place has seen it as scouts do. Once none of its 
 | `home_floor` | fewer than `SORTIE_HOME_FLOOR` grown dwarves would stay |
 | `threat_near` | a hostile party is on the map or warned of (but for the beast of the lair they go to, § The lair), or ravens gather for one that is coming ([08](08-animals-and-domestication.md)). A thief, and an ambush not yet sprung, are not told |
 | `winter_closed` | a day of the trip falls in winter, unless the hall lies at peril `SORTIE_WINTER_PERIL` or more and the place not in mountain or alpine land |
-| `short_supplies` | the food or drink for the trip is more than the hall has. What a party eats on the road it would have eaten at home, so what is left for those who stay refuses nothing: with less than `SORTIE_LARDER_KEEP_DAYS` days of it, a guest among them (21), the send screen says how many |
+| `short_supplies` | the food or drink for the trip is more than the hall has. What a party eats on the road it would have eaten at home, so what is left for those who stay refuses nothing: with less than `SORTIE_LARDER_KEEP_DAYS` days of it the send screen says how many |
 | `no_way_in` | a sneak on a hold whose people are at home, and fewer than two ropes (`HOLD_ROPES`) in the stock |
 | `unconfirmed` | an artifact goes with its bearer and the second yes, `artifact:<item id>`, is not given |
 | `unconfirmed` | the place is a settlement, and the yes to its price, `robs:<people>`, is not given. It is asked before all others, and not of scouts |
@@ -356,7 +356,7 @@ While the player makes up an order, the fight it would come to is fought beforeh
 - **What it cannot tell, it says too.** With no trial lost: "No try lost them all. A chance under one in 16 may not show." A greater chance than that would have shown a loss 19 times in 20 (`lossAtMost`; one in 4 after twelve trials). A clean count is never shown without it, and never as a certainty; nor does it say that one in 16 *is* lost, which of a safe raid is as untrue.
 - **Whether it pays.** What the middle one of the trials that brought anything is worth, and how many brought anything (`hauls`, `middleHaul`): "About 340 ☼, in 41 of 48 tries." It is the trial's whole load, so among the mounds, where many different things may come home and each in fewer than half of the trials, it is more than the goods named add up to. Beside it what as many dwarves make at home in the days (`HOME_DAY_WORTH`). Where it is less, or most trials brought nothing, the screen says that it is a poor trade, and where the hall lacks the good, that it is one worth making. A place that has not answered for dead of ours, or has one of ours in its cage, gets the figures and no verdict: nobody weighs that against a wage.
 - **Who is left.** How many soldiers stay to guard the hall, and in the bad colour when those who go have more than half of its fighting skill.
-- **Asked twice.** When one trial in `ODDS_ASKED_ONE_IN` or more was lost, the odds are asked once more before the party goes.
+- **Asked twice.** When one trial in `ODDS_ASKED_ONE_IN` or more was lost, the odds are asked once more before the party goes. A party that always turns back is never lost, however many it leaves there, so they are asked too when no more than one trial in `HOPELESS_WON_ONE_IN` was won and usually one in `HOPELESS_GONE_ONE_IN` of the party or more did not come home, the dead, the lost and the taken together; not before `TRIAL_FIGHTS` have run. It is one question, once for an order, and stops nobody.
 - **What it never says.** Who falls, where a thing lies, or anything of a place the hall has not been told.
 
 **Is it honest?** Measured with real fights on the seeds of real raids beside the trials of the screen (`test/perf/t1652_honesty.test.ts`, `test/perf/t1654_worth_honesty.test.ts`). Over 100 orders on every kind of place, the share won after 48 trials is always within two in twelve of the truth, a loss shown one time in five is one in five, and "a chance under one in so many" holds on 99.6% of screens. The worth was measured as the sum of the goods that came home in half of the trials: within a quarter of what the middle raid brings for 43 orders of 48, and too little where it was off, as among the mounds. Since T-1694 it is the middle haul: for the three of the hardest orders that bring anything at all as a rule (a sneak on mounds by six and by seven, one on a hoard drake) it shows 408, 485 and 2,296 ☼, and the middle raid that brought something brought the same (48 raids each; the 48 orders have not been measured again). One raid in eleven brought less than half of the worth shown, most of them because they turned back.
@@ -1100,6 +1100,8 @@ Those of the reckoning are the app's and the core's (`src/core/reckoning.ts`, `s
 | `TRIAL_FIGHTS_MOST` | 48 | fights | |
 | `TRIAL_FIGHTS_HOLD` | 24 | fights | the same, at a hold |
 | `ODDS_ASKED_ONE_IN` | 3 | one trial in | |
+| `HOPELESS_WON_ONE_IN` | 10 | one trial in | no more than so many won: the raid cannot win |
+| `HOPELESS_GONE_ONE_IN` | 3 | one dwarf in | so many of the party or more usually do not come home |
 | `TRIAL_PAUSE_MS` | 250 | ms | not for the order the screen opens with |
 | `FIGHT_SEATS_MAX` | 2 | threads | a third gains nothing on four cores |
 | `FIGHT_FRAME_MS` | 8 | ms a frame | where there are no threads |

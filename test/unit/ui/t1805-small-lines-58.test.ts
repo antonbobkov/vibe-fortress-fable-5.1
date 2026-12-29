@@ -6,7 +6,6 @@ import type { GameEvent } from '@core/events';
 import { AnnouncementLog } from '@ui/announcements';
 import { AnimalsPanel } from '@ui/panels/animals';
 import type { PanelContext } from '@ui/panels/context';
-import { travellerParams } from '@ui/panels/units-traveller';
 import { statusFields } from '@ui/status';
 import { TestWorld } from '../../scenarios/test-world';
 import { registry, strings } from './ui-fixture';
@@ -83,11 +82,4 @@ describe('T-1805 small lines', () => {
     expect(cows.filter((id) => w.game.world.entities.get(id, C.Tame)?.slaughter)).toHaveLength(3);
   });
 
-  it('the tale of a vault gives a side of the hearth', () => {
-    const w = world('t1805-king');
-    const tale = (side?: string) => travellerParams({ readers: w.readers, registry, strings } as never, { pay: 'tale', what: 'vault', of: 'tomb', n: 14, ...(side === undefined ? {} : { side }) })['tale'];
-    expect(tale('ne')).toBe('A king was sealed under this very hill, 14 levels below our hearth and to the north-east of it, with his weapons by him.');
-    expect(tale('under')).toBe('A king was sealed under this very hill, 14 levels below our hearth, right under it, with his weapons by him.');
-    expect(tale()).toBe('A king was sealed under this very hill, 14 levels below our hearth, with his weapons by him.');
-  });
 });

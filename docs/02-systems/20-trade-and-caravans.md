@@ -137,8 +137,6 @@ What the hall does at far places is heard of ([27](27-sorties.md) § What each p
 
 A people whose road the hall clears of goblins, driven off or destroyed, before their caravan has turned back gives `REP_ROAD_CLEARED`, reason `road_cleared`.
 
-What a guest of the hall found here is told at home ([28](28-guests.md) § What they say at home): `GUEST_REP`, reasons `guest_well` and `guest_ill`, and `REP_GUEST_DIED` for one who died here, `guest_died`.
-
 Old root is the Wildwood's kin (18 § Great beasts): killing it costs `OLD_ROOT_REP` with them, and driving it off or paying it in logs nothing.
 
 Reputation drifts toward 0 each year: a favour (above 0) by `REP_DRIFT_FAVOUR_PER_YEAR` (1), a grudge (below 0) by `REP_DRIFT_GRUDGE_PER_YEAR` (3), so one trade over 100 ☼ a year with a people keeps its standing rising and an insult fades within a few years. The drift comes in silence with the turn of the year; on day `STANDING_DAY` of spring one note names the peoples whose favour faded (`StandingFaded`: "Our standing with the Hillfolk and the Mountainhome has faded a little: a year has gone by."). Reputation is kept with its fraction and shown as a whole number (rounded) everywhere a player reads it: the Civilizations panel, its log, the trade title.
@@ -211,8 +209,6 @@ Job producer `trade` (`haul_to_depot`, `trade`); panel `civilizations` (reputati
 | `DEPOT_WAIT_DAYS` | 3 | *unmeasured* |
 | `ROAD_WAIT_DAYS` | 4 | Days a caravan waits short of the valley for its road |
 | `REP_ROAD_CLEARED` | 10 | Reputation for clearing it |
-| `GUEST_REP` | by end | What a guest says at home (28): a Thane declined −2, refused kin −2, kin sent home −1, hungry −2, lesson +1, sold +3, sat or stayed +2, took −2, without −3, great +10, fair +3, poor −5, fought +8 (*unmeasured*) |
-| `REP_GUEST_DIED` | −5 | A guest who died here (*unmeasured*) |
 | `CARAVAN_GAP_SEARCH_TILES` | 40000 | Tiles the search for where a caravan's way breaks visits at most (*unmeasured*) |
 | `CARAVAN_STAY_DAYS` | 5 | *unmeasured* |
 | `RAIDING` | raid, siege, bandits, beast | The party kinds whose warning or presence stops a stay's clock (§ Movement step 4) |

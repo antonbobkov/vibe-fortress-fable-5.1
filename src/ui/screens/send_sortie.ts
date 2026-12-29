@@ -153,9 +153,15 @@ export class SendSortieScreen implements Screen {
     const odds = this.reckoning(order, check);
     // Asked once for this very order: another party has other odds.
     const same = `odds:${JSON.stringify({ ...order, confirmed: [] })}`;
-    if (odds !== null && odds.askOdds && !confirmed.includes(same)) {
-      ask(same, 'c_sortie_odds', { n: odds.lost, of: odds.run });
-      return;
+    if (odds !== null && !confirmed.includes(same)) {
+      if (odds.askOdds) {
+        ask(same, 'c_sortie_odds', { n: odds.lost, of: odds.run });
+        return;
+      }
+      if (odds.hopeless !== undefined) {
+        ask(same, 'c_sortie_hopeless', { n: odds.won, of: odds.run, ...odds.hopeless });
+        return;
+      }
     }
     if (owed?.kind === 'artifact') {
       const item = readers.entities.get(owed.itemId, C.Item);

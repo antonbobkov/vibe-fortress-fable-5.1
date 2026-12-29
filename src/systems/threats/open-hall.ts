@@ -42,7 +42,7 @@ export interface HallWay { readonly open: OpenHall; readonly way: readonly TileI
  * A way in with the alert's doors shut: to the hearth, else, with the hearth safe behind its doors, to a room of the hall
  * outside them (T-1661, {@link restOfHall}). `shut` for a hall that has none, null for no hall to judge: it has no hearth,
  * or one under the open sky.
- * `calm`: as the doors stand on a quiet day, those that lock on alert open (21 § The traveller snowed in).
+ * `calm`: as the doors stand on a quiet day, those that lock on alert open.
  */
 export function findHallWay(readers: ReaderSetLike, world: { readonly map: Map3D; readonly entities: EntityStore }, edge: Edge, tick: number, calm = false): HallWay | 'shut' | null {
   if (!readers.has('14') || !readers.has('pathing')) return null;

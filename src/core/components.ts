@@ -1045,6 +1045,8 @@ export interface Hostile {
   quiet?: true;
   /** 18 § Great beasts: a great beast nobody has struck, and one that flies whatever has struck it, goes only on tiles under the open sky. Absent: anywhere. */
   outdoors?: true;
+  /** It opens a door that is not locked, whatever its species does (18 § What a grave wants back). Absent: as its species does. */
+  opens?: true;
   /** 18 § Party composition, The dead who rise: the tile a restless dead stood up on; absent for every other hostile, and in older saves. */
   rose?: TileIndex;
   /** 27 § The fight: the post of one of a people who hold a place, and how far from it he goes after a foe; absent for every other hostile. */
@@ -1273,8 +1275,8 @@ export interface Lingering {
   seen?: true;
   /** The dwarves who have seen it tonight. Absent: none. */
   tonight?: EntityId[];
-  /** Laid to rest by its grave, its wish or its kin (28): it goes at the next sunrise. Absent: no. */
-  atRest?: 'grave' | 'wish' | 'kin';
+  /** Laid to rest by its grave or its wish: it goes at the next sunrise. Absent: no. Any other word, of an older save, is as a grave's. */
+  atRest?: 'grave' | 'wish';
   /** What granted the wish, for its last line: a species or an item type by id, or a dwarf's name. */
   granted?: string;
   /** Its habit has had its night's company (`keeps_company`). Absent: not tonight. */

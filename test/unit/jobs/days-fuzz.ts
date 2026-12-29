@@ -246,7 +246,7 @@ export function playDays(options: DaysOptions): DaysRun {
     for (const i of ideas) if (i.state === 'offered' && roll(2) === 0) tell(`answeridea ${command({ type: 'AnswerInspiration', inspirationId: i.id, answer: some(['yes', 'yes', 'no', 'later']) })}`);
     if (roll(3) === 0) command({ type: 'AnswerMidwinter', answer: some(['yes', 'no']) });
     if (roll(3) === 0) command({ type: 'AnswerHarvest', answer: some(['yes', 'no']) });
-    if (roll(3) === 0) command({ type: 'AnswerTraveller', answer: some(['yes', 'no']) });
+    if (roll(3) === 0) some(['yes', 'no']); // the rolls of an answer nobody asks for any more, so the days after are as they were
     const live = raids().current();
     if (live?.muster?.asks !== undefined) tell(`muster ${command({ type: 'AnswerMuster', sortieId: live.id, answer: some(['go', 'wait']), without: live.muster.asks })}`);
     if (world().scheduler.byId('16') !== undefined && roll(4) === 0) command({ type: 'SetAlert', level: 'calm' });

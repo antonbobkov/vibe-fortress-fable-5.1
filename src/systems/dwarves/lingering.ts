@@ -236,12 +236,12 @@ export class Lingerers {
     }
   }
 
-  /** `Buried`: a coffin or a slab always lets it go, at the next sunrise. One whose wish is granted goes by its wish, and one whose kin came for it, or sat up with it (`laid` false), goes home (28 § Kin). */
-  buried(dwarfId: EntityId, ctx: TickContext, by: 'grave' | 'kin' = 'grave', laid = true): void {
-    if (laid) this.unlaid = this.unlaid.filter((d) => d.dwarfId !== dwarfId);
+  /** `Buried`: a coffin or a slab always lets it go, at the next sunrise. One whose wish is granted goes by its wish. */
+  buried(dwarfId: EntityId, ctx: TickContext): void {
+    this.unlaid = this.unlaid.filter((d) => d.dwarfId !== dwarfId);
     for (const id of this.list(ctx)) {
       const l = ctx.world.entities.get(id, C.Lingering) as Lingering;
-      if (l.dwarfId === dwarfId && l.atRest === undefined) ctx.world.entities.add(id, C.Lingering, { ...l, atRest: by });
+      if (l.dwarfId === dwarfId && l.atRest === undefined) ctx.world.entities.add(id, C.Lingering, { ...l, atRest: 'grave' });
     }
   }
 
@@ -417,7 +417,7 @@ export class Lingerers {
     const at = services.movement?.tileOf(id) ?? -1;
     if (l.atRest !== undefined && (sunrise || at >= 0)) {
       this.quietSince = ctx.tick;
-      ctx.emit({ type: 'LaidToRest', id, dwarfId: l.dwarfId, name: entities.get(id, C.Creature)?.name ?? '', by: l.atRest, wish: l.wish,
+      ctx.emit({ type: 'LaidToRest', id, dwarfId: l.dwarfId, name: entities.get(id, C.Creature)?.name ?? '', by: l.atRest === 'wish' ? 'wish' : 'grave', wish: l.wish,
         days: Math.ceil((ctx.tick - l.since) / TICKS_PER_DAY), tile: at >= 0 ? at : (l.seek?.tile ?? l.places[l.haunt]?.tile ?? -1),
         ...(l.atRest === 'wish' && l.granted !== undefined ? { what: l.granted } : {}) });
       if (at >= 0) services.spatial?.remove(id, at);

@@ -10,7 +10,7 @@ import type { Registry } from '@core/registry';
 import type { DwarvesReader } from '@systems/dwarves';
 import { goodCovers } from '@systems/embark/signatures';
 import type { ItemsReader } from '@systems/items';
-import { goodAnswers, type PlaceView, type SortiesReader, type SortOfGood } from '@systems/sorties';
+import { goodAnswers, materialAnswers, type PlaceView, type SortiesReader, type SortOfGood } from '@systems/sorties';
 import { makerName, needNoun, shortOf } from '../inspiration';
 import { rareWord } from '../place-lines';
 import type { Strings } from '../strings';
@@ -59,10 +59,12 @@ export function hallWants(ctx: WantsContext): readonly Want[] {
   }
   const stock = readers.has('13') ? readers.of<ItemsReader>('13') : null;
   const had = stock === null ? [] : Array.from(stock.availableByMaterial({}).keys(), (index) => materials.byIndex(index)).filter((m): m is MaterialLike => m !== undefined);
-  // What a hall cannot do without comes before what is rare: iron, copper and cloth, while it has none.
+  // What a hall cannot do without comes before what is rare: iron, copper and cloth, while it has none. Metal to work is bars or ore: the picks and bolts of the wagon are made already.
+  const kinds = registry.table('items');
+  const metal = stock === null ? [] : Array.from(stock.availableByMaterial({ types: ['bar', 'ore'].filter((id) => kinds.byId(id) !== undefined).map((id) => kinds.index(id)) }).keys(), (index) => materials.byIndex(index)?.id ?? '');
   const basics: Want[] = [];
   for (const id of ['iron', 'copper']) {
-    if (stock !== null && !had.some((m) => m.id === id)) basics.push({ word: (materials.byId(id)?.name ?? id).toLowerCase(), why: '', covers: (good) => good.material === id });
+    if (stock !== null && !metal.some((m) => materialAnswers(id, m, registry))) basics.push({ word: (materials.byId(id)?.name ?? id).toLowerCase(), why: '', covers: (good) => goodAnswers(id, good, registry) });
   }
   if (stock !== null && items.byId('cloth') !== undefined && stock.countAvailable({ types: [registry.table('items').index('cloth')] }) === 0) {
     basics.push({ word: (items.byId('cloth')?.name ?? '').toLowerCase(), why: '', covers: (good) => good.good === 'cloth' });

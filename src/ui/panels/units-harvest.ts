@@ -36,7 +36,7 @@ function sowWords({ readers, strings: s }: Ctx, lacks: number, { by, stands }: {
   if (stands >= lacks) return s.get('ui.harvest.how.enough');
   if (by < 0) return s.get(stands > 0 ? 'ui.harvest.how.late_some' : 'ui.harvest.how.late', { n: stands });
   if (by <= readers.calendar.tick) return s.get('ui.harvest.how.sow_today');
-  const date = s.get('ui.guest.date', { n: dayOfSeasonOf(by), season: s.get(`ui.season.${SEASON_NAMES[seasonOf(by)] ?? 'spring'}`) });
+  const date = s.get('ui.harvest.date', { n: dayOfSeasonOf(by), season: s.get(`ui.season.${SEASON_NAMES[seasonOf(by)] ?? 'spring'}`) });
   return s.get(stands > 0 ? 'ui.harvest.how.sow_rest' : 'ui.harvest.how.sow', { n: stands, date });
 }
 

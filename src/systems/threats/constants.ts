@@ -392,6 +392,8 @@ export const LULL_DAYS: readonly number[] = [56, 28];
 /** § What a grave wants back: days from one of the robbed dead to the next, the first counted from the party's return; and the nights one comes at the most. */
 export const GRAVE_DAYS: readonly [number, number] = [3, 7];
 export const GRAVE_NIGHTS = 3;
+/** The steps it is sure to do in an hour of the night, by which it comes up near enough the last time. On open ground it does about five. */
+export const GRAVE_PACE = 4;
 /** § Great beasts, A lair robbed: days until it comes for its own. */
 export const ROBBED_BEAST_DAYS: readonly [number, number] = [6, 14];
 

@@ -233,5 +233,10 @@
     "id": "c_shuts_off",
     "text": "{tool}: this closes the only way. {what} Place it all the same?",
     "default": "no"
+  },
+  {
+    "id": "c_sortie_hopeless",
+    "text": "We won {n} of {of} tries, and {gone} of the {party} usually do not come home. Send them?",
+    "default": "no"
   }
 ]

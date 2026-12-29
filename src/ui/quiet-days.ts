@@ -16,7 +16,6 @@ import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { HealthReader } from '@systems/health';
-import type { ImmigrationReader } from '@systems/immigration';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
 import type { LegendReader } from '@systems/legend';
@@ -171,7 +170,7 @@ class Evening {
   record(id: EntityId): PersonRecord | undefined { return personsOf(this.env.readers)?.of(id); }
   deed(id: EntityId, kind: DeedKind): readonly [day: number, what: string, n: number] | undefined { const d = this.record(id)?.deeds.find((x) => x[0] === kind); return d === undefined ? undefined : [d[1], d[2] ?? '', d[3] ?? 1]; }
   /** Days since it came, and how; undefined where the hall does not know. */
-  came(id: EntityId): { readonly days: number; readonly how: string; readonly day: number } | undefined { const c = this.record(id)?.came; return c === undefined ? undefined : { days: this.day - c[1], how: c[0] === 'guest' ? `guest.${(c[2] ?? '').split('|')[0]}` : c[0], day: c[1] }; }
+  came(id: EntityId): { readonly days: number; readonly how: string; readonly day: number } | undefined { const c = this.record(id)?.came; return c === undefined ? undefined : { days: this.day - c[1], how: c[0], day: c[1] }; }
   trait(id: EntityId, trait: string): boolean { const t = this.env.registry.table('personality'); return t.has(trait) && this.env.readers.entities.get(id, C.Personality)?.traits.includes(t.index(trait)) === true; }
   soldier(id: EntityId): boolean { return this.env.readers.entities.has(id, C.Soldier); }
   /** Skills of the hands and their levels, the best first. */
@@ -214,7 +213,6 @@ const some = (holds: (e: Evening, id: EntityId) => boolean, params: (e: Evening,
 const beside = (days: number, holds: (e: Evening, a: EntityId, b: EntityId) => boolean): Find => (e) => first(e.watch.beside(e.day), ([a, b, n]) =>
   (n < days || !e.all.includes(a) || !e.all.includes(b) ? null : holds(e, a, b) ? e.two(a, b, { n }) : holds(e, b, a) ? e.two(b, a, { n }) : null));
 const grudge = (e: Evening, a: EntityId, b: EntityId): boolean => e.ties(a)?.grudges.some((g) => g.id === b && g.untilTick > e.tick) === true;
-const known = (e: Evening, how: string, days: number): Find => some((x, id) => { const c = x.came(id); return c?.how === how && c.days >= days; }, (x, id) => ({ n: x.came(id)?.days ?? 0 }), () => e.all);
 
 /**
  * The lines by their ids (their words are in `QUIET_WORDS`, their keys in the log `announce.quiet.<id>`), each with what makes it true. Those of one day alone (`DAYS_OWN`) come
@@ -272,9 +270,6 @@ export const QUIET_LINES: Readonly<Record<string, Find>> = Object.freeze({
   chairs_of_dead: (e) => { const count = new Map<EntityId, number>(); for (const b of e.buildings.byType('chair')) { const by = e.env.readers.entities.get(e.env.readers.entities.get(b, C.Building)?.itemId ?? 0, C.Item)?.crafterId ?? 0; if (by !== 0) count.set(by, (count.get(by) ?? 0) + 1); } const row = e.buildings.hallDead().find((d) => (count.get(d.id) ?? 0) >= 1); return row === undefined ? null : { who: [], params: { dead: row.name, n: count.get(row.id) ?? 0 } }; },
   still_here: (e) => { const ghost = e.dwarves.lingerers()[0]; const day = ghost === undefined ? 0 : dayIndexOf(e.env.readers.entities.get(ghost, C.Lingering)?.since ?? e.tick); const who = ghost === undefined ? undefined : e.adults.find((id) => e.trait(id, 'brave')); return ghost === undefined || who === undefined || e.day - day < 7 ? null : e.one(who, { dead: e.name(ghost), n: e.day - day }); },
   // How they came.
-  under_table: (e) => known(e, 'guest.thane', 28)(e),
-  for_a_grave: (e) => known(e, 'guest.kin', 28)(e),
-  out_of_snow: (e) => known(e, 'traveller', 20)(e),
   came_year: some((e, id) => { const c = e.came(id); return c !== undefined && c.how !== 'first' && c.days > 0 && c.days % DAYS_PER_YEAR === 0; }, (e, id) => ({ n: (e.came(id)?.days ?? 0) / DAYS_PER_YEAR }), (e) => e.all),
   newcomer: some((e, id) => { const c = e.came(id); return c !== undefined && c.days >= 6 && c.days <= 20 && e.day >= 28; }, (e, id) => ({ n: e.came(id)?.days ?? 0 })),
   last_of_wagon: (e) => { const left = e.all.filter((id) => e.came(id)?.how === 'first'); return left.length === 1 && e.day >= 56 ? e.one(left[0]) : null; },
@@ -314,7 +309,7 @@ export const QUIET_LINES: Readonly<Record<string, Find>> = Object.freeze({
   solitary_crowd: some((e, id) => e.trait(id, 'solitary') && e.all.length >= 20 && (e.came(id)?.days ?? 0) >= DAYS_PER_YEAR, (e) => ({ n: e.all.length })),
 });
 /** The lines that are true of this day alone, or seldom: they go before the others. */
-const DAYS_OWN: ReadonlySet<string> = new Set(['year_dead', 'came_year', 'midnight', 'beside_grudge', 'beside_tidy', 'sits_with', 'name_again', 'last_of_wagon', 'under_table', 'slayer_carries', 'heat', 'snow', 'nearly_grown', 'two_places']);
+const DAYS_OWN: ReadonlySet<string> = new Set(['year_dead', 'came_year', 'midnight', 'beside_grudge', 'beside_tidy', 'sits_with', 'name_again', 'last_of_wagon', 'slayer_carries', 'heat', 'snow', 'nearly_grown', 'two_places']);
 
 /** Whole days under the ground, as 10 counts them. */
 const under = (e: Evening, id: EntityId): number => e.env.readers.entities.get(id, C.Brain)?.daysUnderground ?? 0;
@@ -344,7 +339,6 @@ export function hallIsCalm(readers: ReaderSet): boolean {
   if (readers.has('16') && readers.of<CombatReader>('16').alert() !== 'calm') return false;
   if (readers.has('17')) { const h = readers.of<HealthReader>('17'); if (dwarves.list().some((id) => h.isPatient(id) || !h.isConscious(id) || h.needsTreatment(id).length > 0)) return false; }
   if (readers.has('13') && readers.of<ItemsReader>('13').unburiedDead(readers.calendar.tick)) return false;
-  if (readers.has('21')) { const i = readers.of<Partial<ImmigrationReader>>('21'); if ((i.traveller?.() ?? null) !== null || (i.guest?.() ?? null) !== null) return false; }
   return true;
 }
 

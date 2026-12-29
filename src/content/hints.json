@@ -17,7 +17,7 @@
   {
     "id": "hint_winter",
     "trigger": "day 20 of spring, year 1",
-    "text": "Winter comes in 60 days, and little grows in the open then. Farms need soil or mud. Cave crops grow in the dark, and three levels down it stays warm."
+    "text": "Winter comes in 60 days, and little grows in the open then. Cave crops grow in the dark, and three levels down it stays warm."
   },
   {
     "id": "hint_hearth",
@@ -152,12 +152,12 @@
   {
     "id": "hint_shelter",
     "trigger": "from day 3 of the first spring, no squad exists",
-    "text": "Wild beasts will come. Dig a hall into rock, put a door on it, click the door and choose Lock on alert. Make a squad in [m] and arm it with iron spears: clubs lose to boars. Order a kill when a beast comes."
+    "text": "Wild beasts will come. Dig a hall into rock and put a door on it. Make a squad in [m] and arm it with iron spears: clubs lose to boars. Order a kill when a beast comes."
   },
   {
     "id": "hint_predator",
     "trigger": "first AnimalSpawned of a species that hunts dwarves (animals.huntsDwarves) while the fortress has a shelter (a hearth hall, a built door or a bedroom zone)",
-    "text": "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert: civilians go to the hearth and doors set to Lock on alert shut. [n] then [2] says where it is; a click on its row shows it."
+    "text": "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert: civilians go to the hearth and the doors set to Lock on alert shut (click a door to set it). [n] then [2] says where it is; a click on its row shows it."
   },
   {
     "id": "hint_predator_open",
@@ -317,12 +317,12 @@
   {
     "id": "hint_walk_beds",
     "trigger": "the last WALK_HINT_ERRANDS sleeps of the fortress (Slept) were walked to over WALK_HINT_TILES tiles on average (10's walked); {tiles} is that average",
-    "text": "Dwarves walk {tiles} tiles to bed on average. Beds near the workshops save long walks."
+    "text": "Dwarves walk {tiles} tiles to bed on average. Beds, food and drink near the workshops save long walks."
   },
   {
     "id": "hint_study",
     "trigger": "Build › Workshops is shown in a fortress that studies (12 § Studies) while some workshop type is not known: listed under Research, or counted by its last line",
-    "text": "A workshop the hall does not know is researched at one it has. The list ends with them, headed Research: Enter on one orders its trials once that workshop stands. A dwarf with a workshop's craft at level 5 brings it outright."
+    "text": "A workshop the hall does not know is researched at one it has. The list ends with them, headed Research: Enter orders the trials. More of the craft makes them faster, and a dwarf at level 5, a migrant too, brings the workshop."
   },
   {
     "id": "hint_study_done",
@@ -347,7 +347,7 @@
   {
     "id": "hint_walk_food",
     "trigger": "the last WALK_HINT_ERRANDS meals and drinks of the fortress (MealEaten, DrankAlcohol, DrankWater, DrankFromPlant) were walked to over WALK_HINT_TILES tiles on average; {tiles} is that average",
-    "text": "Dwarves walk {tiles} tiles to their food and drink on average. Food and drink near the workshops save long walks."
+    "text": "Dwarves walk {tiles} tiles to their food and drink on average. Food, drink and beds near the workshops save long walks."
   },
   {
     "id": "hint_inspiration",

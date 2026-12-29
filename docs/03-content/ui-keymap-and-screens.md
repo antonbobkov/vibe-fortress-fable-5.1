@@ -274,7 +274,6 @@ An action applies to every marked dwarf when the cursor's row is marked, otherwi
 | `[p]` | build with the piece in stock that the Thane's wish waits for |
 | `[o]` | order what the Thane wishes for from the best craftsman |
 | `[f]` | the harvest evening or the midwinter feast, while it is offered |
-| `[h]` | the guest at the door, in the hall or to come |
 | `[g]` | all creatures: show one kind / all |
 
 ### Labors panel
@@ -532,14 +531,14 @@ Opened with `Enter` in the labors panel, or from the units panel with dwarves ma
 | `Enter` | toggle the labor (for every marked dwarf when the row is marked) |
 | `a` | whole row on / off |
 | `c` | whole column on / off (the marked dwarves, or everyone) |
-| `+` `-` | labor priority up / down |
+| `+` `-` | labor later / sooner (1 comes first) |
 | `1` `9` | set the labor priority |
 | `t` | profession templates |
 | letters | jump to the next labor starting with that letter (`Shift` and the letter for `a`, `c`, `t`) |
 | `Esc` | close |
 | `Home` | first dwarf |
 | `End` | last dwarf |
-| `=` | labor priority up / down |
+| `=` | labor later / sooner (1 comes first) |
 
 ### Profession templates
 
@@ -661,25 +660,6 @@ The page of the midwinter feast or the harvest evening in the units panel, and i
 |---|---|
 | `y` | call the feast |
 | `x` | let it go, or call it off |
-
-### Traveller
-
-The page of the traveller snowed in, in the units panel, and its answer (`ui-screens/panels.md` § Units, The traveller). While it is open its keys come in place of the units panel's; `Esc` or `Backspace` goes back.
-
-| Key | Action |
-|---|---|
-| `y` | let them in |
-| `x` | turn them away, or send them on |
-
-### Guest
-
-The page of a guest, in the units panel, and its answer (`ui-screens/panels.md` § Units, Guests). While it is open its keys come in place of the units panel's; `Esc` or `Backspace` goes back.
-
-| Key | Action |
-|---|---|
-| `y` | let them in, or let them come |
-| `s` | sell them the piece they came to see |
-| `x` | turn them away, or send them on |
 
 ### Raiders shut in
 
@@ -878,7 +858,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.midwinter.poor` | "The midwinter feast: {ale} drinks and {meals} good meals. {who}{short} It was a short evening." |
 | `announce.harvest.offered` | "Shall the hall keep a harvest evening in {n\|day\|days}? It asks for {wants}: [u] [f]." |
 | `announce.harvest.brought.crop` | "{kind} for the harvest evening: a basket is in. {left}" |
-| `announce.harvest.brought.brew` | "A new barrel for the harvest evening, of a kind the cellar had not. {left}" |
+| `announce.harvest.brought.brew` | "A new drink for the harvest evening, of a kind the cellar had not. {left}" |
 | `announce.harvest.brought.roast` | "There is something for the spit at the harvest evening. {left}" |
 | `announce.harvest.brought.yard` | "The yard has done its share for the harvest evening. {left}" |
 | `announce.harvest.brought.fish` | "There is fish for the harvest evening. {left}" |
@@ -892,63 +872,6 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.harvest.line.tale` | "{tale}" |
 | `announce.harvest.line.scene` | "{scene}" |
 | `announce.harvest.line.morning` | "{morning}" |
-| `announce.traveller.offered` | "A stranger stands at the door in the snow: {name}, {who}. Shall they come in?" |
-| `announce.traveller.let_in` | "{name} is let in, and shakes off the snow." |
-| `announce.traveller.left.refused` | "{name} is turned away, and goes on into the snow." |
-| `announce.traveller.left.unanswered` | "Nobody has answered the door. {name} goes on into the snow." |
-| `announce.traveller.left.sent` | "{name} is sent on, in the middle of winter." |
-| `announce.traveller.left.hungry` | "Three evenings with nothing on the table. {name} thanks the hall, and goes on into the snow." |
-| `announce.traveller.flaw.thirsty` | "It has been noticed that {name} drinks for two." |
-| `announce.traveller.flaw.same_tale` | "{name} has told the tale of the goose again. That is every evening so far." |
-| `announce.traveller.tale` | "The road is open. For {ate\|meal\|meals} and {drank\|drink\|drinks} {name} pays with a tale, and goes home. {tale}" |
-| `announce.traveller.mark` | "The road is open. For {ate\|meal\|meals} and {drank\|drink\|drinks} {name} pays with a mark on the map, and goes home. {mark}" |
-| `announce.traveller.died.guest` | "{name}, who came in out of the snow, is dead. The hall had got used to them." |
-| `announce.traveller.died.gone` | "{name} got no further than this valley." |
-| `announce.traveller.word.home` | "Word from the road: {name} got home.{told}" |
-| `announce.traveller.word.snow` | "The snow is off the road, and {name} was under it.{told}" |
-| `announce.guest.came.maker` | "{name}, a {trade} of the Mountainhome, stands at the door. They have walked for nine days to look at {item}. Your answer: [u] [h]." |
-| `announce.guest.came.kin` | "{name} stands at the door, {relation} of {dead}, and asks where the grave is. Your answer: [u] [h]." |
-| `announce.guest.came.mother` | "An old goblin stands at the door with a white cloth. Her son was a captain, and she asks for what is left of him. Your answer: [u] [h]." |
-| `announce.guest.came.thane` | "A rider: Thane {name} of {hall} hears that one eats well here, and would come on {date}, five in all. The rider waits a day for your answer: [u] [h]." |
-| `announce.guest.let_in.maker` | "{name} is let in, and asks for more light." |
-| `announce.guest.let_in.kin` | "{name} is let in, and does not want to sit down." |
-| `announce.guest.let_in.mother` | "The goblin is let in. She says thank you, which nobody was ready for." |
-| `announce.guest.let_in.thane` | "The rider is sent home with a yes. Thane {name} of {hall} comes on {date}." |
-| `announce.guest.waits` | "{name} is still at the door, and goes in {hours} hours if nobody answers: [u] [h]." |
-| `announce.guest.rider_waits` | "The rider of Thane {name} of {hall} still waits, and goes in {hours} hours if nobody answers: [u] [h]." |
-| `announce.guest.asks` | "{name} has asked again where {item} is kept at night." |
-| `announce.guest.sat_up` | "{name} and {dead} sat up the night together. In the morning there was one of them." |
-| `announce.guest.soon` | "Thane {name} of {hall} is three days off. {short}" |
-| `announce.guest.late` | "The road is not quiet, and Thane {name} of {hall} is not a fool. They wait a few days." |
-| `announce.guest.arrived` | "Thane {name} of {hall} is here with four of their people, all of them hungry. The hall sits down this evening." |
-| `announce.guest.left` | "They have counted themselves in {hall}, and are one short. {name} was under the table." |
-| `announce.guest.feast.great` | "The hall sits down with Thane {name} of {hall}. They look for something to find fault with, and are still looking." |
-| `announce.guest.feast.fair` | "The hall sits down with Thane {name} of {hall}. It is a good evening. {short}" |
-| `announce.guest.feast.poor` | "The hall sits down with Thane {name} of {hall}, who says that they were not very hungry. {short}" |
-| `announce.guest.gone.declined` | "The rider is sent home with a no. Thane {name} of {hall} will not ask again soon." |
-| `announce.guest.gone.no_word` | "The rider has waited a day for an answer, and goes home without one. Thane {name} of {hall} will eat somewhere else." |
-| `announce.guest.gone.refused` | "{name} is turned away, looks at the door for a while, and goes." |
-| `announce.guest.gone.unanswered` | "Nobody has answered the door. {name} goes home." |
-| `announce.guest.gone.sent` | "{name} is asked to leave, and does." |
-| `announce.guest.gone.hungry` | "Two evenings with nothing on the table. {name} goes home, to eat." |
-| `announce.guest.gone.unseen` | "{name} has not got to see {item}, and says that nobody at home will believe that there is one." |
-| `announce.guest.gone.lesson` | "{name} has looked at {item} for three days. They show {pupil} how they would have done it, and go home to do it." |
-| `announce.guest.gone.sold` | "{name} pays {bars\|gold bar\|gold bars} for {item}, and does not wait for supper." |
-| `announce.guest.gone.caught` | "{by} met {name} in the night, with {item} under their coat. They say that they were going to ask." |
-| `announce.guest.gone.robbed` | "{name} was gone before breakfast. So was {item}." |
-| `announce.guest.gone.sat` | "{name} has sat by {dead} for two days, and leaves a silver mug. Somebody ought to drink from it, they say." |
-| `announce.guest.gone.stayed` | "{name} has sat by {dead} for two days, and has asked if there is a bed." |
-| `announce.guest.gone.took` | "{name} has waited long enough, and takes {dead} home." |
-| `announce.guest.gone.without` | "There is nothing here to sit by. {name} goes home without {dead}." |
-| `announce.guest.gone.bones` | "She wraps {dead} in the white cloth and carries him home. On the way out she looks at our gate for a long time." |
-| `announce.guest.gone.earth` | "Nobody can show her where {dead} lies. She takes a handful of earth, and looks at our gate for a long time." |
-| `announce.guest.gone.great` | "Thane {name} goes home to {hall} and says nothing at all, which means a great deal. They leave a gift of steel." |
-| `announce.guest.gone.fair` | "Thane {name} goes home to {hall}, and leaves a barrel of black ale, to show how it is done." |
-| `announce.guest.gone.poor` | "Thane {name} thanks the hall, and goes home to {hall}. They stop to eat at the first bend of the road." |
-| `announce.guest.gone.fought` | "Thane {name} goes home to {hall}. They came for a supper, got a fight, and liked it better. They leave a gift of steel." |
-| `announce.guest.gone.turned_back` | "The road was no road for a Thane. {name} has gone home to {hall}, and has eaten there." |
-| `announce.guest.gone.bereft` | "They carry the word home to {hall}, and nothing else." |
-| `announce.guest.died` | "{name} came here as a guest, and is dead. Their people will want to know how." |
 | `announce.inspiration.offered` | "{dwarf} is inspired: {name}, {thing}." |
 | `announce.inspiration.waiting.offered` | "{dwarf} still waits for an answer about {name}: {n\|day\|days}." |
 | `announce.inspiration.waiting.held` | "{dwarf}'s {name} will fade in {n\|day\|days}. It still wants {missing}." |
@@ -1091,14 +1014,14 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 
 ## Hints
 
-Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly, except the hauling shortage on DayPassed, `hint_starving` on its `Starving` event, `hint_quality` on the `ItemCrafted` of the first item of fine quality or better whose maker is not Legendary in its recipe's skill (a beginner's hint; a fortress's hints shown are saved, so it never shows again after a load), `hint_mood` on the `MoodTierChanged` event that made the first miserable line, `hint_alert` on a raid's event when no warning came before it, `hint_walk_beds` and `hint_walk_food` on 10's sleep, meal and drink events, `hint_study_done` on the first `StudyCompleted` and `hint_brought` on the first `WorkshopBrought`, `hint_named_captain` on the first `CaptainArtifactWarned`, `hint_artifact` on the first `ArtifactGained`, `hint_born` on the first `AnimalBorn`, `hint_carving` on the first engraving done, `hint_stone` and `hint_ore` on the `WorkshopBlocked` that calls them, `hint_thane` on `SeasonChanged`, and `hint_panel_letters`, `hint_paused`, `hint_water` and `hint_study` at the player's action that triggers them). In a fortress that studies, a hint that names a workshop the hall has not researched adds, for each, "The hall researches the clothier's shop at the carpenter's workshop before it can build one." (`ui.hint.study_where`): `hint_containers` the clothier's shop, `hint_fuel` the wood furnace, `hint_cage` the kennel, `hint_magma` the forge, `hint_glowcap` the jeweler's workshop, `hint_cap` the runeforge. Ids and triggers:
+Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly, except the hauling shortage on DayPassed, `hint_starving` on its `Starving` event, `hint_quality` on the `ItemCrafted` of the first item of fine quality or better whose maker is not Legendary in its recipe's skill (a beginner's hint; a fortress's hints shown are saved, so it never shows again after a load), `hint_mood` on the `MoodTierChanged` event that made the first miserable line, `hint_alert` on a raid's event when no warning came before it, `hint_walk_beds` and `hint_walk_food` on 10's sleep, meal and drink events, `hint_study_done` on the first `StudyCompleted` and `hint_brought` on the first `WorkshopBrought`, `hint_named_captain` on the first `CaptainArtifactWarned`, `hint_artifact` on the first `ArtifactGained`, `hint_born` on the first `AnimalBorn`, `hint_carving` on the first engraving done, `hint_stone` and `hint_ore` on the `WorkshopBlocked` that calls them, `hint_thane` on `SeasonChanged`, and `hint_panel_letters`, `hint_paused`, `hint_water` and `hint_study` at the player's action that triggers them). A hint that another has said already, or that tells of what the player has done, counts as shown and is not (24 § Hints). In a fortress that studies, a hint that names a workshop the hall has not researched adds, for each, "The hall researches the clothier's shop at the carpenter's workshop before it can build one." (`ui.hint.study_where`): `hint_containers` the clothier's shop, `hint_fuel` the wood furnace, `hint_cage` the kennel, `hint_magma` the forge, `hint_glowcap` the jeweler's workshop, `hint_cap` the runeforge. Ids and triggers:
 
 | id | Trigger | Text |
 |---|---|---|
 | `hint_dig` | tick 1, unless a dig has been ordered; not while the tutorial runs | "Designate a place to dig with [d]. Dwarves dig into rock faces from the side." |
 | `hint_still` | no still exists and drink < 40 units | "Dwarves need drink. Build a still [b > Workshops] and brew from plants." |
 | `hint_stockpile` | no stockpile exists and items on the ground > 20 | "Set up a stockpile [z] so hauled goods have somewhere to go." |
-| `hint_winter` | day 20 of spring, year 1 | "Winter comes in 60 days, and little grows in the open then. Farms need soil or mud. Cave crops grow in the dark, and three levels down it stays warm." |
+| `hint_winter` | day 20 of spring, year 1 | "Winter comes in 60 days, and little grows in the open then. Cave crops grow in the dark, and three levels down it stays warm." |
 | `hint_hearth` | no hearth and at least one dining hall or 5 bedrooms | "A hearth makes a hall a home. Build one [b > Special] in your main hall." |
 | `hint_containers` | a drink or seed stockpile exists without barrels or bags | "Stockpiles need barrels for drink and bags for seeds. The carpenter makes barrels; the clothier makes bags." |
 | `hint_barrel` | a workshop is blocked because no barrel is empty | "A brew needs an empty barrel, and a barrel that holds food or seed is not empty. Order a barrel at the carpenter's workshop." |
@@ -1125,8 +1048,8 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_deep_cavern` | first cavern 3 breach on a map with deepsilver | "The third cavern lies open. Deepsilver lies within two tiles of magma, at the bottom of the world: the Sea of Fire's rim and the magma pools of the deep caverns." |
 | `hint_haulers` | DayPassed: more than IDLE_HAULER_WARNING items want hauling and fewer than HAULER_WARNING_MIN_WORKERS dwarves have hauling enabled | "Items are waiting to be hauled. Enable hauling for more dwarves in the labors panel." |
 | `hint_no_miners` | a dig designation exists, a grown dwarf of the fortress is on his feet and none has mining enabled; hourly | "No one has mining enabled. Turn it on in Labors [l]." |
-| `hint_shelter` | from day 3 of the first spring, no squad exists | "Wild beasts will come. Dig a hall into rock, put a door on it, click the door and choose Lock on alert. Make a squad in [m] and arm it with iron spears: clubs lose to boars. Order a kill when a beast comes." |
-| `hint_predator` | first `AnimalSpawned` of a species that hunts dwarves (`animals.huntsDwarves`) while the fortress has a shelter (a hearth hall, a built door or a bedroom zone) | "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert: civilians go to the hearth and doors set to Lock on alert shut. [n] then [2] says where it is; a click on its row shows it." |
+| `hint_shelter` | from day 3 of the first spring, no squad exists | "Wild beasts will come. Dig a hall into rock and put a door on it. Make a squad in [m] and arm it with iron spears: clubs lose to boars. Order a kill when a beast comes." |
+| `hint_predator` | first `AnimalSpawned` of a species that hunts dwarves (`animals.huntsDwarves`) while the fortress has a shelter (a hearth hall, a built door or a bedroom zone) | "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert: civilians go to the hearth and the doors set to Lock on alert shut (click a door to set it). [n] then [2] says where it is; a click on its row shows it." |
 | `hint_predator_open` | first `AnimalSpawned` of a species that hunts dwarves while the fortress has no shelter | "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert once your hall has a door: before that there is nowhere to shelter, and the dwarves work on in the open. [n] then [2] says where it is; a click on its row shows it." |
 | `hint_food` | edible items in stock fall below `HINT_FOOD_DAYS` days for the population, hourly | "Food is running low. Check the farm plots' crops [z], order meals at a kitchen, and gather plants [d]." |
 | `hint_starving` | the first `Starving` of the fortress for hunger, after that day's starving line | "Dwarves are starving, and there is food at hand: {food}." |
@@ -1158,13 +1081,13 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_quality` | the first item of fine quality or better made in the fortress by a maker not Legendary in its recipe's skill (`ItemCrafted`), naming its maker and the item | "{dwarf} made {what}. Quality comes from skill: a dwarf who works one craft gets better at it, and from Master (18) can make a masterwork. Give a workshop one worker [w]." |
 | `hint_cap` | the living dwarves of the fortress reach its population cap (21), hourly | "The fortress has reached its population cap: [p] raises it. The idle wait in the hearth hall. For more to do, put a squad on Train [m], dig down to the caverns and what the deep holds, or build a runeforge [b > Workshops] for runecraft." |
 | `hint_powder_fire` | a stockpile that takes blasting powder or kegs has a tile within 2 tiles of a fire (a burning tile, or a forge, furnace, kiln, kitchen, still, smokehouse or hearth), hourly | "Powder goes off near fire and heat. Keep its stockpile 3 tiles or more from forges, furnaces, kitchens, stills, the hearth, magma and burning ground; a powder keg goes up as a blast, and takes the kegs beside it." |
-| `hint_walk_beds` | the last `WALK_HINT_ERRANDS` sleeps of the fortress (`Slept`) were walked to over `WALK_HINT_TILES` tiles on average (10's `walked`); `{tiles}` is that average | "Dwarves walk {tiles} tiles to bed on average. Beds near the workshops save long walks." |
-| `hint_study` | Build › Workshops is shown in a fortress that studies (12 § Studies) while some workshop type is not known: listed under Research, or counted by its last line | "A workshop the hall does not know is researched at one it has. The list ends with them, headed Research: Enter on one orders its trials once that workshop stands. A dwarf with a workshop's craft at level 5 brings it outright." |
+| `hint_walk_beds` | the last `WALK_HINT_ERRANDS` sleeps of the fortress (`Slept`) were walked to over `WALK_HINT_TILES` tiles on average (10's `walked`); `{tiles}` is that average | "Dwarves walk {tiles} tiles to bed on average. Beds, food and drink near the workshops save long walks." |
+| `hint_study` | Build › Workshops is shown in a fortress that studies (12 § Studies) while some workshop type is not known: listed under Research, or counted by its last line | "A workshop the hall does not know is researched at one it has. The list ends with them, headed Research: Enter orders the trials. More of the craft makes them faster, and a dwarf at level 5, a migrant too, brings the workshop." |
 | `hint_study_done` | the fortress's first `StudyCompleted` (12 § Studies), after its line | "Trials go faster for a dwarf with more of the craft they take, and a dwarf with a workshop's craft at level 5 brings that workshop outright. A workshop's panel lists what can be researched there." |
 | `hint_brought` | the fortress's first `WorkshopBrought` (12 § Studies), after its line | "A dwarf with a workshop's craft at level 5 brings that workshop: the hall can build it without research. Migrants bring theirs when they come, and a dwarf brings one on reaching level 5." |
 | `hint_butcher_unknown` | a fortress that studies does not know the butcher's shop, and a corpse of a butcherable species fresh enough to butcher lies on the map, hourly | "A kill lies unbutchered: the hall has not researched the butcher's shop. That is done at the kitchen, a trial at a time, from meat, fish or a meal; Build [b] lists it under Research." |
 | `hint_thane` | at a `SeasonChanged`, the fortress has no living Thane and at least `THANE_HINT_DWARVES` living dwarves, and had both at the `SeasonChanged` before (24 § Hints) | "Nobody is Thane. A Thane wishes for something each season, and a wish met cheers the whole fortress. Units [u], then [t] on a dwarf, to give a title." |
-| `hint_walk_food` | the last `WALK_HINT_ERRANDS` meals and drinks of the fortress (`MealEaten`, `DrankAlcohol`, `DrankWater`, `DrankFromPlant`) were walked to over `WALK_HINT_TILES` tiles on average; `{tiles}` is that average | "Dwarves walk {tiles} tiles to their food and drink on average. Food and drink near the workshops save long walks." |
+| `hint_walk_food` | the last `WALK_HINT_ERRANDS` meals and drinks of the fortress (`MealEaten`, `DrankAlcohol`, `DrankWater`, `DrankFromPlant`) were walked to over `WALK_HINT_TILES` tiles on average; `{tiles}` is that average | "Dwarves walk {tiles} tiles to their food and drink on average. Food, drink and beds near the workshops save long walks." |
 | `hint_inspiration` | the fortress's first `InspirationOffered` (10 § Inspiration), after its line | "A master has an idea for one great work. A click on its line in the log reads it, or Units [u], then [v] and [Enter]. Yes costs nothing until the work is done; no costs a small sulk." |
 | `hint_inspiration_yes` | the first `InspirationAnswered` with a yes | "The list of an idea is kept from every order that does not name its material. The maker begins once all of it is in stock and a bench stands: what is short is in Units [u], then [v]." |
 | `hint_artifact` | the fortress's first `ArtifactGained` (13 § Artifacts), after its line | "A thief takes the dearest thing it can reach. Give an artifact a bearer, or lock it up. Stocks [s] lists the artifacts, and what each one does." |
@@ -1294,6 +1217,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_sortie_robs_deep` | "{people} will not trade with us for two years, and will not forget. Their regard for us falls from {now} to {after}, and while it is so low no caravan of theirs comes at all. Send them?" | No |
 | `c_call_in` | "{who} would step on at the {edge} edge{hurt}. {foe} What they carry they lay down there, and from there they are under your orders. Call them in?" | No |
 | `c_shuts_off` | "{tool}: this closes the only way. {what} Place it all the same?" | No |
+| `c_sortie_hopeless` | "We won {n} of {of} tries, and {gone} of the {party} usually do not come home. Send them?" | No |
 
 ## Settings
 

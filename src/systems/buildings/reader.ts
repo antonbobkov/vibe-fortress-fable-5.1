@@ -130,7 +130,7 @@ export interface BuildingsReader {
   tombFull(zoneId: EntityId): boolean;
   /** 14 § Burial, The remembered: the hall's dead whose coffin or slab stands, in the order they were buried. */
   remembered(): readonly Readonly<Remembered>[];
-  /** Every dwarf that has died here and whose body or name 14 § Burial has to do with, ascending: who may have kin that ask (28 § Kin). */
+  /** Every dwarf that has died here and whose body or name 14 § Burial has to do with, ascending. */
   hallDead(): HallDead[];
   /** The remembered whose coffin or slab stands on a tile of the zone, in the order they were buried. */
   restingIn(zoneId: EntityId): readonly Readonly<Remembered>[];

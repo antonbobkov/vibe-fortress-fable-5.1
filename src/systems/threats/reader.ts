@@ -86,6 +86,8 @@ export interface GraveView {
   readonly due: Tick;
   readonly walks: EntityId;
   readonly things: number;
+  /** Where it lies in the ground until the next night. Absent: it has not come yet. */
+  readonly rests?: TileIndex;
 }
 
 /** 18 § The revenant, as the panels read him. */

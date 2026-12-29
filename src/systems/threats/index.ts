@@ -99,7 +99,6 @@ import type {
   ThreatsStateV1,
 } from './state';
 
-import { MOTHER_LULL_DAYS } from '@systems/immigration/constants';
 export * from './constants';
 export * from './state';
 export * from './reader';
@@ -254,8 +253,6 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     'RaidersShutIn',
     // 18 § What an old hall is worth: how the road went.
     'RaidEnded',
-    // 28 § The captain's mother: what she was given, and what she saw on the way.
-    'GuestGone',
   ];
 
   private releaseDestroyObserver: (() => void) | null = null;
@@ -388,7 +385,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       // 18 § Siege breakers: the schedule preview's breakers, at the schedule peril.
       () => breakerPreview(this.registry, this.peril + this.renownStep, this.traits, this.schedule),
       () => (this.revenant === null ? null : { ...this.revenant, due: revenantDue(this.revenant, ctx.world.calendar.tick, !this.wasDaylight) }),
-      () => this.graves.map(({ place, due, walks, things }) => ({ place, due, walks: walks?.id ?? 0, things: things.length })),
+      () => this.graves.map(({ place, due, walks, things, rests }) => ({ place, due, walks: walks?.id ?? 0, things: things.length, ...(rests === undefined ? {} : { rests }) })),
       () => mistSeen(this.mist, ctx.world.entities),
       (art) => captainArtSeen(ctx.registry, art, artifactRecords(ctx)),
       () => beastOutlook(this.beasts, this.hall(ctx.readers), ctx.world.calendar.tick, ctx.registry),
@@ -420,7 +417,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // 18 § What a grave wants back; § Great beasts, A lair robbed.
     ctx.register.announcement('WebsHold', { severity: 'alert', stringKey: 'announce.webs_hold', keyField: 'of' });
     ctx.register.announcement('GraveRobbed', { severity: 'alert', stringKey: 'announce.grave.robbed' });
-    ctx.register.announcement('GraveWalkerCame', { severity: 'alert', stringKey: 'announce.grave.came' });
+    ctx.register.announcement('GraveWalkerCame', { severity: 'alert', stringKey: 'announce.grave.came', keyField: 'how' });
     ctx.register.announcement('GraveWalkerGone', { severity: 'note', stringKey: 'announce.grave.gone', keyField: 'how' });
     ctx.register.announcement('BeastRobbed', { severity: 'alert', stringKey: 'announce.beast.robbed' });
     // 25 § Hexers, The bone-caller: said under the warning, with the bodies it could raise.
@@ -730,19 +727,6 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.aims.slayers = [...(this.aims.slayers ?? []).filter((id) => id !== by), by];
   }
 
-  /** 28 § The captain's mother: no raid is sent for some days after she was let in; she has seen the traps at the door, and the next one knows of them. */
-  private motherHome(end: string, ctx: TickContext): void {
-    const days = (MOTHER_LULL_DAYS as Readonly<Record<string, number>>)[end];
-    if (days === undefined) return;
-    for (const kind of ['raid', 'siege'] as const) {
-      const entry = this.schedule.get(kind);
-      if (entry !== undefined && entry.earliestTick >= 0) entry.nextTick = Math.max(entry.nextTick, ctx.tick + days * TICKS_PER_DAY);
-    }
-    const kinds = ctx.registry.table<{ id: string; tags: readonly string[] }>('buildings');
-    const { entities } = ctx.world;
-    if (entities.with(C.Building).some((id) => { const b = entities.get(id, C.Building); return b?.state === 'built' && kinds.byIndex(b.type)?.tags.some((tag) => tag.startsWith('trap:')) === true; })) this.heardOfTraps.add('gloam');
-  }
-
   /** The same: a road that nobody came out to is held again. */
   private raidOver(event: GameEvent, ctx: TickContext): void {
     if (ctx.world.entities.get(event['partyId'] as EntityId, C.Party)?.aim?.kind !== 'road' || (event['outcome'] !== 'withdrew' && event['outcome'] !== 'looted')) return;
@@ -848,8 +832,6 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       }
     } else if (event.type === 'SpellCast') {
       if (Number(event['targetId'] ?? 0) !== 0) engageBeast(ctx, event['targetId'] as EntityId, event['casterId'] as EntityId);
-    } else if (event.type === 'GuestGone') {
-      if (event['kind'] === 'mother') this.motherHome(String(event['end']), ctx);
     } else if (event.type === 'DayPassed') {
       this.updateRenown(ctx);
       this.stepSchedule(ctx);

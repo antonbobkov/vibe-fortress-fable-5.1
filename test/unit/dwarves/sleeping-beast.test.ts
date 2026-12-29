@@ -4,13 +4,23 @@ import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { roundTrip } from '@app/game-save';
 import { C, type Wild } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import type { GameEvent } from '@core/events';
 import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import { LET_LIE_TICKS } from '@systems/dwarves/constants';
+import { AnnouncementLog, lineText } from '@ui/announcements';
+import { Strings } from '@ui/strings';
 import { TestWorld } from '../../scenarios/test-world';
-import { say } from '../immigration/snowed-in-hall';
 
 const Y = 30;
+
+function say(w: TestWorld, event: GameEvent): string {
+  const strings = new Strings(w.game.registry);
+  const log = new AnnouncementLog(strings, w.game.registry);
+  log.register(w.game.world.registrations.announcements);
+  const told = log.announce(event, w.readers, w.tick);
+  return told === null ? '' : lineText(told.line, strings);
+}
 
 /** A granite room from (60, 30) to (62, 30), its one door at 59, and a bear that went for the dwarf in it and stays outside at 54. */
 function shutIn(seed: string): { w: TestWorld; dwarf: EntityId; bear: EntityId; hold(state: string, ticks: number): void } {

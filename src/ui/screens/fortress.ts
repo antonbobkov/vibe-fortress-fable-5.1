@@ -48,8 +48,6 @@ import { type BatchReach, besideDeepWater, besideMagma, boxLevels, boxTiles, typ
 import { ideaOf } from '../inspiration';
 import { harvestOf } from '../panels/units-harvest';
 import { midwinterOf } from '../panels/units-midwinter';
-import { guestAsked } from '../panels/units-guest';
-import { travellerAsked } from '../panels/units-traveller';
 import { bayView } from '../bay-lines';
 import { BuildTool, drawBuildPanel } from '../panels/build';
 import { BuildingPanel, drawBuildingLines, drawBuildingPanel } from '../panels/building';
@@ -79,6 +77,7 @@ import { blockedTiles, cutBehind, mayPart, sealedBy, wayShutBy, type WayShut } f
 import { CutOffWatch } from '../cut-off';
 import { rampsCut } from '../dig-ways';
 import { WayHomeWatch } from '../way-home';
+import { LeftOut } from '../left-out';
 import { ShutOutWatch } from '../shut-out';
 import { openHallNews } from '../open-hall';
 import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, looseItemsAt, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
@@ -442,6 +441,7 @@ export class FortressScreen implements Screen {
   private readonly lowWatch = new StockWatch();
   /** The dwarves shut outside as a way in closes (24 § Announcements and the log, Shut outside). */
   private readonly shutOut = new ShutOutWatch();
+  private readonly leftOut = new LeftOut();
   /** Those kept from the drink or the food by something built, shut or dug away (24 § Announcements and the log, Cut off). */
   private readonly cutOff = new CutOffWatch();
   /** Those in a part with no way home that nobody shut on purpose (24 § Announcements and the log, No way home). */
@@ -618,8 +618,6 @@ export class FortressScreen implements Screen {
       // An idea's page stands in the place of the Units table, whose keys wait (10 § Inspiration).
       : panel === 'units' && this.units.openedIdea(this.host) !== undefined ? 'inspiration'
       : panel === 'units' && (this.units.openedFeast(this.host) !== null || this.units.openedHarvest(this.host) !== null) ? 'midwinter'
-      : panel === 'units' && this.units.openedTraveller(this.host) !== null ? 'traveller'
-      : panel === 'units' && this.units.openedGuest(this.host) !== null ? 'guest'
       : panel === null || panel === 'threats' ? undefined : PANEL_CONTEXTS[panel];
     if (own !== undefined) out.push(own);
     if (panel === 'threats') {
@@ -809,6 +807,8 @@ export class FortressScreen implements Screen {
     if (events.some((event) => event.type === 'TradeCompleted')) this.log.fineStoneNote(readers, readers.calendar.tick);
     // The same section, Quiet weeks: once all else of the hour is told, and only if there was nothing of anybody.
     if (events.some((event) => event.type === 'HourPassed')) {
+      const out = this.leftOut.hour(readers, dwarvesOf(this.ctx));
+      if (out !== null) this.log.append('note', this.strings.get('ui.status.unreachable.left', { n: out.length }), readers.calendar.tick, out[0]);
       this.days.hour(readers);
       const said = quietEvening({ readers, registry: this.host.registry, strings: this.strings }, this.days, this.ui.quiet, this.log.lines, this.host.debug?.seed() ?? '');
       if (said !== null) this.log.quiet(said, readers);
@@ -858,14 +858,13 @@ export class FortressScreen implements Screen {
     const fell = event.type === 'SortieReturned' && done.line.tale !== undefined && Array.isArray(event['dead']) && event['dead'].length > 0;
     // T-1827: what goes on for an hour or an evening. The game stops once as it begins, and goes on at normal speed, with a key to go there.
     const evening = event.type === 'EmbersLifted' || event.type === 'HarvestCalled' || event.type === 'MidwinterCalled';
-    const waits = event.type === 'GuestLine' && done.line.guest !== undefined;
     // 17 § Player-facing behavior: a dwarf bleeds with nothing to bandage it, and only the player can find it something. Once a patient.
     const bleeds = event.type === 'NoDressing' && this.firstUndressed(Number(event['id'] ?? 0));
     // 18 § Player-facing behavior, Keep out (T-1838): a beast is about in a cavern where one of ours is, and two hours are a second at full speed.
     const below = event.type === 'MonsterSpawned' ? this.warnedBelow(event) : 0;
-    if (below === 0 && event.type !== 'CavernBreached' && event.type !== 'VaultOpened' && event.type !== 'DeepsilverMined' && !evening && !waits && !bleeds && event.type !== 'TravellerOffered' && event.type !== 'GuestCame' && event.type !== 'RaidersOffer' && !fell) return;
+    if (below === 0 && event.type !== 'CavernBreached' && event.type !== 'VaultOpened' && event.type !== 'DeepsilverMined' && !evening && !bleeds && event.type !== 'RaidersOffer' && !fell) return;
     if (this.settings.autoPauseDanger || this.settings.autoPauseAlert) {
-      // 21 § The traveller snowed in; 18 § Party AI, Shut in: a question that only the player can answer, and a life hangs on it.
+      // 18 § Party AI, Shut in: a question that only the player can answer, and a life hangs on it.
       if (evening && this.host.speed() > 1) this.host.setSpeed(1);
       this.pinned = done.line;
       this.host.setSpeed(0);
@@ -1220,16 +1219,6 @@ export class FortressScreen implements Screen {
     return (line.feast === true && midwinterOf(this.host.readers) !== null) || (line.harvest === true && harvestOf(this.host.readers) !== null);
   }
 
-  /** Whether a log line is the knock of a traveller who is still here (21 § The traveller snowed in). */
-  private travellerLine(line: LogLine): boolean {
-    return line.traveller !== undefined && travellerAsked(this.host.readers)?.id === line.traveller;
-  }
-
-  /** Whether a log line is the coming of a guest who is still here, or to come (28). */
-  private guestLine(line: LogLine): boolean {
-    return line.guest !== undefined && guestAsked(this.host.readers)?.name === line.guest;
-  }
-
   /** Whether a log line is the offer of raiders shut in, and it stands (18 § Party AI, Shut in). */
   private raidersLine(line: LogLine): boolean {
     const readers = this.host.readers;
@@ -1275,16 +1264,6 @@ export class FortressScreen implements Screen {
       this.openPanel('units');
       if (line.harvest === true) this.units.openHarvest();
       else this.units.openFeast();
-      return true;
-    }
-    if (this.travellerLine(line)) {
-      this.openPanel('units');
-      this.units.openTraveller();
-      return true;
-    }
-    if (this.guestLine(line)) {
-      this.openPanel('units');
-      this.units.openGuest();
       return true;
     }
     if (this.raidersLine(line)) {
@@ -1706,7 +1685,7 @@ export class FortressScreen implements Screen {
       // A click centres on the entry's place; a click on the chosen entry goes there (T-679).
       if (again) this.goToLine(line);
       else if (line.focus !== undefined) this.focusLine(line.focus);
-    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null, idea: (line) => this.ideaLine(line), feast: (line) => this.feastLine(line), traveller: (line) => this.travellerLine(line), guest: (line) => this.guestLine(line), raiders: (line) => this.raidersLine(line), tale: (line) => this.taleLine(line) !== 0 }, ctx,
+    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null, idea: (line) => this.ideaLine(line), feast: (line) => this.feastLine(line), raiders: (line) => this.raidersLine(line), tale: (line) => this.taleLine(line) !== 0 }, ctx,
     (filter) => ctx.ownKey?.(String(filter + 1)));
     if (panel.id !== 'help') this.drawShiftNote(surface, body);
     // A cut panel that drew past the cap's rows cannot lay itself out in them.
@@ -3655,7 +3634,7 @@ export class FortressScreen implements Screen {
       const solid = out.another === 0 && type !== 'fishing' && this.undugBox(a, b);
       this.notice(solid ? this.keymap.relabel(s.get('ui.status.zone_undug', { tool: s.get(`ui.zone.type.${type}`) }), this.labelContexts())
         : s.get('ui.status.zone_none', { tool: s.get(`ui.zone.type.${type}`), n: rectTiles(this.host.readers.map, a, b).length, rule }) + this.groundBelowBox(a, b, type === 'fishing'));
-      if (type === 'farm_plot') this.hints.show('hint_farm', this.host.readers.calendar.tick, this.hintsOn);
+      if (type === 'farm_plot') { this.hints.learned(this.host.readers); this.hints.show('hint_farm', this.host.readers.calendar.tick, this.hintsOn); }
     }
     const create = commands.length > 0 && type !== '' && commands[0]?.type === 'CreateZone';
     const reader = this.host.readers.has('14') ? this.host.readers.of<import('@systems/buildings').BuildingsReader>('14') : null;
@@ -4146,25 +4125,29 @@ export class FortressScreen implements Screen {
 
   /**
    * 24 § Input model: a batch with tiles no fortress dwarf can reach, by 22's walker labels and 03's
-   * stand tiles, says so on the status row and as a note in the log at its first tile. False when
+   * stand tiles, says so on the status row, and in the log if it is still so a day later. False when
    * every tile can be reached (or there is no dwarf or no pathing to ask).
    */
   private reachNotice(plan: DesignatePlan, commands: readonly Command[], a: TilePoint, b: TilePoint): boolean {
     const readers = this.host.readers;
     const reach = this.batchReachOf(commands);
+    this.leftOut.marked([], readers.calendar.tick);
     if (reach === null) return false;
     const first = reach.unreachable[0];
     if (first === undefined) return false;
     const tool = this.tool.name(this.strings);
     const base = plan.skipped.length > 0 ? this.skippedText(plan) : this.designatedText(plan);
-    const reached = this.tool.kind === 'stairs' && rampTopped(readers.map, a, b, reach.unreachable)
+    const ramp = this.tool.kind === 'stairs' && rampTopped(readers.map, a, b, reach.unreachable);
+    const reached = ramp
       ? this.strings.get('ui.status.unreachable.ramp_top', { tool, n: plan.designated })
       : reach.unreachable.length === reach.total
         ? this.strings.get('ui.status.unreachable.all', { text: base.replace(/\.$/, '') })
         : this.strings.get('ui.status.unreachable.some', { text: base.replace(/\.$/, ''), n: reach.unreachable.length });
     const text = this.withCost(reached, commands) ?? reached;
     this.notice(text);
-    this.log.append('note', text, readers.calendar.tick, first);
+    // The next box may open the way: the log says it when the plan has been left alone for a day. No box mends a ramp on top.
+    if (ramp) this.log.append('note', text, readers.calendar.tick, first);
+    else this.leftOut.marked(reach.unreachable, readers.calendar.tick);
     return true;
   }
 

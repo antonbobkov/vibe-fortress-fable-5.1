@@ -60,7 +60,7 @@ The send screen says beforehand that no soldier stays and that raiders may come.
 | Both squads (13), a beasts' cave | 48, 1.4 | 46, 1.2 | won, 1 gone |
 | One squad (7), goblin camp (24 tries) | 22, 0.8 | 22, 0.8 | won, 1 gone |
 
-So the page tells it: two or three dead of seven is what it promises. What it does not do is ask. The second question comes only when nobody came home in a third of the tries, and a party that turns back with half its dwarves dead never counts. [T-1855](../../docs/work/T-1855-ask-before-a-raid-that-cannot-win.md).
+So the page tells it: two or three dead of seven is what it promises. What it does not do is ask. The second question comes only when nobody came home in a third of the tries, and a party that turns back with half its dwarves dead never counts. [T-1855](../../docs/archive/tasks/T-1855-ask-before-a-raid-that-cannot-win.md).
 
 ## Mended
 

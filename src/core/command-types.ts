@@ -109,8 +109,6 @@ export const COMMAND_TYPES = [
   'KeepTale',
   'AnswerMuster',
   'CallInSortie',
-  'AnswerTraveller',
-  'AnswerGuest',
   'AnswerRaiders',
   'KeepOutOfCavern',
 ] as const;
@@ -248,8 +246,6 @@ export const COMMAND_OWNERS: Readonly<Record<CommandType, string>> = Object.free
   KeepTale: '27',
   AnswerMuster: '27',
   CallInSortie: '27',
-  AnswerTraveller: '21',
-  AnswerGuest: '21',
   AnswerRaiders: '18',
   KeepOutOfCavern: '18',
 });
@@ -361,8 +357,6 @@ export const COMMAND_FIELDS: Readonly<Record<CommandType, string>> = Object.free
   KeepTale: "sortieId, on",
   AnswerMuster: "sortieId, answer, without[]",
   CallInSortie: "sortieId",
-  AnswerTraveller: "answer",
-  AnswerGuest: "answer",
   AnswerRaiders: "partyId, answer",
   KeepOutOfCavern: "cavern, on",
 });
@@ -430,8 +424,6 @@ export const REJECT_REASONS = [
   'borne',
   'no_inspiration',
   'no_feast',
-  'no_traveller',
-  'no_guest',
   'already_held',
   'already_deferred',
   'out_of_reach',

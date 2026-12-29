@@ -110,7 +110,7 @@ export class PyreStore {
 
   /**
    * Whether a body is one for the pyre: a foe's, or a beast's that is of no use to a butcher. Never a dwarf's,
-   * nor one of a people that comes as a guest; a beast with meat or bare bones on it waits for a butcher's shop that stands.
+   * nor one of a people that comes to trade; a beast with meat or bare bones on it waits for a butcher's shop that stands.
    */
   takes(itemId: EntityId): boolean {
     const corpse = this.store.host.entities.get(itemId, C.Corpse);

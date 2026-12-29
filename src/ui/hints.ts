@@ -286,6 +286,16 @@ const MASTER_HINT_LEVEL = 5;
 /** `hint_pyre`: the bodies in the open that raise it. */
 const PYRE_HINT_BODIES = 10;
 
+/** 24 § Hints: one tip for one thing (T-1852): each of these, once shown, says what the others would. */
+const SAYS_ALSO: Readonly<Record<string, readonly string[]>> = {
+  hint_study: ['hint_study_done', 'hint_brought'],
+  hint_study_done: ['hint_brought'],
+  hint_walk_beds: ['hint_walk_food'],
+  hint_walk_food: ['hint_walk_beds'],
+  hint_predator: ['hint_alert'],
+  hint_alert: ['hint_predator'],
+};
+
 export class HintEngine {
   readonly registered: HintRow[] = [];
   /** Whether the tutorial runs; the app says. */
@@ -308,14 +318,32 @@ export class HintEngine {
     this.ui.hintsShown.push(id);
     this.ui.hintsShown.sort();
     this.ui.hintPending = this.ui.hintPending.filter((pending) => pending !== id);
+    for (const other of SAYS_ALSO[id] ?? []) this.known(other);
     return true;
   }
 
   /** A hint the player no longer needs: it counts as shown, and says nothing. */
   known(id: string): void {
+    this.ui.hintPending = this.ui.hintPending.filter((pending) => pending !== id);
     if (this.ui.hintsShown.includes(id)) return;
     this.ui.hintsShown.push(id);
     this.ui.hintsShown.sort();
+  }
+
+  /** 24 § Hints: no tip for what the player has already done (T-1852). */
+  learned(readers: ReaderSet): void {
+    if (!readers.has('14')) return;
+    const buildings = readers.of<BuildingsReader>('14');
+    const shown = (id: string): boolean => this.ui.hintsShown.includes(id);
+    const raised = readers.has('16') && readers.of<CombatReader>('16').alert() !== 'calm';
+    if (!(shown('hint_alert') && shown('hint_predator')) && (raised || buildings.byTag('door').some((id) => buildings.get(id)?.mode === 'lock_on_alert'))) {
+      this.known('hint_alert');
+      this.known('hint_predator');
+    }
+    if (!shown('hint_farm') && buildings.zonesOfType('farm_plot').length > 0) this.known('hint_farm');
+    for (const [hint, types] of [['hint_depot', ['trade_depot']], ['hint_gate', ['drawbridge']], ['hint_pallet', ['pallet', 'straw_pallet']]] as const) {
+      if (!shown(hint) && types.some((type) => buildings.byType(type).length > 0)) this.known(hint);
+    }
   }
 
   /** `hint_ore` (T-1642): how to look for ore, with what the rock seen so far may hold. Shown when a workshop first has none (a smelter, or the bench that works the smelter out), or the Orders search first says it is wanted. */
@@ -339,7 +367,7 @@ export class HintEngine {
     for (const event of events) {
       this.mark(event, readers);
       // 24 § Hints: a raid or an ambush at a Calm fortress shows the alert hint again, a season after it last showed.
-      if (raidArrival(event as Readonly<Record<string, unknown>>) && readers.has('16') && readers.of<CombatReader>('16').alert() === 'calm') this.show('hint_alert', readers.calendar.tick);
+      if (raidArrival(event as Readonly<Record<string, unknown>>) && readers.has('16') && readers.of<CombatReader>('16').alert() === 'calm') { this.learned(readers); this.show('hint_alert', readers.calendar.tick); }
       // The first `Starving` for hunger names the food at hand, after the day's starving line.
       if (event.type === 'Starving' && event['need'] === 'hunger' && !this.ui.hintsShown.includes('hint_starving')) {
         this.show('hint_starving', readers.calendar.tick, true, this.starvingText(readers));
@@ -670,6 +698,7 @@ export class HintEngine {
   }
 
   private evaluate(readers: ReaderSet): void {
+    this.learned(readers);
     const f = this.facts(readers);
     for (const row of this.registered) if (hintPredicate(row.id, f)) this.show(row.id, readers.calendar.tick, true, this.studyWhere(row, readers));
   }
@@ -781,7 +810,7 @@ export class HintEngine {
       predatorArrived: this.pending('hint_predator'),
       predatorNoShelter: this.pending('hint_predator_open'),
       foodShort: readers.has('10') && items !== null &&
-        items.countMatching({ edible: true }) < foodFor(readers, readers.of<{ population(): number }>('10').population(), HINT_FOOD_DAYS),
+        items.countMatching({ edible: true }) < foodFor(readers.of<{ population(): number }>('10').population(), HINT_FOOD_DAYS),
       tick: cal.tick, year: cal.year, season: cal.season, day: cal.dayOfSeason,
       stillMissing: byType('still').every((id) => buildings?.get(id)?.state === 'ruined'), drinkLow: (items?.count('drink') ?? 0) < 40,
       stockpileMissing: stockpiles.length === 0, groundItems: readers.entities.with(C.Item, C.Position).length,

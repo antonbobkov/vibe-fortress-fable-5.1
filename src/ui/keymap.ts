@@ -26,7 +26,7 @@ export const KEY_CONTEXTS = [
   'designate_panel', 'build_panel', 'zones_panel', 'room_plan', 'zone_inspector', 'units_panel', 'labors_panel', 'jobs_panel',
   'orders_panel', 'workshop_panel', 'building_panel', 'stocks_panel', 'depot_panel', 'military_panel', 'animals_panel',
   'civilizations_panel', 'population_panel', 'mood_panel', 'log_panel', 'look_panel', 'help_panel', 'debug_panel', 'sorties_panel', 'threats_panel',
-  'labor_manager', 'labor_templates', 'far_map', 'send_sortie', 'muster', 'tale', 'trade_session', 'game_menu', 'confirm', 'inspiration', 'midwinter', 'traveller', 'guest', 'raiders_offer',
+  'labor_manager', 'labor_templates', 'far_map', 'send_sortie', 'muster', 'tale', 'trade_session', 'game_menu', 'confirm', 'inspiration', 'midwinter', 'raiders_offer',
   'main_menu', 'world_gen', 'world_map', 'embark', 'load',
 ] as const;
 
@@ -43,7 +43,7 @@ export const PANEL_CONTEXTS: Readonly<Record<string, KeyContext>> = Object.freez
 });
 
 /** The contexts that act on the fortress screen beside the global, map and panel-letter keys. */
-const FORTRESS_CONTEXTS: ReadonlySet<KeyContext> = new Set<KeyContext>(['selection', ...Object.values(PANEL_CONTEXTS), 'room_plan', 'zone_inspector', 'inspiration', 'midwinter', 'traveller', 'guest', 'raiders_offer']);
+const FORTRESS_CONTEXTS: ReadonlySet<KeyContext> = new Set<KeyContext>(['selection', ...Object.values(PANEL_CONTEXTS), 'room_plan', 'zone_inspector', 'inspiration', 'midwinter', 'raiders_offer']);
 
 /** The panel hotkeys named by ui-keymap-and-screens.md § Fortress panels. */
 export const FORTRESS_PANEL_KEYS: readonly { id: string; key: string }[] = [
@@ -224,7 +224,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'toggle the labor (for every marked dwarf when the row is marked)': 'toggle',
   'whole row on / off': 'toggle_row',
   'whole column on / off (the marked dwarves, or everyone)': 'toggle_column',
-  'labor priority up / down': 'adjust',
+  'labor later / sooner (1 comes first)': 'adjust',
   'set the labor priority': 'priority',
   'profession templates': 'templates',
   'jump to the next labor starting with that letter (Shift and the letter for a, c, t)': 'letter_jump',
@@ -432,13 +432,8 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'build with the piece in stock that the Thane\'s wish waits for': 'place_wish',
   'order what the Thane wishes for from the best craftsman': 'order_wish',
   'the harvest evening or the midwinter feast, while it is offered': 'feast',
-  'let them in': 'yes',
-  'turn them away, or send them on': 'no',
   'let the raiders shut in go home': 'yes',
   'let them starve, or take our word back': 'no',
-  'the guest at the door, in the hall or to come': 'traveller',
-  'let them in, or let them come': 'yes',
-  'sell them the piece they came to see': 'sell_piece',
   'the cursor to the ideas of the inspired, and back': 'ideas',
   'New world': 'new_world',
   Continue: 'continue',

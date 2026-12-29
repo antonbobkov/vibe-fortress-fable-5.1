@@ -213,7 +213,8 @@ export class MovementHelper implements MovementApi {
     return {
       faction: creature.faction,
       size: creature.sizeClass,
-      opensDoors: this.speciesOpensDoors(creature.species),
+      // 18 § What a grave wants back: the dead one who comes for his own opens a door as anybody does.
+      opensDoors: this.speciesOpensDoors(creature.species) || this.entities.get<{ opens?: true }>(id, C.Hostile)?.opens === true,
       tame: this.entities.has(id, C.Tame),
       ...(zone === 0 ? {} : { zone }),
       // 18 § Great beasts: a beast let be never sets foot on a tile with a roof over it.

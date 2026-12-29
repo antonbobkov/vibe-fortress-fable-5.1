@@ -148,9 +148,3 @@ export const MEALS_REST_PERCENT = 50;
 /** § Movement, the road held: the days a caravan waits short of the valley before it turns back; § Reputation effects: what clearing its road is worth. */
 export const ROAD_WAIT_DAYS = 4;
 export const REP_ROAD_CLEARED = 10;
-
-/** `28` § What they say at home: reputation with a guest's people by `GuestGone`'s end, or its kind and end (*unmeasured*); and for one who died here. */
-export const GUEST_REP: Readonly<Record<string, number>> = Object.freeze({
-  'thane.declined': -2, 'kin.refused': -2, 'kin.sent': -1, hungry: -2, lesson: 1, sold: 3, sat: 2, stayed: 2, took: -2, without: -3, great: 10, fair: 3, poor: -5, fought: 8,
-});
-export const REP_GUEST_DIED = -5;

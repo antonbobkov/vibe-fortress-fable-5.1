@@ -291,7 +291,7 @@ export function playSeasons(options: WiderOptions): WiderRun {
     for (const i of (world().scheduler.byId('10') as DwarvesSystem).inspirations.all) if (i.state === 'offered' && roll(2) === 0) tell(`answeridea ${command({ type: 'AnswerInspiration', inspirationId: i.id, answer: some(['yes', 'yes', 'no', 'later']) })}`);
     if (roll(3) === 0) command({ type: 'AnswerMidwinter', answer: some(['yes', 'yes', 'no']) });
     if (roll(3) === 0) command({ type: 'AnswerHarvest', answer: some(['yes', 'yes', 'no']) });
-    if (roll(3) === 0) command({ type: 'AnswerTraveller', answer: some(['yes', 'yes', 'no']) });
+    if (roll(3) === 0) some(['yes', 'yes', 'no']); // the rolls of an answer nobody asks for any more, so the days after are as they were
     if (roll(3) === 0) command({ type: 'SetAlert', level: 'calm' });
   };
 

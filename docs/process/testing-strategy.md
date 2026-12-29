@@ -173,6 +173,8 @@ Each three-year sweep seed prints its final `{ seed, peril, tick, hash }` record
 
 A creature with no Position is valid only while caged or, for a tame animal stolen by a thief, while the party loot and animal-carrier mapping identify a living member with a position and the matching Hostile party id. An absent, mismatched or dead carrier still violates the creature-position invariant.
 
+A creature on a tile its movement class may not enter is a finding, with two exceptions, since fire and water come to a creature that has not moved: a tile that burns, and, for a dwarf of the fortress, water of `FLUID_DEEP_LEVEL` or more while the dwarf does what 10 § Behavior selection says of rising water. It is leaving the water, or is unconscious, or has no way out. A dwarf that stands in deep water at anything else is a finding.
+
 The test-world `spawnTame` helper accepts an explicit `trained` state for guard fixtures; omitted training remains `none`.
 
 ### Annual wildlife survival

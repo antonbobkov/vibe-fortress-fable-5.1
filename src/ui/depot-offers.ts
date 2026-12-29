@@ -59,8 +59,8 @@ function holdsOf(ctx: PanelContext, items: ItemsReader, asked: readonly GoodsAsk
   // What waits for cloth waits beside the wounds.
   const clothAsked = asked.filter((a) => a.type !== undefined && a.material === undefined && cloth.byIndex(a.type)?.category === CLOTH).reduce((n, a) => n + a.count, 0);
   return [
-    { on: (_rec, row) => under(row.category ?? '', 'food'), left: foodInStock(ctx) - foodFor(readers, mouths, DEPOT_OFFER_DAYS) },
-    { on: (_rec, row) => row.category === 'drink', left: items.countAvailable({ category: 'drink' }) - drinkFor(readers, mouths, DEPOT_OFFER_DAYS) - (supper?.ale ?? 0) },
+    { on: (_rec, row) => under(row.category ?? '', 'food'), left: foodInStock(ctx) - foodFor(mouths, DEPOT_OFFER_DAYS) },
+    { on: (_rec, row) => row.category === 'drink', left: items.countAvailable({ category: 'drink' }) - drinkFor(mouths, DEPOT_OFFER_DAYS) - (supper?.ale ?? 0) },
     { on: (_rec, row) => row.category === CLOTH || row.category === BANDAGE, left: dressed - dressingsKept(ctx) - clothAsked },
     ...(supper === null ? [] : [{ on: (_rec: Item, _row: ItemRow, id: EntityId) => supper.ids.has(id), left: supper.spare }]),
     ...asked.map((a): Hold => ({
