@@ -1542,7 +1542,7 @@ export class JobBoard implements JobsApi, JobSink {
     const face = this.faces.get(workerId);
     return face !== undefined && !face.next.some((id) => {
       const job = this.jobs.get(id);
-      return job?.state === 'open' && this.eligible(job, workerId);
+      return job?.state === 'open' && this.mayTake(job, workerId);
     });
   }
 
@@ -1615,7 +1615,7 @@ export class JobBoard implements JobsApi, JobSink {
       if (distance <= HAND_NEAR_TILES) comers.push({ id, xp: mine, best: this.benchSkills.every((s) => (xp?.[s] ?? 0) <= mine), distance });
     }
     delete job.data['hand'];
-    return inTurn(comers).find((c) => this.eligible(job, c.id))?.id ?? 0;
+    return inTurn(comers).find((c) => this.mayTake(job, c.id))?.id ?? 0;
   }
 
   // ---------- the worker side ----------
@@ -1769,7 +1769,7 @@ export class JobBoard implements JobsApi, JobSink {
         }
         if (inside === null || !this.mayBeWorkedInside(job, inside) || this.notForSheltered(job, workerId)) continue;
       }
-      if (this.eligible(job, workerId)) return true;
+      if (this.mayTake(job, workerId)) return true;
     }
     return false;
   }
@@ -1782,7 +1782,7 @@ export class JobBoard implements JobsApi, JobSink {
       const eff = effectivePriority(job.priority, this.laborPriorities[this.jobLabor(job)] ?? PRIORITY_DEFAULT);
       if (eff > priority) continue;
       if (!this.isPatientCare(job) && (inside === null || !this.mayBeWorkedInside(job, inside) || this.notForSheltered(job, workerId))) continue;
-      if (this.eligible(job, workerId)) return true;
+      if (this.mayTake(job, workerId)) return true;
     }
     return false;
   }
@@ -1853,7 +1853,7 @@ export class JobBoard implements JobsApi, JobSink {
     if (this.avoidedThreatTile(workerId) >= 0 || this.fledFrom(workerId) !== 0) {
       return this.ids.some((id) => {
         const job = this.jobs.get(id) as Job;
-        return job.state === 'open' && this.eligible(job, workerId);
+        return job.state === 'open' && this.mayTake(job, workerId);
       });
     }
     if (this.workAvailabilityTick !== this.now) this.rebuildWorkAvailability();
@@ -1872,7 +1872,7 @@ export class JobBoard implements JobsApi, JobSink {
         if (!this.toolHeldElsewhere(job, workerId, labor)) return true;
       }
       for (const job of available.restricted) {
-        if (this.eligible(job, workerId)) return true;
+        if (this.mayTake(job, workerId)) return true;
       }
     }
     return false;
@@ -1989,7 +1989,7 @@ export class JobBoard implements JobsApi, JobSink {
           continue;
         }
       }
-      if (this.assignQueue.some((w) => this.workerOf(w).jobId === 0 && !this.isDown(w) && this.eligible(job, w))) continue;
+      if (this.assignQueue.some((w) => this.workerOf(w).jobId === 0 && !this.isDown(w) && this.mayTake(job, w))) continue;
       const patient = this.isPatientCare(job);
       // Nearest to the patient itself; a call's nearest to its anchor.
       const patientTile = patient && job.target.kind === 'entity' ? this.workerTile(job.target.ref) : -1;
@@ -2004,7 +2004,7 @@ export class JobBoard implements JobsApi, JobSink {
         // A call that is not for a patient takes no worker off work as urgent as itself.
         if (!patient && held.priority <= job.priority) continue;
         if (entities.get(w, C.Brain)?.behavior !== 'work' || entities.has(w, C.Patient) || onDuty?.onDuty(w) === true) continue;
-        if (!this.eligible(job, w)) continue;
+        if (!this.mayTake(job, w)) continue;
         const d = estDistance(map.unpack(this.workerTile(w)), anchor);
         if (d < bestD) {
           best = w;
@@ -2035,7 +2035,7 @@ export class JobBoard implements JobsApi, JobSink {
       for (const w of workers) {
         if (this.world.entities.has(w, C.Patient) || this.isDown(w) || !comes(w) || onDuty(w)) continue;
         const d = estDistance(map.unpack(this.workerTile(w)), start);
-        if (d >= bestD || !this.eligible(job, w)) continue;
+        if (d >= bestD || !this.mayTake(job, w)) continue;
         best = w;
         bestD = d;
       }
@@ -2380,7 +2380,7 @@ export class JobBoard implements JobsApi, JobSink {
         const way = dressing < 0 ? Infinity : 2 * estDistance(map.unpack(this.workerTile(workerId)), map.unpack(dressing));
         if (way * LET_GO_TICKS_PER_TILE >= this.bleedsFor(holding)) return false;
       }
-      return shut(this.workerTile(job.target.ref)) && this.eligible(job, workerId);
+      return shut(this.workerTile(job.target.ref)) && this.mayTake(job, workerId);
     });
   }
 
@@ -2513,7 +2513,12 @@ export class JobBoard implements JobsApi, JobSink {
     if (this.toolHeldElsewhere(job, workerId, this.jobLabor(job))) return false;
     // A soldier with an axe in hand would fetch a launcher it cannot shoot (11 § Assignment, step 5).
     if (job.tool === 'ranged' && this.items.wieldsOtherWeapon?.(workerId) === true) return false;
-    return this.hasReachableStand(job, workerId) && !this.leftToWhoFetches(job, workerId);
+    return this.hasReachableStand(job, workerId);
+  }
+
+  /** Whether the worker would take the job when he is given it: `eligible`, and not {@link leftToWhoFetches}, which is asked last, of a job that passed. */
+  private mayTake(job: Job, workerId: EntityId): boolean {
+    return this.eligible(job, workerId) && !this.leftToWhoFetches(job, workerId);
   }
 
   /**
@@ -3024,7 +3029,7 @@ export class JobBoard implements JobsApi, JobSink {
         if (idx >= 0) pool.splice(idx, 1);
         continue;
       }
-      if (this.claim(workerId, job)) return job.id;
+      if (!this.leftToWhoFetches(job, workerId) && this.claim(workerId, job)) return job.id;
       const idx = pool.findIndex((c) => c.jobId === chosen);
       if (idx >= 0) pool.splice(idx, 1);
     }
