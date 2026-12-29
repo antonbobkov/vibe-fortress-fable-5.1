@@ -193,6 +193,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     ctx.register.announcement('CaravanArrived', { severity: 'alert', stringKey: 'announce.caravan_arrived' });
     ctx.register.announcement('CaravanWaiting', { severity: 'alert', stringKey: 'announce.caravan_unreachable', oneOf: { field: 'reason', values: ['unreachable'] } });
     ctx.register.announcement('CaravanWaiting', { severity: 'alert', stringKey: 'announce.caravan_depot_lost', oneOf: { field: 'reason', values: ['depot_lost'] } });
+    ctx.register.announcement('CaravanWaiting', { severity: 'alert', stringKey: 'announce.caravan_shut_out', oneOf: { field: 'reason', values: ['shut_out'] } });
     ctx.register.announcement('CaravanWaiting', { severity: 'alert', stringKey: 'announce.caravan_waiting' });
     ctx.register.announcement('CaravanAtDepot', { severity: 'note', stringKey: 'announce.caravan_at_depot' });
     ctx.register.announcement('RequestMisread', { severity: 'note', stringKey: 'announce.request_misread', keyField: 'say' });
@@ -810,6 +811,14 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     a.destinations[id] = nearest(own) ?? nearest(other) ?? at;
   }
 
+  /** § Movement step 3, *Shut out*: no living merchant can walk to a place in the depot or beside it (a gate locked while they were on the road). */
+  private shutOut(ctx: TickContext, a: ActiveCaravan): boolean {
+    const footprint = ctx.readers.of<BuildingsReader>('14').get(a.depotId)?.footprint ?? [];
+    const { pathing } = ctx.readers;
+    const at = a.merchants.filter((id) => ctx.world.entities.alive(id)).map((id) => ctx.world.services.movement?.tileOf(id) ?? -1).filter((t) => t >= 0);
+    return at.length > 0 && at.every((from) => !footprint.some((t) => pathing.passable(t, 'walker') && pathing.reachable(from, t, 'walker')) && this.ring(ctx, footprint, from).length === 0);
+  }
+
   /** § Movement step 3: the caravan sets out from `from` for a depot, each member for its own place there. */
   private setOut(ctx: TickContext, a: ActiveCaravan, depotId: EntityId, from: TileIndex): void {
     a.depotId = depotId;
@@ -834,10 +843,11 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   }
 
   /**
-   * § Movement step 4, a depot lost (T-1577): the caravan takes its goods up again and goes to the next depot it
-   * can reach from where it stands; with none it waits there for one, on the clock of its stay, and says so once.
+   * § Movement step 4, a depot lost (T-1577), and step 3, shut out of one: the caravan takes its goods up again and
+   * goes to the next depot it can reach from where it stands; with none it waits there for one, on the clock of its
+   * stay, and says so once.
    */
-  private loseDepot(ctx: TickContext, a: ActiveCaravan): void {
+  private loseDepot(ctx: TickContext, a: ActiveCaravan, reason: 'depot_lost' | 'shut_out' = 'depot_lost'): void {
     this.cancelTradeJob(ctx, a.depotId);
     this.sessionState = null;
     const carrier = a.animals.find((id) => ctx.world.entities.alive(id)) ?? 0;
@@ -848,7 +858,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     a.state = 'stranded';
     const party = ctx.world.entities.get(a.partyId, C.Party);
     if (party) party.state = 'waiting';
-    if (!this.nextDepot(ctx, a)) ctx.emit({ type: 'CaravanWaiting', civ: a.civ, partyId: a.partyId, reason: 'depot_lost', edge: party?.edge ?? 'n', days: this.daysLeft(a, ctx.tick) });
+    if (!this.nextDepot(ctx, a)) ctx.emit({ type: 'CaravanWaiting', civ: a.civ, partyId: a.partyId, reason, edge: party?.edge ?? 'n', days: this.daysLeft(a, ctx.tick), ...(reason === 'shut_out' ? { depotId: a.depotId } : {}) });
   }
 
   /** A stranded caravan sets out for the first depot it can reach from where it stands; false with none. */
@@ -1012,12 +1022,12 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     if (!ctx.world.entities.has(a.depotId, C.Container)) {
       ctx.world.entities.add(a.depotId, C.Container, { contents: [], capacity: Number.MAX_SAFE_INTEGER, classId: 'wagon' });
     }
-    for (const id of a.goods) {
-      // A dead pack animal's load lies where it fell and is no longer the merchants' (13, T-579).
-      // A good packed in a container stays in it (§ Party).
+    // A dead pack animal's load lies where it fell and is no longer the merchants' (13, T-579).
+    // A good packed in a container stays in it (§ Party).
+    ctx.world.services.items?.putAllIn(a.goods.filter((id) => {
       const it = ctx.world.entities.get(id, C.Item);
-      if (it !== undefined && (it.flags & ItemFlag.Merchant) !== 0 && !this.packed(ctx, id)) ctx.world.services.items?.putIn(id, a.depotId);
-    }
+      return it !== undefined && (it.flags & ItemFlag.Merchant) !== 0 && !this.packed(ctx, id);
+    }), a.depotId);
     a.state = 'atDepot';
     // § Movement step 4: at the depot that took a lost one's place the stay goes on, a day of it left at the least.
     a.stateSince = ctx.tick - Math.min(a.stayed ?? 0, (CARAVAN_STAY_DAYS - CARAVAN_LEAVING_WARN_DAYS) * TICKS_PER_DAY);
@@ -1215,30 +1225,32 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     // § Old work: shown once and still the merchants', it goes home to come again; one left on the map does not.
     const unsold = a.oldWork?.last === true ? undefined : a.oldWork?.itemId;
     const held = heldByAll(ctx.world);
-    for (const id of a.goods) {
-      const it = ctx.world.entities.get(id, C.Item);
-      if (!it) continue;
-      if (a.lost && inDepot(id)) {
-        ctx.world.services.items?.setFlag(id, ItemFlag.Merchant, false);
-        if (it.occupantId) {
-          const creature = ctx.world.entities.get(it.occupantId, C.Creature);
-          if (creature) ctx.world.entities.add(it.occupantId, C.Creature, { ...creature, faction: this.ownFaction(ctx, it.occupantId) });
+    ctx.world.entities.destroyTogether(() => {
+      for (const id of a.goods) {
+        const it = ctx.world.entities.get(id, C.Item);
+        if (!it) continue;
+        if (a.lost && inDepot(id)) {
+          ctx.world.services.items?.setFlag(id, ItemFlag.Merchant, false);
+          if (it.occupantId) {
+            const creature = ctx.world.entities.get(it.occupantId, C.Creature);
+            if (creature) ctx.world.entities.add(it.occupantId, C.Creature, { ...creature, faction: this.ownFaction(ctx, it.occupantId) });
+          }
+          continue;
         }
-        continue;
+        if ((it.flags & ItemFlag.Merchant) !== 0) {
+          const kept = id === unsold ? ctx.world.services.items?.artifactOf?.(id) : undefined;
+          if (kept !== undefined) this.heldArtifact[a.civ] = kept;
+          if (it.occupantId && ctx.world.entities.alive(it.occupantId)) this.sellOccupant(ctx, it.occupantId, a.civ, held);
+          ctx.world.services.items?.destroy(id, 'caravan_departed');
+        }
       }
-      if ((it.flags & ItemFlag.Merchant) !== 0) {
-        const kept = id === unsold ? ctx.world.services.items?.artifactOf?.(id) : undefined;
-        if (kept !== undefined) this.heldArtifact[a.civ] = kept;
-        if (it.occupantId && ctx.world.entities.alive(it.occupantId)) this.sellOccupant(ctx, it.occupantId, a.civ, held);
-        ctx.world.services.items?.destroy(id, 'caravan_departed');
+      for (const id of [...a.merchants, ...a.guards, ...a.animals]) {
+        if (!ctx.world.entities.alive(id) || a.dead.includes(id)) continue;
+        removeLeavingEquipment(ctx.world, id, [], held);
+        ctx.world.entities.destroy(id);
       }
-    }
-    for (const id of [...a.merchants, ...a.guards, ...a.animals]) {
-      if (!ctx.world.entities.alive(id) || a.dead.includes(id)) continue;
-      removeLeavingEquipment(ctx.world, id, [], held);
-      ctx.world.entities.destroy(id);
-    }
-    if (ctx.world.entities.alive(a.partyId)) ctx.world.entities.destroy(a.partyId);
+      if (ctx.world.entities.alive(a.partyId)) ctx.world.entities.destroy(a.partyId);
+    });
     ctx.emit({ type: 'CaravanDeparted', civ: a.civ, boughtValue: a.boughtValue, soldValue: a.soldValue, reason: reason ?? 'completed' });
     if (reason === 'no_depot') this.reputation(ctx, a.civ, REP_NO_DEPOT, 'no_depot');
     this.active = null;
@@ -1354,7 +1366,15 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       // One knocked senseless walks nowhere (22 § Movement helper): on a leave the others take it along from the
       // edge, or at the leave's end; on the way in they wait for it (`givenUp`).
       const status = movement.walkTo(id, target, leaving ? 'flee' : 'caravan', ctx);
-      if (status === 'unreachable' && !leaving) this.redestine(ctx, a, id);
+      if (status === 'unreachable' && !leaving) {
+        if (a.merchants.includes(id) && this.shutOut(ctx, a)) {
+          a.stateSince = ctx.tick - (a.stayed ?? 0);
+          delete a.stayed;
+          this.loseDepot(ctx, a, 'shut_out');
+          return;
+        }
+        this.redestine(ctx, a, id);
+      }
       if (status !== 'arrived') remaining += 1;
     }
     if (remaining === 0) {

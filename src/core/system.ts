@@ -254,6 +254,8 @@ export interface ItemsApi {
   dropAt(itemId: EntityId, tile: TileIndex): void;
   /** False when the container has no room. */
   putIn(itemId: EntityId, containerId: EntityId): boolean;
+  /** `putIn` of each in turn, for a building's own container: its list is written once. One that lies in it already is left as it is. */
+  putAllIn(itemIds: readonly EntityId[], containerId: EntityId): void;
   takeOut(itemId: EntityId): void;
   /** Split `count` off a stack; the new stack's id. */
   split(itemId: EntityId, count: number): EntityId;

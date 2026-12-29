@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { C } from '@core/components';
 import { Designation, TileKind } from '@core/map3d';
+import type { BuildingsSystem } from '@systems/buildings';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { COAL_STOCK, FUEL_SHORT, growWorkHall, keepCoal, keepOreStore, ORE_STORE_TILES } from '../scenarios/three_years_economy';
 import { setupThreeYearsFortress, threeYearsWorldKnowingAll } from '../scenarios/three_years_fortress';
@@ -36,6 +37,18 @@ describe('T-642 the three-year script keeps the iron coming to the smelter', () 
     }
     return { w, state, smelter, x0, y0, z, slots };
   };
+
+  it('T-1866: asks nothing of a smelter that is gone, and orders the coal of the one built in its place', () => {
+    const { w, state, smelter, slots } = setup();
+    (w.game.world.scheduler.byId('14') as BuildingsSystem).buildings.wreck(smelter);
+    w.step(1);
+    expect(w.game.world.entities.get(smelter, C.Workshop)).toBeUndefined();
+    keepCoal(w, state, smelter, 120);
+    const next = w.build('smelter', slots[1]!);
+    w.step(1);
+    keepCoal(w, state, next, 121);
+    expect(w.game.world.entities.get(next, C.Workshop)?.orders).toHaveLength(2);
+  }, 120_000);
 
   it('smelts the coal after the iron while the fuel is in stock, and first while it is short', () => {
     const { w, state, smelter, x0, y0, z } = setup();

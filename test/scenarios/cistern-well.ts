@@ -315,7 +315,11 @@ export function lookAtCistern(w: TestWorld, work: CisternWork, send: (command: C
   // floodgate stands, from the stair, so whoever digs it walks out that way.
   once('cistern', steps.has('access'), () => digAt([...plan.cistern.filter((c) => !(c.x === plan.a.x && c.y === plan.a.y)), ...plan.tunnel.slice(plan.gate)]));
   // From the surface: the stair down to the tunnel's level, and the tunnel from its foot.
-  once('stair', true, () => send({ type: 'DesignateStairwell', x: plan.t.x, y: plan.t.y, zTop: plan.tops.t, zBottom: L, priority }));
+  // T-1857: where the brook's side comes beside the floodgate's own tile (a tunnel of three tiles), it is not dug until
+  // the floodgate stands: in `three-years-p1-2` (`2ee1f345c`) the stair's foot met that tile, and the stair stood open
+  // into the halls for as long as the floodgate was not built.
+  const meets = [...plan.tunnel.slice(0, plan.gate - 1), plan.t].some((c) => Math.max(Math.abs(c.x - plan.f.x), Math.abs(c.y - plan.f.y)) <= 1);
+  once('stair', !meets || built(work.floodgateId), () => send({ type: 'DesignateStairwell', x: plan.t.x, y: plan.t.y, zTop: plan.tops.t, zBottom: L, priority }));
   once('tunnel', steps.has('stair'), () => digAt(plan.tunnel.slice(0, plan.gate - 1)));
   once('near tile', built(work.floodgateId), () => digAt([plan.tunnel[plan.gate - 1] as Col]));
   // The well's column, a level at a time. Its last level stays a ramp, solid-bottomed, until the
@@ -329,6 +333,8 @@ export function lookAtCistern(w: TestWorld, work: CisternWork, send: (command: C
     once(`well:${k}`, steps.has(`well:${k - 1}`) && kind(plan.w, z + 1) === TileKind.Open && kind(plan.w, z) === TileKind.Ramp &&
       (k < CISTERN_DEPTH - 1 || (dug(plan.w, L) && steps.has('filled'))), () => channel(plan.w, z));
   }
+  // T-1857: a floodgate broken or taken away before the brook is let in is put up again.
+  if (work.floodgateId !== 0 && b.get(work.floodgateId) === undefined && !steps.has('breach')) { work.floodgateId = 0; steps.delete('floodgate'); }
   once('floodgate', dug(plan.f, L), () => (work.floodgateId = place('floodgate_building', at(plan.f, L))) !== 0);
   once('lever', map.kindAt(work.leverTile) === TileKind.Floor, () => (work.leverId = place('lever', work.leverTile)) !== 0);
   // The link, ordered again whenever its job is gone and the two are not linked (a job given up);

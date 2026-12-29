@@ -30,14 +30,16 @@ export function onCavernGround(map: Map3D, tile: TileIndex, cavern: number): boo
  * The pieces of a cavern's ground: the walker labels with `CAVERN_GROUND_LEAST` tiles of it or more (a nook between two
  * walls is none), each with its tiles counted. Lakes and rock cut a cavern into four to eleven of them (T-1782).
  */
-export function cavernGround(map: Map3D, pathing: PathingReader, cavern: number): ReadonlyMap<number, number> {
+export function cavernGround(map: Map3D, pathing: PathingReader, cavern: number, visit?: (tile: TileIndex, label: number) => void): ReadonlyMap<number, number> {
   const level = map.w * map.h;
   const [low] = CAVERN_BANDS[cavern] as readonly [number, number];
   const count = new Map<number, number>();
   for (let t = Math.max(0, low - CAVERN_GROUND_BELOW) * level; t < low * level; t += 1) {
     if (map.kindAt(t) !== TileKind.Floor) continue;
     const label = pathing.labelOf(t, 'walker');
-    if (label !== 0 && onCavernGround(map, t, cavern)) count.set(label, (count.get(label) ?? 0) + 1);
+    if (label === 0 || !onCavernGround(map, t, cavern)) continue;
+    count.set(label, (count.get(label) ?? 0) + 1);
+    visit?.(t, label);
   }
   for (const [label, n] of count) if (n < CAVERN_GROUND_LEAST) count.delete(label);
   return count;

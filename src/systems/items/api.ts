@@ -800,7 +800,7 @@ export class ItemCore implements ItemsApi {
     if (it.containerId !== 0) {
       const c = this.container(it.containerId);
       if (c !== undefined) {
-        this.writeContainer(it.containerId, { ...c, contents: c.contents.filter((x) => x !== id) });
+        this.writeContainer(it.containerId, { ...c, contents: without(c.contents, id) });
         this.markDrawn(it.containerId, this.get(it.containerId));
       }
     }
@@ -1093,6 +1093,30 @@ export class ItemCore implements ItemsApi {
   /** `items.putIn(itemId, containerId)`; false when there is no room or the target is no container. */
   putIn(itemId: EntityId, containerId: EntityId): boolean {
     return this.putInto(itemId, containerId, true);
+  }
+
+  /**
+   * `items.putAllIn(itemIds, containerId)`: a caravan's two thousand goods into a depot that holds as many. One by one each
+   * of them wrote the depot's whole list anew.
+   */
+  putAllIn(itemIds: readonly EntityId[], containerId: EntityId): void {
+    const c = this.container(containerId);
+    if (c === undefined) return;
+    if (this.isItem(containerId) || this.host.facts.countsUnits(c.classId)) {
+      for (const id of itemIds) this.putIn(id, containerId);
+      return;
+    }
+    const put = [...new Set(itemIds)].filter((id) => id !== containerId && this.isItem(id) && this.item(id).containerId !== containerId)
+      .slice(0, Math.max(0, this.room(containerId)));
+    if (put.length === 0) return;
+    this.writeContainer(containerId, { ...c, contents: [...c.contents, ...put].sort((a, b) => a - b) });
+    this.markDrawn(containerId, undefined);
+    for (const id of put) {
+      this.detach(id);
+      this.mutate(id, { containerId });
+      this.notify(id, 'contained');
+      this.leftBearer(id);
+    }
   }
 
   /**
@@ -1616,6 +1640,13 @@ export class ItemCore implements ItemsApi {
       this.portableTerms = terms;
     }
   }
+}
+
+/** A list without one of its members, copied and cut: a caravan's depot holds some thousand things, taken out one by one. */
+function without(ids: readonly EntityId[], id: EntityId): EntityId[] {
+  const out = ids.slice();
+  for (let at = out.indexOf(id); at >= 0; at = out.indexOf(id, at)) out.splice(at, 1);
+  return out;
 }
 
 /** 13 § Portable value: food and drink, the categories under `food` and `drink`. */

@@ -66,7 +66,7 @@ To decouple systems from concrete `World` dependencies and prevent cyclic import
 
 Core readers:
 
-- `readers.map`: `kindAt(i)`, `materialAt(i)`, `flagsAt(i)`, `designationAt(i)`, `fluidAt(i)`, `isWalkable(i, movementClass)`, `isOutdoor(i)`, `neighbors(i)`, `columnSurfaceZ(x, y)`, `chunkOf(i)`.
+- `readers.map`: `kindAt(i)`, `materialAt(i)`, `flagsAt(i)`, `designationAt(i)`, `fluidAt(i)`, `isWalkable(i, movementClass)`, `isOutdoor(i)`, `neighbors(i)`, `columnSurfaceZ(x, y)`, `chunkOf(i)`. The place of a tale (27) also has `groundUnder(i)`: the stuff of the ground under a plant or a boulder, where it is not that of the rock beneath it.
 - `readers.entities`: `get`, `has`, `alive`, `each`, `with`, `at(i)` (entities with `Position` on tile i, from the spatial index).
 - `readers.calendar`: the `Calendar` fields.
 - `readers.pathing`: `reachable(from, to, movementClass)`, `edges(i, movementClass, mover?)` (a fresh list of legal next steps and costs), `requestPath(...)` (see 22).

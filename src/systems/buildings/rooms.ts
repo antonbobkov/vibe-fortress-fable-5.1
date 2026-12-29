@@ -204,6 +204,10 @@ export class RoomStore {
   markTiles(tiles: readonly TileIndex[]): void {
     const zones = this.host.zones;
     if (zones.zoneAt.size === 0) return;
+    if (tiles.length > zones.zoneAt.size) {
+      this.markZonesBeside(new Set(tiles));
+      return;
+    }
     for (const t of tiles) {
       if (!this.map.validIndex(t)) continue;
       const z = this.map.zOf(t);
@@ -216,6 +220,17 @@ export class RoomStore {
           if (zone !== undefined && this.isRoomType(zones.typeIdOf(zone))) this.markDirty(zone);
         }
       }
+    }
+  }
+
+  /** {@link markTiles} asked from the zones' side, for more changed tiles than the zones have: a rain wets the whole land at once. */
+  private markZonesBeside(changed: ReadonlySet<TileIndex>): void {
+    const { zones } = this.host;
+    const seen = new Set<EntityId>();
+    for (const [n, zone] of zones.zoneAt) {
+      if (seen.has(zone) || !(changed.has(n) || this.map.neighbors8(n).some((t) => t >= 0 && changed.has(t)))) continue;
+      seen.add(zone);
+      if (this.isRoomType(zones.typeIdOf(zone))) this.markDirty(zone);
     }
   }
 

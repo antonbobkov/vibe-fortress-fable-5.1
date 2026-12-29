@@ -85,4 +85,4 @@ What to know beside it:
 - Fights that cost ten or more: 122 of 2,720 without, 75 with. The worst: 63 and 68.
 - The replay gives the script's other orders at their old times, though the fight goes otherwise. The halls are all the script's.
 
-A fault of the script by the way: `keepCoal` throws when the smelter it knows is gone (p1-5, day 519), and ends the game: [task](../../work/T-1866-script-coal-without-smelter.md).
+A fault of the script by the way: `keepCoal` throws when the smelter it knows is gone (p1-5, day 519), and ends the game: [task](T-1866-script-coal-without-smelter.md).

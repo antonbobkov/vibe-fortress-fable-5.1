@@ -595,7 +595,7 @@ function ground(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): void {
   let material = t.material;
   if (tile.z > 0) {
     const below = map.index(tile.x, tile.y, tile.z - 1);
-    if (map.kindAt(below) !== TileKind.Open) material = map.materialAt(below);
+    if (map.kindAt(below) !== TileKind.Open) material = map.groundUnder?.(map.index(tile.x, tile.y, tile.z)) ?? map.materialAt(below);
   }
   const bare: SceneTerrain = { ...t, material, finish: 'rough' };
   const grass = meadowGrass(ctx, tile.x, tile.y, tile.z, t);

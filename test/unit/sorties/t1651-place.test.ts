@@ -51,6 +51,21 @@ describe('T-1651: the place of a tale', () => {
     }
   }, 120_000);
 
+  // T-1863: a boulder's ground was once written into the rock below it, and showed there as a dark diamond.
+  it.each(['desert', 'temperate_forest', 'glacier'])('leaves the rock of a cave one stuff, whatever stands on it: %s', (biome) => {
+    let stands = 0;
+    for (let seed = 1; seed <= 6; seed += 1) {
+      const input = withSeed(fights[0]!.input, `rock ${seed}`);
+      const { map, under } = talePlace(input, registry, { biome, season: seed % 4 });
+      const rock = map.materialAt(0);
+      const other = Array.from(map.kind.keys()).filter((i) => map.kindAt(i) === TileKind.Wall && map.materialAt(i) !== rock);
+      expect(other, `${biome} ${seed}`).toEqual([]);
+      for (const [i, stuff] of under) if (stuff !== rock && map.kindAt(map.below(i)) === TileKind.Wall) stands += 1;
+    }
+    // Their own ground is told apart from it, so that it is still drawn under them.
+    expect(stands).toBeGreaterThan(0);
+  });
+
   it('dresses a camp too: a fire, beds by night, and nothing in the way of the gaps', () => {
     const party = sortieParty({ size: 8, skill: 'trained', armour: 'iron', hands: ['medic'], mules: 1 });
     for (let seed = 1; seed <= 6; seed += 1) {

@@ -87,6 +87,11 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
   private readerRef: JobsReader | null = null;
   private registrations: Registrations | null = null;
   private producersRead = false;
+  /**
+   * What the jobs listed at the first `ItemDestroyed` of a tick's dispatch. The items of the others were gone by then too,
+   * and no job takes up an item that is gone: one that is not here is in no job. Not saved.
+   */
+  private listed: { readonly tick: number; readonly board: JobBoard; readonly items: ReadonlySet<EntityId> } | null = null;
 
   get board(): JobBoard {
     if (this.boardRef === null) throw new Error('11 jobs: used before init');
@@ -161,7 +166,8 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
       board.trigger('missing_input');
       board.trigger('no_tool');
     } else if (type === 'ItemDestroyed') {
-      board.letGo(event['id'] as EntityId, true);
+      if (this.listed?.tick !== ctx.tick || this.listed.board !== board) this.listed = { tick: ctx.tick, board, items: board.listedItems() };
+      if (this.listed.items.has(event['id'] as EntityId)) board.letGo(event['id'] as EntityId, true);
       board.trigger('missing_input');
     } else if (type === 'ItemRotted') {
       board.itemRotted(event['id'] as EntityId);

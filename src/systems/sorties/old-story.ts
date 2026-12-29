@@ -20,6 +20,17 @@ export interface OldStory {
   readonly page: string;
 }
 
+/** The sayings of each beat, by their keys in order: the strings are some thousands, and a hall's places are looked at often. */
+const BEATS = new WeakMap<object, Map<string, readonly string[]>>();
+
+function sayings(strings: Readonly<Record<string, string>>, beat: string): readonly string[] {
+  let beats = BEATS.get(strings);
+  if (beats === undefined) BEATS.set(strings, beats = new Map());
+  let some = beats.get(beat);
+  if (some === undefined) beats.set(beat, some = Object.keys(strings).filter((k) => k.startsWith(`tale.hall.${beat}.`)).sort());
+  return some;
+}
+
 /** `dead`: its own dead hold it; else what came up out of the deep does. */
 export function oldStory(worldSeed: string, hall: { readonly name: string; readonly region: number; readonly dead: boolean; readonly ended?: Tick }, registry: Registry): OldStory {
   const rng = new RngStream(hash(hash64(worldSeed), 'places.story', hall.region, hall.name));
@@ -28,7 +39,7 @@ export function oldStory(worldSeed: string, hall: { readonly name: string; reado
   const founder = `${rng.pick([...names.givenA, ...names.givenB, ...names.shared])} ${rng.pick(names.hallFirst)}${rng.pick(names.hallSecond)}`;
   const params: Readonly<Record<string, string>> = { founder, hall: hall.name, n: String(rng.int(...OLD_FOLK)), years: String(rng.int(...OLD_YEARS)), year: String(hall.ended === undefined ? 0 : yearOf(hall.ended)) };
   const say = (beat: string): string => {
-    const some = Object.keys(strings).filter((k) => k.startsWith(`tale.hall.${beat}.`)).sort();
+    const some = sayings(strings, beat);
     return some.length === 0 ? '' : (strings[rng.pick(some)] ?? '').replace(/\{(\w+)\}/g, (whole, name: string) => params[name] ?? whole);
   };
   const page = say('page');

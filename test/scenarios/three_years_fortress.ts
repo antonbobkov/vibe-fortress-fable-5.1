@@ -25,6 +25,7 @@ import type { CombatReader, SquadWithId } from '@systems/combat/reader';
 import { getSkill, weaponOf as wieldedWeapon } from '@systems/combat/melee';
 import { findAmmoForShooter } from '@systems/combat/ranged';
 import type { ItemsReader } from '@systems/items';
+import type { HallWay } from '@systems/threats/open-hall';
 import type { ThreatsReader } from '@systems/threats';
 import type { TerrainReader } from '@systems/terrain/reader';
 import type { AnimalsReader } from '@systems/animals';
@@ -39,6 +40,7 @@ import { attachThreeYearsMeasurements, note, observeImmigration, stepThreeYears,
 import { keepWaterInside, watchCistern } from './three_years_cistern';
 import type { CisternWork } from './cistern-well';
 import { askGalleryHatch, galleryColumn, galleryFloor, galleryPost, galleryShut, galleryReserved, keepGallery, keepGalleryHatch, type Gallery } from './three_years_army';
+import { closeOpenWay } from './three_years_open_way';
 import { GATE_JOURNAL, journalGate } from './three_years_gate_journal';
 import { SAPPER_DEPTH, SAPPER_START_RADIUS } from '@systems/threats/constants';
 import { keepMasonStone, stoneInReach } from './three_years_mason';
@@ -452,6 +454,8 @@ export interface FortressState {
   forgeBuiltDay?: number;
   /** T-663: the cistern under the hearth hall and its well (null where the brook is too far; undefined until planned). */
   cistern?: CisternWork | null;
+  /** T-1857: whether the Hearth alert stood at the last look, whether it named a way in not yet closed, the tick that was last looked at, the way it named, a door hung to close one, the walls built, each with the tick it was last looked at, and where a wall shut somebody in (`closeOpenWay`). */
+  openWay?: { alert: boolean; open: boolean; looked: number; found?: HallWay; door?: number; walls?: { tile: number; looked: number }[]; shutIn?: number[] };
   /** T-663: false where the script does not bring water inside (the defence fortress); on by default. */
   waterInside?: boolean;
   /** T-835: the gate's gallery for the marksdwarves (three_years_army.ts; null where no site fits, undefined until planned). */
@@ -2398,21 +2402,31 @@ function keepInnerLine(w: TestWorld, state: FortressState): void {
       command(w, { type: 'SetDoorMode', buildingId: id, mode });
     }
   }
-  const waiting = [...ids, state.gateDoorId, state.gateDoorId2].filter((id) => id !== 0 && buildings.get(id)?.state === 'planned').length;
+  orderDoors(w, state, [...ids, state.gateDoorId, state.gateDoorId2]);
+}
+
+/**
+ * The doors that planned doors wait for, made at the mason's before anything else. T-1857: ordered once, for a standing
+ * order at the head of the list lets every single order go before it (12 § Work orders, Turns): in `three-years-p4-1`
+ * (`84d66b0b7`) two studies, a slab and three coffins did, the gate stood without doors to day 62, and the raid of that
+ * day walked in and killed all eleven.
+ */
+export function orderDoors(w: TestWorld, state: Pick<FortressState, 'placedIds'>, ids: readonly number[]): void {
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const waiting = ids.filter((id) => id !== 0 && buildings.get(id)?.state === 'planned').length;
   const short = waiting - w.readers.of<ItemsReader>('13').available('door');
   const mason = state.placedIds['mason'] ?? 0;
-  const orders = (): readonly { recipe: number }[] => w.game.world.entities.get(mason, C.Workshop)?.orders ?? [];
+  if (short <= 0 || mason === 0 || buildings.get(mason)?.state !== 'built') return;
+  const orders = (): readonly { recipe: number; mode: string }[] => w.game.world.entities.get(mason, C.Workshop)?.orders ?? [];
   const doorRecipe = w.game.registry.table('recipes').index('make_door_stone');
   // T-1441: a door order a study has gone ahead of (12 § Studies, Ordering) is moved back to the head, not
   // ordered again: adding one at every check piled up hundreds of door orders on `defence-year`, and its
   // standing block order behind them never came round, so the drawbridge was never built.
-  const doorAt = orders().findIndex((o) => o.recipe === doorRecipe);
-  if (short > 0 && mason !== 0 && buildings.get(mason)?.state === 'built') {
-    if (doorAt > 0) command(w, { type: 'ReorderWorkOrder', workshopId: mason, from: doorAt, to: 0 });
-    else if (doorAt < 0 &&
-      command(w, { type: 'AddWorkOrder', workshopId: mason, order: { recipeId: 'make_door_stone', mode: 'once', remaining: short, priority: KIT_FIRST } }).ok) {
-      command(w, { type: 'ReorderWorkOrder', workshopId: mason, from: orders().length - 1, to: 0 });
-    }
+  const doorAt = orders().findIndex((o) => o.recipe === doorRecipe && o.mode === 'once');
+  if (doorAt > 0) command(w, { type: 'ReorderWorkOrder', workshopId: mason, from: doorAt, to: 0 });
+  else if (doorAt < 0 &&
+    command(w, { type: 'AddWorkOrder', workshopId: mason, order: { recipeId: 'make_door_stone', mode: 'once', remaining: short, priority: KIT_FIRST } }).ok) {
+    command(w, { type: 'ReorderWorkOrder', workshopId: mason, from: orders().length - 1, to: 0 });
   }
 }
 
@@ -3636,6 +3650,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   keepShaftsFilled(w, state);
   keepSoilLined(w, state);
   if (state.strongSquad === true) wallFarmUnderside(w, state);
+  closeOpenWay(w, state, w.game.world.fortress.alert === 'calm' && !threatOnMap(w));
 
   // T-518: a gate door a siege's trollkin broke is placed again, as a player rebuilds it.
   // T-846: a gate door broken by breakers, and how long since (counted again from each alert while it
@@ -3740,6 +3755,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
       command(w, { type: 'SetDoorMode', buildingId: state.gateDoorId2, mode: wantDoorMode });
     }
   }
+  orderDoors(w, state, [state.gateDoorId, state.gateDoorId2]);
   keepInnerLine(w, state);
   // T-835: the gallery, once the marksdwarves have a squad and the gate and the second line stand.
   if (state.economy.phases.has('gate walls') && innerLineBuilt(w, state)) {

@@ -186,6 +186,7 @@ When a command has dirtied connectivity and its normal pass has not run, a save 
 - `pathing.searchEdges(class, mover?)` — for one breadth-first search, a function giving each tile's legal steps' far tiles, the same as `edges` and in its order, without a copy; it keeps each tile's answers, so it serves one search while nothing the graph reads changes and is not kept (T-1395)
 - `pathing.chunkReaches(from, chunk, class)` — whether one of the chunk's components carries `from`'s label: when not, no tile of the chunk is reachable from `from`, so a search may pass over the chunk (T-1395)
 - `pathing.lineOfSight(a, b)`, `pathing.lineOfFire(a, b)`, `pathing.labelOf(i, class)` (debug)
+- `pathing.labelSize(i, class)` — how many tiles carry the tile's label, counted once for the labels as they are: a search from it that may visit as many is never cut short
 - `pathing.requestsPending()`, `pathing.requestsServed()` — the requests waiting or in progress, and the requests settled so far (the debug panel)
 - `pathing.wayLength(from, to, class)`: about how many steps the way between two tiles is, from the guide of the regions (§ Far walks) and with no search of the tiles; -1 where the labels know none
 - `pathing.connectivityRevision()` — a counter that changes whenever the connectivity labels are rebuilt. It is derived and not saved; 10 uses it to recheck the shelter of shut-out civilians only when connectivity has changed

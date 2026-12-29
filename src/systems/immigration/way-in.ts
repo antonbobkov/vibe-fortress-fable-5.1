@@ -47,25 +47,31 @@ export function clearWayIn(ctx: TickContext, hunters: readonly Spot[], goals: re
   const { pathing } = ctx.readers;
   const sides: Edge[] = [home, ...(['n', 'e', 's', 'w'] as const).filter((e) => e !== home)];
   const labels = new Set(goals.map((t) => pathing.labelOf(t, 'walker')).filter((label) => label !== 0));
-  const ends = sides.map((edge) => findEdgeTiles(map, edge, count, ARRIVAL_SPREAD, (t) => labels.has(pathing.labelOf(t, 'walker'))));
-  const wanted = new Set(ends.flat());
-  if (wanted.size === 0) return null;
-  // From the hall outward, a walker's steps, until every one of the tiles is found.
+  // From the hall outward, a walker's steps, each side as far as its own tiles: mostly the first will do, and the hall looks
+  // again for each one of a wave that comes on. What stands here is the tile before, two more than it is; 1 at the hall.
+  const back = new Int32Array(map.tileCount);
+  const queue = goals.filter((t, k) => goals.indexOf(t) === k);
+  for (const t of queue) back[t] = 1;
   const steps = pathing.searchEdges('walker');
-  const back = new Map<TileIndex, TileIndex>(goals.map((t) => [t, -1]));
-  const queue = goals.slice();
-  for (let k = 0; k < queue.length && wanted.size > 0; k += 1) {
-    const cur = queue[k] as TileIndex;
-    wanted.delete(cur);
-    steps(cur, (to) => { if (!back.has(to)) { back.set(to, cur); queue.push(to); } });
-  }
+  let walked = 0;
+  const comeTo = (end: TileIndex): boolean => {
+    for (; back[end] === 0 && walked < queue.length; walked += 1) {
+      const cur = queue[walked] as TileIndex;
+      steps(cur, (to) => {
+        if (back[to] !== 0) return;
+        back[to] = cur + 2;
+        queue.push(to);
+      });
+    }
+    return back[end] !== 0;
+  };
   let near: EntityId[] | null = null;
-  for (const tiles of ends) {
+  for (const edge of sides) {
     const clear: TileIndex[] = [];
-    for (const end of tiles) {
-      if (!back.has(end)) continue;
+    for (const end of findEdgeTiles(map, edge, count, ARRIVAL_SPREAD, (t) => labels.has(pathing.labelOf(t, 'walker')))) {
+      if (!comeTo(end)) continue;
       const way: TileIndex[] = [];
-      for (let t = end; t >= 0; t = back.get(t) ?? -1) way.push(t);
+      for (let t = end; t >= 0; t = (back[t] as number) - 2) way.push(t);
       const met = huntersNear(ctx, hunters, way);
       if (met.length === 0) clear.push(end);
       else near ??= met;

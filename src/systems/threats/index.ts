@@ -1329,7 +1329,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
 
   private keepOutReader(ctx: InitContext): KeepOutLook {
     const kept = (): readonly number[] => [...this.keptOut.keys()].sort((a, b) => a - b);
-    const ways = (): WaysUp => new WaysUp(ctx, new Set([...this.keptOut.values()].flatMap((t) => [...t])), this.keptBeasts(ctx));
+    const ways = (): WaysUp => new WaysUp(ctx, this.keptOut.values(), this.keptBeasts(ctx));
     const now = (): WaysUp => {
       const tick = ctx.world.calendar.tick;
       if (this.upMemo?.tick !== tick) this.upMemo = { tick, ways: ways() };

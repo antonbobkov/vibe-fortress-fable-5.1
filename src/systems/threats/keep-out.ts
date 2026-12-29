@@ -77,51 +77,85 @@ export function shutOffBy({ world: { map }, readers }: Place, cavern: number): T
 const LEG_STEPS = 16;
 const HOME_STEPS = 6;
 
+const SHUT = 1;
+const FOE = 2;
+
+/** A walk outward from the hearth, taken as far as it has been asked for. */
+interface Flood {
+  /** The steps to the hearth from every tile come to, one more than there are; 0 where none has yet. */
+  readonly steps: Int32Array;
+  readonly queue: TileIndex[];
+  /** How many of the queue have been walked on from. */
+  walked: number;
+  readonly edges: (i: TileIndex, fn: (to: TileIndex) => void) => void;
+  /** No way of it comes by these tiles ({@link FOE}, or none). */
+  readonly by: number;
+}
+
 /**
  * The ways home from the tiles shut off: from each the fewest steps to the hearth by no tile within reach of one of the
  * beasts, and once out of what is shut off by nothing of it again. Whoever stands within reach of a beast already goes
- * the nearest way out all the same.
+ * the nearest way out all the same. Looked at within one tick: the walks go on where they stopped at the last who asked.
  */
 export class WaysUp {
-  private readonly clear: Int32Array;
-  private readonly foe = new Set<TileIndex>();
-  private plain: Int32Array | null = null;
+  /** {@link SHUT} and {@link FOE} of every tile. */
+  private readonly marks: Uint8Array;
+  private readonly clear: Flood;
+  private plain: Flood | null = null;
 
-  constructor(private readonly view: KeepOutView, private readonly shut: ReadonlySet<TileIndex>, beasts: readonly EntityId[]) {
-    for (const id of beasts) addGroundOf(view, id, this.foe);
-    this.clear = this.flood(this.foe);
+  constructor(private readonly view: KeepOutView, shut: Iterable<Iterable<TileIndex>>, beasts: readonly EntityId[]) {
+    this.marks = new Uint8Array(view.world.map.tileCount);
+    for (const tiles of shut) for (const t of tiles) this.marks[t] = SHUT;
+    const foe = new Set<TileIndex>();
+    for (const id of beasts) addGroundOf(view, id, foe);
+    for (const t of foe) this.marks[t] = (this.marks[t] as number) | FOE;
+    this.clear = this.begin(FOE);
   }
 
-  /** The steps to the hearth from every tile, one more than there are; 0 where no way leads. */
-  private flood(foe: ReadonlySet<TileIndex>): Int32Array {
+  private begin(by: number): Flood {
     const steps = new Int32Array(this.view.world.map.tileCount);
+    const queue: TileIndex[] = [];
     const from = hearthSide(this.view);
-    if (from === undefined || this.shut.has(from)) return steps;
-    const edges = this.view.readers.pathing.searchEdges('walker', { faction: 'fortress' });
-    steps[from] = 1;
-    const queue = [from];
-    for (let k = 0; k < queue.length; k += 1) {
-      const t = queue[k] as TileIndex;
-      const below = this.shut.has(t);
+    if (from !== undefined && !this.has(from, SHUT)) {
+      steps[from] = 1;
+      queue.push(from);
+    }
+    return { steps, queue, walked: 0, edges: this.view.readers.pathing.searchEdges('walker', { faction: 'fortress' }), by };
+  }
+
+  private has(t: TileIndex, mark: number): boolean {
+    return ((this.marks[t] as number) & mark) !== 0;
+  }
+
+  /** The steps from a tile; 0 where no way leads. Every tile nearer the hearth is known then too: the walk comes to them in the order of their steps. */
+  private stepsFrom(tile: TileIndex, flood: Flood): number {
+    const { steps, queue, edges, by } = flood;
+    const { marks } = this;
+    for (; steps[tile] === 0 && flood.walked < queue.length; flood.walked += 1) {
+      const t = queue[flood.walked] as TileIndex;
+      const next = (steps[t] as number) + 1;
+      const below = ((marks[t] as number) & SHUT) !== 0;
       edges(t, (to) => {
-        if (steps[to] !== 0 || foe.has(to) || (below && !this.shut.has(to))) return;
-        steps[to] = (steps[t] as number) + 1;
+        if (steps[to] !== 0) return;
+        const mark = marks[to] as number;
+        if ((mark & by) !== 0 || (below && (mark & SHUT) === 0)) return;
+        steps[to] = next;
         queue.push(to);
       });
     }
-    return steps;
+    return steps[tile] as number;
   }
 
   /** Whether a way home leads from a tile, itself out of every beast's reach, that comes by none. */
   leads(from: TileIndex): boolean {
-    return (this.clear[from] as number) > 0;
+    return this.stepsFrom(from, this.clear) > 0;
   }
 
   /** The tile to walk to next from `from`: `LEG_STEPS` on the way home; -1 while the beasts stand between, and near the hearth. */
   leg(from: TileIndex): TileIndex {
-    const steps = this.foe.has(from) ? (this.plain ??= this.flood(new Set())) : this.clear;
-    if ((steps[from] as number) <= HOME_STEPS) return -1;
-    const edges = this.view.readers.pathing.searchEdges('walker', { faction: 'fortress' });
+    const flood = this.has(from, FOE) ? (this.plain ??= this.begin(0)) : this.clear;
+    if (this.stepsFrom(from, flood) <= HOME_STEPS) return -1;
+    const { steps, edges } = flood;
     let at = from;
     for (let k = 0; k < LEG_STEPS; k += 1) {
       let next = -1;
