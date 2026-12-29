@@ -2790,6 +2790,8 @@ export class JobBoard implements JobsApi, JobSink {
     return this.workers().filter((w) => {
       if (this.isDown(w) || !this.meantFor(job, w) || !this.hasReachableStand(job, w)) return false;
       const from = this.workerTile(w);
+      // On the foe's ground he is not kept from crossing it; but one who minds a foe there is on the run, and when he comes to take the work he is off it.
+      if (foe?.has(from) === true && (this.avoidedThreat(w) !== 0 || this.fledFrom(w) !== 0)) return false;
       const sheltered = this.sheltersWork(w, job);
       const origin = sheltered ? from : this.inputOrigin(job, w);
       const ways = foe === null || shared === undefined ? '' : `${shared.keyOf(view, w, from, foe)}|${kept === null || kept === foe ? '' : shared.keyOf(view, w, from, kept)}`;
