@@ -2150,7 +2150,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.zone.raise.engrave': 'engrave {n|tile|tiles} (about +{score})',
   'ui.zone.raise.smooth': 'smooth {n|tile|tiles} (+{score})',
   'ui.zone.raise.dig': 'dig it wider: {n|more tile|more tiles} would count (about +{score})',
-  'ui.zone.raise.furniture': 'statues and fine furniture',
+  'ui.zone.raise.furniture': 'statues and fine furniture (poor work adds nothing)',
   'ui.zone.enclosed': 'Enclosed',
   'ui.zone.enclosed_view': 'Enclosed, with a view over the cavern',
   'ui.zone.open_key': 'go to the open border',
