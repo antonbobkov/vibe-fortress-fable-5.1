@@ -78,7 +78,7 @@ What to know beside it:
 
 - It acts seldom: in 23 of 100 of these fights, and in 14 of 100 with the script's orders. In 285 of the 340 states the mean is the same with it and without; 42 are better, 13 worse.
 - The gain is in ambushes. In sieges it is not shown to help, nor to harm.
-- Nobody trickles out: as many die in the open as before. **But s22 is another picture:** 56 of the 68 died in the open, soldiers all, just outside the inner door or before the hall; without the rule 7 did, and 35 civilians died indoors, none with it. In two of its 24 fights the whole guard of 19 fell there; without the rule the worst was 13. So a siege of 40 met at the door by everybody is mostly won sooner, and now and then lost whole.
+- Nobody trickles out: as many die in the open as before. **But s22 is another picture:** all 68 dead were soldiers, some 36 of them in the passage behind the gate (its roof was open by then, so the probe counts them as in the open) and some 20 out before the gate; without the rule 7 died out there, and 35 civilians indoors, none with it. In two of its 24 fights the whole guard of 19 fell there; without the rule the worst was 13. So a siege of 40 met at the door by everybody is mostly won sooner, and now and then lost whole.
 - Fights that cost ten or more: 122 of 2,720 without, 75 with. The worst: 63 and 68.
 - The replay gives the script's other orders at their old times, though the fight goes otherwise. The halls are all the script's.
 
