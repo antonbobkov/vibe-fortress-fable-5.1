@@ -241,7 +241,14 @@ function nearestOf(host: BrainHost, at: TileIndex, ids: readonly EntityId[]): En
   return best;
 }
 
-/** An animal (wild or tame) within this predator pack's current prey-size limit. */
+/** Whether it can come at another: beside it, or by a way it can walk. What stands across a chasm is no quarry. */
+function comesTo(host: BrainHost, id: EntityId, other: EntityId): boolean {
+  const at = tileOf(host, id);
+  const to = tileOf(host, other);
+  return at >= 0 && to >= 0 && (host.readers.pathing.reachable(at, to, movementClassOf(host, id)) || atArmsLength(host.map, host.readers.pathing, at, to));
+}
+
+/** An animal (wild or tame) within this predator pack's current prey-size limit, that it can come at. */
 function isAnimalPrey(host: BrainHost, id: EntityId, other: EntityId): boolean {
   if (!host.entities.has(other, C.Wild) && !host.entities.has(other, C.Tame)) return false;
   const s = speciesOf(host, other);
@@ -261,12 +268,12 @@ function isAnimalPrey(host: BrainHost, id: EntityId, other: EntityId): boolean {
     members += 1;
     if (members === PREY_PACK_MAX_MEMBERS) break;
   }
-  return size < singleLimit * members;
+  return size < singleLimit * members && comesTo(host, id, other);
 }
 
-/** A dwarf it would hunt: none for one that has lost its nerve (T-1623). */
+/** A dwarf it would hunt: one it can come at, and none for one that has lost its nerve (T-1623). */
 function isDwarfPrey(host: BrainHost, id: EntityId, other: EntityId): boolean {
-  return isDwarf(host, other) && host.entities.get(id, C.Wild)?.nerveLost === undefined;
+  return isDwarf(host, other) && host.entities.get(id, C.Wild)?.nerveLost === undefined && comesTo(host, id, other);
 }
 
 function isHuntQuarry(host: BrainHost, id: EntityId, target: EntityId): boolean {

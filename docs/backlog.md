@@ -27,5 +27,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1863 | [Dark diamonds in the rock of a cave's tale](work/T-1863-specks-in-the-rock.md) | [faults in the look](../reports/audits/2026-12-29-faults-look.md) | — | open |
 | T-1864 | [Forty idle hands beside four thousand things that wait for room](work/T-1864-full-stockpiles-idle-hands.md) | [faults in the halls](../reports/audits/2026-12-29-faults-halls.md) | — | open |
 | T-1866 | [The hall script stops the game when its smelter is gone](work/T-1866-script-coal-without-smelter.md) | T-1858's measurement | — | open |
+| T-1867 | [Work that was cut off stays "open" for years](work/T-1867-cut-off-work-stays-open.md) | [faults in the rest](../reports/audits/2026-12-29-faults-rest.md) | — | open |
+| T-1868 | [A frightened animal with no way out is gone on the spot](work/T-1868-animals-gone-on-the-spot.md) | [faults in the rest](../reports/audits/2026-12-29-faults-rest.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
