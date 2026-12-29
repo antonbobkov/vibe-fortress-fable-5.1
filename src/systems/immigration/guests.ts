@@ -119,7 +119,7 @@ export interface GuestView extends GuestSelf {
   readonly grave?: boolean;
   readonly body?: boolean;
   /** What a Thane would find now, and how it would go. */
-  readonly parts?: readonly { readonly part: GuestPart; readonly have: number; readonly need: number }[];
+  readonly parts?: readonly { readonly part: GuestPart; readonly have: number; readonly need: number; readonly spoils?: number }[];
   readonly grade?: GuestGrade;
   /** Units of food, and of drink, they take a day, and the days they still stay at the most. */
   readonly aDay: number;
@@ -143,7 +143,7 @@ export class Guests {
     const piece = kind === 'maker' && itemId !== undefined && ctx.world.entities.alive(itemId) ? itemId : 0;
     const grave = dead === undefined ? undefined : this.dead(ctx, dead);
     const ends = now.since === undefined ? 0 : now.since + { maker: MAKER_LOOK_DAYS + 1, kin: grave?.graveId === 0 ? KIN_WAIT_DAYS + 1 : KIN_SIT_DAYS + 1, mother: GUEST_FIND_DAYS, thane: 1 }[kind] * TICKS_PER_DAY;
-    const parts = kind === 'thane' && now.grade === undefined ? thaneParts(ctx) : undefined;
+    const parts = kind === 'thane' && now.grade === undefined ? thaneParts(ctx, this.supperAt(tick)) : undefined;
     return {
       kind, name, civ, sex, phase, ids, id: ids[0] ?? 0,
       ...(skill === undefined ? {} : { skill }), ...(level === undefined ? {} : { level }), ...(itemId === undefined ? {} : { itemId }), ...(item === undefined ? {} : { item }),
@@ -518,11 +518,20 @@ export class Guests {
     return now?.kind === 'thane' && (now.phase === 'road' || now.phase === 'guest') && now.grade === undefined ? THANE_PARTY : 0;
   }
 
+  /** The tick by which a Thane and those with them sit down, as things stand: the last hour of the first evening they can be here; now when none is to come. */
+  supperAt(tick: Tick): Tick {
+    const now = this.state.now;
+    if (now?.kind !== 'thane' || now.grade !== undefined) return tick;
+    const till = (now.ids.length > 0 ? THANE_LAST_HOUR : THANE_HOUR) * TICKS_PER_HOUR;
+    const day = Math.max(Math.ceil((tick - till) / TICKS_PER_DAY), now.ids.length > 0 ? 0 : Math.floor((now.due ?? 0) / TICKS_PER_DAY));
+    return day * TICKS_PER_DAY + THANE_LAST_HOUR * TICKS_PER_HOUR;
+  }
+
   private road(ctx: TickContext, now: GuestState, hour: number): void {
     const { due = 0 } = now;
     if (now.told === undefined && ctx.tick >= due - THANE_SOON_DAYS * TICKS_PER_DAY) {
       this.set({ ...now, told: 'soon' });
-      const short = thaneParts(ctx).filter((p) => p.have < p.need).map((p) => p.part);
+      const short = thaneParts(ctx, this.supperAt(ctx.tick)).filter((p) => p.have < p.need).map((p) => p.part);
       ctx.emit({ type: 'GuestLine', id: 0, line: 'soon', name: now.name, hall: now.hall, due, short });
       return;
     }
@@ -566,7 +575,7 @@ export class Guests {
     if (now.grade === undefined && hour >= THANE_FEAST_HOUR && hour <= THANE_LAST_HOUR && this.quiet(ctx) && this.indoors(ctx, now.ids[0] ?? 0) &&
       // They are given time to find their seats.
       ((now.walks ?? []).length === 0 || hour >= THANE_LAST_HOUR - 1)) {
-      const parts = thaneParts(ctx);
+      const parts = thaneParts(ctx, ctx.tick);
       const grade = thaneGrade(parts);
       const short = parts.filter((p) => p.have < p.need).map((p) => p.part);
       const ale = parts.find((p) => p.part === 'ale');

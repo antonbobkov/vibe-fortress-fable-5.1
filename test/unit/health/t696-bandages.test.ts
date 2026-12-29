@@ -193,9 +193,8 @@ describe('T-696 a hospital stocks bandages', () => {
     return { w, inChest };
   }
 
-  it('the supply record wants no bandages by default: they stay where they lie', () => {
-    expect(HOSPITAL_DEFAULT_SUPPLIES['bandages']).toBe(0);
-    const a = stocked('t696-hospital-none', null);
+  it('a hospital asked for no bandages leaves them where they lie', () => {
+    const a = stocked('t696-hospital-none', 0);
     a.w.step(TICKS_PER_DAY / 4);
     expect(a.inChest()).toBe(0);
   });

@@ -7,12 +7,12 @@ import { C, type Attributes, type Needs } from '@core/components';
 import { TICKS_PER_YEAR } from '@core/constants';
 import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
-import type { EntityId, TileIndex } from '@core/types';
+import type { EntityId, Tick, TileIndex } from '@core/types';
 import { ADULT_AGE_YEARS, FLED_AVOID_TICKS } from './constants';
 import { tierName } from './rules/skills';
 import type { EmbersView } from './embers';
 import type { HarvestView } from './harvest';
-import type { Feasting, MidwinterView } from './midwinter';
+import type { Feasting, MidwinterView, SetAside } from './midwinter';
 import type { InspirationMark, InspirationView, InspireKept } from './inspiration';
 import type { BodyState, Fallen } from './lingering';
 import type { TitleName } from './state';
@@ -105,8 +105,10 @@ export interface DwarvesReader {
   harvestFire(): TileIndex;
   /** Whether the seed of this kind (a material's id) is the best of the last harvest evening, so that each plant gives one more. */
   goodSeed(kind: string): boolean;
-  /** What a feast for the hall and `n` guests takes, and what of it the hall has: ale, good meals and seats (`28` § The Thane next door). */
-  guestTable(n: number): MidwinterView['parts'];
+  /** What a feast for the hall and `n` guests takes, and what of it the hall will have at the tick `evening`: ale, good meals that keep till then, and seats (`28` § The Thane next door). */
+  guestTable(n: number, evening: Tick): MidwinterView['parts'];
+  /** The good meals set aside for the midwinter feast that is called or for a Thane who is to come, and how many more than it takes there are; null with neither (`10` § The midwinter feast). */
+  setAside(): SetAside | null;
   /** Who carries the embers of the old hearth to the new one now, and who walks behind; null when none do (`14` § Carry the hearth). */
   embers(): EmbersView | null;
   /** The tile a dwarf standing on `from` would drink water from, beside a working well or open water (`10` § Eating and drinking), or -1. A search of the map: ask it seldom. */
@@ -132,7 +134,7 @@ export interface WhimView {
 }
 
 export function makeReader(entities: EntityStore, registry: Registry, titles: () => Record<TitleName, EntityId>, moodProductivity: (id: EntityId) => number = () => 100, avoidedThreatTile: (id: EntityId) => TileIndex = () => -1, bedHolder: (bedId: EntityId) => EntityId = () => 0, tick: () => number = () => 0, tipsy: (id: EntityId) => boolean = () => false, whim: () => WhimView | null = () => null, unsheltered: () => EntityId[] = () => [], isUnsheltered: (id: EntityId) => boolean = () => false, wagonTile: () => TileIndex = () => -1, downActivity: (id: EntityId) => string | null = () => null, avoidedThreat: (id: EntityId) => EntityId = () => 0,
-  dead: Pick<DwarvesReader, 'lingerers' | 'bodyState' | 'fallen' | 'nightWatch' | 'inspirations' | 'hasIdeaNamed' | 'inspired' | 'restingMakers' | 'keptByInspirations' | 'inspiredJob' | 'drinkingWater' | 'midwinter' | 'feasting' | 'feastWord' | 'harvest' | 'harvestFire' | 'goodSeed' | 'guestTable' | 'embers'> = { lingerers: () => [], bodyState: () => 'lost', fallen: () => null, nightWatch: () => [], inspirations: () => [], hasIdeaNamed: () => false, inspired: () => [], restingMakers: () => [], keptByInspirations: () => [], inspiredJob: () => 0, drinkingWater: () => -1, midwinter: () => null, feasting: () => null, feastWord: () => false, harvest: () => null, harvestFire: () => -1, goodSeed: () => false, guestTable: () => [], embers: () => null },
+  dead: Pick<DwarvesReader, 'lingerers' | 'bodyState' | 'fallen' | 'nightWatch' | 'inspirations' | 'hasIdeaNamed' | 'inspired' | 'restingMakers' | 'keptByInspirations' | 'inspiredJob' | 'drinkingWater' | 'midwinter' | 'feasting' | 'feastWord' | 'harvest' | 'harvestFire' | 'goodSeed' | 'guestTable' | 'setAside' | 'embers'> = { lingerers: () => [], bodyState: () => 'lost', fallen: () => null, nightWatch: () => [], inspirations: () => [], hasIdeaNamed: () => false, inspired: () => [], restingMakers: () => [], keptByInspirations: () => [], inspiredJob: () => 0, drinkingWater: () => -1, midwinter: () => null, feasting: () => null, feastWord: () => false, harvest: () => null, harvestFire: () => -1, goodSeed: () => false, guestTable: () => [], setAside: () => null, embers: () => null },
   whimBed: () => WhimBed | null = () => null): DwarvesReader {
   const skills = registry.table('skills');
   const list = (): EntityId[] => entities.with(C.Brain, C.Creature).filter((id) => entities.alive(id));

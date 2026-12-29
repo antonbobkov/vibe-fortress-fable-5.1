@@ -2060,6 +2060,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.zone.hospital.supplies': 'Supplies (current / wanted):',
   'ui.zone.hospital.outside_doors': 'Outside the Lock on alert doors: under Hearth nobody in the hall gets to its beds or its cloth.',
   'ui.zone.hospital.no_dressing': 'No cloth or bandages: a bleeding dwarf cannot be bandaged.',
+  // T-1837: the orders the workshops keep for it, and what serves while there are no bandages.
+  'ui.zone.hospital.ordered': 'Ordered at {workshop}: {recipe}.',
+  'ui.zone.hospital.cloth_serves': "No bandages: cloth serves, a whole one to a wound. A clothier's shop cuts four from one.",
   'ui.zone.hospital.supply': '{supply}: {current}/{wanted}',
   'ui.zone.tomb.coffins_ready': 'Coffins ready: {ready} of {wanted}',
   'ui.zone.tomb.full': 'Full: every tile holds a coffin or keeps the way in. Zone another tomb [z].',
@@ -6341,6 +6344,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.midwinter.takes': 'It takes, for {n}:',
   'ui.midwinter.seats_how': 'a chair beside a table, in Build [b]',
   'ui.midwinter.leaves': 'It uses them up, and would leave {ale} and {meals}.',
+  // The good meals that will have rotted by the evening, under those that count (T-1839).
+  'ui.midwinter.spoils': 'And {n} more, which will not keep till then.',
   'ui.midwinter.kept': 'Once it is called the hall keeps its good meals for it, and eats what else there is first.',
   'ui.midwinter.good_meal': 'A good meal is fine or lavish, from a feast, or any of fine quality.',
   'ui.midwinter.grade.great': 'As things stand: a feast to remember.',
