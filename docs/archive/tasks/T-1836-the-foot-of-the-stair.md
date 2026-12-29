@@ -1,6 +1,8 @@
 # T-1836 — Soldiers and goblins crowd on one tile of the stair
 
-**Source:** the soldiers' comparison of 2026-12-27 (the ten five-year halls of the week's sweep) · **Kind:** balance · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** built on the branch `t-stair-fight`, waits for a decision: the halls do not show that it helps
+**Closed:** 2026-12-28.
+
+**Source:** the soldiers' comparison of 2026-12-27 (the ten five-year halls of the week's sweep) · **Kind:** balance · **Severity:** high · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -9,9 +11,9 @@ Of some 30 soldiers who died over ten five-year halls, 12 to 17 died in goblin a
 ## Cause
 
 - A soldier with a kill order, a target or a post beyond a stair walks up it, whoever comes down. Both sides then stand on one tile: more than two on a tile are slowed (22 § Crowding), all alike, and four of each side strike (16, The front of a tile). The better fighters and the landing's room count for nothing.
-- The front of a tile (T-1630) may have a part in it: the halls and the arena disagree; see Checked.
+- The front of a tile (T-1630) is not the cause. The first ambushes hinted at it; the fresh ones do not bear it out (below).
 
-## The rule on the branch
+## The rule
 
 - Soldiers of a squad on `pursue` who are on their way over a stair that foes are on stop at its end on their own side, spread round it, and fight there what steps off it (16 § Squads, The end of a stair; `combat/stair-end.ts`).
 - A kill order and a post stand: the squad only waits with them, `STAIR_WAIT_TICKS` at most with nobody coming off the stair. In the halls the soldiers go up because of a kill order, so a rule that left such an order out would mend nothing.
@@ -66,3 +68,23 @@ Decided by the orchestrator on 2026-12-28 and written down before any of its gam
 | Neither | The branch stays on the shelf, this file says so, and there is no third round |
 
 The 71 old ambushes enter as they were measured (run 52435090519), with the rule before it was mended. They count the loss of p3-3 against it.
+
+## The second measurement: what came of it
+
+Runs 52450389568 and 52454721411, code e96420f4e. All eighteen halls were played, 122 ambushes, none left out; p3-10 fell in its fourth year and counts with its six. In 36 of the ambushes the squad held a stair.
+
+| | As today | Stair held | As today, no front of a tile |
+|---|---|---|---|
+| **Fresh, 122 ambushes:** soldiers dead | 67 | 55 | 65 |
+| civilians dead | 56 | 63 | 57 |
+| all dead | 123 | 118 | 122 |
+| soldiers dead on or beside a stair | 50 | 36 | 46 |
+| **Old and fresh together, 193:** soldiers dead | 99 | 81 | |
+| civilians dead | 96 | 109 | |
+| all dead | 195 | 190 | |
+
+- **The stair rule is merged,** as the plan has it. Over all 193 ambushes deaths in all are not up (-5; -0.026 an ambush, -0.135 to 0.091), and the soldiers' interval lies below zero (-18; -0.093 an ambush, -0.177 to -0.022). On the fresh ones alone it does so too (-12; -0.098, -0.192 to -0.015).
+- **T-1630 stays as it is.** On the fresh ambushes its change in all deaths is -1 (-0.008 an ambush, -0.109 to 0.083). The 10 fewer of the first measurement did not come again. No siege was played.
+- **The price.** The rule spares soldiers and does not show that it spares the hall: 13 more civilians died with it (0 to 30, drawn the same way; this was not one of the numbers the plan decides by). It is plainest where a small squad holds and still loses: the goblins are then at the foot and not up on the stair, as in p2-5, day 243 (five soldiers against six, three dead either way, and four civilians more) and in p3-3, day 309, before the mend.
+
+**Not checked:** raids, sieges and beasts with the rule; a stair's head beyond a unit test; the constants one by one.
