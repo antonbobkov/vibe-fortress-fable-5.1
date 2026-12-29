@@ -4,6 +4,7 @@
 
 import { dayIndexOf } from '@core/calendar';
 import { C, type Squad } from '@core/components';
+import type { EntityStore } from '@core/entities';
 import { TICKS_PER_HOUR } from '@core/constants';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import type { CommandType } from '@core/command-types';
@@ -68,7 +69,7 @@ import { clearLineTile, kitingTile } from './kiting';
 import { artifactFetched, bearerRefusal, borneBy, fetchedFor, putsDown, setBearer } from './bearer';
 import { bearerWorth } from './bearer-worth';
 import { lacksShots, shareAmmunition } from './ammunition';
-import { clearDestroyedEquipment, clearGearNotHeld, dropWhatArmsCannotHold, handInKit, holdsTrainingWeapon, realWeaponFree, reequipAllSquads, reequipSoldier, reequipSquad } from './equipment';
+import { clearDestroyedEquipment, clearGearNotHeld, dropWhatArmsCannotHold, handInKit, holdsTrainingWeapon, itemsNamedByEquipment, realWeaponFree, reequipAllSquads, reequipSoldier, reequipSquad } from './equipment';
 import { getBarracksForSquad, stepTraining, wardenOf } from './training';
 import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, runeCovers, type CastHost } from '@systems/magic/cast';
 import { allyOn, allyOnLine, carelessThisTime, meleeOnLine, mindsMelee, nearestClearTarget, otherFoes, type RayTo } from './clear-shot';
@@ -150,6 +151,17 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
   private currentCtx: TickContext | null = null;
   private rngRef: RngStream | null = null;
   private readerRef: CombatReader | null = null;
+  /**
+   * What the equipment slots named at the first item gone of a tick's dispatch of `ItemDestroyed` (the items of the others
+   * were gone by then too, and nobody puts on what is gone) or of a `destroyTogether`. Not saved.
+   */
+  private named: { readonly when: string; readonly items: ReadonlySet<EntityId> } | null = null;
+
+  private namedAt(entities: EntityStore, when: string): ReadonlySet<EntityId> {
+    if (this.named?.when !== when) this.named = { when, items: itemsNamedByEquipment(entities) };
+    return this.named.items;
+  }
+
   private alertState: Alert = 'calm';
   private targetManager: TargetManager | null = null;
   private readonly threatThrottles = new Map<EntityId, number>();
@@ -204,7 +216,9 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     this.releaseDestroyObserver?.();
     this.releaseDestroyObserver = ctx.world.entities.onBeforeDestroy((id, kind) => {
       const item = kind === 'item' ? ctx.world.entities.get(id, C.Item) : undefined;
-      if (item !== undefined) clearDestroyedEquipment(ctx.world.entities, ctx.registry, id, ctx.registry.table<{ id: string }>('items').byIndex(item.type)?.id);
+      const { entities } = ctx.world;
+      if (item !== undefined) clearDestroyedEquipment(entities, ctx.registry, id, ctx.registry.table<{ id: string }>('items').byIndex(item.type)?.id,
+        entities.together === 0 ? undefined : () => this.namedAt(entities, `together ${entities.together}`));
       if (kind === 'creature') dropOrdersOf(ctx.world.entities, id);
     });
     this.world = ctx.world;
@@ -1007,7 +1021,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
 
   override handle(event: GameEvent, ctx: TickContext): void {
     if (event.type === 'ItemDestroyed') {
-      clearDestroyedEquipment(ctx.world.entities, ctx.registry, event['id'] as EntityId, event['itemType'] as string | undefined);
+      clearDestroyedEquipment(ctx.world.entities, ctx.registry, event['id'] as EntityId, event['itemType'] as string | undefined, () => this.namedAt(ctx.world.entities, `tick ${ctx.tick}`));
       return;
     }
     if (event.type === 'LimbLost') {

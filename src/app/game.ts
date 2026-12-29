@@ -489,7 +489,7 @@ export class Game {
   private async dumpSave(): Promise<void> {
     const files = this.files;
     if (files === null || !this.host.started) return;
-    const blob = await this.host.save({ kind: 'manual', ui: this.uiSection(), playTimeSeconds: this.playTimeSeconds(), thumbnail: this.thumbnail() });
+    const blob = await this.host.save({ kind: 'manual', ...this.savedBeside() });
     const calendar = this.host.readers.calendar;
     files.download(exportFileName(this.host.world.fortress.name, calendar.year, calendar.season), blob);
   }
@@ -1114,16 +1114,12 @@ export class Game {
     this.autosaveDue = null;
     if (due === null || this.saves === null || this.host.playground !== null) return;
     const saves = this.saves;
-    if (this.userSettings.autosave) {
-      void this.saveAs('auto', autoSaveId(due.year, due.season));
-    }
     const keep = this.userSettings.snapshotsKept ?? SNAPSHOTS_KEPT;
-    const snapshotPromise = this.host.save({
-      kind: 'snapshot',
-      ui: this.uiSection(),
-      playTimeSeconds: this.playTimeSeconds(),
-      thumbnail: this.thumbnail(),
-    });
+    const auto = this.userSettings.autosave;
+    // Both are of one moment: the hall is written out once for the two.
+    const blobs = this.host.saveAll(this.savedBeside(), auto ? ['snapshot', 'auto'] : ['snapshot']);
+    const snapshotPromise = blobs[0] as Promise<Uint8Array>;
+    if (auto) void this.saveAs('auto', autoSaveId(due.year, due.season), undefined, blobs[1]);
     const savedAt = this.host.readers.calendar.tick;
     const savedCommands = this.host.commandCount;
     void this.track(
@@ -1307,11 +1303,16 @@ export class Game {
     return { cols: THUMBNAIL_COLS, rows: THUMBNAIL_ROWS, cells: bytesToBase64(bytes) };
   }
 
+  /** What a save has besides the game: the screen's own section, the time played and the picture. */
+  private savedBeside(): { ui: SaveSection; playTimeSeconds: number; thumbnail: SaveThumbnail } {
+    return { ui: this.uiSection(), playTimeSeconds: this.playTimeSeconds(), thumbnail: this.thumbnail() };
+  }
+
   /**
-   * Save the running game under `id`. The sections are taken now, between ticks; compression and
-   * storage follow. An autosave keeps the four most recent autosaves (`persistence.md`).
+   * Save the running game under `id`, or `taken`, one of it taken just now. Its sections are taken between ticks;
+   * compression and storage follow. An autosave keeps the four most recent autosaves (`persistence.md`).
    */
-  saveAs(kind: SaveKind, id: string, end?: SaveEnd): Promise<void> {
+  saveAs(kind: SaveKind, id: string, end?: SaveEnd, taken?: Promise<Uint8Array>): Promise<void> {
     const saves = this.saves;
     // 24 § Playground: a playground is never saved; the save keys say so.
     if (this.host.started && this.host.playground !== null) {
@@ -1321,7 +1322,7 @@ export class Game {
       return Promise.resolve();
     }
     if (saves === null || !this.host.started) return Promise.resolve();
-    const blob = this.host.save({ kind, ui: this.uiSection(), playTimeSeconds: this.playTimeSeconds(), thumbnail: this.thumbnail(), ...(end === undefined ? {} : { end }) });
+    const blob = taken ?? this.host.save({ kind, ...this.savedBeside(), ...(end === undefined ? {} : { end }) });
     const savedAt = this.host.readers.calendar.tick;
     const savedCommands = this.host.commandCount;
     return this.track(

@@ -19,7 +19,9 @@ import { C } from '@core/components';
 import { LOAD_SHEDDING_RATE_SAMPLE_MS } from '@core/performance-constants';
 import { AnimalsSystem } from '@systems/animals';
 import { LoadShedding, type SheddingRule } from './load-shedding';
-import { loadGame, saveGame, type LoadedGame, type SaveOptions } from '@app/game-save';
+import { gameHeader, loadGame, SaveTaking, type LoadedGame, type SaveOptions } from '@app/game-save';
+import { packSections, sealSave, type SaveKind } from '@app/save-manager';
+import { hidden, inSlices, type Pace, pause, sliceMs } from '@app/slices';
 import type { Command } from '@core/commands';
 import type { GameEvent } from '@core/events';
 import type { ReaderSet } from '@core/readers';
@@ -30,6 +32,10 @@ import { ruinsOf } from '@systems/terrain/generate/ruins';
 import { Playground, type PlaygroundTerrain } from '@app/playground';
 import { contentRegistry } from '@content/loader';
 import type { Registry } from '@core/registry';
+
+/** A save's slices are short, ms: a frame of an old hall has little room beside its picture. */
+const SAVE_SLICE_MS = 6;
+const SAVE_PACE: Pace = { sliceMs: () => (hidden() ? sliceMs() : SAVE_SLICE_MS), rest: () => pause(0) };
 
 /** `simulation-core.md` § The simulation host: 0 is paused. */
 export type Speed = 0 | 1 | 2 | 4;
@@ -58,6 +64,8 @@ export interface SimulationHost {
   /** Actual progress includes explicit host.step calls as well as frame-driven ticks. */
   readonly tick?: number;
   readonly rateEpoch?: number;
+  /** A save is being taken, for which the game stands still. */
+  readonly saving?: boolean;
   observeTickRate?(nowMs: number, actualRate: number, requestedRate: number): void;
   interruptTickRate?(): void;
   newGame(spec: NewGameSpec): Promise<void>;
@@ -212,13 +220,34 @@ export class InProcessHost implements SimulationHost {
     return Promise.resolve();
   }
 
+  /** The save being taken, if any. */
+  private taking: SaveTaking | null = null;
+
+  /** A save is being taken of the running game: no tick runs until it is ({@link FrameDriver}). */
+  get saving(): boolean {
+    return this.taking !== null && !this.taking.done && this.taking.game === this.game;
+  }
+
   /**
-   * `persistence.md` § Autosave and snapshots: "Saving runs synchronously on the simulation (the
-   * world is paused for the duration of `serialize`) and asynchronously for compression and
-   * storage". Every section is taken before the first `await`.
+   * `persistence.md` § Autosave and snapshots: the game stands still while its sections are taken, a slice at a time, so
+   * that the page goes on drawing; they are packed and stored while it plays on. A tick or a command that comes before
+   * the sections are taken, from elsewhere than the frame loop, has the rest of them taken first.
    */
   save(options: Omit<SaveOptions, 'worldMap'>): Promise<Uint8Array> {
-    return saveGame(this.require(), { ...options, worldMap: this.worldMap });
+    return this.saveAll(options, [options.kind])[0] as Promise<Uint8Array>;
+  }
+
+  /** One save of this moment for each of `kinds`: its sections are taken and packed once. */
+  saveAll(options: Omit<SaveOptions, 'worldMap' | 'kind'>, kinds: readonly SaveKind[]): Promise<Uint8Array>[] {
+    const game = this.require();
+    this.taking?.finish();
+    const headers = kinds.map((kind) => gameHeader(game, kind, options));
+    const taking = this.taking = new SaveTaking(game, { ...options, worldMap: this.worldMap });
+    const body = inSlices(taking.work(), SAVE_PACE).then((sections) => {
+      if (this.taking === taking) this.taking = null;
+      return packSections(sections, options.compress);
+    });
+    return headers.map((header) => body.then((packed) => sealSave(header, packed)));
   }
 
   /** Called after every tick `step` runs; the app takes its autosave there, between ticks. */
@@ -245,6 +274,7 @@ export class InProcessHost implements SimulationHost {
       this.commandCount += 1;
       return true;
     }
+    this.taking?.finish();
     const world = this.require().world;
     world.submit(command);
     this.commandCount += 1;
@@ -258,6 +288,7 @@ export class InProcessHost implements SimulationHost {
     if (ticks <= 0 || this.finalView) return;
     const game = this.require();
     for (let k = 0; k < ticks; k += 1) {
+      this.taking?.finish();
       game.step(1);
       this.afterTick?.();
     }
@@ -298,11 +329,12 @@ export interface FrameDriverOptions {
  * ```
  * onFrame(nowMs):
  *   if document.hidden: accumulatorMs = 0; render(); return
- *   if speed == 0: accumulatorMs = 0; render(); return
+ *   if speed == 0 or host.saving: accumulatorMs = 0; render(); return
  *   tickIntervalMs = 1000 / (SIM_TICKS_PER_SECOND × speed)
  *   accumulatorMs += min(nowMs − lastFrameMs, 250)
  *   ticksStartMs = clock()
  *   while accumulatorMs ≥ tickIntervalMs and ticksThisFrame < MAX_TICKS_PER_FRAME: host.step(1) …
+ *     if host.saving: accumulatorMs = 0; break
  *     if clock() − ticksStartMs ≥ MAX_TICK_MS_PER_FRAME: break
  *   if accumulatorMs ≥ tickIntervalMs: accumulatorMs = 0     // fell behind
  *   render(); lastFrameMs = nowMs
@@ -369,11 +401,16 @@ export class FrameDriver {
     return this.behindNow;
   }
 
+  /** The game stands still for a save. */
+  private waits(): boolean {
+    return this.host.saving === true;
+  }
+
   onFrame(nowMs: number, hidden: boolean): void {
     this.ticks = 0;
     this.behindNow = false;
     const speed = this.host.speed();
-    if (hidden || speed === 0) {
+    if (hidden || speed === 0 || this.waits()) {
       this.resetRate(nowMs);
       this.accumulatorMs = 0;
       // The pseudo-code returns without moving `lastFrameMs`, which would let the first frame
@@ -394,6 +431,11 @@ export class FrameDriver {
       this.accumulatorMs -= tickIntervalMs;
       this.ticks += 1;
       this.completedTicks += 1;
+      // The tick had a save taken: the next one waits for it, and what is owed is dropped.
+      if (this.waits()) {
+        this.accumulatorMs = 0;
+        break;
+      }
       if (this.clock() - ticksStartMs >= MAX_TICK_MS_PER_FRAME) break;
     }
     // Fell behind: run slower, never skip and never burst.

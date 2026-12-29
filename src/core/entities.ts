@@ -479,6 +479,25 @@ export class EntityStore {
     return makeEntityId(index, this.generations[index] as number);
   }
 
+  /**
+   * Runs what destroys many entities one after another, and meanwhile gives none of them to anyone: no job takes one up, no
+   * creature puts one on. So those who look through all they hold for each one destroyed need look only once, at the
+   * first (`together`): a caravan leaves with some hundred things in a tick.
+   */
+  destroyTogether(run: () => void): void {
+    this.togethers += 1;
+    this.together = this.togethers;
+    try {
+      run();
+    } finally {
+      this.together = 0;
+    }
+  }
+
+  /** The number of the {@link destroyTogether} that runs, 0 when none does. Not saved. */
+  together = 0;
+  private togethers = 0;
+
   /** Remove every component, bump the slot generation and notify the destroy listener. */
   destroy(id: EntityId): void {
     if (!this.alive(id)) return;

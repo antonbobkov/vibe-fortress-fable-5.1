@@ -72,40 +72,136 @@ export function keptGround(view: GroundView): ReadonlySet<TileIndex> | null {
   return ground;
 }
 
+/** From so many tiles on a way keeps its steps in an array of the whole map: a hall that looks for a drink far off walks over fourteen thousand. */
+const NEAR_TILES = 512;
+const NOWHERE = new Int32Array(0);
+/** So many walks to a single place are made on one way (`leadsTo`). */
+const SINGLE_WALKS = 2;
+
+/**
+ * What was found round one foe's ground, which is drawn anew every tick: the tiles of ways that lead to a place, by the
+ * place, and what each search came to that found no way. Derived; not saved.
+ */
+interface Found { readonly ways: Map<TileIndex, Set<TileIndex>>; readonly lost: Int32Array[] }
+const foundOf = new WeakMap<ReadonlySet<TileIndex>, Map<string | undefined, Found>>();
+
+function foundRound(foe: ReadonlySet<TileIndex>, faction: string | undefined): Found {
+  let all = foundOf.get(foe);
+  if (all === undefined) foundOf.set(foe, all = new Map());
+  let found = all.get(faction);
+  if (found === undefined) all.set(faction, found = { ways: new Map(), lost: [] });
+  return found;
+}
+
 /**
  * The ways a creature of the fortress has from `from` that do not lead over the foe's ground: breadth first by legal
  * steps with its faction, as far as it is asked, at most `RAID_PATH_NODE_LIMIT` tiles.
  */
 export class WayRoundFoe {
-  private readonly steps = new Map<TileIndex, number>();
+  /** The steps to each tile the way has come to, one more than there are; 0 where it has not. A short way keeps a few in `near`. */
+  private near: Map<TileIndex, number> | null = new Map();
+  private far = NOWHERE;
+  private met = 1;
   private frontier: TileIndex[];
-  private depth = 0;
+  private depth = 1;
+  private readonly tiles: number;
   private readonly edges: (i: TileIndex, fn: (to: TileIndex) => void) => void;
 
-  constructor(view: GroundView, id: EntityId, from: TileIndex, private readonly foe: ReadonlySet<TileIndex>) {
-    this.edges = view.readers.pathing.searchEdges('walker', { faction: view.world.entities.get(id, C.Creature)?.faction });
-    this.steps.set(from, 0);
+  /** How many tiles the walks from here come to at most; null until it is asked. */
+  private wide: number | null = null;
+  private singles = 0;
+  private readonly faction: string | undefined;
+
+  constructor(private readonly view: GroundView, id: EntityId, private readonly from: TileIndex, private readonly foe: ReadonlySet<TileIndex>) {
+    this.faction = view.world.entities.get(id, C.Creature)?.faction;
+    this.edges = view.readers.pathing.searchEdges('walker', { faction: this.faction });
+    this.tiles = view.world.map.tileCount;
+    this.near?.set(from, 1);
     this.frontier = [from];
+  }
+
+  /**
+   * Whether a way leads to a tile. How far it is does not matter where there is no other to choose, so the way goes
+   * towards it first, and to all the rest only when none does: a hall whose one barrel stands below had each thirsty
+   * dwarf walk over ten thousand tiles. Asked only where `RAID_PATH_NODE_LIMIT` cuts no way short. Null once
+   * `SINGLE_WALKS` of these walks are made: one who asks of place after place is better served by the way that keeps them all.
+   */
+  private leadsTo(to: TileIndex): boolean | null {
+    if (this.stepsTo(to) > 0) return true;
+    if (this.foe.has(to) || this.frontier.length === 0) return false;
+    const found = foundRound(this.foe, this.faction);
+    if (found.lost.some((seen) => seen[this.from] !== 0 && seen[to] === 0)) return false;
+    const on = found.ways.get(to) ?? new Set([to]);
+    if (on.has(this.from)) return true;
+    if (this.singles >= SINGLE_WALKS) return null;
+    this.singles += 1;
+    const { map } = this.view.world;
+    const [x, y, z] = [map.xOf(to), map.yOf(to), map.zOf(to)];
+    // Two more than the tile before; 1 where the way begins.
+    const seen = new Int32Array(this.tiles);
+    seen[this.from] = 1;
+    // The tiles come to and not gone on from, by how far off the place they lie.
+    const open: TileIndex[][] = [];
+    let least = Infinity;
+    let at = this.from;
+    let met = -1;
+    const come = (t: TileIndex): void => {
+      if (seen[t] !== 0 || this.foe.has(t)) return;
+      seen[t] = at + 2;
+      if (on.has(t)) met = t;
+      const off = Math.max(Math.abs(map.xOf(t) - x), Math.abs(map.yOf(t) - y)) + Math.abs(map.zOf(t) - z);
+      (open[off] ??= []).push(t);
+      if (off < least) least = off;
+    };
+    for (;;) {
+      this.edges(at, come);
+      if (met >= 0) {
+        for (let t = met; t >= 0; t = (seen[t] as number) - 2) on.add(t);
+        found.ways.set(to, on);
+        return true;
+      }
+      while (least < open.length && (open[least]?.length ?? 0) === 0) least += 1;
+      if (least >= open.length) break;
+      at = (open[least] as TileIndex[]).pop() as TileIndex;
+    }
+    found.lost.push(seen);
+    return false;
+  }
+
+  private stepsTo(t: TileIndex): number {
+    return this.near === null ? this.far[t] ?? 0 : this.near.get(t) ?? 0;
   }
 
   /** The index of the choice the fewest steps away, ties by the order given; -1 when every way to them leads over the foe's ground. */
   nearest(choices: readonly TileIndex[]): number {
+    if (choices.length === 1) {
+      this.wide ??= this.view.readers.pathing.labelSize(this.from, 'walker');
+      const leads = this.wide > 0 && this.wide <= RAID_PATH_NODE_LIMIT ? this.leadsTo(choices[0] as TileIndex) : null;
+      if (leads !== null) return leads ? 0 : -1;
+    }
     for (;;) {
       let best = -1;
       for (let k = 0; k < choices.length; k += 1) {
-        const far = this.steps.get(choices[k] as TileIndex);
-        if (far !== undefined && (best < 0 || far < (this.steps.get(choices[best] as TileIndex) as number))) best = k;
+        const steps = this.stepsTo(choices[k] as TileIndex);
+        if (steps > 0 && (best < 0 || steps < this.stepsTo(choices[best] as TileIndex))) best = k;
       }
       if (best >= 0 || this.frontier.length === 0) return best;
       this.depth += 1;
-      const next: TileIndex[] = [];
-      for (const at of this.frontier) {
-        this.edges(at, (to) => {
-          if (this.steps.has(to) || this.foe.has(to) || this.steps.size >= RAID_PATH_NODE_LIMIT) return;
-          this.steps.set(to, this.depth);
-          next.push(to);
-        });
+      if (this.near !== null && this.met > NEAR_TILES) {
+        this.far = new Int32Array(this.tiles);
+        for (const [t, steps] of this.near) this.far[t] = steps;
+        this.near = null;
       }
+      const { near, far, foe, depth } = this;
+      const next: TileIndex[] = [];
+      const come = (to: TileIndex): void => {
+        if ((near === null ? far[to] !== 0 : near.has(to)) || foe.has(to) || this.met >= RAID_PATH_NODE_LIMIT) return;
+        if (near === null) far[to] = depth;
+        else near.set(to, depth);
+        this.met += 1;
+        next.push(to);
+      };
+      for (const at of this.frontier) this.edges(at, come);
       this.frontier = next;
     }
   }

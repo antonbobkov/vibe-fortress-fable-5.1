@@ -3241,10 +3241,25 @@ export class JobBoard implements JobsApi, JobSink {
    * its lists until it is finished: its producer may read them after consuming.
    */
   itemDestroyed(itemId: EntityId): void {
-    this.letGo(itemId, false);
+    const { together } = this.world.entities;
+    if (together !== 0 && this.listedBy.together !== together) this.listedBy = { together, items: this.listedItems() };
+    if (together === 0 || this.listedBy.items.has(itemId)) this.letGo(itemId, false);
   }
 
-  /** Every job lets go of an item that is gone; one that is `completing` too, when asked. Loops by index: a caravan leaves with hundreds of items in a tick, and each is looked for in every job. */
+  /** What the jobs listed at the first item destroyed in a `destroyTogether` (its number). Not saved. */
+  private listedBy: { readonly together: number; readonly items: ReadonlySet<EntityId> } = { together: 0, items: new Set() };
+
+  /** Every item that some job lists. */
+  listedItems(): ReadonlySet<EntityId> {
+    const listed = new Set<EntityId>();
+    for (const id of this.ids) for (const input of this.jobs.get(id)?.inputs ?? []) {
+      for (const itemId of input.reserved) listed.add(itemId);
+      for (const itemId of input.delivered) listed.add(itemId);
+    }
+    return listed;
+  }
+
+  /** Every job lets go of an item that is gone; one that is `completing` too, when asked. */
   letGo(itemId: EntityId, completing: boolean): void {
     for (let i = 0; i < this.ids.length; i += 1) {
       const job = this.jobs.get(this.ids[i] as number);

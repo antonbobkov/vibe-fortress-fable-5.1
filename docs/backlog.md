@@ -23,8 +23,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1829 | [What can be made on top](work/T-1829-what-can-be-made-on-top.md) | the owner, 2026-12-27 | — | open |
 | T-1857 | [The test script closes what the alert says lies open](work/T-1857-script-closes-open-hall.md) | [raids and sieges](../reports/audits/2026-12-28-raids-and-sieges.md) | — | open |
 | T-1860 | [A standing answer to "nobody goes there until it is gone"](work/T-1860-keep-out-standing-answer.md) | [play-test 63](../reports/audits/2026-12-29-playtest-63.md) | — | open |
-| T-1862 | [The tick of every hour in a hall of Year 12 still takes 28 ms](work/T-1862-hour-tick-old-hall.md) | [faults in the look](../reports/audits/2026-12-29-faults-look.md) | — | open |
-| T-1863 | [Dark diamonds in the rock of a cave's tale](work/T-1863-specks-in-the-rock.md) | [faults in the look](../reports/audits/2026-12-29-faults-look.md) | — | open |
 | T-1864 | [Forty idle hands beside four thousand things that wait for room](work/T-1864-full-stockpiles-idle-hands.md) | [faults in the halls](../reports/audits/2026-12-29-faults-halls.md) | — | open |
 | T-1866 | [The hall script stops the game when its smelter is gone](work/T-1866-script-coal-without-smelter.md) | T-1858's measurement | — | open |
 | T-1867 | [Work that was cut off stays "open" for years](work/T-1867-cut-off-work-stays-open.md) | [faults in the rest](../reports/audits/2026-12-29-faults-rest.md) | — | open |

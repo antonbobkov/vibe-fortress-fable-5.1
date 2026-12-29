@@ -37,6 +37,9 @@ export interface FreezeContext {
   kill(id: EntityId, cause: string): void;
 }
 
+/** Up to so many columns are looked up tile by tile (`noteColumns`). */
+const FEW_COLUMNS = 64;
+
 export class Freezer {
   readonly sim: FluidSim;
   readonly host: FreezeHost;
@@ -103,10 +106,31 @@ export class Freezer {
       }
       columns.add(t % (map.w * map.h));
     }
-    for (const c of Array.from(columns).sort((a, b) => a - b)) {
-      for (let z = 0; z < map.d; z += 1) this.note(c + z * map.w * map.h);
-    }
+    this.noteColumns(columns);
     return dug;
+  }
+
+  /**
+   * {@link note} for every tile of some columns. A rain wets every tile under the sky at once, some thousand columns with
+   * water in a few: then the list is gone through once, and only the tiles that hold water are looked up in it.
+   */
+  private noteColumns(columns: ReadonlySet<number>): void {
+    const map = this.map;
+    const level = map.w * map.h;
+    if (columns.size <= FEW_COLUMNS) {
+      for (const c of columns) for (let z = 0; z < map.d; z += 1) this.note(c + z * level);
+      return;
+    }
+    let kept = 0;
+    for (const t of this.outdoor) {
+      if (columns.has(t % level) && !this.belongs(t)) continue;
+      this.outdoor[kept] = t;
+      kept += 1;
+    }
+    this.outdoor.length = kept;
+    for (const c of columns) {
+      for (let t = c; t < map.tileCount; t += level) if (((map.fluid[t] as number) & FLUID_LEVEL_MASK) > 0 && this.belongs(t)) sortedInsert(this.outdoor, t);
+    }
   }
 
   /** The freeze and thaw pass of a `TemperatureTick` (`algorithms/fluids.md`). */
