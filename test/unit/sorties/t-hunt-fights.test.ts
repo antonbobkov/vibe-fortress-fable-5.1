@@ -3,13 +3,19 @@
  */
 import { describe, expect, it } from 'vitest';
 import { contentRegistry } from '@content/loader';
+import { TICKS_PER_DAY } from '@core/constants';
 import { Pocket } from '@app/pocket';
 import { PathingCore } from '@core/pathfinding';
 import type { EntityId } from '@core/types';
 import type { TickContext } from '@core/system';
 import { killCreature } from '@systems/health/tick';
 import { caveGround } from '@systems/sorties/ground-cave';
+import { placeKind } from '@systems/sorties/tables';
+import { captainThing } from '@systems/sorties/old-things';
+import type { HeldGood } from '@systems/sorties/holds';
+import type { HeardPlace } from '@systems/sorties/state';
 import { sortieOn, sortieParty } from '../../scenarios/sortie-caves';
+import { campHall } from './camp-hall';
 
 const registry = contentRegistry();
 
@@ -47,4 +53,26 @@ describe('a cave under a volcano', () => {
     const { connectivity } = new PathingCore(ground.map);
     for (const [spot, tiles] of Object.entries(ground.spots)) for (const t of tiles) expect(connectivity.reachable(ground.edge, t, 'walker'), spot).toBe(true);
   });
+});
+
+describe('a hold whose people are back', () => {
+  it('has their arms once, what was left there, and one thing with a name in the captain\'s hand', () => {
+    const h = campHall({ kinds: ['goblin_hold'], minDays: 1, squad: 'iron5-skilled' });
+    const key = h.camp('goblin_hold');
+    const place = h.reader().place(key) as HeardPlace;
+    const [named] = captainThing({ seed: 'x' } as never, place, 'captain', registry, 3, 0) as HeldGood[];
+    const left: HeldGood = { what: 'item', good: 'bar', material: 'steel', count: 2, on: 'cellar' };
+    expect(placeKind(registry, 'goblin_hold').strength.emptyYears).toBeGreaterThan(0);
+    // Each time the hall has taken it anew: some of the draws have a named thing of their own.
+    for (let taken = 1; taken <= 12; taken += 1) {
+      place.goods = [{ what: 'arms', count: 1, on: 'holder' }, { what: 'wand', count: 1, on: 'holder' }, left, named!];
+      Object.assign(place, { taken, emptyUntil: h.w.game.tick + TICKS_PER_DAY });
+      h.pass(2);
+      expect(place.emptyUntil).toBeUndefined();
+      expect(place.goods.filter((g) => g.what === 'arms')).toHaveLength(1);
+      expect(place.goods.filter((g) => g.what === 'wand').length).toBeLessThanOrEqual(1);
+      expect(place.goods.filter((g) => g.what === 'artifact')).toEqual([named]);
+      expect(place.goods).toContainEqual(left);
+    }
+  }, 240_000);
 });

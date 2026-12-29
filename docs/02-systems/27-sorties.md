@@ -74,7 +74,7 @@ Of 8,883 halls of twelve standard worlds, every kind built, so many in a hundred
 
 Who the points are is § Who holds them of the content. The plain numbers come first, then the shares of what they left, then the rest; an `on top` row is besides. A row with a `year` holds from that year on. One with a `role` leads or shoots, as 18's captains and archers do; the panel says so ("6 hillfolk bandits, 2 with bows and a leader in iron"). Gear is of the tier of the place's region, its peril up to 3 ([18](18-threats-monsters-and-raids.md) § Hostile gear).
 
-**A hold that was taken** is empty for its years, and then its people are back, each time `back` in a hundred stronger, up to `back at most`, whatever the row's own most. They never sleep again, and what they bring with them is drawn anew.
+**A hold that was taken** is empty for its years, and then its people are back, each time `back` in a hundred stronger, up to `back at most`, whatever the row's own most. They never sleep again, and what they bring with them is drawn anew. What the hall left lying there is there still, and a captain's artifact that it did not get is in the new captain's hand.
 
 ### Beasts of a cave
 
