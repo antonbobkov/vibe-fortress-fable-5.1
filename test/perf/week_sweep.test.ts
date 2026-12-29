@@ -187,7 +187,7 @@ class Watch {
 }
 
 /**
- * T-1836: every ambush played four times from one moment: while an ambush lies hidden on the map three loads of the game run beside it,
+ * T-1836: every ambush played four times from one moment: three loads of the game run beside it from the tick an ambush is sprung,
  * under the same commands of the script, to `FORK_TICKS` after the ambush is sprung: without the held end of a stair, without the front
  * of a tile (T-1630), and without both. The game itself has both. Who died in each.
  */
@@ -202,6 +202,7 @@ class Forks {
   private row: Forks['rows'][number] | null = null;
   private guards = new Set<number>();
   private inTick = false;
+  private sprung = 0;
   constructor(private readonly a: HeadlessGame) {
     this.set(0);
     const { world } = a;
@@ -217,7 +218,9 @@ class Forks {
     world.step = (): void => {
       this.inTick = true;
       try { step.call(world); } finally { this.inTick = false; }
-      if (this.beside.length === 0) return;
+      if (this.sprung !== 0 && this.row === null) this.fork();
+      else this.sprung = 0;
+      if (this.beside.length === 0 || (this.row !== null && this.row.sprung === a.tick)) return;
       this.beside.forEach((b, k) => { this.set(k + 1); try { b.world.step(); } finally { this.set(0); } });
       const { row } = this;
       if (row === null) return;
@@ -230,13 +233,7 @@ class Forks {
   private set(k: number): void { const arm = ARMS[k]!; flag.NO_STAIR = arm[0]; flag.NO_FRONT = arm[1]; }
 
   private see(g: HeadlessGame, k: number, e: Record<string, unknown> & { type: string }): void {
-    const { entities } = g.world;
-    if (k === 0 && e.type === 'AmbushSprung' && this.beside.length > 0 && this.row === null) {
-      const none = (): Side => ({ dead: [], foes: 0, held: 0, onStair: 0, trace: [] });
-      this.guards = new Set(entities.with(C.Soldier));
-      this.row = { sprung: g.tick, party: Number(e['partyId']), size: entities.get(Number(e['partyId']) as never, C.Party)?.members.length ?? 0, soldiers: this.guards.size, sides: Object.fromEntries(ARM_NAMES.map((n) => [n, none()])) };
-      this.rows.push(this.row);
-    }
+    if (k === 0 && e.type === 'AmbushSprung') this.sprung = Number(e['partyId']);
     if (e.type !== 'CreatureDied' || this.row === null) return;
     const side = this.row.sides[ARM_NAMES[k]!]!;
     const kind = g.registry.table<{ id: string }>('creatures').byIndex(Number(e['species']))?.id;
@@ -257,16 +254,19 @@ class Forks {
     if (entities.with(C.Soldier).some((id) => { const p = entities.get(id, C.Position); if (p === undefined) return false; const t = g.map.index(p.x, p.y, p.z); return g.map.kindAt(t) >= 5 && g.map.kindAt(t) <= 6 && foes.has(t); })) side.onStair += 1;
   }
 
-  /** Between two pieces of play: fresh loads while an ambush lies hidden and none is being followed. */
-  between(): void {
-    if (this.row !== null) return;
+  /** Three loads of the game as it stands at the end of the tick in which an ambush is sprung. */
+  private fork(): void {
     const { entities } = this.a.world;
-    const hidden = entities.with(C.Party).some((id) => { const p = entities.get(id, C.Party); return p?.purpose === 'ambush' && p.ambushSprung !== true && p.members.length > 0; });
-    this.beside = hidden ? [1, 2, 3].map((k) => {
+    const none = (): Side => ({ dead: [], foes: 0, held: 0, onStair: 0, trace: [] });
+    this.guards = new Set(entities.with(C.Soldier));
+    this.row = { sprung: this.a.tick, party: this.sprung, size: entities.get(this.sprung as never, C.Party)?.members.length ?? 0, soldiers: this.guards.size, sides: Object.fromEntries(ARM_NAMES.map((n) => [n, none()])) };
+    this.rows.push(this.row);
+    this.sprung = 0;
+    this.beside = [1, 2, 3].map((k) => {
       const { game } = roundTrip(this.a);
       game.world.onEvents((batch) => { if (this.beside.includes(game)) for (const e of batch) this.see(game, k, e as never); });
       return game;
-    }) : [];
+    });
   }
 }
 
@@ -281,7 +281,6 @@ async function bot(seed: string, peril: number, years: number, isNew: boolean): 
       while (w.tick < y * TICKS_PER_YEAR && watch.folk().length > 0) {
         playThreeYears(w, state, Math.min(w.tick < 20 * TICKS_PER_DAY ? 100 : 300, y * TICKS_PER_YEAR - w.tick));
         await watch.between();
-        forks?.between();
         checkFortressWorkOrders(w, state);
         checkFortressRooms(w, state);
         checkFortressCaveFarm(w, state);
