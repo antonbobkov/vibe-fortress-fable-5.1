@@ -89,6 +89,8 @@ export interface Sortie {
   since: Tick;
   /** While they are on the map and called: where each of them is to stand. */
   stands?: [EntityId, TileIndex][];
+  /** Who has come to where they gather now, the depot or the edge, ascending: he has come, wherever he is by now; absent: nobody. */
+  gathered?: EntityId[];
   /** When the time is up, where the player has given them longer; absent: after `MUSTER_DAYS` or `MARCH_DAYS`. */
   until?: Tick;
   /** Since when the player is asked whether to go without who is missing; absent: not asked. */

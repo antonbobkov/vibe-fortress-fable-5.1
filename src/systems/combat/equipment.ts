@@ -22,6 +22,7 @@ import {
   QUALITY_COMBAT_MULT,
 } from './constants';
 import { ammoOf, shareAmmunition, supplyOf } from './ammunition';
+import { holdsToolOf, laborOfTool, toolNeed, toolWork, type ToolNeed } from './tool-need';
 import { getSkill } from './melee';
 import { channelPower, isChannelRow, spellOfItem } from '@systems/magic/cast';
 import { CASTER_VIALS, ENCHANT_CLAIM_BONUS } from '@systems/magic/constants';
@@ -465,7 +466,7 @@ export function holdsTrainingWeapon(entities: EntityStore, registry: Registry, i
 /**
  * Whether stock holds a free real weapon a squad member could take up in a fight (16 § Training):
  * a weapon type that is not a training weapon or a channel, a launcher for a ranged squad and not
- * for a melee one, with a free unit, and, for a pick or an axe, no enabled civilian lacking one.
+ * for a melee one, with a free unit, and, for a pick or an axe, more of them than are kept for the workers (`toolNeed`).
  * Counted over the items of those types alone (not foreign, as a claim takes none), so that a
  * soldier with a wooden weapon and nothing better to take does not look over the fortress's kit
  * at every blow.
@@ -476,31 +477,18 @@ export function realWeaponFree(ctx: TickContext, ranged: boolean): boolean {
   const types: number[] = [];
   for (const row of ctx.registry.table<WeaponDefRow>('weapons').rows) {
     if (row === undefined || row.training === true || isChannelRow(row) || (row.launcher !== undefined) !== ranged) continue;
-    if (!items.has(row.id) || civilianNeedsToolOf(ctx, items.byId(row.id)?.category)) continue;
+    if (!items.has(row.id)) continue;
+    const { kept } = toolNeed(ctx.readers, ctx.registry, items.byId(row.id)?.category);
+    if (kept > 0 && ctx.readers.of<ItemsReader>('13').available(row.id) <= kept) continue;
     types.push(items.index(row.id));
   }
   return types.length > 0 && ctx.readers.of<ItemsReader>('13').countAvailable({ types }) > 0;
-}
-
-/** Whether an enabled civilian lacks a held tool of this item category (a pick or an axe). */
-function civilianNeedsToolOf(ctx: TickContext, category: string | undefined): boolean {
-  return workersOfTool(ctx, category).some((workerId) => !holdsToolOf(ctx, workerId, category));
 }
 
 /** The dwarves with the labor that a tool of this category is for; none for any other thing. */
 function workersOfTool(ctx: TickContext, category: string | undefined): readonly EntityId[] {
   const labor = laborOfTool(category);
   return labor === null || !ctx.readers.has('11') ? [] : ctx.readers.of<JobsReader>('11').workersWithLabor(labor);
-}
-
-function holdsToolOf(ctx: TickContext, workerId: EntityId, category: string | undefined): boolean {
-  const entities = ctx.world.entities;
-  const table = ctx.registry.table<ItemDefRow>('items');
-  return [entities.get(workerId, C.Worker)?.toolId ?? 0, entities.get(workerId, C.Equipment)?.weapon ?? 0]
-    .some((toolId) => {
-      const tool = entities.get(toolId, C.Item);
-      return tool?.carriedBy === workerId && table.byIndex(tool.type)?.category === category;
-    });
 }
 
 /**
@@ -541,13 +529,14 @@ const bestFirst = (a: Ranked, b: Ranked): number => b.score - a.score || a.at - 
  * - which items there are: the shelf is its pool's, and a pool is made anew when an item came or went (`kitPool`);
  * - what a soldier may take (`isAvailableItem`): not kept, asked of each item as the list is read;
  * - an item's type, material, quality, stone and art, on which the scores stand: nothing in a pass changes them;
- * - which civilian lacks its pick or axe (`civilianNeedsToolOf`: the tools workers carry): within a pass only a claim or a
- *   drop changes that, and each adds to `kitMoves`;
+ * - how many picks and axes are kept for the workers, and how many lie free (`toolNeed`: the tools workers carry): within
+ *   a pass only a claim or a drop changes that, and each adds to `kitMoves`; the jobs there are for them stand still;
  * - the tick: no pool outlives its pass, so nothing is kept to the next.
  */
 class KitShelf {
   private readonly lists = new Map<string, readonly Ranked[]>();
-  private readonly tools = new Map<string, boolean>();
+  private readonly tools = new Map<string, ToolNeed & { readonly free: number }>();
+  private readonly work = new Map<string, number>();
   private toolsAt = kitMoves;
 
   constructor(private readonly ctx: TickContext, private readonly pool: KitPool) {}
@@ -590,17 +579,26 @@ class KitShelf {
     });
   }
 
-  /** An enabled civilian without this tool has first claim on picks and axes. */
-  neededTool(itemId: EntityId): boolean {
+  /**
+   * § Equipment, Tools and soldiers: whether this pick or axe stays in store for the workers. `sidearm`: the asker holds a
+   * real weapon and nobody asked it to take one of this kind, and then every worker without a tool comes first.
+   */
+  neededTool(itemId: EntityId, sidearm: boolean): boolean {
     const item = this.ctx.world.entities.get(itemId, C.Item);
     // An artifact is no job's tool but its bearer's (§ Bearing an artifact): no civilian waits for one.
     if (item === undefined || item.art !== undefined) return false;
     const category = this.ctx.registry.table<ItemDefRow>('items').byIndex(item.type)?.category;
     if (category === undefined || laborOfTool(category) === null) return false;
     if (this.toolsAt !== kitMoves) { this.tools.clear(); this.toolsAt = kitMoves; }
-    let needed = this.tools.get(category);
-    if (needed === undefined) this.tools.set(category, needed = civilianNeedsToolOf(this.ctx, category));
-    return needed;
+    let need = this.tools.get(category);
+    if (need === undefined) {
+      const { readers, registry, world: { entities } } = this.ctx;
+      let work = this.work.get(category);
+      if (work === undefined) this.work.set(category, work = toolWork(readers, category));
+      const free = kitOfType(entities, this.pool, item.type).filter((id) => isAvailableItem(entities, id) && entities.get(id, C.Item)?.art === undefined).length;
+      this.tools.set(category, need = { ...toolNeed(readers, registry, category, work), free });
+    }
+    return sidearm ? need.lacking > 0 : need.kept > 0 && need.free <= need.kept;
   }
 }
 
@@ -776,7 +774,15 @@ function lookAtKit(
   if (!holdsChannel && !keepsWeapon) {
     const kit = shelf();
     const list = kit.weapons(preferredWeaponClass, isRanged, drill, own);
-    const may = (itemId: EntityId): boolean => (!kit.neededTool(itemId) || (own !== '' && sparesTool(ctx, own, itemId, soldierId))) && canWieldWeapon(ctx, soldierId, itemId) && oneHandFree(itemId);
+    // § Tools and soldiers: who has a real weapon and was not asked for an axe leaves it to the workers.
+    const real = equip.weapon !== 0 && entities.alive(equip.weapon) && !holdsTrainingWeapon(entities, registry, soldierId);
+    const sidearm = (itemId: EntityId): boolean => {
+      const cls = weaponClassOf(entities, registry, itemId);
+      return real && cls !== preferredWeaponClass && cls !== own;
+    };
+    // An axe changed for a better one goes back to the store, which is no poorer for it.
+    const swaps = (itemId: EntityId): boolean => real && !sidearm(itemId) && entities.get(itemId, C.Item)?.type === entities.get(equip.weapon, C.Item)?.type;
+    const may = (itemId: EntityId): boolean => (swaps(itemId) || !kit.neededTool(itemId, sidearm(itemId)) || (own !== '' && sparesTool(ctx, own, itemId, soldierId))) && canWieldWeapon(ctx, soldierId, itemId) && oneHandFree(itemId);
     // Launchers are ranked by their supply first, which is each soldier's own.
     const order = isRanged ? list.filter((r) => isAvailableItem(entities, r.id)).map((r) => ({ ...r, score: weaponScore(r.id) })).sort(bestFirst) : list;
     const best = better(order, currentWeaponScore, may);
@@ -1011,7 +1017,13 @@ export function reequipAllSquads(ctx: TickContext): void {
 function sparesTool(ctx: TickContext, own: string, itemId: EntityId, soldierId: EntityId): boolean {
   const row = ctx.registry.table<ItemDefRow>('items').byIndex(ctx.world.entities.get(itemId, C.Item)?.type ?? 0);
   if (row === undefined || ctx.registry.table<WeaponDefRow>('weapons').byId(row.id)?.weaponClass !== own) return false;
-  return ctx.readers.of<ItemsReader>('13').available(row.id) > 1 || workersOfTool(ctx, row.category).some((id) => id !== soldierId && holdsToolOf(ctx, id, row.category));
+  return ctx.readers.of<ItemsReader>('13').available(row.id) > 1 || workersOfTool(ctx, row.category).some((id) => id !== soldierId && holdsToolOf(ctx.readers, ctx.registry, id, row.category));
+}
+
+/** A weapon's class; '' for what is no weapon. */
+function weaponClassOf(entities: EntityStore, registry: Registry, itemId: EntityId): string {
+  const row = registry.table<ItemDefRow>('items').byIndex(entities.get(itemId, C.Item)?.type ?? 0);
+  return row === undefined ? '' : registry.table<WeaponDefRow>('weapons').byId(row.id)?.weaponClass ?? '';
 }
 
 /** The hands a weapon takes; 0 for item 0 and for what is no weapon. */
@@ -1019,11 +1031,6 @@ function weaponHands(entities: EntityStore, registry: Registry, itemId: EntityId
   const item = itemId === 0 ? undefined : entities.get(itemId, C.Item);
   const row = item === undefined ? undefined : registry.table<ItemDefRow>('items').byIndex(item.type);
   return row === undefined ? 0 : registry.table<WeaponDefRow>('weapons').byId(row.id)?.hands ?? 0;
-}
-
-/** The labor whose workers hold a tool of this item category themselves (a pick, an axe), or null. */
-function laborOfTool(category: string | undefined): string | null {
-  return category === 'tool/pick' ? 'mining' : category === 'tool/axe' ? 'woodcutting' : null;
 }
 
 /** What a dwarf that left its squad keeps of the kit for now: `all`, in danger; `worn`, its armor, a patient in its bed; `none`. */

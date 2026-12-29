@@ -1183,6 +1183,30 @@ export class Activities {
   }
 
   /**
+   * 27 § The muster, *Who waits*: a meal or a drink of the hall's stock is brought out to one of a raid's party, who has
+   * it where it stands. False when there is none.
+   */
+  startFromPack(ctx: TickContext, id: EntityId, need: 'hunger' | 'thirst', b: Brain): boolean {
+    const api = ctx.world.services.items;
+    const from = tile(ctx, id);
+    if (from < 0 || api === null || this.isBlocked(id, need, ctx.tick)) return false;
+    const found = this.source(ctx, from, need, () => true, { reservable: true });
+    if (found === null || found.item === 0) {
+      this.setRetryUntil(id, need, ctx.tick + NEED_RETRY_TICKS);
+      return false;
+    }
+    const one = (items(ctx)?.get(found.item)?.count ?? 1) > 1 ? api.split(found.item, 1) : found.item;
+    api.reserve(one, id);
+    api.attachToCarrier(one, id);
+    // Its place is where it stands: `seat` goes on to the meal without looking for a chair.
+    this.plans.set(id, { ...plan(need, from, { itemId: one, ...(found.plant === true ? { plant: true } : {}) }), phase: 'seat', walked: 0, walkTile: from });
+    b.behavior = 'need';
+    b.activity = need;
+    b.targetTile = from;
+    return true;
+  }
+
+  /**
    * 10 § Sleeping: the percent a dwarf on the sleep errand rests at, read live: the bed it holds
    * (`buildings.restPercent`, 110 for a made-up bed), or `FLOOR_REST_PERCENT` on the floor; 100 when
    * it is on no sleep errand.

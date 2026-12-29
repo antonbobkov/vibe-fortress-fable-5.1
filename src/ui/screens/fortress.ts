@@ -77,6 +77,8 @@ import { C, ItemFlag } from '@core/components';
 import { CHARGE_POWDER, powderWayText, TRAP_POWDER } from '../powder-warning';
 import { blockedTiles, cutBehind, mayPart, sealedBy, wayShutBy, type WayShut } from '../seal-check';
 import { CutOffWatch } from '../cut-off';
+import { rampsCut } from '../dig-ways';
+import { WayHomeWatch } from '../way-home';
 import { ShutOutWatch } from '../shut-out';
 import { openHallNews } from '../open-hall';
 import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, looseItemsAt, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
@@ -442,6 +444,10 @@ export class FortressScreen implements Screen {
   private readonly shutOut = new ShutOutWatch();
   /** Those kept from the drink or the food by something built, shut or dug away (24 § Announcements and the log, Cut off). */
   private readonly cutOff = new CutOffWatch();
+  /** Those in a part with no way home that nobody shut on purpose (24 § Announcements and the log, No way home). */
+  private readonly wayHome = new WayHomeWatch();
+  /** How many ramps the box being drawn leaves with no way up; looked at anew when the box changes, and each `SEAL_PREVIEW_TICKS`. */
+  private rampPreview: { key: string; n: number } = { key: '', n: 0 };
   /** What the build tool's placement would shut in or out, for the status row; looked at anew when the placement changes, and each `SEAL_PREVIEW_TICKS`. */
   private sealPreview: { key: string; text: string } = { key: '', text: '' };
   /** The fire that the powder for a blast trap or a charge under the pointer would pass; kept as {@link sealPreview} is. */
@@ -810,8 +816,11 @@ export class FortressScreen implements Screen {
     // 24 § Announcements and the log, Shut outside: read once the batch is over, when the labels know of every lock.
     const shut = this.shutOut.check(events, readers);
     const line = shut === null ? null : this.log.shutOutAlert(readers, shut, readers.calendar.tick);
+    // The same section, No way home: asked each game hour. Whom it names, Cut off leaves to it.
+    const stuck = this.wayHome.check(events, readers, this.host.registry, (ids) => this.log.noWayHomeTold(ids, readers.calendar.tick));
+    if (stuck !== null) this.log.noWayHomeNote(readers, stuck, readers.calendar.tick);
     // The same section, Cut off: asked each game hour, of what was built, shut or dug away since.
-    const cut = this.cutOff.check(events, readers, this.shutOut.told, (tiles) => this.log.cutOffTold(tiles));
+    const cut = this.cutOff.check(events, readers, new Set([...this.shutOut.told, ...this.wayHome.told]), (tiles) => this.log.cutOffTold(tiles));
     if (cut !== null) this.log.cutOffAlert(readers, cut, readers.calendar.tick);
     // 18 § Player-facing behavior, The hall lies open: asked once as the Hearth alert is raised or a raid is announced under it,
     // as the first Lock on alert door is set, and as a dig opens a hall that could be shut.
@@ -1032,6 +1041,7 @@ export class FortressScreen implements Screen {
     this.days = new DayWatch();
     this.shutOut.reset();
     this.cutOff.reset();
+    this.wayHome.reset();
     this.banner.reset();
     this.orders.reset();
     this.ui.mark = null;
@@ -4052,7 +4062,7 @@ export class FortressScreen implements Screen {
     if (commands.length > 0 && !this.reachNotice(plan, commands, a, b)) {
       if (plan.skipped.length > 0) said = this.skippedText(plan);
       else if ((plan.reprioritized ?? 0) > 0) said = this.designatedText(plan);
-      const wet = this.withWater(said ?? this.designatedText(plan), commands);
+      const wet = this.withCost(said ?? this.designatedText(plan), commands);
       if (wet !== null) said = wet;
       if (said !== null) this.notice(said);
     }
@@ -4152,7 +4162,7 @@ export class FortressScreen implements Screen {
       : reach.unreachable.length === reach.total
         ? this.strings.get('ui.status.unreachable.all', { text: base.replace(/\.$/, '') })
         : this.strings.get('ui.status.unreachable.some', { text: base.replace(/\.$/, ''), n: reach.unreachable.length });
-    const text = this.withWater(reached, commands) ?? reached;
+    const text = this.withCost(reached, commands) ?? reached;
     this.notice(text);
     this.log.append('note', text, readers.calendar.tick, first);
     return true;
@@ -4168,14 +4178,46 @@ export class FortressScreen implements Screen {
     return out === text ? null : out;
   }
 
+  /** {@link withWater}, and the ramps a batch leaves with no way up (No way up). */
+  private withCost(text: string, commands: readonly Command[]): string | null {
+    const wet = this.withWater(text, commands);
+    const n = this.rampsCutBy(commands);
+    return n === 0 ? wet : this.strings.get('ui.status.no_way_up', { text: (wet ?? text).replace(/\.$/, ''), n });
+  }
+
+  /** 24 § Input model, No way up: how many ramps lose the walls they lean on to a batch, with no other way up left. */
+  private rampsCutBy(commands: readonly Command[]): number {
+    const readers = this.host.readers;
+    const stands = new Set((readers.has('10') ? readers.of<DwarvesReader>('10').list() : []).flatMap((id) => {
+      const p = readers.entities.get(id, C.Position);
+      return p === undefined ? [] : [readers.map.index(p.x, p.y, p.z)];
+    }));
+    return rampsCut(readers, commands, stands).length;
+  }
+
+  /** The line of a box still being drawn, with the ramps it leaves with no way up: planned only where a ramp lies in it or beside it. */
+  private boxCutsRamps(text: string, a: TilePoint, b: TilePoint): string {
+    const readers = this.host.readers;
+    const { map } = readers;
+    if (this.tool.clearing || this.tool.kind === null) return text;
+    const key = [this.tool.kind, a.x, a.y, a.z, b.x, b.y, b.z, Math.floor(readers.calendar.tick / SEAL_PREVIEW_TICKS)].join();
+    if (key !== this.rampPreview.key) {
+      const wide = boxTiles(map, { x: Math.min(a.x, b.x) - 1, y: Math.min(a.y, b.y) - 1, z: Math.max(a.z, b.z) }, { x: Math.max(a.x, b.x) + 1, y: Math.max(a.y, b.y) + 1, z: Math.max(0, Math.min(a.z, b.z) - 1) });
+      const n = wide.some((t) => map.kindAt(t) === TileKind.Ramp)
+        ? this.rampsCutBy(this.tool.plan({ map, precondition: (i, k) => this.host.precondition(i, k) }, a, b).commands) : 0;
+      this.rampPreview = { key, n };
+    }
+    return this.rampPreview.n === 0 ? text : this.strings.get('ui.status.no_way_up', { text: text.replace(/\.$/, ''), n: this.rampPreview.n });
+  }
+
   /** The line of a box still being drawn, with what it would let in: planned only where deep water lies beside a tile of it. */
   private boxBesideWater(text: string, a: TilePoint, b: TilePoint): string {
     const map = this.host.readers.map;
     const { kind } = this.tool;
     // The stairs tool's box may dig any stair of its column.
     const digs = kind === 'stairs' ? 'stairs_updown' : kind;
-    if (this.tool.clearing || !boxTiles(map, a, b).some((t) => besideDeepWater(map, t, kind === 'channel', kind === 'ramp') || besideMagma(map, t, digs))) return text;
-    return this.withWater(text, this.tool.plan({ map, precondition: (i, k) => this.host.precondition(i, k) }, a, b).commands) ?? text;
+    if (this.tool.clearing || !boxTiles(map, a, b).some((t) => besideDeepWater(map, t, kind === 'channel', kind === 'ramp') || besideMagma(map, t, digs))) return this.boxCutsRamps(text, a, b);
+    return this.boxCutsRamps(this.withWater(text, this.tool.plan({ map, precondition: (i, k) => this.host.precondition(i, k) }, a, b).commands) ?? text, a, b);
   }
 
   /** 24 § Input model: a box that skipped tiles says how many, with the reasons counted per tile kind. */

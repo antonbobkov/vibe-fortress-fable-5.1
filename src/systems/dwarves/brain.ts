@@ -860,9 +860,40 @@ function inReachOf(ctx: TickContext, hostiles: readonly EntityId[], tile: TileIn
  * with its squad's fight, and one who is hurt goes to its bed.
  */
 function marchCall(ctx: TickContext, id: EntityId): TileIndex {
-  if (!ctx.readers.has('27')) return -1;
-  const tile = ctx.readers.of<{ marchTile(id: EntityId): TileIndex }>('27').marchTile(id);
-  return tile < 0 || ctx.world.entities.has(id, C.Patient) || hasHostileInSight(ctx, id) ? -1 : tile;
+  const tile = raidTile(ctx, id);
+  return tile < 0 || keptByFoe(ctx, id) ? -1 : tile;
+}
+
+/** Where a raid calls the dwarf to, whatever else is about; -1 for one of no raid, and for a patient. */
+function raidTile(ctx: TickContext, id: EntityId): TileIndex {
+  if (!ctx.readers.has('27') || ctx.world.entities.has(id, C.Patient)) return -1;
+  return ctx.readers.of<{ marchTile(id: EntityId): TileIndex }>('27').marchTile(id);
+}
+
+/**
+ * 27 § The muster, *A foe on the way*: whether a foe keeps one of a raid from its way: a soldier on duty while it can come at one in
+ * sight, or is wanted ({@link raidFights}); anybody else while one is near enough to run from.
+ */
+function keptByFoe(ctx: TickContext, id: EntityId): boolean {
+  if (raidFights(ctx, id, insideAsks(ctx, id))) return true;
+  const foes = hostilesInSight(ctx, id);
+  if (foes.length === 0) return false;
+  if (ctx.readers.of<CombatReader>('16').onDuty(id)) return foes.some((foe) => canComeAt(ctx, id, foe));
+  const p = ctx.world.entities.get(id, C.Position);
+  return foes.some((foe) => {
+    const q = ctx.world.entities.get(foe, C.Position);
+    return p !== undefined && q !== undefined && p.z === q.z && Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) <= THREAT_RADIUS;
+  });
+}
+
+/**
+ * The same: whether one of a raid heeds the noise of a fight. A foe inside the doors is met by those who have not set out for the edge;
+ * a comrade's fight elsewhere only by whom he needs: they are too few there.
+ */
+function raidFights(ctx: TickContext, id: EntityId, call: InsideCall): boolean {
+  if (call !== 'up' && call !== 'near') return false;
+  if (ctx.readers.of<CombatReader>('16').calledFor(id) !== null) return call === 'near';
+  return ctx.readers.of<{ setOut?(id: EntityId): boolean }>('27').setOut?.(id) !== true;
 }
 
 /**
@@ -882,6 +913,27 @@ function readies(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): boo
     return true;
   }
   return false;
+}
+
+/**
+ * 27 § The muster, *Who waits*: one of a raid who has come, or is out on the way, eats and drinks of what is brought out for the
+ * road and lies down where he is. Returns whether he is at that now.
+ */
+function camps(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): boolean {
+  const n = ctx.world.entities.get(id, C.Needs);
+  if (n === undefined || !ctx.readers.has('27')) return false;
+  const marks = ctx.readers.of<{ campNeeds?(id: EntityId): Readonly<Record<'thirst' | 'hunger' | 'rest', number>> | null }>('27').campNeeds?.(id);
+  if (marks === null || marks === undefined) return false;
+  const from = ctx.world.services.movement?.tileOf(id) ?? -1;
+  const starts = (need: 'thirst' | 'hunger' | 'rest'): boolean => (need === 'rest'
+    ? host.activities.start(ctx, id, need, b, host.idleGoal(id), host.dwarfIds(), (tile: TileIndex) => tile === from)
+    : host.activities.startFromPack(ctx, id, need, b));
+  if (!(['thirst', 'hunger', 'rest'] as const).some((need) => n[need] >= marks[need] && starts(need))) return false;
+  if (host.hasJobs && jobIdOf(ctx, id) !== 0) ctx.jobs.interrupt(id, true);
+  host.clearIdle(id);
+  host.setCombatTarget(id, 0);
+  ctx.world.services.movement?.stopWalking(id);
+  return true;
 }
 
 function startMarch(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain, tile: TileIndex): void {
@@ -1061,6 +1113,11 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     }
   }
 
+  // 27 § The muster: one called to the depot, to the map's edge or home from it goes there before any work or watch.
+  const place = raidTile(ctx, id);
+  const call = place < 0 || keptByFoe(ctx, id) ? -1 : place;
+  if (call >= 0 && camps(host, ctx, id, b)) return;
+
   const n = ctx.world.entities.get(id, C.Needs);
   const schedule = ctx.world.entities.get(id, C.Schedule);
   const urgent = host.hasJobs && ctx.readers.of<JobsReader>('11').hasUrgent(id, NEED_DEFER_PRIORITY);
@@ -1085,10 +1142,18 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     }
   }
 
-  // 27 § The muster: one called to the depot, to the map's edge or home from it goes there before any work or watch.
-  const call = marchCall(ctx, id);
   if (call >= 0) {
     if (!readies(host, ctx, id, b)) startMarch(host, ctx, id, b, call);
+    return;
+  }
+  // *A foe on the way*: a soldier fights it, and anybody else keeps where he is; nobody goes home for a seat meanwhile.
+  if (place >= 0) {
+    if (host.hasJobs && jobIdOf(ctx, id) !== 0) ctx.jobs.interrupt(id, true);
+    // Not `idle`: the board would find him work at home.
+    if (civ) ctx.world.services.movement?.stopWalking(id);
+    b.behavior = civ ? 'march' : 'duty';
+    b.activity = civ ? MARCHING_ACTIVITY : 'On duty';
+    b.targetTile = ctx.world.services.movement?.tileOf(id) ?? -1;
     return;
   }
 
@@ -1445,8 +1510,9 @@ function fleeFire(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): bo
   const here = movement.tileOf(id);
   if (here < 0) return false;
   // A `flee` with no threat held is a flight from fire or water (or a dread's, below): a flight from a
-  // hostile ends when its threat does.
-  const fleeing = b.behavior === 'flee' && host.threatOf(id) === 0 && b.activity !== DREAD_FLEE_ACTIVITY && b.activity !== BLAST_FLEE_ACTIVITY;
+  // hostile ends when its threat does. Whose threat is forgotten runs on to its refuge all the same, but for one of a raid.
+  const fleeing = b.behavior === 'flee' && host.threatOf(id) === 0 && b.activity !== DREAD_FLEE_ACTIVITY && b.activity !== BLAST_FLEE_ACTIVITY &&
+    !(b.activity === FLEEING_ACTIVITY && raidTile(ctx, id) >= 0);
   const burning = fireDanger(ctx, here);
   const drowning = !burning && waterDanger(ctx.world.map, here, movement.walkTarget(id) >= 0);
   const danger = burning || drowning;
@@ -1627,7 +1693,7 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
   const within = insideAsks(ctx, id);
   if (within === 'none') delete b.inside;
   else b.inside = within;
-  const wanted = within === 'up' || within === 'near';
+  const wanted = (within === 'up' || within === 'near') && (raidTile(ctx, id) < 0 || raidFights(ctx, id, within));
   if (wanted && before !== within) {
     const from = leavesForFoe(host, ctx, id, b, before !== 'up' && before !== 'near', within === 'near');
     if (from !== null) {
@@ -1676,6 +1742,14 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
       return;
     }
   }
+  // *Who sets out*: the party goes on to the edge, and who slept meanwhile gets up unless he is too tired yet.
+  if (b.behavior === 'need' && b.activity === 'sleep' && ctx.readers.has('27') && (ctx.world.entities.get(id, C.Needs)?.rest ?? 0) < WANT.rest &&
+    ctx.readers.of<{ rises?(id: EntityId): boolean }>('27').rises?.(id) === true && marchCall(ctx, id) >= 0) {
+    host.activities.cancel(ctx, id);
+    select(host, ctx, id, b);
+    write(ctx, id, b);
+    return;
+  }
   // 18 § Cavern monsters, Keep out: who idles, talks or sleeps below leaves it; so does who is on the way down for a want.
   if ((b.behavior === 'idle' || b.behavior === 'social' || b.behavior === 'need') && b.activity !== FIGHTING_ACTIVITY && (leavesBelow(host, ctx, id, b) || (interrupted && !servingPressing && calledUp(ctx, id)))) {
     host.activities.cancel(ctx, id);
@@ -1691,7 +1765,10 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
     const call = called >= 0 ? called : up;
     if (up >= 0) b.activity = belowActivity(b, up === movement?.tileOf(id));
     if (call < 0) reselect = true;
-    else {
+    else if (called >= 0 && camps(host, ctx, id, b)) {
+      write(ctx, id, b);
+      return;
+    } else {
       b.targetTile = call;
       if (movement !== null && movement.tileOf(id) !== call) movement.walkTo(id, call, 'job', ctx);
     }
@@ -1787,7 +1864,9 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
     const threatPos = threatId !== 0 ? ctx.world.entities.get(threatId, C.Position) : undefined;
     const myPos = ctx.world.entities.get(id, C.Position);
     const threatGone = threatId === 0 || !ctx.world.entities.alive(threatId) || !threatPos || !myPos ||
-      (host.threatTile !== undefined && host.threatTile(id) < 0);
+      (host.threatTile !== undefined && host.threatTile(id) < 0) ||
+      // 27 § The muster, *A foe on the way*: one of a raid runs no farther than out of its sight.
+      (raidTile(ctx, id) >= 0 && !hasHostileInSight(ctx, id));
     if (threatGone) {
       host.clearThreat(id);
       reselect = true;

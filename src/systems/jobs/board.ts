@@ -23,6 +23,7 @@ import { shelterArea, type ShelterArea } from '@systems/dwarves/shelter';
 import { AMMO_FETCH } from '@systems/foraging/constants';
 import type { ForagingReader } from '@systems/foraging';
 import { BANDAGE_TICKS, BLOOD_DEATH_PERCENT, CARE_PARTY_MIN, HEALTH_TICKS } from '@systems/health/constants';
+import { wasKilled } from '@systems/health/tick';
 import { bleedsOn, medicNear } from '@systems/health/wounds';
 import { DeathPlaces, type DeathView } from './death-place';
 import { choose, effectivePriority, estDistance, type Candidate, type Xyz } from './assign';
@@ -60,6 +61,7 @@ import type { ItemFilter, Job, JobInput, JobsStateV1, Tool } from './state';
 import { stepWorker } from './steps';
 import { IRON_TOOL_PERMILLE, PACED_TOOLS, toolPaceOf } from './tool-pace';
 import { applySetLabor } from './commands';
+import { leaveTrades, takeUpTrades } from './trades';
 
 export interface JobTypeRow {
   readonly id: string;
@@ -368,6 +370,10 @@ export class JobBoard implements JobsApi, JobSink {
   /** `JobsApi.setLabor`: `SetLabor`'s rule, for another system's command (25's apprentices). */
   setLabor(workerId: EntityId, labor: string, on: boolean): boolean {
     return applySetLabor(this, { type: 'SetLabor', dwarfId: workerId, labor, on }).ok;
+  }
+
+  leaveTrades(workerId: EntityId, labors: readonly string[]): void {
+    leaveTrades(this, workerId, labors);
   }
 
   isChild(workerId: EntityId): boolean {
@@ -2014,11 +2020,12 @@ export class JobBoard implements JobsApi, JobSink {
     return held.workerId === w && brain?.behavior === 'work' && !this.isLifeline(held) && (this.isPatientCare(held) || this.typeRow(held).interruptible);
   }
 
-  /** Whether a dwarf at a need or a talk of its own leaves it for a wound that bleeds until it is bandaged (T-1815): one that no critical need holds. */
+  /** Whether a dwarf at a need or a talk of its own leaves it for a wound that bleeds until it is bandaged (T-1815): one that no critical need holds. One who sleeps or eats on a raid's way to the edge of the map is not called back (27 § The muster). */
   private risesFor(job: Job, w: EntityId): boolean {
     const entities = this.world.entities;
     const behavior = entities.get(w, C.Brain)?.behavior;
     if ((behavior !== 'need' && behavior !== 'social') || this.workerOf(w).jobId !== 0 || !this.mayHelp(w)) return false;
+    if (this.readers.has('27') && this.readers.of<{ setOut?(id: EntityId): boolean }>('27').setOut?.(w) === true) return false;
     return bleedsOn(entities.get(job.target.ref, C.Body));
   }
 
@@ -3032,6 +3039,8 @@ export class JobBoard implements JobsApi, JobSink {
 
   /** Called before worker removal; the later death event repeats this idempotently. */
   workerDied(workerId: EntityId, deathTile = this.workerTile(workerId)): void {
+    const taken = takeUpTrades(this, workerId, (id) => wasKilled(this.world.entities, id));
+    if (taken !== null) this.emit({ type: 'TradesTakenUp', id: workerId, name: this.world.entities.get(workerId, C.Creature)?.name ?? '', labors: taken.labors, ids: taken.ids });
     const worker = this.world.entities.get(workerId, C.Worker);
     const equipment = this.world.entities.get(workerId, C.Equipment);
     const worn = new Set(equipment === undefined ? [] : [equipment.weapon, equipment.shield,

@@ -24,7 +24,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import type { ItemsReader } from '@systems/items';
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
-import { PLACED_WAIT_DAYS, HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, WAY_WORD_TILES, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
+import { PLACED_WAIT_DAYS, HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, WAY_WORD_TILES, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, CUT_OFF_MEANT_DAYS, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { artifactFrom } from './panels/look-artifact';
 import { dayWords, deadNames, grantedWords, lingererTile, seekParams } from './panels/look-lingerer';
@@ -46,7 +46,7 @@ import { looseGoods, type LooseGoods } from './loose-goods';
 import { standsInRooms } from './panels/look-artifact';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
 import { droveWords } from './drove-off';
-import { artifactWords, capitalize, enchantedName, finePiece, huntersText, qualityWord, inputLackOf, inputNamed, inputWords, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimBackText, whimHowText, whimProgressText, withArticle, zonesByNumber, type NamedInput } from './messages';
+import { artifactWords, betweenText, capitalize, enchantedName, finePiece, huntersText, qualityWord, inputLackOf, inputNamed, inputWords, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimBackText, whimHowText, whimProgressText, withArticle, zonesByNumber, type NamedInput } from './messages';
 import { markFigure } from './panels/context';
 import { NAMES_LONG, NAMES_READ } from '@systems/dwarves/constants';
 import { moodTierName } from './panels/mood';
@@ -96,6 +96,7 @@ import { deathPlaces, deathWaitWords, leaveOffer } from './death-places';
 import { cutOffBelow, keepOutOffer, keepOutView, shutBehind, theBeasts, theKeptBeasts } from './keep-out';
 import { foodFor, foodGone } from './larder-days';
 import type { CutOff } from './cut-off';
+import type { NoWayHome } from './way-home';
 import type { ShutOut } from './shut-out';
 import { huntAmmo } from './hunt-ammo';
 import { isRisenDwarf } from './creature-name';
@@ -1163,6 +1164,12 @@ export class AnnouncementLog {
     return name === '' ? this.strings.get('announce.immigrants_heard.the_room', { room }) : this.strings.get('announce.immigrants_heard.whose_room', { name, room });
   }
 
+  /** 21 § Arrival, Their work: a line of its own says that newcomers left some trades to better hands. */
+  private tradesLeft(fields: Record<string, unknown>, readers: ReaderSet, tick: number): void {
+    const n = immigrantIds(fields).filter((id) => (readers.entities.get(id, C.Labors)?.left?.length ?? 0) > 0).length;
+    if (n > 0) this.append('note', this.strings.get('announce.immigrants_trades', { n }), tick, undefined, undefined, 'announce.immigrants_trades');
+  }
+
   /** 21 § Evaluation: what a wave had heard of: a midwinter feast, a fine room, or both; and a traveller who stays. */
   private feastTail(fields: Record<string, unknown>, type: string, readers: ReaderSet): string | null {
     if (type !== 'ImmigrantsArrived') return null;
@@ -1609,6 +1616,12 @@ export class AnnouncementLog {
     if (event.type === 'PlaceLearned' && (fields['from'] === 'tracks' || fields['from'] === 'ruin')) key = `announce.place_learned.${fields['from']}`;
     if (event.type === 'CaptiveReturned' && params['folk'] !== undefined && (fields['how'] === 'freed' || fields['how'] === 'walked')) key = 'announce.sortie.captive_back.fetched';
     if (event.type === 'ImmigrantsArrived') key = this.immigrantsLine(fields, readers, params) ?? key;
+    // 11 § Labors, Trades left to better hands.
+    if (event.type === 'TradesTakenUp') {
+      const labors = this.registry.table<NamedRow>('labors');
+      params['trades'] = listText(this.strings, stringsOf(fields['labors']).map((id) => (labors.byId(id)?.name ?? id).toLowerCase()), 'and');
+      params['n'] = Array.isArray(fields['ids']) ? fields['ids'].length : 0;
+    }
     // A breach that names no cavern or place keeps the plain line.
     if ((event.type === 'CavernBreached' || event.type === 'CavernOpened') && (typeof fields['cavern'] !== 'number' || params['x'] === undefined)) key = 'announce.cavern_breached_unplaced';
     // T-1783: with what lives there all on far shores, nothing can walk in, and the line says that.
@@ -1763,6 +1776,7 @@ export class AnnouncementLog {
     if (pet !== undefined && readers.entities.has(pet, C.Creature)) done.line.subject = pet;
     // 21 § Registrations: the newcomers a named wave's line names, in its order.
     if (key === 'announce.immigrant_named' || key === 'announce.immigrants_named') done.line.named = immigrantIds(fields);
+    if (event.type === 'ImmigrantsArrived') this.tradesLeft(fields, readers, tick);
     if (event.type === 'MidwinterFeast') this.feastMourned(stringsOf(fields['names']), tick, focus);
     if (dwarfDeath && typeof creatureId === 'number') this.rememberDeath(creatureId, done.line, key, params, tick);
     return done;
@@ -2487,14 +2501,7 @@ export class AnnouncementLog {
     const at = first === undefined ? undefined : readers.entities.get(first, C.Position);
     if (first === undefined || at === undefined) return null;
     const s = this.strings;
-    const dwarves = readers.of<DwarvesReader>('10');
-    const names = shut.ids.slice(0, LOG_SHUT_OUT_NAMES).map((id) => {
-      const name = readers.entities.get(id, C.Creature)?.name ?? s.get('announce.unknown_dwarf');
-      const title = dwarves.titles(id)[0];
-      return title === undefined ? name : s.get('announce.shut_out.titled', { name, title: s.get(`ui.title.${title}`) });
-    });
-    const more = shut.ids.length - LOG_SHUT_OUT_NAMES;
-    if (more > 0) names.push(s.get('announce.shut_out.more', { more }));
+    const names = this.shutNames(readers, shut.ids);
     const open = s.get(`announce.shut_out.open.${shut.by}`, { what: buildingName({ readers, registry: this.registry }, shut.buildingId) });
     const key = shut.wounded === true ? (shut.ids.length === 1 ? 'announce.shut_out.wounded' : 'announce.shut_out.wounded_all') : shut.ids.length === 1 ? 'announce.shut_out.one' : shut.near ? 'announce.shut_out.near' : 'announce.shut_out.apart';
     const focus = readers.map.index(at.x, at.y, at.z);
@@ -2520,6 +2527,43 @@ export class AnnouncementLog {
     const line = this.append('alert', text, tick, cut.tile, undefined, key);
     line.subject = cut.ids[0] as EntityId;
     return { line, severity: 'alert', focus: cut.tile };
+  }
+
+  /** Those shut out or in, by name, a title in brackets; past `LOG_SHUT_OUT_NAMES` the rest are counted. */
+  private shutNames(readers: ReaderSet, ids: readonly EntityId[]): string[] {
+    const s = this.strings;
+    const dwarves = readers.of<DwarvesReader>('10');
+    const names = ids.slice(0, LOG_SHUT_OUT_NAMES).map((id) => {
+      const name = readers.entities.get(id, C.Creature)?.name ?? s.get('announce.unknown_dwarf');
+      const title = dwarves.titles(id)[0];
+      return title === undefined ? name : s.get('announce.shut_out.titled', { name, title: s.get(`ui.title.${title}`) });
+    });
+    const more = ids.length - LOG_SHUT_OUT_NAMES;
+    if (more > 0) names.push(s.get('announce.shut_out.more', { more }));
+    return names;
+  }
+
+  /**
+   * 24 § Announcements and the log, No way home: who is shut in, where, and the one cut that lets them out: "Frida
+   * Oakhand (Thane) is shut in at (69,60,z9), with no way home. Only the rock at (70,63,z9) is between: dig it out,
+   * [d]." A note; its focus is the place, its subject the first of them.
+   */
+  noWayHomeNote(readers: ReaderSet, shut: NoWayHome, tick: number): Announced {
+    const s = this.strings;
+    const { map } = readers;
+    const env = { readers, registry: this.registry, strings: s };
+    const others = readers.of<DwarvesReader>('10').list().filter((id) => !shut.ids.includes(id));
+    const out = shut.out === null ? betweenText(env, shut.tile, others) ?? s.get('announce.no_way_home.out.stair')
+      : s.get(`announce.no_way_home.out.${shut.out.by}`, { ...map.unpack(shut.out.tile) });
+    const key = `announce.no_way_home.${shut.ids.length === 1 ? 'one' : 'many'}`;
+    const line = this.append('note', s.get(key, { who: listText(s, this.shutNames(readers, shut.ids), 'and'), ...map.unpack(shut.tile), out }), tick, shut.tile, undefined, key);
+    line.subject = shut.ids[0] as EntityId;
+    return { line, severity: 'note', focus: shut.tile };
+  }
+
+  /** Whether that note named the first of `ids` within `CUT_OFF_MEANT_DAYS`, by the lines still in the log. */
+  noWayHomeTold(ids: readonly EntityId[], tick: number): boolean {
+    return this.lines.some((line) => line.key?.startsWith('announce.no_way_home.') === true && tick - line.tick < CUT_OFF_MEANT_DAYS * TICKS_PER_DAY && ids.includes(line.subject ?? 0));
   }
 
   /** When the line above last named something on one of `tiles`, or anything with null, by the lines still in the log. */

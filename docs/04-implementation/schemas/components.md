@@ -89,7 +89,7 @@ interface Brain { behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | '
                   shelterSince?: Tick /* 10 § Behavior selection step 2: the tick the civilian's stretch in shelter began (T-1178); absent out of shelter and in older saves */;
                   shelterLeft?: boolean /* left its shelter for a need or a job since shelterSince: its return begins a new stretch; absent: no */;
                   coldHours?: number /* 10 § Behavior selection step 7: hours in a row found outdoors below COLD_INJURY_C; absent under a roof, in milder air and in older saves */ }
-interface Labors { enabled: Uint8Array /* bitset over labor indices */ }
+interface Labors { enabled: Uint8Array /* bitset over labor indices */; left?: number[] /* the labors a newcomer left to better hands, ascending; absent: none (11 § Labors) */ }
 interface Worker { jobId: number; phase: number; carrying: EntityId; toolId: EntityId }
 interface ActiveThought { thought: Idx<ThoughtDef>; startTick: Tick; baseValue: number; detail?: string /* the word the thought's text names: `smelled_smokehouse`'s `{meat}` (15); absent: none */; subject?: EntityId /* whom the thought is about: `friend_died`'s dead dwarf (15 § Grief and burial); absent: nobody named */ }
 interface Mood { value: number; tier: MoodTier; thoughts: ActiveThought[]; sulkCounterDays: number; miserableHours?: number /* 15 § Sulks: hours Miserable since the last DayPassed; absent: 0 */ }

@@ -119,6 +119,14 @@ A recipe input that names one material (`make_glowstone_lamp`'s rough glowstone,
 
 A held inspiration (10 § Inspiration) keeps the units its lines name in the same way, from every order whose input names no material, less those its job has already reserved. The order reports `material_kept` with the idea in the recipe's place (`inspiration:<id>`; the panel's "bronze kept for Stormfell"). An order that names the material takes it.
 
+An input whose material is `flux` (`alloy_steel`'s stone) names every material tagged so: of the flux stones in stock each keeps what the others do not cover, so the last of the kind stays.
+
+An order for a study (§ Studies) keeps, while it stands, what the recipes the study opens name: the units of one batch, or of `STUDY_KEPT_BATCHES` batches of a scarce material (§ Scarce materials); of recipes that take the same thing by several ways, the way that takes the most. An order for steel cannot be given before steel is studied, and the trials take only iron and fuel, so the study speaks for the flux. The order reports `material_kept` with the study in the recipe's place (`study:<id>`; the panel's "dolomite kept for Steel").
+
+### Scarce materials
+
+What the site lacks (02 § What a site has and lacks) comes from a caravan and at the scarcity price (20), so an order that names no material uses it last. An input that names no material (as § Materials kept for orders) leaves every scarce material while the rest of what it takes, less what is kept for orders, has units enough (for a same-material input, enough of one material) and within reach of the workshop; else it takes them as any other. An order whose material filter names the material, or its class, takes it. An input that takes several different things (`distinct`), one that names no item type, and a transform recipe's piece go by their own rules. With no local map spec nothing is scarce. Five dolomite in a hall on granite outlast a standing order for 40 stone crafts and are there for the steel; a hall with no other stone carves them.
+
 ### Work orders
 
 ```
@@ -245,6 +253,7 @@ A recipe that stands in for a regular one when its input is missing (shells for 
 - `workshops.oneMaterialWait(order)` — the units of one material another order waits for, of a same-material input that a `maintain` order's output fills and that takes no fewer units than its threshold, while its stock holds fewer of every material, so that it runs past its threshold (§ Work orders); 0 when none waits so, and for a `once` order
 - `workshops.waitedMaterials()` — the materials the orders of the hall wait for: those that an input names, by its recipe or by the order, and that the stock has too few units of; and for a metal among them, when no way of smelting or alloying it has all it takes, what those ways lack (an order for bronze bars without tin: tin and cassiterite). An order that is done, at its level or of a suspended workshop waits for nothing. 03 tells of their ores (§ Discovery, Ore signs)
 - `workshops.isMagmaPowered(workshopId)`
+- `workshops.scarceMaterials()` — the materials the site lacks, by index (§ Scarce materials); empty with no local map spec
 - `workshops.mealName(itemId)` — the dish name of a prepared meal, from its tier and its first ingredient, "salted" before a salted one; "rotten" before one that has rotted (13 § Rot); null for any other item
 - `workshops.studying()` — the fortress has a study state (§ Studies); false when it knows everything
 - `workshops.knowsWorkshop(workshopType)`, `workshops.knowsRecipe(recipeId)` — known (§ Studies); always true when the fortress knows everything
@@ -303,6 +312,7 @@ Job producer `workshops` (`craft`); panel `orders`; inspector section `building 
 | `FOOD_KEPT_DAYS_PER_UNIT` | 4 | Days one edible unit is counted to feed one dwarf, by which a `maintain` order that turns food into what is not food keeps a season's eating (§ Food kept for eating; 24's food lines count alike) (*unmeasured*) |
 | `FOOD_KEPT_DRINK_DAYS_PER_UNIT` | 3 | Days one drink is counted to slake one dwarf, by which a hall whose drink would run out before its food keeps none (§ Food kept for eating) (the three-year sweep's dwarves drink 0.33 to 0.34 units a day) |
 | `HALL_SHORT_DAYS` | 7 | Days of food, or drink, under which a standing order for it keeps its place before the `once` orders (§ Work orders, Turns) (*unmeasured*) |
+| `STUDY_KEPT_BATCHES` | 5 | Batches of a scarce material that an order for a study keeps for each recipe the study opens (§ Materials kept for orders) (*unmeasured*) |
 | `STUDY_POINTS_BASE` | 10 | Points a trial adds at level 0 of the study's skill (measured by T-1229's three-year sweep and kept) |
 | `STUDY_POINTS_PER_LEVEL` | 2 | More points a trial adds for each level of the study's skill (measured by T-1229's three-year sweep and kept) |
 | `STUDY_TRIAL_TICKS` | 300 | Base work of one trial, a quarter of a day (measured by T-1229's three-year sweep and kept) |

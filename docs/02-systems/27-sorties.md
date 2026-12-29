@@ -176,13 +176,17 @@ A squad goes whole but for its children, its hurt, the caged, and those on a day
 
 ### The muster
 
-The party is called to the depot, or to the wagon where there is none, and what is said of it names the one it is. Work, drill, watch and talk are left for the call; a meal or a sleep begun is finished; one with a foe in sight fights. An animal walks there by itself.
+The party is called to the depot, or to the wagon where there is none, and what is said of it names the one it is. Work, drill, watch and talk are left for the call; a meal or a sleep begun is finished. An animal walks there by itself. The wounded are not called: a patient stays at home, and the send screen says so.
 
-**Before they set out** each drinks, eats and sleeps, from the marks of `MUSTER_NEEDS` on. Then he goes, and once on his way he stays called: only a critical need, a foe or a wound turns him back, and he comes again when that is over. Who has come waits for the rest; one whose tiredness grows critical meanwhile lies down where he is and has come all the same. One whom such a thing turned back from the walk to the edge sees to his other wants first, too, from their own marks ([10](10-dwarves.md) § Needs).
+**Before they set out** each drinks, eats and sleeps, from the marks of `MUSTER_NEEDS` on. Then he goes, and once on his way he stays called.
 
-They set out when all are there. They walk to the edge of the map that faces the place, or another when that is sea or cannot be walked to, and step off together. The food and drink are taken from the hall's stock as they step off. For each live animal the place holds the party counts on one empty cage of the stock.
+**Who has come once has come** (`gathered`): `MUSTER_REACH` tiles from his place, called and able. They set out from the depot when each of them has come, wherever he is by then. They walk to the edge of the map that faces the place, or another when that is sea or cannot be walked to, and step off together when each has come there and is within `MUSTER_NEAR` tiles and `MUSTER_NEAR_LEVELS` levels of his place, free of any foe.
 
-**When somebody is missing.** The party that was ordered is the party that goes. When `MUSTER_DAYS` (at the edge `MARCH_DAYS`) are over and somebody has not come, or as soon as only those are missing who cannot come (the dead, the hurt, the caged, one on a day off or at work on an idea), nobody leaves: the player is asked (`SortieShort`), with who is missing, what keeps each, and the fight tried again for those who are there.
+**Who waits** at either place, and who is out of doors on the way to the edge, eats, drinks and sleeps where he is. From his own marks on ([10](10-dwarves.md) § Needs) a meal or a drink of the hall's stock is brought out to him, as the food for the road is; he lies down from the mark of rest at his place and from the critical one on the way. When they set out from the depot, whoever slept gets up, unless he is still past that mark.
+
+**A foe on the way** sends nobody home. A soldier on duty fights one in sight that he can come at. Anybody else keeps where he is or runs from one near him, no farther than out of its sight. Then each goes on. A comrade's fight elsewhere ([16](16-combat.md) § Squads) calls only those he needs, when he has too few with him for the foe; a foe inside the doors calls those who have not set out for the edge. The food and drink are taken from the hall's stock as they step off. For each live animal the place holds the party counts on one empty cage of the stock.
+
+**When somebody is missing.** The time is up when `MUSTER_DAYS` (at the edge `MARCH_DAYS`) are over, or as soon as only those are missing who cannot come (the dead, the hurt, the caged, one on a day off or at work on an idea). Are they one in `MUSTER_SPARE` of all who were ordered or fewer, those who stayed at home already counted, the others go without them, and the log names who stayed. Of a party of five, and of scouts, nobody can be spared so. Are they more, nobody leaves: the player is asked (`SortieShort`), with who is missing, what keeps each, and the fight tried again for those who are there.
 
 | Answer | What comes of it |
 |---|---|
@@ -907,8 +911,9 @@ interface Sortie {
   supplies: { meals: number; drinks: number };
   stands?: [EntityId, TileIndex][];   // while they are called: where each is to stand
   until?: Tick;                  // when the time of the muster is up, where the player gave them longer
+  gathered?: EntityId[];         // who has come to where they gather now, wherever he is since
   asked?: Tick;                  // since when the player is asked to go without who is missing
-  stayed?: EntityId[];           // those of the order whom the player left at home
+  stayed?: EntityId[];           // those of the order who stayed at home
   gate?: TileIndex;              // the tile of the edge they leave and come home by
   left?: Tick; due?: Tick;
   input?: PocketInput;           // the fight's record, until it is told of; absent for scouts and where nobody held the place
@@ -964,7 +969,7 @@ The `interface:check` script compares this section with the code.
 - `sorties.choices()` — what may be sent now: the squads with who of them can go and why the rest cannot, the hands, the scouts, the animals that carry
 - `sorties.check(order)` — what is said of an order before it is given: every reason it would be refused with its numbers, what it owes a second yes for, who goes, the days, the supplies counted, what goes along for a hold's wall, the room, the kit's worth. `SendSortie` asks the same and refuses with the first
 - `sorties.current()` — the raid that is not over, as the hall knows it; `sorties.sent()` — every one, the oldest first; `sorties.awayAt(id)` — where one who is off the map is, and until when
-- `sorties.marchTile(id)` — where one of a raid that is on the map is called to, or -1; 10 and 08 walk it there; `sorties.marchNeeds(id)` — from which marks on one who is called drinks, eats and sleeps before setting out, or null; `sorties.waits(id)` — whether one who is called is there
+- `sorties.marchTile(id)` — where one of a raid that is on the map is called to, or -1; 10 and 08 walk it there; `sorties.marchNeeds(id)` — from which marks on one who is called drinks, eats and sleeps before setting out, or null; `sorties.waits(id)` — whether one who is called is there; `sorties.campNeeds(id)` — from which marks on he has it where he is, or null; `sorties.setOut(id)` — whether his party is on its way to the edge; `sorties.rises(id)` — and he is not about his place there yet
 - `sorties.lacks()` — the rare goods the hall has none of, `RARE_GOODS` ids (§ What the hall lacks)
 - `sorties.strength(key)` — its strength now; `sorties.holders(key)` — who holds it now, by species
 - `sorties.taleFight(sortieId)` — what the fight of a tale is watched from: its film and its end, its record and the digest it came to
@@ -1054,6 +1059,8 @@ They are in `src/systems/sorties/constants.ts`.
 | `MUSTER_DAYS`, `MARCH_DAYS` | 2, 1 | days | |
 | `MUSTER_NEEDS` | thirst 40, hunger 40, rest 30 | need | the marks of one who is called, above 10's own, since the road is long |
 | `MUSTER_WAIT_DAYS` | 1 | days | how much longer they wait at the player's word, and for it |
+| `MUSTER_NEAR`, `MUSTER_NEAR_LEVELS` | 20, 3 | tiles, levels | who has come to the edge steps off with the others from so far |
+| `MUSTER_SPARE` | 6 | of the party | one in so many may be missing without a question |
 | `MUSTER_REACH`, `MUSTER_LOOK_TICKS` | 2, 10 | tiles, ticks | how near its place one must be, and how often it is looked at |
 | `SEAL_TICKS` | 1200 | ticks | |
 | `RUNNER_DAYS_AHEAD`, `RUNNER_MIN_ROAD` | 2, 3 | days | |
@@ -1144,6 +1151,8 @@ Those of the fight are in `src/systems/sorties/fight.ts`.
 ## Acceptance
 
 `test/unit/sorties/t1648-order.test.ts`: each refusal and the second yes. `test/unit/sorties/t1648-road.test.ts`, on a hall with every system: a raid that wins, one that turns back and one that is lost, each with every dwarf, animal and carried thing accounted for; a hall whose fighters are away a month; a save made in every state plays on the same; a party that waits for a siege to pass; scouts.
+
+`test/unit/sorties/great-muster.test.ts`: thirteen leave though one of them wants something badly at every moment; one in six is left at home without a question, more are asked about.
 
 `test/unit/sorties/t1650-loot.test.ts`: the goods of a place are in the hall or still there, unit for unit, over two raids and a save; a newt comes home in one of the hall's cages; a trader tells of what the hall lacks; who has which thought.
 

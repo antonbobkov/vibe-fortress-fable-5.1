@@ -26,7 +26,7 @@ import { checkInvariants, continueInvariantObservations, watchInvariants } from 
 import { stateDiff } from '../../scenarios/save-shadow';
 import { dice, faultsOf } from '../sorties/raids-fuzz';
 import { fieldSquad } from '../../scenarios/wild-squad-arena';
-import { raidHall } from '../sorties/raid-hall';
+import { raidHall, standAt } from '../sorties/raid-hall';
 
 export interface ThingsRun {
   readonly faults: string[];
@@ -122,7 +122,7 @@ export function playThings(options: { readonly seed: number; readonly days: numb
   const master = (): void => {
     const skill = pick(['weaponsmithing', 'armorsmithing', 'carpentry', 'masonry', 'crafting', 'leatherworking', 'runesmithing'])!;
     
-    masters.push(w.spawnDwarf({ at: at(44 + roll(8), 56), ageYears: 40, skills: { [skill]: 14 + roll(6) } }));
+    masters.push(w.spawnDwarf({ at: standAt(w, at(44 + roll(8), 56)), ageYears: 40, skills: { [skill]: 14 + roll(6) } }));
   };
   master(); master(); master();
 
@@ -134,7 +134,7 @@ export function playThings(options: { readonly seed: number; readonly days: numb
       if (roll(4) === 0) w.spawnItem(good, material, at(40 + roll(4), 22 + roll(3)), 20, 1);
     }
     for (const [type, material, n] of HOARD) if (table.has(type) && items().countAvailable({ type: table.index(type), materialId: w.game.registry.table('materials').index(material) }) < 4) w.spawnItem(type, material, at(55 + roll(6), 52 + roll(5)), n);
-    if (people().length < 16) w.spawnDwarf({ at: at(44 + roll(8), 56), ageYears: 30, skills: { medicine: roll(5), mining: 2, masonry: 3, carpentry: 3 } });
+    if (people().length < 16) w.spawnDwarf({ at: standAt(w, at(44 + roll(8), 56)), ageYears: 30, skills: { medicine: roll(5), mining: 2, masonry: 3, carpentry: 3 } });
     if (raids().current() === undefined && raids().choices().squads.every((q) => q.goes.length < 3) && people().length < 26) { fieldSquad(w, roll(2) === 0 ? 'copper' : 'iron5-skilled', 44, 38, Z); count('new_squad'); }
     if (masters.filter((id) => ents().alive(id)).length < 2) master();
     if (ents().with(C.Tame).length < 4) { const [x, kind] = [42 + roll(6), pick(['goat', 'mule', 'dog', 'sheep'])!]; if (w.map.buildingAtTile(at(x, 44)) === 0) w.spawnTame(kind, at(x, 44)); }

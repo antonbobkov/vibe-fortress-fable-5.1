@@ -23,7 +23,7 @@ import { SORTIE_WAYS, TURN_BACKS } from '@systems/sorties/order';
 import { spawnHostileMember } from '@systems/threats/parties';
 import { checkInvariants } from '../../scenarios/invariants';
 import { fieldSquad } from '../../scenarios/wild-squad-arena';
-import { raidHall, type RaidHall } from './raid-hall';
+import { raidHall, standAt, type RaidHall } from './raid-hall';
 
 export interface RaidsRun {
   readonly faults: string[];
@@ -200,7 +200,7 @@ export function playRaids(options: { readonly seed: number; readonly days: numbe
     }
     for (const [good, material] of RANSOM_GOODS) if (items().countAvailable({ type: w.game.registry.table('items').index(good) }) < 20) w.spawnItem(good, material, w.index(48, 54, Z), 40, 1);
     const { adults } = reader().choices();
-    if (adults < 14) w.spawnDwarf({ at: w.index(38 + roll(8), 50, Z), ageYears: 30, skills: { medicine: roll(4), mining: roll(4) } });
+    if (adults < 14) w.spawnDwarf({ at: standAt(w, w.index(38 + roll(8), 50, Z)), ageYears: 30, skills: { medicine: roll(4), mining: roll(4) } });
     const fit = reader().choices().squads.filter((s) => s.goes.length >= 3);
     if (fit.length === 0 && reader().current() === undefined) fieldSquad(w, roll(2) === 0 ? 'copper' : 'iron5-skilled', 44, 38, Z);
     if (reader().choices().beasts.length < 2 && roll(4) === 0) w.spawnTame('mule', w.index(50, 52, Z));

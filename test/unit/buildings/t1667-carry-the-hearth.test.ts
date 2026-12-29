@@ -62,6 +62,28 @@ describe('T-1667 carry the hearth', () => {
     expect(w.game.world.applyCommand({ type: 'DeconstructBuilding', buildingId: old } as never)).toEqual({ ok: true });
   });
 
+  it('a cold hearth counts in the wealth before it is lit and after the fire has left it, with a load as without', () => {
+    const { w, b, old, there } = hall();
+    const built = (g = w.game): number => (g.world.scheduler.byId('13')?.serialize() as { buildingWealth: number }).buildingWealth;
+    const stands = (): number => w.game.world.entities.with(C.Building).reduce((sum, id) => sum + b.value(id), 0);
+    const same = (): void => { expect([built(), built(roundTrip(w.game).game)]).toEqual([stands(), stands()]); };
+    const one = built();
+    expect(one).toBeGreaterThan(0);
+    const next = w.build('hearth', there, 'granite');
+    w.step(1);
+    expect(built()).toBe(2 * one);
+    same();
+    w.until(() => b.hearth() === next, 5000);
+    w.step(1);
+    expect(built()).toBe(2 * one);
+    same();
+    expect(w.game.world.applyCommand({ type: 'DeconstructBuilding', buildingId: old } as never)).toEqual({ ok: true });
+    w.until(() => b.get(old) === undefined, 5000);
+    w.step(1);
+    expect(built()).toBe(one);
+    same();
+  });
+
   it('under an alarm nobody fetches the embers, and an alarm on the way sends them back', () => {
     const { w, b, old, there } = hall();
     w.build('hearth', there, 'granite');

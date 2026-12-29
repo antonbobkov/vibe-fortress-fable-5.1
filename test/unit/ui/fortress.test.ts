@@ -277,6 +277,8 @@ describe('T-M1-14 announcements', () => {
       // T-1753: three have fled one job in a day.
       JobTurnedBack: 'alert',
       DeadAwaited: 'note',
+      // T-1844: the last good hand at a trade has died.
+      TradesTakenUp: 'note',
       // T-1643: 14's dormitory given to one dwarf.
       RoomAssigned: 'note',
       CavernOpened: 'alert',

@@ -1,6 +1,8 @@
 # T-1842 — "No free axe" beside five axes
 
-**Source:** [play-test 61](../../reports/audits/2026-12-27-playtest-61.md), finding 3 · **Kind:** bug · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-28.
+
+**Source:** [play-test 61](../../../reports/audits/2026-12-27-playtest-61.md), finding 3 · **Kind:** bug · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -28,3 +30,15 @@ With five free axes and three woodcutters without one, a squad set to axes gets 
 ## How to reproduce
 
 `s22-su10-y5-steel` in the main checkout's `out/t-playtest-61-saves/`: [m], The Cold Bolts.
+
+## Decision
+
+- Ideas 1 and 3. Kept are as many picks or axes as there is work for, two at the least, less those that workers hold, and never more than there are workers without one (16 § Equipment, *Tools and soldiers*). The work is the jobs for the tool: under way, open, or waiting for the tool alone. So a hall with thirty trees to fell still keeps its five axes, and the page says for whom.
+- Members of a squad set to train or on duty by the player count neither as workers nor as holders. An alert changes nothing.
+- A soldier with a real weapon whose squad did not ask for an axe or a pick leaves them to the workers as before. Else a squad of any weapon would put its swords down for the miners' spare picks between two digs.
+- A soldier with an axe may change it for a better one at any time.
+- The weapon list says "axe (5, 2 for work)" in place of "all tools"; a squad of any weapon with nothing but such tools in store reads "Only 3 work tools: order a weapon".
+
+## Replay
+
+`s22-su10-y5-steel`, as it stands: five of the six Cold Bolts have axes 0.1 days later, one axe stays, and the page says it is kept for two woodcutters. No weapon changed hands in the nine days after.

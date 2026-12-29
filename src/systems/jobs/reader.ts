@@ -6,7 +6,7 @@
 import type { EntityId, TileIndex } from '@core/types';
 import type { JobBoard } from './board';
 import type { DeathView } from './death-place';
-import type { Job, JobState } from './state';
+import type { Job, JobState, Tool } from './state';
 
 export interface JobCounts {
   readonly open: number;
@@ -52,6 +52,8 @@ export interface JobsReader {
   laborPriority(labor: string | number): number;
   workersWithLabor(labor: string | number): EntityId[];
   standingOrder(name: string): boolean;
+  /** The jobs there are for a tool: under way, open, or blocked for want of the tool alone (16 § Equipment, *Tools and soldiers*). No copy. */
+  toolWork(tool: Tool): number;
   /** 13's "wants hauling" set size; 0 without 13. */
   wantsHaulingCount(): number;
   /** The job type id of a job. */
@@ -166,6 +168,10 @@ export function makeReader(board: JobBoard): JobsReader {
     laborPriority: (labor) => board.laborPriorities[laborIdx(labor)] ?? 0,
     workersWithLabor: (labor) => board.workers().filter((w) => board.laborEnabled(w, laborIdx(labor))),
     standingOrder: (name) => board.standingOrders[name] === true,
+    toolWork: (tool) => board.ids.reduce((n, id) => {
+      const job = board.jobs.get(id) as Job;
+      return n + (job.tool === tool && (job.state !== 'blocked' || job.blockedReason === 'no_tool') ? 1 : 0);
+    }, 0),
     wantsHaulingCount: () => (board.readers.has('13') ? board.readers.of<{ wantsHaulingCount(): number }>('13').wantsHaulingCount() : 0),
     typeOf: (id) => {
       const j = board.jobs.get(id);

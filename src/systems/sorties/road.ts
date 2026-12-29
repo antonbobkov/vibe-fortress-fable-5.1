@@ -19,7 +19,7 @@ import { talkedTogether } from '@systems/dwarves/ties';
 import { INFECTION_PERMILLE } from '@systems/health/constants';
 import { killCreature } from '@systems/health/tick';
 import { exposed } from '@systems/health/wounds';
-import { WANT } from '@systems/dwarves/needs';
+import { CRITICAL, WANT } from '@systems/dwarves/needs';
 import type { ItemsReader } from '@systems/items/reader';
 import type { ItemFilter } from '@systems/items/search';
 import type { JobsReader } from '@systems/jobs';
@@ -29,7 +29,7 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import type { Way } from '@systems/worldgen';
 import { carriedBy, clothesOf, heldBy, revived, stepOff, stepOn, writeThings } from './away';
 import {
-  CALL_IN_CLEAR, COME_IN_TICKS, EMPTY_FOR_GOOD, FALLEN_DAYS, LOST_DAYS, MARCH_DAYS, MUSTER_DAYS, MUSTER_LOOK_TICKS, MUSTER_NEEDS, MUSTER_REACH, MUSTER_WAIT_DAYS, OVERDUE_DAYS, ROAD_INFECTION_ROLLS, RUNNER_DAYS_AHEAD, RUNNER_MIN_ROAD, SEAL_TICKS, SORTIE_MIN_FIGHTERS, STRAY_DAYS,
+  CALL_IN_CLEAR, COME_IN_TICKS, EMPTY_FOR_GOOD, FALLEN_DAYS, LOST_DAYS, MARCH_DAYS, MUSTER_DAYS, MUSTER_LOOK_TICKS, MUSTER_NEAR, MUSTER_NEAR_LEVELS, MUSTER_NEEDS, MUSTER_REACH, MUSTER_SPARE, MUSTER_WAIT_DAYS, OVERDUE_DAYS, ROAD_INFECTION_ROLLS, RUNNER_DAYS_AHEAD, RUNNER_MIN_ROAD, SEAL_TICKS, SORTIE_MIN_FIGHTERS, STRAY_DAYS,
 } from './constants';
 import type { Captivity } from './held';
 import type { LostThing } from './grudge-things';
@@ -156,6 +156,7 @@ export class Road {
   cancel(s: Sortie, why: CancelWhy, ctx: TickContext, missing: Muster['missing'] = []): void {
     s.state = 'cancelled';
     delete s.stands;
+    delete s.gathered;
     delete s.asked;
     delete s.until;
     ctx.emit({ type: 'SortieCancelled', sortieId: s.id, place: s.order.place, why, missing: missing.map((m) => m.id) });
@@ -163,18 +164,30 @@ export class Road {
 
   /** § The muster: what one who is called sees to before setting out, a need from its mark on; null for one who is not called. */
   marks(s: Sortie | undefined, id: EntityId): Readonly<Record<'thirst' | 'hunger' | 'rest', number>> | null {
-    if (s === undefined || s.state === 'returning' || this.marchTile(s, id) < 0) return null;
-    return s.state === 'mustering' ? MUSTER_NEEDS : WANT;
+    if (s === undefined || s.state !== 'mustering' || s.gathered?.includes(id) === true || this.marchTile(s, id) < 0) return null;
+    return MUSTER_NEEDS;
+  }
+
+  /**
+   * § The muster, *Who waits*: the marks from which one who has come to the depot, or is out of doors on the way to the
+   * edge or there, eats and drinks of what is brought out for the road, and lies down where he is; null for any other.
+   */
+  campMarks(s: Sortie | undefined, id: EntityId, ctx: Pick<TickContext, 'world'>): Readonly<Record<'thirst' | 'hunger' | 'rest', number>> | null {
+    if (s === undefined || (s.state !== 'mustering' && s.state !== 'leaving') || this.marchTile(s, id) < 0) return null;
+    const waits = this.isNear(s, id, ctx) && (this.atPlace(s, id, ctx) || s.gathered?.includes(id) === true);
+    const { map } = ctx.world;
+    if (!waits && (s.state === 'mustering' || !map.hasFlag(this.tileOf(ctx, id), TileFlag.Outdoor))) return null;
+    return { thirst: WANT.thirst, hunger: WANT.hunger, rest: waits ? WANT.rest : CRITICAL.rest as number };
   }
 
   /** Who of the party stands where it is called to, and why the others do not; undefined when nobody is called. */
   atMuster(s: Sortie, ctx: Hall): Muster | undefined {
     if (s.state !== 'mustering' && s.state !== 'leaving') return undefined;
     const here: EntityId[] = [];
-    const missing: { id: EntityId; why: MissingWhy }[] = [];
+    const missing: Muster['missing'][number][] = [];
     for (const id of allOf(s)) {
       if (ctx.world.entities.alive(id) && this.isHere(s, id, ctx)) here.push(id);
-      else missing.push({ id, why: this.whyMissing(s, id, ctx) });
+      else missing.push({ id, why: this.whyMissing(s, id, ctx), ...(s.gathered?.includes(id) === true ? { came: true } : {}) });
     }
     return { here, missing, ...(s.asked === undefined ? {} : { asks: s.asked + MUSTER_WAIT_DAYS * TICKS_PER_DAY }) };
   }
@@ -212,17 +225,30 @@ export class Road {
     const missing = muster.missing.map((m) => m.id);
     // Somebody has turned away since the player was told: it is another party, and another question.
     if (missing.some((id) => !without.includes(id))) return 'precondition_failed';
+    if (s.members.filter((id) => !missing.includes(id)).length < leastOf(s)) return 'too_few';
+    this.leaveAtHome(s, missing, ctx);
+    delete s.asked;
+    delete s.until;
+    return null;
+  }
+
+  /** They are out of it, and the log names them when the others leave. */
+  private leaveAtHome(s: Sortie, missing: readonly EntityId[], ctx: TickContext): void {
     const go = (ids: readonly EntityId[]): EntityId[] => ids.filter((id) => !missing.includes(id));
-    if (go(s.members).length < leastOf(s)) return 'too_few';
     s.members = go(s.members);
     s.hands = go(s.hands);
     s.beasts = go(s.beasts);
     s.stands = (s.stands ?? []).filter(([id]) => !missing.includes(id));
     const stayed = [...(s.stayed ?? []), ...missing.filter((id) => ctx.world.entities.alive(id))];
     if (stayed.length > 0) s.stayed = stayed.sort((a, b) => a - b);
-    delete s.asked;
-    delete s.until;
-    return null;
+  }
+
+  /** § The muster, *One in six*: so few are missing that the others go without them, of all who were ordered. */
+  private spares(s: Sortie, missing: Muster['missing']): boolean {
+    if (s.order.way === 'scout') return false;
+    const gone = missing.length + (s.stayed ?? []).length;
+    const ordered = allOf(s).length + (s.stayed ?? []).length;
+    return gone * MUSTER_SPARE <= ordered && s.members.filter((id) => !missing.some((m) => m.id === id)).length >= leastOf(s);
   }
 
   tick(s: Sortie, ctx: TickContext): void {
@@ -251,12 +277,16 @@ export class Road {
     if (threatNear(ctx.readers, ctx.tick, lairBeast(this.host.place(s.order.place))) !== undefined) { this.cancel(s, 'threat', ctx); return; }
     const dismissed = this.dismissed(s, ctx);
     if (s.members.length < leastOf(s)) { this.cancel(s, 'too_few', ctx, dismissed.map((id) => ({ id, why: 'busy' }))); return; }
+    const come = allOf(s).filter((id) => s.gathered?.includes(id) === true || (ctx.world.entities.alive(id) && this.arrives(s, id, ctx)));
+    if (come.length > (s.gathered?.length ?? 0)) s.gathered = come;
     const { here, missing } = this.atMuster(s, ctx) as Muster;
-    if (missing.length > 0) {
+    const due = ctx.tick >= up || (s.until === undefined && missing.every((m) => NEVER_COMES.includes(m.why)));
+    if (missing.length > 0 && due && this.spares(s, missing)) this.leaveAtHome(s, missing.map((m) => m.id), ctx);
+    else if (missing.length > 0) {
       // Nobody leaves without who is missing but by the player's word; where no word comes, the raid is called off.
       if (s.asked !== undefined) {
         if (ctx.tick >= s.asked + MUSTER_WAIT_DAYS * TICKS_PER_DAY) this.cancel(s, 'too_few', ctx, missing);
-      } else if (ctx.tick >= up || (s.until === undefined && missing.every((m) => NEVER_COMES.includes(m.why)))) {
+      } else if (due) {
         s.asked = ctx.tick;
         ctx.emit({ type: 'SortieShort', sortieId: s.id, place: s.order.place, here, missing: missing.map((m) => m.id), until: ctx.tick + MUSTER_WAIT_DAYS * TICKS_PER_DAY });
       }
@@ -264,6 +294,7 @@ export class Road {
     }
     delete s.asked;
     delete s.until;
+    delete s.gathered;
     if (s.state === 'leaving') { this.leave(s, ctx); return; }
     const gate = this.gate(s, this.tileOf(ctx, s.members[0] as EntityId), ctx);
     if (gate < 0) { this.cancel(s, 'no_way', ctx); return; }
@@ -294,13 +325,42 @@ export class Road {
     return at >= 0 && to >= 0 && Math.max(Math.abs(map.xOf(at) - map.xOf(to)), Math.abs(map.yOf(at) - map.yOf(to))) <= MUSTER_REACH && map.zOf(at) === map.zOf(to);
   }
 
-  /** At its place and still called; one who lies down there while the others wait has come. */
-  private isHere(s: Sortie, id: EntityId, ctx: Hall): boolean {
+  /** Whether one of the party is about its place: near enough to step off with the others. */
+  private isNear(s: Sortie, id: EntityId, ctx: Pick<TickContext, 'world'>): boolean {
+    const { map } = ctx.world;
+    const at = this.tileOf(ctx, id);
+    const to = this.marchTile(s, id);
+    return at >= 0 && to >= 0 && Math.max(Math.abs(map.xOf(at) - map.xOf(to)), Math.abs(map.yOf(at) - map.yOf(to))) <= MUSTER_NEAR && Math.abs(map.zOf(at) - map.zOf(to)) <= MUSTER_NEAR_LEVELS;
+  }
+
+  /** The party has set out for the edge, and he is not about his place there yet. */
+  rises(s: Sortie | undefined, id: EntityId, ctx: Pick<TickContext, 'world'>): boolean {
+    return s?.state === 'leaving' && this.marchTile(s, id) >= 0 && !this.isNear(s, id, ctx);
+  }
+
+  /** Whether one of the party can go at all: a dwarf nothing keeps at home, an animal that can carry. */
+  private isAble(s: Sortie, id: EntityId, ctx: Hall): boolean {
     const { entities } = ctx.world;
-    if (!this.atPlace(s, id, ctx)) return false;
-    if (s.beasts.includes(id)) return carries({ entities, registry: ctx.registry, tick: ctx.tick }, id) > 0;
-    const brain = entities.get(id, C.Brain);
-    return s.state === 'returning' || ((brain?.behavior === 'march' || (brain?.behavior === 'need' && brain.activity === 'sleep')) && staysHome({ entities, readers: ctx.readers }, id) === null);
+    return s.beasts.includes(id) ? carries({ entities, registry: ctx.registry, tick: ctx.tick }, id) > 0 : staysHome({ entities, readers: ctx.readers }, id) === null;
+  }
+
+  /** Called, and not at a fight or on an errand at home: he walks or waits, or eats, drinks or sleeps where he is. */
+  private isFree(s: Sortie, id: EntityId, ctx: Hall): boolean {
+    if (s.beasts.includes(id)) return true;
+    const brain = ctx.world.entities.get(id, C.Brain);
+    return brain?.behavior === 'march' || (brain?.behavior === 'need' && brain.targetTile === this.tileOf(ctx, id) && (brain.activity === 'sleep' || brain.activity === 'hunger' || brain.activity === 'thirst'));
+  }
+
+  /** He has come: he is at his place, and able. */
+  private arrives(s: Sortie, id: EntityId, ctx: Hall): boolean {
+    return this.atPlace(s, id, ctx) && (s.state === 'returning' || (this.isFree(s, id, ctx) && this.isAble(s, id, ctx)));
+  }
+
+  /** § The muster: who has come once has come. From the depot he sets out from wherever he is; off the map he steps with the others when he is about his place. */
+  private isHere(s: Sortie, id: EntityId, ctx: Hall): boolean {
+    if (this.arrives(s, id, ctx)) return true;
+    if (s.gathered?.includes(id) !== true || !this.isAble(s, id, ctx)) return false;
+    return s.state === 'mustering' || (s.state === 'leaving' && this.isNear(s, id, ctx) && this.isFree(s, id, ctx));
   }
 
   /** The nearest standing room about `tile`, a place each. */

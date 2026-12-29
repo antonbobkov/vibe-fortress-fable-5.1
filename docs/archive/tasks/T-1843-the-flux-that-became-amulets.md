@@ -1,6 +1,8 @@
 # T-1843 — The flux that became amulets
 
-**Source:** [play-test 61](../../reports/audits/2026-12-27-playtest-61.md), finding 4 · **Kind:** gameplay · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-28, in 58abd2122, d60a780e7.
+
+**Source:** [play-test 61](../../../reports/audits/2026-12-27-playtest-61.md), finding 4 · **Kind:** gameplay · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

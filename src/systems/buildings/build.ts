@@ -728,6 +728,11 @@ export class BuildingStore {
     return (this.materials[b.material]?.value ?? 0) + row.value * (row.tags.includes('bridge') ? b.footprint.length : 1);
   }
 
+  /** 14 § Value: what a building adds to the fortress's wealth: its value while it stands, a cold hearth's too (§ Carry the hearth), else 0. */
+  wealthOf(b: Building): number {
+    return b.state === 'built' || (b.state === 'ruined' && b.settings['cold'] !== undefined) ? this.valueOf(b) : 0;
+  }
+
   /**
    * 14 § Placement step 3: "if any footprint tile is within 1 of magma or is over a channel to magma
    * (a `magma_*` workshop), every material must be magma-safe (05)". Within 1 is the 26 tiles around
@@ -1186,7 +1191,7 @@ export class BuildingStore {
     // 04: a floodgate, a raised bridge or a locked hatch taken down lets what it kept back go on.
     if (b.state === 'built' && row.tags.some((t) => t === 'blocks_fluid' || t === 'hatch')) this.host.services.terrain.openedWay?.(b.footprint);
     this.unmarkFelling(b);
-    const value = b.state === 'built' ? this.valueOf(b) : 0;
+    const value = this.wealthOf(b);
     // A linked furniture item returns to the ground (14 § Placement); a building's own container
     // (the wagon) leaves its contents where it stood.
     const anchor = this.anchorOf(b);
