@@ -13,8 +13,8 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import type { AnimalsReader } from '@systems/animals';
-import type { ForagingReader } from '@systems/foraging';
 import type { ThreatsReader } from '@systems/threats';
+import { huntWord } from '../fierce-game';
 import { zoneName } from '../messages';
 import type { Strings } from '../strings';
 import { fedLevel, trainStatus } from './animals';
@@ -74,7 +74,7 @@ export function animalFields(ctx: AnimalContext, id: EntityId): AnimalField[] {
     if (r.isDangerous(species)) state.push(strings.get('ui.look.animal.dangerous'));
     if (wild?.hungry === true) state.push(strings.get('ui.look.animal.hungry'));
     row('state', text(state.join(', ')));
-    if (readers.has('09')) row('hunted', text(strings.get(readers.of<ForagingReader>('09').isHuntable(species) ? 'ui.animals.hunt_on' : 'ui.animals.hunt_off')));
+    if (readers.has('09')) row('hunted', text(huntWord(readers, strings, species)));
     if (habit !== undefined) row('habit', text(habit));
     return out;
   }

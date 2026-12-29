@@ -149,6 +149,8 @@ export interface JobsApi {
   setPriority?(jobId: number, priority: number): void;
   /** A dwarf's labor, as `SetLabor` sets it (25 turns `attunement` on for an apprentice); false when refused. */
   setLabor?(workerId: EntityId, labor: string, on: boolean): boolean;
+  /** The blocked jobs of this reason look again now (`11` § Blocking and retry). */
+  trigger?(reason: string): void;
 }
 
 /**
