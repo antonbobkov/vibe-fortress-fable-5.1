@@ -1050,6 +1050,20 @@ export function farmWarm(ctx: PanelContext, plot: FarmPlotFacts, plant: PlantRow
   return temps !== undefined && temps.maxC > plant.maxC ? ctx.strings.get('ui.zone.farm_why_warm') : null;
 }
 
+/** Whether there is soil to farm at the first depth that stays warm all year, under one of the tiles (05 § Temperature model). */
+export function soilBelowFrost(ctx: PanelContext, tiles: readonly TileIndex[]): boolean {
+  const map = ctx.readers.map;
+  const materials = ctx.registry.table<{ id: string; class?: string }>('materials');
+  return tiles.some((tile) => {
+    const [x, y] = [tile % map.w, Math.floor(tile / map.w) % map.h];
+    const z = map.columnSurfaceZ(x, y) - NEAR_SURFACE_DEPTH;
+    if (z < 0) return false;
+    const below = map.index(x, y, z);
+    const kind = map.kindAt(below);
+    return (kind === TileKind.Wall || kind === TileKind.Floor) && materials.byIndex(map.materialAt(below))?.class === 'soil';
+  });
+}
+
 /**
  * `07` § Player-facing behavior: the tiles of the plot below the minimum temperature of the crop
  * standing on them, or of the current season's choice when a tile is empty, with the species that
@@ -1082,12 +1096,12 @@ function drawFarmCold(s: Surface, rect: Rect, ctx: PanelContext, zone: ZoneView,
   const t = s.theme;
   const lines: { line: string; fg: number }[] = [];
   const add = (text: string, help: string): void => {
-    lines.push(...wrapText(text, rect.cols - 2, 2).map((line) => ({ line, fg: t.bad })), ...wrapText(help, rect.cols - 2, 2).map((line) => ({ line, fg: t.dim })));
+    lines.push(...wrapText(text, rect.cols - 2, 2).map((line) => ({ line, fg: t.bad })), ...wrapText(help, rect.cols - 2, 4).map((line) => ({ line, fg: t.dim })));
   };
   const coldest = worstOf(cold);
   if (coldest !== undefined) {
     add(ctx.strings.get('ui.zone.farm_cold', { n: coldest.n, m: zone.tiles.length, min: coldest.row.minC, name: coldest.row.name }),
-      ctx.strings.get('ui.zone.farm_cold_help', { depth: NEAR_SURFACE_DEPTH }));
+      ctx.strings.get(`ui.zone.farm_cold_help_${soilBelowFrost(ctx, zone.tiles) ? 'soil' : 'rock'}`, { depth: NEAR_SURFACE_DEPTH }));
   }
   const hottest = worstOf(hot);
   if (hottest !== undefined) {
@@ -1685,50 +1699,70 @@ export function cropUses(strings: Strings, row: PlantRow): string {
 /**
  * 07 § Player-facing behavior: the plot's most-grown species among its unripe crops, their count,
  * and the day the middle one of them ripens, counted at the seasons' growth percents (a cave crop or a
- * plot under glass at 100); "won't ripen before frost" when it does not within its seasons. Null
+ * plot under glass at 100, but nothing in a season whose nights are too cold for it where it stands); "the cold
+ * holds them back" with no day while it does; "won't ripen before frost" when it does not within its seasons. Null
  * with nothing growing.
  */
 function ripenLine(ctx: PanelContext, plants: PlantsReader, zone: ZoneView, cropIds: readonly EntityId[]): string | null {
   const main = plotRipening(ctx, plants, zone, cropIds);
   if (main === null) return null;
+  const season = seasonName(ctx.strings, SEASON_NAMES[main.season] ?? '');
+  if (main.held) return ctx.strings.get(main.days === null ? 'ui.zone.farm_held' : 'ui.zone.farm_held_until', { n: main.n, name: main.name, season: season.toLowerCase() });
   if (main.days === null) return ctx.strings.get('ui.zone.farm_ripe_never', { n: main.n, name: main.name });
-  return ctx.strings.get('ui.zone.farm_ripe_about', { n: main.n, name: main.name, season: seasonName(ctx.strings, SEASON_NAMES[main.season] ?? ''), day: main.day });
+  return ctx.strings.get('ui.zone.farm_ripe_about', { n: main.n, name: main.name, season, day: main.day });
 }
 
-/** A plot's most-grown unripe species, how many of them, and the days until the middle one ripens with the date it falls on (`days` null: not within its seasons). */
-export interface PlotRipening { readonly n: number; readonly name: string; readonly days: number | null; readonly season: number; readonly day: number }
+/**
+ * A plot's most-grown unripe species, how many of them, and the days until the middle one ripens with the date it falls on (`days`
+ * null: not within its seasons). With `held` the cold stops the middle one for a part of each day of this season, so that no day
+ * can be named (T-1850): `days` and the date are then those of the first season in which it grows again, null in none.
+ */
+export interface PlotRipening { readonly n: number; readonly name: string; readonly days: number | null; readonly season: number; readonly day: number; readonly held: boolean }
 
 /** {@link ripenLine}'s reckoning, which the calendar reads too; null with nothing growing. */
 export function plotRipening(ctx: PanelContext, plants: PlantsReader, zone: ZoneView, cropIds: readonly EntityId[]): PlotRipening | null {
-  const bySpecies = new Map<string, { row: PlantRow; left: number[] }>();
+  const { calendar, map } = ctx.readers;
+  const materials = ctx.readers.has('05') ? ctx.readers.of<MaterialsReader>('05') : null;
+  const skylit = allSkylit(map, zone.tiles);
+  const growth = seasonGrowthOf(ctx.readers);
+  type Crop = { readonly left: number; readonly tile: TileIndex };
+  const bySpecies = new Map<string, { row: PlantRow; crops: Crop[] }>();
   for (const id of cropIds) {
     const info = plants.cropInfo(id);
     if (info === undefined || info.stage >= CROP_STAGE_MAX && info.percent >= 100) continue;
     const row = plants.def(info.species);
     if (row === undefined) continue;
-    const entry = bySpecies.get(row.id) ?? { row, left: [] };
-    entry.left.push((CROP_STAGE_MAX + 1 - info.stage - info.percent / 100) * (row.stageDays ?? 0));
+    const entry = bySpecies.get(row.id) ?? { row, crops: [] };
+    entry.crops.push({ left: (CROP_STAGE_MAX + 1 - info.stage - info.percent / 100) * (row.stageDays ?? 0), tile: info.tile });
     bySpecies.set(row.id, entry);
   }
-  let main: { row: PlantRow; left: number[] } | undefined;
-  for (const entry of bySpecies.values()) if (main === undefined || entry.left.length > main.left.length) main = entry;
+  let main: { row: PlantRow; crops: Crop[] } | undefined;
+  for (const entry of bySpecies.values()) if (main === undefined || entry.crops.length > main.crops.length) main = entry;
   if (main === undefined) return null;
-  const left = [...main.left].sort((a, b) => a - b)[Math.floor(main.left.length / 2)] ?? 0;
-  const cave = main.row.kind === 'cave_crop' || allSkylit(ctx.readers.map, zone.tiles);
-  const calendar = ctx.readers.calendar;
-  let season = calendar.season;
-  let day = calendar.dayOfSeason;
-  const growth = seasonGrowthOf(ctx.readers);
-  let grown = 0;
-  const said = { n: main.left.length, name: main.row.name };
-  for (let k = 0; k <= DAYS_PER_SEASON * 4; k += 1) {
-    if (grown >= left) return { ...said, days: k, season, day };
-    const grows = cave || main.row.seasons === undefined || main.row.seasons.includes(season);
-    // A surface crop out of its seasons in winter dies of frost (07 § Growth).
-    if (!cave && season === 3 && !grows) break;
-    grown += grows ? (cave ? 100 : growth(season)) / 100 : 0;
-    day += 1;
-    if (day > DAYS_PER_SEASON) { day = 1; season = (season + 1) % 4; }
-  }
-  return { ...said, days: null, season, day };
+  const { row, crops } = main;
+  const cave = row.kind === 'cave_crop' || skylit;
+  /** Whether a cave crop on the tile stands still for a part of a clear day of the season. */
+  const cold = (tile: TileIndex, season: number): boolean => cave && materials !== null && materials.seasonTempRangeAt(tile, season)[0] < row.minC;
+  const said = { n: crops.length, name: row.name };
+  const outlook = (crop: Crop): PlotRipening => {
+    let season = calendar.season;
+    let day = calendar.dayOfSeason;
+    const stops = [0, 1, 2, 3].map((k) => cold(crop.tile, k));
+    const held = stops[season] === true && crop.left > 0;
+    let grown = 0;
+    for (let k = 0; k <= DAYS_PER_SEASON * 4; k += 1) {
+      if (held ? stops[season] !== true : grown >= crop.left) return { ...said, days: k, season, day, held };
+      const grows = cave ? stops[season] !== true : row.seasons === undefined || row.seasons.includes(season);
+      // A surface crop out of its seasons in winter dies of frost (07 § Growth).
+      if (!cave && season === 3 && !grows) break;
+      grown += grows ? (cave ? 100 : growth(season)) / 100 : 0;
+      day += 1;
+      if (day > DAYS_PER_SEASON) { day = 1; season = (season + 1) % 4; }
+    }
+    return { ...said, days: null, season, day, held };
+  };
+  // The middle crop, by the days to it; those the cold holds come last.
+  const last = (r: PlotRipening): number => (r.held ? 1e6 : 0) + (r.days ?? 1e5);
+  const all = crops.map(outlook).sort((a, b) => last(a) - last(b));
+  return all[Math.floor(all.length / 2)] ?? null;
 }
