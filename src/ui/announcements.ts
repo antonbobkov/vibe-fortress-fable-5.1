@@ -2546,7 +2546,7 @@ export class AnnouncementLog {
   /**
    * 24 § Announcements and the log, No way home: who is shut in, where, and the one cut that lets them out: "Frida
    * Oakhand (Thane) is shut in at (69,60,z9), with no way home. Only the rock at (70,63,z9) is between: dig it out,
-   * [d]." A note; its focus is the place, its subject the first of them.
+   * [d]." An alert; its focus is the place, its subject the first of them.
    */
   noWayHomeNote(readers: ReaderSet, shut: NoWayHome, tick: number): Announced {
     const s = this.strings;
@@ -2556,9 +2556,9 @@ export class AnnouncementLog {
     const out = shut.out === null ? betweenText(env, shut.tile, others) ?? s.get('announce.no_way_home.out.stair')
       : s.get(`announce.no_way_home.out.${shut.out.by}`, { ...map.unpack(shut.out.tile) });
     const key = `announce.no_way_home.${shut.ids.length === 1 ? 'one' : 'many'}`;
-    const line = this.append('note', s.get(key, { who: listText(s, this.shutNames(readers, shut.ids), 'and'), ...map.unpack(shut.tile), out }), tick, shut.tile, undefined, key);
+    const line = this.append('alert', s.get(key, { who: listText(s, this.shutNames(readers, shut.ids), 'and'), ...map.unpack(shut.tile), out }), tick, shut.tile, undefined, key);
     line.subject = shut.ids[0] as EntityId;
-    return { line, severity: 'note', focus: shut.tile };
+    return { line, severity: 'alert', focus: shut.tile };
   }
 
   /** Whether that note named the first of `ids` within `CUT_OFF_MEANT_DAYS`, by the lines still in the log. */
