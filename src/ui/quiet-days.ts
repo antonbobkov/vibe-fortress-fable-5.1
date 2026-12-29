@@ -329,7 +329,7 @@ function liked(e: Evening, id: EntityId): { readonly name: string; readonly inde
 }
 const stock = (e: Evening, material: number): number => (e.env.readers.has('13') ? e.env.readers.of<ItemsReader>('13').countAvailable({ materialId: material }) : 0);
 
-/** Nothing is going on: no raid, no alert, nobody hurt or lying unburied, nobody away or at the door, and no evening kept. */
+/** Nothing is going on: no raid, no alert, nobody hurt or lying unburied, nobody away, and no evening kept. */
 export function hallIsCalm(readers: ReaderSet): boolean {
   if (!readers.has('10') || !readers.has('14') || raidOnMap(readers)) return false;
   const dwarves = readers.of<DwarvesReader>('10');
