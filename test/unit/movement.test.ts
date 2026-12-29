@@ -90,6 +90,27 @@ function corridor(): Map3D {
 }
 
 describe('T-M0-09 movement: moveAlongPath steps', () => {
+  it('keeps nothing of the walk of one who died on his way, nor reads it out of an older save', () => {
+    const h = harness(corridor());
+    const [near, far] = [h.map.index(1, 2, 0), h.map.index(10, 2, 0)];
+    const id = spawnWalker(h, near);
+    const other = spawnWalker(h, near);
+    for (const m of [id, other]) h.movement.walkTo(m, far, 'job', h.ctx);
+    h.pathing.pathfinder.tick();
+    h.movement.walkTo(id, far, 'job', h.ctx);
+    // He follows one path and has asked for another, to where his quarry has stepped.
+    h.movement.walkTo(id, far - 1, 'job', h.ctx);
+    const [walks, paths] = [h.movement.saveState(), h.pathing.pathfinder.saveState()];
+    expect([walks.walks.length, paths.requests.length]).toEqual([2, 3]);
+    h.entities.destroy(id);
+    expect(h.movement.saveState().walks.map((w) => w[0])).toEqual([other]);
+    expect(h.pathing.pathfinder.saveState().requests.map((r) => r.entity)).toEqual([other]);
+    h.pathing.pathfinder.loadState(paths);
+    h.movement.loadState(walks);
+    expect(h.movement.saveState().walks.map((w) => w[0])).toEqual([other]);
+    expect(h.pathing.pathfinder.saveState().requests.map((r) => r.entity)).toEqual([other]);
+  });
+
   it('a mover with no path is idle', () => {
     const h = harness(corridor());
     const id = spawnWalker(h, h.map.index(1, 2, 0));

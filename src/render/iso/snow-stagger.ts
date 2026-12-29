@@ -44,6 +44,8 @@ interface Change {
   readonly z: number;
   readonly tick: number;
   readonly edges: readonly number[];
+  /** The stages whose tick a frame has come to: their layers are marked. */
+  done: number;
 }
 
 /** One renderer's memory: the map heard on, the staggered tiles and the chunks changed. */
@@ -100,9 +102,10 @@ export function hearSnow(scene: SceneLayers, events: readonly GameEvent[]): void
     st.changes.length = 0;
   }
   const tick = readers.calendar.tick;
-  // What has settled is forgotten.
+  // What has settled is forgotten; a chunk only once a frame has marked its last stage. At eight ticks a frame
+  // the next hour's snow may be heard with no frame since then, and with the glyph map up there is none for days.
   for (const [i, p] of st.tiles) if (p.at <= tick) st.tiles.delete(i);
-  for (let n = st.changes.length - 1; n >= 0; n -= 1) if (stageTick((st.changes[n] as Change).tick, ISO_SNOW_STAGGER_STAGES) <= tick) st.changes.splice(n, 1);
+  for (let n = st.changes.length - 1; n >= 0; n -= 1) if ((st.changes[n] as Change).done === ISO_SNOW_STAGGER_STAGES) st.changes.splice(n, 1);
   const changed = new Set<TileIndex>();
   for (const e of events) if (e.type === 'TilesChanged' && Array.isArray(e['tiles'])) for (const i of e['tiles'] as number[]) changed.add(i);
   const cols = Math.ceil(map.w / CHUNK_SIZE);
@@ -132,7 +135,10 @@ export function hearSnow(scene: SceneLayers, events: readonly GameEvent[]): void
       st.tiles.set(i, { snowed: !covered, at: stageTick(tick, stage) });
       edges[stage] = (edges[stage] as number) | edgesOf(x, y, map);
     }
-    st.changes.push({ cx, cy, z, tick, edges });
+    // One change a chunk: what an earlier one still owes the chunks beside it is owed with this one's first stage.
+    const old = st.changes.findIndex((ch) => ch.cx === cx && ch.cy === cy && ch.z === z);
+    if (old >= 0) for (const e of (st.changes.splice(old, 1)[0] as Change).edges) edges[1] = (edges[1] as number) | e;
+    st.changes.push({ cx, cy, z, tick, edges, done: 0 });
   }
 }
 
@@ -140,21 +146,20 @@ registerEventRule(hearSnow);
 
 /**
  * At each stage's tick, the changed chunks' layers on their level built again whole, and those
- * across the edges a tile of that stage lies on. Each cache marks each stage once.
+ * across the edges a tile of that stage lies on. A scene has one cache, which marks each stage once.
  */
 registerDirtyPoll((owner) => {
-  const marked = new WeakMap<Change, number>();
   return (readers, marks) => {
     if (owner === null) return;
     const st = staggers.get(owner);
     if (st === undefined || st.changes.length === 0 || st.map !== readers.map) return;
     const tick = readers.calendar.tick;
     for (const ch of st.changes) {
-      const done = marked.get(ch) ?? 0;
+      const { done } = ch;
       let stage = done;
       while (stage < ISO_SNOW_STAGGER_STAGES && stageTick(ch.tick, stage + 1) <= tick) stage += 1;
       if (stage === done) continue;
-      marked.set(ch, stage);
+      ch.done = stage;
       marks.redraw(ch.cx, ch.cy, ch.z);
       let edges = 0;
       for (let s = done + 1; s <= stage; s += 1) edges |= ch.edges[s] as number;
