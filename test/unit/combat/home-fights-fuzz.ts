@@ -15,6 +15,7 @@ import type { GameEvent } from '@core/events';
 import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import { AnimalsSystem } from '@systems/animals';
+import type { BuildingsReader } from '@systems/buildings';
 import { WATCH_HOURS } from '@systems/dwarves/constants';
 import type { CavernMonsterInfo } from '@systems/threats/caverns';
 import { CALL_DAYS, CALL_DUEL_DAYS } from '@systems/threats/constants';
@@ -111,6 +112,7 @@ export function playHomeFights(options: { readonly seed: number; readonly days: 
     const has = (type: string): number => ents().with(C.Item).filter((id) => ents().get(id, C.Item)?.type === items.index(type)).reduce((n, id) => n + (ents().get(id, C.Item)?.count ?? 0), 0);
     if (has('easy_meal') < 300) w.spawnItem('easy_meal', 'dimcap', w.index(29, 20, TOP), 300, 1);
     if (has('drink') < 300) w.spawnItem('drink', 'ale', w.index(31, 20, TOP), 300, 1);
+    if (has('cage') < 3) w.spawnItem('cage', 'oak', w.index(34, 21, TOP), 3, 1);
     if (has('bandage') < 10) w.spawnItem('bandage', 'flax_cloth', w.index(33, 21, TOP), 10, 1);
     if (people().length < 14) w.spawnDwarf({ at: standAt(w, w.index(16 + roll(8), 20, TOP)), ageYears: 30, skills: { medicine: roll(6) } });
     for (const id of squads()) { const s = ents().get(id, C.Squad)!; if (s.members.length < 3 && roll(2) === 0) { const free = people().filter((p) => !ents().has(p, C.Soldier)); const more = pick(free); if (more !== undefined) command({ type: 'SetSquadMembers', squadId: id, members: [...s.members, more] }); } }
@@ -121,6 +123,8 @@ export function playHomeFights(options: { readonly seed: number; readonly days: 
   const spots = (): TileIndex => pick([w.index(6 + roll(3), 12, TOP), w.index(14 + roll(40), 12, TOP), w.index(20 + roll(10), 20, TOP), w.index(14 + roll(40), 12, G), w.index(59, 13, TOP), w.index(7 + roll(6), 10, Z), w.index(14 + roll(40), 22, G2)])!;
   const hurt = (id: EntityId, part: string, amount: number, by: EntityId): void => { world().emit({ type: 'DamageDealt', defenderId: id, part, damageType: pick(['edge', 'pierce', 'blunt']), amount, attackerId: by, weaponId: 0 } as never); };
   const order = (what: Record<string, unknown>): string => command({ type: 'SquadOrder', squadId: pick(squads()) ?? 0, order: what });
+  const snares = (): TileIndex[] => ents().with(C.Building).filter((id) => ents().alive(id)).map((id) => w.readers.of<BuildingsReader>('14').get(id)).flatMap((b) => (b?.typeId === 'cage_trap' && b.state === 'built' ? [b.origin] : []));
+  const cages = (): EntityId[] => ents().with(C.Item).filter((id) => (ents().get(id, C.Item)?.occupantId ?? 0) !== 0);
   const deeds: readonly (readonly [number, () => void])[] = [
     [8, () => { const id = pick(foes()); if (id !== undefined) tell(`order kill ${id} ${order({ kind: 'kill', targetId: id })}`); }],
     [4, () => tell(`order station ${order({ kind: 'station', tile: spots() })}`)],
@@ -152,6 +156,12 @@ export function playHomeFights(options: { readonly seed: number; readonly days: 
     [2, () => { const [x, y, z] = pick([[way.x, 11, TOP], [57, 12, TOP], [6, 11, TOP], [24, 15, TOP]] as const)!; tell(`plan ${command({ type: 'PlaceBuilding', buildingType: 'door', origin: w.index(x, y, z), orientation: 0, materialChoice: 0 })}`); }],
     [3, () => { const P = ents().with(C.Party).find((id) => ents().get(id, C.Party)?.shutIn !== undefined); if (P !== undefined) tell(`answer ${command({ type: 'AnswerRaiders', partyId: P, answer: pick(['yes', 'no']) })}`); }],
     [2, () => { const id = pick(people()); if (id !== undefined && !ents().has(id, C.Patient)) { w.setNeed(id, pick(['rest', 'hunger', 'thirst'])!, 5); tell(`tire ${id}`); } }],
+    [3, () => { const tile = pick([w.index(way.x, 10 + roll(3), TOP), w.index(6 + roll(6), 12, TOP), w.index(50 + roll(8), 12, TOP), w.index(14 + roll(40), 12, G), w.index(way.x + 1 + roll(5), way.y, Z)])!;
+      if (snares().length < 5 && w.game.map.buildingAtTile(tile) === 0 && w.readers.pathing.passable(tile, 'walker')) tell(`snare ${w.build('cage_trap', tile, 'iron')}`); }],
+    [3, () => { const [id, trap] = [pick(foes().filter((f) => (ents().get(f, C.Creature)?.cagedIn ?? 0) === 0)), pick(snares())]; if (id === undefined || trap === undefined) return;
+      w.movement.teleport(id, trap); tell(`snatch ${id}`); }],
+    [3, () => { const cage = pick(cages()); if (cage !== undefined) tell(`let out ${command({ type: 'ReleaseCaged', cageId: cage })}`); }],
+    [1, () => { const cage = pick(cages()); if (cage !== undefined) { world().services.items?.destroy(cage, 'burnt'); tell('burn a cage'); } }],
   ];
   const total = deeds.reduce((n, [weight]) => n + weight, 0);
   const deed = (): void => { let k = roll(total); for (const [weight, act] of deeds) { if (k < weight) { act(); return; } k -= weight; } };
