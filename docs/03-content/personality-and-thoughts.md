@@ -320,12 +320,12 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `grudge_struck` | "The grudge book is a line shorter." | +4 | 168 | linear | 2 | pride | `GrudgeStruck` a line struck, not sold (everyone) |
 | `got_mine_back` | "They went and got what was mine." | +6 | 336 | linear | 1 | pride | `GrudgeStruck` the owners of what came home |
 | `went_for_my_work` | "They went all that way for something I made." | +5 | 336 | linear | 1 | craft | `GrudgeStruck` the makers of what came home, where another owned it or nobody did |
-| `grudge_avenged` | "{name} is answered for." | +8 | 336 | linear | 1 | pride | `GrudgeStruck` the friends of its dead; `{name}` is their names |
+| `grudge_avenged` | "That was for {name}." | +8 | 336 | linear | 1 | pride | `GrudgeStruck` the friends of its dead; `{name}` is their names |
 | `cat_left_a_rat` | "Found a rat in the bed. The cat meant well." | +1 | 24 | linear | 1 | comfort | `VerminKilled` with a `gift`: the owner of the cat, whose bed it is |
 | `rats_in_the_larder` | "There are rats in the larder." | −2 | 24 | halflife | 1 | comfort | `MealEaten` while `LARDER_RATS` vermin or more live in the hall (08 § Vermin) |
 | `woken_by_geese` | "The geese woke me. It was the caravan." | −1 | 12 | halflife | 1 | comfort | `SentryCalled` for a stranger: each dwarf asleep within `GEESE_WAKE_RADIUS` of the animal |
 | `saw_another_valley` | "Saw another valley. Ours is better." | +4 | 336 | linear | 1 | comfort | `SortieReturned`: each of the party or the scouts who came home, when none of them died |
-| `went_for_it` | "We went for {item}. We have it." | +5 | 336 | linear | 1 | pride | `SortieReturned` with a good that the order named first: each who came home; `{item}` is the good |
+| `went_for_it` | "We went for {item}. We have it." | +5 | 336 | linear | 1 | pride | `SortieReturned` with a good that the order named first: each who came home; `{item}` is the good, one thing with its article ("a short sword") |
 | `left_one_there` | "We left {name} there." | −6 | 336 | halflife | 1 | loss | `SortieReturned` with one whose body was not brought, or whom a people kept: each who came home; `{name}` is their names |
 | `counted_them_home` | "They are back. I counted them twice." | +3 | 72 | linear | 1 | none | `SortieReturned` of a party with nobody missing: everyone who stayed |
 | `one_short_at_the_gate` | "They came in at the gate, and I went on counting. My friend was not with them." | −5 | 336 | halflife | 1 | loss | `SortieReturned`: the friends of each of the dead who stayed at home |

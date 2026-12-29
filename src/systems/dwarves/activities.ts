@@ -792,13 +792,17 @@ export class Activities {
     return chairs.length > 0 ? nearest(ctx, from, chairs) : hallStand(ctx, id, allowed);
   }
 
+  /** Conscious and not asleep. */
+  private awake(ctx: TickContext, id: EntityId): boolean {
+    if (ctx.readers.has('17') && !ctx.readers.of<{ isConscious(id: EntityId): boolean }>('17').isConscious(id)) return false;
+    const p = this.plans.get(id);
+    return p === undefined || p.need !== 'rest' || p.phase !== 'use';
+  }
+
   /** Awake and not walking. */
   private canTalk(ctx: TickContext, id: EntityId): boolean {
     const entities = ctx.world.entities;
-    if (!entities.alive(id) || !entities.has(id, C.Brain) || tile(ctx, id) < 0) return false;
-    if (ctx.readers.has('17') && !ctx.readers.of<{ isConscious(id: EntityId): boolean }>('17').isConscious(id)) return false;
-    const p = this.plans.get(id);
-    if (p !== undefined && p.need === 'rest' && p.phase === 'use') return false;
+    if (!entities.alive(id) || !entities.has(id, C.Brain) || tile(ctx, id) < 0 || !this.awake(ctx, id)) return false;
     return (ctx.world.services.movement?.walkTarget(id) ?? -1) < 0;
   }
 
@@ -861,7 +865,7 @@ export class Activities {
 
   /**
    * The partner of a dwarf seated on a hall errand whose social need is at its want threshold: as
-   * on a social errand, any other dwarf within reach that is not asleep; a friend first, then by id.
+   * on a social errand, any other dwarf within reach that is awake; a friend first, then by id.
    */
   private hallPartner(ctx: TickContext, id: EntityId, at: TileIndex): EntityId {
     if ((ctx.world.entities.get(id, C.Needs)?.social ?? 0) < WANT.social || !ctx.readers.has('spatial')) return 0;
@@ -870,8 +874,7 @@ export class Activities {
     for (const other of ctx.readers.spatial.inRadius(at, 2, 'creature')) {
       if (other === id || !ctx.world.entities.alive(other) || !ctx.world.entities.has(other, C.Brain) || !ctx.world.entities.has(other, C.Needs)) continue;
       if (!inTalkReach(ctx, at, tile(ctx, other))) continue;
-      const plan = this.plans.get(other);
-      if (plan !== undefined && plan.need === 'rest' && plan.phase === 'use') continue;
+      if (!this.awake(ctx, other)) continue;
       if (friends.includes(other)) return other;
       if (partner === 0) partner = other;
     }
@@ -1274,8 +1277,7 @@ export class Activities {
           const ctile = tile(ctx, cid);
           if (ctile < 0 || m.zOf(ctile) !== az) continue;
           if (Math.max(Math.abs(m.xOf(ctile) - ax), Math.abs(m.yOf(ctile) - ay)) > 2) continue;
-          const cplan = this.plans.get(cid);
-          if (cplan !== undefined && cplan.need === 'rest' && cplan.phase === 'use') continue;
+          if (!this.awake(ctx, cid)) continue;
           candidates.push(cid);
         }
         candidates.sort((c1, c2) => {
@@ -1406,13 +1408,13 @@ export class Activities {
         bedding: p.itemId === 0 ? 'none' : (buildings(ctx)?.bedding(p.itemId) ?? 'none'), bedType: bed?.typeId ?? '', walked: p.walked ?? 0 });
     } else if (p.need === 'social') {
       const partner = p.partner;
-      if (partner !== 0 && ctx.world.entities.alive(partner)) this.talked(ctx, id, partner);
+      if (partner !== 0 && ctx.world.entities.alive(partner) && this.awake(ctx, partner)) this.talked(ctx, id, partner);
     } else if (p.need === 'comfort') {
       change('comfort', p.roomTier >= 2 ? 40 : 20);
       ctx.emit({ type: 'Sat', id, roomTier: p.roomTier, ...(p.wake === undefined ? {} : { wake: p.wake }), ...(p.embers === true ? { embers: true } : {}) });
       hearthTime(SIT_TICKS);
       // The sit was also the talk, with the partner found from the seat, as on a social errand.
-      if (p.hall === true && p.partner !== 0 && !this.talks.has(id) && ctx.world.entities.alive(p.partner)) this.talked(ctx, id, p.partner);
+      if (p.hall === true && p.partner !== 0 && !this.talks.has(id) && ctx.world.entities.alive(p.partner) && this.awake(ctx, p.partner)) this.talked(ctx, id, p.partner);
       if (p.hall === true && !this.talks.has(id)) {
         // The sit could not relieve everything (nobody to talk to): do not come straight back.
         const after = ctx.world.entities.get(id, C.Needs);
