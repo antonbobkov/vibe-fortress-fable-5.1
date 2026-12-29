@@ -8,7 +8,7 @@ What a week of features merged on light tests did to the game: long halls played
 - **One crash was found, in random play,** and mended: goods of no known material stopped the harvest evening. A player cannot get such goods; a test hall made them.
 - **Three ways a loaded game parted from the same game played on** are mended.
 - **It is much faster:** a tick in Year 5 costs 5.1 ms instead of 9.1.
-- **Ambushes at the front door killed more dwarves at perils 1 to 3** than a week ago; at peril 4 far fewer die. Mostly it was the script, which called its soldiers late. With that mended ambushes kill 61 in six nine-year halls, not 149; a week ago it was 35. Part of what is left is the game's: soldiers crowd onto one stair (T-1836).
+- **Ambushes at the front door killed more dwarves at perils 1 to 3** than a week ago; at peril 4 far fewer die. With the newest code and the script mended, ambushes kill 61 in six nine-year halls, not 149; a week ago it was 35. The script, which called its soldiers late, is only a part: on the same code, mending it took ambush deaths in ten five-year halls from 76 to 64. Soldiers crowd onto one stair, and that is the game's (T-1836).
 - **Deaths in raids and sieges at perils 1 to 3 are up too,** and that is not explained: 55 a week ago, 86 on 12-27, 120 tonight, most of tonight's in two halls.
 
 ## What was tested
