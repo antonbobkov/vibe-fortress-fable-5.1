@@ -1,5 +1,7 @@
 # T-1839 — Meals kept for the Thane's supper rot or are carried off while the page is all ticks
 
+**Closed:** 2026-12-28.
+
 **Source:** play-test 61 (`reports/audits/2026-12-27-playtest-61.md`), finding 8 · **Kind:** bug · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen

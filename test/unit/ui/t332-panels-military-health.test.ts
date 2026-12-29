@@ -193,8 +193,10 @@ describe('T-332 panels: military, threats, hospital, creature health, and combat
       'Soap: 0/0', 'Brimstone salve: 0/0',
     ]);
     for (const row of rows.slice(12, 22)) expect(row).toMatch(/\[-\]\[\+\]$/);
-    expect(rows[22]).toBe('Patients:');
-    expect(rows[23]).toContain(`${patientName}: suturing`);
+    // T-1837: with bandages wanted and only cloth to be had, that cloth serves, wrapped under itself.
+    expect(rows.slice(22, 25).join(' ').replace(/ +/g, ' ')).toBe("No bandages: cloth serves, a whole one to a wound. A clothier's shop cuts four from one.");
+    expect(rows[25]).toBe('Patients:');
+    expect(rows[26]).toContain(`${patientName}: suturing`);
     expect(rows[31]).toBe('[x] remove zone  [e] resize');
   });
 

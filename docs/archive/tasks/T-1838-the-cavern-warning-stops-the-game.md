@@ -1,5 +1,7 @@
 # T-1838 — The warning of a beast in a cavern comes a second before the fight
 
+**Closed:** 2026-12-28.
+
 **Source:** play-test 61 (`reports/audits/2026-12-27-playtest-61.md`), finding 7 · **Kind:** bug · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen

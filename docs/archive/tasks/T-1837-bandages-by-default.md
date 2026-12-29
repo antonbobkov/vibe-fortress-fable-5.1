@@ -1,5 +1,7 @@
 # T-1837 — A hospital asks for no bandages, and the player learns it from a death
 
+**Closed:** 2026-12-28.
+
 **Source:** play-test 61 (`reports/audits/2026-12-27-playtest-61.md`), finding 5 · **Kind:** bug · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen

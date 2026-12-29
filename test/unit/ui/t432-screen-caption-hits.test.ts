@@ -208,8 +208,8 @@ describe('T-432 the hospital supply buttons', () => {
     // The last cell of each runs its own button.
     plus?.action();
     expect(f.sent.map((c) => c.type)).toEqual(['SetHospitalSupplies']);
-    expect((f.sent[0] as unknown as { wants: Record<string, number> }).wants.cloth).toBe(11);
+    expect((f.sent[0] as unknown as { wants: Record<string, number> }).wants.cloth).toBe(7);
     minus?.action();
-    expect((f.sent[1] as unknown as { wants: Record<string, number> }).wants.cloth).toBe(9);
+    expect((f.sent[1] as unknown as { wants: Record<string, number> }).wants.cloth).toBe(5);
   });
 });
