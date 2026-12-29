@@ -193,7 +193,7 @@ class Watch {
  */
 const FORK_TICKS = 1800;
 const flag = globalThis as { NO_STAIR?: boolean };
-interface Side { dead: [number, string, boolean][]; foes: number; held: number; onStair: number; end?: string }
+interface Side { dead: [number, string, boolean][]; foes: number; held: number; onStair: number; trace: string[] }
 class Forks {
   readonly rows: { sprung: number; party: number; size: number; soldiers: number; a: Side; b: Side }[] = [];
   private b: HeadlessGame | null = null;
@@ -230,7 +230,7 @@ class Forks {
     const { entities } = g.world;
     if (side === 'a' && e.type === 'AmbushSprung' && this.b !== null && this.row === null) {
       const members = entities.get(Number(e['partyId']), C.Party)?.members.length ?? 0;
-      const none = (): Side => ({ dead: [], foes: 0, held: 0, onStair: 0 });
+      const none = (): Side => ({ dead: [], foes: 0, held: 0, onStair: 0, trace: [] });
       this.row = { sprung: g.tick, party: Number(e['partyId']), size: members, soldiers: entities.with(C.Soldier).length, a: none(), b: none() };
       this.rows.push(this.row);
     }
@@ -243,6 +243,12 @@ class Forks {
   private look(g: HeadlessGame, side: Side): void {
     const { entities } = g.world;
     if (entities.with(C.Squad).some((id) => { const s = entities.get(id, C.Squad)?.stairEnd; return s !== undefined && g.tick - s.seen <= 1 && s.closed !== true; })) side.held += 1;
+    if (this.row !== null && (g.tick - this.row.sprung) % 20 === 0) {
+      const at = (id: number): string => { const p = entities.get(id as never, C.Position); return p === undefined ? '-' : `${p.x},${p.y},${p.z}${entities.get(id as never, C.Body)?.conscious === false ? 'U' : ''}`; };
+      const ends = entities.with(C.Squad).map((id) => entities.get(id, C.Squad)?.stairEnd).filter((e) => e !== undefined).map((e) => `${JSON.stringify(g.map.unpack(e.tile))} since ${e.since - (this.row?.sprung ?? 0)}${e.closed === true ? ' closed' : ''}`);
+      const kills = entities.with(C.Squad).map((id) => entities.get(id, C.Squad)?.orders[0]?.kind ?? 'none');
+      side.trace.push(`${g.tick - this.row.sprung} S ${entities.with(C.Soldier).map((id) => `${at(id)}${entities.get(id, C.Soldier)?.onDuty === true ? '' : 'off'}`).join(' ')} F ${(entities.get(this.row.party as never, C.Party)?.members ?? []).map(at).join(' ')} E ${ends.join(';')} ${kills.join()}`);
+    }
     const foes = new Set(entities.with(C.Hostile).flatMap((id) => { const p = entities.get(id, C.Position); return p === undefined || entities.get(id, C.Hostile)?.stealthed === true ? [] : [g.map.index(p.x, p.y, p.z)]; }));
     if (entities.with(C.Soldier).some((id) => { const p = entities.get(id, C.Position); if (p === undefined) return false; const t = g.map.index(p.x, p.y, p.z); return g.map.kindAt(t) >= 5 && g.map.kindAt(t) <= 6 && foes.has(t); })) side.onStair += 1;
   }
