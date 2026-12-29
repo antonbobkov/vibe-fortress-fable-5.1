@@ -443,7 +443,7 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     hearthRefusal: (origin) => buildings.hearthRefusal(origin),
     value: (id) => {
       const b = buildings.get(id);
-      return b === undefined || b.state !== 'built' ? 0 : buildings.valueOf(b);
+      return b === undefined ? 0 : buildings.wealthOf(b);
     },
     wants: (id) => {
       const on = coming(id);
