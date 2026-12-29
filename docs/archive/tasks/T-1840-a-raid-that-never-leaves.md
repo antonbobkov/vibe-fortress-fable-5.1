@@ -52,7 +52,7 @@ From `s25-su15-y5-before-the-boar`, ordered 0, 4, 8, 12, 16 and 20 hours later. 
 
 | Sent | Days until they left | Left at home |
 |---|---|---|
-| both squads and a medic, 13 | 2.4, 1.6, 1.9, 1.8, 1.3, 1.5 | one hurt by a badger, twice |
+| both squads and a medic, 13 (with the batch merged) | 2.4, 1.6, 1.9, 1.7, 1.3, 1.5 | one hurt by a badger, once |
 | The Hearthguard and a medic, 7 | 2.2, 1.6, 1.6, 1.4, 1.2, 1.5 | nobody |
 | The Cold Bolts and a medic, 7 | 1.4, 1.5, 1.9, 1.7, 1.4, 1.5 | one hurt by a badger, twice |
 
