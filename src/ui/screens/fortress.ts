@@ -1417,7 +1417,7 @@ export class FortressScreen implements Screen {
     else { this.cut = null; this.placed = null; }
     // Reduced motion: no flash; the alert line's own `!` and colour mark it (24 § Accessibility and comfort).
     const flash = this.host.now() < this.flashUntil && this.settings.reducedMotion !== true;
-    drawLogStrip(surface, layout.log, this.log.lines, this.pinned, flash, this.strings, (line) => this.focusFeedLine(line), this.ctx);
+    const pinnedRows = drawLogStrip(surface, layout.log, this.log.lines, this.pinned, flash, this.strings, (line) => this.focusFeedLine(line), this.ctx);
     // Under `MIN_VIEW_COLS` columns (the large-text grid) an open panel leaves the map view too narrow
     // for the boxes: the minimap, the gauge and the camera bar wait until it closes (24 › The minimap and the level gauge).
     const boxes = surface.mode === 'graphics' && !(layout.sidebar !== null && surface.cols < MIN_VIEW_COLS);
@@ -1431,7 +1431,7 @@ export class FortressScreen implements Screen {
     this.feed.draw(surface, this.banner.draw(surface, area.left, this.bannerScene(), under), this.banner.feedLines(this.log.lines), this.host.now(), this.strings, this.ctx);
     this.boxesDrawn = area;
     // A pinned danger line is dismissed by a click on it, as by the first key.
-    if (this.pinned !== null && layout.log.rows > 0) surface.hit({ col: layout.log.col, row: layout.log.row + layout.log.rows - 1, cols: layout.log.cols, rows: 1 }, () => { this.pinned = null; });
+    if (pinnedRows !== null) surface.hit(pinnedRows, () => { this.pinned = null; });
     this.drawStatus(surface, layout.status);
     // A box for a cell of the open panel stands beside it, over the map under the stock bar (24 § Rules, Hover).
     drawTooltip(surface, this.pointer, layout.map.rows, layout.map.row + layout.map.rows, layout.sidebar === null ? null : { rect: layout.sidebar, top: under.row });
