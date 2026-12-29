@@ -108,7 +108,8 @@ describe('T-M4-13 morale thoughts and mood', () => {
       const def = thoughts.byId(id)!;
       const event = fixture(def);
       if (event === null) {
-        expect(def.decay === 'standing' || def.value === 0, id).toBe(true);
+        // A row with no event is a standing one, one that is worth nothing, or one kept for a save's sake that nobody is given.
+        expect(def.decay === 'standing' || def.value === 0 || /^\(no thought/.test(def.trigger.condition ?? ''), id).toBe(true);
         continue;
       }
       expect(eventPredicate(def, event, registry), id).toBe(true);
