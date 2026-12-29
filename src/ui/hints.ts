@@ -767,7 +767,7 @@ export class HintEngine {
       predatorArrived: this.pending('hint_predator'),
       predatorNoShelter: this.pending('hint_predator_open'),
       foodShort: readers.has('10') && items !== null &&
-        items.countMatching({ edible: true }) < foodFor(readers, readers.of<{ population(): number }>('10').population(), HINT_FOOD_DAYS),
+        items.countMatching({ edible: true }) < foodFor(readers.of<{ population(): number }>('10').population(), HINT_FOOD_DAYS),
       tick: cal.tick, year: cal.year, season: cal.season, day: cal.dayOfSeason,
       stillMissing: byType('still').every((id) => buildings?.get(id)?.state === 'ruined'), drinkLow: (items?.count('drink') ?? 0) < 40,
       stockpileMissing: stockpiles.length === 0, groundItems: readers.entities.with(C.Item, C.Position).length,

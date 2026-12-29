@@ -45,7 +45,7 @@ export function guardGear(civ: Civ, reputation: number): readonly { item: string
   ];
 }
 
-export function equipGuard(ctx: TickContext, id: EntityId, tile: TileIndex, civ: Civ, reputation: number): void {
+function equipGuard(ctx: TickContext, id: EntityId, tile: TileIndex, civ: Civ, reputation: number): void {
   const eq = emptyEquipment();
   const types = ctx.registry.table('items');
   const materials = ctx.registry.table('materials');

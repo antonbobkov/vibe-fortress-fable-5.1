@@ -58,9 +58,6 @@ import { calledDead, lastOfFirst } from './persons';
 import { fineStoneNews } from './fine-stone';
 import { freshVoices, remember, Voices, whenOf, type VoiceMemory } from './voices';
 import { midwinterLacks, midwinterOf } from './panels/units-midwinter';
-import { guestParams } from './panels/units-guest';
-import { travellerParams } from './panels/units-traveller';
-import { hasOwnName } from './creature-name';
 import { habitParams } from './habits';
 import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
@@ -154,10 +151,6 @@ export interface LogLine {
   feast?: true;
   /** The line is the offer of a harvest evening, which it opens as a feast's does. Saved with the line. */
   harvest?: true;
-  /** The line is the knock of a traveller, by their id: while they are here it opens their page (21 § The traveller snowed in). Saved with the line. */
-  traveller?: EntityId;
-  /** The line is the coming of a guest, by their name: while they are here or to come it opens their page (28). Saved with the line. */
-  guest?: string;
   /** The line is the offer of raiders shut in, by their party: while it stands it opens the Threats panel (18 § Party AI, Shut in). Saved with the line. */
   raiders?: EntityId;
   /** The line is the return of a party with a tale, by its raid's id: it opens the tale (27 § The tale). Saved with the line. */
@@ -458,7 +451,7 @@ export class AnnouncementLog {
       const creature = readers.entities.get(deadId, C.Creature);
       const rawName = typeof e['name'] === 'string' && e['name'].length > 0 ? e['name'] : creature?.name;
       const speciesIdx = typeof e['species'] === 'number' ? e['species'] : creature?.species;
-      const trader = this.traderWords(e['faction'] ?? creature?.faction, speciesIdx, Array.isArray(e['wornItems']) ? e['wornItems'].length > 0 : readers.entities.has(deadId, C.Equipment), rawName);
+      const trader = this.traderWords(e['faction'] ?? creature?.faction, speciesIdx, Array.isArray(e['wornItems']) ? e['wornItems'].length > 0 : readers.entities.has(deadId, C.Equipment));
       if (trader !== null && event.type === 'CreatureDied') this.tradersFallen.set(deadId, trader);
       const formatted = trader ?? this.formatCreatureName(rawName, speciesIdx);
       out['name'] = formatted;
@@ -697,10 +690,6 @@ export class AnnouncementLog {
     // 10 § The harvest evening: what it asks, what came in, how it is kept, and what is told there.
     if (/^Harvest/.test(event.type)) Object.assign(out, harvestParams({ readers, registry: this.registry, strings: this.strings, voice: (key, words) => this.voiced(key, words) }, e));
     if (event.type === 'HarvestEvening') out['who'] = this.feastCame(Number(e['came'] ?? 0), Number(e['hall'] ?? 0), false) + this.feastWatch(readers, e);
-    // 21 § The traveller snowed in: who they are, and what they paid with.
-    if (/^Traveller/.test(event.type)) Object.assign(out, travellerParams({ readers, registry: this.registry, strings: this.strings }, e));
-    // 28: who comes, for what, and what it came to.
-    if (/^Guest/.test(event.type)) Object.assign(out, guestParams({ readers, registry: this.registry, strings: this.strings }, e));
     // 10 § Titles: a title reads by its name ("is now the Thane"); the line of a title taken away names who held it.
     if (event.type === 'TitleAssigned' && typeof e['title'] === 'string' && this.strings.has(`ui.title.${e['title']}`)) out['title'] = this.strings.get(`ui.title.${e['title']}`);
     const skill = e['skill'];
@@ -1170,11 +1159,9 @@ export class AnnouncementLog {
     if (n > 0) this.append('note', this.strings.get('announce.immigrants_trades', { n }), tick, undefined, undefined, 'announce.immigrants_trades');
   }
 
-  /** 21 § Evaluation: what a wave had heard of: a midwinter feast, a fine room, or both; and a traveller who stays. */
+  /** 21 § Evaluation: what a wave had heard of: a midwinter feast, a fine room, or both. */
   private feastTail(fields: Record<string, unknown>, type: string, readers: ReaderSet): string | null {
     if (type !== 'ImmigrantsArrived') return null;
-    if (fields['traveller'] === true) return this.strings.get('announce.immigrants_traveller');
-    if (typeof fields['guest'] === 'string') return this.strings.get(`announce.immigrants_guest.${fields['guest']}`);
     const feast = fields['feast'] === true;
     if (typeof fields['heard'] !== 'string') return feast ? this.strings.get('announce.immigrants_feast') : null;
     const room = this.heardRoom(readers, fields['heard'], Number(fields['zoneId']));
@@ -1211,9 +1198,7 @@ export class AnnouncementLog {
    * One of a caravan's people, which have no names: "a Mountainhome guard", "a Hillfolk merchant", so that a dwarf of
    * theirs that falls is not taken for one of ours. Null for anybody else, and for their pack animals.
    */
-  private traderWords(faction: unknown, species: unknown, armed: boolean, name?: string): string | null {
-    // 21 § The traveller snowed in: who has a name goes by it.
-    if (typeof species === 'number' && hasOwnName(this.registry, { name: name ?? '', species })) return null;
+  private traderWords(faction: unknown, species: unknown, armed: boolean): string | null {
     const civ = typeof faction === 'string' && faction.startsWith('trader:') ? faction.slice('trader:'.length) : '';
     const row = this.registry.table<{ id: string; merchantSpecies?: string }>('civilizations').byId(civ);
     if (row === undefined || typeof species !== 'number' || this.registry.table<{ id: string }>('creatures').byIndex(species)?.id !== row.merchantSpecies) return null;
@@ -1223,7 +1208,7 @@ export class AnnouncementLog {
   /** The same for one on the map. */
   private traderOf(readers: ReaderSet, id: EntityId): string | null {
     const c = readers.entities.get(id, C.Creature);
-    return c === undefined ? null : this.traderWords(c.faction, c.species, readers.entities.has(id, C.Equipment), c.name);
+    return c === undefined ? null : this.traderWords(c.faction, c.species, readers.entities.has(id, C.Equipment));
   }
 
   private formatCreatureName(name: string | undefined, speciesIndex: number | undefined): string {
@@ -1257,8 +1242,6 @@ export class AnnouncementLog {
     }
     if (event.type === 'MidwinterOffered') line.feast = true;
     if (event.type === 'HarvestOffered') line.harvest = true;
-    if (event.type === 'TravellerOffered') line.traveller = event['id'] as EntityId;
-    if (event.type === 'GuestCame' || (event.type === 'GuestLine' && /waits$/.test(String(event['line'])))) line.guest = String(event['name']);
     const sortieId = (event as unknown as Record<string, unknown>)['sortieId'];
     if (event.type === 'SortieReturned' && taleTold(readers, sortieId)) line.tale = sortieId as number;
     if (event.type === 'RaidersOffer') line.raiders = event['partyId'] as EntityId;
@@ -1419,8 +1402,6 @@ export class AnnouncementLog {
     if (event.type === 'NamesRead') return this.announceNames(event, readers, tick, spec);
     if (['Lingered', 'LingererSeen', 'LaidToRest', 'WishChanged', 'HabitDone', 'LingererWeek'].includes(event.type)) return this.announceLingerer(event, readers, tick, spec);
     if (event.type === 'ThiefSpotted' && typeof fields['byId'] === 'number') return this.announceWatch(fields['byId'], readers, tick, spec);
-    // 28 § Kin: a body that went home has the line of who took it.
-    if (event.type === 'Buried' && fields['home'] === true) return null;
     if (event.type === 'Buried') return this.announceBuried(fields, readers, tick, spec);
     if (event.type === 'ThiefEscaped') return this.announceTheft(fields, readers, tick, spec);
     // 09 § Registrations (T-1793): a hunt has one line, its kill's. Neither a blow at the quarry nor its death by our hand is another.
@@ -1718,7 +1699,7 @@ export class AnnouncementLog {
     // A line never shows a raw `{dwarf}`: a subject the readers no longer know is "a dwarf".
     if (event.type === 'WentPastBeast' || event.type === 'WoundedCutOff') params['beasts'] = theKeptBeasts(readers, this.registry, this.strings, Number(fields['dwarfId']));
     if (params['dwarf'] === undefined) params['dwarf'] = this.strings.get('announce.unknown_dwarf');
-    const said = this.voiced(key, params, whenOf(event, readers, this.voices, tick, params));
+    const said = this.voiced(key, params, whenOf(event, readers, this.voices, params));
     remember(event, this.voices);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     // 03 § Sealed vaults: a carving read names the artifact.
@@ -2228,7 +2209,7 @@ export class AnnouncementLog {
     const names = stringsOf(fields['names']);
     if (names.length === 0) return null;
     const key = names.length > 1 ? 'announce.wake.more' : spec.stringKey;
-    const text = this.voiced(key, { name: names[0] as string, n: names.length - 1, came: Number(fields['came'] ?? 0) }, whenOf(event, readers, this.voices, tick, {}));
+    const text = this.voiced(key, { name: names[0] as string, n: names.length - 1, came: Number(fields['came'] ?? 0) }, whenOf(event, readers, this.voices, {}));
     return { line: this.append(spec.severity, text, tick, undefined, spec.category, key), severity: spec.severity, focus: undefined };
   }
 
@@ -2246,7 +2227,7 @@ export class AnnouncementLog {
     const reader = readers.entities.get(fields['readerId'] as number, C.Creature)?.name ?? '';
     // The dead that linger stood at the hearth and heard no name of theirs (10 § Mourning).
     const unread = stringsOf(fields['unread']);
-    const told = this.voiced(key, { reader, n, names: list }, whenOf(event, readers, this.voices, tick, {}));
+    const told = this.voiced(key, { reader, n, names: list }, whenOf(event, readers, this.voices, {}));
     remember(event, this.voices);
     const tail = unread.length === 0 ? '' : ` ${this.voiced(unread.length === 1 ? 'announce.names_read.unread' : 'announce.names_read.unread_many',
       { names: unread.length === 1 ? unread[0] as string : this.strings.get('announce.list_and', { list: unread.slice(0, -1).join(', '), last: unread[unread.length - 1] as string }) })}`;
@@ -2814,10 +2795,10 @@ export class AnnouncementLog {
       if (l !== undefined) line.subject = Number(e['id']);
       return { line, severity: spec.severity, focus: at >= 0 ? at : undefined };
     }
-    const key = event.type !== 'LaidToRest' || e['by'] === 'grave' ? spec.stringKey : `announce.laid_to_rest.${e['by'] === 'kin' ? 'kin' : String(e['wish'])}`;
+    const key = event.type !== 'LaidToRest' || e['by'] === 'grave' ? spec.stringKey : `announce.laid_to_rest.${String(e['wish'])}`;
     const at = event.type === 'Lingered' || event.type === 'WishChanged' ? lingererTile(readers, Number(e['id'])) : tile;
     const focus = at >= 0 ? at : undefined;
-    const line = this.append(spec.severity, this.voiced(key, params, whenOf(event, readers, this.voices, tick, params)), tick, focus, spec.category, key);
+    const line = this.append(spec.severity, this.voiced(key, params, whenOf(event, readers, this.voices, params)), tick, focus, spec.category, key);
     if (readers.entities.has(Number(e['id']), C.Lingering)) line.subject = Number(e['id']);
     return { line, severity: spec.severity, focus };
   }
@@ -3083,7 +3064,7 @@ export class AnnouncementLog {
     const tile = items.tileOf(largest.id);
     const env = { readers, registry: this.registry, strings: this.strings };
     // A surplus: what is left after the rot still feeds the fortress a season. A calm note, once in `ROT_SURPLUS_NOTE_DAYS`, that says so.
-    if (food - n >= foodFor(readers, population, DAYS_PER_SEASON)) {
+    if (food - n >= foodFor(population, DAYS_PER_SEASON)) {
       const since = this.lastOf('announce.rot_surplus');
       if (this.collecting !== null) return null;
       if (since !== null && tick - since < ROT_SURPLUS_NOTE_DAYS * TICKS_PER_DAY) return null;
@@ -3223,7 +3204,7 @@ export class AnnouncementLog {
     const population = readers.of<{ population(): number }>('10').population();
     if (population <= 0) return null;
     const food = readers.of<ItemsReader>('13').countMatching({ edible: true });
-    const need = foodFor(readers, population, DAYS_PER_SEASON);
+    const need = foodFor(population, DAYS_PER_SEASON);
     const orders = foodOrders(readers, this.registry);
     const planned = orders.reduce((sum, order) => sum + order.planned, 0);
     if (food - planned >= 2 * need) ui.foodTold = null;
@@ -3420,7 +3401,7 @@ export class AnnouncementLog {
     const season = seasonName(this.strings, readers.of<ImmigrationReader>('21').nextEvaluation());
     // A cap cannot be set below its least: a small hall can only lay in food.
     const key = wave.mouths > POPULATION_CAP_MIN ? 'announce.newcomers_food_cap' : 'announce.newcomers_food';
-    const text = this.strings.get(key, { season, n: wave.n, food: wave.food, days: wave.days, mouths: wave.mouths, guest: wave.guest });
+    const text = this.strings.get(key, { season, n: wave.n, food: wave.food, days: wave.days, mouths: wave.mouths });
     return { line: this.append('alert', text, tick, undefined, undefined, key), severity: 'alert', focus: undefined };
   }
 
@@ -3996,7 +3977,7 @@ function escapeRegExp(text: string): string {
 }
 
 /**
- * 13 § Rot: the days the fortress's food feeds its dwarves (`HINT_FOOD_DAYS_PER_ITEM` dwarves a unit a day) and a guest,
+ * 13 § Rot: the days the fortress's food feeds its dwarves (`HINT_FOOD_DAYS_PER_ITEM` dwarves a unit a day),
  * eaten in the order it rots: what is not eaten by the day it rots feeds nobody.
  */
 export function foodLasts(readers: ReaderSet): number {
@@ -4009,7 +3990,7 @@ export function foodLasts(readers: ReaderSet): number {
     const it = items.get(id);
     if (it !== undefined && it.rotStage < 2 && (it.flags & ItemFlag.Merchant) === 0 && items.def(it.type)?.edible === true) stacks.push({ count: it.count, until: (items.rotOutlook(id)?.toRot ?? Infinity) / TICKS_PER_DAY });
   }
-  const gone = foodGone(readers, population);
+  const gone = foodGone(population);
   return stacks.sort((a, b) => a.until - b.until).reduce((day, s) => Math.max(day, Math.min(s.until, gone(s.count, day))), 0);
 }
 

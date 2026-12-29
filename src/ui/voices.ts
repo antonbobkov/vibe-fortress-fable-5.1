@@ -3,32 +3,32 @@
  * key has its own text and, in `VOICES`, others, some of them true only then (`<key>@<when>`). What was told is kept
  * with the UI's state and saved; no stream of the simulation is drawn from, so the world's hash knows nothing of it.
  */
-import { SEASON_NAMES, seasonOf } from '@core/calendar';
 import { C } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import { hashString } from '@core/rng';
 import type { GameEvent } from '@core/events';
-import { fill, type Strings } from './strings';
+import { fill } from './strings';
 import { VOICES } from './voices-lines';
 
-/** How a maker's visit ended who had a piece of ours under their coat. */
-const THIEVES: readonly string[] = ['robbed', 'caught'];
 /** Nights a lingerer has walked before a line makes something of the count. */
 export const LONG_STAY_DAYS = 12;
 /** Dwarves at a wake that are many. */
 export const WAKE_MANY = 15;
 
-/** `told`: of each key, the wordings told, the latest last. `last`: how the last of a kind went (a mother let in, a wish missed). */
+/** `told`: of each key, the wordings told, the latest last. `last`: how the last of a kind went (a wish missed). */
 export interface VoiceMemory { told: Record<string, string[]>; last: Record<string, string> }
 
 export const freshVoices = (): VoiceMemory => ({ told: {}, last: {} });
+
+/** What a save of a build with visitors at the door remembers of their lines: nothing tells those any more. */
+const OF_VISITORS = /^(announce\.|ui\.)?(guest|traveller)(\.|$)/;
 
 /** Read tolerantly from a save; also a copy. */
 export function readVoices(saved: unknown): VoiceMemory {
   const out = freshVoices();
   const from = (saved ?? {}) as { told?: unknown; last?: unknown };
-  for (const [key, ids] of Object.entries((from.told ?? {}) as Record<string, unknown>)) if (Array.isArray(ids)) out.told[key] = ids.filter((id): id is string => typeof id === 'string');
-  for (const [key, how] of Object.entries((from.last ?? {}) as Record<string, unknown>)) if (typeof how === 'string') out.last[key] = how;
+  for (const [key, ids] of Object.entries((from.told ?? {}) as Record<string, unknown>)) if (Array.isArray(ids) && !OF_VISITORS.test(key)) out.told[key] = ids.filter((id): id is string => typeof id === 'string');
+  for (const [key, how] of Object.entries((from.last ?? {}) as Record<string, unknown>)) if (typeof how === 'string' && !OF_VISITORS.test(key)) out.last[key] = how;
   return out;
 }
 
@@ -66,26 +66,10 @@ export class Voices {
   }
 }
 
-/** The words of a row of a page, for whom the line was told whose latest wording is `said`: the page speaks as the line did, and as often as it is drawn. */
-export function pageWords(strings: Strings, key: string, said: string | undefined, params: Readonly<Record<string, string | number>> = {}): string {
-  const [, when = '', n = '0'] = /^(\D*)(\d+)$/.exec(said ?? '') ?? [];
-  const only = when === '' ? [] : VOICES[`${key}@${when}`] ?? [];
-  const texts = only.length > 0 ? only : [strings.get(key), ...(VOICES[key] ?? [])];
-  return fill(texts[Number(n) % texts.length] as string, params);
-}
-
 /** What is true of a line's moment that a wording may turn on, the most telling first. `n` counts what `more` counts. */
-export function whenOf(event: GameEvent, readers: ReaderSet, voices: Voices, tick: number, params: Record<string, string | number>): string[] {
+export function whenOf(event: GameEvent, readers: ReaderSet, voices: Voices, params: Record<string, string | number>): string[] {
   const e = event as unknown as Record<string, unknown>;
   const how = (kind: string): string => voices.last(kind) ?? '';
-  if (event.type === 'GuestCame') {
-    const last = how(`guest.${String(e['kind'])}`);
-    if (e['kind'] === 'mother') return last === '' ? [] : [last === 'bones' || last === 'earth' ? 'took' : 'sent'];
-    if (e['kind'] === 'kin') return [...(SEASON_NAMES[seasonOf(tick)] === 'winter' ? ['snow'] : []), ...(last === 'stayed' ? ['stayed'] : [])];
-    if (e['kind'] === 'maker') return THIEVES.includes(last) ? ['thief'] : last === 'lesson' || last === 'sold' ? ['again'] : [];
-    return last === 'great' || last === 'fair' ? ['well'] : last === 'poor' ? ['poorly'] : last === 'declined' || last === 'no_word' ? ['unasked'] : [];
-  }
-  if (event.type === 'TravellerOffered') return [how('traveller')];
   if (event.type === 'Lingered') {
     // Of two that stay on the same day the first is told first: those after it are not counted yet.
     const since = (id: number): number => readers.entities.get(id, C.Lingering)?.since ?? 0;
@@ -113,8 +97,6 @@ export function whenOf(event: GameEvent, readers: ReaderSet, voices: Voices, tic
 /** What the lines to come may know of this one. */
 export function remember(event: GameEvent, voices: Voices): void {
   const e = event as unknown as Record<string, unknown>;
-  if (event.type === 'GuestGone') voices.note(`guest.${String(e['kind'])}`, String(e['end']));
-  if (event.type === 'TravellerWord') { if (e['fate'] !== 'home' || e['refused'] !== true) voices.note('traveller', String(e['fate'])); }
   if (event.type === 'WhimJudged') voices.note('whim', e['met'] === true ? 'met' : 'missed');
   if (event.type === 'NamesRead') voices.note('names', String(e['count']));
 }

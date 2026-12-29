@@ -80,7 +80,7 @@ export type SortieConfirmation = { readonly id: string; readonly given: boolean 
   | { readonly kind: 'robs'; readonly civ: Civ; readonly standing: { readonly now: number; readonly after: number } }
 );
 
-/** Meals or drinks for the road: what the order takes, what lies in the hall, and for how many whole days the rest is enough for those at home, a guest among them. */
+/** Meals or drinks for the road: what the order takes, what lies in the hall, and for how many whole days the rest is enough for those at home. */
 export interface SupplyCount {
   readonly needs: number;
   readonly has: number;

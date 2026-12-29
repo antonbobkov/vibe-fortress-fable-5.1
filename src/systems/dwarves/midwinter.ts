@@ -76,8 +76,6 @@ export interface FeastEvening {
   came: EntityId[];
   /** `MidwinterFeast` is out. */
   told?: true;
-  /** No midwinter: the hall sits down with guests (28 § The Thane next door), and 21 tells how it goes. */
-  readonly guests?: true;
   /** No midwinter: the harvest evening (`harvest.ts`), which lasts `hours`: the fire's tile and the places round it, none by the hearth, and why it is there. */
   readonly harvest?: { readonly ring: readonly TileIndex[]; readonly hours: number };
   readonly indoors?: HarvestIndoors | '';
@@ -172,22 +170,20 @@ export class Midwinter {
   /** The good meals set aside, with the tick and the state of the store they were counted at. Derived. */
   private aside: { readonly key: string; readonly meals: SetAside | null } = { key: '', meals: null };
 
-  /** § The midwinter feast, What it takes: from the call to the evening the good meals are kept while there are no more than it takes, and so for a Thane who is to come (28), for the guests' share too; null while none are. */
+  /** § The midwinter feast, What it takes: from the call to the evening the good meals are kept while there are no more than it takes; null while none are. */
   private keptMeals(ctx: TickContext): ReadonlySet<EntityId> | null {
     const meals = this.setAside(ctx.world.entities, ctx.registry, ctx.readers, ctx.tick, () => ctx.readers.of<DwarvesReader>('10'));
     return meals === null || meals.spare > 0 ? null : meals.ids;
   }
 
-  /** `dwarves.setAside()`: the good meals that will still be good on the evening of a feast that is called, or of a Thane's supper; null with neither to come. */
+  /** `dwarves.setAside()`: the good meals that will still be good on the evening of a feast that is called; null with none to come. */
   setAside(entities: Pick<EntityStore, 'with' | 'get' | 'revision'>, registry: Registry, readers: ReaderSetLike, tick: Tick, reader: () => Pick<DwarvesReader, 'list' | 'adults'>): SetAside | null {
-    const guests = readers.has('21') ? readers.of<{ supperGuests?(): number; supperAt?(): Tick }>('21') : null;
-    const strangers = guests?.supperGuests?.() ?? 0;
-    if (strangers === 0 && this.standing(tick)?.state !== 'called') return null;
+    if (this.standing(tick)?.state !== 'called') return null;
     const key = `${tick}|${entities.revision(C.Item)}`;
     if (this.aside.key !== key) {
-      const { meals } = this.stock(entities, registry, readers, tick, strangers === 0 ? Midwinter.eveningAt(readers, tick) : guests?.supperAt?.() ?? tick);
+      const { meals } = this.stock(entities, registry, readers, tick, Midwinter.eveningAt(readers, tick));
       const dwarves = reader();
-      this.aside = { key, meals: { ids: new Set(meals.map((m) => m.id)), spare: units(meals) - dwarves.list().length - strangers, ale: (dwarves.adults().length + strangers) * FEAST_ALE_EACH } };
+      this.aside = { key, meals: { ids: new Set(meals.map((m) => m.id)), spare: units(meals) - dwarves.list().length, ale: dwarves.adults().length * FEAST_ALE_EACH } };
     }
     return this.aside.meals;
   }
@@ -246,10 +242,10 @@ export class Midwinter {
     return { ale: ale.sort(order), meals: meals.sort(order), spoils };
   }
 
-  private parts({ ale, meals, spoils }: Table, readers: ReaderSetLike, dwarves: Pick<DwarvesReader, 'list' | 'adults'>, strangers = 0): MidwinterView['parts'] {
-    const guests = dwarves.list().length + strangers;
+  private parts({ ale, meals, spoils }: Table, readers: ReaderSetLike, dwarves: Pick<DwarvesReader, 'list' | 'adults'>): MidwinterView['parts'] {
+    const guests = dwarves.list().length;
     return [
-      { part: 'ale', have: units(ale), need: (dwarves.adults().length + strangers) * FEAST_ALE_EACH },
+      { part: 'ale', have: units(ale), need: dwarves.adults().length * FEAST_ALE_EACH },
       { part: 'meals', have: units(meals), need: guests, ...(spoils.length === 0 ? {} : { spoils: units(spoils) }) },
       { part: 'seats', have: readers.has('14') ? readers.of<BuildingsReader>('14').diningSeats().length : 0, need: Math.min(FEAST_SEATS_MAX, guests) },
     ];
@@ -385,25 +381,6 @@ export class Midwinter {
     return true;
   }
 
-  /** `dwarves.guestTable(n, evening)`: what a feast for the hall and `n` guests takes, and what of it there will be at `evening` (28 § The Thane next door). */
-  guestTable(entities: Pick<EntityStore, 'with' | 'get'>, registry: Registry, readers: ReaderSetLike, dwarves: DwarvesReader, strangers: number, tick: Tick, evening: Tick): MidwinterView['parts'] {
-    return this.parts(this.stock(entities, registry, readers, tick, evening), readers, dwarves, strangers);
-  }
-
-  /** `GuestFeast`: the hall sits down with its guests, as at midwinter; the ale and the meals of all of them are set out. */
-  host(ctx: TickContext, strangers: number, grade: FeastGrade, dwarves: DwarvesReader): void {
-    if (ctx.tick < this.until) return;
-    const table = this.stock(ctx.world.entities, ctx.registry, ctx.readers, ctx.tick, ctx.tick);
-    const [ale, meals] = this.parts(table, ctx.readers, dwarves, strangers).map((p) => p.need);
-    this.until = ctx.tick + FEAST_HOURS * TICKS_PER_HOUR;
-    this.call(ctx, dwarves, []);
-    const drunk = this.use(ctx, table.ale, ale ?? 0);
-    const eaten = this.use(ctx, table.meals, meals ?? 0);
-    this.feast = { ...(this.feast ?? { year: 0, state: 'passed' }), evening: {
-      since: ctx.tick, grade, again: false, ale: drunk, meals: eaten, short: '', tipsy: drunk * 100 >= (ale ?? 0) * FEAST_FAIR_PERCENT, came: [], guests: true,
-    } };
-  }
-
   // ---------- the harvest evening ----------
 
   /** The harvest evening's own part: the hall sits there, and it is over (`harvest.ts`). */
@@ -505,7 +482,6 @@ export class Midwinter {
   private tell(ctx: TickContext, evening: FeastEvening, dwarves: DwarvesReader, alarm: boolean): void {
     evening.told = true;
     if (evening.harvest !== undefined) { this.harvestTold(ctx, evening, alarm, dwarves); return; }
-    if (evening.guests === true) return;
     const hall = dwarves.list();
     const came = evening.came.length;
     const since = ctx.tick - FEAST_MOURN_DAYS * TICKS_PER_DAY;
@@ -614,7 +590,9 @@ export class Midwinter {
   }
 
   restore(state: MidwinterState | undefined): void {
-    const evening = state?.evening;
+    // An evening with a Thane who visits, of a save of a build that had such: the hall sits it out, and midwinter's line does not tell of it.
+    const { guests: withVisitors, ...saved } = (state?.evening ?? {}) as FeastEvening & { guests?: true };
+    const evening = state?.evening === undefined ? undefined : withVisitors === true ? { ...saved, told: true as const } : saved;
     this.feast = state === undefined ? null : { ...state, ...(evening === undefined ? {} : { evening: { ...evening, came: evening.came.slice() } }) };
     this.until = evening === undefined ? 0 : evening.since + (evening.harvest?.hours ?? FEAST_HOURS) * TICKS_PER_HOUR;
   }

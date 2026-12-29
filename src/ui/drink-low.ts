@@ -21,7 +21,7 @@ import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
 import type { RecipeRow, WorkshopsReader } from '@systems/workshops';
 import { DRINK_LOW_DAYS, HINT_FOOD_DAYS } from './constants';
-import { andGuest, drinkFor, drinkGone, foodFor } from './larder-days';
+import { drinkFor, drinkGone, foodFor } from './larder-days';
 import { buildingName, inputLack, lackItemName, matchName, waitingFor, workshopBlockText, type MessageEnv } from './messages';
 import type { Strings } from './strings';
 
@@ -36,8 +36,8 @@ export interface DrinkStock {
 }
 
 /** The units `DRINK_LOW_DAYS` days of drinking take. */
-function drinkMark(readers: ReaderSet, dwarves: number): number {
-  return drinkFor(readers, dwarves, DRINK_LOW_DAYS);
+function drinkMark(dwarves: number): number {
+  return drinkFor(dwarves, DRINK_LOW_DAYS);
 }
 
 /** The walker label most of the living dwarves stand in, with a tile of it to search from; null with none. */
@@ -119,9 +119,9 @@ export function lowStocks(readers: ReaderSet): LowStocks {
   if (readers.calendar.tick < TICKS_PER_DAY || !readers.has('10') || !readers.has('13')) return NONE;
   const population = readers.of<DwarvesReader>('10').population();
   if (population <= 0) return NONE;
-  const food = readers.of<ItemsReader>('13').countMatching({ edible: true }) < foodFor(readers, population, HINT_FOOD_DAYS);
+  const food = readers.of<ItemsReader>('13').countMatching({ edible: true }) < foodFor(population, HINT_FOOD_DAYS);
   const stock = drinkStock(readers);
-  if (stock === null || stock.left >= drinkMark(readers, stock.dwarves)) return { food, drink: null };
+  if (stock === null || stock.left >= drinkMark(stock.dwarves)) return { food, drink: null };
   const water = hallWater(readers);
   if (water === null || water === undefined) return { food, drink: stock };
   return { food, drink: stock.left === 0 ? { ...stock, water } : null };
@@ -166,7 +166,7 @@ export function drinkNews(readers: ReaderSet, low: LowStocks, told: DrinkTold | 
   if (low.drink === null) {
     if (told === null) return { told, tell: null };
     const stock = drinkStock(readers);
-    return { told: stock !== null && stock.left >= 2 * drinkMark(readers, stock.dwarves) ? null : told, tell: null };
+    return { told: stock !== null && stock.left >= 2 * drinkMark(stock.dwarves) ? null : told, tell: null };
   }
   const level = low.drink.water !== undefined ? 0 : low.drink.left === 0 ? 2 : 1;
   if (told !== null && level <= told.level && tick - told.tick < DAYS_PER_SEASON * TICKS_PER_DAY) return { told, tell: null };
@@ -243,12 +243,12 @@ function outsideFrozen(readers: ReaderSet): boolean {
 /** The drink line's words and place: "Drink is running low: 24 left, about 2 days for 39 dwarves. The still has no plants to brew." */
 export function drinkWords(env: MessageEnv, stock: DrinkStock): { text: string; key: string; focus: TileIndex | undefined } {
   const s: Strings = env.strings;
-  const days = Math.round(drinkGone(env.readers, stock.left, stock.dwarves));
+  const days = Math.round(drinkGone(stock.left, stock.dwarves));
   const { water } = stock;
   const key = water !== undefined ? 'announce.drink_water' : stock.left === 0 ? (outsideFrozen(env.readers) ? 'announce.drink_out_frozen' : 'announce.drink_out') : days === 0 ? 'announce.drink_low_today' : 'announce.drink_low';
   const brew = brewWords(env);
   const place = water === undefined ? {} : { ...env.readers.map.unpack(water.at), tiles: water.tiles };
-  const head = s.get(key, { left: stock.left, days, n: stock.dwarves, guest: andGuest(env.readers, s), ...place });
+  const head = s.get(key, { left: stock.left, days, n: stock.dwarves, ...place });
   const away = stock.away === 0 ? '' : ` ${s.get('announce.drink_low.away', { away: stock.away })}`;
   return { text: `${head}${away}${brew.text === '' ? '' : ` ${brew.text}`}`, key, focus: brew.focus ?? water?.at };
 }

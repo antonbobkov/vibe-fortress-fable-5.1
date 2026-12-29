@@ -1024,7 +1024,7 @@ export class Activities {
       // A feast's serving is taken before any other meal (10 § Eating and drinking, Feasts).
       const kept = this.keepsMeals(ctx);
       if (kept !== null) {
-        // Kept for the midwinter feast that is called, or for guests: anything else that feeds comes first, a meal that would not keep till then among it (10 § The midwinter feast; 28 § The Thane next door).
+        // Kept for the midwinter feast that is called: anything else that feeds comes first, a meal that would not keep till then among it (10 § The midwinter feast).
         const other = find({ edible: true, category: 'food/meal', excludeIds: Array.from(kept) }, searchOptions) || find({ edible: true, types: plainFoodTypes(ctx) }, searchOptions);
         if (other !== 0) return placed(other);
       }

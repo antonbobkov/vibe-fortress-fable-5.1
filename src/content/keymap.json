@@ -701,11 +701,6 @@
   },
   {
     "context": "units_panel",
-    "key": "[h]",
-    "action": "the guest at the door, in the hall or to come"
-  },
-  {
-    "context": "units_panel",
     "key": "[g]",
     "action": "all creatures: show one kind / all"
   },
@@ -1768,31 +1763,6 @@
     "context": "midwinter",
     "key": "x",
     "action": "let it go, or call it off"
-  },
-  {
-    "context": "traveller",
-    "key": "y",
-    "action": "let them in"
-  },
-  {
-    "context": "traveller",
-    "key": "x",
-    "action": "turn them away, or send them on"
-  },
-  {
-    "context": "guest",
-    "key": "y",
-    "action": "let them in, or let them come"
-  },
-  {
-    "context": "guest",
-    "key": "s",
-    "action": "sell them the piece they came to see"
-  },
-  {
-    "context": "guest",
-    "key": "x",
-    "action": "turn them away, or send them on"
   },
   {
     "context": "raiders_offer",
