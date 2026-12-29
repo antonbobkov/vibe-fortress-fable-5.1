@@ -600,6 +600,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.embark.skill_max': '{skill} is at most {max} at embark.',
   'ui.embark.supply_full': '{max} at most',
   'ui.embark.supply_max': 'At most {max} of {entry} at embark.',
+  'ui.embark.left_over': '{n} ☼ left to spend: lost at embark.',
   'ui.embark.unspent': 'Unspent skill points: {list}',
   'ui.embark.budget_over': 'Budget {budget} ☼   Spent {spent}   Over {over}',
   'ui.embark.keys.dwarves': '[Tab] list  [↑][↓] select  [+][-] points  [0] clear  [/] find skill',

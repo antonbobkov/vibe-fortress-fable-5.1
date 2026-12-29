@@ -205,7 +205,7 @@ export class WorldMapScreen implements Screen, ScreenPictures {
    * site (`good`) within the world's size / `START_SITE_REACH_DIVISOR` of the centre: of those, one of
    * an easy start's biome (`START_SITE_EASY_BIOMES`), else of a biome that is no hard start's
    * (`START_SITE_HARD_BIOMES`), else any; among sites of that ease one of peril 1 or 2 that goblins
-   * visit, else a quiet one, else one of a higher peril (`START_SITE_PERIL_MAX`); and of those the nearest. With no good site,
+   * visit, else a quiet one, else one of a higher peril (`START_SITE_PERIL_MAX`); of those one without `beastwood`; and of those the nearest. With no good site,
    * the nearest with no frostbite from the first night; else the nearest. The centre on a world with none.
    */
   private startCursor(): { x: number; y: number } {
@@ -214,8 +214,8 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     const matches = this.matches();
     const nearest = (keep: (r: RegionRecord) => boolean): RegionRecord | null => {
       const sites = this.byDistance(mid, mid, keep);
-      // An easy start's biome first, a hard start's last; then who comes there.
-      const rank = (r: RegionRecord): number => (START_SITE_EASY_BIOMES.includes(r.biome) ? 0 : START_SITE_HARD_BIOMES.includes(r.biome) ? 6 : 3) + this.perilRank(r);
+      // An easy start's biome first, a hard start's last; then who comes there; then one without wolves and bears in double packs.
+      const rank = (r: RegionRecord): number => (START_SITE_EASY_BIOMES.includes(r.biome) ? 0 : START_SITE_HARD_BIOMES.includes(r.biome) ? 6 : 3) + this.perilRank(r) + (r.traits.includes('beastwood') ? 0.5 : 0);
       // The sites come nearest first, so the first of a rank is its nearest, and a site of no better
       // rank than the best found so far needs no look.
       let best: RegionRecord | null = null;
