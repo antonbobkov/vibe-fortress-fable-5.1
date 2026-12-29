@@ -14,6 +14,7 @@ import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
+import { AnimalsSystem } from '@systems/animals';
 import { WATCH_HOURS } from '@systems/dwarves/constants';
 import type { CavernMonsterInfo } from '@systems/threats/caverns';
 import { CALL_DAYS, CALL_DUEL_DAYS } from '@systems/threats/constants';
@@ -34,6 +35,24 @@ export interface HomeFightsRun {
   /** What names somebody or something that is gone, by where it is written, and how often it was seen. */
   readonly stale: Record<string, number>;
   readonly story: string[];
+}
+
+/** The hall keeps wild animals off by an ocean's list (`surfaceWildlife: 'none'`) of no peril, which a save does not know. */
+function keepWildOff(game: HeadlessGame): HeadlessGame {
+  const animals = game.world.scheduler.inOrder().find((s) => s instanceof AnimalsSystem) as unknown as { options: object; brain: { quietRegion: boolean }; spawner: { biome: string; traits: string[] } };
+  animals.options = { ...animals.options, spec: { biome: 'ocean', traits: [] } };
+  animals.brain.quietRegion = false;
+  animals.spawner.biome = 'ocean';
+  animals.spawner.traits = [];
+  return game;
+}
+
+/** Where a number that no save can hold is written. */
+function unsavable(value: unknown, path: string): string[] {
+  if (typeof value === 'number') return Number.isFinite(value) ? [] : [`${path}: ${value}`];
+  if (value === null || typeof value !== 'object' || ArrayBuffer.isView(value)) return [];
+  const parts: [unknown, unknown][] = value instanceof Map ? [...value] : value instanceof Set ? [...value].map((v, k) => [k, v]) : Object.entries(value);
+  return parts.flatMap(([k, v]) => unsavable(v, `${path}.${String(k)}`));
 }
 
 /** What the checker says of a bare hall dressed by hand, and not of these rules. */
@@ -208,7 +227,10 @@ export function playHomeFights(options: { readonly seed: number; readonly days: 
     keep();
     for (let k = 2 + roll(4); k > 0; k -= 1) deed();
     w.step(1);
-    const save = roundTrip(w.game).game;
+    const bad = [...ents().componentTypes().flatMap((t) => ents().with(t as never).flatMap((id) => unsavable(ents().get(id, t as never), `${t.name}{${id}}`))),
+      ...world().scheduler.inOrder().flatMap((s) => unsavable(s.serialize(), s.id))];
+    if (bad.length > 0) { fault(`the game cannot be saved: ${bad.slice(0, 4).join()}`); break; }
+    const save = keepWildOff(roundTrip(w.game).game);
     if (save.hash() !== w.game.hash()) fault(`the save is not the game: ${stateDiff(w.game, save, 3).map((d) => JSON.stringify(d)).join().slice(0, 400)}`);
     if (day % beside === 0) {
       const n = TICKS_PER_DAY / 2 + 7;
