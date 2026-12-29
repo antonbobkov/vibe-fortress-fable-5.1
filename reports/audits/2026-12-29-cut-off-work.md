@@ -1,0 +1,62 @@
+# Work that was cut off, and animals with no way out
+
+Two small faults (T-1867, T-1868) and a mend for each. This report says how the mends are measured and what decides whether
+they go in. **The plan and the numbers that decide were written and committed before the first run.**
+
+## The mends
+
+- **T-1867.** Work that nobody can come to any more, or that nobody has the labor for, is blocked within the hour and says why. It
+  opens again as any blocked work does. The hint about work with no way to it is not shown while the alert is above calm.
+- **T-1868.** A frightened animal near the map's edge leaves only by an edge it can come to; any other runs. One whose time is over
+  and that has no way out is gone where it is, as before, but not in sight of a dwarf.
+
+## The plan
+
+**Halls.** Twelve saves of play-tests 52 to 63, of Years 2 to 11 with 8 to 106 dwarves, played on for a year (112 days). Not the
+script's young halls: they never have work cut off, and few of them have a cavern open for long. Four of the saves have work that was
+cut off already, and all have beasts that live near the map's edge.
+
+| Saves | Courses each |
+|---|---|
+| `52 sday`, `53 W03`, `54 p32`, `55 T44`, `56 s10`, `57 s6-autumn22`, `59 H5`, `60 s32` | 4 |
+| `58 d01`, `61 s29`, `63 a00`, `63 s17` (large halls) | 2 |
+
+That makes 40 courses. A course differs from another of the same hall by a few stones laid by at the start.
+
+**Three codes**, each course on all three, on the same machine:
+
+1. `before`: 05117c71e
+2. `work`: with the mend of T-1867 (c57a1d14f)
+3. `both`: with both (1cd7e46f1)
+
+T-1867 is judged by `work` against `before`, and T-1868 by `both` against `work`.
+
+**The player** is a plain one: says yes to what he is asked, sounds the Hearth alert while a raid is on the map and for one day
+every four weeks (so that doors shut and open again), and marks twelve trees and twelve shrubs a week.
+(`test/perf/cut_off_halls.test.ts`.)
+
+**How it is reckoned.** The difference is taken course by course, and the mean of each hall's courses counts once. The interval is that
+of a 95% bootstrap over the halls.
+
+### What decides for T-1867
+
+| | Goes in if |
+|---|---|
+| It tells the player | work cut off for more than a day that still stands open: less than a twentieth of `before` |
+| It opens soon | from the way's return to open: 100 ticks (two hours) or less in nine of ten; to when somebody takes it: the median no more than 100 ticks longer than `before` |
+| Work done | not less by 3% or more with the interval clear of zero |
+| Deaths | not more with the interval clear of zero |
+| Spirit | not lower by 2 or more with the interval clear of zero |
+| Speed | the mean tick of a year no more than 2% dearer, and the hour's tick no more than 5% (`slow-ticks.ts year`, a hall of Year 5 and one of Year 11) |
+
+### What decides for T-1868
+
+| | Goes in if |
+|---|---|
+| Nothing vanishes in sight | none within 20 tiles and in sight of a dwarf away from an edge |
+| Wild beasts on the map | their mean number no more than a quarter higher |
+| Dwarves hurt by wild beasts | blows that hit: not a quarter or more higher with the interval clear of zero |
+| Deaths | not more with the interval clear of zero |
+| Meat | what the butcher cuts: not a quarter or more less with the interval clear of zero |
+
+What an interval is too wide to show is said so.
