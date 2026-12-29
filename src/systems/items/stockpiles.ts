@@ -537,13 +537,19 @@ export class StockpileStore {
 
   /**
    * 13 § Stockpiles (T-1865): a container holds goods while one of them has not rotted. One with nothing but rot left in it
-   * is judged as an empty one: no Refuse stockpile takes it, and a larder that wants barrels keeps it till the rot is gone.
+   * is taken nowhere for its rot: it stays on the stockpile it is on till the rot is gone, but for a Refuse one (`refuseOnly`).
    */
   holdsGoods(contents: readonly EntityId[]): boolean {
     return contents.some((id) => {
       const it = this.core.get(id);
       return it === undefined || this.core.host.facts.row(it.type).category !== 'refuse/rotten';
     });
+  }
+
+  /** The stockpile takes refuse and nothing else: a container on it only takes the room of what it is for (T-1865). */
+  refuseOnly(spId: EntityId): boolean {
+    const kinds = this.stockpile(spId)?.filter.categories ?? [];
+    return kinds.length > 0 && kinds.every((k) => categoryUnder(k, 'refuse'));
   }
 
   /**
@@ -595,6 +601,7 @@ export class StockpileStore {
         return x !== undefined && this.spFilterAccepts(spId, sp.filter, x);
       });
     }
+    if (c !== undefined && c.contents.length > 0 && !this.refuseOnly(spId)) return true;
     if (c !== undefined && (sp.containersWanted[c.classId as 'barrel' | 'bag' | 'bin'] ?? 0) > 0) return true;
     return this.spFilterAccepts(spId, sp.filter, it);
   }

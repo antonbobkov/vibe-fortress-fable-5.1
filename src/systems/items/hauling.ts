@@ -1614,11 +1614,14 @@ export class Hauling {
   }
 
   /**
-   * Each day (T-1865): a container on a stockpile it does not belong on, in no set yet, is looked at again. Goods that rot
-   * away or are used up leave their barrel where it stands and tell nobody, on a Refuse stockpile as anywhere.
+   * Each day (T-1865): a container that does not belong on the Refuse stockpile it stands on, in no set yet, is looked at
+   * again: what it held has rotted away and told nobody. On any other stockpile an emptied barrel stays, to be filled again.
    */
   sweepContainers(): void {
+    const store = this.host.store;
+    if (!store.all().some((sp) => store.refuseOnly(sp))) return;
     const ids = this.core.host.entities.with(C.Container).filter((id) => this.core.isItem(id) && this.looseOnStockpile(id) &&
+      store.refuseOnly(store.stockpileAt(this.core.tileOf(id))) &&
       !this.inNoHome(id) && !sortedHas(this.wants, id) && this.foreignOn(id) !== 0);
     for (const id of ids) this.examine(id);
   }

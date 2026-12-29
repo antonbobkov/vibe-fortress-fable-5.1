@@ -1,7 +1,7 @@
 /**
- * T-1865 (13 § Stockpiles, § Rot): a container in which nothing is left but rot counts as an empty one. No Refuse stockpile
- * takes it, one that stands on it is put aside, a larder that wants barrels keeps it, and the rot in it goes as fast as on
- * the ground. (Seen in play-test 63's hall: all nine tiles of the Refuse stockpile held by barrels with a mushroom each.)
+ * T-1865 (13 § Stockpiles, § Rot): a container in which nothing is left but rot is taken nowhere for it. No Refuse stockpile
+ * takes it, one that stands on it is put aside, any other stockpile keeps it, and the rot in it goes as fast as on the
+ * ground. (Seen in play-test 63's hall: all nine tiles of the Refuse stockpile held by barrels with a mushroom each.)
  */
 import { describe, expect, it } from 'vitest';
 import { C } from '@core/components';
@@ -45,26 +45,31 @@ describe('T-1865 a barrel with nothing but rot in it', () => {
     expect(items.at(w.index(40, 20, Z))).not.toContain(loose.barrel);
   });
 
-  it('stays in a larder that wants barrels', () => {
+  it.each([1, 0])('stays in a larder, which fills it again, though it asks for %i barrels, and so does an emptied one', (barrels) => {
     const w = world('t1865-larder');
     const items = w.readers.of<ItemsReader>('13');
-    const larder = pile(w, 40, 'food', 1);
+    const larder = pile(w, 40, 'food', barrels);
     pile(w, 46, 'refuse');
-    const { barrel } = barrelOf(w, 40, true);
+    const { barrel, turnip } = barrelOf(w, 40, true);
+    w.step(2 * TICKS_PER_DAY);
+    expect(items.stockpileAt(items.tileOf(barrel))).toBe(larder);
+    if (items.get(turnip) !== undefined) w.game.world.services.items!.destroy(turnip, 'rotted');
     w.step(2 * TICKS_PER_DAY);
     expect(items.stockpileAt(items.tileOf(barrel))).toBe(larder);
   });
 
-  it('leaves the stockpile within a day or so once what it held is gone, where no barrels are wanted', () => {
+  it('leaves a Refuse stockpile within a day or so once the bones it held are gone', () => {
     const w = new TestWorld({ seed: 't1865-emptied', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
     w.spawnDwarf({ at: w.index(44, 24, Z), ageYears: 30 });
     const items = w.readers.of<ItemsReader>('13');
-    const larder = pile(w, 40, 'food', 0);
-    const { barrel, turnip } = barrelOf(w, 40, false);
+    const refuse = pile(w, 40, 'refuse');
+    const barrel = w.spawnItem('barrel', 'oak', w.index(40, 20, Z));
+    const bones = w.spawnItem('skeleton', 'skull_bone', w.index(40, 20, Z), 1);
+    expect(w.game.world.services.items?.putIn(bones, barrel)).toBe(true);
     w.step(5);
-    expect(items.stockpileAt(items.tileOf(barrel))).toBe(larder);
-    w.game.world.services.items!.destroy(turnip, 'rotted');
-    w.until(() => items.stockpileAt(items.tileOf(barrel)) !== larder, 2 * TICKS_PER_DAY);
+    expect(items.stockpileAt(items.tileOf(barrel))).toBe(refuse);
+    w.game.world.services.items!.destroy(bones, 'rotted');
+    w.until(() => items.stockpileAt(items.tileOf(barrel)) !== refuse, 2 * TICKS_PER_DAY);
   });
 
   it('keeps goods four times as long as the ground does, and rot no longer', () => {
