@@ -19,4 +19,4 @@ In that time every hauler who came within eight tiles ran from the sleeper. The 
 - At a calm alert the nearest soldier on duty goes and ends him (16 § Squads, *One that lies senseless*, `combat/finish.ts`): a raider or a thief, within 60 tiles, when no other of a party is on his feet. Not a great beast, not one in hiding, not a squad on hold or with an order.
 - No cage: nothing in the game carries a foe who lies there to a cage, so that would be a new job. The soldier was the smaller of the two.
 - `t33-frozen-thieves` played on for three days: the thief at (41,46) is dead after 294 ticks (six hours), nobody ran, no job was turned back. The other, on the hill at (33,39,z33), had never been seen; he is still hidden and lies there as before.
-- Tests: `test/unit/combat/t1859-senseless-foe.test.ts`. Not measured over whole halls: there is no sweep base on this code yet.
+- Tests: `test/unit/combat/t1859-senseless-foe.test.ts`; `test/unit/t135-medics-under-hearth.test.ts` now also has the medic come once the wolf by her patient lies senseless. Not measured over whole halls: there is no sweep base on this code yet.
