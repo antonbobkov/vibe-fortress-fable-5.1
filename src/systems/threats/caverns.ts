@@ -516,8 +516,7 @@ function layMonster(ctx: TickContext, tier: number, species: string, tile: TileI
   if (species === SPIDER && webs !== undefined) {
     for (const n of world.map.neighbors8(tile)) {
       if (world.map.kindAt(n) !== TileKind.Floor || world.map.fluidLevelAt(n) !== 0) continue;
-      world.map.setFlag(n, TileFlag.Web, true);
-      webs.set(n, id);
+      hang(world.map, n, id, webs);
     }
   }
   return id;
@@ -853,13 +852,19 @@ export function isCaged(world: WorldLike, id: EntityId): boolean {
   return (world.entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0;
 }
 
+/** A web hangs on a tile. One gathered there before is not in a save, so it leaves its place in the list here too. */
+function hang(map: Map3D, tile: TileIndex, owner: EntityId, webs: Map<TileIndex, EntityId>): void {
+  if (!map.hasFlag(tile, TileFlag.Web)) webs.delete(tile);
+  map.setFlag(tile, TileFlag.Web, true);
+  webs.set(tile, owner);
+}
+
 /** Web the dry floors among the 8 tiles around `center`, owned by `owner`. */
 function spinAround(ctx: TickContext, owner: EntityId, center: TileIndex, webs: Map<TileIndex, EntityId>): void {
   const webbed: TileIndex[] = [];
   for (const n of ctx.world.map.neighbors8(center)) {
     if (ctx.world.map.kindAt(n) === TileKind.Floor && ctx.world.map.fluidLevelAt(n) === 0) {
-      ctx.world.map.setFlag(n, TileFlag.Web, true);
-      webs.set(n, owner);
+      hang(ctx.world.map, n, owner, webs);
       webbed.push(n);
     }
   }

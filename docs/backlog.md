@@ -22,5 +22,9 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1823 | [A garden, and flowers that one can see](work/T-1823-a-garden.md) | [play-test 60](../reports/audits/2026-12-27-playtest-60.md) | — | open |
 | T-1829 | [What can be made on top](work/T-1829-what-can-be-made-on-top.md) | the owner, 2026-12-27 | — | open |
 | T-1857 | [The test script closes what the alert says lies open](work/T-1857-script-closes-open-hall.md) | [raids and sieges](../reports/audits/2026-12-28-raids-and-sieges.md) | — | open |
+| T-1858 | [Under Hearth nobody helps a comrade who fights at the door](work/T-1858-hearth-nobody-helps.md) | [play-test 63](../reports/audits/2026-12-29-playtest-63.md) | — | open |
+| T-1859 | [A foe that lies frozen drives the haulers off for days, and nobody ends it](work/T-1859-frozen-foe-feared.md) | [play-test 63](../reports/audits/2026-12-29-playtest-63.md) | — | open |
+| T-1860 | [A standing answer to "nobody goes there until it is gone"](work/T-1860-keep-out-standing-answer.md) | [play-test 63](../reports/audits/2026-12-29-playtest-63.md) | — | open |
+| T-1861 | [One question for all the named things that go along on a raid](work/T-1861-one-question-for-named-things.md) | [play-test 63](../reports/audits/2026-12-29-playtest-63.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

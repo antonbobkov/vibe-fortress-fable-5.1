@@ -759,7 +759,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   TrapSpent: "trapId[, creatureId, kind, outcome]",
   TrapJammed: "trapId[, creatureId, kind, outcome]",
   TrapRearmed: "trapId[, creatureId, kind, outcome]",
-  CreatureCaged: "creatureId, cageItemId, yielded",
+  CreatureCaged: "creatureId, species, cageItemId, yielded",
   MechanismTriggered: "sourceId, on",
   LeverIdle: "leverId, linked, tile",
   CaravanArrived: "civ[, …]",

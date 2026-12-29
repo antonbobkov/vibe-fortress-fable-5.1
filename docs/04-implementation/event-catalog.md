@@ -304,7 +304,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `WebSpun` | `tiles[]` | 18 | 03 (flag), 23 |
 | `WebsHold` | `tile, count, of` | 18 (§ Cavern monsters, Webs in the hall: several of the hall were held by webs in one day; `of` whose the web is: `chore`, `spider` or `ranch`) | ui |
 | `TrapTriggered` / `TrapSpent` / `TrapJammed` / `TrapRearmed` | `trapId[, creatureId, kind, outcome]` | 19 | 08 (cage), 18 (spotting, morale), ui |
-| `CreatureCaged` | `creatureId, cageItemId, yielded` | 19 | 08, 13, 18, ui |
+| `CreatureCaged` | `creatureId, species, cageItemId, yielded` | 19 | 08, 13, 18, ui |
 | `MechanismTriggered` | `sourceId, on` | 19 | 14 |
 | `LeverIdle` | `leverId, linked, tile` | 19 (a lever pulled that moved nothing; `linked` whether it is linked to anything) | ui |
 | `CaravanArrived` | `civ[, …]` | 20 | 15, ui |

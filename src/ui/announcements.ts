@@ -46,7 +46,7 @@ import { looseGoods, type LooseGoods } from './loose-goods';
 import { standsInRooms } from './panels/look-artifact';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
 import { droveWords } from './drove-off';
-import { artifactWords, betweenText, capitalize, enchantedName, finePiece, huntersText, qualityWord, inputLackOf, inputNamed, inputWords, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimBackText, whimHowText, whimProgressText, withArticle, zonesByNumber, type NamedInput } from './messages';
+import { artifactWords, betweenText, capitalize, deadName, enchantedName, finePiece, huntersText, qualityWord, inputLackOf, inputNamed, inputWords, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimBackText, whimHowText, whimProgressText, withArticle, zonesByNumber, type NamedInput } from './messages';
 import { markFigure } from './panels/context';
 import { NAMES_LONG, NAMES_READ } from '@systems/dwarves/constants';
 import { moodTierName } from './panels/mood';
@@ -2848,7 +2848,7 @@ export class AnnouncementLog {
    * its place, takes the time of the latest, and focuses the latest coffin.
    */
   private announceBuried(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
-    const name = typeof fields['name'] === 'string' && fields['name'] !== '' ? fields['name'] : this.strings.get('announce.buried.nameless');
+    const name = typeof fields['name'] === 'string' && fields['name'] !== '' ? deadName({ registry: this.registry, strings: this.strings }, fields['name']) : this.strings.get('announce.buried.nameless');
     const coffinId = Number(fields['coffinId'] ?? 0);
     const buildings = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
     const coffinTile = coffinId === 0 ? undefined : buildings?.get(coffinId)?.footprint[0];

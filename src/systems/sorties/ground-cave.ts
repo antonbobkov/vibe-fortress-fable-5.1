@@ -8,6 +8,7 @@
 
 import { FLUID_SETTLED_BIT, FLUID_SOURCE_BIT, FLUID_TYPE_BIT, Map3D, TileFlag, TileKind } from '@core/map3d';
 import { FLUID_MAX_LEVEL } from '@core/path-constants';
+import { PathingCore } from '@core/pathfinding';
 import { POCKET_H, POCKET_LEVELS, POCKET_W } from '@core/pocket';
 import type { Registry } from '@core/registry';
 import { RngStream, seedFor } from '@core/rng';
@@ -225,9 +226,20 @@ export function caveGround(ground: { readonly seed: string; readonly rock?: stri
     const leans = (t: Spot): boolean => ([[0, -1], [1, 0], [0, 1], [-1, 0]] as const).some(([dx, dy]) =>
       map.kind[map.index(t.x + dx, t.y + dy, LOW)] === TileKind.Wall && map.kind[map.index(t.x + dx, t.y + dy, MIDDLE)] === TileKind.Floor);
     const down = low.tiles.filter((t) => leans(t) && !heap.some((h) => apart(h, t) < 1) && !posts.slice(0, 9).some((l) => apart(l, t) < 1)).sort((a, b) => hand * (a.x - b.x) || a.y - b.y);
-    const way = down[0] ?? (low.tiles[0] as Spot);
-    set(way.x, way.y, LOW, TileKind.Ramp, DARK);
-    set(way.x, way.y, MIDDLE, TileKind.Open, DARK);
+    const open = (t: Spot, way: boolean): void => {
+      set(t.x, t.y, LOW, way ? TileKind.Ramp : TileKind.Floor, DARK);
+      set(t.x, t.y, MIDDLE, way ? TileKind.Open : TileKind.Floor, DARK);
+    };
+    // Its hole may not cut a corner of the chamber off, the way down least of all.
+    const whole = (t: Spot): boolean => {
+      open(t, true);
+      const { connectivity } = new PathingCore(map);
+      if ([map.index(t.x, t.y, LOW), ...deep.tiles.map((d) => tile(d)).filter((i) => map.kind[i] === TileKind.Floor)].every((i) => connectivity.reachable(tile(fore), i, 'walker'))) return true;
+      open(t, false);
+      return false;
+    };
+    const way = down.find(whole) ?? down[0] ?? (low.tiles[0] as Spot);
+    open(way, true);
     const magma = low.tiles.filter((t) => apart(t, way) >= 6);
     for (const t of magma) map.fluid[tile(t, LOW)] = FLUID_MAX_LEVEL | FLUID_TYPE_BIT | FLUID_SETTLED_BIT | FLUID_SOURCE_BIT;
     for (const t of low.tiles) {

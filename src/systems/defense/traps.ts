@@ -71,7 +71,7 @@ export function triggerTrap(ctx: TickContext, trapId: EntityId, creatureId: Enti
     ctx.world.services.items?.uninstall?.(cageId, tile);
     trap.state = 'spent';
     outcome = 'caged';
-    ctx.emit({ type: 'CreatureCaged', creatureId, cageItemId: cageId });
+    ctx.emit({ type: 'CreatureCaged', creatureId, species: creature.species, cageItemId: cageId });
   } else if (trap.kind === 'spike') {
     if (!building.toggled) return;
     for (const weaponId of trap.loaded) {

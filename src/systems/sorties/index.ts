@@ -80,6 +80,8 @@ function holderWords(holders: readonly Holders[]): PlaceView['holder'] {
 const HEXER = 'gloam_hexer';
 /** Where a good is that somebody of the place has on him or is. */
 const WORN: readonly HeldGood['on'][] = ['holder', 'captain', 'beast'];
+/** What is there only with those who hold the place: what they have on them, and what their beasts give. */
+const withHolders = (g: HeldGood): boolean => WORN.includes(g.on) || g.what === 'products' || g.what === 'trophy';
 
 /** When somebody may hold a place again that the hall has emptied. */
 function backIn(until: Tick, now: Tick): NonNullable<PlaceView['empty']> {
@@ -253,7 +255,9 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
       if ((place.taken === undefined && !folk) || place.emptyUntil === undefined || place.emptyUntil > ctx.tick) continue;
       if (folk) place.wary = true;
       delete place.emptyUntil;
-      place.goods = [...place.goods, ...drawHolds(this.map, place, this.registry, place.taken)];
+      // What those before them wore and gave went with them, but for the captain's thing with a name: whoever is captain now has it.
+      const lies = place.goods.filter((g) => onCaptain(g) || !withHolders(g));
+      place.goods = [...lies, ...drawHolds(this.map, place, this.registry, place.taken).filter((g) => !(onCaptain(g) && lies.some(onCaptain)))];
     }
   }
 
@@ -603,7 +607,7 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     const empty = until > tick;
     const home = empty ? undefined : this.homeAt(place, tick);
     const hexer = place.known === 'scouted' && this.holdersOf(place, place.scouted ?? tick).some((h) => h.species === HEXER);
-    const goods = place.goods.filter((g) => !(empty && (WORN.includes(g.on) || g.what === 'products' || g.what === 'trophy')) && (g.what !== 'wand' || hexer)).sort((a, b) => (worth(a) === worth(b) ? 0 : worth(b) - worth(a)));
+    const goods = place.goods.filter((g) => !(empty && withHolders(g)) && (g.what !== 'wand' || hexer)).sort((a, b) => (worth(a) === worth(b) ? 0 : worth(b) - worth(a)));
     const carried = place.known === 'scouted' && holders.length > 0 && goods.some(onCaptain) ? artifactAway(this.artifacts()) : undefined;
     // What a captain has on him does not lie there with the rest.
     const ours = this.lostAt(placeKey(place)).filter(({ thing }) => carried === undefined || thing.kind !== 'artifact' || thing.name !== carried.design.name).map(({ thing: { item: _item, corpse: _corpse, ...thing } }) => thing);
