@@ -332,6 +332,8 @@ export class Game {
   lastSaveTick: number | null = null;
   /** The host's applied-command count at the last save; not saved (T-118). */
   private lastSaveCommands = 0;
+  /** Why the save that `Continue` would open did not open, said under the main menu; null when none failed there. */
+  private menuFault: string | null = null;
   private pending: Promise<void> = Promise.resolve();
   private readonly randomSeed: () => string;
   private newest: string | null = null;
@@ -532,7 +534,8 @@ export class Game {
       // middle of its tick here, so the save waits for the tick to end (D-083).
       for (const e of events) {
         if (e.type === 'SeasonChanged') this.autosaveDue = { year: e['year'] as number, season: e['season'] as number };
-        if (e.type === 'CreatureDied' && e['faction'] === 'fortress') {
+        // A hound that dies with the last dwarf has no last words.
+        if (e.type === 'CreatureDied' && e['faction'] === 'fortress' && (typeof e['species'] !== 'number' || e['species'] === this.registry.table('creatures').index('dwarf'))) {
           // The legend's last words name the killer as the death's line does (24 § The legend record).
           const killer = Number(e['killerId'] ?? 0) === 0 ? '' : killerWords(this.strings, this.registry,
             typeof e['killerName'] === 'string' ? e['killerName'] : undefined, typeof e['killerSpecies'] === 'number' ? e['killerSpecies'] : undefined);
@@ -1092,6 +1095,12 @@ export class Game {
     return this.host.started ? this.host.readers.fortress.state.embarkTick : 0;
   }
 
+  /** A new game: no save of it stands, whatever was saved in the game before. */
+  private neverSaved(): void {
+    this.lastSaveTick = null;
+    this.lastSaveCommands = 0;
+  }
+
   /**
    * Ticks have run, or commands have been applied, since the last save (or since the embark, when
    * there is none). A command given while paused takes effect without the calendar advancing, so
@@ -1120,8 +1129,7 @@ export class Game {
     const blobs = this.host.saveAll(this.savedBeside(), auto ? ['snapshot', 'auto'] : ['snapshot']);
     const snapshotPromise = blobs[0] as Promise<Uint8Array>;
     if (auto) void this.saveAs('auto', autoSaveId(due.year, due.season), undefined, blobs[1]);
-    const savedAt = this.host.readers.calendar.tick;
-    const savedCommands = this.host.commandCount;
+    const saved = this.savedNow();
     void this.track(
       (async (): Promise<void> => {
         const id = await rollSnapshots(saves, keep);
@@ -1136,9 +1144,7 @@ export class Game {
           throw error;
         }
         this.lastSaveId = id;
-        this.lastSaveTick = savedAt;
-        this.lastSaveCommands = savedCommands;
-        this.fortress.notice(this.strings.get('ui.save.saved', { fortress: this.host.world.fortress.name, date: formatDate(savedAt) }));
+        saved();
         await this.refreshListing();
       })(),
     );
@@ -1262,6 +1268,7 @@ export class Game {
 
   async openLegends(): Promise<void> {
     const records = await this.legends?.list() ?? [];
+    if (this.top() instanceof LegendScreen) return;
     this.pushScreen(new LegendScreen(records, { strings: this.strings, registry: this.registry, back: () => { this.popScreen(); this.render(); } }));
     this.render();
   }
@@ -1322,9 +1329,14 @@ export class Game {
       return Promise.resolve();
     }
     if (saves === null || !this.host.started) return Promise.resolve();
+    // An ended fortress is looked at, not played: a manual save of it would be one that plays on.
+    const ended = this.viewOnlyLine();
+    if (ended !== null && kind === 'manual') {
+      this.fortress.notice(ended);
+      return Promise.resolve();
+    }
     const blob = taken ?? this.host.save({ kind, ...this.savedBeside(), ...(end === undefined ? {} : { end }) });
-    const savedAt = this.host.readers.calendar.tick;
-    const savedCommands = this.host.commandCount;
+    const saved = this.savedNow();
     return this.track(
       (async (): Promise<void> => {
         const data = await blob;
@@ -1343,14 +1355,29 @@ export class Game {
           this.tutorialInput = true;
         }
         this.lastSaveId = id;
-        this.lastSaveTick = savedAt;
-        this.lastSaveCommands = savedCommands;
-        this.lastSavedLine = this.strings.get('ui.save.saved', { fortress: this.host.world.fortress.name, date: formatDate(savedAt) });
-        // T-1793: a save is said on the status row, and is no news for the log.
-        this.fortress.notice(this.lastSavedLine);
+        this.lastSavedLine = saved();
         await this.refreshListing();
       })(),
     );
+  }
+
+  /**
+   * The moment a save is taken, for when it is written: it is then the running fortress's last save, and the status row says
+   * so (T-1793: it is no news for the log), unless another game has begun meanwhile. Returns the line.
+   */
+  private savedNow(): () => string {
+    const game = this.host.headless;
+    const tick = this.host.readers.calendar.tick;
+    const commands = this.host.commandCount;
+    const line = this.strings.get('ui.save.saved', { fortress: this.host.world.fortress.name, date: formatDate(tick) });
+    return () => {
+      if (this.host.headless === game) {
+        this.lastSaveTick = tick;
+        this.lastSaveCommands = commands;
+        this.fortress.notice(line);
+      }
+      return line;
+    };
   }
 
   /** `F5` quick save: a manual save (`manual-<unixMs>`). */
@@ -1369,6 +1396,7 @@ export class Game {
           this.render();
           return;
         }
+        if (this.top() instanceof ConfirmScreen) return;
         this.confirm('c_quickload', {}, (yes) => {
           if (yes) void this.loadSave(id);
         });
@@ -1633,8 +1661,7 @@ export class Game {
         const blob = await saves.read(id);
         if (blob === undefined) {
           // §4.2: a listed save whose data is gone says so.
-          this.note('alert', this.strings.get('ui.load.unreadable_save'));
-          this.render();
+          this.loadFault('alert', this.strings.get('ui.load.unreadable_save'));
           return;
         }
         await this.working(this.strings.get('ui.busy.load'));
@@ -1654,11 +1681,19 @@ export class Game {
             const at = this.listing.indexOf(row);
             this.listing[at] = { ...row, unreadable: reason };
           }
-          this.note('danger', this.strings.get('ui.load.failed', { reason }));
-          this.render();
+          this.loadFault('danger', this.strings.get('ui.load.failed', { reason }));
         }
       })(),
     );
+  }
+
+  /** Say why a save did not open: in the fortress's log, and on the Load screen or the main menu when one stands there. */
+  private loadFault(severity: 'alert' | 'danger', text: string): void {
+    this.note(severity, text);
+    const top = this.top();
+    if (top instanceof LoadScreen) top.setMessage(text);
+    else if (top instanceof MainMenuScreen) this.menuFault = text;
+    this.render();
   }
 
   /** The loaded game on screen: its `ui` section restored, the log tail back, paused. */
@@ -1705,12 +1740,16 @@ export class Game {
     if (this.saves === null) return;
     const rows = await this.saves.list();
     this.listing = rows.map((row): SaveListing => listingOf(row.id, row.header, row.writtenAt));
+    // The main menu may lie under the Load screen: its Continue names the save that is there now.
+    this.newest = this.newestLineOf(rows);
     if (this.top() instanceof LoadScreen) this.render();
   }
 
   /** `Load` (main menu, 24 § Screens outside the fortress). */
   async openLoad(): Promise<void> {
     await this.refreshListing();
+    // Asked for twice before it stood (a double click): it opens once.
+    if (this.top() instanceof LoadScreen) return;
     const screen = new LoadScreen(
       {
         saves: () => this.listing,
@@ -1890,7 +1929,7 @@ export class Game {
   /** `simulation-core.md` § Startup sequence steps 3 to 5 for the `flat-test` world. */
   async start(spec: { seed?: string; embark?: NewGameSpec['embark'] } = {}): Promise<void> {
     await this.host.newGame({ seed: spec.seed ?? this.seed, ...(spec.embark === undefined ? {} : { embark: spec.embark }) });
-    this.lastSaveCommands = 0;
+    this.neverSaved();
     this.fortress.tool.clearHistory();
     this.fortress.resetSession();
     this.fortress.resetHints();
@@ -1914,6 +1953,7 @@ export class Game {
   /** `from`: the front's menu, taken over as it stands: its row, and its line of the newest save, read a moment ago. */
   async showMainMenu(from?: Pick<Front, 'newestLine'> & { readonly menu: { readonly selected: string } }): Promise<void> {
     this.newest = from === undefined ? await this.newestSaveSummary() : from.newestLine;
+    this.menuFault = null;
     const menu = this.mainMenu();
     if (from !== undefined) menu.selected = from.menu.selected;
     this.resetTo(menu);
@@ -1956,12 +1996,15 @@ export class Game {
   private async newestSaveSummary(): Promise<string | null> {
     if (this.saves === null) return null;
     try {
-      const newest = newestPlayable(await this.saves.list());
-      if (newest === null) return null;
-      return this.strings.get('ui.menu.continue_sub', { fortress: newest.header.fortress, year: newest.header.calendar.year });
+      return this.newestLineOf(await this.saves.list());
     } catch {
       return null;
     }
+  }
+
+  private newestLineOf(rows: Awaited<ReturnType<SaveManager['list']>>): string | null {
+    const newest = newestPlayable(rows);
+    return newest === null ? null : this.strings.get('ui.menu.continue_sub', { fortress: newest.header.fortress, year: newest.header.calendar.year });
   }
 
   mainMenu(): MainMenuScreen {
@@ -1980,7 +2023,10 @@ export class Game {
             if (entry === 'playground') this.openPlayground();
             if (entry === 'reload') (globalThis as { location?: { reload(): void } }).location?.reload();
         },
-        notice: () => (this.graphicsTrouble === null ? null : { text: this.graphicsTrouble.text, bad: true }),
+        notice: () => {
+          const text = this.graphicsTrouble?.text ?? this.menuFault;
+          return text === null ? null : { text, bad: true };
+        },
         // At the menu nothing is lost by it. Without a line the page would be gone, so then the display key is the way on.
         reloads: () => this.graphicsTrouble !== null && this.graphicsTrouble.why !== 'offline',
       },
@@ -2059,7 +2105,7 @@ export class Game {
     await this.working(this.strings.get('ui.busy.playground'));
     try {
       await this.host.newPlayground(terrain, this.registry);
-      this.lastSaveCommands = 0;
+      this.neverSaved();
       this.subscribe();
     } finally {
       this.busy = null;
@@ -2137,7 +2183,8 @@ export class Game {
   }
 
   openWorldMap(world: WorldMap): void {
-    if (this.ruins.seed !== world.seed) void this.loadRuins(world.seed).then(() => this.render());
+    // Read each time: another fortress may have ended on this world since.
+    void this.loadRuins(world.seed).then(() => this.render());
     this.pushScreen(
       new WorldMapScreen(
         world,
@@ -2207,7 +2254,7 @@ export class Game {
     try {
       const spec = localMapSpec(world, regionId, this.registry);
       await this.host.newGame({ seed: world.seed, world: 'local', spec, embark, worldMap: world, studies: this.studies });
-      this.lastSaveCommands = 0;
+      this.neverSaved();
       this.subscribe();
     } finally {
       this.busy = null;

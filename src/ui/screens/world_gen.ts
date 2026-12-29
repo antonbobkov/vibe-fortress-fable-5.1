@@ -180,7 +180,7 @@ export class WorldGenScreen implements Screen, ScreenPictures {
       const caption = `${mark} ${s.get(`ui.worldgen.size.${opt.id}`)} ${opt.size}`;
       const n = label(surface, c, row + 2, caption);
       surface.hit({ col: c, row: row + 2, cols: n, rows: 1 }, () => {
-        this.sizeIndex = index;
+        this.chooseSize(index);
         this.setFocus('size');
       });
       c += n + 3;
@@ -257,6 +257,18 @@ export class WorldGenScreen implements Screen, ScreenPictures {
   randomize(): void {
     this.seed.value = this.host.randomSeed();
     this.seedEdited = false;
+    this.forget();
+  }
+
+  /** Another size, like another seed, is another world: the one shown goes, so Continue never opens a world of the size before. */
+  private chooseSize(index: number): void {
+    if (index === this.sizeIndex) return;
+    this.sizeIndex = index;
+    this.forget();
+  }
+
+  /** The world shown is not the one asked for any more. */
+  private forget(): void {
     this.world = null;
     this.stage = '';
   }
@@ -278,8 +290,7 @@ export class WorldGenScreen implements Screen, ScreenPictures {
       }
       if (editText(this.seed, press)) {
         this.seedEdited = true;
-        this.world = null;
-        this.stage = '';
+        this.forget();
         return true;
       }
     }
@@ -293,7 +304,7 @@ export class WorldGenScreen implements Screen, ScreenPictures {
       case 'across': {
         if (this.focus !== 'size') return false;
         const d = action.arg === '←' ? -1 : 1;
-        this.sizeIndex = Math.max(0, Math.min(WORLD_SIZES.length - 1, this.sizeIndex + d));
+        this.chooseSize(Math.max(0, Math.min(WORLD_SIZES.length - 1, this.sizeIndex + d)));
         return true;
       }
       case 'select':

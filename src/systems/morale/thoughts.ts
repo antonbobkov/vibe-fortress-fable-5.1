@@ -181,7 +181,7 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'saw_death': return s(event, 'faction') === 'fortress' &&
       registry.table<{ id: string; flags?: { summoned?: boolean } }>('creatures').byIndex(n(event, 'species'))?.flags?.summoned !== true;
     case 'masterwork_lost': return n(event, 'quality') === 5 && n(event, 'crafterId') !== 0;
-    case 'was_wounded': return ['serious', 'severe', 'critical'].includes(s(event, 'severity'));
+    case 'was_wounded': return ['serious', 'grievous'].includes(s(event, 'severity'));
     // 18 § Great beasts: how the visit ended.
     case 'beast_went_away': return ['left', 'sated'].includes(s(event, 'outcome')) && n(event, 'killed') === 0;
     case 'beast_driven_off': return s(event, 'outcome') === 'driven_off';
