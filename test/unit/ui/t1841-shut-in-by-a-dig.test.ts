@@ -102,7 +102,7 @@ describe('T-1841 who has no way home is named', () => {
     f.digRound();
     f.hold(TICKS_PER_HOUR + 2);
     const [line] = f.notes();
-    expect(line).toMatchObject({ severity: 'note', focus: f.at(44, 43), subject: f.id });
+    expect(line).toMatchObject({ severity: 'alert', focus: f.at(44, 43), subject: f.id });
     expect(line?.text).toMatch(new RegExp(`^Frida Oakhand is shut in at \\(44,43,z${Z - 1}\\), with no way home\\. Channel the floor at \\(\\d+,\\d+,z${Z}\\), \\[d\\] \\[c\\]: it leaves a ramp to climb out by\\.$`));
     expect(unitsActivity(f.screen.ctx, f.id)).toBe('Cut off');
     f.hold(5 * TICKS_PER_HOUR);
