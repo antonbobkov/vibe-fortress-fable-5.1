@@ -3,9 +3,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import { contentRegistry } from '@content/loader';
+import { C } from '@core/components';
 import { TICKS_PER_DAY, WORLD_SIZE_STANDARD } from '@core/constants';
 import { Pocket } from '@app/pocket';
 import { PathingCore } from '@core/pathfinding';
+import type { PocketInput, PocketResult } from '@core/pocket';
+import type { EntityStore } from '@core/entities';
 import type { EntityId } from '@core/types';
 import type { TickContext } from '@core/system';
 import { killCreature } from '@systems/health/tick';
@@ -13,16 +16,18 @@ import { caveGround } from '@systems/sorties/ground-cave';
 import { placeKind } from '@systems/sorties/tables';
 import { captainThing } from '@systems/sorties/old-things';
 import { drawnPlaces, placesInReach } from '@systems/sorties/places';
+import { TALE_LINES_MOST, writeTale, type TaleFacts } from '@systems/sorties/tale';
 import { generate } from '@systems/worldgen';
 import type { HeldGood } from '@systems/sorties/holds';
 import type { HeardPlace } from '@systems/sorties/state';
+import { sortieOnCamp } from '../../scenarios/sortie-camps';
 import { sortieOn, sortieParty } from '../../scenarios/sortie-caves';
 import { campHall } from './camp-hall';
 
 const registry = contentRegistry();
 
 /** The insides of a fight that a test has to see: whether they are found out, and who leads which beast. */
-interface Inside { readonly conduct: { readonly seen: boolean; readonly led: ReadonlyMap<EntityId, EntityId> }; readonly game: { readonly world: { tickContext(system: unknown): TickContext; readonly scheduler: { byId(id: string): unknown } } } }
+interface Inside { readonly conduct: { readonly seen: boolean; readonly led: ReadonlyMap<EntityId, EntityId> }; readonly game: { readonly world: { readonly entities: EntityStore; tickContext(system: unknown): TickContext; readonly scheduler: { byId(id: string): unknown } } } }
 
 describe('what a sneak had in hand as it was found out', () => {
   it('newts in their cages are set down with the rest and taken again when the cave is theirs', () => {
@@ -93,5 +98,54 @@ describe("a hall of the player's own that fell", () => {
       seen += 1;
     }
     expect(seen).toBeGreaterThan(2);
+  });
+});
+
+describe('the end of a fight whose last dwarf falls when the others are off already', () => {
+  /** Four at a goblin camp: two are off the ground, and the two who are still there fall at `standing` goblins' feet. */
+  const fallen = (standing: number): { readonly r: PocketResult; readonly last: readonly EntityId[]; readonly input: PocketInput } => {
+    const party = sortieParty({ size: 4, skill: 'trained', armour: 'iron' });
+    const input = sortieOnCamp(party, { kind: 'goblin_camp', strength: 6 }, 1, { way: 'storm' });
+    const fight = new Pocket(input);
+    const inside = fight as unknown as Inside & { readonly holders: readonly EntityId[]; readonly people: readonly EntityId[]; leave(id: EntityId): void };
+    fight.runTo(20);
+    const { world } = inside.game;
+    const health = world.tickContext(world.scheduler.byId('17'));
+    for (const id of inside.holders.slice(standing)) killCreature(health, id, 'killed', 0);
+    for (const id of inside.people.slice(0, 2)) inside.leave(id);
+    const last = inside.people.slice(2);
+    for (const id of last) { const body = world.entities.get(id, C.Body)!; body.blood = Math.floor(body.maxBlood / 10); body.conscious = false; }
+    fight.runTo(21);
+    return { r: fight.seal(), last, input };
+  };
+
+  it('is no victory while goblins stand there, and they keep who fell', () => {
+    const { r, last } = fallen(3);
+    expect([r.outcome, r.holders.standing, r.home.length]).toEqual(['turned_back', 3, 2]);
+    expect(r.taken.map((t) => t.id)).toEqual(last);
+  });
+
+  it('is one where none stands, and the others fetch who fell', () => {
+    const { r } = fallen(0);
+    expect([r.outcome, r.holders.standing, r.home.length, r.taken.length]).toEqual(['won', 0, 4, 0]);
+  });
+});
+
+describe('a tale with more to tell than it has lines', () => {
+  it('still says how many came home', () => {
+    const party = sortieParty({ size: 5, skill: 'green', armour: 'leather', hands: ['medic'], mules: 1 });
+    const input = sortieOn(party, { beast: 'cave_crawler', strength: 6 }, 1, { turnBack: 2 });
+    const won = new Pocket(input).seal();
+    const [first, second, ...home] = won.home as [EntityId, EntityId, ...EntityId[]];
+    const why = new Map([[first, 'beset'], [second, 'no_arms']] as const);
+    const ours = { key: 'line/0', what: 'item' as const, good: 'axe', material: 'steel', count: 1 };
+    const r: PocketResult = {
+      ...won, home, freed: [{ who: 77 as EntityId, species: 'dwarf' }], ours: [{ key: ours.key, count: 1 }], takings: [{ what: 'item', good: 'bar', material: 'silver', count: 3 }],
+      fates: won.fates.map((f) => (why.has(f.id) ? { ...f, end: 'left', why: why.get(f.id)! } : f)),
+    };
+    const facts = { place: 'Cinder Pit', days: 3, way: 'ne', left: 0, went: 6, beasts: [], lost: false, nth: 0, seed: 'hall', owed: ['Dorin Tin'], name: () => 'Bim Tin' };
+    const tale = writeTale({ ...input, ours: [ours] }, r, facts as unknown as TaleFacts, registry);
+    expect(tale).toHaveLength(TALE_LINES_MOST);
+    expect(tale.at(-1)?.beat).toMatch(/^home\.(some|one)$/);
   });
 });

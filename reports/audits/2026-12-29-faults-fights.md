@@ -45,7 +45,7 @@ Each has a test that fails without the mend.
 
 ## Read and found sound
 
-- **Our own raids**: all the rules (going, the road, the places and their kinds, the fight, holding a camp, prisoners and the held, loot, lacks, the port, the grudge and what it brings, the record, the tale), and the app's own fight with it. The grounds were tried by chance only.
+- **Our own raids**: all the rules (going, the road, the places and their kinds, the fight, holding a camp, prisoners and the held, loot, lacks, the port, the grudge and what it brings, the record, the tale), and the app's own fight with it. Of every kind of ground 400 were drawn, and each spot on them can be walked to.
 - **Monsters and sieges**: being shut in, the siege's talk and aims, wrecking, ladders, frost, the answer to a camp taken, every great beast, the restless dead, the revenant, the barrow keeper, the far dead, the mist, the captain's artifact, caverns and keeping out of them, webs, the deep, the open hall.
 - **Combat**: stair ends, orders and the queue, mustering, helping a comrade, standing by, going round, charging, cover, calling the squad, duels, bearers, wards, ammunition, rescue.
 - **Wounds and healing, defense, the hall's moments**: what changed in the week.
@@ -65,6 +65,6 @@ Each has a test that fails without the mend.
 
 ## Not got to
 
-- The grounds of camps, ruins, barrows, lairs and steadings were not read by eye, only fought on by chance.
+- The code that draws camps, ruins, barrows, lairs and steadings was not read line by line, only tried as above and fought on by chance.
 - How the look of fights holds up (this was a hunt through the rules).
 
