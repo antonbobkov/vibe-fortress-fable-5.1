@@ -1,5 +1,6 @@
 /** Faults that random play and reading found in the week's fights: 16 § Squads. */
 import { describe, expect, it } from 'vitest';
+import { roundTrip } from '@app/game-save';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { C } from '@core/components';
 import type { EntityId } from '@core/types';
@@ -37,5 +38,25 @@ describe('a kill order on one that a cage takes', () => {
     cageIt(first);
     expect(ent.get(squadId, C.Squad)?.orders).toEqual([]);
     expect(ent.get(soldier, C.Soldier)?.onDuty).toBe(false);
+  }, 60_000);
+});
+
+describe('a patrol in a save', () => {
+  it('walks on to the point it was going to, and not back to the first', () => {
+    const w = new TestWorld({ seed: 'patrol-saved', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const soldier = w.spawnDwarf({ at: w.index(20, 20, Z) });
+    equip(w, soldier, w.movement.tileOf(soldier), { weapon: ['spear', 'iron'] });
+    const squadId = makeSquad(w, 'The Cold Bolts', [soldier], false, w.movement.tileOf(soldier));
+    const tiles = [w.index(22, 20, Z), w.index(60, 20, Z)];
+    expect(w.game.world.applyCommand({ type: 'SquadOrder', squadId, order: { kind: 'patrol', tiles } }).ok).toBe(true);
+    const x = (game = w.game): number => game.world.entities.get(soldier, C.Position)?.x ?? 0;
+    for (let k = 0; k < 400 && x() < 30; k += 1) w.step(1);
+    expect(x()).toBe(30);
+    const loaded = roundTrip(w.game).game;
+    w.step(40);
+    loaded.step(40);
+    expect(x()).toBeGreaterThan(30);
+    expect(x(loaded)).toBe(x());
+    expect(loaded.hash()).toBe(w.game.hash());
   }, 60_000);
 });
