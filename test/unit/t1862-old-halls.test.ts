@@ -15,7 +15,7 @@ import { RoomStore } from '@systems/buildings/rooms';
 import type { CombatReader } from '@systems/combat/reader';
 import type { DwarvesReader } from '@systems/dwarves';
 import { WayRoundFoe } from '@systems/dwarves/foe-ground';
-import { whimFacts, whimsToDraw } from '@systems/dwarves/whims';
+import { momentFacts, whimsToDraw } from '@systems/dwarves/whims';
 import type { FluidsSystem } from '@systems/fluids';
 import { clearWayIn } from '@systems/immigration/way-in';
 import type { ItemsReader } from '@systems/items';
@@ -65,7 +65,7 @@ describe('T-1862 the Thane\'s wish', () => {
     const skill = vi.fn((id: EntityId, skillId: string) => dwarves.skill(id, skillId));
     const { entities } = w.game.world;
     let looks = 0;
-    const facts = whimFacts({ list: () => dwarves.list(), skill } as Pick<DwarvesReader, 'list' | 'skill'>, {
+    const facts = momentFacts({ list: () => dwarves.list(), skill } as Pick<DwarvesReader, 'list' | 'skill'>, {
       with: ((kind: Parameters<typeof entities.with>[0]) => { looks += 1; return entities.with(kind); }) as typeof entities.with,
       get: entities.get.bind(entities) as typeof entities.get,
     });

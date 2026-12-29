@@ -316,6 +316,10 @@ export interface WhimFacts {
    * merchant's or foreign.
    */
   lyingInStock(match: (it: Item) => boolean): number;
+  /** The items that {@link lyingInStock} counts among. */
+  lying(): readonly Item[];
+  /** The facts of one moment ({@link momentFacts}): what is worked out from them holds as long as they do. */
+  readonly moment?: true;
 }
 
 /** Not in stock (available). */
@@ -323,20 +327,15 @@ export const HELD = ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | It
 /** Not the fortress's to count as lying in its stock: a dwarf's own, installed, a merchant's or foreign. */
 const NOT_LYING = ItemFlag.Owned | ItemFlag.Merchant | ItemFlag.Foreign | ItemFlag.Installed;
 
-/**
- * The draw's facts from the dwarves' reader and the entities, for one moment: each skill, and what lies in stock, is looked
- * up once, however many wishes and recipes ask (a hall of a hundred with ten thousand things stood still for 30 ms).
- */
+/** The draw's facts from the dwarves' reader and the entities, looked up each time they are asked. */
 export function whimFacts(dwarves: Pick<DwarvesReader, 'list' | 'skill'>, entities: Pick<EntityStore, 'with' | 'get'>): WhimFacts {
-  const best = new Map<string, number>();
-  let lying: Item[] | null = null;
+  const lying = (): Item[] => entities.with(C.Item).flatMap((id) => {
+    const it = entities.get(id, C.Item);
+    return it === undefined || it.carriedBy !== 0 || (it.flags & NOT_LYING) !== 0 ? [] : [it];
+  });
   return {
     dwarves: dwarves.list().length,
-    bestSkill: (skillId) => {
-      let level = best.get(skillId);
-      if (level === undefined) best.set(skillId, level = dwarves.list().reduce((most, id) => Math.max(most, dwarves.skill(id, skillId)), 0));
-      return level;
-    },
+    bestSkill: (skillId) => dwarves.list().reduce((best, id) => Math.max(best, dwarves.skill(id, skillId)), 0),
     stuffedInStock: (type, material) => {
       let n = 0;
       for (const id of entities.with(C.Item)) {
@@ -346,13 +345,30 @@ export function whimFacts(dwarves: Pick<DwarvesReader, 'list' | 'skill'>, entiti
       }
       return n;
     },
-    lyingInStock: (match) => {
-      lying ??= entities.with(C.Item).flatMap((id) => {
-        const it = entities.get(id, C.Item);
-        return it === undefined || it.carriedBy !== 0 || (it.flags & NOT_LYING) !== 0 ? [] : [it];
-      });
-      return lying.reduce((n, it) => (match(it) ? n + it.count : n), 0);
+    lying,
+    lyingInStock: (match) => lying().reduce((n, it) => (match(it) ? n + it.count : n), 0),
+  };
+}
+
+/**
+ * {@link whimFacts} for one moment, for one draw and no longer: each skill, and what lies in stock, is looked up once,
+ * however many wishes and recipes ask (a hall of a hundred with ten thousand things stood still for 30 ms).
+ */
+export function momentFacts(dwarves: Pick<DwarvesReader, 'list' | 'skill'>, entities: Pick<EntityStore, 'with' | 'get'>): WhimFacts {
+  const facts = whimFacts(dwarves, entities);
+  const best = new Map<string, number>();
+  let lies: readonly Item[] | null = null;
+  const lying = (): readonly Item[] => (lies ??= facts.lying());
+  return {
+    ...facts,
+    moment: true,
+    bestSkill: (skillId) => {
+      let level = best.get(skillId);
+      if (level === undefined) best.set(skillId, level = facts.bestSkill(skillId));
+      return level;
     },
+    lying,
+    lyingInStock: (match) => lying().reduce((n, it) => (match(it) ? n + it.count : n), 0),
   };
 }
 
@@ -387,8 +403,10 @@ interface Hand {
 const HANDS = new WeakMap<WhimFacts, Hand>();
 
 function handOf(readers: ReaderSetLike, registry: Registry, facts: WhimFacts): Hand {
-  let hand = HANDS.get(facts);
-  if (hand === undefined) HANDS.set(facts, hand = { registry, items: readers.of<ItemsReader>('13'), recipes: builtRecipes(readers, registry), facts, stock: new Map() });
+  const known = HANDS.get(facts);
+  if (known !== undefined) return known;
+  const hand: Hand = { registry, items: readers.of<ItemsReader>('13'), recipes: builtRecipes(readers, registry), facts, stock: new Map() };
+  if (facts.moment === true) HANDS.set(facts, hand);
   return hand;
 }
 
