@@ -638,12 +638,12 @@ export class Hauling {
     return false;
   }
 
-  /** In an accepting stockpile slot, or an empty container the stockpile it lies on wants. */
+  /** In an accepting stockpile slot, or an empty container (or one with nothing but rot in it) the stockpile it lies on wants. */
   private stored(id: EntityId): boolean {
     const store = this.host.store;
     if (store.isStored(id)) return true;
     const c = this.core.container(id);
-    if (c === undefined || c.contents.length > 0) return false;
+    if (c === undefined || store.holdsGoods(c.contents)) return false;
     const sp = store.stockpileAt(this.core.tileOf(id));
     if (sp === 0) return false;
     const wanted = store.stockpile(sp)?.containersWanted[c.classId as 'barrel' | 'bag' | 'bin'] ?? 0;
@@ -1611,6 +1611,16 @@ export class Hauling {
     this.noHome.length = kept;
     for (const { id } of found) this.waiting.remove(id);
     for (const { id } of found) this.examine(id);
+  }
+
+  /**
+   * Each day (T-1865): a container on a stockpile it does not belong on, in no set yet, is looked at again. Goods that rot
+   * away or are used up leave their barrel where it stands and tell nobody, on a Refuse stockpile as anywhere.
+   */
+  sweepContainers(): void {
+    const ids = this.core.host.entities.with(C.Container).filter((id) => this.core.isItem(id) && this.looseOnStockpile(id) &&
+      !this.inNoHome(id) && !sortedHas(this.wants, id) && this.foreignOn(id) !== 0);
+    for (const id of ids) this.examine(id);
   }
 
   /** The item lies loose (in no container, carried by none) on a stockpile's tile. */
