@@ -62,7 +62,7 @@ import { answerOffer, offerStands, truceStruck } from './shut-in';
 import { countCasualty, killPercent, sawThePyre, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
 import { hiddenEyes } from './hidden-eyes';
 import { addGroundOf } from '@systems/dwarves/foe-ground';
-import { aboutIn, cavernOf, runsOf, shutOffBy, tilesOf, WaysUp, type KeepOutView } from './keep-out';
+import { aboutIn, cavernOf, hearthSide, runsOf, shutOffBy, tilesOf, WaysUp, type KeepOutView } from './keep-out';
 import { makeThreatsReader, sizeBandOf, type DueParty, type KeepOutLook, type ThreatsReader } from './reader';
 import {
   applyScheduleStep,
@@ -289,7 +289,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   private aims: AimState = {};
   /** § Cavern monsters, Keep out: the caverns nobody goes to until what is about there is gone, with the tiles that shuts off. */
   private keptOut = new Map<number, ReadonlySet<TileIndex>>();
-  /** What the reader last worked out for {@link keepOutReader}. Derived; not saved. */
+  /** What {@link shutOff} last worked out, and the reader for {@link keepOutReader}. Derived; not saved. */
   private readonly shutMemo = new Map<number, { readonly key: string; readonly tiles: ReadonlySet<TileIndex> }>();
   private upMemo: { readonly tick: Tick; readonly ways: WaysUp } | null = null;
   private groundMemo: { readonly key: string; readonly ground: ReadonlySet<TileIndex> | null } | null = null;
@@ -1242,7 +1242,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     }
     const about = this.aboutCavern(ctx, cavern);
     if (about.length === 0) return reject('not_found');
-    const tiles = new Set(shutOffBy(ctx, cavern));
+    const tiles = this.shutOff(ctx, cavern);
     if (tiles.size === 0) return reject('not_found');
     this.keptOut.set(cavern, tiles);
     this.upMemo = null;
@@ -1265,7 +1265,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   private keepOutHour(ctx: TickContext): void {
     for (const cavern of [...this.keptOut.keys()].sort((a, b) => a - b)) {
       if (this.aboutCavern(ctx, cavern).length === 0) this.freeCavern(cavern, 'gone', ctx);
-      else this.keptOut.set(cavern, new Set(shutOffBy(ctx, cavern)));
+      else this.keptOut.set(cavern, this.shutOff(ctx, cavern));
     }
     this.tellStrays(ctx);
     this.tellCutOff(ctx);
@@ -1311,6 +1311,22 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     });
   }
 
+  /**
+   * The tiles a cavern shuts off ({@link shutOffBy}), walked again only once a walk or the hearth has changed: with three
+   * caverns kept out of, the walks of a grown hall held one tick of every hour for 60 ms. With a change that the walks have
+   * not taken up yet it is always walked, so that the answer is the same whoever asked before.
+   */
+  private shutOff(ctx: KeepOutView, cavern: number): ReadonlySet<TileIndex> {
+    const { map } = ctx.world;
+    for (let c = 0; c < map.chunkCount; c += 1) if (map.chunk(c)?.dirtyPath === true) return new Set(shutOffBy(ctx, cavern));
+    const key = `${ctx.readers.pathing.connectivityRevision()}|${hearthSide(ctx) ?? -1}`;
+    const memo = this.shutMemo.get(cavern);
+    if (memo?.key === key) return memo.tiles;
+    const tiles = new Set(shutOffBy(ctx, cavern));
+    this.shutMemo.set(cavern, { key, tiles });
+    return tiles;
+  }
+
   private keepOutReader(ctx: InitContext): KeepOutLook {
     const kept = (): readonly number[] => [...this.keptOut.keys()].sort((a, b) => a - b);
     const ways = (): WaysUp => new WaysUp(ctx, new Set([...this.keptOut.values()].flatMap((t) => [...t])), this.keptBeasts(ctx));
@@ -1324,16 +1340,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       about: (n) => this.aboutCavern(ctx, n),
       caverns: kept,
       has,
-      shutOff: (n) => {
-        const known = this.keptOut.get(n);
-        if (known !== undefined) return known;
-        const key = `${ctx.readers.pathing.connectivityRevision()}`;
-        const memo = this.shutMemo.get(n);
-        if (memo?.key === key) return memo.tiles;
-        const tiles = new Set(shutOffBy(ctx, n));
-        this.shutMemo.set(n, { key, tiles });
-        return tiles;
-      },
+      shutOff: (n) => this.keptOut.get(n) ?? this.shutOff(ctx, n),
       wayUp: (from) => now().leg(from),
       wayClear: (from) => this.keptOut.size === 0 || now().leads(from),
       // Asked for by the screen: kept apart from what the tick reads, so that who looks changes nothing.
