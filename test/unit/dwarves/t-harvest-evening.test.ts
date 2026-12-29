@@ -131,6 +131,26 @@ describe('the harvest evening', () => {
     expect([reader(w).goodSeed('turnip'), reader(w).goodSeed('rye'), system(w).harvest.goodSeed('turnip', w.tick + TICKS_PER_YEAR)]).toEqual([true, false, false]);
   });
 
+  it('goods of no known material are nothing to stumble over: the hall is asked, and a log of them burns', () => {
+    const { w, ids, z } = world('harvest-nameless', OFFER);
+    for (const [k, seed] of ['turnip', 'cabbage', 'barley', 'rye'].entries()) w.spawnItem('seed', seed, w.index(50 + k, 54, z), 3);
+    const nameless = (type: string, material: string, x: number, n: number): void => {
+      const id = w.spawnItem(type, material, w.index(x, 52, z), n) as EntityId;
+      w.game.world.entities.get(id, C.Item)!.material = 0;
+    };
+    nameless('log', 'oak', 52, 20); nameless('drink', 'ale', 54, 5); nameless('seed', 'rye', 56, 2); nameless('plant_food', 'turnip', 58, 2);
+    wait(w, ids, () => w.events('HarvestOffered').length > 0, 2);
+    expect(reader(w).harvest()).toMatchObject({ state: 'offered', cellar: [] });
+
+    const held = called('harvest-nameless-log', ALL);
+    for (const id of held.w.game.world.entities.with(C.Item)) {
+      const it = held.w.game.world.entities.get(id, C.Item)!;
+      if (held.w.game.registry.table('items').idOf(it.type) === 'log') it.material = 0;
+    }
+    wait(held.w, held.ids, () => evening(held.w) !== undefined, 2);
+    expect(fires(held.w)).toBe(1);
+  });
+
   it('something wanting costs only the seed', () => {
     const { w, ids } = called('harvest-some', [['plant_food:cabbage', 6], ['plant_food:turnip', 9]]);
     wait(w, ids, () => w.events('HarvestLine').some((e) => e['line'] === 'morning'), 3);

@@ -212,7 +212,7 @@ export class Hauling {
   private readonly parked = new Map<EntityId, { readonly epoch: number; readonly cls: string; readonly needs: number }>();
   /**
    * 13 § The "wants hauling" set (T-1790): the items of the set that lie where no dwarf of the hall can walk, so that no
-   * job is made for them. Each pass asks again (derived, never saved).
+   * job is made for them. Each pass asks all of them again, as the first pass after a load does (derived, never saved).
    */
   private readonly beyond = new Set<EntityId>();
   private roomCache: { readonly key: number; readonly rooms: Map<string, number> } | null = null;
@@ -1138,10 +1138,6 @@ export class Hauling {
     try {
       for (const id of this.wants.slice()) {
         if (created >= HAUL_JOBS_PER_TICK) break;
-        if (this.beyond.has(id)) {
-          if (this.outOfTheHall(id)) continue;
-          this.beyond.delete(id);
-        }
         const waiting = this.parked.get(id);
         if (waiting !== undefined) {
           // (Read again only when a waiting item is compared with them: nothing else reads them.)
@@ -1179,6 +1175,7 @@ export class Hauling {
           this.beyond.add(id);
           continue;
         }
+        this.beyond.delete(id);
         const best = this.bestFor(id, wants === 1);
         if (best === 'wait') {
           this.park(id);
