@@ -186,6 +186,7 @@ export class Connectivity {
 
   /** Restore a pending query boundary after rebuilding the rest of the loaded map. */
   loadPendingState(saved: PendingConnectivityState): void {
+    this.sizes = null;
     this.guides.clear();
     for (const { cls, chunks } of saved.classes) {
       const state = this.stateOf(cls);
@@ -626,6 +627,26 @@ export class Connectivity {
     if (local === 0) return 0;
     return state.globals[(state.offsets[this.map.chunkOf(i)] as number) + local - 1] ?? 0;
   }
+
+  /** How many tiles carry a tile's label; 0 where it has none. Counted once for all labels as they are. */
+  labelSize(i: TileIndex, cls: MovementClass): number {
+    const label = this.label(i, cls);
+    if (label === 0) return 0;
+    if (this.sizes?.revision !== this.revision || this.sizes.cls !== cls) {
+      const { local, offsets, globals } = this.stateOf(cls);
+      const tiles = new Int32Array(globals.length + 1);
+      for (let t = 0; t < local.length; t += 1) {
+        const of = local[t] as number;
+        if (of === 0) continue;
+        const g = globals[(offsets[this.map.chunkOf(t)] as number) + of - 1] as number;
+        tiles[g] = (tiles[g] as number) + 1;
+      }
+      this.sizes = { revision: this.revision, cls, tiles };
+    }
+    return this.sizes.tiles[label] as number;
+  }
+
+  private sizes: { readonly revision: number; readonly cls: MovementClass; readonly tiles: Int32Array } | null = null;
 
   /** Label equality, the whole of `reachable` (`22` § Connectivity labels). */
   reachable(from: TileIndex, to: TileIndex, cls: MovementClass): boolean {

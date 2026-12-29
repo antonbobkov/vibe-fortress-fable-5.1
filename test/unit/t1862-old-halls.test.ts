@@ -14,6 +14,7 @@ import { contentRegistry } from '@content/loader';
 import { RoomStore } from '@systems/buildings/rooms';
 import type { CombatReader } from '@systems/combat/reader';
 import type { DwarvesReader } from '@systems/dwarves';
+import { WayRoundFoe } from '@systems/dwarves/foe-ground';
 import { whimFacts, whimsToDraw } from '@systems/dwarves/whims';
 import type { FluidsSystem } from '@systems/fluids';
 import { clearWayIn } from '@systems/immigration/way-in';
@@ -278,6 +279,35 @@ describe('T-1862 the cavern under the hall', () => {
     expect(label.mock.calls.length).toBeGreaterThan(0);
     expect(label.mock.calls.length).toBeLessThanOrEqual(floors);
     label.mockRestore();
+  });
+});
+
+describe('T-1862 a drink on the far side of the foe', () => {
+  it('is walked to round him by the fewest steps, and a long way is not kept tile by tile', () => {
+    const w = flat('foe');
+    const from = w.index(4, 40, Z);
+    const id = w.spawnDwarf({ at: from });
+    // The foe holds a strip across the land but for its north end.
+    const foe = new Set<TileIndex>();
+    for (let y = 6; y < w.map.h; y += 1) foe.add(w.index(20, y, Z));
+    const edges = w.readers.pathing.searchEdges('walker', { faction: 'fortress' });
+    const steps = new Map<TileIndex, number>([[from, 0]]);
+    for (const at of steps.keys()) edges(at, (to) => { if (!steps.has(to) && !foe.has(to)) steps.set(to, (steps.get(at) as number) + 1); });
+    const view = { world: w.game.world, readers: w.readers } as never;
+    const places = [w.index(60, 60, Z), w.index(22, 60, Z), w.index(60, 8, Z), w.index(20, 30, Z)];
+    const best = places.map((t) => steps.get(t) ?? 1e9);
+    const way = new WayRoundFoe(view, id, from, foe);
+    const kept = vi.spyOn(Map.prototype, 'set');
+    const found = way.nearest(places);
+    const near = way.nearest([w.index(6, 41, Z), from, w.index(20, 30, Z)]);
+    const sets = kept.mock.calls.length;
+    kept.mockRestore();
+    expect(found).toBe(best.indexOf(Math.min(...best)));
+    expect(near).toBe(1);
+    expect(steps.size).toBeGreaterThan(4000);
+    expect(sets).toBeLessThan(1500);
+    expect(way.nearest([w.index(20, 30, Z)])).toBe(-1);
+    expect(way.nearest([w.index(20, 30, Z), places[1]!, places[0]!])).toBe(steps.get(places[1]!)! <= steps.get(places[0]!)! ? 1 : 2);
   });
 });
 
