@@ -18,7 +18,7 @@ Saved to a file, loaded, and compared with the game played on, every 100 ticks t
 | One squad to an old hall, nobody hurt | gathering, leaving, at the edge, the fight, the road, half a day from home, back at the gate | the same |
 | One squad, 5 days, to bandits: a runner, one dead | the same, the runner home, the day after | the same |
 | One squad to the iron boar: two dead, four in bed | the same but the runner, the day after | the same |
-| Goblins at the gate on the day they are due | WAITING |
+| Goblins in the hall's valley when they are due, so that they wait in the hills | the same as the first, in the hills, the day after | the same |
 
 Not tried: a raid with prisoners, and one from which nobody comes home.
 
@@ -55,6 +55,9 @@ The send screen says beforehand that no soldier stays and that raiders may come.
 | The same, four days later | 0, 3.3 | 0, 3.3 | turned back, 4 gone |
 | Both squads (13), iron boar | 28, 1.4 | 30, 1.5 | won, 0 gone |
 | The same, four days later | 20, 2.9 | 17, 2.6 | turned back, 4 gone |
+| The Hearthguard (7), the old root | 0, 2.2 | 0, 2.7 | turned back, 1 gone |
+| Both squads (13), the old root | 3, 3.4 | 1, 3.2 | turned back, 1 gone |
+| Both squads (13), a beasts' cave | 48, 1.4 | 46, 1.2 | won, 1 gone |
 | One squad (7), goblin camp (24 tries) | 22, 0.8 | 22, 0.8 | won, 1 gone |
 
 So the page tells it: two or three dead of seven is what it promises. What it does not do is ask. The second question comes only when nobody came home in a third of the tries, and a party that turns back with half its dwarves dead never counts. [T-NEW](../../docs/work/T-NEW-ask-before-a-raid-that-cannot-win.md).

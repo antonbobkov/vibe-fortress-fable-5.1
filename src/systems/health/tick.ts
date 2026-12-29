@@ -763,11 +763,10 @@ export function tickHealth(
     // Check if fully healed and blood restored
     const remainingWoundCount = b.parts.reduce((acc, p) => acc + p.wounds.length, 0);
     // A timed pain keeps the creature here until it ends, so its pain is summed again without it.
-    if (remainingWoundCount === 0 && b.blood >= b.maxBlood && !stunned && venom === 0) {
+    const well = remainingWoundCount === 0 && b.blood >= b.maxBlood && !stunned && venom === 0;
+    if (well) {
       woundedSet.delete(id);
       lastAttacker.delete(id);
-      // Summed above with the wound that has just closed, and not summed again.
-      b.pain = 0;
     }
 
     const allWoundsNow = b.parts.flatMap((p) => p.wounds);
@@ -779,6 +778,8 @@ export function tickHealth(
     }
 
     updatePatient(ctx, id, lastHospitalTier);
+    // Summed above with the wound that has just closed, and not summed again.
+    if (well) b.pain = 0;
   }
 }
 
