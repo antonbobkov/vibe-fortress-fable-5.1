@@ -46,7 +46,7 @@ import { shelterCloth } from '../shelter-cloth';
 import { cutOff, SHUT_NEEDS, type ShutNeed } from '../shut-in';
 import type { BuildingsReader } from '@systems/buildings';
 import type { JobsReader } from '@systems/jobs';
-import { dwarvesOf, isDown, professionOf } from './units';
+import { dwarvesOf, fitName, isDown, professionOf } from './units';
 import { creatureGlyph } from './units-all';
 import { markPortrait } from '../graphical/portraits';
 import { itemIcon } from './building';
@@ -1534,6 +1534,9 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
   return row;
 }
 
+/** The fewest cells a name keeps in the add list. */
+const ADD_NAME_MIN = 12;
+
 /** The open list: dwarves to add, members to remove, the leader, or the barracks. */
 function drawChoice(s: Surface, rect: Rect, top: number, panel: MilitaryPanel, ctx: PanelContext): void {
   const choice = panel.memberChoice;
@@ -1556,6 +1559,7 @@ function drawChoice(s: Surface, rect: Rect, top: number, panel: MilitaryPanel, c
   choice.selected = state.selected;
   choice.scroll = state.scroll;
   const b = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null;
+  const addNames = choice.kind === 'add' ? ids.map((id) => ctx.readers.entities.get(id, C.Creature)?.name ?? '') : [];
   for (let r = 0; r < height && state.scroll + r < ids.length; r += 1) {
     const k = state.scroll + r;
     const id = ids[k] as number;
@@ -1582,8 +1586,10 @@ function drawChoice(s: Surface, rect: Rect, top: number, panel: MilitaryPanel, c
       else if (choice.kind === 'add') {
         // Who is good at fighting: the best combat skill after the name; for one with none, the trade and the strength.
         const skill = bestCombatSkill(ctx, id);
-        text = skill !== '' ? strings.get('ui.military.add_row', { dwarf: name, skill })
-          : strings.get('ui.military.add_row_untrained', { dwarf: name, profession: professionOf(ctx, id), strength: strengthText(ctx, id) });
+        const row = (dwarf: string): string => skill !== '' ? strings.get('ui.military.add_row', { dwarf, skill })
+          : strings.get('ui.military.add_row_untrained', { dwarf, profession: professionOf(ctx, id), strength: strengthText(ctx, id) });
+        // The name gives way first ("H. Stonehold"), down to a dozen cells, then the end of the trade: never the strength.
+        text = row(fitName(name, Math.max(ADD_NAME_MIN, width - 3 - Array.from(row('')).length), addNames));
       } else if (choice.kind === 'remove') {
         const weapon = heldWeapon(ctx.readers, ctx.registry, id);
         text = strings.get('ui.military.remove_row', { dwarf: name, weapon: weapon === 0 ? strings.get('ui.military.unarmed_word') : gearName(ctx.readers, ctx.registry, strings, weapon) });

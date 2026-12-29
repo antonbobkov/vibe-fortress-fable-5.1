@@ -4006,7 +4006,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.kept_axes': '{n|axe lies|axes lie} in store, kept for {k|woodcutter|woodcutters} who {k|!has|!have} none: order more ([Esc] then [o]), or turn Woodcutting off for some.',
   'ui.military.kept_picks': '{n|pick lies|picks lie} in store, kept for {k|miner|miners} who {k|!has|!have} none: order more ([Esc] then [o]), or turn Mining off for some.',
   'ui.military.add_row': '{dwarf}  {skill}',
-  'ui.military.add_row_untrained': '{dwarf}  {profession}, {strength}',
+  'ui.military.add_row_untrained': '{dwarf}  {strength}, {profession}',
   'ui.military.remove_row': '{dwarf}  {weapon}',
   'ui.military.unarmed_word': 'unarmed',
   'ui.look.dwarf.identity': '{profession} · {age}',

@@ -189,7 +189,10 @@ describe('T-622 the armed line, the stock counts and the dwarf inspector', () =>
     // One who cannot fight yet: the trade, and how strong.
     skills.level[index('skills', 'crossbow')] = 0;
     const strength = Math.round(game.host.readers.of<{ attribute(id: number, attr: string): number }>('10').attribute(recruit, 'str'));
-    expect(openList('add')).toContain(`${nameOf(recruit)}  Miner, Str ${strength}`);
+    expect(openList('add')).toContain(`${nameOf(recruit)}  Str ${strength}, Miner`);
+    // A long name gives way, and the strength stays in full.
+    game.host.world.entities.get(recruit, C.Creature)!.name = 'Hallveig Brinetongue';
+    expect(openList('add')).toContain(`H. Brinetongue  Str ${strength}, Miner`);
   });
 
   it('Look gives a dwarf its identity with its title, needs, skill bars, equipment, clothing and relations, in that order', () => {
