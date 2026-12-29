@@ -207,6 +207,39 @@ describe('T-1653 the send screen', () => {
     expect(submit.mock.calls[0]![0].confirmed).toEqual([]);
   });
 
+  it('T-1861: asks once for all the named things that go along, and by its own name for one alone', () => {
+    const from = hall();
+    const { entities } = from.w.game.world;
+    const [a, b] = entities.get(from.squad as never, C.Squad)!.members;
+    const name = (id: number, called: string): { item: number; dwarf: string } => {
+      const item = entities.get(id as never, C.Equipment)!.weapon;
+      entities.add(item, C.Item, { ...entities.get(item, C.Item)!, name: called, art: { traits: [] } as never });
+      return { item, dwarf: entities.get(id as never, C.Creature)!.name! };
+    };
+    const one = name(a!, 'Dawnbiter');
+    const alone = open(from);
+    alone.screen.key(press('Enter'));
+    expect(alone.confirm.mock.calls[0]!.slice(0, 2)).toEqual(['c_sortie_artifact', { dwarf: one.dwarf, artifact: 'Dawnbiter', value: expect.any(String) }]);
+
+    const two = name(b!, 'Gnashpick');
+    const no = open(from);
+    no.screen.key(press('Enter'));
+    expect(no.confirm).toHaveBeenCalledTimes(1);
+    expect(no.confirm.mock.calls[0]![0]).toBe('c_sortie_artifacts');
+    expect(no.confirm.mock.calls[0]![1]).toMatchObject({ n: 2 });
+    for (const part of [`Dawnbiter with ${one.dwarf}`, `Gnashpick with ${two.dwarf}`]) expect(no.confirm.mock.calls[0]![1].list).toContain(part);
+    no.confirm.mock.calls[0]![2](false);
+    expect(no.submit).not.toHaveBeenCalled();
+    expect(no.confirm).toHaveBeenCalledTimes(1);
+
+    const yes = open(from);
+    yes.screen.key(press('Enter'));
+    yes.confirm.mock.calls[0]![2](true);
+    expect(yes.confirm).toHaveBeenCalledTimes(1);
+    expect(yes.submit).toHaveBeenCalledTimes(1);
+    expect([...yes.submit.mock.calls[0]![0].confirmed].sort()).toEqual([`artifact:${one.item}`, `artifact:${two.item}`].sort());
+  });
+
   it('T-1855: asks before a raid that cannot win and usually costs a third of the party, though it always turns back', () => {
     const asked = (won: number, gone: number, taken = 0, tries = 48): unknown[] => {
       const r = reckoner(Array.from({ length: 48 }, (_, k) => (k < tries ? { ...trial(k < won ? 'won' : 'turned_back'), gone, taken } : null)));

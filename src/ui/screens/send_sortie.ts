@@ -136,18 +136,17 @@ export class SendSortieScreen implements Screen {
     if (check.refusals.some((r) => r.reason !== 'unconfirmed')) return;
     const { strings, readers } = this.host;
     const { confirmed } = this.draft;
-    const owed = check.confirmations.find((c) => !c.given);
-    const ask = (id: string, key: string, params: Readonly<Record<string, string | number>>): void => {
+    const ask = (ids: readonly string[], key: string, params: Readonly<Record<string, string | number>>): void => {
       this.host.confirm(key, params, (yes) => {
         if (!yes) return;
-        confirmed.push(id);
+        confirmed.push(...ids);
         this.send();
       });
     };
     // Whom we rob is asked before how it may go.
     const robs = check.confirmations.find((c) => c.kind === 'robs' && !c.given);
     if (robs?.kind === 'robs') {
-      ask(robs.id, robs.standing.after <= CARAVAN_BAN_REP ? 'c_sortie_robs_deep' : 'c_sortie_robs', { people: capitalize(peopleWords(this.host.registry, robs.civ)), now: robs.standing.now === 0 ? '0' : reputationFigure(robs.standing.now), after: reputationFigure(robs.standing.after) });
+      ask([robs.id], robs.standing.after <= CARAVAN_BAN_REP ? 'c_sortie_robs_deep' : 'c_sortie_robs', { people: capitalize(peopleWords(this.host.registry, robs.civ)), now: robs.standing.now === 0 ? '0' : reputationFigure(robs.standing.now), after: reputationFigure(robs.standing.after) });
       return;
     }
     const odds = this.reckoning(order, check);
@@ -155,18 +154,24 @@ export class SendSortieScreen implements Screen {
     const same = `odds:${JSON.stringify({ ...order, confirmed: [] })}`;
     if (odds !== null && !confirmed.includes(same)) {
       if (odds.askOdds) {
-        ask(same, 'c_sortie_odds', { n: odds.lost, of: odds.run });
+        ask([same], 'c_sortie_odds', { n: odds.lost, of: odds.run });
         return;
       }
       if (odds.hopeless !== undefined) {
-        ask(same, 'c_sortie_hopeless', { n: odds.won, of: odds.run, ...odds.hopeless });
+        ask([same], 'c_sortie_hopeless', { n: odds.won, of: odds.run, ...odds.hopeless });
         return;
       }
     }
-    if (owed?.kind === 'artifact') {
-      const item = readers.entities.get(owed.itemId, C.Item);
-      const dwarf = readers.entities.get(owed.dwarfId, C.Creature)?.name ?? strings.get('announce.unknown_dwarf');
-      ask(owed.id, 'c_sortie_artifact', { dwarf, artifact: item?.name ?? gearName(readers, this.host.registry, strings, owed.itemId), value: Math.round(readers.of<ItemsReader>('13').value(owed.itemId)).toLocaleString('en-US') });
+    const borne = check.confirmations.flatMap((c) => (c.kind === 'artifact' && !c.given ? [{ id: c.id, itemId: c.itemId,
+      dwarf: readers.entities.get(c.dwarfId, C.Creature)?.name ?? strings.get('announce.unknown_dwarf'),
+      artifact: readers.entities.get(c.itemId, C.Item)?.name ?? gearName(readers, this.host.registry, strings, c.itemId) }] : []));
+    const [first] = borne;
+    if (first !== undefined) {
+      const value = Math.round(borne.reduce((sum, b) => sum + readers.of<ItemsReader>('13').value(b.itemId), 0)).toLocaleString('en-US');
+      // One question for all of them (T-1861).
+      const ids = borne.map((b) => b.id);
+      if (borne.length === 1) ask(ids, 'c_sortie_artifact', { dwarf: first.dwarf, artifact: first.artifact, value });
+      else ask(ids, 'c_sortie_artifacts', { n: borne.length, value, list: listText(strings, borne.map((b) => strings.get('ui.send_sortie.borne', { artifact: b.artifact, dwarf: b.dwarf })), 'and') });
       return;
     }
     this.host.submit({ type: 'SendSortie', ...order, confirmed: order.confirmed.filter((id) => !id.startsWith('odds:')) });

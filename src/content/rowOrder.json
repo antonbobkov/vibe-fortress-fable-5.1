@@ -4398,5 +4398,9 @@
   {
     "table": "confirmations",
     "id": "c_sortie_hopeless"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_sortie_artifacts"
   }
 ]
