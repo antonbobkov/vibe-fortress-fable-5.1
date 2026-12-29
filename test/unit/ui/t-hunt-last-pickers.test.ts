@@ -87,6 +87,20 @@ describe('a list of dwarves left open while one of them dies', () => {
     expect(h.sent.at(-1)).toEqual({ type: 'AssignCoffin', coffinId: coffin, dwarfId: h.dwarves[2] });
   });
 
+  it('a workshop\'s worker: it is given to the dwarf the cursor was on', () => {
+    const h = hall('last-pick-worker');
+    const shop = h.w.build('carpenter', h.w.index(30, 30, Z), 'granite');
+    h.w.step(1);
+    h.f.openBuilding(shop);
+    h.keys('w', 'ArrowDown', 'ArrowDown', 'ArrowDown');
+    const on = /[►▸] [●○] (\w+)/.exec(h.text())?.[1];
+    expect(on).toBeDefined();
+    const above = h.f.orders.workerRows(h.f.ctx, shop)[1]?.dwarfId as EntityId;
+    h.dies(above);
+    h.keys('Enter');
+    expect(h.sent.at(-1)).toEqual({ type: 'SetWorkshopWorker', workshopId: shop, dwarfId: h.dwarves.find((id) => h.w.readers.entities.get(id, C.Creature)?.name.startsWith(on as string)) });
+  });
+
   it('an artifact\'s bearer: it goes to the dwarf the cursor was on', () => {
     const h = hall('last-pick-bearer');
     const core = (h.w.game.world.scheduler.byId('13') as ItemsSystem).core;
