@@ -46,7 +46,7 @@ a save is opened is left out of the table.
 | Longest tick, ms | Year 10 (`a00`) | Year 11 (`s17`) | Year 12 (`s32`) |
 |---|---|---|---|
 | A caravan leaves | 80 → 29 | 98 → 40 | 110 → 53 |
-| A caravan stands at the depot | 46 → 24 | 44 → 22 | 65 → 49, then DEPOT |
+| A caravan stands at the depot | 46 → 24 | 44 → 22 | 65 → 49 |
 | A caravan comes | 49 → 40 | 47 → 41 | 58 → 54 |
 | A new day | 64 → 34 | 72 → 47 | 86 → 49 |
 | of it, the Thane's wish | 53 → 23 | 39 → 18 | 68 → 35 |
@@ -55,6 +55,11 @@ a save is opened is left out of the table.
 | The hour's tick, worst hundredth | 15 → 11 | 21 → 17 | 26 → 19 |
 | **Ticks over 30 ms in the year** | 29 → 17 | 40 → 18 | 167 → 62 |
 | **Ticks over 20 ms in the year** | 147 → 114 | 259 → 138 | 1,174 → 504 |
+
+The unloading at the depot was mended after that year was run. The finished code was held against the old once more, for 56,000
+ticks (46 days; run 52623395212), and **the hash is the same in all four halls** again. A caravan at the depot then took
+35 → 19 ms in `a00` and 52 → 34 in `s32`; in `s17` it is no longer among the ticks listed. The costliest leaving seen, in `s32`,
+went from 201 to 68.
 
 In the hall of Year 5 seven ticks of the year were over 20 ms, and none is now.
 
@@ -89,8 +94,8 @@ Each has a test that counts the work done and fails when the mend is taken out (
 - **The tick after an hour:** middle case 12 to 16 ms in the three old halls, hardly changed. It is the thinking of a
   hundred dwarves and their beasts, with no one part that stands out.
 
-So the aim of under 20 ms for every single part is met for most, but not on GitHub's slower machines for the wish and the
-leaving caravan in the oldest hall.
+So the aim of under 20 ms for every single part is met for most, but not on GitHub's slower machines for the wish and for
+a caravan that unloads or leaves in the oldest hall (26 and 35 ms).
 
 ## Two lost caravans in the yard
 
@@ -110,4 +115,4 @@ Hardly. A save of Years 10 to 12 is about 1 MB:
 ## Not checked
 
 - The browser was timed on one save, one season's turn before and after.
-- No whole year was played on the very last code: it was held against the old for DAYS (see below).
+- No whole year was played on the very last code, only 46 days.
