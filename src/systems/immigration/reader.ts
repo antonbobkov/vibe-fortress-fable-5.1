@@ -1,5 +1,5 @@
 import type { ReaderSetLike } from '@core/system';
-import type { EntityId } from '@core/types';
+import type { EntityId, Tick } from '@core/types';
 
 import type { GuestView } from './guests';
 import type { TravellerView } from './traveller';
@@ -35,6 +35,8 @@ export interface ImmigrationReader {
   guest(): GuestView | null;
   /** `28` § The Thane next door: how many guests the hall is to feast on an evening to come; 0 for none. */
   supperGuests(): number;
+  /** `28` § The Thane next door: the tick by which they sit down to it, as things stand; now for none. */
+  supperAt(): Tick;
 }
 
 export interface HeardRoom {

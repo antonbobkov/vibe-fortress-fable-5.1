@@ -58,7 +58,7 @@ export { makeReader, type DwarvesReader, type WhimView } from './reader';
 export { GRAVE_WISH, heldBack, LINGERER_SPECIES, type BodyState } from './lingering';
 export { habitOf, nightsOf } from './habits';
 export type { HarvestView, HarvestWantId, HarvestWantView } from './harvest';
-export type { MidwinterView } from './midwinter';
+export type { MidwinterView, SetAside } from './midwinter';
 export { INSPIRED_JOB, MAKING_SKILLS, places, type InspirationMark, type InspirationView, type InspireKept, type InspireNeedView } from './inspiration';
 export { CARRIED_ACTIVITY, COMING_UP_ACTIVITY, WAITING_BELOW_ACTIVITY, HOLDING_WOUND_ACTIVITY, FIGHTING_ACTIVITY, FLEEING_ACTIVITY, HIDING_ACTIVITY, NO_JOB, RETREAT_ACTIVITY, select, tickDwarf, UNCONSCIOUS_ACTIVITY, type BrainHost } from './brain';
 export { grantXp } from './skills';
@@ -639,7 +639,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
         inspirations: () => this.inspirations.views(), hasIdeaNamed: (name) => this.inspirations.all.some((i) => i.design.name === name), inspired: () => this.inspirations.marks(), restingMakers: () => this.inspirations.resting(), keptByInspirations: () => this.inspirations.kept(), inspiredJob: (benchId) => this.inspirations.jobAt(benchId),
         midwinter: () => this.midwinter.view(ctx.world.entities, ctx.registry, ctx.readers, this.reader(), ctx.world.calendar.tick), feasting: () => this.midwinter.feasting(), feastWord: (season, year) => this.midwinter.word(season, year),
         harvest: () => this.harvest.view(ctx, this.reader(), ctx.world.calendar.tick), harvestFire: () => this.harvest.fire(), goodSeed: (kind) => this.harvest.goodSeed(kind, ctx.world.calendar.tick),
-        guestTable: (n) => this.midwinter.guestTable(ctx.world.entities, ctx.registry, ctx.readers, this.reader(), n),
+        guestTable: (n, evening) => this.midwinter.guestTable(ctx.world.entities, ctx.registry, ctx.readers, this.reader(), n, ctx.world.calendar.tick, evening),
+        setAside: () => this.midwinter.setAside(ctx.world.entities, ctx.registry, ctx.readers, ctx.world.calendar.tick, () => this.reader()),
         embers: () => this.embers.view(), drinkingWater: (from) => drinkingWater(ctx, from) },
       () => this.whimBedView());
     this.inspirations.init(ctx);
