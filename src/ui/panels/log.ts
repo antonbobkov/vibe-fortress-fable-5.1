@@ -340,13 +340,44 @@ function drawLogScrollbar(s: Surface, track: Rect, view: LogView, count: number)
 }
 
 /**
- * The strip: the last `rect.rows` lines but the combat notes, newest at the bottom; a pinned danger line (shown until
- * any key) takes the bottom row; `flash` draws the strip on the panel background for the alert's
- * second. In graphics mode each line is a card over its rows, with its kind's icon in the strip's
- * first cell, and a click on a card calls `onFocus` with its line when the line has a focus
- * (24 § Graphical interface › The status bar, the log and notifications).
+ * The rows each of the strip's lines takes, oldest first, given those it `needs` to be whole
+ * (`ui-screens/fortress-screen.md`): filled from the newest line back, a line over as many as the newer ones leave.
+ * A plain note wraps only over an older note's row, never over that of an alert, a danger line or a hint. The danger
+ * line the strip holds (`pin`, -1 for none) keeps its rows from every newer line but an alert's one. 0: not drawn.
  */
-export function drawLogStrip(s: Surface, rect: Rect, lines: readonly LogLine[], pinned: LogLine | null, flash: boolean, strings: Strings, onFocus?: (line: LogLine) => void, portraits?: PortraitContext): void {
+export function stripRows(shown: readonly LogLine[], needs: readonly number[], pin: number, rows: number): number[] {
+  const loud = shown.map((line) => line.severity !== 'note');
+  const count = (from: number, to: number): number => loud.slice(from, to).filter(Boolean).length;
+  const need = (k: number): number => needs[k] as number;
+  const held = pin < 0 ? 0 : Math.max(1, Math.min(need(pin), rows - count(pin + 1, shown.length)));
+  const out = shown.map(() => 0);
+  let left = rows;
+  for (let k = shown.length - 1; k >= 0 && left > 0; k -= 1) {
+    const room = left - (k > pin && pin >= 0 ? held + (loud[k] === true ? 0 : count(pin + 1, k)) : 0);
+    if (room <= 0) continue;
+    let span = Math.min(need(k), room);
+    if (loud[k] !== true && shown[k]?.category !== 'hint') {
+      // What the older lines take, down to the last that a note gives way to.
+      const last = shown.findIndex((line, j) => j < k && (loud[j] === true || line.category === 'hint'));
+      let older = 0;
+      for (let j = last; j >= 0 && j < k; j += 1) older += loud[j] === true || shown[j]?.category === 'hint' ? need(j) : 1;
+      span = Math.min(span, Math.max(1, left - older));
+    }
+    out[k] = span;
+    left -= span;
+  }
+  return out;
+}
+
+/**
+ * The strip: the last `rect.rows` lines but the combat notes, newest at the bottom, a line that does not fit one row
+ * wrapped over those {@link stripRows} gives it, the last cut with `»`; a pinned danger line stays until any key;
+ * `flash` draws the strip on the panel background for the alert's second. In graphics mode each line is a card over
+ * its rows, with its kind's icon in the strip's first cell, and a click on a card calls `onFocus` with its line when
+ * the line has a focus (24 § Graphical interface › The status bar, the log and notifications). Returns the pinned
+ * line's rows.
+ */
+export function drawLogStrip(s: Surface, rect: Rect, lines: readonly LogLine[], pinned: LogLine | null, flash: boolean, strings: Strings, onFocus?: (line: LogLine) => void, portraits?: PortraitContext): Rect | null {
   const bg = flash ? s.theme.panelBg : s.theme.black;
   s.fill(rect, bg);
   // The newest lines but the combat notes, which only the Combat tab lists (16 § Combat log).
@@ -356,41 +387,38 @@ export function drawLogStrip(s: Surface, rect: Rect, lines: readonly LogLine[], 
     if (!combatOnly(line)) tail.unshift(line);
   }
   const shown = pinned !== null && !tail.includes(pinned) ? [...tail.slice(1), pinned] : tail;
-  // Fill from the newest line back. A hint that does not fit one line wraps over as many of the strip's
-  // lines as are left, so an older line is the one cut; every other line is one line, cut with `»`.
   const width = rect.cols - 2;
+  const drawn = shown.map((line) => drawnLine(s, line, strings, portraits));
+  const spans = stripRows(shown, drawn.map((d) => wrapText(d.text, width, rect.rows).length), pinned === null ? -1 : shown.indexOf(pinned), rect.rows);
   const rows: { text: string; color: Rgb; line: LogLine; ids: readonly EntityId[] }[] = [];
-  // A line newer than the pinned danger line leaves it a row: a hint that follows it (the alert hint
-  // after a raid's line) wraps under it over the rows left, never over it.
-  const pin = pinned === null ? -1 : shown.indexOf(pinned);
-  for (let k = shown.length - 1; k >= 0 && rows.length < rect.rows; k -= 1) {
-    const line = shown[k] as LogLine;
-    const left = rect.rows - rows.length - (pin >= 0 && k > pin ? 1 : 0);
-    if (left <= 0) continue;
-    const hint = line.category === 'hint';
-    const color = hint ? s.theme.value : colorOf(s.theme, line.severity);
-    const drawn = drawnLine(s, line, strings, portraits);
-    const parts = hint && left >= 2 ? wrapText(drawn.text, width, left) : [drawn.text];
-    for (let p = parts.length - 1; p >= 0; p -= 1) rows.unshift({ text: parts[p] as string, color, line, ids: drawn.ids });
-  }
+  shown.forEach((line, k) => {
+    const span = spans[k] as number;
+    const { text, ids } = drawn[k] as { text: string; ids: EntityId[] };
+    if (span === 0) return;
+    const color = line.category === 'hint' ? s.theme.value : colorOf(s.theme, line.severity);
+    for (const part of span === 1 ? [text] : wrapText(text, width, span)) rows.push({ text: part, color, line, ids });
+  });
   const offset = rect.rows - rows.length;
   rows.forEach((row, k) => {
     label(s, rect.col + 1, rect.row + offset + k, row.text, { fg: row.color, bg, width, keys: false });
   });
-  if (s.mode !== 'graphics') return;
+  const first = pinned === null ? -1 : rows.findIndex((row) => row.line === pinned);
+  const pin = first < 0 ? null : { col: rect.col, row: rect.row + offset + first, cols: rect.cols, rows: rows.filter((row) => row.line === pinned).length };
+  if (s.mode !== 'graphics') return pin;
   markStripCards(s, rect, offset, rows.map((r) => r.line), onFocus);
   // Over the cards, the keys a line or a hint names whole are key caps.
   rows.forEach((row, k) => {
     markKeyCaps(s, rect.col + 1, rect.row + offset + k, row.text, Array.from(row.text).length > width ? width - 1 : width);
   });
   // Over its card, each name's portrait (the immigrants' newcomers).
-  if (portraits === undefined) return;
+  if (portraits === undefined) return pin;
   const next = new Map<LogLine, { at: number }>();
   rows.forEach((row, k) => {
     const at = next.get(row.line) ?? { at: 0 };
     next.set(row.line, at);
     markNamePortraits(s, portraits, rect.col + 1, rect.row + offset + k, row.text, width, row.ids, at);
   });
+  return pin;
 }
 
 /** Graphics mode: a card over each line's rows of the strip, its icon in the first cell; a click goes to its focus. */
