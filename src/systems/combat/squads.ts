@@ -23,6 +23,7 @@ import { isCreatureHostile, isGuest } from './factions';
 import { attackersOfTheHall, stepRescue } from './rescue';
 import { gathersFor, nearPrey, stepMuster } from './muster';
 import { goesToComrades, stepToComrades, type ToComrade } from './to-comrade';
+import { goesToFinish, stepFinish } from './finish';
 import { carriesHome, standsBy, stepStandBy } from './stand-by';
 import { drillsOnly, medicsCalled, medicsFromPost } from './ward-call';
 import { liesUnderFire } from '@systems/health/wounds';
@@ -659,6 +660,7 @@ export function stepSquads(
   breakerInShot: (m: EntityId, tile: TileIndex) => EntityId = () => 0,
   toComrades = true,
   calls: SquadCalls = new Map(),
+  quiet = false,
 ): ToComrade {
   const entities = ctx.world.entities;
   const map = ctx.world.map;
@@ -682,7 +684,15 @@ export function stepSquads(
     if (drills) for (const m of squad.members) if (drillsOnly(squad, m, alert, ctx.tick)) drilling.add(m);
     return squad.members.filter((m) => (!drills || drilling.has(m) || (calls.get(squadId)?.who.length ?? 0) > 0) && entities.alive(m) && entities.has(m, C.Position) && entities.get(m, C.Soldier)?.onDuty === true && followsSquad(entities, m) &&
       entities.get(m, C.Body)?.conscious !== false && targets.targetOf(m) === 0 && goesToKill(entities, ctx.registry, m, ctx.readers));
-  }), targets, drilling, own);
+  }), targets, drilling, own, alert === 'hearth');
+
+  // § Squads, one that lies senseless: who goes and ends it.
+  const finishers = !toComrades || !quiet ? new Map<EntityId, TileIndex>() : stepFinish(ctx, () => entities.with(C.Squad).flatMap((squadId) => {
+    const squad = entities.get(squadId, C.Squad);
+    if (squad === undefined || !goesToFinish(squad, alert) || (squad.standBy !== undefined && squad.standBy.over !== true)) return [];
+    return squad.members.filter((m) => !comrades.tiles.has(m) && entities.alive(m) && entities.has(m, C.Position) && entities.get(m, C.Soldier)?.onDuty === true && entities.get(m, C.Soldier)?.duel === undefined &&
+      followsSquad(entities, m) && entities.get(m, C.Body)?.conscious !== false && !entities.has(m, C.Patient) && targets.targetOf(m) === 0 && goesToKill(entities, ctx.registry, m, ctx.readers));
+  }), targets);
 
   // § Squads, the end of a stair: a rule of the hall, as going to a comrade is.
   const onStairs = toComrades ? foesOnStairs(ctx) : [];
@@ -909,7 +919,7 @@ export function stepSquads(
       }
 
       let destTile: TileIndex | null = null;
-      const comrade = comrades.tiles.get(m);
+      const comrade = comrades.tiles.get(m) ?? finishers.get(m);
       if (comrade !== undefined) {
         destTile = comrade;
         if (comrade === tileM) ctx.world.services.movement?.stopWalking(m);

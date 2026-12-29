@@ -107,7 +107,7 @@ describe('T-135 10 17 medical work continues under a hearth alert', () => {
     expect(f.inHall(tileOf(f.w, f.medic))).toBe(true);
   }, 60_000);
 
-  it('a hostile within the threat radius of the patient keeps the medic away', () => {
+  it('a hostile within the threat radius of the patient keeps the medic away until it lies senseless', () => {
     // Peril 1: at 0 the wolf bites the patient once and is off, and the medic comes (08 § Wild behavior, Loses its nerve).
     const f = fortress('t135-hostile', 1);
     f.w.game.world.applyCommand({ type: 'SetAlert', level: 'hearth' });
@@ -116,10 +116,25 @@ describe('T-135 10 17 medical work continues under a hearth alert', () => {
     const wolf = f.w.spawnCreature('wolf', f.w.index(37, 21, Z), 'wild');
     const wild = f.w.game.world.entities.get(wolf, C.Wild)!;
     f.w.game.world.entities.add(wolf, C.Wild, { ...wild, state: 'idle', stateUntil: 0, hungry: true, lastThinkTick: 0 });
-    for (let t = 0; t < 200 && f.w.game.world.entities.alive(wolf); t += 10) {
+    const { entities } = f.w.game.world;
+    f.w.step(1);
+    const bodies = [wolf, f.patient].map((id) => [id, structuredClone(entities.get(id, C.Body)!)] as const);
+    expect(bodies[1]![1].parts.some((p) => p.wounds.some((x) => x.bleed > 0)), 'the patient bleeds').toBe(true);
+    const bandages = (): unknown[] => f.w.events('TreatmentDone').filter((e) => e['patientId'] === f.patient && e['kind'] === 'stop_bleeding');
+    // Neither fells the other: every ten ticks the wolf is whole again, and the patient has his one wound.
+    for (let t = 0; t < 200; t += 10) {
       run(f, 10);
-      expect(f.w.events('TreatmentDone').filter((e) => e['patientId'] === f.patient && e['kind'] === 'stop_bleeding'), 'no bandage while the wolf lives').toEqual([]);
+      expect([entities.alive(wolf), entities.alive(f.patient)]).toEqual([true, true]);
+      for (const [id, body] of bodies) entities.add(id, C.Body, structuredClone(body));
+      expect(bandages(), 'no bandage while the wolf is up').toEqual([]);
     }
+    // T-1859: one that lies senseless keeps nobody away.
+    for (let t = 0; t < 300 && bandages().length === 0; t += 1) {
+      const body = entities.get(wolf, C.Body);
+      if (body !== undefined) body.conscious = false;
+      f.w.step(1);
+    }
+    expect(bandages(), 'bandaged beside the senseless wolf').toHaveLength(1);
     expect(f.w.game.world.entities.alive(f.medic)).toBe(true);
   }, 60_000);
 });

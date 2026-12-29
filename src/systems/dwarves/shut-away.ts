@@ -9,6 +9,7 @@ import { atArmsLength, type MoverOptions } from '@core/pathfinding';
 import type { TickContext } from '@core/system';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import type { CombatReader } from '@systems/combat/reader';
+import { isSenseless } from '@systems/combat/factions';
 import { attacksFromRange, walksTo } from '@systems/combat/threats';
 import { CIVILIAN_FLEE_NODE_LIMIT, SHUT_SPACE_NODE_LIMIT, THREAT_RADIUS } from './constants';
 
@@ -125,7 +126,7 @@ function shutFrom(ctx: TickContext, foe: EntityId, from: TileIndex): Tiles | 'pa
  * The tiles shut away with dwarf `id`, by a door that is shut and not locked, from the hostile it holds as its
  * threat and from every other hostile within `THREAT_RADIUS` on its level; null when one of them can come at it,
  * when none is kept off by a shut door, or when a hostile shooter's line of fire (`underFire`, 19) is on its
- * tile. A hidden hostile is not known of, and does not count.
+ * tile. A hidden hostile is not known of, and does not count, nor does one who lies senseless.
  */
 export function shutAway(ctx: TickContext, id: EntityId, threatId: EntityId, underFire: Tiles | null): Tiles | null {
   if (!ctx.readers.has('pathing')) return null;
@@ -139,7 +140,7 @@ export function shutAway(ctx: TickContext, id: EntityId, threatId: EntityId, und
   for (const other of ctx.readers.spatial.onLevel(from, THREAT_RADIUS, 'creature')) {
     if (other === id || other === threatId || combat?.isHostile(id, other) !== true) continue;
     const hostile = entities.get(other, C.Hostile);
-    if (hostile?.stealthed !== true && mayMind(map, hostile, id, from)) foes.push(other);
+    if (hostile?.stealthed !== true && !isSenseless(entities, other) && mayMind(map, hostile, id, from)) foes.push(other);
   }
   const areas: Tiles[] = [];
   for (const foe of foes) {

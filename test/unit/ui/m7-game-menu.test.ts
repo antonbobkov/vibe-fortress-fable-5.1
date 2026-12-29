@@ -149,8 +149,8 @@ describe('T-M7-09 game menu, main menu Continue, confirmations', () => {
       // T-1659: and robbing a people who trade with us (c_sortie_robs, c_sortie_robs_deep).
       // T-1708: and calling a party in from the hills (c_call_in). T-1805: and slaughtering so many of a herd (c_slaughter_herd).
       // T-1827: and placing what closes the only way to the hearth, a bed or the drink (c_shuts_off).
-      // T-1855: and sending a raid that cannot win (c_sortie_hopeless).
-      expect(table.ids()).toHaveLength(48);
+      // T-1855: and sending a raid that cannot win (c_sortie_hopeless). T-1861: and one for all its named things (c_sortie_artifacts).
+      expect(table.ids()).toHaveLength(49);
       for (const id of table.ids()) {
         expect(sources.includes(`'${id}'`), `${id} is never asked for in src/`).toBe(true);
         const row = table.byId(id) as ConfirmRow;
