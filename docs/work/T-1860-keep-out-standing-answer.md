@@ -1,4 +1,4 @@
-# T-NEW — A standing answer to "nobody goes there until it is gone"
+# T-1860 — A standing answer to "nobody goes there until it is gone"
 
 **Source:** [play-test 63](../../reports/audits/2026-12-29-playtest-63.md), finding 3 · **Kind:** chore · **Severity:** medium · **Size:** S · **Needs:** the owner's word: 18 says on purpose that only the player gives this order, each time anew · **Status:** open
 

@@ -1,4 +1,4 @@
-# T-NEW — One question for all the named things that go along on a raid
+# T-1861 — One question for all the named things that go along on a raid
 
 **Source:** [play-test 63](../../reports/audits/2026-12-29-playtest-63.md), finding 5 · **Kind:** chore · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 

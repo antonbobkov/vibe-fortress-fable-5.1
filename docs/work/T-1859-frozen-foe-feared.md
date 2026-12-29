@@ -1,4 +1,4 @@
-# T-NEW — A foe that lies frozen drives the haulers off for days, and nobody ends it
+# T-1859 — A foe that lies frozen drives the haulers off for days, and nobody ends it
 
 **Source:** [play-test 63](../../reports/audits/2026-12-29-playtest-63.md), finding 2 · **Kind:** fault · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 

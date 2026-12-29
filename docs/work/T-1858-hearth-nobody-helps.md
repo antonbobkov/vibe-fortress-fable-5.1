@@ -1,4 +1,4 @@
-# T-NEW — Under Hearth nobody helps a comrade who fights at the door
+# T-1858 — Under Hearth nobody helps a comrade who fights at the door
 
 **Source:** [play-test 63](../../reports/audits/2026-12-29-playtest-63.md), finding 1 · **Kind:** rule that surprises · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** in progress (t-hearth-helps)
 
