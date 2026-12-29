@@ -70,7 +70,7 @@ export function raidHall(options: { readonly squad?: ArenaSquad; readonly home?:
   // Eight stay, any marksdwarves of a second squad among them.
   const home = Array.from({ length: (options.home ?? 8) - marks.length }, (_, k) => w.spawnDwarf({ at: w.index(40 + k, 50, Z), ageYears: 60, ...(k === 0 ? { skills: { medicine: 5 } } : k === 1 ? { skills: { mining: 5 } } : {}) }));
   const mules = [0, 1].map((k) => w.spawnTame('mule', w.index(50 + k, 52, Z)));
-  w.build('trade_depot', w.index(56, 46, Z));
+  w.build('trade_depot', w.index(56, 46, Z), 'oak');
   const larder = options.larder ?? 400;
   for (let k = 0; k < 4; k += 1) {
     w.spawnItem('easy_meal', 'dimcap', w.index(40 + k, 54, Z), larder / 4, 1);
