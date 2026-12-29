@@ -585,8 +585,8 @@ export class StockpileStore {
   }
 
   /**
-   * 13 § Stockpiles (T-677): the stockpile's filter takes the item (a container that holds goods for any of them: one turnip
-   * gone bad sends no barrel out of the larder; an empty container it wants), whatever its linked sources and a hospital's supply limits say. An item that does not belong on
+   * 13 § Stockpiles (T-677): the stockpile's filter takes the item (a container that holds goods for its goods, an empty
+   * container it wants), whatever its linked sources and a hospital's supply limits say. An item that does not belong on
    * the stockpile it lies on is moved off it.
    */
   belongs(spId: EntityId, itemId: EntityId): boolean {
@@ -596,7 +596,7 @@ export class StockpileStore {
     const c = this.core.container(itemId);
     if (c !== undefined && this.holdsGoods(c.contents)) {
       if (this.isCompost(spId)) return false;
-      return c.contents.some((inner) => {
+      return c.contents.every((inner) => {
         const x = this.core.get(inner);
         return x !== undefined && this.spFilterAccepts(spId, sp.filter, x);
       });
@@ -854,9 +854,8 @@ export class StockpileStore {
     return types;
   }
 
-  /** A hospital's chest with room for the item, after what reservations promise it. None for a container (a bucket), which goes in no other. */
+  /** A hospital's chest with room for the item, after what reservations promise it. */
   private chestSlot(spId: EntityId, itemId: EntityId): Slot | null {
-    if (this.core.container(itemId) !== undefined) return null;
     for (const c of this.containersIn(spId, 'chest')) {
       if (((this.core.get(c)?.flags ?? 0) & ItemFlag.Reserved) !== 0) continue;
       const room = this.core.room(c) - this.pendingIn(c, 'chest');
