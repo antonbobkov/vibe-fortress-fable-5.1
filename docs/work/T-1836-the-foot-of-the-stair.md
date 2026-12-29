@@ -43,7 +43,7 @@ In an open room some rows show no gain (60 fights each: 5 iron on a post against
 | Ticks with both sides on one tile of a stair | 7047 | 2176 | 4759 | 2352 |
 
 - The rule does what it says: the crowd on the stair is mostly gone. Fewer soldiers died in five ambushes and more in two. The change is -6 soldiers (95 % by resampling the ambushes: -17 to +3) and 0 in all (-19 to +25), so the halls do not show that it helps.
-- It has a price. In p3-3, day 309, three soldiers held the foot against eight goblins and died. The goblins then stood in the hall and killed twelve; without the rule the same three died up on the stair, the goblins turned back there, and two others died. Without that hall both sides of the count lean the rule's way (-7 soldiers, -7 in all), still within chance.
+- It has a price. In p3-3, day 309, three soldiers held the foot against eight goblins and died. The goblins were then in the hall, and twelve civilians died; without the rule the three died up on the stair, the goblins turned back there, and two civilians died. Without that hall both sides of the count lean the rule's way (-7 soldiers, -7 in all), still within chance.
 - With the front of a tile off and nothing else changed there are 9 fewer soldiers dead (-19 to -2) and 10 fewer in all (-21 to -2): fewer soldiers in five ambushes, more in none. The arena says the opposite. Four ways were compared, so this is a lead and no proof. It says nothing about gates and sieges, for which T-1630 was made.
 - Whole halls, one game each, tell nothing: 73 dead by goblins within a day and a half of an ambush with the rule, 65 without, 97 with the front of a tile off (run 52424018731); p3-3 alone moves the sums by more than that.
 
