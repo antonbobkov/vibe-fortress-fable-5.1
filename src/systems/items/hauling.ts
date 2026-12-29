@@ -1756,7 +1756,8 @@ export class Hauling {
         }
         if (!spare.includes(id)) continue;
       }
-      if (this.reaches(t, ground)) found(id, this.distanceTo(t, tiles, centre));
+      // (Behind the same locked door as the stockpile, it would be fetched by nobody, and called off each hour: `letGoBeyond`.)
+      if (this.reaches(t, ground) && !this.outOfTheHall(id)) found(id, this.distanceTo(t, tiles, centre));
     }
   }
 
