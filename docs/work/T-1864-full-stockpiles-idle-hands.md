@@ -1,6 +1,6 @@
 # T-1864 — Forty idle hands beside four thousand things that wait for room
 
-**Source:** [faults in the week's code](../../reports/audits/2026-12-29-faults-halls.md), asked of play-test 63's hall · **Kind:** rule that surprises · **Severity:** medium · **Size:** S · **Needs:** 1 nothing; 2 the owner's pick · **Status:** open
+**Source:** [faults in the week's code](../../reports/audits/2026-12-29-faults-halls.md), asked of play-test 63's hall · **Kind:** rule that surprises · **Severity:** medium · **Size:** S · **Needs:** 1 nothing; 2 the owner's pick · **Status:** open: 1 is built, 2 waits for the owner
 
 In play-test 63's hall ten years of arrows, armour, bones and seeds lie about while 40 to 59 of 105 dwarves have nothing to do. Nothing is wrong with the hauling: every stockpile that takes these things is full, so there is no job to give.
 
@@ -28,3 +28,9 @@ More than a thousand of the things lay under the new stockpiles and counted as s
 2. Everything stockpiles may have some bins from the start, as Food has barrels. This changes how a hall works and wants a measurement.
 
 **Check:** a unit test of the line with a full stockpile and idle dwarves, and none when there is room; for the second, the long halls before and after.
+
+## Progress
+
+2026-12-29, way 1. While ten or more are idle and 300 or more things wait for room (`ROOM_WAIT_IDLE`, `ROOM_WAIT_THINGS`), the units and the jobs panel say so in the alert colour: "47 idle, and 3973 things wait for room (most: seed, textile, ammo). Every stockpile that takes them is full: lay another [z]." A hint says it once in a hall's life (`hint_no_room`), and nothing repeats it in the log. What no stockpile takes, what is forbidden and refuse the hall does not haul are not counted. The two numbers are judged from the two saves (s17 47 idle and 3,973 things, s32 18 idle and 6,760), not measured over other halls. No rule of the hall changed. Test: test/unit/ui/t1864-room-wait.test.ts.
+
+Way 2 (some bins from the start) is untouched: the owner's pick, and it wants a measurement.

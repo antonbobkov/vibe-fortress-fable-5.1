@@ -65,7 +65,7 @@ Four reviews of 12-26 read the code up to 812429159 (2026-12-26 20:00). What cam
 
 ## Why nobody clears the litter in play-test 63's hall
 
-Because there is nowhere to put it. Every stockpile that takes it is full: 3,917 things wait for room in Spring of Year 11, 4,934 a year later. Nothing is forbidden, and no haul is dropped. Given 800 more tiles the same hall has 1.5 idle dwarves instead of about 40. The game tells of a full stockpile in one line of the log and never says how much waits. Written up with the numbers, for the owner's pick: [T-1864-full-stockpiles-idle-hands](../../docs/work/T-1864-full-stockpiles-idle-hands.md); and beside it [T-1865-rotten-barrels-on-the-refuse-pile](../../docs/work/T-1865-rotten-barrels-on-the-refuse-pile.md). Trying it out is what found fault 20.
+Because there is nowhere to put it. Every stockpile that takes it is full: 3,917 things wait for room in Spring of Year 11, 4,934 a year later. Nothing is forbidden, and no haul is dropped. Given 800 more tiles the same hall has 1.5 idle dwarves instead of about 40. The game tells of a full stockpile in one line of the log and never says how much waits. Written up with the numbers, for the owner's pick: [T-1864-full-stockpiles-idle-hands](../../docs/work/T-1864-full-stockpiles-idle-hands.md); and beside it [T-1865-rotten-barrels-on-the-refuse-pile](../../docs/archive/tasks/T-1865-rotten-barrels-on-the-refuse-pile.md). Trying it out is what found fault 20.
 
 ## Seen, and not proven
 

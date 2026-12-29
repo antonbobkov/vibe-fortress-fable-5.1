@@ -169,6 +169,11 @@ export class SortieDraft {
     this.scouts[at] = step(this.scoutsFrom(choice).filter((id) => !others.includes(id)), this.scouts[at] ?? null, by);
   }
 
+  /** Whether one more animal may be chosen beside those who are. */
+  beastRoom(): boolean {
+    return [...this.beasts.values()].reduce((sum, n) => sum + n, 0) < SORTIE_MAX_BEASTS;
+  }
+
   stepBeast(choice: SortieChoice, species: string, by: number): void {
     const have = this.beastKinds(choice).find((k) => k.species === species)?.ids.length ?? 0;
     const others = [...this.beasts].reduce((sum, [s, n]) => (s === species ? sum : sum + n), 0);
