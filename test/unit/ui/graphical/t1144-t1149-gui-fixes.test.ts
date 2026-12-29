@@ -169,7 +169,7 @@ describe('T-1145 T-1146 the Playground\'s status row', () => {
     await game.startPlayground('rock');
     const row = game.fortress.statusRow2(200);
     expect(row).toContain('Playground · [Shift+F3] +1 hour · [Shift+F4] next season · [w] erase tool · [Shift]+drag select · [Delete] erases');
-    expect(row).toContain('[d] dig');
+    expect(row).toContain('[d] designate');
     expect(row.endsWith('[≡] more')).toBe(true);
   }, 120_000);
 

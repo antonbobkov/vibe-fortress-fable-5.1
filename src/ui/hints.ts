@@ -662,7 +662,7 @@ export class HintEngine {
 
   /**
    * A hint's text with a sentence for each workshop it names ({@link HINT_WORKSHOPS}) that the fortress
-   * has not worked out: "The hall works out the clothier's shop at the carpenter's workshop before it
+   * has not worked out: "The hall researches the clothier's shop at the carpenter's workshop before it
    * can build one." Undefined (the row's own text) when there is none.
    */
   private studyWhere(row: HintRow, readers: ReaderSet): string | undefined {

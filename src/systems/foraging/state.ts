@@ -13,5 +13,7 @@ export interface ForagingStateV1 {
   nextBodyId: number;
   nextFishTick: [number, number][];
   dailyDue: boolean;
+  /** Animals whose hunt the player cancelled, and until when each is left alone; omitted when there are none. */
+  spared?: [number, number][];
   rng: RngState;
 }

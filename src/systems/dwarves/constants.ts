@@ -24,6 +24,9 @@ export const SLEEP_NEED_MIN = 40;
  * about as long a hold as the want-to-critical span gave before T-1128 slowed the needs.
  */
 export const HOLD_MARK_SHARE = 0.5;
+
+/** 16 § Squads, a station: the share of an active squad's fit members, rounded down, who are at its station while others eat, sleep and sit (*unmeasured*). */
+export const STATION_SHARE = 2 / 3;
 /**
  * 10 § Behavior selection step 5 (T-1176): the longest stretch an alert's order holds a soldier at its post. Past
  * it the soldier is relieved: it serves its hunger, thirst or rest below their hold marks, or with none over its

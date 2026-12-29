@@ -166,7 +166,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ArtifactTakenUp` | `itemId, dwarfId, name` | 16 (a squad's look at kit takes up a plain artifact, by no order) | ui |
 | `SquadGaveGround` | `squadId, targetId` | 16 (a squad on hold leaves its posts for a foe that strikes from where none of it can strike back; once a party, or a lone foe) | ui |
 | `SquadsStoodDown` | `squads[]` | 16 (the squads that stayed on duty under a calm alert for a foe who is gone, and are what they were before it) | ui |
-| `SoldierCalled` | `id, from` | 10 (a soldier on duty leaves what he is at for a foe inside the doors, 16 § Squads; `from`: `hunger`, `thirst`, `talk`, `seat`, `bed`, `sleep`) | ui |
+| `SoldierCalled` | `id, from[, who, foe]` | 10 (a soldier on duty leaves what he is at for a foe inside the doors, or for `who` of his squad whom `foe` fights, 0 for a foe near its station, 16 § Squads; `from`: `hunger`, `thirst`, `talk`, `seat`, `bed`, `sleep`) | ui |
 | `TrainingIdle` | `squadId` | 16 (a squad set to train has no barracks; once) | ui |
 | `InspirationOffered` | `inspirationId, dwarfId, name, itemType, material` | 10 (on a day of its own, at most one a season) | 24 (hint), ui |
 | `InspirationAnswered` | `inspirationId, dwarfId, name, itemType, material, answer` | 10 (`answer`: yes, later, no) | 15, 24 (hint), ui |
@@ -188,7 +188,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BuildingCompleted` | `id, buildingType, value` | 14 | 12, 13, 19, 20, 22, 24 (milestones), ui |
 | `BuildingRemoved` | `id, buildingType, value` | 14 | 12, 13, 14 (the remembered), 19, 20, 22, 24 (milestones), ui |
 | `BuildingStateChanged` | `id, state` | 14 | 04, 11, 12, 22, 23 |
-| `ZoneChanged` | `zoneId, zoneType, change, tiles[]` | 14 | 07, 08, 09, 13, 16, 17 |
+| `ZoneChanged` | `zoneId, zoneType, change, tiles[][, left[]]` | 14 | 07, 08, 09, 13, 16, 17 |
 | `RoomPlanShort` | `zoneId, zoneType, tile, missed` | 14 (§ Zones, A room in one order: the digging is done and something of the plan could not be; `missed` is `door`, `piece` or `room`) | ui |
 | `RoomQualityChanged` | `zoneId, tier` | 14 | 15, 10 (thane), ui |
 | `RoomAssigned` | `zoneId, dwarfId[, beds]` | 14 (`beds`: the room's built beds, when the daily assignment gave it) | 10, ui |
@@ -334,7 +334,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `GuestGone` | `id, kind, name, civ, end[, item, bars, byId, skill, pupil, dead, deadName, hall]` | 21 (how it came out, `end`: 28) | 10 (`lesson`: an idea), 14 (`took`: the dead is at rest), 15, 18 (`mother`), 20, ui |
 | `GuestDied` | `id, kind, name, civ, first` | 21 (on their `CreatureDied`; `first`: not one of a Thane's company) | 15, 20, ui |
 | `ImmigrationSkipped` | `reason[, wealth, need, spirit, asked]` | 21 | ui (`wealth` and `need`, the fortress's wealth and the bar, with reason `wealth`; `spirit`, the hall spirit rounded down, with reason `spirit`) |
-| `ImmigrantsWaiting` | `count, kind` | 21 | ui (an alert, once a wave: newcomers wait on the road for a raid, siege, bandits or sprung ambush; `kind` `no_way`: they have found no way in for half a day) |
+| `ImmigrantsWaiting` | `count, kind[, species, n, days]` | 21 | ui (an alert, once a wave: newcomers wait on the road for a raid, siege, bandits or sprung ambush; `kind` `hunters`: for `n` of a `species` that hunt near their way in, `days` at most; `kind` `no_way`: they have found no way in for half a day) |
 | `EntitiesMoved` | `moves: [id, from, to][]` | core movement helper | 03, 04, 18, 19 |
 | `Fell` | `id, levels, landedOn` | core movement helper; 18 (a raider on a ladder pushed down, 18 § Siege breakers, ladders; no `landedOn`) | 17 |
 | `AttuneSession` | `id, xp, mishap` | 25 | 15 |

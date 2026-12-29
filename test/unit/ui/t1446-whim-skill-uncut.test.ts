@@ -1,7 +1,7 @@
 /**
  * T-1446 (play-tests 29 and 30): in Units the Thane's fine-furniture whim was cut at its eighth row,
  * "Fine work comes half the time at»", when the "Made at" list held a workshop not yet worked out
- * ("a carpenter's workshop, a forge (worked out at the mason's workshop) or a mason's workshop"): the
+ * ("a carpenter's workshop, a forge (researched at the mason's workshop) or a mason's workshop"): the
  * skill sentence, the part that says why the whim fails, was the part lost. A whim of a quality now
  * names, of the workshops that make its item, only those of the maker the skill sentence names
  * (10 § The Thane's whim), and the line stays whole at 1920 x 1080 in both modes.

@@ -121,7 +121,7 @@ An item tagged `stuffed` records its stuffing, the material of its last input (`
 | `pot` | pot | container/pot | 2 | 10 units (class barrel) | heavy when full | `Ö` | material | stone (earthenware); breaks when its carrier is hit |
 | `basket` | basket | container/basket | 2 | 15 (class bin) | heavy when full | `▐` | material | plant (reed); burns |
 
-A pot is a container of class `barrel` that holds 10 units: a stockpile that wants barrels takes pots too, and a brew into a pot makes 10 drinks ([13](../02-systems/13-items-and-storage.md) § Containers in play). Fired clay is `earthenware`, a `fragile` material: a pot or a clay jug carried by a creature that is hit breaks ([16](../02-systems/16-combat.md) § Pots break).
+A pot is a container of class `barrel` that holds 10 units: a stockpile that has barrels takes pots too, and a brew into a pot makes 10 drinks ([13](../02-systems/13-items-and-storage.md) § Containers in play). Fired clay is `earthenware`, a `fragile` material: a pot or a clay jug carried by a creature that is hit breaks ([16](../02-systems/16-combat.md) § Pots break).
 
 A basket is a container of class `bin` that holds 15 items, woven of reeds at the craftsdwarf's workshop: a stockpile that wants bins takes baskets too ([13](../02-systems/13-items-and-storage.md) § Containers in play). It is of `reed` and burns.
 

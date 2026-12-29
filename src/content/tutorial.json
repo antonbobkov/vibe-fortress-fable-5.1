@@ -45,7 +45,7 @@
     "id": "study",
     "check": "study_ordered",
     "highlight": "orders",
-    "text": "A hall works out its other workshops at the ones it knows, by trials. Open Orders with [o]; [n] adds an order. Type craftsdwarf, and Enter orders the craftsdwarf's workshop, listed under To work out. What it makes sells to caravans."
+    "text": "A hall researches its other workshops at the ones it knows, by trials. Open Orders with [o]; [n] adds an order. Type craftsdwarf, and Enter orders the craftsdwarf's workshop, listed under Research. What it makes sells to caravans."
   },
   {
     "id": "order",

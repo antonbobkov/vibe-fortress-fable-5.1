@@ -17,7 +17,7 @@ import { TileFlag } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { hourOf } from '@core/calendar';
-import { ADULT_AGE_YEARS, CIVILIAN_COMBAT_TIMEOUT_TICKS, CIVILIAN_FLEE_NODE_LIMIT, COLD_WORK_HOURS, HIDE_LOOK_TICKS, IDLE_TICKS, NEED_DEFER_PRIORITY, SLEEP_NEED_MIN, THREAT_RADIUS, WATCH_FOE_TILES, WATCH_HOURS, WAY_UP_LOOK_TICKS, WOUND_LOOK_TICKS } from './constants';
+import { ADULT_AGE_YEARS, CIVILIAN_COMBAT_TIMEOUT_TICKS, CIVILIAN_FLEE_NODE_LIMIT, COLD_WORK_HOURS, HIDE_LOOK_TICKS, IDLE_TICKS, NEED_DEFER_PRIORITY, SLEEP_NEED_MIN, STATION_SHARE, THREAT_RADIUS, WATCH_FOE_TILES, WATCH_HOURS, WAY_UP_LOOK_TICKS, WOUND_LOOK_TICKS } from './constants';
 import { CRITICAL, NEED_NAMES, pastHoldMark, WANT, type NeedName } from './needs';
 import { Activities, isMiserable, leisureMark } from './activities';
 import { avoidsFire, BLAST_FLEE_ACTIVITY, burnsNear, DREAD_FLEE_ACTIVITY, FIRE_FLEE_ACTIVITY, findFireRefuge, findWaterRefuge, fireDanger, WATER_FLEE_ACTIVITY, waterDanger } from './fire';
@@ -767,7 +767,20 @@ function stillHeld(ctx: TickContext, threatId: EntityId, id: EntityId): boolean 
 function shouldRestPatient(ctx: TickContext, id: EntityId): boolean {
   if (!walksToHospital(ctx, id)) return false;
   const onDuty = ctx.readers.has('16') && ctx.readers.of<CombatReader>('16').onDuty(id);
-  return !onDuty || !hasHostileInSight(ctx, id);
+  return !onDuty || !foeKeepsPatient(ctx, id);
+}
+
+/** Whether a dwarf has a wound that bleeds with no bandage on it. */
+function bleeds(ctx: TickContext, id: EntityId): boolean {
+  return ctx.world.entities.get(id, C.Body)?.parts.some((p) => p.wounds.some((w) => w.bleed > 0 && !w.bandaged)) === true;
+}
+
+/** Whether a hostile in sight keeps a wounded soldier on duty: any, but for one who bleeds none who lies senseless while another soldier is at him. */
+function foeKeepsPatient(ctx: TickContext, id: EntityId): boolean {
+  if (!bleeds(ctx, id)) return hasHostileInSight(ctx, id);
+  const { entities } = ctx.world;
+  const { targetOf } = ctx.readers.of<CombatReader>('16');
+  return hostilesInSight(ctx, id).some((foe) => entities.get(foe, C.Body)?.conscious !== false || !entities.with(C.Soldier).some((m) => m !== id && targetOf(m) === foe));
 }
 
 export function hasHostileInSight(ctx: TickContext, id: EntityId): boolean {
@@ -955,7 +968,9 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
         }
         avoidTile = -1;
       }
-    } else if (near && !(b.behavior === 'flee' && critical && !underAttack)) {
+    } else if (near && !(b.behavior === 'flee' && critical && !underAttack) &&
+      // Whoever bleeds goes to be bandaged once no foe goes for him and none is in sight.
+      !(bleeds(ctx, id) && ctx.world.entities.has(id, C.Patient) && !underAttack && !hasHostileInSight(ctx, id))) {
       avoidTile = remembered;
       if (host.caught?.(id) === true && !stillHeld(ctx, threatId, id)) host.release?.(id);
       const caught = host.caught?.(id) === true;
@@ -1034,8 +1049,10 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
   if (ctx.readers.has('17') && ctx.readers.of<HealthReader>('17').isPatient(id)) {
     const conscious = ctx.readers.of<HealthReader>('17').isConscious(id);
     // A soldier on duty fights on while a hostile is in sight, and goes to its bed when the fight is over.
-    patientFighting = conscious && !civ && hasHostileInSight(ctx, id);
+    patientFighting = conscious && !civ && foeKeepsPatient(ctx, id);
     if (conscious && !patientFighting) {
+      // Who leaves a fight for his bandage lets go of his foe, or 16 would walk him back to it.
+      if (!civ && bleeds(ctx, id)) host.setCombatTarget(id, 0);
       if (patientServesNeed(host, ctx, id, b)) return;
       b.targetTile = patientGoal(ctx, id, b);
       b.behavior = 'patient';
@@ -1102,12 +1119,14 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     // A foe inside the doors: hunger, thirst and rest are served past their hold marks, and nothing else is.
     const within = insideAsks(ctx, id);
     const inside = within === 'up' || within === 'near';
-    const keptUp = asks === 'up' || inside || ((asks === 'turns' || within === 'turns') && !squadSpares(ctx, id));
+    // 16 § Squads, a station: its squad eats, sleeps and sits by turns.
+    const posted = !inside && !squadSparesFromStation(ctx, id, alert) && !isMiserable(ctx, id);
+    const keptUp = asks === 'up' || inside || posted || ((asks === 'turns' || within === 'turns') && !squadSpares(ctx, id));
     // T-1806: one on duty far below does not climb home for a talk or a seat: he takes them before he sets out.
     const farOff = n !== undefined && LEISURE.some((want) => n[want] >= WANT[want]) && !isMiserable(ctx, id) &&
       host.hasJobs && ctx.readers.of<JobsReader>('11').farFromHall(id);
     const wants = n === undefined ? [] : ranked(n, false).filter((want) => want !== 'purpose' && !(farOff && LEISURE.includes(want)) &&
-      (!keptUp || ((want === 'hunger' || want === 'thirst') && !inside) || ((asks !== 'up' || want !== 'rest') && pastHoldMark(n, want))));
+      (!keptUp || ((want === 'hunger' || want === 'thirst') && !inside && !posted) || ((asks !== 'up' || want !== 'rest') && pastHoldMark(n, want))));
     const sleepWindow = !keptUp && n !== undefined && schedule !== undefined && hourOf(ctx.tick) === schedule.sleepStartHour && n.rest > SLEEP_NEED_MIN;
     // Under an alert every squad is treated as active (16 § Squads). The sight scan runs only
     // when there is a want to hold back and no alert order already holds it; combat keeps its
@@ -1325,16 +1344,27 @@ function canGoTo(ctx: TickContext, id: EntityId, other: EntityId): boolean {
 }
 
 /**
- * T-1555: whether the squad can spare the soldier from its post: at least half of the squad's members fit to
+ * T-1555: whether the squad can spare the soldier from its post: at least half (`share`) of the squad's members fit to
  * stand, rounded down, are at theirs without it. Relieved all at once, as the alert had begun all their watches,
  * a squad sat at its ale when the raid came.
  */
-function squadSpares(ctx: TickContext, id: EntityId): boolean {
+function squadSpares(ctx: TickContext, id: EntityId, share = 1 / 2): boolean {
   const entities = ctx.world.entities;
   const fit = (ctx.readers.of<CombatReader>('16').squadOf(id)?.members ?? []).filter((m) =>
     entities.alive(m) && !entities.has(m, C.Patient) && entities.get(m, C.Body)?.conscious !== false);
   const posted = fit.filter((m) => m !== id && entities.get(m, C.Brain)?.behavior === 'duty').length;
-  return posted >= Math.floor(fit.length / 2);
+  return posted >= Math.floor(fit.length * share);
+}
+
+/**
+ * 16 § Squads, a station: whether the squad can spare the soldier from its station at a calm alert: `STATION_SHARE` of its members
+ * fit to stand, rounded down, are at it without him. True for a squad with no station, or one that trains.
+ */
+function squadSparesFromStation(ctx: TickContext, id: EntityId, alert: string): boolean {
+  if (alert !== 'calm' || !ctx.readers.has('16')) return true;
+  const squad = ctx.readers.of<CombatReader>('16').squadOf(id);
+  if (squad?.mode !== 'active' || squad.station === null) return true;
+  return squadSpares(ctx, id, STATION_SHARE);
 }
 
 /**
@@ -1605,7 +1635,8 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
       movement?.stopWalking(id);
       select(host, ctx, id, b);
       write(ctx, id, b);
-      ctx.emit({ type: 'SoldierCalled', id, from });
+      const own = ctx.readers.of<CombatReader>('16').calledFor(id);
+      ctx.emit({ type: 'SoldierCalled', id, from, ...(own ?? {}) });
       return;
     }
   }

@@ -59,6 +59,22 @@ describe('a species is hunted no more', () => {
     expect(h.job()).toBeUndefined();
   });
 
+  it('a hunt cancelled in Jobs stays away for a day, over a save, while the others of its kind are hunted', () => {
+    const h = hunt('off-one');
+    const other = h.w.spawnCreature('boar', h.w.index(90, 90, Z), 'wild');
+    h.w.until(() => h.job() !== undefined && jobs(h.w).byKey(`hunt:${other}`) !== undefined, 10);
+    apply(h.w, { type: 'CancelJob', jobId: h.job()?.id });
+    h.w.step(100);
+    expect(h.job()).toBeUndefined();
+    expect(jobs(h.w).byKey(`hunt:${other}`)).toBeDefined();
+    const { game } = roundTrip(h.w.game);
+    const again = (): boolean => jobs({ readers: game.world.readers }).byKey(`hunt:${h.boar}`) !== undefined;
+    game.step(TICKS_PER_DAY - 110);
+    expect(again()).toBe(false);
+    game.step(20);
+    expect(again() || !game.world.entities.alive(h.boar)).toBe(true);
+  });
+
   it('a save made with such a hunt in it is put right as it is played', () => {
     const h = hunt('off-old-save');
     h.w.until(() => h.job() !== undefined, 10);

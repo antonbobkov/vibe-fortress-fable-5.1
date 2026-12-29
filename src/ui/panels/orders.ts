@@ -63,7 +63,7 @@ function orderKeys(entries: readonly OrderEntry[]): string[] {
 export interface OrderEntry { workshopId: EntityId; index: number; order: WorkOrder }
 
 /**
- * A study as the Workshop panel lists it under "To work out" (12 § Studies): its row, its trial recipe,
+ * A study as the Workshop panel lists it under "Research" (12 § Studies): its row, its trial recipe,
  * its points, and whether a trial could run here now (`reason` as `isRunnable` gives it; `after` the
  * study that must be worked out first, when it is not).
  */
@@ -464,7 +464,7 @@ export class OrdersPanel {
 
   /**
    * The picker's rows: "Recent" first, then one group per output category, the filter applied; in a
-   * fortress that studies, then its studies under "To work out", and, while a filter is typed, the
+   * fortress that studies, then its studies under "Research", and, while a filter is typed, the
    * recipes it matches that are not worked out yet, each naming the study that opens it (12 § Studies).
    */
   pickerRows(ctx: PanelContext): readonly PickerRow[] {
@@ -1369,7 +1369,7 @@ export class OrdersPanel {
   }
 
   /**
-   * The studies the Workshop panel lists under "To work out" (12 § Studies, `panels.md` § Workshop): those
+   * The studies the Workshop panel lists under "Research" (12 § Studies, `panels.md` § Workshop): those
    * done at its type and not done yet, those a trial could run for here now first, each part in table order.
    */
   workshopStudies(ctx: PanelContext, id: EntityId): WorkshopStudy[] {
@@ -1390,7 +1390,7 @@ export class OrdersPanel {
     return [...out.filter((x) => x.runnable), ...out.filter((x) => !x.runnable)];
   }
 
-  /** The Workshop panel's selected study, when its cursor is under "To work out". */
+  /** The Workshop panel's selected study, when its cursor is under "Research". */
   selectedStudy(ctx: PanelContext, id: EntityId): WorkshopStudy | undefined {
     const recipes = this.workshopRecipes(ctx, id).length;
     const selected = this.workshopList(id).selected;
@@ -1400,7 +1400,7 @@ export class OrdersPanel {
   /**
    * `[t]` (and `Enter` or a second click on a study row): `AddWorkOrder { studyId }` at this workshop, the
    * order then lit in its Orders rows. A study already ordered, or one whose `after` study is not done,
-   * says so instead. `[t]` with the cursor off "To work out" moves it to the first study that can start
+   * says so instead. `[t]` with the cursor off "Research" moves it to the first study that can start
    * (or the first one), which the list then scrolls into view; a second `[t]` orders it.
    */
   orderStudy(ctx: PanelContext, id: EntityId, study: WorkshopStudy | undefined = this.selectedStudy(ctx, id)): Command | null {
@@ -2335,7 +2335,7 @@ const WORKSHOP_STUDY_EXPLAIN = 4;
 const WORKSHOP_STUDY_EXPLAIN_MAX = 9;
 
 /**
- * The Workshop panel's "To work out" (12 § Studies, `panels.md` § Workshop): a heading, then each study
+ * The Workshop panel's "Research" (12 § Studies, `panels.md` § Workshop): a heading, then each study
  * as a recipe is listed, `●` when a trial could run now, its points out of its size once begun and its
  * size before; `○` with the first thing missing, as a recipe row names it, or the study to work out
  * first. In graphics mode each is a card, with the picture of what it opens and its trial's inputs.

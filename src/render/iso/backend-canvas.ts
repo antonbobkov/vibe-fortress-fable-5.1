@@ -23,13 +23,15 @@
  * hold at most `ISO_LAYER_CANVAS_BYTES`, the least recently used let go first.
  *
  * Sprites come from the atlas's page canvases; a tinted or mirrored frame from a {@link TintCache}.
+ * While the light passes from one to another (`DrawList.over`), the view is drawn in both, each by a
+ * composer of its own, and the second frame laid over the first at the passage's share.
  * A frame's accent and glow layers are drawn over it as the op says (`SpriteOp.light`).
  * Diamonds and lines are filled as runs of whole pixels, as the raster backend draws them; a shaded
  * diamond (a lit floor's light) is blitted from a kept canvas of its pixels.
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
-import { ISO_AHEAD_CANVAS_SHARE, ISO_AHEAD_DRAW_MS, ISO_FLASH_GAIN, ISO_HELD_DRAW_MS, ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_MIN, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_READY_DRAW_MS, ISO_READY_STEPS_MAX, ISO_READY_STEPS_MIN, ISO_READY_STEPS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
+import { ISO_AHEAD_CANVAS_SHARE, ISO_AHEAD_DRAW_MS, ISO_FLASH_GAIN, ISO_HELD_DRAW_MS, ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_MIN, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_PASSING_CANVAS_SHARE, ISO_READY_DRAW_MS, ISO_READY_STEPS_MAX, ISO_READY_STEPS_MIN, ISO_READY_STEPS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
 import type { Palette, Rgb } from '../palette';
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { TINT_CANVAS_LEFT, TintCache } from '../sprites/tint';
@@ -96,6 +98,17 @@ interface Drawing {
   next: number;
 }
 
+/** A held-back view's list being made ready ({@link CanvasBackend.readyNext}), and the same view in the light being passed to, made ready after it. */
+interface Readying {
+  readonly list: DrawList;
+  readonly ops: readonly DrawOp[];
+  at: number;
+  readonly frame: boolean;
+  level: number;
+  op: number;
+  readonly then: Readying | null;
+}
+
 /** A canvas's bytes. */
 const bytesOf = (c: CanvasLike): number => c.width * c.height * 4;
 
@@ -143,12 +156,16 @@ export class CanvasBackend {
    * its pictures' tinted frames (`at`); handed the last time (`frame`), its runs' pictures (from
    * `level`'s op `op`); then its base, and with `frame` a frame of it ahead.
    */
-  private readying: { readonly list: DrawList; readonly ops: readonly DrawOp[]; at: number; readonly frame: boolean; level: number; op: number } | null = null;
+  private readying: Readying | null = null;
+  /** The ms of the frame for what is made ready when it is only the light the view is about to pass to (`DrawList.toward`); null, a held view's. */
+  private easeMs: number | null = null;
   /** What a step of making a held-back view ready has taken on the clock, ms, over the frames before (null before the first). */
   private readyMsPerStep: number | null = null;
   /** The bytes of the kept layers' canvases, and the most they may come to. */
   private keptBytes = 0;
-  private readonly keptCap: number;
+  private readonly cap: number;
+  /** The cap now: ISO_PASSING_CANVAS_SHARE times it while a view is drawn in two lights, so neither's layers push out the other's. */
+  private keptCap: number;
   private readonly hex = new Map<Rgb, string>();
   /**
    * Silhouettes' pixels on shared page canvases, by what they are drawn from and their colour (a
@@ -161,7 +178,10 @@ export class CanvasBackend {
   /** Each silhouette op's pixels and key, worked out once: a creature standing still lists the same op frame after frame. */
   private readonly silhouetteOps = new WeakMap<SilhouetteOp, { readonly s: ReturnType<typeof silhouettePixels>; readonly key: string }>();
   /** The frame at zoom 1; null draws every op scaled onto the context and every kept layer whole (the reference of the composer and the patches). */
-  private readonly composer: FrameComposer | null;
+  private composer: FrameComposer | null;
+  /** The light the composer's frames are drawn in, and while the light passes, the composer of the same view in the light passed to, which becomes the first once it is there. */
+  private composerLight: number | undefined;
+  private overComposer: { readonly composer: FrameComposer; readonly light: number | undefined } | null = null;
   /** The runs of each moving list (how many ops from each are drawn as one; 0 within a run), and the runs' canvases, the least recently drawn first. */
   private readonly runs = new WeakMap<readonly DrawOp[], Uint16Array>();
   private readonly stacks = new Map<string, Stack>();
@@ -178,6 +198,8 @@ export class CanvasBackend {
   /** The ids of the shaded diamonds on the tint sheet, by what they draw: below zero, each new one the next lower, none used twice. */
   private readonly shadeIds = new Map<string, number>();
   private lastShadeId = 0;
+  /** The canvas the reference path draws a view in the light passed to on, to lay it over the other whole. */
+  private overCanvas: CanvasLike | null = null;
   /** The canvas the reference path cuts a flash frame's outdoor pictures into (`flashDrawn`). */
   private flashCut: CanvasLike | null = null;
   /** The pixel {@link finish} draws a canvas into. */
@@ -199,20 +221,42 @@ export class CanvasBackend {
     this.stackPages = new CanvasPages(factory, STACK_PAGE_PX, STACK_PAGES);
     this.joins = new RunJoins(atlas);
     this.clock = options.clock ?? null;
-    this.keptCap = options.keptBytes ?? ISO_LAYER_CANVAS_BYTES;
-    this.composer =
-      options.compose === false
-        ? null
-        : new FrameComposer(factory, {
-            layer: (ctx, layer, at) => this.layer(ctx, layer, at),
-            layerWithin: (ctx, layer, at, box) => this.layerWithin(ctx, layer, at, box),
-            patched: (layer) => this.patched(layer),
-            op: (ctx, op, at) => this.op(ctx, op, at),
-            run: (ops, k) => this.runAt(ops, k),
-            stack: (ctx, ops, k, n, at) => this.stack(ctx, ops, k, n, at),
-            fill: (c) => this.color(c),
-            finish: (canvas) => this.finish(canvas),
-          });
+    this.cap = options.keptBytes ?? ISO_LAYER_CANVAS_BYTES;
+    this.keptCap = this.cap;
+    this.composer = options.compose === false ? null : this.newComposer();
+  }
+
+  private newComposer(): FrameComposer {
+    return new FrameComposer(this.factory, {
+      layer: (ctx, layer, at) => this.layer(ctx, layer, at),
+      layerWithin: (ctx, layer, at, box) => this.layerWithin(ctx, layer, at, box),
+      patched: (layer) => this.patched(layer),
+      op: (ctx, op, at) => this.op(ctx, op, at),
+      run: (ops, k) => this.runAt(ops, k),
+      stack: (ctx, ops, k, n, at) => this.stack(ctx, ops, k, n, at),
+      fill: (c) => this.color(c),
+      finish: (canvas) => this.finish(canvas),
+    });
+  }
+
+  /** The composer of the light passed to (a new one when the light is another). */
+  private overOf(light: number | undefined): FrameComposer {
+    if (this.overComposer === null || this.overComposer.light !== light) this.overComposer = { composer: this.newComposer(), light };
+    return this.overComposer.composer;
+  }
+
+  /** The composer of a list drawn alone or under another: the one kept for its light when that light has been passed to, its frame drawn already. */
+  private mainOf(composer: FrameComposer, list: DrawList): FrameComposer {
+    let main = composer;
+    if (this.overComposer !== null && list.light !== this.composerLight && list.light === this.overComposer.light) {
+      main = this.overComposer.composer;
+      this.composer = main;
+      this.overComposer = null;
+    }
+    this.composerLight = list.light;
+    // Its canvases let go once no light is passed to.
+    if (list.over === undefined && list.toward === undefined && list.next === undefined && this.readying === null) this.overComposer = null;
+    return main;
   }
 
   /**
@@ -251,24 +295,19 @@ export class CanvasBackend {
     this.tintSheet.nextFrame();
     this.stackPages.nextFrame();
     // The tinted frames of the moving pictures and the marks not held, written to their pages and put on them at once, before anything draws from them.
-    for (const level of list.levels) {
-      const moving = level.moving;
-      for (let n = 0; n < moving.length; n += 1) this.warmTints(moving[n] as DrawOp);
-    }
-    for (let n = 0; n < list.top.length; n += 1) this.warmTints(list.top[n] as DrawOp);
+    this.warmMoving(list);
+    if (list.over !== undefined) this.warmMoving(list.over.list);
     this.tintSheet.flush();
-    for (const level of list.levels) {
-      const moving = level.moving;
-      for (let n = 0; n < moving.length; ) {
-        const op = moving[n] as DrawOp;
-        if (op.kind === 'silhouette') this.silhouetteCanvas(op);
-        const run = this.composer === null ? 1 : this.runAt(moving, n);
-        if (run > 1) this.keptStack(moving, n, run);
-        n += run;
-      }
-    }
+    this.warmRuns(list);
+    if (list.over !== undefined) this.warmRuns(list.over.list);
     this.sheet.flush();
     // The tinted frames of the layers being built, made in the frames they are built over.
+    this.easeMs = list.toward === undefined ? null : (list.towardMs ?? ISO_AHEAD_DRAW_MS);
+    const cap = list.over === undefined && list.toward === undefined ? this.cap : this.cap * ISO_PASSING_CANVAS_SHARE;
+    if (cap !== this.keptCap) {
+      this.keptCap = cap;
+      this.trim(null);
+    }
     const warm = list.warm;
     if (warm !== undefined) for (let n = 0; n < warm.length; n += 1) this.warm(warm[n] as DrawOp);
     this.tintSheet.flush();
@@ -296,10 +335,12 @@ export class CanvasBackend {
     // The frame that hands over the held-back view's list (its moving pass made it) draws none of the held work.
     // A list handed again for the base made ready makes the few tinted frames it lacks ahead too, and its frame is drawn ahead.
     if (list.next !== undefined) {
-      this.readying = { list: list.next, ops: [...list.next.levels.flatMap((l) => l.moving), ...list.next.top], at: 0, frame: list.nextShows === true, level: 0, op: 0 };
+      const making = (l: DrawList, then: Readying | null): Readying => ({ list: l, ops: [...l.levels.flatMap((v) => v.moving), ...l.top], at: 0, frame: list.nextShows === true, level: 0, op: 0, then });
+      const over = list.next.over?.list;
+      this.readying = making(list.next, over === undefined ? null : making(over, null));
       // Its layers built ahead and not drawn yet are drawn first, over the frames after, as a held view's.
       if (this.aheadDrawing.size > 0) {
-        for (const level of list.next.levels) {
+        for (const level of over === undefined ? list.next.levels : [...list.next.levels, ...over.levels]) {
           for (const layer of level.layers) {
             const d = this.aheadDrawing.get(layer.key);
             if (d === undefined) continue;
@@ -312,10 +353,55 @@ export class CanvasBackend {
     else if (this.drawing.size > 0) this.drawHeld();
     else if (this.readying !== null) this.readyNext();
     else if (ahead !== undefined && this.aheadDrawing.size > 0) this.drawAhead();
+    const over = list.over;
     if (this.composer !== null) {
-      this.composer.draw(ctx, list, x, y);
+      const main = this.mainOf(this.composer, list);
+      main.draw(ctx, list, x, y, over === undefined ? null : { composer: this.overOf(over.list.light), list: over.list, share: over.share });
       return;
     }
+    this.reference(ctx, list, x, y);
+    if (over !== undefined) {
+      // The same view in the light being passed to, drawn whole on a canvas of its own and laid over the rect.
+      let canvas = this.overCanvas;
+      if (canvas === null || canvas.width !== list.viewW || canvas.height !== list.viewH) {
+        canvas = this.factory(list.viewW, list.viewH);
+        this.overCanvas = canvas;
+      }
+      const c = canvas.getContext('2d') as IsoCtx | null;
+      if (c === null) throw new Error('iso canvas: no 2d context');
+      this.reference(c, over.list, 0, 0);
+      ctx.globalAlpha = over.share;
+      ctx.drawImage(canvas, 0, 0, list.viewW, list.viewH, x, y, list.viewW, list.viewH);
+      ctx.globalAlpha = 1;
+    }
+    if (list.flash !== undefined && list.flash.length > 0) this.flashDrawn(ctx, list, x, y);
+  }
+
+  /** The tinted frames a list's moving pictures and marks draw, written to their pages if they are not held. */
+  private warmMoving(list: DrawList): void {
+    for (const level of list.levels) {
+      const moving = level.moving;
+      for (let n = 0; n < moving.length; n += 1) this.warmTints(moving[n] as DrawOp);
+    }
+    for (let n = 0; n < list.top.length; n += 1) this.warmTints(list.top[n] as DrawOp);
+  }
+
+  /** A list's silhouettes, and its runs' pictures as many as the frame makes, put on their pages. */
+  private warmRuns(list: DrawList): void {
+    for (const level of list.levels) {
+      const moving = level.moving;
+      for (let n = 0; n < moving.length; ) {
+        const op = moving[n] as DrawOp;
+        if (op.kind === 'silhouette') this.silhouetteCanvas(op);
+        const run = this.composer === null ? 1 : this.runAt(moving, n);
+        if (run > 1) this.keptStack(moving, n, run);
+        n += run;
+      }
+    }
+  }
+
+  /** A list drawn op by op onto the context, scaled: the composer's reference. */
+  private reference(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
     ctx.save?.();
     ctx.beginPath?.();
     ctx.rect?.(x, y, list.viewW, list.viewH);
@@ -335,7 +421,6 @@ export class CanvasBackend {
       for (const op of level.moving) this.op(ctx, op, at);
     }
     for (const op of list.top) this.op(ctx, op, at);
-    if (list.flash !== undefined && list.flash.length > 0) this.flashDrawn(ctx, list, x, y);
     ctx.restore?.();
   }
 
@@ -434,7 +519,7 @@ export class CanvasBackend {
 
   /**
    * Keep a layer's canvas, the least recently used ones out while the kept canvases' bytes pass
-   * `ISO_LAYER_CANVAS_BYTES` (never the one just kept). A layer let go is drawn again when it is next
+   * the cap (`ISO_LAYER_CANVAS_BYTES`; never the one just kept). A layer let go is drawn again when it is next
    * in view.
    */
   private store(key: string, kept: KeptLayer): void {
@@ -445,36 +530,27 @@ export class CanvasBackend {
     }
     this.kept.set(key, kept);
     this.keptBytes += bytesOf(kept.canvas);
+    this.trim(key);
+  }
+
+  /** The least recently used layers let go until the kept ones are within the cap, but for `keep`. */
+  private trim(keep: string | null): void {
     // Most calls keep a layer already kept: within the cap, nothing to let go (and no iterator made).
     if (this.keptBytes <= this.keptCap) return;
     for (const [k, old] of this.kept) {
-      if (this.keptBytes <= this.keptCap || k === key) break;
+      if (this.keptBytes <= this.keptCap || k === keep) break;
       this.kept.delete(k);
       this.keptBytes -= bytesOf(old.canvas);
     }
   }
 
   /**
-   * The held view's layers drawn into their canvases, the first handed over first, until the frame's
+   * A queue's layers drawn into their canvases, a held view's or those built ahead, the first handed over first, until the frame's
    * ops are drawn (ISO_LAYER_DRAW_OPS_PER_FRAME, or with a clock as many as the frames before drew in
-   * ISO_HELD_DRAW_MS); each canvas drawn into is finished there (drawn from into a
+   * `ms`: ISO_HELD_DRAW_MS, or ISO_AHEAD_DRAW_MS for the light a view is about to pass to); each canvas drawn into is finished there (drawn from into a
    * pixel, `finish`): a canvas records what is drawn on it and draws it when first used, which would put the work
    * of every layer of a held view into the frame that shows it. A layer drawn whole is kept.
    */
-  private drawHeld(): void {
-    this.drawQueued(this.drawing, ISO_HELD_DRAW_MS, false);
-  }
-
-  /**
-   * The layers built ahead drawn into their canvases as a held view's are, within ISO_AHEAD_DRAW_MS
-   * of ops: a layer whose canvas would take the kept canvases past ISO_AHEAD_CANVAS_SHARE of their
-   * cap is left (drawn when its view is handed over, or when it is first drawn).
-   */
-  private drawAhead(): void {
-    this.drawQueued(this.aheadDrawing, ISO_AHEAD_DRAW_MS, true);
-  }
-
-  /** {@link drawHeld} and {@link drawAhead}: a queue's layers drawn within `ms` of ops (as the frames before drew them). */
   private drawQueued(queue: Map<string, Drawing>, ms: number, ahead: boolean): void {
     // Each tinted frame made counts as ISO_TINT_MADE_OPS ops more. With a clock, as many as the frames before drew in `ms`.
     const clock = this.clock;
@@ -485,6 +561,20 @@ export class CanvasBackend {
     if (clock === null || budget - left <= 0) return;
     const now = (clock() - t0) / (budget - left);
     this.msPerOp = rate === null ? now : (rate + now) / 2;
+  }
+
+  /** The layers handed over as pending: a held view's within ISO_HELD_DRAW_MS, those of the light a view is about to pass to at ease. */
+  private drawHeld(): void {
+    this.drawQueued(this.drawing, this.easeMs ?? ISO_HELD_DRAW_MS, false);
+  }
+
+  /**
+   * The layers built ahead drawn into their canvases as a held view's are, within ISO_AHEAD_DRAW_MS
+   * of ops: a layer whose canvas would take the kept canvases past ISO_AHEAD_CANVAS_SHARE of their
+   * cap is left (drawn when its view is handed over, or when it is first drawn).
+   */
+  private drawAhead(): void {
+    this.drawQueued(this.aheadDrawing, ISO_AHEAD_DRAW_MS, true);
   }
 
   /** {@link drawQueued}'s drawing, `budget` ops at most: what is left of them. */
@@ -550,15 +640,15 @@ export class CanvasBackend {
     }
     this.tintSheet.flush();
     if (r.at < r.ops.length || made > 0) return;
-    const composer = this.composer;
-    if (composer === null) {
-      this.readying = null;
+    if (this.composer === null) {
+      this.readying = r.then;
       return;
     }
+    const composer = this.readyIsOver(r.list) ? this.overOf(r.list.light) : this.composer;
     if (r.frame && !this.readyRuns(r)) return;
     const clock = this.clock;
     const rate = this.readyMsPerStep;
-    const steps = clock === null || rate === null || rate <= 0 ? ISO_READY_STEPS_PER_FRAME : Math.max(ISO_READY_STEPS_MIN, Math.min(ISO_READY_STEPS_MAX, Math.floor(ISO_READY_DRAW_MS / rate)));
+    const steps = clock === null || rate === null || rate <= 0 ? ISO_READY_STEPS_PER_FRAME : Math.max(ISO_READY_STEPS_MIN, Math.min(ISO_READY_STEPS_MAX, Math.floor((this.easeMs ?? ISO_READY_DRAW_MS) / rate)));
     const t0 = clock === null ? 0 : clock();
     const done = composer.prepare(r.list, steps, r.frame);
     const used = composer.readySteps;
@@ -566,7 +656,12 @@ export class CanvasBackend {
       const now = (clock() - t0) / used;
       this.readyMsPerStep = rate === null ? now : (rate + now) / 2;
     }
-    if (done) this.readying = null;
+    if (done) this.readying = r.then;
+  }
+
+  /** Whether a held-back list is the view in the light being passed to: another than the frame's. */
+  private readyIsOver(list: DrawList): boolean {
+    return list.light !== this.composerLight;
   }
 
   /**
@@ -575,7 +670,7 @@ export class CanvasBackend {
    * made this frame. The frame drawn ahead then draws each from its page; one made in its midst, on a
    * page it has drawn from, would wait for those draws each time.
    */
-  private readyRuns(r: NonNullable<CanvasBackend['readying']>): boolean {
+  private readyRuns(r: Readying): boolean {
     const levels = r.list.levels;
     const made = this.stacksMade;
     for (; r.level < levels.length; r.level += 1, r.op = 0) {

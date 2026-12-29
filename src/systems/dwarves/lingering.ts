@@ -11,6 +11,7 @@ import type { Registry } from '@core/registry';
 import type { ReaderSetLike, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
+import type { JobsReader } from '@systems/jobs';
 import type { CombatReader } from '@systems/combat';
 import type { HealthReader } from '@systems/health';
 import type { ItemsReader } from '@systems/items';
@@ -53,6 +54,8 @@ export interface UnlaidDead {
   /** What took the body, where that is known. */
   bodyLost?: BodyLost;
   diedTick: number;
+  /** The last sunset at which nobody was sent for the body by the hall's own rule (11 § Where one of us fell). Absent: never. */
+  held?: number;
   cause: string;
   killerName?: string;
   killerSpecies?: string;
@@ -498,7 +501,10 @@ export class Lingerers {
       // 13 makes the corpse in the tick after the death: a death at sunset itself waits for the next.
       if (dead.corpseId === undefined && lain < TICKS_PER_DAY / 2) continue;
       const body = this.bodyState(ctx, dead.dwarfId);
-      if (body === 'walking' || (body === 'present' && lain <= UNBURIED_DAYS * TICKS_PER_DAY)) continue;
+      // 11 § Where one of us fell: the days nobody is sent for him, by the hall's own rule, do not count.
+      const place = body === 'present' && ctx.readers.has('11') ? ctx.readers.of<JobsReader>('11').deathPlaces().find((p) => p.id === dead.dwarfId) : undefined;
+      if (place?.waits === true && place.how !== 'leave') dead.held = ctx.tick;
+      if (body === 'walking' || (body === 'present' && ctx.tick - (dead.held ?? dead.diedTick) <= UNBURIED_DAYS * TICKS_PER_DAY)) continue;
       this.unlaid = this.unlaid.filter((d) => d !== dead);
       this.linger(ctx, dead, body);
       room -= 1;

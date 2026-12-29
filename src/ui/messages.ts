@@ -949,7 +949,7 @@ function whimSkill(registry: Registry, whimId: string, readers: ReaderSet): { qu
 /**
  * "a carpenter's workshop", "a carpenter's workshop or a forge"; empty for none or more than three.
  * With `readers`, a workshop the fortress has not worked out says where it is worked out (12 § Studies):
- * "a farmer's workshop (worked out at the kitchen)".
+ * "a farmer's workshop (researched at the kitchen)".
  */
 function workshopList(registry: Registry, types: readonly string[], strings: Strings, readers?: ReaderSet, itemIds: readonly string[] = []): string {
   if (types.length === 0 || types.length > 3) return '';
@@ -2264,6 +2264,13 @@ export { pluralName };
 /** A species' plural: its creature row's own (`creatures.md` § Plurals: "sheep", "deer"), else {@link pluralName} of its name. */
 export function speciesPlural(row: { readonly name: string; readonly plural?: string } | undefined): string {
   return row?.plural ?? pluralName(row?.name ?? 'creature');
+}
+
+/** 21 § Arrival, Hunters on the way: what newcomers wait for: "10 wolves", "a bear". */
+export function huntersText(strings: Strings, registry: Registry, species: number | string, n: number): string {
+  const table = registry.table<{ id: string; name: string; plural?: string }>('creatures');
+  const row = typeof species === 'string' ? table.byId(species) : table.byIndex(species);
+  return n === 1 ? withArticle(strings, (row?.name ?? 'creature').toLowerCase()) : `${n} ${speciesPlural(row).toLowerCase()}`;
 }
 
 /**

@@ -28,6 +28,7 @@ import { liesUnderFire } from '@systems/health/wounds';
 import { hasShotToHand, soldierReaches } from './threats';
 import { weaponOf } from './melee';
 import type { TargetManager } from './targets';
+import type { SquadCalls } from './squad-call';
 import { soldierTrigger } from '@systems/magic/draughts';
 import { getBarracksForSquad, isOnStationShift } from './training';
 
@@ -654,6 +655,7 @@ export function stepSquads(
   holdPosts: Map<EntityId, TileIndex> = new Map(),
   breakerInShot: (m: EntityId, tile: TileIndex) => EntityId = () => 0,
   toComrades = true,
+  calls: SquadCalls = new Map(),
 ): ToComrade {
   const entities = ctx.world.entities;
   const map = ctx.world.map;
@@ -668,14 +670,16 @@ export function stepSquads(
   const attackers = attackersOfTheHall(ctx, targets);
   // § Squads, to a comrade: who of the squads without a foe in sight goes to one of the hall who is fought.
   const drilling = new Set<EntityId>();
+  // § Squads, one of theirs is fought: a squad goes to its own however far, and the shift at the barracks goes too.
+  const own = (m: EntityId, victim: EntityId): boolean => calls.get(entities.get(m, C.Soldier)?.squadId ?? 0)?.who.includes(victim) === true;
   const comrades = stepToComrades(ctx, !toComrades ? [] : entities.with(C.Squad).flatMap((squadId) => {
     const squad = entities.get(squadId, C.Squad);
     if (squad === undefined || !goesToComrades(squad, alert)) return [];
     const drills = trains(squad, alert);
     if (drills) for (const m of squad.members) if (drillsOnly(squad, m, alert, ctx.tick)) drilling.add(m);
-    return squad.members.filter((m) => (!drills || drilling.has(m)) && entities.alive(m) && entities.has(m, C.Position) && entities.get(m, C.Soldier)?.onDuty === true && followsSquad(entities, m) &&
+    return squad.members.filter((m) => (!drills || drilling.has(m) || (calls.get(squadId)?.who.length ?? 0) > 0) && entities.alive(m) && entities.has(m, C.Position) && entities.get(m, C.Soldier)?.onDuty === true && followsSquad(entities, m) &&
       entities.get(m, C.Body)?.conscious !== false && targets.targetOf(m) === 0 && goesToKill(entities, ctx.registry, m, ctx.readers));
-  }), targets, drilling);
+  }), targets, drilling, own);
 
   for (const squadId of entities.with(C.Squad)) {
     const squad = entities.get(squadId, C.Squad);
