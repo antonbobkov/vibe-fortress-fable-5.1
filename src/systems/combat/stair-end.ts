@@ -29,6 +29,7 @@ const leadsDown = (kind: TileKind): boolean => kind === TileKind.StairsDown || k
 
 /** Every foe of the hall that stands on a stair, by id: seen or heard, on his feet, in no cage, and no beast let be. Most ticks there is none. */
 export function foesOnStairs(ctx: TickContext): StairFoe[] {
+  if ((globalThis as { NO_STAIR?: boolean }).NO_STAIR === true) return []; // probe only
   const { map, entities } = ctx.world;
   const out: StairFoe[] = [];
   for (const id of entities.with(C.Hostile)) {
