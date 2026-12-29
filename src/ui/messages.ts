@@ -29,7 +29,7 @@ import type { BuildGhost, BuildingsReader } from '@systems/buildings';
 import type { StudyRow, WorkshopsReader } from '@systems/workshops';
 import { MAGMA_POWER_LEVEL } from '@systems/workshops/constants';
 import { MINING_STONE_DROP_PERMILLE } from '@systems/terrain/constants';
-import { brewByMaterial, cheapestMaterials, CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, leaveNamed, qualityForRoll, recipeInputFilter, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
+import { brewByMaterial, cheapestMaterials, CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, leaveNamed, qualityForRoll, recipeInputFilter, TRIAL_PREFIX, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
 import type { ItemFilter } from '@systems/items/search';
 import { keptDressings } from '@systems/health/supplies';
 import type { ItemsReader, RotOutlook } from '@systems/items';
@@ -2038,7 +2038,7 @@ export function outOfReach(env: MessageEnv, reason: string | null, recipe?: Work
  * an order whose input's units are all kept for another order): "rough gem", "glowstone", "Glowstone
  * lamp", or an idea of 10 § Inspiration by its name; null for any other reason.
  */
-export function materialKept(env: MessageEnv, reason: string | null): { item: string; material: string; recipe: string; idea?: true } | null {
+export function materialKept(env: MessageEnv, reason: string | null): { item: string; material: string; recipe: string; idea?: true; study?: true } | null {
   const kept = reason === null ? null : /^material_kept (\S+) (\S+) (\S*)$/.exec(reason);
   if (kept === null) return null;
   const material = env.registry.table<NamedRow>('materials').byId(kept[2] as string)?.name ?? (kept[2] as string);
@@ -2049,6 +2049,11 @@ export function materialKept(env: MessageEnv, reason: string | null): { item: st
     const id = Number(keeper.slice(KEPT_FOR_IDEA.length));
     const idea = env.readers.has('10') ? env.readers.of<DwarvesReader>('10').inspirations().find((i) => i.id === id) : undefined;
     return { item, material, recipe: idea?.design.name ?? '', idea: true };
+  }
+  // 12 § Studies: kept for what a study under way will open, which goes by the study's name.
+  if (keeper.startsWith(TRIAL_PREFIX)) {
+    const name = env.registry.table<NamedRow>('studies').byId(keeper.slice(TRIAL_PREFIX.length))?.name;
+    return { item, material, recipe: name ?? keeper, study: true };
   }
   return { item, material, recipe: env.registry.table<NamedRow>('recipes').byId(keeper)?.name ?? keeper };
 }
@@ -2091,7 +2096,7 @@ export function workshopBlockText(env: MessageEnv, reason: string | null, recipe
   const far = outOfReach(env, reason, recipe);
   if (far !== null) return s.get('ui.block.out_of_reach', { item: far.item });
   const kept = materialKept(env, reason);
-  if (kept !== null) return s.get(kept.idea === true ? 'ui.block.material_kept_idea' : 'ui.block.material_kept', { item: kept.item, material: kept.material, recipe: kept.recipe });
+  if (kept !== null) return s.get(kept.idea === true ? 'ui.block.material_kept_idea' : kept.study === true ? 'ui.block.material_kept_study' : 'ui.block.material_kept', { item: kept.item, material: kept.material, recipe: kept.recipe });
   // 12 § Cloth kept for dressings: the cloth there is, and how many dressings the fortress keeps.
   if (reason === CLOTH_KEPT) {
     const kept = keptDressings(env.readers.has('14') ? env.readers.of<BuildingsReader>('14') : null);
