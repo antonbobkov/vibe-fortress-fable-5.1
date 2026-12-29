@@ -51,6 +51,7 @@ Given apart, and deciding nothing: ambushes, raids and sieges; soldiers and othe
 - 10:14: eleven fresh halls are played; p1-5 broke on day 519 with a raid just come, by a fault of the test script (its smelter is gone, and its standing order for coal throws `not_found`). It is played again with the error caught, run 52583210276, so that none of its fights is left out. The 159 fresh states there are (`t-hearth-measure-fresh`) are fought in run 52583226368. No result has been read yet, but for two fights of s07 with each arm, played at home to try the tool.
 - 10:40: p1-5 is played again to the end, the same up to the raid of day 518; its two missing states are fought in run 52587705432. All 340 states are in, no fight failed.
 - 12:51: the result, read when all runs were done.
+- 13:35: CI is green on the finished code (run 52615709945, e2e included).
 
 ## What came out
 
