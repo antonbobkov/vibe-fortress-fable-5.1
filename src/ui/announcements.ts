@@ -2356,7 +2356,7 @@ export class AnnouncementLog {
    * has appeared in cavern 2."). The monsters of one cavern on one day are one line, counted by
    * species in the order they came ("2 cave crawlers and a giant cave spider have appeared in cavern
    * 1."). A monster that cannot walk to any fortress dwarf ({@link reachesFortress}) makes no line;
-   * the Threats panel counts it. A later monster of the line changes it in place and returns null. One that
+   * the Threats panel counts it. A later monster of the line changes it in place: `folded`, or null for a note. One that
    * lives there as its cavern is breached is a note; one that wakes, comes, or is let in by a way that was
    * made is an alert that says it can walk in, with the way's place (T-1783).
    */
@@ -2389,7 +2389,7 @@ export class AnnouncementLog {
       open.line.text = capitalize(said.text);
       open.line.key = said.key;
       open.line.tick = tick;
-      return null;
+      return how === '' ? null : { line: open.line, severity: spec.severity, focus: open.line.focus, folded: true };
     }
     const line = this.append(spec.severity, capitalize(said.text), tick, tile >= 0 ? tile : focusOf({ type: 'MonsterSpawned', id } as unknown as GameEvent, readers), spec.category, said.key);
     if (tile < 0) line.subject = id;
