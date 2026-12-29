@@ -1,4 +1,4 @@
-# T-NEW — The tick of every hour in a hall of Year 12 still takes 28 ms
+# T-1862 — The tick of every hour in a hall of Year 12 still takes 28 ms
 
 **Source:** [faults in the look](../../reports/audits/2026-12-29-faults-look.md) · **Kind:** performance · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 

@@ -46,7 +46,7 @@ What the hour's tick took, in the middle case, before and after (on the desktop,
 | 63, `s32-sp2-y12` | 67.6 ms | 28.1 ms |
 | 61, `s17` | 31.9 ms | 12.8 ms |
 
-The new search gave the same ground as the old one in all three caverns of 97 saves. What is left of the hour's tick in the second save is over the budget of 20 ms: [T-NEW-hour-tick-old-hall](../../docs/work/T-NEW-hour-tick-old-hall.md).
+The new search gave the same ground as the old one in all three caverns of 97 saves. What is left of the hour's tick in the second save is over the budget of 20 ms: [T-1862-hour-tick-old-hall](../../docs/work/T-1862-hour-tick-old-hall.md).
 
 ## Seen in the window
 
