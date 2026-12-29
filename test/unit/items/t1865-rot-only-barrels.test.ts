@@ -4,7 +4,7 @@
  * the ground. (Seen in play-test 63's hall: all nine tiles of the Refuse stockpile held by barrels with a mushroom each.)
  */
 import { describe, expect, it } from 'vitest';
-import { C, ItemFlag } from '@core/components';
+import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { ItemsReader } from '@systems/items';
 import { TestWorld } from '../../scenarios/test-world';
