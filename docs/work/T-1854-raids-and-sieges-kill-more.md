@@ -90,3 +90,4 @@ The front of a tile (T-1630) is settled by fresh ambushes (67 soldiers dead with
   - The stair rule: 282 raids and sieges, -0.01 (-0.03 to -0.00); soldiers -0.01, others 0.00. It goes in by its rule, though it seldom acts here.
   - Not run: the arms `round` and `help` (`help` cannot act under the hearth alert), since the whole of the fight showed no rise to divide.
   - The report: [raids and sieges](../../reports/audits/2026-12-28-raids-and-sieges.md).
+- 02:22: run 52488027315 (the last quarter of `sally`, `sallystair` and `breach`) was cancelled by me for the time; those three stand on 127 of the 179 raids.
