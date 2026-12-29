@@ -1,0 +1,67 @@
+/**
+ * T-1864: many idle dwarves while hundreds of things wait for room, since every stockpile that takes them is full. The
+ * Units and Jobs panels say so for as long as it is so, and one hint once in a hall (11 § Player-facing behavior).
+ */
+import { describe, expect, it } from 'vitest';
+import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
+import { TICKS_PER_HOUR } from '@core/constants';
+import type { ItemsReader } from '@systems/items';
+import { AnnouncementLog } from '@ui/announcements';
+import { ROOM_WAIT_IDLE, ROOM_WAIT_THINGS } from '@ui/constants';
+import { HintEngine } from '@ui/hints';
+import type { PanelContext } from '@ui/panels/context';
+import { drawJobsPanel, JobsPanel } from '@ui/panels/jobs';
+import { drawUnitsPanel, UnitsPanel } from '@ui/panels/units';
+import { roomWait } from '@ui/room-wait';
+import { defaultUiState } from '@ui/ui-state';
+import { TestWorld } from '../../scenarios/test-world';
+import { strings, surface } from './ui-fixture';
+
+/** A hall with a full one-tile stockpile for stone, and with so many idle and so much lying about. */
+function hall(idle: number, things: number) {
+  const w = new TestWorld({ seed: 't1864-room', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+  const pile = w.zone('stockpile', [w.index(30, 30, Z)]);
+  w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: pile, filter: 'stone' });
+  w.spawnItem('raw_stone', 'granite', w.index(30, 30, Z));
+  for (let k = 0; k < idle; k += 1) w.spawnDwarf({ at: w.index(20 + k, 20, Z), ageYears: 30 });
+  for (let k = 0; k < things; k += 1) w.spawnItem('raw_stone', 'granite', w.index(10 + (k % 20), 40 + (k % 15), Z));
+  w.step(10);
+  const ctx = { readers: w.readers, registry: w.game.registry, strings, submit: () => {} } as unknown as PanelContext;
+  const units = (): string => { const s = surface(48, 60); drawUnitsPanel(s, { col: 0, row: 0, cols: 48, rows: 60 }, new UnitsPanel(), ctx); return s.lines().map((l) => l.trim()).join(' '); };
+  const jobs = (): string => { const s = surface(48, 60); drawJobsPanel(s, { col: 0, row: 0, cols: 48, rows: 60 }, new JobsPanel(), ctx); return s.lines().map((l) => l.trim()).join(' '); };
+  const ui = defaultUiState(Z);
+  const log = new AnnouncementLog(strings, w.game.registry);
+  const day = (): void => new HintEngine(w.game.registry, ui, log).onEvents([{ type: 'DayPassed' }], w.readers);
+  return { w, pile, units, jobs, log, day };
+}
+
+describe('T-1864 the idle have nothing to carry for want of room', () => {
+  it('the panels say how much waits and what to do, and the hint comes once', () => {
+    const { w, units, jobs, log, day } = hall(ROOM_WAIT_IDLE + 2, ROOM_WAIT_THINGS + 5);
+    const wait = roomWait(w.readers as never);
+    expect(wait).toMatchObject({ things: ROOM_WAIT_THINGS + 5, kinds: ['stone'] });
+    const says = `${ROOM_WAIT_THINGS + 5} things wait for room (most: stone). Every stockpile that takes them is full: lay another [z].`;
+    expect(units()).toContain(`${wait!.idle} idle, and ${says}`);
+    expect(jobs()).toContain(says);
+    day();
+    day();
+    const hints = log.lines.filter((l) => l.text.includes('for want of room'));
+    expect(hints.map((l) => l.text)).toEqual([`☼ ${wait!.idle} dwarves are idle, and ${ROOM_WAIT_THINGS + 5} things lie about for want of room (most: stone). Every stockpile that takes them is full. Lay another [z], or let one have bins: a bin holds many things on one tile.`]);
+  });
+
+  it('nothing is said with few idle, with little waiting, or where there is room', () => {
+    for (const [idle, things] of [[ROOM_WAIT_IDLE - 1, ROOM_WAIT_THINGS + 5], [ROOM_WAIT_IDLE + 2, ROOM_WAIT_THINGS - 1]] as const) {
+      const { units, jobs, log, day } = hall(idle, things);
+      day();
+      expect(units() + jobs() + log.lines.map((l) => l.text).join(' ')).not.toContain('for room');
+      expect(log.lines).toEqual([]);
+    }
+    const { w, units } = hall(ROOM_WAIT_IDLE + 2, ROOM_WAIT_THINGS + 5);
+    expect(units()).toContain('things wait for room');
+    const more = w.zone('stockpile', Array.from({ length: 400 }, (_, k) => w.index(60 + (k % 20), 60 + Math.floor(k / 20), Z)));
+    w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: more, filter: 'stone' });
+    w.step(TICKS_PER_HOUR + 20);
+    expect(w.readers.of<ItemsReader>('13').wantRoom().n).toBeLessThan(ROOM_WAIT_THINGS);
+    expect(units()).not.toContain('things wait for room');
+  });
+});

@@ -29,6 +29,7 @@ import type { JobsApi, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemCore, ItemChange } from './api';
 import { UNRESERVABLE } from './counts';
+import type { RoomWanted } from './reader';
 import { categoryUnder } from './facts';
 import { CHUNK_SIZE, TICKS_PER_DAY } from '@core/constants';
 import { ASIDE_RADIUS, HAUL_JOBS_PER_TICK, HAUL_TURN_TICKS, JOB_KEYS_KEPT, NO_HOME_RETURNS_PER_TICK } from './constants';
@@ -440,6 +441,38 @@ export class Hauling {
     return this.noHome.some((id) => !this.refuseStays(id) && this.host.store.accepts(stockpileId, id));
   }
 
+  /** What waits for room, as it stood when first asked in this hour (T-1864). Derived, never saved. */
+  private roomAsked: (RoomWanted & { readonly hour: number }) | null = null;
+
+  /** The things without a home that some stockpile takes, and their top categories, the most first. */
+  wantRoom(hour: number): RoomWanted {
+    if (this.roomAsked?.hour === hour) return this.roomAsked;
+    const store = this.host.store;
+    const counts = new Map<string, number>();
+    // Goods of a kind get one answer: what lies in a link's source or not is let go, this being for the player's eye.
+    const byKind = new Map<number, string | null>();
+    const topOf = (id: EntityId): string | null => {
+      if (this.refuseStays(id) || !store.all().some((sp) => store.accepts(sp, id))) return null;
+      const goods = this.core.get(this.core.container(id)?.contents[0] ?? id) ?? this.core.item(id);
+      return store.categoryOf(goods).split('/')[0] ?? '';
+    };
+    let n = 0;
+    for (const id of this.noHome) {
+      const it = this.core.item(id);
+      const kind = (it.flags & ItemFlag.Forbidden) !== 0 ? -1 : this.filterKind(it, this.core.container(id));
+      let top = byKind.get(kind);
+      if (top === undefined || kind < 0) {
+        top = topOf(id);
+        if (kind >= 0) byKind.set(kind, top);
+      }
+      if (top === null) continue;
+      n += 1;
+      counts.set(top, (counts.get(top) ?? 0) + 1);
+    }
+    this.roomAsked = { hour, n, kinds: [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([kind]) => kind) };
+    return this.roomAsked;
+  }
+
   /** How many items of the set lie where no dwarf can walk (T-1790). */
   beyondCount(): number {
     return this.beyond.size;
@@ -496,8 +529,8 @@ export class Hauling {
 
   /**
    * Each hour, and when a strongroom changes: the artifacts on the map are looked at again, for a strongroom that has
-   * room now or is reached now. A haul nobody has taken up to one that is reached no more is called off, and the
-   * artifact finds another home. With no strongroom nothing is read.
+   * room now or is reached now. A haul nobody has taken up to one that is reached no more is called off when the
+   * artifact has another home to go to. With no strongroom nothing is read.
    */
   drawArtifacts(): void {
     if (this.strongrooms().length === 0) return;
@@ -519,6 +552,9 @@ export class Hauling {
       const sp = full?.data['stockpile'];
       if (full === undefined || typeof sp !== 'number' || store.stockpile(sp)?.artifacts !== 'only') continue;
       if ((full.state !== 'open' && full.state !== 'blocked') || typeof full.workTile !== 'number' || this.reaches(at, full.workTile)) continue;
+      // With no home it can reach it would get the same haul again, each hour anew: the one it has waits for the way.
+      const home = this.bestFor(id);
+      if (home === null || home === 'full' || (typeof home === 'object' && !this.reaches(at, home.slot.tile))) continue;
       this.host.jobs().cancel(full.id, 'target_invalid');
       this.examine(id);
     }
@@ -576,7 +612,7 @@ export class Hauling {
    * 13 § Stockpiles: goods counted in units inside a container that stands on no stockpile
    * accepting it, and that found no free tile to go to whole, go by their stack into a container
    * with room on a stockpile that accepts them (brew left in its barrel at the still reaches the
-   * drink stockpile's barrels). Goods in a container on an accepting stockpile stay in it.
+   * drink stockpile's barrels). A good in a container on a stockpile that accepts it stays in it.
    */
   private wantsDecanting(id: EntityId): boolean {
     const it = this.core.get(id);
@@ -589,6 +625,8 @@ export class Hauling {
     const blocked = ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.Merchant | ItemFlag.AtDepot | ItemFlag.Installed;
     if ((it.flags & blocked) !== 0 || (holder.flags & blocked) !== 0 || holder.carriedBy !== 0 || holder.containerId !== 0) return false;
     if (this.core.tileOf(holderId) < 0 || this.host.store.isStored(holderId)) return false;
+    // A good that the stockpile under its container takes stays there, whatever else has gone bad in the container.
+    if (this.host.store.filterTakesKind(this.host.store.stockpileAt(this.core.tileOf(holderId)), it)) return false;
     // The whole container goes first, to a free tile, when one is found.
     return this.inNoHome(holderId) && !this.hasJob(holderId);
   }
@@ -600,12 +638,12 @@ export class Hauling {
     return false;
   }
 
-  /** In an accepting stockpile slot, or an empty container the stockpile it lies on wants. */
+  /** In an accepting stockpile slot, or an empty container (or one with nothing but rot in it) the stockpile it lies on wants. */
   private stored(id: EntityId): boolean {
     const store = this.host.store;
     if (store.isStored(id)) return true;
     const c = this.core.container(id);
-    if (c === undefined || c.contents.length > 0) return false;
+    if (c === undefined || store.holdsGoods(c.contents)) return false;
     const sp = store.stockpileAt(this.core.tileOf(id));
     if (sp === 0) return false;
     const wanted = store.stockpile(sp)?.containersWanted[c.classId as 'barrel' | 'bag' | 'bin'] ?? 0;
@@ -1575,6 +1613,19 @@ export class Hauling {
     for (const { id } of found) this.examine(id);
   }
 
+  /**
+   * Each day (T-1865): a container that does not belong on the Refuse stockpile it stands on, in no set yet, is looked at
+   * again: what it held has rotted away and told nobody. On any other stockpile an emptied barrel stays, to be filled again.
+   */
+  sweepContainers(): void {
+    const store = this.host.store;
+    if (!store.all().some((sp) => store.refuseOnly(sp))) return;
+    const ids = this.core.host.entities.with(C.Container).filter((id) => this.core.isItem(id) && this.looseOnStockpile(id) &&
+      store.refuseOnly(store.stockpileAt(this.core.tileOf(id))) &&
+      !this.inNoHome(id) && !sortedHas(this.wants, id) && this.foreignOn(id) !== 0);
+    for (const id of ids) this.examine(id);
+  }
+
   /** The item lies loose (in no container, carried by none) on a stockpile's tile. */
   private looseOnStockpile(id: EntityId): boolean {
     const it = this.core.get(id);
@@ -1751,7 +1802,8 @@ export class Hauling {
         }
         if (!spare.includes(id)) continue;
       }
-      if (this.reaches(t, ground)) found(id, this.distanceTo(t, tiles, centre));
+      // (Behind the same locked door as the stockpile, it would be fetched by nobody, and called off each hour: `letGoBeyond`.)
+      if (this.reaches(t, ground) && !this.outOfTheHall(id)) found(id, this.distanceTo(t, tiles, centre));
     }
   }
 

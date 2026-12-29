@@ -468,6 +468,12 @@ export function qualityWord(strings: Strings, quality: number): string {
   return strings.has(key) ? strings.get(key) : '';
 }
 
+/** "fine table": a thing by its quality and name. One whose name says the quality already keeps its name: "fine meal". */
+export function qualityNamed(strings: Strings, quality: number, name: string): string {
+  const word = strings.get(`ui.item.quality.${quality}`);
+  return name.toLowerCase().startsWith(`${word.toLowerCase()} `) ? name : strings.get('ui.item.quality_named', { quality: word, name });
+}
+
 /** A material name with the item's stage before it: "aged bellwine", "vintage cheese"; a young item's is unchanged. */
 export function agedMaterial(strings: Strings, material: string, age: number | undefined): string {
   const word = ageWord(strings, age);
@@ -848,7 +854,7 @@ export function finePiece(registry: Registry, item: Pick<Item, 'type' | 'materia
   const type = registry.table<NamedRow & { category?: string }>('items').byIndex(item.type);
   if (type === undefined) return '';
   const name = materialItemName(registry.table<NamedRow>('materials').byIndex(item.material)?.name ?? '', type).toLowerCase();
-  return withArticle(strings, strings.get('ui.item.quality_named', { quality: strings.get(`ui.item.quality.${item.quality}`), name }));
+  return withArticle(strings, qualityNamed(strings, item.quality, name));
 }
 
 /** A building type of the season's `room` wish has all the wish asks for in place. */
@@ -884,7 +890,7 @@ export function whimHalfText(registry: Registry, whimId: string, strings: String
   const quality = whimRow(registry, whimId)?.quality;
   const named = (item: string): string => {
     const name = itemName(registry, strings, item, 1);
-    return quality === undefined ? name : strings.get('ui.item.quality_named', { quality: strings.get(`ui.item.quality.${quality}`), name });
+    return quality === undefined ? name : qualityNamed(strings, quality, name);
   };
   return strings.get('ui.units.whim_half', { done: named(done.item), missing: named(missing.item) });
 }
@@ -1546,7 +1552,9 @@ export function noWayText(env: MessageEnv, job: BlockedJob, from?: readonly Enti
     const { x, y, z } = map.unpack(place);
     starts = SURROUND.flatMap(([dx, dy]) => (map.inBounds(x + dx, y + dy, z) && readers.pathing.passable(map.index(x + dx, y + dy, z), 'walker') ? [map.index(x + dx, y + dy, z)] : []));
   }
-  const found = barriersTo(readers, `${job.id}`, starts, workers);
+  // Done from its own tile (a floor smoothed, a stair cut down): a locked door on that very tile holds it.
+  const own = jobs.standTiles(job.id).length === 0 && jobs.peek(job.id)?.workTile === 'at' ? barriersTo(readers, `at:${job.id}`, [jobPlace(env, job)], workers) : null;
+  const found = own?.some((b) => (b.kind === 'door' || b.kind === 'alert') && b.tile === jobPlace(env, job)) === true ? own : barriersTo(readers, `${job.id}`, starts, workers);
   if (found === null || found.length > 2) return null;
   const parts = found.map((b) => barrierText(env, b));
   const [first, second] = parts as [string, string | undefined];

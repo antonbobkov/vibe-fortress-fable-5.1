@@ -24,6 +24,7 @@ import { buildingName, buildingNumber, capitalize, jobBlockText, keepCounts, typ
 import { jobWait, toolLines } from '../job-wait';
 import { byTrouble, jobTrouble, siteOf, type JobPart, type JobTrouble } from '../job-trouble';
 import { inspiredJobText } from '../inspiration';
+import { roomWaitText } from '../room-wait';
 import { captionButtons, clampList, elsewhere, keyCells, label, separator, table, wrapLabel, type ListState } from '../widgets';
 import { buildings, ownKeyRun, tileXyz, type PanelContext } from './context';
 import { dwarvesOf, isIdle } from './units';
@@ -618,7 +619,10 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   // What the hall is doing: its dwarves by what they are at.
   const doingLines = doing === '' ? [] : wrapText(doing, width, 3);
   doingLines.forEach((line, k) => label(s, rect.col + 1, rect.row + counts.length + k, line, { width }));
-  const filterRow = rect.row + counts.length + doingLines.length;
+  const room = roomWaitText(ctx.readers, strings, 'ui.jobs.room_wait');
+  const roomLines = room === '' ? [] : wrapText(room, width, 5);
+  roomLines.forEach((line, k) => label(s, rect.col + 1, rect.row + counts.length + doingLines.length + k, line, { fg: t.alert, width }));
+  const filterRow = rect.row + counts.length + doingLines.length + roomLines.length;
   drawPanelFilter(s, rect.col + 1, filterRow, width, panel.filter, ctx);
   const labors = ctx.registry.table<{ id: string; name: string }>('labors');
   const labor = panel.labor === '' ? strings.get('ui.jobs.filter.all') : labors.byId(panel.labor)?.name ?? panel.labor;

@@ -60,6 +60,8 @@ describe('T-1833 one of theirs is fought', () => {
     };
     expect(says('sleep', log)).toMatch(/^Norna Wolfpick is fighting a troll\. Dwarf \d is out of bed with one boot on, and is on the way\.$/);
     expect(says('talk', log)).toBeUndefined();
+    // Another of theirs at the same beast is in the fight's own line, and makes no second one here.
+    expect(log.announce({ ...called[0]!, who: s.rest[0]! } as GameEvent, s.w.readers, s.w.tick)).toBeNull();
     expect(says('hunger')).toMatch(/^Norna Wolfpick is fighting a troll\. Dwarf \d has left a good soup to get cold, and is on the way\.$/);
     const { game } = await loadGame(await saveGame(s.w.game, { kind: 'manual' }), { registry: s.w.game.registry, now: () => 0 });
     expect(game.world.readers.of<CombatReader>('16').insideCall(s.rest[0]!)).toBe('near');

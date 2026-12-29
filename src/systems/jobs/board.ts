@@ -25,7 +25,7 @@ import { AMMO_FETCH } from '@systems/foraging/constants';
 import type { ForagingReader } from '@systems/foraging';
 import { BANDAGE_TICKS, BLOOD_DEATH_PERCENT, CARE_PARTY_MIN, HEALTH_TICKS } from '@systems/health/constants';
 import { wasKilled } from '@systems/health/tick';
-import { bleedsOn, medicNear } from '@systems/health/wounds';
+import { bleedsOn, limbless, medicNear } from '@systems/health/wounds';
 import { DeathPlaces, type DeathView } from './death-place';
 import { choose, effectivePriority, estDistance, type Candidate, type Xyz } from './assign';
 import {
@@ -418,12 +418,19 @@ export class JobBoard implements JobsApi, JobSink {
     return this.world.entities.get(workerId, C.Body)?.conscious === false || this.workerTile(workerId) < 0;
   }
 
+  /** Whether a worker neither down nor a patient can do no work all the same: both its arms are lost, or both its legs (17 `canWork`). It does not come back to work. */
+  maimed(workerId: EntityId): boolean {
+    if (!this.readers.has('17') || this.isDown(workerId)) return false;
+    const health = this.readers.of<{ canWork?(id: EntityId): boolean; isPatient?(id: EntityId): boolean }>('17');
+    return health.canWork?.(workerId) === false && health.isPatient?.(workerId) !== true;
+  }
+
   /**
-   * A worker that is down gives its job back as an interruption does, progress kept; true when it held
-   * one. `knockedOut` says it is going down in this dispatch (a stun) though its body does not say so yet.
+   * A worker that is down, or has just lost its last arm or leg (no hand would ever finish the work), gives its job
+   * back as an interruption does, progress kept; true when it held one. `knockedOut` says it is going down in this dispatch (a stun) though its body does not say so yet.
    */
   releaseDown(workerId: EntityId, knockedOut = false): boolean {
-    if (this.workerOf(workerId).jobId === 0 || (!knockedOut && !this.isDown(workerId))) return false;
+    if (this.workerOf(workerId).jobId === 0 || (!knockedOut && !this.isDown(workerId) && !limbless(this.world.entities.get(workerId, C.Body)))) return false;
     this.interrupt(workerId, true);
     return true;
   }
@@ -466,6 +473,16 @@ export class JobBoard implements JobsApi, JobSink {
       if (!out.includes(extra) && this.standable(job, extra)) out.push(extra);
     }
     return out.sort((a, b) => a - b);
+  }
+
+  /** 09 § Hunting: where a hunter walks for a shot: the quarry's tile, or where nobody can walk to it the nearest stand tile of the hunt that he can come to. */
+  huntGoal(job: Job, workerId: EntityId, quarry: TileIndex): TileIndex {
+    if (!this.labelsApart(workerId, quarry)) return quarry;
+    const { map } = this.world;
+    const at = this.workerTile(workerId);
+    const far = (t: TileIndex): number => Math.max(Math.abs(map.xOf(t) - map.xOf(at)), Math.abs(map.yOf(t) - map.yOf(at)));
+    const near = this.standTiles(job).filter((t) => !this.labelsApart(workerId, t)).sort((a, b) => far(a) - far(b) || a - b);
+    return near[0] ?? quarry;
   }
 
   // ---------- the carry of a patient (17 § Patients and hospitals) ----------
@@ -1596,7 +1613,7 @@ export class JobBoard implements JobsApi, JobSink {
 
   /** Whether a worker may soon be free for a bench: on his feet and off duty, at some other work, idle, or at a want; asleep only for a job that waits so long. One at a bench already stays there. */
   private mayCome(workerId: EntityId, asleep: boolean): boolean {
-    if (!this.world.entities.alive(workerId) || this.isDown(workerId)) return false;
+    if (!this.world.entities.alive(workerId) || this.isDown(workerId) || this.maimed(workerId)) return false;
     const brain = this.world.entities.get(workerId, C.Brain);
     if (brain !== undefined && (!HAND_COMES.includes(brain.behavior) || (!asleep && brain.behavior === 'need' && brain.activity === 'sleep'))) return false;
     if (this.readers.has('16') && this.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(workerId)) return false;
@@ -3208,6 +3225,12 @@ export class JobBoard implements JobsApi, JobSink {
       }
     }
     if (held) this.trigger('missing_input');
+  }
+
+  /** § Job steps: an item brought to a bench has rotted there (13). The work lets it go, and asks for a good one. */
+  itemRotted(itemId: EntityId): void {
+    const job = this.jobs.get(this.items.reservedFor?.(itemId) ?? 0);
+    if (job?.producer === 'workshops' && job.state !== 'completing' && job.inputs.some((input) => input.delivered.includes(itemId))) this.itemTaken(itemId);
   }
 
   /**

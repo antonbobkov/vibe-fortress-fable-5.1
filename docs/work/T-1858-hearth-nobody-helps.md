@@ -1,6 +1,6 @@
 # T-1858 — Under Hearth nobody helps a comrade who fights at the door
 
-**Source:** [play-test 63](../../reports/audits/2026-12-29-playtest-63.md), finding 1 · **Kind:** rule that surprises · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** in progress (t-hearth-helps)
+**Source:** [play-test 63](../../reports/audits/2026-12-29-playtest-63.md), finding 1 · **Kind:** rule that surprises · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** done
 
 An ambush of ten stood before the door (save `s07-su4-ambush`, Summer 4 of Year 10). I did what the danger line says: [3] Hearth, and every squad at home on Active. Snorri Runedelve went to the door passage alone, had a foe before him, and fought ten goblins for eleven hours until he was dead. Twelve soldiers stood at their posts eight tiles off all that time. Their panel said "5 at post" and "pursue: chase foes".
 
@@ -48,4 +48,38 @@ Given apart, and deciding nothing: ambushes, raids and sieges; soldiers and othe
 ## Progress
 
 - 2026-12-29 09:22: the rule is on `t-hearth-helps` (`combat/to-comrade.ts`), the probe and a switch on `t-hearth-measure`. Runs: the twelve fresh halls 52573869905; the 179 old states and the four saves 52573884313 (states on `t-hearth-measure-states`).
-- 10:14: eleven fresh halls are played; p1-5 broke on day 519 with a raid just come, by a fault of the test script (its smelter is gone, and its standing order for coal throws `not_found`). It is played again with the error caught, run 52583210276, so that none of its fights is left out. The 159 fresh states there are (`t-hearth-measure-fresh`) are fought in run 52583226368. No result has been read yet.
+- 10:14: eleven fresh halls are played; p1-5 broke on day 519 with a raid just come, by a fault of the test script (its smelter is gone, and its standing order for coal throws `not_found`). It is played again with the error caught, run 52583210276, so that none of its fights is left out. The 159 fresh states there are (`t-hearth-measure-fresh`) are fought in run 52583226368. No result has been read yet, but for two fights of s07 with each arm, played at home to try the tool.
+- 10:40: p1-5 is played again to the end, the same up to the raid of day 518; its two missing states are fought in run 52587705432. All 340 states are in, no fight failed.
+- 12:51: the result, read when all runs were done.
+
+## What came out
+
+340 raids, sieges and ambushes in 24 halls. Dead of the hall for each party; change with the interval of 95 in 100.
+
+| | Without | With the rule | Change |
+|---|---|---|---|
+| **The script's orders** (4 fights each), all | 0.49 | 0.46 | -0.03 (-0.06 to -0.01) |
+| ambushes (85) | 1.00 | 0.90 | -0.10 (-0.20 to -0.04) |
+| raids (200) | 0.31 | 0.30 | -0.01 (-0.02 to 0.00) |
+| sieges (55) | 0.36 | 0.37 | +0.01 (0.00 to +0.04) |
+| **Hearth and Active, no orders** (8 fights each), all | 1.73 | 1.46 | -0.26 (-0.49 to -0.07) |
+| ambushes | 1.82 | 0.94 | -0.88 (-1.47 to -0.40) |
+| raids | 1.74 | 1.65 | -0.09 (-0.30 to +0.07) |
+| sieges | 1.54 | 1.60 | +0.07 (-0.10 to +0.29) |
+| of all: soldiers | 0.48 | 0.45 | -0.03 (-0.06 to 0.00) |
+| of all: others | 1.24 | 1.01 | -0.23 (-0.44 to -0.06) |
+| of all: died in the open | 0.15 | 0.15 | 0.00 (0.00 to +0.01) |
+
+The saves of play-test 63, 24 fights each way, Hearth and Active: s07 (the ambush at the door) 11 dead without, **2** with; s19 (ambush) 15 and 10; t18 (the raid of the day after s18) 1 and 1; s22 (siege of 40) 100 and 68.
+
+**By the plan it goes in:** both means are below zero, and s07 is better.
+
+What to know beside it:
+
+- It acts seldom: in 23 of 100 of these fights, and in 14 of 100 with the script's orders. In 285 of the 340 states the mean is the same with it and without; 42 are better, 13 worse.
+- The gain is in ambushes. In sieges it is not shown to help, nor to harm.
+- Nobody trickles out: as many die in the open as before. **But s22 is another picture:** 56 of the 68 died in the open, soldiers all, just outside the inner door or before the hall; without the rule 7 did, and 35 civilians died indoors, none with it. In two of its 24 fights the whole guard of 19 fell there; without the rule the worst was 13. So a siege of 40 met at the door by everybody is mostly won sooner, and now and then lost whole.
+- Fights that cost ten or more: 122 of 2,720 without, 75 with. The worst: 63 and 68.
+- The replay gives the script's other orders at their old times, though the fight goes otherwise. The halls are all the script's.
+
+A fault of the script by the way: `keepCoal` throws when the smelter it knows is gone (p1-5, day 519), and ends the game: [task](T-NEW-script-coal-without-smelter.md).

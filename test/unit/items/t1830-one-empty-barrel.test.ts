@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadGame, saveGame } from '@app/game-save';
 import { TICKS_PER_DAY } from '@core/constants';
+import { TileKind } from '@core/map3d';
 import type { ItemsReader, ItemsSystem } from '@systems/items';
 import { TestWorld } from '../../scenarios/test-world';
 import { rect } from '../../scenarios/m1-helpers';
@@ -184,5 +185,21 @@ describe('T-1830 the empty barrels a stockpile has to spare', () => {
       w.step(400);
       expect(game.hash()).toBe(w.hash());
     }
+  });
+});
+
+describe('a stockpile and its barrel behind a wall', () => {
+  it('get no haul while nobody can walk to them', () => {
+    const w = hall('t1830-shut-in');
+    for (let k = 0; k < 8; k += 1) for (const [x, y] of [[8 + k, 8], [8 + k, 15], [8, 8 + k], [15, 8 + k]] as const) w.carve(w.index(x, y, Z), TileKind.Wall);
+    const barrel = w.spawnItem('barrel', 'oak', w.index(13, 13, Z));
+    w.step(5);
+    const sp = pile(w, 10, 10, 2, 2, 'food');
+    w.step(TICKS_PER_DAY);
+    const made = (): number => w.events('JobCreated').filter((e) => e['jobType'] === 'haul_to_stockpile' && e['target'] === barrel).length;
+    expect(made()).toBe(0);
+    w.carve(w.index(8, 10, Z), TileKind.Floor);
+    w.until(() => count(w, sp).all === 1, TICKS_PER_DAY);
+    expect(made()).toBe(1);
   });
 });

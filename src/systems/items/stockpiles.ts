@@ -205,6 +205,8 @@ export interface ContainerScan {
 export interface SlotMemo {
   readonly containers: Map<string, ContainerScan>;
   empty: TileIndex | null;
+  /** The stacks on its tiles, once there is no empty one. */
+  tiles?: TileScan;
 }
 
 /** What `findSlot` answers when a wanted container must be hauled in first. */
@@ -534,6 +536,23 @@ export class StockpileStore {
   }
 
   /**
+   * 13 § Stockpiles (T-1865): a container holds goods while one of them has not rotted. One with nothing but rot left in it
+   * is taken nowhere for its rot: it stays on the stockpile it is on till the rot is gone, but for a Refuse one (`refuseOnly`).
+   */
+  holdsGoods(contents: readonly EntityId[]): boolean {
+    return contents.some((id) => {
+      const it = this.core.get(id);
+      return it === undefined || this.core.host.facts.row(it.type).category !== 'refuse/rotten';
+    });
+  }
+
+  /** The stockpile takes refuse and nothing else: a container on it only takes the room of what it is for (T-1865). */
+  refuseOnly(spId: EntityId): boolean {
+    const kinds = this.stockpile(spId)?.filter.categories ?? [];
+    return kinds.length > 0 && kinds.every((k) => categoryUnder(k, 'refuse'));
+  }
+
+  /**
    * `accepts(stockpile, item)`: "the item's category is under a selected node, its material class is
    * allowed, its quality is in range, it is not forbidden, and (if `linkedSources` is non-empty) the
    * item currently sits in one of those stockpiles or a workshop". A container with contents is
@@ -545,7 +564,7 @@ export class StockpileStore {
     if (sp === undefined || it === undefined) return false;
     if ((it.flags & ItemFlag.Forbidden) !== 0) return false;
     const c = this.core.container(itemId);
-    if (c !== undefined && c.contents.length > 0) {
+    if (c !== undefined && this.holdsGoods(c.contents)) {
       // 13 § The compost heap: a heap takes loose items, never a container.
       if (this.isCompost(spId)) return false;
       for (const inner of c.contents) {
@@ -566,8 +585,8 @@ export class StockpileStore {
   }
 
   /**
-   * 13 § Stockpiles (T-677): the stockpile's filter takes the item (a container that holds goods for its goods, an empty
-   * container it wants), whatever its linked sources and a hospital's supply limits say. An item that does not belong on
+   * 13 § Stockpiles (T-677): the stockpile's filter takes the item (a container that holds goods for any of them: one turnip
+   * gone bad sends no barrel out of the larder; an empty container it wants), whatever its linked sources and a hospital's supply limits say. An item that does not belong on
    * the stockpile it lies on is moved off it.
    */
   belongs(spId: EntityId, itemId: EntityId): boolean {
@@ -575,13 +594,14 @@ export class StockpileStore {
     const it = this.core.get(itemId);
     if (sp === undefined || it === undefined) return false;
     const c = this.core.container(itemId);
-    if (c !== undefined && c.contents.length > 0) {
+    if (c !== undefined && this.holdsGoods(c.contents)) {
       if (this.isCompost(spId)) return false;
-      return c.contents.every((inner) => {
+      return c.contents.some((inner) => {
         const x = this.core.get(inner);
         return x !== undefined && this.spFilterAccepts(spId, sp.filter, x);
       });
     }
+    if (c !== undefined && c.contents.length > 0 && !this.refuseOnly(spId)) return true;
     if (c !== undefined && (sp.containersWanted[c.classId as 'barrel' | 'bag' | 'bin'] ?? 0) > 0) return true;
     return this.spFilterAccepts(spId, sp.filter, it);
   }
@@ -834,8 +854,9 @@ export class StockpileStore {
     return types;
   }
 
-  /** A hospital's chest with room for the item, after what reservations promise it. */
+  /** A hospital's chest with room for the item, after what reservations promise it. None for a container (a bucket), which goes in no other. */
   private chestSlot(spId: EntityId, itemId: EntityId): Slot | null {
+    if (this.core.container(itemId) !== undefined) return null;
     for (const c of this.containersIn(spId, 'chest')) {
       if (((this.core.get(c)?.flags ?? 0) & ItemFlag.Reserved) !== 0) continue;
       const room = this.core.room(c) - this.pendingIn(c, 'chest');
@@ -914,7 +935,7 @@ export class StockpileStore {
 
   /**
    * `findSlot(sp, it)` of the algorithm, with 13's wait when a wanted container is missing. A caller asking for several
-   * items while nothing changes passes a `memo` of the same stockpile, and its container scans and empty tile are read once.
+   * items while nothing changes passes a `memo` of the same stockpile, and its container scans, empty tile and stacks are read once.
    */
   findSlot(spId: EntityId, itemId: EntityId, memo?: SlotMemo): Slot | ContainerNeeded | null {
     const sp = this.stockpile(spId);
@@ -943,19 +964,9 @@ export class StockpileStore {
     if (memo !== undefined) memo.empty = t;
     if (t >= 0) return { tile: t, container: 0, merge: 0, key: this.tileKey(t) };
     if (compost) return null;
-    for (const tile of this.tilesOf(spId)) {
-      if (this.reservations.has(this.tileKey(tile))) continue;
-      const on = this.host.itemsOn(tile);
-      if (on.length !== 1 || !this.host.standable(tile)) continue;
-      const other = on[0] as EntityId;
-      const x = this.core.get(other);
-      if (x === undefined || x.type !== it.type || x.material !== it.material || x.quality !== it.quality) continue;
-      if ((x.flags & ItemFlag.Reserved) !== 0) continue;
-      if (x.count + it.count > facts.row(it.type).stack) continue;
-      if (this.core.container(other) !== undefined) continue;
-      return { tile, container: 0, merge: other, key: this.tileKey(tile) };
-    }
-    return null;
+    const scan = memo?.tiles ?? this.scanTiles(spId);
+    if (memo !== undefined) memo.tiles = scan;
+    return this.slotInScan(scan, itemId);
   }
 
   /** The tiles of a stockpile as `findSlot` reads them for an item that goes on a tile. */

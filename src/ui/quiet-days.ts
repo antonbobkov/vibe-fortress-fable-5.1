@@ -16,6 +16,7 @@ import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { HealthReader } from '@systems/health';
+import { bedridden } from '@systems/health/wounds';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
 import type { LegendReader } from '@systems/legend';
@@ -329,7 +330,7 @@ function liked(e: Evening, id: EntityId): { readonly name: string; readonly inde
 }
 const stock = (e: Evening, material: number): number => (e.env.readers.has('13') ? e.env.readers.of<ItemsReader>('13').countAvailable({ materialId: material }) : 0);
 
-/** Nothing is going on: no raid, no alert, nobody hurt or lying unburied, nobody away or at the door, and no evening kept. */
+/** Nothing is going on: no raid, no alert, nobody hurt or lying unburied, nobody away, and no evening kept. */
 export function hallIsCalm(readers: ReaderSet): boolean {
   if (!readers.has('10') || !readers.has('14') || raidOnMap(readers)) return false;
   const dwarves = readers.of<DwarvesReader>('10');
@@ -337,7 +338,7 @@ export function hallIsCalm(readers: ReaderSet): boolean {
   const [winter, autumn] = [dwarves.midwinter(), dwarves.harvest()];
   if ((winter?.state === 'called' && winter.days <= 1) || (autumn?.state === 'called' && autumn.days <= 1)) return false;
   if (readers.has('16') && readers.of<CombatReader>('16').alert() !== 'calm') return false;
-  if (readers.has('17')) { const h = readers.of<HealthReader>('17'); if (dwarves.list().some((id) => h.isPatient(id) || !h.isConscious(id) || h.needsTreatment(id).length > 0)) return false; }
+  if (readers.has('17')) { const h = readers.of<HealthReader>('17'); if (dwarves.list().some((id) => (h.isPatient(id) && !bedridden(readers.entities.get(id, C.Body))) || !h.isConscious(id) || h.needsTreatment(id).length > 0)) return false; }
   if (readers.has('13') && readers.of<ItemsReader>('13').unburiedDead(readers.calendar.tick)) return false;
   return true;
 }

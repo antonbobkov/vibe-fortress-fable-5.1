@@ -206,11 +206,12 @@ describe('the harvest evening', () => {
     expect(stock(wet.w, 'log')).toBe(20);
   });
 
-  it('declined or not answered it goes by without a word, and nothing is used', () => {
+  it('declined it goes by without a word, not answered with one line, and nothing is used', () => {
     for (const state of ['declined', 'offered'] as const) {
       const { w, ids } = called(`harvest-${state}`, ALL, { more: { state } });
       wait(w, ids, () => dayOfSeasonOf(w.tick) === 20, 3);
-      expect([...w.events('HarvestEvening'), ...w.events('HarvestPassed'), ...w.events('HarvestLine')]).toEqual([]);
+      expect([...w.events('HarvestEvening'), ...w.events('HarvestLine')]).toEqual([]);
+      expect(w.events('HarvestPassed').map((e) => say(w, e))).toEqual(state === 'declined' ? [] : ['Nobody said whether to keep the harvest evening, and its day has gone by without one.']);
       expect([stock(w, 'drink'), reader(w).harvest()]).toEqual([20, null]);
       expect(thoughts(w, ids[0]!)).not.toContain('harvest_evening');
     }
@@ -224,6 +225,22 @@ describe('the harvest evening', () => {
     expect(evening(w)).toBeUndefined();
     expect(say(w, w.events('HarvestPassed')[0]!)).toBe('The harvest is in, and nobody has sat down to it. The hall had other things to see to.');
     expect(stock(w, 'drink')).toBe(20);
+  });
+
+  it('kept on its last evening, past midnight, it is not cut short by the question of midwinter in a large hall', () => {
+    const { w, ids } = called('harvest-late', ALL);
+    const z = w.game.world.map.columnSurfaceZ(48, 48);
+    while (ids.length <= 30) ids.push(w.spawnDwarf({ at: w.index(38 + ids.length % 20, 50 + Math.floor(ids.length / 20), z), ageYears: 40 }));
+    w.game.world.applyCommand({ type: 'SetAlert', level: 'hearth' } as never);
+    wait(w, ids, () => dayOfSeasonOf(w.tick) === 21, 4);
+    w.game.world.applyCommand({ type: 'SetAlert', level: 'calm' } as never);
+    wait(w, ids, () => fires(w) > 0, 1);
+    expect(dayOfSeasonOf(w.tick)).toBe(21);
+    wait(w, ids, () => dayOfSeasonOf(w.tick) === 22 && hourOf(w.tick) === 1, 1);
+    expect([fires(w), w.events('MidwinterOffered').length]).toEqual([1, 0]);
+    wait(w, ids, () => hourOf(w.tick) === 7, 1);
+    expect([fires(w), reader(w).harvestFire()]).toEqual([0, -1]);
+    wait(w, ids, () => w.events('MidwinterOffered').length > 0, 1);
   });
 
   it('the second year asks first for what last year\'s table had not, and shows another scene', () => {

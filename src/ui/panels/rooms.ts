@@ -80,10 +80,19 @@ export class RoomTool {
   whole = false;
   /** The plan the list has chosen (its id), or -1. */
   selected: TileIndex = -1;
-  /** The rooms given with the tool, the last one last: what `[r]` copies and `[x]` takes back. */
   /** The tiles of the rooms ordered on a tick: while time runs their plans stand a tick later. */
   private sent: { tick: number; tiles: Set<TileIndex> } = { tick: -1, tiles: new Set() };
+  /** The rooms given with the tool, the last one last: what `[r]` copies and `[x]` takes back. */
   private given: { readonly id: TileIndex; readonly pattern: RoomPattern }[] = [];
+
+  /** Another fortress, or an earlier save of this one: the rooms given in the last are none of its own, and its clock may stand years behind. */
+  reset(): void {
+    this.sent = { tick: -1, tiles: new Set() };
+    this.given = [];
+    this.selected = -1;
+    this.picked = null;
+    this.priority = PRIORITY_DEFAULT;
+  }
 
   /** What was ordered and does not stand yet: no other room is laid over it. */
   asked(ctx: PanelContext): ReadonlySet<TileIndex> {

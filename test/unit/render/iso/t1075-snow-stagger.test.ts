@@ -170,6 +170,23 @@ describe('T-1075 the snow comes and goes tile by tile', () => {
     expect(snowedTiles(frame(r, world, cam), cam).size).toBe(0);
   });
 
+  it('shows the last stage of a chunk though the next hour\'s snow is heard before a frame has come to it', () => {
+    const { world, map, at } = meadow();
+    const cam = camera(world);
+    const r = new IsoRenderer({ registry, palette, atlas });
+    frame(r, world, cam);
+    const t0 = world.readers.calendar.tick;
+    r.onEvents(cover(map, at));
+    stepTo(world, t0 + ISO_SNOW_STAGGER_TICKS - 1);
+    expect(snowedTiles(frame(r, world, cam), cam).size).toBeLessThan(ALL);
+    // At eight ticks a frame the next one is of the hour after, when 06 covers another chunk.
+    stepTo(world, t0 + TICKS_PER_HOUR);
+    map.setFlag(at(W - 1, W - 1), TileFlag.Snow, true);
+    r.onEvents([{ type: 'TilesChanged', tiles: [at(W - 1, W - 1)] }, { type: 'SnowCoverChanged', chunks: [Z * (W / CHUNK_SIZE) ** 2 + 3] }] as unknown as GameEvent[]);
+    stepTo(world, t0 + TICKS_PER_HOUR + 2);
+    expect(snowedTiles(frame(r, world, cam), cam).size).toBe(ALL);
+  });
+
   it('draws the snow as it lies in a fresh renderer (a load, a screenshot, a golden)', () => {
     const { world, map, at } = meadow();
     const cam = camera(world);

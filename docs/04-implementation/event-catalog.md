@@ -105,7 +105,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ViewWatched` | `id, doing, grove` | 10 | 15 |
 | `CraterEntered` | `id, first` | 10 (a dwarf steps into a `starfall` crater tile from outside it; `first` for the fortress's first) | 15, ui |
 | `RibsEntered` | `id, boneyard` | 10 (the first fortress dwarf to stand in a boneyard's ribs, once a boneyard; `boneyard` its index in 03's `boneyards`) | 03 (marks `boneyardsEntered`), 15, ui |
-| `Lingered` | `id, dwarfId, name, tile, body, wish, diedTick` | 10 (a dead dwarf lingers, at a sunset; `body` is `present` or `lost`, `tile` where a present body lies, else -1) | ui |
+| `Lingered` | `id, dwarfId, name, tile, body, wish, diedTick, n` | 10 (a dead dwarf lingers, at a sunset; `body` is `present` or `lost`, `tile` where a present body lies, else -1; `n` how many of them there are now, this one among them) | ui |
 | `LingererSeen` | `id, dwarfId, byId, name, tile, first` | 10 (a dwarf sees a lingerer, once a night each; `first` is true for the lingerer's first) | 15, ui (when `first`) |
 | `LaidToRest` | `id, dwarfId, name, by, wish, days, tile[, what]` | 10 (a lingerer goes at a sunrise; `by` is `grave` or `wish`, `days` how long it lingered; `what` granted the wish: the killer's species, the made item's type, or the visitor's name) | 15, 24 (the legend), ui |
 | `HabitDone` | `id, dwarfId, name, habit, tile[, tell, byId, itemId, doorId, material]` | 10 (a lingerer's habit of the night; `tell` is the habit when the log is to say so; `byId` the dwarf it touched) | 15, ui (when `tell`) |
@@ -122,7 +122,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `HarvestOffered` | `days` | 10 (on `DayPassed`, once a year at most: the days to its evening) | ui |
 | `HarvestBrought` | `want, kind, n, missing[]` | 10 (a want of an evening that is called is met; `kind` of a crop, else empty; `missing` the wants still open, `crop:turnip` or `roast`) | ui |
 | `HarvestPlace` | `indoors, tile[, blocker]` | 10 (the morning before a called harvest evening: where the fire will burn, or why the hall will sit by its hearth, `door`, `shut` or `wood`; `blocker`: the building that shuts the way out, 0 when no one of them does, and `tile` is then its place) | ui |
-| `HarvestPassed` | — | 10 (at sunset of the last day it could be put off to) | ui |
+| `HarvestPassed` | `[unanswered]` | 10 (at sunset of the last day it could be put off to; `unanswered`: of its first day, when nobody said yes or no) | ui |
 | `HarvestCalled` | `hall, where[, tile]` | 10 (at the sunset of its evening, as the hall sets out: how many dwarves it has, and whether it goes to the `fire`, at `tile`, or the `hearth`) | ui |
 | `HarvestFire` | `tile, lit` | 10 (as the hall goes out to it, and at the evening's end) | 14 (places and removes `harvest_fire`) |
 | `HarvestEvening` | `grade, indoors, came, hall, names[], kinds[], extras[], ale, best[, tile, blocker, watch[], alarm]` | 10 (once those who come sit there, or at the alarm that ends it: `grade` is `full`, `some` or `bare`; `indoors` is why they sit by the hearth, `rain`, `cold`, `wood` or `door`, or empty; `best` who brought in the most, or 0; `names` the hall's dead since midwinter) | 15, ui |
@@ -178,7 +178,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ArtifactMade` | `itemId, name, makerId, quality, inspirationId, recipeId` | 10 (the last tick of an inspired work, after `ArtifactGained`) | 10 (a wish), 15, 24 (milestone, legend), ui |
 | `ArtifactHums` | `itemId, dwarfId, name` | 18 (an artifact that hums of a foe that hides, once for each foe or party; of a thief at most once in `HUM_REST_DAYS`) | 13 (`art.humDay`), ui |
 | `ArtifactStood` | `itemId, dwarfId, name` | 17 (a last stand: it keeps its wearer up, once a day) | 13 (`art.stoodDay`), ui |
-| `ItemRotStage` / `ItemRotted` | `id, stage` / `id` | 13 | ui (none) |
+| `ItemRotStage` / `ItemRotted` | `id, stage` / `id` | 13 | ui (none) / 11 |
 | `PowderSpoiled` | `tile, itemType, count` | 13 (water or rain spoiled blasting powder or a keg to wet powder), 19 (water spoiled a blast trap's keg) | ui |
 | `ItemAged` | `id, stage` | 13 (a stage gained in a working cellar) | ui (none) |
 | `MiasmaSpread` | `tiles[]` | 13 | 17 (infection modifier), ui |

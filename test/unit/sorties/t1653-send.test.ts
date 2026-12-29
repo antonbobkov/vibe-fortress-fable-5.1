@@ -86,6 +86,46 @@ describe('T-1653 the send screen', () => {
     expect(back).toHaveBeenCalledTimes(1);
   });
 
+  it('gives the third hand no key while two are chosen, and says why', () => {
+    const from = hall();
+    const old = from.w.game.world.entities.with(C.Brain).filter((id) => (from.w.game.world.entities.get(id, C.Soldier)?.squadId ?? 0) === 0);
+    const skills = registry.table('skills');
+    old.slice(1, 4).forEach((id, k) => {
+      const had = from.w.game.world.entities.get(id, C.Skills)!;
+      const level = had.level.slice();
+      level[skills.index(k === 1 ? 'mining' : 'animal_care')] = 5;
+      from.w.game.world.entities.add(id, C.Skills, { ...had, level });
+    });
+    const { screen, draw } = open(from);
+    const choice = (from.w.readers as ReaderSet).of<SortiesReader>('27').choices();
+    const row = (): string => draw().split('\n').find((l) => l.includes('Handler'))!;
+    expect(row()).toContain('[+]');
+    screen.draft.stepHand(choice, 'miner', 1);
+    expect([screen.draft.hands.medic, screen.draft.hands.miner].includes(null)).toBe(false);
+    expect(row()).toContain('two of the three at most');
+    expect(row()).not.toContain('[+]');
+    screen.draft.stepHand(choice, 'miner', -1);
+    expect(row()).toContain('[+]');
+  });
+
+  it('with four animals chosen says so, and gives a second kind no key', () => {
+    const from = hall('known', 5);
+    from.w.spawnTame('horse', from.w.index(60, 52, Z));
+    const { screen, draw } = open(from);
+    const choice = (from.w.readers as ReaderSet).of<SortiesReader>('27').choices();
+    const row = (name: string): string => draw().split('\n').find((l) => l.includes(name))!;
+    expect(row('Horses')).toContain('[+]');
+    screen.draft.beasts.set('horse', 0);
+    screen.draft.beasts.set('mule', 3);
+    screen.draft.stepBeast(choice, 'mule', 1);
+    expect(row('Mules')).toContain('4 of 5');
+    for (const name of ['Mules', 'Horses']) expect(row(name)).toContain('four at most');
+    expect(row('Mules')).toContain('[-]');
+    expect(row('Horses')).not.toContain('[+]');
+    screen.draft.stepBeast(choice, 'mule', -1);
+    expect(row('Horses')).toContain('[+]');
+  });
+
   it('changes every line with the keys alone', () => {
     const { screen, draw } = open(hall());
     const lines = new Set<string>();

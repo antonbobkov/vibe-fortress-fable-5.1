@@ -71,10 +71,8 @@ export function whenOf(event: GameEvent, readers: ReaderSet, voices: Voices, par
   const e = event as unknown as Record<string, unknown>;
   const how = (kind: string): string => voices.last(kind) ?? '';
   if (event.type === 'Lingered') {
-    // Of two that stay on the same day the first is told first: those after it are not counted yet.
-    const since = (id: number): number => readers.entities.get(id, C.Lingering)?.since ?? 0;
-    const own = Number(e['id']);
-    params['n'] = readers.entities.with(C.Lingering).filter((id) => since(id) < since(own) || (since(id) === since(own) && id <= own)).length;
+    // Counted as it came to stay: of several on one evening, those after it are not in the number yet.
+    params['n'] = Number(e['n'] ?? 1);
     return params['n'] > 1 ? ['more'] : [];
   }
   if (event.type === 'LaidToRest') {

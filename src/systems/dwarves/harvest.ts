@@ -435,12 +435,19 @@ export class HarvestEvening {
 
   /** `HourPassed`: at sunset from `HARVEST_DAY` of autumn on it is kept, or waits for a quiet evening with no wake; and the lines that are due. */
   hour(ctx: TickContext, hour: number, dwarves: DwarvesReader, wake: boolean): void {
+    // A save of a build that asked about midwinter in the middle of the evening: its fire burnt on for ever.
+    if (this.midwinter.feasting() === null) this.fireOut(ctx);
     this.tell(ctx, dwarves);
     this.tellPlace(ctx, hour, dwarves);
     const now = this.standing(ctx.tick);
     const day = HarvestEvening.day(ctx.tick) - DAYS_PER_SEASON;
     if (now === null || seasonOf(ctx.tick) !== AUTUMN || day < HARVEST_DAY || hour !== (ctx.readers.has('06') ? ctx.readers.of<WeatherReader>('06').daylightHours()[1] : EVENING_HOUR)) return;
-    if (now.state !== 'called') { now.state = 'passed'; return; }
+    if (now.state !== 'called') {
+      // Let go it needs no line. An offer nobody answered may have been missed: that is said, once.
+      if (now.state === 'offered') ctx.emit({ type: 'HarvestPassed', unanswered: true });
+      now.state = 'passed';
+      return;
+    }
     if (quiet(ctx) && !wake && !this.midwinter.threatened(ctx) && this.sitDown(ctx, now, dwarves)) return;
     if (day < HARVEST_LAST_DAY) return;
     now.state = 'passed';

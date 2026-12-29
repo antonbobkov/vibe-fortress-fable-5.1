@@ -96,6 +96,8 @@ export interface JobsReader {
   isHuntQuarry(creatureId: EntityId): boolean;
   /** True when the dwarf, without the job's tool, leaves it to another worker with the labor who carries one, no free one being in its reach (§ Assignment). */
   leavesForTool(jobId: number, dwarfId: EntityId): boolean;
+  /** True when the job is done with a bow or a crossbow and the dwarf has another weapon in hand, a squad's (§ Assignment, step 5). */
+  armedOtherwise(jobId: number, dwarfId: EntityId): boolean;
   /** True when the dwarf's remembered threat (10 `avoidedThreatTile`), or the hostile that drove it off lately (`fledFrom`), keeps it from the job (§ Assignment). */
   keptByThreat(jobId: number, dwarfId: EntityId): boolean;
 }
@@ -184,6 +186,7 @@ export function makeReader(board: JobBoard): JobsReader {
     farFromHall: (dwarfId) => board.farFromHall(dwarfId),
     digsOn: (dwarfId) => board.digsOn(dwarfId),
     isHuntQuarry: (creatureId) => board.isHuntQuarry(creatureId),
+    armedOtherwise: (jobId, dwarfId) => board.jobs.get(jobId)?.tool === 'ranged' && board.items.wieldsOtherWeapon?.(dwarfId) === true,
     leavesForTool: (jobId, dwarfId) => {
       const job = board.jobs.get(jobId);
       return job !== undefined && board.leavesForTool(job, dwarfId);

@@ -16,6 +16,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import { calledUp, CARRIED_ACTIVITY, chilled, hasHostileInSight, onWatch, tickDwarf, UNCONSCIOUS_ACTIVITY, WATCH_TICKS, type BrainHost } from './brain';
 import type { CombatReader } from '@systems/combat/reader';
 import type { HealthReader } from '@systems/health/reader';
+import { bedridden } from '@systems/health/wounds';
 import type { JobsReader } from '@systems/jobs';
 import { makeReader, type DwarvesReader } from './reader';
 import { dwarfSpeed, heavyCarry, jobXp } from './rules/skills';
@@ -632,8 +633,10 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       (id) => ctx.world.fortress.alert === 'hearth' && this.shutOut.has(id), () => this.wagonTile,
       (id) => {
         // § Player-facing behavior: a dwarf that is down does not think, so its brain's word is stale.
-        if (!ctx.readers.has('17') || ctx.readers.of<HealthReader>('17').isConscious(id)) return null;
-        return ctx.readers.has('11') && ctx.readers.of<JobsReader>('11').carrierOf(id) !== 0 ? CARRIED_ACTIVITY : UNCONSCIOUS_ACTIVITY;
+        if (!ctx.readers.has('17')) return null;
+        const awake = ctx.readers.of<HealthReader>('17').isConscious(id);
+        if (awake && !bedridden(ctx.world.entities.get(id, C.Body))) return null;
+        return ctx.readers.has('11') && ctx.readers.of<JobsReader>('11').carrierOf(id) !== 0 ? CARRIED_ACTIVITY : awake ? null : UNCONSCIOUS_ACTIVITY;
       },
       (id) => (ctx.world.entities.get(id, C.Soldier)?.onDuty || this.threatTile(id) < 0 ? 0 : this.minded(id)?.hostileId ?? 0),
       { lingerers: () => this.lingerers.list(ctx), bodyState: (dwarfId) => this.lingerers.bodyState(ctx, dwarfId), nightWatch: () => this.lingerers.watch(ctx), fallen: (corpseId) => this.lingerers.fallen(ctx, corpseId),
@@ -1083,7 +1086,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       this.seedTitles();
       this.lingerers.died(event, ctx, TITLES.find((title) => this.titles[title] === id));
       this.lingerers.creatureDied(event, ctx);
-      if (ctx.world.entities.has(id, C.Worker)) {
+      // One off the map has its work put away (27 § Being away): what the hall loses with it is the same.
+      if (ctx.world.entities.has(id, C.Worker) || ctx.world.entities.has(id, C.Away)) {
         ctx.jobs.workerDied?.(id, typeof event['tile'] === 'number' ? event['tile'] : undefined);
       }
       this.threatened.delete(id);

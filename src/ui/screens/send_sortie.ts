@@ -405,8 +405,10 @@ export class SendSortieScreen implements Screen {
       const id = draft.hands[role];
       const free = draft.handsFor(choice, role).length > 0;
       const none = strings.get(free ? 'ui.send_sortie.nobody' : 'ui.send_sortie.nobody_can');
-      const hint = strings.get(`ui.send_sortie.hand_hint.${role}`);
-      this.stepper(s, { id: `hand:${role}`, column: 0, col, row, cols }, strings.get(`ui.send_sortie.hand.${role}`), id === null ? none : this.who(id), id === null ? hint : '', free ? (by) => draft.stepHand(choice, role, by) : null, id ?? 0);
+      // With two chosen the third's keys would do nothing: the row says so instead.
+      const full = id === null && !draft.handRoom();
+      const hint = strings.get(full ? 'ui.send_sortie.hands_full' : `ui.send_sortie.hand_hint.${role}`);
+      this.stepper(s, { id: `hand:${role}`, column: 0, col, row, cols }, strings.get(`ui.send_sortie.hand.${role}`), id === null ? none : this.who(id), id === null ? hint : '', free && !full ? (by) => draft.stepHand(choice, role, by) : null, id ?? 0);
       row += 1;
       if (id === null) continue;
       // Under the name, which has the row to itself.
@@ -419,8 +421,11 @@ export class SendSortieScreen implements Screen {
     }
     for (const kind of kinds) {
       const beast = registry.table<{ id: string; name: string; plural?: string }>('creatures').byId(kind.species);
-      this.stepper(s, { id: `beast:${kind.species}`, column: 0, col, row, cols }, capitalize(speciesPlural(beast)), strings.get('ui.send_sortie.of', { n: draft.beasts.get(kind.species) ?? 0, of: kind.ids.length }),
-        strings.get('ui.send_sortie.carries', { n: kind.carries }), (by) => draft.stepBeast(choice, kind.species, by), 0);
+      const n = draft.beasts.get(kind.species) ?? 0;
+      // With the most chosen the [+] would do nothing: the row says so, and one with none chosen has no keys.
+      const full = n < kind.ids.length && !draft.beastRoom();
+      this.stepper(s, { id: `beast:${kind.species}`, column: 0, col, row, cols }, capitalize(speciesPlural(beast)), strings.get('ui.send_sortie.of', { n, of: kind.ids.length }),
+        full ? strings.get('ui.send_sortie.beasts_full') : strings.get('ui.send_sortie.carries', { n: kind.carries }), full && n === 0 ? null : (by) => draft.stepBeast(choice, kind.species, by), 0);
       row += 1;
     }
     return row + 1 + wrapLabel(s, col, row + 1, strings.get('ui.send_sortie.go_and_stay', { n: check.goes.length + order.hands.length, home: check.home }), { fg: t.value, width: cols, keys: false });

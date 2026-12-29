@@ -13,6 +13,9 @@ export class LeftOut {
   private readonly tiles = new Set<TileIndex>();
   private since: Tick = 0;
 
+  /** Another fortress: nothing of the plan of the last one is waited for. */
+  reset(): void { this.tiles.clear(); }
+
   /** Something was marked: the day begins anew. `unreachable`: what of it nobody can reach as things stand. */
   marked(unreachable: readonly TileIndex[], tick: Tick): void {
     for (const t of unreachable) this.tiles.add(t);

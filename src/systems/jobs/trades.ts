@@ -7,6 +7,7 @@
 import { C, type Labors } from '@core/components';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
+import { revived } from '@systems/sorties/away';
 import { SKILLED_LEVEL } from './constants';
 import type { JobBoard } from './board';
 
@@ -26,6 +27,8 @@ function setBits(labors: Labors, indices: readonly number[], on: boolean): Uint8
   return enabled;
 }
 
+const isOn = (labors: Labors, k: number): boolean => ((labors.enabled[k >> 3] ?? 0) & (1 << (k & 7))) !== 0;
+
 /** The labors with these turned off and remembered as left to better hands. */
 export function withoutTrades(had: Labors, off: readonly number[]): Labors {
   return { enabled: setBits(had, off, false), left: [...new Set([...had.left ?? [], ...off])].sort((a, b) => a - b) };
@@ -39,20 +42,30 @@ export function leaveTrades(board: JobBoard, id: EntityId, labors: readonly stri
   board.world.entities.add(id, C.Labors, withoutTrades(had, off));
 }
 
+/** The labors of a dwarf of the hall, of one off the map as it had them when it left (27 § Being away). */
+function laborsOf(board: JobBoard, id: EntityId): Labors | undefined {
+  const { entities } = board.world;
+  const kept = entities.get(id, C.Away)?.kept[C.Labors.name];
+  return kept === undefined ? entities.get(id, C.Labors) : revived<Labors>(C.Labors.name, JSON.parse(kept), board.registry);
+}
+
 export interface TakenUp { readonly labors: readonly string[]; readonly ids: readonly EntityId[] }
 
 /**
- * A dwarf dies: each trade it did with skill, and nobody left alive does so, is taken up by those who had left it to better
+ * A dwarf dies, here or abroad: each trade it did with skill, and nobody left alive who can still work does so, is taken up by those who had left it to better
  * hands. `dying` says who of the others is dead already in the same tick. Null when nobody takes anything up.
  */
 export function takeUpTrades(board: JobBoard, dead: EntityId, dying: (id: EntityId) => boolean): TakenUp | null {
   const { entities } = board.world;
-  if (!entities.has(dead, C.Labors)) return null;
+  const had = laborsOf(board, dead);
+  if (had === undefined) return null;
   const table = board.registry.table<{ id: string }>('labors');
   const others = board.workers().filter((id) => id !== dead && !dying(id));
   const left = new Set(others.flatMap((id) => entities.get(id, C.Labors)?.left ?? []));
-  const does = (id: EntityId, k: number): boolean => board.laborEnabled(id, k) && levelAtLabor(entities, board.registry, id, table.byIndex(k)?.id ?? '') >= SKILLED_LEVEL;
-  const now = [...left].filter((k) => does(dead, k) && !others.some((id) => does(id, k))).sort((a, b) => a - b);
+  // Who is off the map is alive, and does it again when it is back.
+  const away = entities.with(C.Away).filter((id) => id !== dead && entities.alive(id) && !dying(id));
+  const does = (id: EntityId, k: number, on = board.laborEnabled(id, k)): boolean => on && levelAtLabor(entities, board.registry, id, table.byIndex(k)?.id ?? '') >= SKILLED_LEVEL;
+  const now = [...left].filter((k) => does(dead, k, isOn(had, k)) && !others.some((id) => !board.maimed(id) && does(id, k)) && !away.some((id) => { const l = laborsOf(board, id); return l !== undefined && does(id, k, isOn(l, k)); })).sort((a, b) => a - b);
   if (now.length === 0) return null;
   const ids: EntityId[] = [];
   for (const id of others) {

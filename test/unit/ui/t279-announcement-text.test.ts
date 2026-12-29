@@ -153,7 +153,15 @@ describe('T-279 kills and hunts', () => {
     w.game.world.emit({ type: 'DamageDealt', attackerId: trap, defenderId: gloam, part: 'torso', damageType: 'blunt', amount: body.parts[1]!.maxHp * 4 });
     w.until((v) => v.events('KillRecorded').length > 0, 30);
     const text = log.announce(w.events('KillRecorded')[0]!, w.readers, 5)?.line.text;
-    expect(text).toMatch(/^Stone-fall trap has slain an? [\w ]+\.$/);
+    expect(text).toMatch(/^A stone-fall trap has slain an? [\w ]+\.$/);
+  });
+
+  it('a blow of a trap is named for the trap, not "a creature"', () => {
+    const { w, log } = world('t279-trap-blow');
+    const trap = w.build('weapon_trap', w.index(14, 10, Z));
+    const goblin = w.spawnCreature('gloam_warrior', w.index(15, 10, Z), 'hostile:gloam');
+    const blow = { type: 'AttackResolved', attackerId: trap, defenderId: goblin, outcome: 'hit', part: 'torso', damageType: 'blunt', amount: 2 } as unknown as GameEvent;
+    expect(log.announce(blow, w.readers, 5)?.line.text).toBe('A weapon trap hits a goblin warrior: 2 blunt.');
   });
 
   it('a kill of an enemy names both, though the enemy is gone', () => {

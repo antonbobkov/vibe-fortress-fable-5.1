@@ -456,7 +456,7 @@ export function dropUnusedTools(board: JobBoard, ctx: TickContext): void {
 /**
  * 11 § Assignment, a tool held from the fortress (T-661): a pick, axe or launcher held by a worker that
  * cannot use it comes back to the fortress once that has lasted `JOB_HOLD_TICKS`. The worker cannot use
- * it while it is down or a patient (17: in a hospital bed, or waiting for one). A soldier keeps its tool:
+ * it while it is down or a patient (17: in a hospital bed, or waiting for one), nor once it is maimed ({@link JobBoard.maimed}). A soldier keeps its tool:
  * duty is not counted (a squad goes on and off duty, and a tool put down at every shift came and went
  * between the barracks and the trees), and a squad member whose weapon slot is empty fights with it. The
  * same goes for a pick or axe whose labor is off for its holder ({@link toolLaborOff}). The
@@ -476,7 +476,7 @@ export function dropToolsOfTheUnable(board: JobBoard, ctx: TickContext): void {
     if (held === 0 || items.get(held)?.carriedBy !== id || bears(ctx, id, held)) continue;
     const launcher = isLauncher(items, held);
     if (!launcher && !isPickOrAxe(items, held)) continue;
-    const unable = !fightsWith(ctx, id, held) && ((!launcher && toolLaborOff(board, ctx, items, id, held)) || board.isDown(id) || health?.isPatient(id) === true);
+    const unable = !fightsWith(ctx, id, held) && ((!launcher && toolLaborOff(board, ctx, items, id, held)) || board.isDown(id) || health?.isPatient(id) === true || board.maimed(id));
     if (!unable) continue;
     seen.add(id);
     const since = away.get(id);

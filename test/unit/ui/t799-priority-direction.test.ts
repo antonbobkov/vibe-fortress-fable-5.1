@@ -116,7 +116,7 @@ describe('T-799 the priority digit says which end is urgent', () => {
   });
 
   it('the Jobs advice says which way to change the number', () => {
-    expect(strings.get('ui.job_wait.ahead', { jobs: '2 more urgent jobs', whom: 'the miners' }))
+    expect(strings.get('ui.job_wait.ahead', { jobs: '2 more urgent jobs come', whom: 'the miners' }))
       .toBe('Nobody takes it yet: 2 more urgent jobs come first for the miners. Give it a lower number (more urgent) to have it sooner.');
   });
 });
