@@ -189,7 +189,10 @@ function forgetParty(partyId: EntityId, ctx: TickContext): void {
   const entities = ctx.world.entities;
   for (const m of entities.with(C.Hostile)) {
     const H = entities.get(m, C.Hostile);
-    if (H?.partyId === partyId) H.partyId = 0;
+    if (H?.partyId !== partyId) continue;
+    H.partyId = 0;
+    // Nor is there a truce any more, or a visit in which it let the hall be.
+    delete H.quiet;
   }
   entities.destroy(partyId);
 }

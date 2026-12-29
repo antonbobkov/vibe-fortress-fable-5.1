@@ -396,7 +396,7 @@ function giveUp(partyId: EntityId, P: Party, S: ShutInState, ctx: TickContext): 
   services.items.setOccupant(cage, m);
   S.who = S.who.filter((id) => id !== m);
   countCasualty(P, H, 'caged', ctx.tick);
-  ctx.emit({ type: 'CreatureCaged', creatureId: m, cageItemId: cage, yielded: true });
+  ctx.emit({ type: 'CreatureCaged', creatureId: m, species: creature.species, cageItemId: cage, yielded: true });
   checkPartyCasualties(partyId, P, ctx);
   return true;
 }

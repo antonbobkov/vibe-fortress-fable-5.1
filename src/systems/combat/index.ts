@@ -153,6 +153,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
   private alertState: Alert = 'calm';
   private targetManager: TargetManager | null = null;
   private readonly threatThrottles = new Map<EntityId, number>();
+  /** § Squads, `patrol`: the point of the route each member goes to next. Saved, but for the first. */
   private readonly patrolIndices = new Map<EntityId, number>();
   /** This tick's posts of `hold` soldiers that hold a target (§ Squads); rebuilt by every squad step, not saved. */
   private readonly holdPosts = new Map<EntityId, TileIndex>();
@@ -1225,9 +1226,11 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     // when the tick has reached it), so only those still to come are saved.
     const now = this.world?.calendar.tick ?? 0;
     const sessionEnds = Array.from(this.sessionEnds).filter(([, end]) => end > now).sort((a, b) => a[0] - b[0]);
+    const patrolAt = Array.from(this.patrolIndices).filter(([id, at]) => at > 0 && this.world?.entities.alive(id) === true).sort((a, b) => a[0] - b[0]);
     return {
       version: 1,
       ...(sessionEnds.length > 0 ? { sessionEnds } : {}),
+      ...(patrolAt.length > 0 ? { patrolAt } : {}),
       ...(this.reequipPhase !== 0 ? { reequipPhase: this.reequipPhase } : {}),
       ...(this.kitOwed.size > 0 ? { kitOwed: Array.from(this.kitOwed).sort((a, b) => a - b) } : {}),
       ...(this.brokenDoors.size > 0 ? { brokenDoors: Array.from(this.brokenDoors).sort((a, b) => a - b) } : {}),
@@ -1256,6 +1259,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     // T-1448: absent in an older save, no session waits and the refresh days follow the calendar.
     this.sessionEnds.clear();
     for (const [id, end] of state.sessionEnds ?? []) this.sessionEnds.set(id, end);
+    this.patrolIndices.clear();
+    for (const [id, at] of state.patrolAt ?? []) this.patrolIndices.set(id, at);
     this.reequipPhase = state.reequipPhase ?? 0;
     this.kitOwed.clear();
     for (const id of state.kitOwed ?? []) this.kitOwed.add(id);

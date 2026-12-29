@@ -28,6 +28,8 @@ export interface CombatStateV1 {
    * (T-1448); absent when none, and in older saves (every member may start one at once).
    */
   sessionEnds?: [EntityId, Tick][];
+  /** § Squads: each member on a patrol that goes to another than the first point of it next, and which, by id; absent when none, and in older saves (all begin at the first). */
+  patrolAt?: [EntityId, number][];
   /**
    * § Equipment: the day refresh comes on each `DayPassed` whose day index plus this is a multiple of
    * `REEQUIP_CHECK_DAYS` (T-1448); absent at 0, and in older saves (the refresh days follow the calendar).
