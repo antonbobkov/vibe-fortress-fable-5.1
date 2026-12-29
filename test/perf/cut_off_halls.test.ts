@@ -269,7 +269,7 @@ describe('the played halls, on', () => {
         const t0 = Date.now();
         const code = await new Promise<number | null>((done) => {
           const log = createWriteStream(`${OUT}/${nameOf(name)}.log`);
-          const child = spawn('npx', ['vitest', 'run', '-c', 'vitest.perf.config.ts', FILE, '-t', 'plays H_ONE'], { cwd: dir, env: { ...process.env, H_ONE: name, H_OUT: OUT } });
+          const child = spawn('npx', ['vitest', 'run', '-c', 'vitest.perf.config.ts', FILE, '-t', 'plays H_ONE'], { cwd: dir, env: { ...process.env, H_ONE: resolve(name), H_OUT: OUT } });
           child.stdout.pipe(log, { end: false });
           child.stderr.pipe(log, { end: false });
           child.on('close', (c) => { log.end(); done(c); });
