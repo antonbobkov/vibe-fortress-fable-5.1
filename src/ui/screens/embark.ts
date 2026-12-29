@@ -706,6 +706,14 @@ export class EmbarkScreen implements Screen {
     return s.get('ui.embark.skill_over_max', { name, max: EMBARK_SKILL_MAX_PER_SKILL });
   }
 
+  /** "122 ☼ left to spend: lost at embark.": what the wagon leaves over, while the cheapest thing sold could still be had for it. */
+  leftOver(): string | null {
+    if (this.testing) return null;
+    const n = this.session.budget() - this.session.total();
+    const cheapest = this.registry.table<{ id: string; price: number }>('embarkCatalog').rows.reduce((least, row) => Math.min(least, row?.price ?? least), Infinity);
+    return n >= cheapest ? this.strings.get('ui.embark.left_over', { n: marks(n) }) : null;
+  }
+
   /** "Unspent skill points: Frida Boarcloak 3": the dwarves with points left, which are lost at embark (`02` § Party generation). */
   unspent(): string | null {
     // Testing mode has no point limit, so nothing is left unspent.
@@ -1218,10 +1226,10 @@ export class EmbarkScreen implements Screen {
     label(surface, budgetCol, onRule ? row : row + 1, text, { fg: spent > budget ? t.bad : t.text });
     const reason = this.reason();
     button(surface, 1, row + 2, 'Enter', s.get('ui.embark.embark'), () => this.confirm(), { enabled: reason === null });
-    // A reason Embark is off, else the dwarves whose points would be lost.
-    const unspent = reason === null ? this.unspent() : null;
+    // A reason Embark is off, else what would be lost: the dwarves' points and the money left over.
+    const unspent = reason === null ? [this.unspent(), this.leftOver()].filter((line) => line !== null).join('  ') : '';
     if (reason !== null) label(surface, 18, row + 2, reason, { fg: t.bad, width: surface.cols - 34 });
-    else if (unspent !== null) label(surface, 18, row + 2, unspent, { fg: t.note, width: surface.cols - 34, keys: false });
+    else if (unspent !== '') label(surface, 18, row + 2, unspent, { fg: t.note, width: surface.cols - 34, keys: false });
     button(surface, surface.cols - 12, row + 2, 'Esc', s.get('ui.embark.back'), () => this.leave());
   }
 

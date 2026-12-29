@@ -74,6 +74,13 @@ describe('T-1365 the world map starts on an easy site', () => {
     expect(map.regionId).toBe(visited);
   });
 
+  it('play-test 62: of two alike the one without Beastwood, though it is farther; a place with it before a quiet one', () => {
+    const [woods, plain, quiet] = [id(mid, mid), id(mid + 3, mid), id(mid + 1, mid)];
+    const at = (peril: number, traits: string[]): Partial<RegionRecord> => ({ ...site('temperate_forest'), peril, traits });
+    expect(start(world(new Map([[woods, at(1, ['beastwood'])], [plain, at(1, [])], [quiet, at(0, [])]])))).toBe(plain);
+    expect(start(world(new Map([[woods, at(1, ['beastwood'])], [quiet, at(0, [])]])))).toBe(woods);
+  });
+
   it('the easy and hard biomes are biomes of the table, and none is both', () => {
     const biomes = registry.table('biomes');
     for (const b of [...START_SITE_EASY_BIOMES, ...START_SITE_HARD_BIOMES]) expect(biomes.has(b)).toBe(true);
@@ -82,6 +89,7 @@ describe('T-1365 the world map starts on an easy site', () => {
 
   it('on the standard seeds the cursor starts on a grassland or a forest that lacks nothing, never a wetland', () => {
     const perils = [0, 0, 0, 0, 0];
+    let beastwood = 0;
     for (const seed of ['test-1', 'deep-8980-1', ...Array.from({ length: 30 }, (_, k) => `probe-${k + 1}`)]) {
       const w = generate(seed, WORLD_SIZE_STANDARD, registry);
       const region = start(w);
@@ -90,8 +98,10 @@ describe('T-1365 the world map starts on an easy site', () => {
       expect(START_SITE_EASY_BIOMES, seed).toContain(biome);
       expect(siteLacks(localMapSpec(w, region, registry), registry), seed).toEqual([]);
       perils[w.regions[region]?.peril ?? 4]! += 1;
+      if (w.regions[region]?.traits.includes('beastwood')) beastwood += 1;
     }
     // Goblins visit nearly every one of them, and none is a hard place.
     expect(perils[1]! + perils[2]!).toBeGreaterThanOrEqual(30);
+    expect(beastwood).toBe(0);
   });
 });

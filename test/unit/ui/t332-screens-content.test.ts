@@ -138,7 +138,7 @@ describe('T-332 screens: what each outside screen says', () => {
       const m = /Budget ([\d,]+) ☼ +Spent ([\d,]+) +Left ([\d,]+)$/.exec(r[32]!)!;
       const [budget, spent, left] = [m[1]!, m[2]!, m[3]!].map((n) => Number(n.replace(/,/g, '')));
       expect(spent! + left!, name).toBe(budget);
-      expect(r[33], name).toMatch(/^\[Enter\] Embark +\[Esc\] Back$/);
+      expect(r[33], name).toMatch(/^\[Enter\] Embark +122 ☼ left to spend: lost at embark\. +\[Esc\] Back$/);
     }
   });
 

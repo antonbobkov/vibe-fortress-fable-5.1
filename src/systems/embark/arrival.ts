@@ -29,6 +29,7 @@ import { runeMaxMilli } from '@systems/magic/rune';
 import type { LocalMapSpec } from './spec';
 import type { SupplyLine } from './party';
 import { thaneIndex } from './party';
+import { giveFoundingTrades } from './trades';
 import { spawnTestingItems, type TestingItemLine } from './testing';
 
 /** `02` § Arrival step 5: "Needs start at 20 (mildly hungry, thirsty, rested)". */
@@ -524,6 +525,7 @@ export function arrive(world: World, spec: LocalMapSpec, party: readonly DwarfRe
     spawn({ ...d, needs: ARRIVAL_NEEDS }, tiles[k] as TileIndex, k === thane ? 'thane' : 'none'),
   );
   dwarves.forEach((id, k) => equipStartingClothes(world, id, tiles[k] as TileIndex));
+  giveFoundingTrades(world, party, dwarves);
   // A dwarf who arrives with runecraft (a testing embark) holds its rune already, full (25 § Rune of one's own).
   party.forEach((d, k) => {
     const level = d.skills['runecraft'] ?? 0;

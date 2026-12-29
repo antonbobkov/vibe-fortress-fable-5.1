@@ -705,7 +705,7 @@ This entire document.
 | `SITE_LIST_NAMES` | 2 | Names a row of the world map's site summary lists before "and N more" (*unmeasured*) |
 | `START_SITE_REACH_DIVISOR` | 4 | The world map's starting cursor looks for a site that lacks no essential no farther from the centre than the world's size divided by this (Chebyshev; 16 regions on a standard world), so it never starts in a corner; on thirty standard worlds the site it starts on lies at most 6 regions out (`ui-screens/menus-and-world.md` § World map) |
 | `START_SITE_EASY_BIOMES` | `temperate_grassland`, `temperate_forest` | The biomes of an easy start, which the starting cursor prefers among the sites that lack nothing within its reach (*unmeasured*) |
-| `START_SITE_PERIL_MAX` | 2 | The highest peril at which the starting cursor prefers a place that goblins visit to a quiet one; it takes a worse one after both |
+| `START_SITE_PERIL_MAX` | 2 | The highest peril at which the starting cursor prefers a place that goblins visit to a quiet one; it takes a worse one after both; of places alike in this it takes one without `beastwood` first |
 | `TALE_LINE_ROWS` | 3 | `[v]` opens the tale of a return whose line is among so many last of the log, or not a day old |
 | `LOOSE_GOODS_WORTH` | 50 | Marks of a thing or stack that lies loose for the line to tell of it (*unmeasured*) |
 | `LOOSE_GOODS_DAYS` | 7 | Days it has to lie first |
