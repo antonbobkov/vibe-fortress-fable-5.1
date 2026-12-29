@@ -1032,6 +1032,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.threats.breaker_role.engine': 'catapults',
   'ui.threats.freezing': 'They are freezing where they stand, and will not wait long.',
   'ui.threats.freezing_wreck': 'They are freezing where they stand. When what they are at outside is wrecked they go home.',
+  'ui.threats.waits': 'They wait, and hope that somebody comes out. Left alone, they go home by themselves within {days|day|days}.',
+  'ui.threats.waits.last': 'They wait, and hope that somebody comes out. Left alone, they go home by themselves within a day.',
   'ui.threats.shut_out': 'They find no way in, and wreck what stands outside.',
   'ui.threats.shut_out_nothing': 'They find no way in, and nothing outside to wreck. They will not wait long.',
   'ui.threats.useless.ram.down': 'Their ram cannot come down the stair to the {face}.',
