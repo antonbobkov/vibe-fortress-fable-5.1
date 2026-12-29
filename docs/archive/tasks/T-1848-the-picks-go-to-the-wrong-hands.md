@@ -1,6 +1,8 @@
 # T-1848 — The picks go to the wrong hands
 
-**Source:** [play-test 62](../../reports/audits/2026-12-28-playtest-62.md), finding 1 · **Kind:** bug · **Severity:** medium (it is the first hour of a new game) · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-28.
+
+**Source:** [play-test 62](../../../reports/audits/2026-12-28-playtest-62.md), finding 1 · **Kind:** bug · **Severity:** medium (it is the first hour of a new game) · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 

@@ -1,6 +1,8 @@
 # T-1850 — A harvest that is always next week
 
-**Source:** [play-test 62](../../reports/audits/2026-12-28-playtest-62.md), finding 3 · **Kind:** words · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-28.
+
+**Source:** [play-test 62](../../../reports/audits/2026-12-28-playtest-62.md), finding 3 · **Kind:** words · **Severity:** medium · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
