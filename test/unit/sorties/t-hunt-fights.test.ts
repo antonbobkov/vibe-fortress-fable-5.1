@@ -2,11 +2,16 @@
  * Faults of the hall's own raids found on 2026-12-29 (`02-systems/27-sorties.md` § The fight, *The cave*, *Loot*), each as it was seen.
  */
 import { describe, expect, it } from 'vitest';
+import { contentRegistry } from '@content/loader';
 import { Pocket } from '@app/pocket';
+import { PathingCore } from '@core/pathfinding';
 import type { EntityId } from '@core/types';
 import type { TickContext } from '@core/system';
 import { killCreature } from '@systems/health/tick';
+import { caveGround } from '@systems/sorties/ground-cave';
 import { sortieOn, sortieParty } from '../../scenarios/sortie-caves';
+
+const registry = contentRegistry();
 
 /** The insides of a fight that a test has to see: whether they are found out, and who leads which beast. */
 interface Inside { readonly conduct: { readonly seen: boolean; readonly led: ReadonlyMap<EntityId, EntityId> }; readonly game: { readonly world: { tickContext(system: unknown): TickContext; readonly scheduler: { byId(id: string): unknown } } } }
@@ -32,5 +37,14 @@ describe('what a sneak had in hand as it was found out', () => {
     const r = fight.seal();
     expect([r.outcome, r.dead.map((d) => d.id)]).toEqual(['won', [leader]]);
     expect(r.ours).toEqual([{ key: 'line/0', count: 1 }]);
+  });
+});
+
+describe('a cave under a volcano', () => {
+  // The first two are caves whose way down lay in a corner that its own hole cut off.
+  it.each([105, 113, 1, 2, 3])('lets them down to its pool and to all of its rock (%i)', (n) => {
+    const ground = caveGround({ seed: `g${n}`, rock: 'limestone', volcano: true }, registry);
+    const { connectivity } = new PathingCore(ground.map);
+    for (const [spot, tiles] of Object.entries(ground.spots)) for (const t of tiles) expect(connectivity.reachable(ground.edge, t, 'walker'), spot).toBe(true);
   });
 });
