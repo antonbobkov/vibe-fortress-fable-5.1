@@ -275,7 +275,7 @@ export const COMMAND_FIELDS: Readonly<Record<CommandType, string>> = Object.free
   AssignAnimal: "animalId, dwarfId | chainId | squadId | 0",
   SetBreedingCap: "species, cap",
   ReleaseCaged: "cageId",
-  SetHuntable: "species, on",
+  SetHuntable: "species, on[, anybody]",
   SetLabor: "dwarfId, labor, on",
   SetLaborPriority: "labor, priority",
   CancelJob: "jobId",

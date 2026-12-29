@@ -36,14 +36,14 @@ function inputsLacking(op: WorkshopOperator, recipe: RecipeRow, order: WorkOrder
   return lack;
 }
 
-/** A place for a coffin order: a workshop, the order as it would stand there, and whether it could start now. */
+/** A place for a standing order: a workshop, the order as it would stand there, and whether it could start now. */
 interface Place { readonly id: EntityId; readonly order: WorkOrder; readonly runnable: boolean; readonly lack: number; readonly distance: number }
 
 /**
- * The nearest workshop whose coffin order could start now; else the order whose inputs the stock comes nearest to
+ * The nearest workshop whose order of one of `recipes` could start now; else the order whose inputs the stock comes nearest to
  * giving (the fewest times short), the nearest first.
  */
-function bestPlace(op: WorkshopOperator, recipes: readonly RecipeRow[], zoneId: EntityId, at: TileIndex, need: number): Place | null {
+export function bestPlace(op: WorkshopOperator, recipes: readonly RecipeRow[], zoneId: EntityId, at: TileIndex, need: number): Place | null {
   const map = op.ctx.world.map;
   const entities = op.ctx.world.entities;
   let best: Place | null = null;
@@ -98,6 +98,8 @@ export function keepTombOrders(op: WorkshopOperator): void {
       const order = ws?.orders[i];
       if (ws === undefined || order?.forZoneId === undefined) continue;
       const zoneId = order.forZoneId;
+      // A hospital's order is kept by `hospital-orders.ts`; one of a zone that is gone goes here.
+      if (buildings.zone(zoneId)?.type === 'hospital') continue;
       const need = short.get(zoneId) ?? 0;
       if (need <= 0 || kept.has(zoneId) || moves(op, id, i, order, () => placeFor(zoneId, need))) {
         applyOrderCommand(op, { type: 'RemoveWorkOrder', workshopId: id, index: i });

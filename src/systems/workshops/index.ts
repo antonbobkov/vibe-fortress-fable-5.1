@@ -8,6 +8,7 @@ import { BaseSystem, type InitContext, type TickContext } from '@core/system';
 import { CLOTH_KEPT, FOOD_KEPT, WorkshopOperator } from './operate';
 import { applyOrderCommand, applyWorkerCommand, dropMemorialOrders, dropWishOrders } from './orders';
 import { makeReader, type WorkshopsReader } from './reader';
+import { keepHospitalOrders } from './hospital-orders';
 import { keepTombOrders } from './tomb-orders';
 import type { WorkshopsStateV1 } from './state';
 import { bringWorkshops, fortressDwarves } from './bring';
@@ -114,8 +115,8 @@ export class WorkshopsSystem extends BaseSystem<WorkshopsStateV1> {
     else if (event.type === 'Buried') dropMemorialOrders(op, event['dwarfId'] as number);
     // 12 § Work orders, For the Thane's wish: its orders end with the season, or as soon as the wish is judged.
     else if (event.type === 'SeasonChanged' || event.type === 'WhimJudged') dropWishOrders(op);
-    // 12 § Work orders, Coffins for a tomb: the tombs' standing coffin orders, once a day.
-    else if (event.type === 'DayPassed') keepTombOrders(op);
+    // 12 § Work orders, Coffins for a tomb and For the hospital: the standing orders of both, once a day.
+    else if (event.type === 'DayPassed') { keepTombOrders(op); keepHospitalOrders(op); }
   }
 
   override applyCommand(cmd: Command, _ctx: TickContext): CommandResult {

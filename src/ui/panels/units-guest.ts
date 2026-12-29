@@ -76,11 +76,12 @@ function wants(ctx: Ctx, who: GuestView, words: Record<string, string | number>)
 export function guestTakes(ctx: Ctx, who: GuestView, words: Record<string, string | number>): IdeaRow[] {
   const s = ctx.strings;
   const out: IdeaRow[] = [{ text: said(ctx, who, `takes.${who.kind}`, words), tone: 'text' }];
-  for (const { part, have, need } of who.parts ?? []) {
+  for (const { part, have, need, spoils } of who.parts ?? []) {
     const tier = (n: number): string => s.get(`ui.room_tier.${ctx.registry.table<{ id: string; tier: number }>('roomTiers').ids().find((id) => ctx.registry.table<{ id: string; tier: number }>('roomTiers').byId(id)?.tier === n) ?? 'bare'}`);
     const text = s.get(`ui.guest.part.${part}`, { n: need, tier: tier(need) });
     const enough = have >= need;
     out.push({ text: s.get(enough ? 'ui.inspiration.has' : 'ui.inspiration.lacks', { text }), tone: enough ? 'text' : 'bad', hang: 2, right: part === 'hall' ? tier(have) : s.get('ui.inspiration.have', { have }), rightTone: enough ? 'good' : 'bad' });
+    if (spoils !== undefined) out.push({ text: s.get('ui.midwinter.spoils', { n: spoils }), tone: 'dim', indent: 2 });
   }
   // 28 § The Thane next door: from the yes to the evening the good meals are kept.
   if (who.kind === 'thane' && who.parts !== undefined && (who.phase === 'road' || who.phase === 'guest')) out.push({ text: s.get('ui.guest.kept'), tone: 'dim' });
