@@ -37,3 +37,7 @@ Written before any of its results were read.
 | Wealth | what it is made of on 12-21 and now, from saves there are; then today against `curve` and `meals` | either change is a cause if its arm sells and owns more with the interval above zero; if it only sells more, it is a likely cause and no more |
 
 Whole halls part company at the first changed roll, so a difference between two sweeps is mostly chance: what the interval holds to be zero is reported as not shown, not as no change.
+
+## Progress
+
+- 2026-12-29: the script's mend, its tests, the long halls and the plan are committed. The base sweep is run 52556264898 of Measure (six jobs: today and f09211090, two halls a job). The arms are the branches `t-new-base-arm-pain`, `-curve` and `-meals` (nine jobs, four halls a job), started when the base has two jobs or fewer to go. Left: read both with `scripts/halls-compare.mjs`, the report, `docs/balance-status.md`, CI.
