@@ -268,7 +268,8 @@ export class LaborManagerScreen implements Screen {
       adults += 1;
       for (const labor of labors) {
         const on = want(labor);
-        if (this.enabled(dwarf, labor) === on) continue;
+        // A trade left to better hands (11 § Labors) is sent though it is off: said by hand it stays off.
+        if (this.enabled(dwarf, labor) === on && (on || !this.leftAlone(dwarf, labor))) continue;
         const command: Command = { type: 'SetLabor', dwarfId: dwarf, labor, on };
         this.pending.set(`${dwarf}:${labor}`, { on, tick });
         this.host.submit(command);
@@ -282,6 +283,10 @@ export class LaborManagerScreen implements Screen {
     else if (sent.length === 0) this.notice = s.get('ui.labor_manager.unchanged');
     else this.notice = s.get('ui.labor_manager.changed', { n: sent.length, dwarves: adults });
     return sent;
+  }
+
+  private leftAlone(dwarf: EntityId, labor: string): boolean {
+    return this.host.readers.entities.get(dwarf, C.Labors)?.left?.includes(this.host.registry.table('labors').index(labor)) === true;
   }
 
   /** `Enter` or a click: the cell of `dwarf`, and the same value for every marked dwarf when it is marked. */

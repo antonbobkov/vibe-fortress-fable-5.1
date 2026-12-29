@@ -6380,6 +6380,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.request_misread.5': 'The {civ} thought it was for a feast. They have brought {n} {goods}.',
   'announce.request_misread.words': 'four,five,six,seven,eight,nine,ten,eleven,twelve,thirteen,fourteen,fifteen,sixteen,seventeen,eighteen,nineteen,twenty',
   'announce.immigrants_feast': 'They had heard of the feast.',
+  // 21 § Arrival, Their work; 11 § Labors, Trades left to better hands.
+  'announce.immigrants_trades': 'They do the plain work and the trades they know, and leave the rest to the better hands we have ([l]).',
+  'announce.trades_taken_up': '{name} was our last good hand at {trades}. {n|dwarf|dwarves} who had left it to better hands {n|!takes|!take} it up.',
   'announce.immigrants_heard.grand': 'They had heard of {room}.',
   'announce.immigrants_heard.royal': 'The whole road talks of {room}, they say.',
   'announce.immigrants_heard.feast': 'They had heard of the feast, and of {room}.',

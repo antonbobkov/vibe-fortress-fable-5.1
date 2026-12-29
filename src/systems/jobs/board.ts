@@ -22,6 +22,7 @@ import { keptGround, placesNotPast, supplyPlaces } from '@systems/dwarves/foe-gr
 import { shelterArea, type ShelterArea } from '@systems/dwarves/shelter';
 import { AMMO_FETCH } from '@systems/foraging/constants';
 import { BANDAGE_TICKS, BLOOD_DEATH_PERCENT, CARE_PARTY_MIN, HEALTH_TICKS } from '@systems/health/constants';
+import { wasKilled } from '@systems/health/tick';
 import { bleedsOn, medicNear } from '@systems/health/wounds';
 import { DeathPlaces, type DeathView } from './death-place';
 import { choose, effectivePriority, estDistance, type Candidate, type Xyz } from './assign';
@@ -59,6 +60,7 @@ import type { ItemFilter, Job, JobInput, JobsStateV1, Tool } from './state';
 import { stepWorker } from './steps';
 import { IRON_TOOL_PERMILLE, PACED_TOOLS, toolPaceOf } from './tool-pace';
 import { applySetLabor } from './commands';
+import { leaveTrades, takeUpTrades } from './trades';
 
 export interface JobTypeRow {
   readonly id: string;
@@ -367,6 +369,10 @@ export class JobBoard implements JobsApi, JobSink {
   /** `JobsApi.setLabor`: `SetLabor`'s rule, for another system's command (25's apprentices). */
   setLabor(workerId: EntityId, labor: string, on: boolean): boolean {
     return applySetLabor(this, { type: 'SetLabor', dwarfId: workerId, labor, on }).ok;
+  }
+
+  leaveTrades(workerId: EntityId, labors: readonly string[]): void {
+    leaveTrades(this, workerId, labors);
   }
 
   isChild(workerId: EntityId): boolean {
@@ -2998,6 +3004,8 @@ export class JobBoard implements JobsApi, JobSink {
 
   /** Called before worker removal; the later death event repeats this idempotently. */
   workerDied(workerId: EntityId, deathTile = this.workerTile(workerId)): void {
+    const taken = takeUpTrades(this, workerId, (id) => wasKilled(this.world.entities, id));
+    if (taken !== null) this.emit({ type: 'TradesTakenUp', id: workerId, name: this.world.entities.get(workerId, C.Creature)?.name ?? '', labors: taken.labors, ids: taken.ids });
     const worker = this.world.entities.get(workerId, C.Worker);
     const equipment = this.world.entities.get(workerId, C.Equipment);
     const worn = new Set(equipment === undefined ? [] : [equipment.weapon, equipment.shield,

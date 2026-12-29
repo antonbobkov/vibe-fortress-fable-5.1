@@ -1163,6 +1163,12 @@ export class AnnouncementLog {
     return name === '' ? this.strings.get('announce.immigrants_heard.the_room', { room }) : this.strings.get('announce.immigrants_heard.whose_room', { name, room });
   }
 
+  /** 21 § Arrival, Their work: that newcomers left some trades to better hands. */
+  private tradesTail(fields: Record<string, unknown>, type: string, readers: ReaderSet): string | null {
+    if (type !== 'ImmigrantsArrived' || !immigrantIds(fields).some((id) => (readers.entities.get(id, C.Labors)?.left?.length ?? 0) > 0)) return null;
+    return this.strings.get('announce.immigrants_trades');
+  }
+
   /** 21 § Evaluation: what a wave had heard of: a midwinter feast, a fine room, or both; and a traveller who stays. */
   private feastTail(fields: Record<string, unknown>, type: string, readers: ReaderSet): string | null {
     if (type !== 'ImmigrantsArrived') return null;
@@ -1609,6 +1615,12 @@ export class AnnouncementLog {
     if (event.type === 'PlaceLearned' && (fields['from'] === 'tracks' || fields['from'] === 'ruin')) key = `announce.place_learned.${fields['from']}`;
     if (event.type === 'CaptiveReturned' && params['folk'] !== undefined && (fields['how'] === 'freed' || fields['how'] === 'walked')) key = 'announce.sortie.captive_back.fetched';
     if (event.type === 'ImmigrantsArrived') key = this.immigrantsLine(fields, readers, params) ?? key;
+    // 11 § Labors, Trades left to better hands.
+    if (event.type === 'TradesTakenUp') {
+      const labors = this.registry.table<NamedRow>('labors');
+      params['trades'] = listText(this.strings, stringsOf(fields['labors']).map((id) => (labors.byId(id)?.name ?? id).toLowerCase()), 'and');
+      params['n'] = (fields['ids'] as readonly EntityId[]).length;
+    }
     // A breach that names no cavern or place keeps the plain line.
     if ((event.type === 'CavernBreached' || event.type === 'CavernOpened') && (typeof fields['cavern'] !== 'number' || params['x'] === undefined)) key = 'announce.cavern_breached_unplaced';
     // T-1783: with what lives there all on far shores, nothing can walk in, and the line says that.
@@ -1713,7 +1725,8 @@ export class AnnouncementLog {
     const own = stay.length > 0 ? this.strings.get('announce.alert_changed.stay', { n: stay.length, squads: this.squadNames(readers, stay) }) : raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.spentTail(fields, readers) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type, readers) ?? this.depotTail(event, readers) ?? this.roomTail(event, readers);
     // 27: who of ours is out and does not know of it.
     const abroad = event.type === 'ThreatWarning' ? awayWarned({ readers, registry: this.registry, strings: this.strings }) : null;
-    const tail = own === null ? abroad : abroad === null ? own : `${abroad} ${own}`;
+    const tails = [abroad, own, this.tradesTail(fields, event.type, readers)].filter((part) => part !== null);
+    const tail = tails.length === 0 ? null : tails.join(' ');
     const text = tail === null ? said : `${said} ${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
