@@ -216,6 +216,7 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | What the hall tells of him | A dwarf's card says what the log used to forget: whom he carried to the grave, what he slew, whose wake he sat at, that the cat has him, and that he was found under the table after the guests had gone home (T-1826) | 24 § Inspection, *What the hall tells of him* | `persons` of the UI's state |
 | No two stones alike | The dead lie under their craft, "Cook and Thane", not "Recruit"; no two epitaphs in a hall end with the same words; the last of the first seven has a line of his own; and at the harvest fire the dead do not correct the tale (T-1826) | 24 § Inspection, *Epitaphs* | `lastSentences` |
 | Quiet weeks | When nothing has happened to anybody for days, the log says one small true thing: who has not been outside since the snow, who still lays two places, who sleeps in a bed another made, who has one friend. Seventy-nine of them, each only when it is so, none twice in three years (T-1826) | 24 § Announcements and the log, *Quiet weeks* | `QUIET_LINES` |
+| Fine meals are money | A hundred fine meals of plain dimcap bought an anvil and 27 bars and coals from the caravan. "And who is to eat it all before it spoils?" the traders say, and pay half for the last of them ([play-test 62](../reports/audits/2026-12-28-playtest-62.md)) | 21, the caravan's prices | The half price after 30 is the brake; keep, unless the owner says otherwise |
 
 ## Candidates, not yet planned
 

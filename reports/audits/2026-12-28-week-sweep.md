@@ -119,9 +119,9 @@ p1-2 lost its 42 to two sieges of 32, in Years 6 and 9, the second of which got 
 | What | Where |
 |---|---|
 | Soldiers crowd onto a stair's end and bleed out there one by one | T-1836, being built |
-| A haul goes again and again to a dwarf shut in beside the holder (64 times in a day) | [task](../../docs/work/T-1845-a-haul-to-one-shut-in-beside-the-holder.md) |
-| A healer turns back from the same patient thirty times in a day, with a foe about | [task](../../docs/work/T-1846-a-healer-turns-back-thirty-times.md) |
-| Goods lie kept for work that nobody takes up | [task](../../docs/work/T-1847-goods-kept-for-work-nobody-takes-up.md) |
+| A haul goes again and again to a dwarf shut in beside the holder (64 times in a day) | [task](../../docs/archive/tasks/T-1845-a-haul-to-one-shut-in-beside-the-holder.md) |
+| A healer turns back from the same patient thirty times in a day, with a foe about | [task](../../docs/archive/tasks/T-1846-a-healer-turns-back-thirty-times.md) |
+| Goods lie kept for work that nobody takes up | [task](../../docs/archive/tasks/T-1847-goods-kept-for-work-nobody-takes-up.md) |
 
 Seen in random play, and not followed up:
 
