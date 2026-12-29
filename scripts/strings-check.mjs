@@ -321,6 +321,7 @@ export const LITERAL_ALLOWED = new Map([
   // The command type `Designate` (command-catalog.md), one word with one capital.
   ['src/ui/barrows.ts', ['Designate']],
   ['src/ui/dig-ways.ts', ['Designate']],
+  ['src/ui/left-out.ts', ['Designate']],
   ['src/ui/panels/designate.ts', ['Designate']],
   ['src/ui/panels/rooms.ts', ['Designate']],
   ['src/app/playground.ts', ['Designate']],
