@@ -87,17 +87,27 @@ export class MemoryStorage implements StorageAdapter {
   }
 }
 
+/** The error to give for a request or a transaction that failed. */
+function failure(error: DOMException | null): Error {
+  if (error !== null && error.name === 'QuotaExceededError') return new StorageQuotaError(error.message);
+  return error ?? new Error('IndexedDB request failed');
+}
+
 function wrap<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     request.onsuccess = (): void => resolve(request.result);
-    request.onerror = (): void => {
-      const error = request.error;
-      if (error !== null && error.name === 'QuotaExceededError') {
-        reject(new StorageQuotaError(error.message));
-        return;
-      }
-      reject(error ?? new Error('IndexedDB request failed'));
-    };
+    request.onerror = (): void => reject(failure(request.error));
+  });
+}
+
+/**
+ * A transaction that writes is done once it is complete, not when its requests succeed: Chrome finds a full
+ * disk only as it commits, after the put has succeeded, and undoes it.
+ */
+function written(tx: IDBTransaction): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    tx.oncomplete = (): void => resolve();
+    tx.onabort = (): void => reject(failure(tx.error));
   });
 }
 
@@ -125,10 +135,18 @@ export class IndexedDbStorage implements StorageAdapter {
         }
       };
       request.onsuccess = (): void => {
-        this.db = request.result;
-        resolve(request.result);
+        const db = request.result;
+        this.db = db;
+        // The browser may shut it (its data cleared, its disk gone): the next save opens it again.
+        db.onclose = (): void => {
+          if (this.db === db) this.close();
+        };
+        resolve(db);
       };
-      request.onerror = (): void => reject(request.error ?? new Error('IndexedDB open failed'));
+      request.onerror = (): void => {
+        this.opening = null;
+        reject(request.error ?? new Error('IndexedDB open failed'));
+      };
     });
     return this.opening;
   }
@@ -138,9 +156,15 @@ export class IndexedDbStorage implements StorageAdapter {
     return db.transaction(store, mode).objectStore(store);
   }
 
-  async put(store: StoreName, key: string, value: unknown): Promise<void> {
+  private async write(store: StoreName, ask: (objectStore: IDBObjectStore) => IDBRequest): Promise<void> {
     const objectStore = await this.transaction(store, 'readwrite');
-    await wrap(objectStore.put(value, key));
+    const done = written(objectStore.transaction);
+    ask(objectStore);
+    await done;
+  }
+
+  async put(store: StoreName, key: string, value: unknown): Promise<void> {
+    await this.write(store, (objectStore) => objectStore.put(value, key));
   }
 
   async get<T>(store: StoreName, key: string): Promise<T | undefined> {
@@ -164,13 +188,11 @@ export class IndexedDbStorage implements StorageAdapter {
   }
 
   async delete(store: StoreName, key: string): Promise<void> {
-    const objectStore = await this.transaction(store, 'readwrite');
-    await wrap(objectStore.delete(key));
+    await this.write(store, (objectStore) => objectStore.delete(key));
   }
 
   async clear(store: StoreName): Promise<void> {
-    const objectStore = await this.transaction(store, 'readwrite');
-    await wrap(objectStore.clear());
+    await this.write(store, (objectStore) => objectStore.clear());
   }
 
   close(): void {
