@@ -156,7 +156,7 @@ Strings: `ui.menu.tutorial` "Tutorial", `ui.busy.tutorial` "Making the tutorial 
 
 Generate runs synchronously. On return, the screen shows the completed preview and the final stage at 100%.
 
-While the seed field has the focus its keys stand beside it, dim: `[Enter] done` (Generate's own `[g]` is on its button, so it is not said twice); on a grid too narrow for them there, beside Generate.
+While the seed field has the focus its keys stand beside it, dim: `[Enter] done` (Generate's own `[g]` is on its button, so it is not said twice); on a grid too narrow for them there, beside Generate. A letter is typed there, so `random` shows no `[r]` while the field has the focus, and once the seed is typed in, Generate shows no `[g]` either and the words beside the field are `[Enter] done, then [g] generates` (an untouched seed takes `g` as Generate).
 
 On a large screen (at least `FRONT_WIDE_COLS` columns and `FRONT_WIDE_ROWS` rows; 137 × 77 cells at 1920 × 1080) the screen takes the room: the preview is a square, as tall as the screen less four rows and no wider than the columns the setup leaves (where that holds the chosen size, the largest whole number of cells a region that fits: a standard world a region a cell at 1920 × 1080), on the left, and the setup stands in a column `FRONT_SIDE_COLS` wide on its right, the two centred together: from the box's second row the title, the seed, the size and Generate as sketched, then the stage line, the land, mountain, river and volcano figures a row under it, and `[Enter] Continue to the map` and `[Esc] Back` under them, a row apart. Each cell of the larger preview samples the world as the small one does.
 

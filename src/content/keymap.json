@@ -1412,12 +1412,12 @@
   {
     "context": "labor_manager",
     "key": "+",
-    "action": "labor priority up / down"
+    "action": "labor later / sooner (1 comes first)"
   },
   {
     "context": "labor_manager",
     "key": "-",
-    "action": "labor priority up / down"
+    "action": "labor later / sooner (1 comes first)"
   },
   {
     "context": "labor_manager",
@@ -1457,7 +1457,7 @@
   {
     "context": "labor_manager",
     "key": "=",
-    "action": "labor priority up / down"
+    "action": "labor later / sooner (1 comes first)"
   },
   {
     "context": "labor_templates",

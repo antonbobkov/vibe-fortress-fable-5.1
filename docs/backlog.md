@@ -21,8 +21,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1810 | [Keep out of the cavern, and the wounded below](work/T-1810-keep-out-of-the-cavern.md) | [play-test 59](../reports/audits/2026-12-27-playtest-59.md) | — | open |
 | T-1823 | [A garden, and flowers that one can see](work/T-1823-a-garden.md) | [play-test 60](../reports/audits/2026-12-27-playtest-60.md) | — | open |
 | T-1829 | [What can be made on top](work/T-1829-what-can-be-made-on-top.md) | the owner, 2026-12-27 | — | open |
-| T-1851 | [The dead one who is always late](work/T-1851-the-dead-one-who-is-always-late.md) | [play-test 62](../reports/audits/2026-12-28-playtest-62.md) | — | open |
-| T-1852 | [Small words of the first year](work/T-1852-small-words-of-the-first-year.md) | [play-test 62](../reports/audits/2026-12-28-playtest-62.md) | — | open |
 | T-1853 | [A dwarf stands where nobody can stand, in a flood](work/T-1853-a-dwarf-in-the-flood.md) | the mend of T-1846, 2026-12-28 | — | open |
 | T-1854 | [Raids and sieges at perils 1 to 3 kill more than a week ago](work/T-1854-raids-and-sieges-kill-more.md) | [week sweep](../reports/audits/2026-12-28-week-sweep.md) | — | open |
 | T-1855 | [Ask before a raid that cannot win](work/T-1855-ask-before-a-raid-that-cannot-win.md) | [raids after](../reports/audits/2026-12-28-raids-after.md) | — | open |

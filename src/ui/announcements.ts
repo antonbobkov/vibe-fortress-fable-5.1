@@ -78,7 +78,7 @@ import { brinkWords, farShoreFinds, farShoreParams, feastTile, paleFrom, vaultHo
 import { oreSignWords } from './ore-hint';
 import { longestOtherBeds } from './other-beds';
 import { placedWait } from './placed-wait';
-import { inClosedCavern, infectionCare, killedByOurs, orderWaitingFor, othersWell, pileFull, quarry, rotPiles, wantsRoom } from './small-lines';
+import { inClosedCavern, hasRiver, infectionCare, killedByOurs, orderWaitingFor, othersWell, pileFull, quarry, rotPiles, wantsRoom } from './small-lines';
 import type { SortiesReader } from '@systems/sorties';
 import type { OpenHall } from '@systems/threats';
 import type { PocketTaking } from '@core/pocket';
@@ -1199,7 +1199,7 @@ export class AnnouncementLog {
     return readers.of<DwarvesReader>('10').holder('broker') === 0 ? this.strings.get('ui.trade.wait.no_broker') : null;
   }
 
-  /** 10 § The midwinter feast: the dead it drank to first, in a line of their own after the feast's (T-1637); none, no line. */
+  /** 10 § The midwinter feast, § The harvest evening: the dead it drank to first, in a line of their own after the feast's (T-1637); none, no line. */
   private feastMourned(names: readonly string[], tick: number, focus: TileIndex | undefined): void {
     if (names.length === 0) return;
     const told = names.slice(-NAMES_READ).reverse();
@@ -1494,9 +1494,9 @@ export class AnnouncementLog {
       this.seen.add(event.type);
     }
     let key = spec.keyField === undefined ? spec.stringKey : `${spec.stringKey}.${String(fields[spec.keyField])}`;
-    // 06 § Registrations: "The river runs again." only on a map whose outdoor water froze since the last spring line.
+    // 06 § Registrations: a word of the ice only on a map whose outdoor water froze since the last spring line, and of the river only where one runs (T-1852).
     if (event.type === 'SeasonChanged' && fields['season'] === 0) {
-      if (this.history.waterFroze === true) key = 'announce.season.0_thaw';
+      if (this.history.waterFroze === true) key = hasRiver(readers) ? 'announce.season.0_thaw' : 'announce.season.0_ice';
       this.history.waterFroze = false;
     }
     // §4.5: "drop the clause when 0" children came.
@@ -1678,8 +1678,14 @@ export class AnnouncementLog {
     // 18 § What a grave wants back.
     if (event.type === 'GraveRobbed' && params['n'] === 1) key = 'announce.grave.robbed_one';
     if (event.type === 'BeastRobbed' && event['out'] === true) key = 'announce.beast.robbed_out';
-    if (event.type === 'GraveWalkerGone' && fields['how'] === 'dawn' && fields['again'] !== true) key = 'announce.grave.gone.dawn_last';
-    if (event.type === 'GraveWalkerGone' && fields['how'] === 'slain' && params['killer'] === undefined) key = 'announce.grave.gone.slain_plain';
+    if (event.type === 'GraveWalkerGone') {
+      if (fields['how'] === 'slain') {
+        const by = Number(fields['killerId'] ?? 0) as EntityId;
+        if (readers.entities.has(by, C.Building)) key = 'announce.grave.gone.slain_trap';
+        else if (params['killer'] === undefined) key = 'announce.grave.gone.slain_plain';
+      } else if (fields['how'] !== 'has' && fields['again'] !== true) key = 'announce.grave.gone.dawn_last';
+      else if (fields['how'] === 'dawn' && (fields['took'] as readonly unknown[] | undefined)?.length) key = 'announce.grave.gone.dawn_part';
+    }
     // A tunnel line with no tile keeps a line with no side.
     if ((tunnel || event.type === 'EngravingDefaced') && params['side'] === undefined) key = TUNNEL_UNPLACED[key] ?? key;
     // 14 § Room behaviors, Bedroom: who has taken the dormitory, by title when he has one (T-1643).
@@ -1777,7 +1783,7 @@ export class AnnouncementLog {
     // 21 § Registrations: the newcomers a named wave's line names, in its order.
     if (key === 'announce.immigrant_named' || key === 'announce.immigrants_named') done.line.named = immigrantIds(fields);
     if (event.type === 'ImmigrantsArrived') this.tradesLeft(fields, readers, tick);
-    if (event.type === 'MidwinterFeast') this.feastMourned(stringsOf(fields['names']), tick, focus);
+    if (event.type === 'MidwinterFeast' || event.type === 'HarvestEvening') this.feastMourned(stringsOf(fields['names']), tick, focus);
     if (dwarfDeath && typeof creatureId === 'number') this.rememberDeath(creatureId, done.line, key, params, tick);
     return done;
   }
@@ -3865,7 +3871,7 @@ const BLAST_UNPLACED: Readonly<Record<string, string>> = {
 };
 
 /** 18 § The revenant: the lines that name a place. */
-const REVENANT_PLACED: ReadonlySet<string> = new Set(['RevenantKnown', 'RevenantStirs', 'RevenantRose', 'RevenantRested', 'GraveWalkerCame']);
+const REVENANT_PLACED: ReadonlySet<string> = new Set(['RevenantKnown', 'RevenantStirs', 'RevenantRose', 'RevenantRested', 'GraveWalkerCame', 'GraveWalkerGone']);
 
 const PLACE_KEYS = ['defenderId', 'attackerId', 'victimId', 'id', 'creatureId', 'itemId', 'dwarfId', 'animalId', 'hunterId', 'targetId',
   'killerId', 'thaneId', 'minerId', 'finderId', 'casterId', 'crafterId', 'smithId', 'coffinId', 'cageItemId', 'trapId', 'buildingId'] as const;

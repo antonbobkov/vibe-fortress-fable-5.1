@@ -19,12 +19,20 @@ async function fortressGame(): Promise<Game> {
   return game;
 }
 
+/** A map with a river over it, or with the sea alone (T-1852). */
+function withRiver(game: Game, river: boolean): void {
+  const terrain = game.host.world.readers.of<{ spec(): object | null }>('03');
+  const spec = terrain.spec();
+  terrain.spec = () => ({ ...spec, river: river ? { inflowEdges: ['n'], outflowEdge: 's', class: 'river' } : null });
+}
+
 const spring = (year: number): never => ({ type: 'SeasonChanged', season: 0, year }) as never;
 const lastText = (game: Game): string | undefined => game.fortress.log.lines.at(-1)?.text;
 
 describe('T-NEW the spring line names the river only when water froze', () => {
   it('a spring with no ice since the last says only the season; one after a freeze says the river runs again, once', async () => {
     const game = await fortressGame();
+    withRiver(game, true);
     game.fortress.onEvents([spring(2)]);
     expect(lastText(game)).toBe('Spring, Year 2.');
     game.fortress.onEvents([{ type: 'TileFrozen', tile: 5 } as never]);
@@ -41,6 +49,15 @@ describe('T-NEW the spring line names the river only when water froze', () => {
     game.fortress.onEvents([{ type: 'TileFrozen', tile: 5 } as never, { type: 'SeasonChanged', season: 3, year: 5 } as never]);
     expect(lastText(game)).toBe('Winter, Year 5.');
     expect(game.ui.waterFroze).toBe(true);
+  });
+
+  it('T-1852: with the sea alone it is the ice that breaks up, not a river that runs', async () => {
+    const game = await fortressGame();
+    withRiver(game, false);
+    game.fortress.onEvents([{ type: 'TileFrozen', tile: 5 } as never, spring(2)]);
+    expect(lastText(game)).toBe('Spring, Year 2. The ice breaks up.');
+    game.fortress.onEvents([spring(3)]);
+    expect(lastText(game)).toBe('Spring, Year 3.');
   });
 
   it('the memory is saved in the UI section and restored on load', async () => {

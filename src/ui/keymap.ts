@@ -224,7 +224,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'toggle the labor (for every marked dwarf when the row is marked)': 'toggle',
   'whole row on / off': 'toggle_row',
   'whole column on / off (the marked dwarves, or everyone)': 'toggle_column',
-  'labor priority up / down': 'adjust',
+  'labor later / sooner (1 comes first)': 'adjust',
   'set the labor priority': 'priority',
   'profession templates': 'templates',
   'jump to the next labor starting with that letter (Shift and the letter for a, c, t)': 'letter_jump',

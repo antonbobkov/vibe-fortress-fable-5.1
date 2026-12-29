@@ -605,7 +605,8 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   const graves = threats?.graves?.() ?? [];
   const wants = graves.find((g) => g.walks !== 0) ?? [...graves].sort((a, b) => a.due - b.due)[0];
   if (wants !== undefined) {
-    for (const part of wrapHang(ctx.strings.get(`ui.threats.grave.${wants.walks === 0 ? 'owed' : 'walks'}`, { place: placeWords(ctx, wants.place), date: dayWords(Math.max(wants.due, ctx.readers.calendar.tick)) }), width, 2)) {
+    const how = wants.walks !== 0 ? 'walks' : wants.rests !== undefined ? 'rests' : 'owed';
+    for (const part of wrapHang(ctx.strings.get(`ui.threats.grave.${how}`, { place: placeWords(ctx, wants.place), date: dayWords(Math.max(wants.due, ctx.readers.calendar.tick)), ...ctx.readers.map.unpack(wants.rests ?? 0) }), width, 2)) {
       if (row >= rect.row + rect.rows) break;
       label(s, col, row, part, { fg: t.alert, width, keys: false });
       row += 1;

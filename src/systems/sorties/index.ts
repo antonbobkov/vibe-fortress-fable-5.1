@@ -50,7 +50,7 @@ export { caveBeast, caveBeasts, foundStrength, placeHolders, placeStrength, plac
 export { lostAt } from './held';
 export type { LostThing } from './grudge-things';
 export { lostKey, type GrudgeEnd, type GrudgeLine, type GrudgeNews, type GrudgeView, type LostDwarf } from './grudge';
-export { goodAnswers } from './lacks';
+export { goodAnswers, materialAnswers } from './lacks';
 export { cagesFor, comesOnARope } from './loot';
 export { SETTLEMENT } from './steading';
 export { drawHolds, goodWorth, type HeldGood, type SortOfGood } from './holds';

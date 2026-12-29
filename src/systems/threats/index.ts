@@ -388,7 +388,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       // 18 § Siege breakers: the schedule preview's breakers, at the schedule peril.
       () => breakerPreview(this.registry, this.peril + this.renownStep, this.traits, this.schedule),
       () => (this.revenant === null ? null : { ...this.revenant, due: revenantDue(this.revenant, ctx.world.calendar.tick, !this.wasDaylight) }),
-      () => this.graves.map(({ place, due, walks, things }) => ({ place, due, walks: walks?.id ?? 0, things: things.length })),
+      () => this.graves.map(({ place, due, walks, things, rests }) => ({ place, due, walks: walks?.id ?? 0, things: things.length, ...(rests === undefined ? {} : { rests }) })),
       () => mistSeen(this.mist, ctx.world.entities),
       (art) => captainArtSeen(ctx.registry, art, artifactRecords(ctx)),
       () => beastOutlook(this.beasts, this.hall(ctx.readers), ctx.world.calendar.tick, ctx.registry),
@@ -420,7 +420,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // 18 § What a grave wants back; § Great beasts, A lair robbed.
     ctx.register.announcement('WebsHold', { severity: 'alert', stringKey: 'announce.webs_hold', keyField: 'of' });
     ctx.register.announcement('GraveRobbed', { severity: 'alert', stringKey: 'announce.grave.robbed' });
-    ctx.register.announcement('GraveWalkerCame', { severity: 'alert', stringKey: 'announce.grave.came' });
+    ctx.register.announcement('GraveWalkerCame', { severity: 'alert', stringKey: 'announce.grave.came', keyField: 'how' });
     ctx.register.announcement('GraveWalkerGone', { severity: 'note', stringKey: 'announce.grave.gone', keyField: 'how' });
     ctx.register.announcement('BeastRobbed', { severity: 'alert', stringKey: 'announce.beast.robbed' });
     // 25 § Hexers, The bone-caller: said under the warning, with the bodies it could raise.
