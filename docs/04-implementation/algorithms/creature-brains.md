@@ -175,7 +175,7 @@ tickAnimal(id): W = Wild[id] or T = Tame[id]
             else if grazer and grass within 6: W.state='graze' else W.state='wander'
     graze:  walk to grass; on arrival GrassGrazed; wait GRAZE_TICKS; state='idle'
     wander: walk to random tile within WANDER_RADIUS of homeChunk; on arrival or WANDER_TIMEOUT_TICKS: 'idle'
-    flee:   goal = argmax over tiles within perception of Σ dist to threats (sampled 8 directions × 6 steps); if edge within perception: 'leave'; after FLEE_TICKS with no threat: 'idle'
+    flee:   goal = argmax over tiles within perception of Σ dist to threats (sampled 8 directions × 6 steps); if edge within perception and an edge tile it can come to: 'leave'; after FLEE_TICKS with no threat: 'idle'
     hunt:   if not W.hungry: 'idle'
             target = combat.targetOf(id) if alive else quarry(id); none or on another level: 'idle'
             if animal target no longer meets the pack size limit: clear target; 'idle'
@@ -203,7 +203,7 @@ tickAnimal(id): W = Wild[id] or T = Tame[id]
             on AttackResolved against another creature within NOISE_RADIUS of it, same level (T-540): roll noiseChance(NOISE_FIGHT_PERMILLE, dist to the struck creature); woken: wakeToNoise(attacker)
             wakeToNoise(src): blood < fleeBlood (aggressive: its own percent): 'flee' from src; else 'idle' with the ordinary idle wait
             noiseChance(loud, d) = d > NOISE_RADIUS ? 0 : floor(loud * (NOISE_RADIUS + 1 - max(1, d)) / NOISE_RADIUS), divided by HEAVY_SLEEPER_NOISE_DIVISOR for W.heavySleeper; a roll is drawn only when it is above 0
-    leave:  walk to nearest edge tile; on arrival: despawn (AnimalLeft)
+    leave:  walk to nearest edge tile; on arrival: despawn (AnimalLeft); no edge tile it can come to: despawn unless a dwarf sees it, else 'flee' if threats, else stay
   moveAlongPath(id)
 ```
 

@@ -26,7 +26,7 @@
  *           NOISE_RADIUS rolls (louder in metal armour), as does any fight within it (index.ts):
  *           woken so (wakeToNoise), below the flee percent flee the noise, else idle; a heavy
  *           sleeper's noise chances are a tenth
- *   leave:  walk to the nearest edge tile; despawn on arrival (AnimalLeft)
+ *   leave:  walk to the nearest edge tile; despawn on arrival (AnimalLeft), or where it is with no way to one and no dwarf in sight
  *   struck (strikeBack, T-538): an aggressive animal in idle, graze, wander or eat attacks the
  *           striker, defending the striker's tile; below a species flee percent it flees instead
  * ```
@@ -642,9 +642,10 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
       break;
     }
     case 'flee': {
-      if (fleesOffMap(host, id)) {
+      const edge = edgeToFleeTo(host, id);
+      if (edge >= 0) {
         next.state = 'leave';
-        walk(host, ctx, id, edgeTile(host, id));
+        walk(host, ctx, id, edge);
         break;
       }
       if (threats.length === 0) {
@@ -791,7 +792,13 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
       // animal walked to and fro between two edge tiles.
       const walking = host.movement?.walkTarget(id) ?? -1;
       const edge = walking >= 0 && isEdgeTile(host.map, walking) ? walking : edgeTile(host, id);
-      if (edge < 0 || walk(host, ctx, id, edge) === 'arrived' || isEdgeTile(host.map, at)) host.despawn(id);
+      if (edge < 0) {
+        // T-1868: with no way out it is gone where it is, but not before a dwarf's eyes: there it runs from him, or stays.
+        if (nearestDwarf(host, at, NEAR_DWARF_RADIUS) === 0) host.despawn(id);
+        else if (threats.length > 0) startFlee(host, ctx, id, next, threats);
+        break;
+      }
+      if (walk(host, ctx, id, edge) === 'arrived' || isEdgeTile(host.map, at)) host.despawn(id);
       break;
     }
     default:
@@ -986,10 +993,14 @@ function toIdle(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): void 
   host.movement?.stopWalking(id);
 }
 
-/** One that runs with an edge in sight is off the map: but not vermin, which lives here (08 § Vermin), nor the one of its kind (the pale hart). */
-function fleesOffMap(host: BrainHost, id: EntityId): boolean {
+/**
+ * The edge tile that one that runs with an edge in sight makes for, off the map; -1 when it can come to none and runs on
+ * (T-1868), and for vermin, which lives here (08 § Vermin), and the one of its kind (the pale hart).
+ */
+function edgeToFleeTo(host: BrainHost, id: EntityId): TileIndex {
   const species = speciesOf(host, id);
-  return !host.facts.isVermin(species) && !host.facts.isOnly(species) && edgeWithinPerception(host, id);
+  if (host.facts.isVermin(species) || host.facts.isOnly(species) || !edgeWithinPerception(host, id)) return -1;
+  return edgeTile(host, id);
 }
 
 export function startFlee(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild, threats: readonly EntityId[]): void {
@@ -997,9 +1008,10 @@ export function startFlee(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
   delete w.defendFrom;
   delete w.unseenSince;
   ctx.emit({ type: 'CreatureFled', id, from });
-  if (fleesOffMap(host, id)) {
+  const edge = edgeToFleeTo(host, id);
+  if (edge >= 0) {
     w.state = 'leave';
-    walk(host, ctx, id, edgeTile(host, id));
+    walk(host, ctx, id, edge);
     return;
   }
   w.state = 'flee';
