@@ -707,6 +707,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       (m, tile) => this.breakerInShot(ctx, m, tile, breakers),
       this.options.toComrades,
       this.calls,
+      this.raid === null && this.inside === null,
     );
 
     // Step barracks & archery range training

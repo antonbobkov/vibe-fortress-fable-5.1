@@ -18,6 +18,7 @@ import type { BodyState, Fallen } from './lingering';
 import type { TitleName } from './state';
 import type { WhimBed, WhimPiece } from './whims';
 import { isUnclothed } from './clothing';
+import { isSenseless } from '@systems/combat/factions';
 
 export interface DwarvesReader {
   /** Every living dwarf, ascending. */
@@ -171,7 +172,7 @@ export function makeReader(entities: EntityStore, registry: Registry, titles: ()
     fledFrom: (id) => {
       const brain = entities.get(id, C.Brain);
       const from = brain?.fledFrom ?? 0;
-      return from !== 0 && tick() - (brain?.fledTick ?? 0) < FLED_AVOID_TICKS && entities.alive(from) && entities.get(id, C.Soldier)?.onDuty !== true ? from : 0;
+      return from !== 0 && tick() - (brain?.fledTick ?? 0) < FLED_AVOID_TICKS && entities.alive(from) && !isSenseless(entities, from) && entities.get(id, C.Soldier)?.onDuty !== true ? from : 0;
     },
     bedHolder,
     isTipsy: tipsy,

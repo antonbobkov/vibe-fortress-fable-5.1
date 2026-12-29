@@ -39,7 +39,7 @@ import { Activities, hallStand, wagonStand, drinkingWater } from './activities';
 import { watchPyre } from './pyre-watch';
 import { Mourning } from './mourning';
 import { bitingCold, wagonOutOfCold } from './shelter';
-import { wentAstray } from '@systems/combat/factions';
+import { isSenseless, wentAstray } from '@systems/combat/factions';
 import { SMOKE_RADIUS } from '@systems/materials/constants';
 import { TALLOW_SMOKE_PERMILLE } from '@systems/buildings/constants';
 import { SMOKEHOUSE_HUNGER } from '@systems/workshops/constants';
@@ -181,9 +181,10 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     return record.hostileId === hostileId;
   }
 
-  /** The hostile a dwarf remembers, but for a sleeping beast it lets lie (§ *Let it lie*). */
+  /** The hostile a dwarf remembers, but for a sleeping beast it lets lie (§ *Let it lie*) and one who lies senseless and has not caught it (16 § Threat detection). */
   private minded(id: EntityId): ThreatMemory | undefined {
     const memory = this.threatened.get(id);
+    if (this.world !== null && memory !== undefined && memory.caught !== true && isSenseless(this.world.entities, memory.hostileId)) return undefined;
     return this.world !== null && letsLie(this.world.entities, memory) ? undefined : memory;
   }
 
