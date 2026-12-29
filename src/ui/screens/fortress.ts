@@ -79,6 +79,7 @@ import { blockedTiles, cutBehind, mayPart, sealedBy, wayShutBy, type WayShut } f
 import { CutOffWatch } from '../cut-off';
 import { rampsCut } from '../dig-ways';
 import { WayHomeWatch } from '../way-home';
+import { LeftOut } from '../left-out';
 import { ShutOutWatch } from '../shut-out';
 import { openHallNews } from '../open-hall';
 import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, looseItemsAt, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
@@ -442,6 +443,7 @@ export class FortressScreen implements Screen {
   private readonly lowWatch = new StockWatch();
   /** The dwarves shut outside as a way in closes (24 § Announcements and the log, Shut outside). */
   private readonly shutOut = new ShutOutWatch();
+  private readonly leftOut = new LeftOut();
   /** Those kept from the drink or the food by something built, shut or dug away (24 § Announcements and the log, Cut off). */
   private readonly cutOff = new CutOffWatch();
   /** Those in a part with no way home that nobody shut on purpose (24 § Announcements and the log, No way home). */
@@ -809,6 +811,8 @@ export class FortressScreen implements Screen {
     if (events.some((event) => event.type === 'TradeCompleted')) this.log.fineStoneNote(readers, readers.calendar.tick);
     // The same section, Quiet weeks: once all else of the hour is told, and only if there was nothing of anybody.
     if (events.some((event) => event.type === 'HourPassed')) {
+      const out = this.leftOut.hour(readers, dwarvesOf(this.ctx));
+      if (out !== null) this.log.append('note', this.strings.get('ui.status.unreachable.left', { n: out.length }), readers.calendar.tick, out[0]);
       this.days.hour(readers);
       const said = quietEvening({ readers, registry: this.host.registry, strings: this.strings }, this.days, this.ui.quiet, this.log.lines, this.host.debug?.seed() ?? '');
       if (said !== null) this.log.quiet(said, readers);
@@ -4146,25 +4150,29 @@ export class FortressScreen implements Screen {
 
   /**
    * 24 § Input model: a batch with tiles no fortress dwarf can reach, by 22's walker labels and 03's
-   * stand tiles, says so on the status row and as a note in the log at its first tile. False when
+   * stand tiles, says so on the status row, and in the log if it is still so a day later. False when
    * every tile can be reached (or there is no dwarf or no pathing to ask).
    */
   private reachNotice(plan: DesignatePlan, commands: readonly Command[], a: TilePoint, b: TilePoint): boolean {
     const readers = this.host.readers;
     const reach = this.batchReachOf(commands);
+    this.leftOut.marked([], readers.calendar.tick);
     if (reach === null) return false;
     const first = reach.unreachable[0];
     if (first === undefined) return false;
     const tool = this.tool.name(this.strings);
     const base = plan.skipped.length > 0 ? this.skippedText(plan) : this.designatedText(plan);
-    const reached = this.tool.kind === 'stairs' && rampTopped(readers.map, a, b, reach.unreachable)
+    const ramp = this.tool.kind === 'stairs' && rampTopped(readers.map, a, b, reach.unreachable);
+    const reached = ramp
       ? this.strings.get('ui.status.unreachable.ramp_top', { tool, n: plan.designated })
       : reach.unreachable.length === reach.total
         ? this.strings.get('ui.status.unreachable.all', { text: base.replace(/\.$/, '') })
         : this.strings.get('ui.status.unreachable.some', { text: base.replace(/\.$/, ''), n: reach.unreachable.length });
     const text = this.withCost(reached, commands) ?? reached;
     this.notice(text);
-    this.log.append('note', text, readers.calendar.tick, first);
+    // The next box may open the way: the log says it when the plan has been left alone for a day. No box mends a ramp on top.
+    if (ramp) this.log.append('note', text, readers.calendar.tick, first);
+    else this.leftOut.marked(reach.unreachable, readers.calendar.tick);
     return true;
   }
 

@@ -67,7 +67,7 @@ function designate(f: FortressScreen, key: string, a: { x: number; y: number; z:
 }
 
 describe('T-610 a designation no dwarf can reach says so', () => {
-  it('a dig box that meets the passage only at a corner: one tile can be dug, the status row and the log say the rest cannot', () => {
+  it('a dig box that meets the passage only at a corner: one tile can be dug, the status row says the rest cannot, and the log when the plan has been left so for a day', () => {
     const { w, f } = fixture();
     const { x, y } = eastOfParty(w);
     // The passage runs east along row y and ends at (x+4, y); the box starts diagonally beyond it.
@@ -75,10 +75,20 @@ describe('T-610 a designation no dwarf can reach says so', () => {
     designate(f, 'd', { x: x + 5, y: y + 1, z: Z }, { x: x + 9, y: y + 4, z: Z });
     const text = 'Dig: 20 designated · 19 out of reach: open a side (not a corner) or a stair.';
     expect(f.statusRow2()).toBe(text);
-    const note = f.log.lines.at(-1);
-    expect(note?.text).toBe(text);
+    const said = (): typeof f.log.lines => f.log.lines.filter((l) => l.text.includes('where no dwarf can get to'));
+    const hours = (n: number): void => { for (let k = 0; k < n; k += 1) { w.step(50); f.onEvents([{ type: 'HourPassed', tick: w.tick } as never]); } };
+    // T-1852: the next box may open the way, and another box begins the day anew.
+    hours(20);
+    expect(said()).toEqual([]);
+    designate(f, 'd', { x: x + 10, y: y - 6, z: Z }, { x: x + 10, y: y - 6, z: Z });
+    hours(20);
+    expect(said()).toEqual([]);
+    hours(30);
+    expect(said()).toHaveLength(1);
+    const [note] = said();
+    expect(note?.text).toBe('20 tiles are still marked where no dwarf can get to: open a side (not a corner) or a stair above.');
     expect(note?.severity).toBe('note');
-    expect(note?.focus).toBe(w.index(x + 6, y + 1, Z));
+    expect(note?.focus).toBe(w.index(x + 10, y - 6, Z));
   });
 
   it('the corner stall is the rules: the miner digs the corner from the diagonal and stops there', () => {
