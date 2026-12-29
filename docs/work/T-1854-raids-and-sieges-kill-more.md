@@ -65,3 +65,4 @@ An arm counts as a cause only if its own interval lies wholly below zero; with f
 ## Progress
 
 - 2026-12-28 22:15: the probe is written and tried on one raid. The halls play in Measure run 52462467817 (seven jobs; artifacts `case-0` to `case-6`, each with `states/`). Next: put all `states/*` on a branch `t-siege-cause-states` (files at its root), then run `replay:` games of the probe (see its head) on it, and read `out/replay*.json`.
+- 23:20: the two bad halls did not come out as in the sweep: p1-2 lost 3 to raids in nine years, not 42, and p2-1 lost 2 by day 641. My probe had not answered the game's offers (a guest, a feast) as the sweep's did; that alone made another history. They are played again with the answers (`R_YES=1`), to have the bad fights themselves. The states so far are on `t-siege-cause-states`.

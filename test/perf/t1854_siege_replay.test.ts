@@ -49,6 +49,11 @@ async function hall(seed: string, peril: number, years: number, tree: string, fr
   const { world } = game;
   const open: State[] = [];
   const deaths: [number, string][] = [];
+  /** `R_YES`: the week's sweep said yes to every offer; its halls come out the same only if this one does so too, in the same places. */
+  const yes: Record<string, unknown>[] = [];
+  const offers: Record<string, (e: Ev) => Record<string, unknown>> = process.env['R_YES'] === undefined ? {} : {
+    MidwinterOffered: () => ({ type: 'AnswerMidwinter', answer: 'yes' }), TravellerOffered: () => ({ type: 'AnswerTraveller', answer: 'yes' }), GuestCame: () => ({ type: 'AnswerGuest', answer: 'yes' }),
+    RaidersOffer: (e) => ({ type: 'AnswerRaiders', partyId: e['partyId'], answer: 'yes' }), InspirationOffered: (e) => ({ type: 'AnswerInspiration', inspirationId: e['inspirationId'], answer: 'yes' }) };
   let arrived: Ev[] = [];
   let inTick = false;
   const say = (via: Said['via'], cmd: unknown): void => { if (!inTick) for (const s of open) if (game.tick < s.until) s.commands.push({ at: game.tick, via, cmd: structuredClone(cmd) as Cmd }); };
@@ -57,6 +62,8 @@ async function hall(seed: string, peril: number, years: number, tree: string, fr
   world.submit = (c): void => { say('submit', c); submit.call(world, c); };
   world.onEvents((batch) => {
     for (const e of batch as unknown as Ev[]) {
+      const offer = offers[e.type];
+      if (offer !== undefined) yes.push(offer(e));
       if (e.type === 'RaidArrived' && (e['kind'] === 'raid' || e['kind'] === 'siege') && dayOf(game.tick) >= from && dayOf(game.tick) <= to) arrived.push(e);
       if (e.type === 'CreatureDied' && e['faction'] === 'fortress' && game.registry.table<{ id: string }>('creatures').byIndex(Number(e['species']))?.id === 'dwarf') deaths.push([game.tick, String(e['cause'])]);
     }
@@ -78,8 +85,9 @@ async function hall(seed: string, peril: number, years: number, tree: string, fr
   const state = setupThreeYearsFortress(w);
   const end = Math.min(years * TICKS_PER_YEAR, (to + 4) * TICKS_PER_DAY);
   while (w.tick < end && folkOf(game).length > 0) {
-    playThreeYears(w, state, Math.min(w.tick < 20 * TICKS_PER_DAY ? 100 : 300, end - w.tick));
+    playThreeYears(w, state, Math.min(w.tick < 20 * TICKS_PER_DAY ? 100 : 300, end - w.tick, TICKS_PER_YEAR - (w.tick % TICKS_PER_YEAR)));
     await Promise.all(saves.splice(0));
+    for (const c of yes.splice(0)) world.applyCommand(c as never);
     checkFortressWorkOrders(w, state);
     checkFortressRooms(w, state);
     checkFortressCaveFarm(w, state);
