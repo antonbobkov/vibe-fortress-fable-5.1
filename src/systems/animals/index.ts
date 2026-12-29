@@ -1110,14 +1110,16 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
   /**
    * `GrassGrazed { tile }` goes out from 08; 07 clears the flag in its own tick, and the claim ends with it.
    * A grazed shrub is `ShrubGrazed { tile }`: 07 sets it regrowing, and the claim ends when it is no longer ready.
+   * Under a shrub that is no grazing (a cavern's patches) it is the grass that is eaten, and the shrub stands as it was.
    */
   private flushGrazed(ctx: TickContext): void {
     const map = this.map;
-    const held = this.grazeEmitted.filter((tile) => map.kindAt(tile) === TileKind.Shrub ? this.grazableShrub(tile) : map.hasFlag(tile, TileFlag.Grass));
+    const held = this.grazeEmitted.filter((tile) => map.hasFlag(tile, TileFlag.Grass) || this.grazableShrub(tile));
     this.grazeEmitted.length = 0;
     this.grazeEmitted.push(...held);
     for (const tile of this.grazedPending.splice(0)) {
-      ctx.emit({ type: map.kindAt(tile) === TileKind.Shrub ? 'ShrubGrazed' : 'GrassGrazed', tile });
+      if (map.hasFlag(tile, TileFlag.Grass) || map.kindAt(tile) !== TileKind.Shrub) ctx.emit({ type: 'GrassGrazed', tile });
+      if (this.grazableShrub(tile)) ctx.emit({ type: 'ShrubGrazed', tile });
       if (!this.grazeEmitted.includes(tile)) this.grazeEmitted.push(tile);
     }
   }
