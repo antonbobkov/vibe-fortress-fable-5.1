@@ -10,3 +10,54 @@ Six nine-year halls of the script: 55 dead outside ambushes on 12-21, 86 on 12-2
 
 - The raids and sieges of the same halls are replayed from the tick they arrive, on the code of 12-21 and of today, paired, and it is said whether they kill more or not, with the interval.
 - If they do: which change did it, and what to do about it, as a proposal. No change of the balance before the owner's answer.
+
+## What the sweep's halls say already
+
+Counted from the week's sweep's own results (every raid and siege on the gate, dead of the hall within four days of its arrival, before the next one; perils 1 to 3; 2026-12-28, before any new run). No new game was played for it.
+
+| Halls | Code | Raids and sieges | Raiders | Dead | Dead per 100 raiders (95 %, whole halls drawn) | The worst ones |
+|---|---|---|---|---|---|---|
+| ten, five years | 5b59b533f, 12-21 | 71 | 1602 | 114 | 7.1 (0.7 to 17.0) | 33, 30, 11, 9 |
+| | 66e82b7c8, 12-24 | 64 | 1237 | 23 | 1.9 (0.8 to 3.2) | 5, 3, 3 |
+| | 470721886, 12-26 | 68 | 1543 | 49 | 3.2 (1.2 to 7.7) | 22, 3, 3 |
+| | b4197db65, 12-27 | 75 | 1760 | 15 | 0.9 (0.1 to 1.5) | 5, 3, 3 |
+| | 0de97b18c, 12-27 | 74 | 1709 | 35 | 2.0 (1.1 to 3.0) | 6, 5, 4 |
+| | ecf9fd135, 12-27 | 70 | 1569 | 23 | 1.5 (0.4 to 2.7) | 7, 4, 3 |
+| | 982ff3f7b, 12-28 | 74 | 1731 | 99 | 5.7 (0.6 to 15.5) | 71, 7, 3 |
+| | 2ee1f345c, 12-28 | 72 | 1651 | 29 | 1.8 (0.9 to 2.7) | 6, 3, 3 |
+| the six of the 55 and the 120, nine years | 5b59b533f, 12-21 | 88 | 2198 | 39 | 1.8 (0.8 to 2.7) | 5, 4, 4 |
+| | f09211090, 12-27 | 90 | 2276 | 49 | 2.2 (1.0 to 3.2) | 7, 6, 4 |
+| | 982ff3f7b, 12-28 | 81 | 2028 | 144 | 7.1 (1.0 to 20.2) | 71, 33, 9 |
+| | 2ee1f345c, 12-28 | 91 | 2280 | 120 | 5.3 (0.7 to 11.8) | 33, 22, 9 |
+
+A raid mostly kills nobody or one; now and then one gets in and kills twenty to seventy, and it did so on 12-21 as well (33 and 30 in two of the ten halls). The six halls that made the 55 were the ones where that did not happen. So chance is likely; the replays below are to say so, or not.
+
+## The plan
+
+Written on 2026-12-28, before the first run.
+
+**The tool** (`test/perf/t1854_siege_replay.test.ts`, on the branch `t-siege-cause`). A hall is played by the script. At the end of the tick in which a raid or a siege arrives, the game is saved, and the script's commands of the next four days are written down. Each such state is then played on from its save under those commands, several times: each time combat's stream of chance is moved on a little first, so that the same raid is fought again with other luck. An order that ends the alert waits until the party is gone. A replay ends four days after the arrival, or half a day after the party has gone.
+
+**Better than switches:** today's code loads a save of 12-21. So the states of old halls are played on both by the code of 12-21 and by today's. That tests all of the week's changes in the fight at once, also those that cannot be switched.
+
+**Halls.**
+
+- On 5b59b533f (12-21): the ten halls of the table and p1-2, five years each, and p1-1, p1-2, p2-2 and p3-1 nine years.
+- On today's code (6e814d549): twelve halls, p1-1 to p3-4, nine years.
+- On 2ee1f345c, the two halls with most of the dead: p1-2 to the siege of Year 9 (day 979), p2-1 to the raid of day 675. In these the deaths are read one by one.
+
+**Arms.**
+
+- States of 12-21: the code of 12-21 and today's.
+- States of today: today's code, and the same with one thing off: the front of a tile (T-1630); going round (T-1678); squads that leave their post for one who is fought (T-1696, T-1784, T-1833); ladders and the catapult (T-1470); what an old hall's raid comes for (T-1738).
+- Not switched, and seen only in the first comparison: healing, bandages and infection, the alarm that wakes and calls indoors, artifacts, held shots, morale.
+
+**The number that decides:** all of the hall who die in the replay, today's code less that of 12-21, per raid or siege, on the states of 12-21. Its interval: the middle 95 % of 10,000 draws of whole halls.
+
+| Outcome | What it means |
+|---|---|
+| The interval lies above zero | The fight has become deadlier. The arms say by what; the proposal is about that change |
+| It holds zero, and its upper end is below one dead a raid | The code of the fight is not the cause. 55, 86 and 120 are chance, or the halls themselves are otherwise (fewer soldiers, worse kit, larger parties); the states of today against those of 12-21, both on today's code, tell which |
+| It holds zero and is wider | Not known; said so |
+
+An arm counts as a cause only if its own interval lies wholly below zero; with five arms one of them may do so by chance, so it is a lead and no more, unless the first comparison says the same.
