@@ -102,6 +102,38 @@ describe('T-1857 the cistern is no back door', () => {
     expect(floodgateWanted(w, { floodgateId: w.build('floodgate_building', w.index(34, 24, Z), 'granite') }), 'one that stands').toBe(false);
   });
 
+  it('walls a way that lies open only while a door is held open under the alert', () => {
+    const { w, state, under } = hallWithBackDoor('t1857-let-in');
+    const threats = w.readers.of<ThreatsReader>('18');
+    const inner = w.build('door', under(35, 24), 'granite');
+    const mode = (to: 'open' | 'lock_on_alert'): void => { expect(w.game.world.applyCommand({ type: 'SetDoorMode', buildingId: inner, mode: to }).ok).toBe(true); };
+    mode('lock_on_alert');
+    w.step(2);
+    alert(w, 'hearth');
+    w.step(400);
+    look(w, state);
+    expect(state.openWay?.open, 'shut as the alert goes up').toBe(false);
+    mode('open');
+    w.step(400);
+    look(w, state);
+    expect(state.openWay?.open, 'the hall\'s own are let in').toBe(true);
+    mode('lock_on_alert');
+    alert(w, 'calm');
+    w.step(1);
+    expect(threats.hallWay()).toBe('shut');
+    look(w, state);
+    const buildings = w.readers.of<BuildingsReader>('14');
+    expect(buildings.byType('wall').map((id) => buildings.get(id)?.footprint[0])).toEqual([under(39, 24)]);
+    w.step(TICKS_PER_DAY);
+    look(w, state);
+    expect(buildings.byType('wall'), 'one wall').toHaveLength(1);
+    w.carve(under(39, 24), TileKind.Wall);
+    w.step(TICKS_PER_DAY);
+    look(w, state);
+    expect(state.openWay).toMatchObject({ open: false });
+    expect(state.openWay?.found).toBeUndefined();
+  });
+
   it('has the doors its gate waits for made before every other order', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 't1857-doors', surfaceWildlife: 'none' });
     w.forceWeather('clear');

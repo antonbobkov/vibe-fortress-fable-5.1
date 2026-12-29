@@ -25,6 +25,7 @@ import type { CombatReader, SquadWithId } from '@systems/combat/reader';
 import { getSkill, weaponOf as wieldedWeapon } from '@systems/combat/melee';
 import { findAmmoForShooter } from '@systems/combat/ranged';
 import type { ItemsReader } from '@systems/items';
+import type { HallWay } from '@systems/threats/open-hall';
 import type { ThreatsReader } from '@systems/threats';
 import type { TerrainReader } from '@systems/terrain/reader';
 import type { AnimalsReader } from '@systems/animals';
@@ -453,8 +454,8 @@ export interface FortressState {
   forgeBuiltDay?: number;
   /** T-663: the cistern under the hearth hall and its well (null where the brook is too far; undefined until planned). */
   cistern?: CisternWork | null;
-  /** T-1857: whether the Hearth alert stood at the last look, whether it named a way in not yet closed, the tick that was last looked at, and a door hung to close one (`closeOpenWay`). */
-  openWay?: { alert: boolean; open: boolean; looked: number; door?: number };
+  /** T-1857: whether the Hearth alert stood at the last look, whether it named a way in not yet closed, the tick that was last looked at, the way it named, and a door hung to close one (`closeOpenWay`). */
+  openWay?: { alert: boolean; open: boolean; looked: number; found?: HallWay; door?: number };
   /** T-663: false where the script does not bring water inside (the defence fortress); on by default. */
   waterInside?: boolean;
   /** T-835: the gate's gallery for the marksdwarves (three_years_army.ts; null where no site fits, undefined until planned). */

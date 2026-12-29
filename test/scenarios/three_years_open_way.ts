@@ -10,6 +10,7 @@ import { TileFlag, TileKind } from '@core/map3d';
 import type { TileIndex } from '@core/types';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import type { JobsReader } from '@systems/jobs';
+import type { HallWay } from '@systems/threats/open-hall';
 import type { ThreatsReader } from '@systems/threats';
 import { exemptCommand } from './script-commands';
 import { KIT_FIRST } from './three_years_economy';
@@ -23,14 +24,22 @@ type OpenWayState = Pick<FortressState, 'cx' | 'cy' | 'z' | 'openWay' | 'cistern
 const SITE_EXPECTED = ['bad_placement', 'occupied', 'footprint_blocked', 'precondition_failed'];
 
 /**
- * Reads the alert's word as it is raised, and once the alert is Calm (`quiet`: nobody hostile about either) closes the
- * way it named, looking again once a day until the game says that the hall is shut.
+ * Reads the alert's word while it is up, and once the alert is Calm (`quiet`: nobody hostile about either) closes the
+ * way it named, looking again once a day until the game says that the hall is shut. The way is remembered: in
+ * `three-years-p3-1` (`84d66b0b7`) a cave farm open to the hillside led to the stair's foot, and lay open only while the
+ * second line's doors stood open under an alert to let the hall's own in; three raids looted it, and in Calm it was shut.
  */
 export function closeOpenWay(w: TestWorld, state: OpenWayState, quiet: boolean): void {
   const threats = w.readers.of<ThreatsReader>('18');
   const hearth = w.game.world.fortress.alert === 'hearth';
   const seen = (state.openWay ??= { alert: false, open: false, looked: -TICKS_PER_DAY });
-  if (hearth && !seen.alert && threats.openHall(true) !== null) seen.open = true;
+  const gate = w.index(state.cx + 6, state.cy + 6, state.z);
+  if (hearth && seen.found === undefined && threats.openHall(!seen.alert) !== null) {
+    seen.open = true;
+    const named = threats.hallWay();
+    // The gate's own walls and doors have their own keepers.
+    if (named !== null && named !== 'shut' && !named.way.includes(gate)) seen.found = named;
+  }
   seen.alert = hearth;
   // A door hung for it locks on alert.
   const buildings = w.readers.of<BuildingsReader>('14');
@@ -38,23 +47,30 @@ export function closeOpenWay(w: TestWorld, state: OpenWayState, quiet: boolean):
   if (door?.state === 'built' && door.mode !== 'lock_on_alert') exemptCommand(w, { type: 'SetDoorMode', buildingId: door.id, mode: 'lock_on_alert' });
   if (!seen.open || hearth || !quiet || w.tick - seen.looked < TICKS_PER_DAY) return;
   seen.looked = w.tick;
-  const found = threats.hallWay();
-  if (found === null || found === 'shut') { seen.open = false; return; }
+  const now = threats.hallWay();
+  const found = now === null || now === 'shut' ? stillThere(w, seen.found, seen.door) : now;
+  if (found === undefined) {
+    seen.open = false;
+    delete seen.found;
+    return;
+  }
   const { open, way } = found;
   const at = (t: TileIndex): number[] => [w.map.xOf(t), w.map.yOf(t), w.map.zOf(t)];
   const told = { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, open: at(open.tile) };
-  // The gate's own walls and doors, and a sapper's tunnel not walled yet, have their own keepers.
-  if (way.includes(w.index(state.cx + 6, state.cy + 6, state.z))) return;
+  // So has a sapper's tunnel not walled yet.
+  if (way.includes(gate)) return;
   if ((state.tunnels ?? []).some((t) => !t.walled && way.includes(t.into))) return;
-  if (open.siteId !== undefined) {
-    const job = w.readers.of<JobsReader>('11').byKey(`build:${open.siteId}`);
+  const site = open.siteId ?? way.map((t) => buildings.get(buildings.at(t))).find((b) => b !== undefined && b.state !== 'built' && (b.typeId === 'wall' || b.id === seen.door))?.id;
+  if (site !== undefined) {
+    const job = w.readers.of<JobsReader>('11').byKey(`build:${site}`);
     if (job !== undefined && job.priority > KIT_FIRST) exemptCommand(w, { type: 'SetJobPriority', jobId: job.id, priority: KIT_FIRST });
-    note('three_years_open_way', { ...told, site: open.siteId });
+    note('three_years_open_way', { ...told, site });
     return;
   }
   if (open.doorId !== 0) {
     if (!open.held) exemptCommand(w, { type: 'SetDoorMode', buildingId: open.doorId, mode: 'lock_on_alert' });
     note('three_years_open_way', { ...told, door: open.doorId });
+    delete seen.found;
     return;
   }
   const { wall, door: doorway } = wallOnWay(w, way);
@@ -70,7 +86,19 @@ export function closeOpenWay(w: TestWorld, state: OpenWayState, quiet: boolean):
   // Where a wall would shut off a part of the hall too, a door.
   const hung = doorway >= 0 && place('door', doorway);
   if (hung) seen.door = (w.game.world.scheduler.byId('14') as BuildingsSystem).lastPlacedBuilding;
+  // Nothing fits: it is read again from the next alert.
+  else delete seen.found;
   note('three_years_open_way', { ...told, door: hung ? at(doorway) : null });
+}
+
+/** The way remembered from the alert, while nothing has been put in it: undefined once a wall or a door of ours stands there. */
+function stillThere(w: TestWorld, found: HallWay | undefined, hung: number | undefined): HallWay | undefined {
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const shut = found?.way.some((t) => {
+    const b = buildings.get(buildings.at(t));
+    return w.map.kindAt(t) === TileKind.Wall || (b?.state === 'built' && (b.typeId === 'wall' || b.id === hung));
+  });
+  return shut === false ? found : undefined;
 }
 
 /**
