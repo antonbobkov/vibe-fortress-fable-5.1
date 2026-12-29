@@ -10,7 +10,7 @@ import { cisternWork, lookAtCistern, type CisternPlan, type Col } from '../scena
 import { TestWorld } from '../scenarios/test-world';
 import { floodgateWanted } from '../scenarios/three_years_cistern';
 import { closeOpenWay } from '../scenarios/three_years_open_way';
-import type { FortressState } from '../scenarios/three_years_fortress';
+import { orderDoors, type FortressState } from '../scenarios/three_years_fortress';
 
 /**
  * T-1857: the three-year script and a way in it left open. In `three-years-p1-2` (`2ee1f345c`) the brook-side stair of a
@@ -100,5 +100,30 @@ describe('T-1857 the cistern is no back door', () => {
     // None in the hall to build it of: the job says so once it has been looked at.
     w.until(() => floodgateWanted(w, { floodgateId: id }), 2000);
     expect(floodgateWanted(w, { floodgateId: w.build('floodgate_building', w.index(34, 24, Z), 'granite') }), 'one that stands').toBe(false);
+  });
+
+  it('has the doors its gate waits for made before every other order', () => {
+    const w = new TestWorld({ world: 'flat-test', seed: 't1857-doors', surfaceWildlife: 'none' });
+    w.forceWeather('clear');
+    const mason = w.build('mason', w.index(30, 30, Z), 'granite');
+    w.step(1);
+    const add = (recipeId: string, mode: 'once' | 'maintain', threshold = 0): void => {
+      expect(w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: mason, order: { recipeId, mode, threshold, remaining: 3, priority: 5 } } as never), recipeId).toMatchObject({ ok: true });
+    };
+    add('make_coffin_stone', 'once');
+    add('make_stone_block', 'maintain', 30);
+    add('make_door_stone', 'maintain', 4);
+    const placed: number[] = [];
+    for (const x of [36, 38]) {
+      for (const y of [29, 31]) w.build('wall', w.index(x, y, Z), 'granite');
+      expect(w.game.world.applyCommand({ type: 'PlaceBuilding', buildingType: 'door', origin: w.index(x, 30, Z), orientation: 0, materialChoice: 0, priority: 3 } as never).ok).toBe(true);
+      placed.push(w.readers.of<BuildingsReader>('14').at(w.index(x, 30, Z)));
+    }
+    const doors = w.game.registry.table('recipes').index('make_door_stone');
+    const first = (): unknown[] => (w.game.world.entities.get(mason, C.Workshop)?.orders ?? []).map((o) => [o.recipe === doors, o.mode, o.mode === 'once' ? o.remaining : 0]);
+    orderDoors(w, { placedIds: { mason } }, placed);
+    expect(first()).toEqual([[true, 'once', 2], [false, 'once', 3], [false, 'maintain', 0], [true, 'maintain', 0]]);
+    orderDoors(w, { placedIds: { mason } }, placed);
+    expect(first(), 'not ordered twice').toHaveLength(4);
   });
 });
