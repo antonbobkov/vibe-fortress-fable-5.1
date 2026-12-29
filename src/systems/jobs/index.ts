@@ -66,6 +66,7 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
     'ItemCreated',
     'ItemDestroyed',
     'ItemMerged',
+    'ItemRotted',
     'ItemReleased',
     'StocksChanged',
     'CreatureDied',
@@ -162,6 +163,8 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
     } else if (type === 'ItemDestroyed') {
       board.letGo(event['id'] as EntityId, true);
       board.trigger('missing_input');
+    } else if (type === 'ItemRotted') {
+      board.itemRotted(event['id'] as EntityId);
     } else if (type === 'ItemMerged') {
       // T-684: a stack a job lists merged into another. Stacks merge only under one reservation, so
       // a stack still this job's follows into the stack it joined; one whose reservation lapsed is

@@ -27,7 +27,7 @@ import { atArmsLength } from '@core/pathfinding';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { HealthReader } from '@systems/health/reader';
 import { WayRoundFoe } from './foe-ground';
-import { awaitsBandage, bleedsOn, roofTile } from '@systems/health/wounds';
+import { awaitsBandage, bedridden, bleedsOn, roofTile } from '@systems/health/wounds';
 import type { JobsReader } from '@systems/jobs';
 import { PATIENT_SUMMON_PRIORITY } from '@systems/jobs/constants';
 import type { CombatReader } from '@systems/combat/reader';
@@ -289,6 +289,8 @@ function patientBedTile(ctx: TickContext, id: EntityId): TileIndex {
 /** The words of a conscious patient resting at, or walking to, `target` ({@link PATIENT_ACTIVITY}). */
 function patientActivity(ctx: TickContext, id: EntityId, target: TileIndex): string {
   const bedId = ctx.world.entities.get(id, C.Patient)?.bedId ?? 0;
+  // One without legs waits to be carried.
+  if (target !== ctx.world.services.movement?.tileOf(id) && bedridden(ctx.world.entities.get(id, C.Body))) return PATIENT_ACTIVITY.lies;
   if (bedId === 0 && target >= 0 && target !== ctx.world.services.movement?.tileOf(id) && !ctx.readers.map.isOutdoor(target)) return PATIENT_ACTIVITY.toHall;
   if (bedId === 0 || target < 0 || !ctx.readers.has('14')) return PATIENT_ACTIVITY.lies;
   const buildings = ctx.readers.of<BuildingsReader>('14');
@@ -317,10 +319,10 @@ function patientServesNeed(host: BrainHost, ctx: TickContext, id: EntityId, b: B
   return false;
 }
 
-/** Whether a patient's hunger or thirst is critical and 17 does not hold it where it lies for a bandage. */
+/** Whether a patient's hunger or thirst is critical and 17 does not hold it where it lies for a bandage; one without legs goes nowhere for it. */
 function patientNeedsServing(ctx: TickContext, id: EntityId): boolean {
   const n = ctx.world.entities.get(id, C.Needs);
-  if (n === undefined) return false;
+  if (n === undefined || bedridden(ctx.world.entities.get(id, C.Body))) return false;
   const critical = n.hunger >= (CRITICAL.hunger as number) || n.thirst >= (CRITICAL.thirst as number);
   return critical && !awaitsBandage(ctx.readers, id, ctx.tick);
 }
@@ -1519,7 +1521,10 @@ function fleeFire(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): bo
   const fromWater = drowning || (fleeing && !burning && b.activity === WATER_FLEE_ACTIVITY);
   if (burning || (fleeing && b.activity === FIRE_FLEE_ACTIVITY)) b.fireFlight = ctx.tick;
   if (fleeing) {
-    if (!danger && (b.targetTile < 0 || here === b.targetTile)) {
+    // One without legs gets to no refuge: his flight is over with the danger.
+    const legless = bedridden(ctx.world.entities.get(id, C.Body));
+    if (!danger && (b.targetTile < 0 || here === b.targetTile || legless)) {
+      if (legless) movement.stopWalking(id);
       b.behavior = 'idle';
       b.activity = NO_JOB;
       b.behaviorUntil = ctx.tick;
@@ -1828,7 +1833,7 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
       b.targetTile = patientGoal(ctx, id, b);
       b.activity = patientActivity(ctx, id, b.targetTile);
       const myTile = movement.tileOf(id);
-      if (b.targetTile >= 0 && myTile !== b.targetTile) {
+      if (b.targetTile >= 0 && myTile !== b.targetTile && !bedridden(ctx.world.entities.get(id, C.Body))) {
         movement.walkTo(id, b.targetTile, 'job', ctx);
       } else {
         const needs = ctx.world.entities.get(id, C.Needs);

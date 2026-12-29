@@ -2519,14 +2519,20 @@ export class BuildingStore {
     return inputs?.[0]?.type ?? null;
   }
 
-  /** A construction whose tile was removed or collapsed is gone (`TilesChanged`). */
+  /**
+   * A construction whose tile was removed or collapsed is gone (`TilesChanged`). What stood on a built floor over a drop
+   * comes down with it as if taken apart (14 § Placement), but for the hearth, which nobody takes apart.
+   */
   onTilesChanged(tiles: readonly TileIndex[]): void {
     for (const t of tiles) {
+      const top = this.covered.has(t) && this.map.kindAt(t) === TileKind.Open ? this.map.buildingAtTile(t) : 0;
       for (const id of [this.covered.get(t) ?? 0, this.map.buildingAtTile(t)]) {
         const b = id === 0 ? undefined : this.get(id);
         if (b === undefined || b.state !== 'built' || this.row(b.type).category !== 'construction') continue;
         if (!this.map.hasFlag(t, TileFlag.Constructed) || this.map.kindAt(t) !== CONSTRUCTION_KIND[this.row(b.type).id]) this.remove(id);
       }
+      const standing = top === 0 ? undefined : this.get(top);
+      if (standing !== undefined && !this.row(standing.type).tags.includes('hearth')) this.dismantle(top);
     }
   }
 

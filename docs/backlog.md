@@ -28,5 +28,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1861 | [One question for all the named things that go along on a raid](work/T-1861-one-question-for-named-things.md) | [play-test 63](../reports/audits/2026-12-29-playtest-63.md) | — | open |
 | T-1862 | [The tick of every hour in a hall of Year 12 still takes 28 ms](work/T-1862-hour-tick-old-hall.md) | [faults in the look](../reports/audits/2026-12-29-faults-look.md) | — | open |
 | T-1863 | [Dark diamonds in the rock of a cave's tale](work/T-1863-specks-in-the-rock.md) | [faults in the look](../reports/audits/2026-12-29-faults-look.md) | — | open |
+| T-1864 | [Forty idle hands beside four thousand things that wait for room](work/T-1864-full-stockpiles-idle-hands.md) | [faults in the halls](../reports/audits/2026-12-29-faults-halls.md) | — | open |
+| T-1865 | [A refuse stockpile fills up with barrels that hold one rotten mushroom each](work/T-1865-rotten-barrels-on-the-refuse-pile.md) | [faults in the halls](../reports/audits/2026-12-29-faults-halls.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

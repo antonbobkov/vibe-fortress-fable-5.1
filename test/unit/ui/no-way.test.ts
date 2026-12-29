@@ -33,7 +33,7 @@ function command(w: TestWorld, c: Parameters<TestWorld['game']['world']['applyCo
 }
 
 /** The order given and refused a way: what its job says of it, and Look at its tile the same. */
-function says({ w, ctx }: Yard, kind: 'chop' | 'channel', tile: TileIndex): string {
+function says({ w, ctx }: Yard, kind: 'chop' | 'channel' | 'smooth', tile: TileIndex): string {
   const jobs = w.readers.of<JobsReader>('11');
   if (jobs.byKey(`${kind}:${tile}`) === undefined) command(w, { type: 'Designate', kind, tiles: [tile], priority: 5 });
   w.until(() => jobs.byKey(`${kind}:${tile}`)?.blockedReason === 'unreachable', 2000);
@@ -67,6 +67,18 @@ describe('T-NEW what holds a job with no path', () => {
     y.w.carve(y.w.index(30, 35, Z), TileKind.Wall);
     command(y.w, { type: 'SetDoorMode', buildingId: door, mode: 'open' });
     expect(says(y, 'chop', tree)).toContain('undug rock lies at (');
+  });
+
+  it('names the locked door on the very tile the job is done from', () => {
+    const y = yard('no-way-own-door');
+    const at = y.w.index(30, 35, Z);
+    y.w.carve(at, TileKind.Floor, y.w.game.registry.table('materials').index('granite'));
+    y.w.setLabor(y.dwarf, 'masonry');
+    const door = y.w.build('door', at);
+    command(y.w, { type: 'SetDoorMode', buildingId: door, mode: 'locked' });
+    expect(says(y, 'smooth', at)).toBe(`No path: the door at (30,35,z${Z}) is locked. Unlock it to open the way.`);
+    command(y.w, { type: 'SetDoorMode', buildingId: door, mode: 'open' });
+    y.w.until(() => y.w.events('JobCompleted').some((e) => e['jobType'] === 'smooth'), 2400);
   });
 
   it('names a raised bridge, and the water when there is none', () => {

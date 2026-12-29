@@ -319,6 +319,8 @@ export class Midwinter {
     const year = yearOf(ctx.tick);
     const from = dwarves.list().length > FEAST_LARGE_HALL ? FEAST_LARGE_OFFER_DAY - DAYS_PER_SEASON : FEAST_OFFER_DAY;
     if (day < from || day > FEAST_OFFER_LAST_DAY || this.feast?.year === year) return;
+    // The last harvest evening goes on past midnight: the hall is asked when it is over.
+    if (this.feast?.evening !== undefined) return;
     if (dwarves.adults().length === 0 || !this.hearthLit(ctx) || !quiet(ctx)) return;
     const { evening: _over, ...last } = this.feast ?? {};
     this.feast = { ...last, year, state: 'offered' };

@@ -1033,7 +1033,10 @@ export class FortressScreen implements Screen {
    */
   resetSession(): void {
     this.ranSinceEntered = false;
-    this.log.lines.length = 0;
+    this.log.reset();
+    this.warned.clear();
+    this.undressed.clear();
+    this.leftOut.reset();
     // A danger line pinned in the fortress before is not a line of this one: it would show twice.
     this.pinned = null;
     this.fights.reset();
@@ -1049,7 +1052,13 @@ export class FortressScreen implements Screen {
     // T-1794: a priority set in the fortress before is not this one's.
     this.tool.priority = PRIORITY_DEFAULT;
     this.build.priority = PRIORITY_DEFAULT;
-    this.zones.rooms.priority = PRIORITY_DEFAULT;
+    this.zones.rooms.reset();
+    this.stocks.reset();
+    this.build.reset();
+    this.wantsNow = null;
+    this.selection = null;
+    // The first dwarves of every fortress have the same ids: one marked in the last would stand marked in this one.
+    this.units.marks.clear();
   }
 
   /** 24 § Input model (T-1794): `+` and `-` over an armed tool step its priority and not the speed, and the status row says so. */

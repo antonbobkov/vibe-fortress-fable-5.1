@@ -533,7 +533,7 @@ export class Lingerers {
     this.appear(ctx, id, true);
     const lies = body === 'present' && ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').tileOf(lingering.corpseId) : -1;
     this.quietSince = ctx.tick;
-    ctx.emit({ type: 'Lingered', id, dwarfId: dead.dwarfId, name: dead.name, tile: lies, body, wish: lingering.wish, diedTick: dead.diedTick });
+    ctx.emit({ type: 'Lingered', id, dwarfId: dead.dwarfId, name: dead.name, tile: lies, body, wish: lingering.wish, diedTick: dead.diedTick, n: this.list(ctx).length });
   }
 
   /** Each hour of the night: every dwarf awake and in sight of it sees it, once a night. */

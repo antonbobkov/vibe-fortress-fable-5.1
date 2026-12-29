@@ -1546,7 +1546,9 @@ export function noWayText(env: MessageEnv, job: BlockedJob, from?: readonly Enti
     const { x, y, z } = map.unpack(place);
     starts = SURROUND.flatMap(([dx, dy]) => (map.inBounds(x + dx, y + dy, z) && readers.pathing.passable(map.index(x + dx, y + dy, z), 'walker') ? [map.index(x + dx, y + dy, z)] : []));
   }
-  const found = barriersTo(readers, `${job.id}`, starts, workers);
+  // Done from its own tile (a floor smoothed, a stair cut down): a locked door on that very tile holds it.
+  const own = jobs.standTiles(job.id).length === 0 && jobs.peek(job.id)?.workTile === 'at' ? barriersTo(readers, `at:${job.id}`, [jobPlace(env, job)], workers) : null;
+  const found = own?.some((b) => (b.kind === 'door' || b.kind === 'alert') && b.tile === jobPlace(env, job)) === true ? own : barriersTo(readers, `${job.id}`, starts, workers);
   if (found === null || found.length > 2) return null;
   const parts = found.map((b) => barrierText(env, b));
   const [first, second] = parts as [string, string | undefined];
