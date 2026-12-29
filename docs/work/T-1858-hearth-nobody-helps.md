@@ -44,3 +44,8 @@ Written on 2026-12-29, before the first run.
 Else the smaller thing is done: the panel and the danger line say it.
 
 Given apart, and deciding nothing: ambushes, raids and sieges; soldiers and others; who died in the open; foes killed; the saves s18, s19 and s22.
+
+## Progress
+
+- 2026-12-29 09:22: the rule is on `t-hearth-helps` (`combat/to-comrade.ts`), the probe and a switch on `t-hearth-measure`. Runs: the twelve fresh halls 52573869905; the 179 old states and the four saves 52573884313 (states on `t-hearth-measure-states`).
+- 10:14: eleven fresh halls are played; p1-5 broke on day 519 with a raid just come, by a fault of the test script (its smelter is gone, and its standing order for coal throws `not_found`). It is played again with the error caught, run 52583210276, so that none of its fights is left out. The 159 fresh states there are (`t-hearth-measure-fresh`) are fought in run 52583226368. No result has been read yet.
