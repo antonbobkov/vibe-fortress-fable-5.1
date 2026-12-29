@@ -502,6 +502,14 @@ export function corpseWhose(env: MessageEnv, id: EntityId): string | null {
 }
 
 /**
+ * 14 § Burial: the dead as the lines name them. One of a caravan's people never had a name in the hall
+ * and bears its kind's ("dwarf"): it is called after where it came from.
+ */
+export function deadName(env: Pick<MessageEnv, 'registry' | 'strings'>, name: string): string {
+  return name === env.registry.table<NamedRow>('creatures').byId('dwarf')?.name ? env.strings.get('ui.dead.of_caravan') : name;
+}
+
+/**
  * Whether the words for a creature are a proper name, which has a capital in it and takes no article: a
  * dwarf's, or a species' own ("the Hollow Maw"). A kind named after its people ("Hillfolk bandit") is a kind.
  */
