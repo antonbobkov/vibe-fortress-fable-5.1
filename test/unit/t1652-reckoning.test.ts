@@ -131,6 +131,16 @@ describe('T-1652 the trial fights', () => {
     expect(middleHaul({ hauls: [] }, () => 1)).toBe(0);
   });
 
+  it('adds up a good that one trial took of several graves or in several qualities, and counts that trial once', () => {
+    const end = (...takings: TrialEnd['takings']): TrialEnd => ({ outcome: 'won', ticks: 1, down: 0, gone: 0, taken: 0, takings });
+    const ring = (count: number, grave: number) => ({ what: 'item', good: 'ring', material: 'silver', count, grave });
+    // Each of three mounds has two rings in it, and every try opens all three.
+    expect(reckon(Array.from({ length: 12 }, () => end(ring(2, 0), ring(2, 1), ring(2, 2))), false, WORST).takings).toMatchObject([{ good: 'ring', count: 6 }]);
+    // A fifth of the tries brought axes, of three qualities: not half of them.
+    const axes = end(...[0, 1, 2].map((quality) => ({ what: 'item', good: 'axe', material: 'iron', count: 1, quality })));
+    expect(reckon([axes, axes, ...Array.from({ length: 8 }, () => end())], false, WORST).takings).toEqual([]);
+  });
+
   it('never gives a trial the seed of a real fight', () => {
     const real = new Set<string>();
     for (const place of ['beast_cave:7', 'beast_cave:71']) for (let visit = 1; visit <= 20; visit += 1) real.add(fightSeed('w', place, visit));

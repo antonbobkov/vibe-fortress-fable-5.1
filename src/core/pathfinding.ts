@@ -112,6 +112,8 @@ const FLIGHT_NODE_LIMIT = PC.FLIGHT_NODE_LIMIT;
 const FAR_NODE_LIMIT = PC.FAR_NODE_LIMIT;
 /** `22` § Far walks: what the guess adds where the labels know no way on: such a tile is opened last. */
 const NO_WAY_KNOWN = 1e9;
+/** The guess of a far search that has opened nothing yet: any other is less. A search is saved between two ticks, and a save holds no infinity. */
+const NOTHING_NEAR = Number.MAX_SAFE_INTEGER;
 const SKY_SIGHT_LEVELS = PC.SKY_SIGHT_LEVELS;
 const FLIER: MovementClass = 'flier';
 const K_BOULDER = TileKind.Boulder;
@@ -1122,7 +1124,7 @@ export class Pathfinder {
       !this.graph.passable(r.to, r.cls, r.mover)) return false;
     r.far = true;
     this.begin(r, scratch);
-    r.bestH = Infinity;
+    r.bestH = NOTHING_NEAR;
     return true;
   }
 
@@ -1131,7 +1133,7 @@ export class Pathfinder {
     if (r.pastBeasts || this.shunnedGround(r) === null) return false;
     r.pastBeasts = true;
     this.begin(r, scratch);
-    if (r.far) r.bestH = Infinity;
+    if (r.far) r.bestH = NOTHING_NEAR;
     return true;
   }
 

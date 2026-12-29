@@ -732,6 +732,20 @@ export class ItemCore implements ItemsApi {
    * falls (movement helper rules) to the first solid-bottomed tile below").
    */
   landingTile(tile: TileIndex): TileIndex {
+    const land = this.fallFrom(tile);
+    const { map } = this;
+    if (map.kindAt(land) !== TileKind.Open || map.fluidLevelAt(land) === FLUID_MAX_LEVEL) return land;
+    // On top of a tree, a boulder or a wall, where nobody can go: it comes down beside it, the shortest way.
+    let best = -1;
+    for (const n of map.neighbors8(land)) {
+      const at = this.fallFrom(n);
+      if (isSolidBottomed(map.kindAt(at)) && (best < 0 || map.zOf(at) > map.zOf(best) || (map.zOf(at) === map.zOf(best) && at < best))) best = at;
+    }
+    return best < 0 ? land : best;
+  }
+
+  /** Straight down from a tile: to the first that things rest on, the top of deep water, or the open tile over what is neither. */
+  private fallFrom(tile: TileIndex): TileIndex {
     const map = this.map;
     let cur = tile;
     for (;;) {
@@ -1465,6 +1479,17 @@ export class ItemCore implements ItemsApi {
     if (land === tile) return;
     for (const id of this.itemsOn(tile, entitiesAt)) {
       this.place(id, land);
+      this.notify(id, 'placed');
+    }
+  }
+
+  /** § Placement and pickup, once a day: what hangs over a tree that has been felled since, or in a save from when it stayed there. */
+  settleHanging(): void {
+    const { map } = this;
+    for (const id of this.entities.with(C.Item)) {
+      const at = this.positionTile(id);
+      if (at < 0 || map.kindAt(at) !== TileKind.Open || map.buildingAtTile(at) !== 0 || (this.item(id).flags & ItemFlag.Installed) !== 0 || this.landingTile(at) === at) continue;
+      this.place(id, at);
       this.notify(id, 'placed');
     }
   }

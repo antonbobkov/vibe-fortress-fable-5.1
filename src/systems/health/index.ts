@@ -38,6 +38,7 @@ import {
   killCreature,
   tickHealth,
 } from './tick';
+import { bedridden } from './wounds';
 
 export type { HealthReader } from './reader';
 export { bodyPartNames, permanentText } from './reader';
@@ -370,6 +371,10 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
 
     if (event.type === 'HourPassed') {
       biteNewBearers(ctx, this.wounded, this.lastAttacker);
+      // § Permanent injuries: one without legs who is no patient (discharged in an older save, come home from a raid) is admitted on the next health tick.
+      for (const id of ctx.world.entities.with(C.Attributes, C.Body)) {
+        if (!ctx.world.entities.has(id, C.Patient) && bedridden(ctx.world.entities.get(id, C.Body))) this.wounded.add(id);
+      }
       handleHourlyTemperature(ctx, this.rng, this.wounded, this.lastAttacker, this.frostbite);
       return;
     }

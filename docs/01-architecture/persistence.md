@@ -59,7 +59,7 @@ Save ids: `manual-<unixMs>`, `auto-<year>-<season>`, `snapshot-<n>`, `final-<for
 ## Autosave and snapshots
 
 - `F5` writes a manual save; `F9`, after confirmation, loads the newest manual save.
-- `SeasonChanged` records an autosave request; `InProcessHost.afterTick` takes it after the tick ends as `auto-<year>-<season>`. Rotation keeps the four newest by tick and deletes older autosaves.
+- `SeasonChanged` records an autosave request; `InProcessHost.afterTick` takes it after the tick ends as `auto-<year>-<season>`. Rotation keeps the four written last, whichever fortress they are of, and deletes the others; the rolling snapshots overwrite the one written first.
 - A manual save is never deleted automatically.
 - The Load screen lists manual saves and autosaves separately, with the header thumbnail, date, population and wealth.
 - Saving runs synchronously on the simulation (the world is paused for the duration of `serialize`, which is under `1 s` by budget) and asynchronously for compression and storage.
@@ -81,7 +81,7 @@ The save/load determinism test in `simulation-core.md` is the contract: loading 
 
 ## Failure handling
 
-- Storage quota exceeded: the app keeps the game running, shows a danger-severity announcement, and offers export.
+- Storage quota exceeded: the app keeps the game running, shows a danger-severity announcement, and offers export. A write counts as done only when its transaction is complete: a browser may find the disk full as it commits, after the put itself has succeeded. A database the browser could not open, or has shut, is opened again by the next save.
 - Corrupt save: the load screen marks it unreadable with the failing section; other saves are unaffected.
 - Version too new: refused with a message naming the required game version.
 - What the player reads of a save's fault is a strings key (`ui.load.error.*`), carried by the error the load throws, never the error's own message: a file that is not a save ("this file is not a Deepholm save"), a newer format ("this save needs a newer game version (save format 3, this build reads 2)"), a damaged container ("the save is damaged"), a missing or unreadable section ("the items section of the save is damaged or missing"), missing content ("the save needs content this game does not have: …"), and a browser with no save store. The Load screen's failure line and an import's failure line give these words; an error from elsewhere (the browser's storage) gives its own message.

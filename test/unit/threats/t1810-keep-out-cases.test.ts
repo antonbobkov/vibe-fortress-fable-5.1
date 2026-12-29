@@ -77,6 +77,28 @@ describe('T-1810 two caverns, each with a beast', () => {
     expect(h.line(h.events('CavernFreed')[1]!)).toBe('Nothing is about in cavern 2 any more. Whoever worked there goes back.');
   });
 
+  it('what they shut off is walked again only when a walk has changed since, and then at the next hour', () => {
+    const h = two('both');
+    h.beast(20, 1, true); h.beast(30, 2, true);
+    h.step();
+    for (const n of [1, 2]) expect(h.say(n, true)).toMatchObject({ ok: true });
+    h.step(TICKS_PER_HOUR);
+    const { pathing } = h.w.readers as unknown as { pathing: { searchEdges: (...a: unknown[]) => unknown } };
+    const search = pathing.searchEdges;
+    let floods = 0;
+    // The walks of the hall over: those of a dwarf's way up say whose they are.
+    pathing.searchEdges = (...a) => { if (a.length === 1) floods += 1; return search(...a); };
+    h.step(3 * TICKS_PER_HOUR);
+    expect(floods).toBe(0);
+    const nook = h.w.index(47, 16, G);
+    const kept = (): boolean => h.threats().keptOut(nook);
+    expect(kept()).toBe(false);
+    h.w.carve(nook, TileKind.Floor);
+    h.step(TICKS_PER_HOUR);
+    expect([floods, kept()]).toEqual([2, true]);
+    pathing.searchEdges = search;
+  });
+
   it('whoever was on the way up out of the one that opens turns to his own affairs', () => {
     const h = two('own');
     const id = h.w.spawnDwarf({ at: h.w.index(30, 12, G) });

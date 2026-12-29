@@ -55,7 +55,7 @@ import { acceleratorLabel } from '../keymap';
 import { seasonName } from './calendar';
 import { accel, buildings, items, type PanelContext } from './context';
 import { rectTiles, type TilePoint } from './designate';
-import { buildingName, itemPlace, stockpileName, stockpilePreset, wrapText, zoneEditorMessage, zoneName as zoneTitle, zoneNumber, zonesByNumber } from '../messages';
+import { buildingName, deadName, itemPlace, stockpileName, stockpilePreset, wrapText, zoneEditorMessage, zoneName as zoneTitle, zoneNumber, zonesByNumber } from '../messages';
 import { breedingStoppedText, feedDetailText, feedsText, grassOutlook, grassOutlookText, overGrazed, pastureFeed, pasturesFeed } from '../pasture';
 import { PASTURE_BARE_WARN_DAYS, TOMB_NAMES } from '../constants';
 import { fishingTrouble } from '../fishing';
@@ -1404,8 +1404,8 @@ export function tombDeadLines(ctx: PanelContext, zone: ZoneView): { readonly fac
   const who = resting.slice(0, TOMB_NAMES).map((entry) => {
     const year = yearOf(entry.facts?.tick ?? entry.tick);
     const profession = deadWords(ctx, entry.dwarfId, entry.facts?.profession).craft;
-    return profession === '' ? s.get('ui.zone.tomb.who_row_plain', { name: entry.name, year })
-      : s.get('ui.zone.tomb.who_row', { name: entry.name, profession: profession.toLowerCase(), year });
+    return profession === '' ? s.get('ui.zone.tomb.who_row_plain', { name: deadName(ctx, entry.name), year })
+      : s.get('ui.zone.tomb.who_row', { name: deadName(ctx, entry.name), profession: profession.toLowerCase(), year });
   });
   if (resting.length > TOMB_NAMES) who.push(s.get('ui.zone.tomb.who_more', { n: resting.length - TOMB_NAMES }));
   return { facts, who };

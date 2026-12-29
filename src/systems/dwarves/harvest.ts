@@ -435,6 +435,8 @@ export class HarvestEvening {
 
   /** `HourPassed`: at sunset from `HARVEST_DAY` of autumn on it is kept, or waits for a quiet evening with no wake; and the lines that are due. */
   hour(ctx: TickContext, hour: number, dwarves: DwarvesReader, wake: boolean): void {
+    // A save of a build that asked about midwinter in the middle of the evening: its fire burnt on for ever.
+    if (this.midwinter.feasting() === null) this.fireOut(ctx);
     this.tell(ctx, dwarves);
     this.tellPlace(ctx, hour, dwarves);
     const now = this.standing(ctx.tick);

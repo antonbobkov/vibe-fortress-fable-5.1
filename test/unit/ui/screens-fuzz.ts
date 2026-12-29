@@ -450,7 +450,7 @@ async function play(options: ScreensOptions): Promise<ScreensRun> {
       const before = fingerprint();
       const f = game.fortress;
       // What Esc may have had to undo, for the one who reads the fault.
-      const held = JSON.stringify({ z: game.ui.z, selection: f.selection, cursor: game.ui.cursor, tool: [f.tool.active, f.tool.anchor], build: [f.build.listing, f.build.active, f.build.anchor], zones: [f.zones.chosen, f.zones.resizing, f.zones.anchor], notice: f.currentNotice, pinned: f.pinned?.text, animals: [f.animals.capEditor, f.animals.name.focused, f.animals.trainChoice, f.animals.pastureChoice.animalId], orders: [f.orders.materialOpen, f.orders.picker.open, f.orders.workerPick.open] });
+      const held = JSON.stringify({ grid: [game.viewCols, game.viewRows, usual], z: game.ui.z, selection: f.selection, cursor: game.ui.cursor, tool: [f.tool.active, f.tool.anchor], build: [f.build.listing, f.build.active, f.build.anchor], zones: [f.zones.chosen, f.zones.resizing, f.zones.anchor], notice: f.currentNotice, pinned: f.pinned?.text, animals: [f.animals.capEditor, f.animals.name.focused, f.animals.trainChoice, f.animals.pastureChoice.animalId], orders: [f.orders.materialOpen, f.orders.picker.open, f.orders.workerPick.open] });
       await safely('key Esc', () => { game.handleKey(press('Esc')); });
       if (fingerprint() === before) fault('still', `Esc in ${where()} changes nothing, with ${held}`);
     }

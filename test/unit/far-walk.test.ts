@@ -9,6 +9,7 @@ import { MovementHelper } from '@core/movement';
 import { FAR_NODE_LIMIT, FAR_RETRY_TICKS, PATH_NODE_LIMIT } from '@core/path-constants';
 import { PathingCore, type TerrainHooks } from '@core/pathfinding';
 import { RegionGuide } from '@core/region-guide';
+import { serializeJson } from '@core/serialize';
 import { SpatialIndex } from '@core/spatial';
 import type { EntityId, TileIndex } from '@core/types';
 import { fillRect, put, solidMap } from './path-fixtures';
@@ -67,6 +68,20 @@ describe('T-1806 far walks', () => {
       core.loadState(state);
     }
     expect(core.path(id)).toEqual(whole.path(id));
+  });
+
+  it('can be saved on the tick its first search ends on', () => {
+    const { map, from, to } = twoHalls();
+    const whole = new PathingCore(map).pathfinder;
+    const id = whole.requestPath(1, from, to, 'walker');
+    expect(whole.tick(PATH_NODE_LIMIT)).toBe(PATH_NODE_LIMIT);
+    expect(whole.saveState().requests[0]).toMatchObject({ far: true, state: 'running', expanded: 0 });
+    const loaded = new PathingCore(map).pathfinder;
+    loaded.loadState(JSON.parse(serializeJson(whole.saveState())) as ReturnType<typeof whole.saveState>);
+    whole.tick();
+    loaded.tick();
+    expect(whole.path(id)).not.toBeNull();
+    expect(loaded.path(id)).toEqual(whole.path(id));
   });
 
   it('a place closed to the walker fails within both limits, and is not searched for again for a while', () => {

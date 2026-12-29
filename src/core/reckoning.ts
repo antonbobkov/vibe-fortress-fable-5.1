@@ -171,11 +171,18 @@ export function reckon(trials: readonly (TrialEnd | null)[], about: boolean, wor
   const lost = count('lost');
   const counts = new Map<string, { of: PocketTaking; n: number[] }>();
   for (const t of done) {
+    // One trial may bring a good in several lots, of other qualities or out of other graves: one count for it.
+    const own = new Map<string, { of: PocketTaking; sum: number }>();
     for (const of of t.takings) {
-      const key = `${of.what}:${of.good}:${of.material ?? ''}`;
+      const key = `${of.what}:${of.good}:${of.material ?? ''}:${of.art?.design.name ?? ''}`;
+      const lot = own.get(key);
+      if (lot === undefined) own.set(key, { of, sum: of.count });
+      else lot.sum += of.count;
+    }
+    for (const [key, { of, sum }] of own) {
       const at = counts.get(key);
-      if (at === undefined) counts.set(key, { of, n: [of.count] });
-      else at.n.push(of.count);
+      if (at === undefined) counts.set(key, { of, n: [sum] });
+      else at.n.push(sum);
     }
   }
   const back = new Map<string, number[]>();

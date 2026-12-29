@@ -232,11 +232,12 @@ export function placesInReach(world: WorldMap, hall: number, registry: Registry,
   const near = Array.from(travelCosts(world, hall, SORTIE_REACH)).filter(([id]) => id !== hall).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
   const out: PlaceInReach[] = [];
   const own = ownHalls(world);
-  // The hall that fell last in a region is the one that is found there.
-  const fixed = [...byTrait(world, registry).filter((p) => p.kind !== OLD_HALL || !own.some((o) => o.region === p.region)), ...own].filter((p) => kinds.has(p.kind));
+  // A hall of the player's own is all that is found in its region, the last that fell there.
+  const fell = new Set(kinds.has(OLD_HALL) ? own.map((o) => o.region) : []);
+  const fixed = [...byTrait(world, registry).filter((p) => !fell.has(p.region)), ...own].filter((p) => kinds.has(p.kind));
   for (const [id, travel] of near) {
     const place = all.places.get(id);
-    if (place !== undefined && kinds.has(place.kind) && !(place.kind === HOLD && travel < GIVEN_TRAVEL[0])) out.push({ ...place, travel });
+    if (place !== undefined && kinds.has(place.kind) && !fell.has(id) && !(place.kind === HOLD && travel < GIVEN_TRAVEL[0])) out.push({ ...place, travel });
     for (const p of fixed) if (p.region === id) out.push({ ...p, travel });
   }
   const regions = near.map(([id, travel]): Near => ({ region: world.regions[id] as RegionRecord, travel }));
@@ -246,7 +247,7 @@ export function placesInReach(world: WorldMap, hall: number, registry: Registry,
   const caves = out.filter((p) => p.kind === HOME_CAVE);
   if (!caves.some((p) => p.travel <= most)) {
     const cave = placeKinds(registry).find((k) => k.id === HOME_CAVE) as PlaceKindRow;
-    const free = regions.filter(({ region }) => bearsPlaces(world, region) && !all.places.has(region.id));
+    const free = regions.filter(({ region }) => bearsPlaces(world, region) && !all.places.has(region.id) && !fell.has(region.id));
     const near = free.filter(({ travel }) => travel >= least && travel <= most);
     const spot = near.find(({ region }) => kindLies(cave, region)) ?? near[0] ?? (caves.length > 0 ? undefined : free.find(({ region }) => kindLies(cave, region)) ?? free[0]);
     if (spot !== undefined) {

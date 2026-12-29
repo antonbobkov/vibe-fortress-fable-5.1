@@ -93,6 +93,19 @@ describe('T-1542 the strongroom', () => {
     expect(f.at(relic)).toBe(f.strong);
   });
 
+  it('out of reach, with nowhere else to go: its haul waits, and is not called off and made again each hour', () => {
+    const f = hall('shut-alone');
+    f.apply({ type: 'SetStockpileArtifacts', zoneId: f.near, artifacts: 'none' });
+    for (let y = 18; y <= 22; y += 1) for (let x = 38; x <= 44; x += 1) if (y === 18 || y === 22 || x === 38 || x === 44) f.w.carve(f.w.index(x, y, Z), TileKind.Wall);
+    const relic = f.relic(21);
+    f.w.step(DAY);
+    const mine = (type: string): number => f.w.events(type as never).filter((e) => (e as unknown as { target?: number }).target === relic).length;
+    expect([mine('JobCreated'), mine('JobCancelled')]).toEqual([1, 0]);
+    f.w.carve(f.w.index(38, 20, Z), TileKind.Floor);
+    f.w.until(() => f.at(relic) === f.strong, 3_000);
+    expect(f.at(relic)).toBe(f.strong);
+  });
+
   it('between two strongrooms, or in one that takes only from a linked stockpile, it stays where it is', () => {
     const f = hall('two');
     const relic = f.relic(39);

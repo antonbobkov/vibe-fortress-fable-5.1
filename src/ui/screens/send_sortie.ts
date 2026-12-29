@@ -400,8 +400,10 @@ export class SendSortieScreen implements Screen {
       const id = draft.hands[role];
       const free = draft.handsFor(choice, role).length > 0;
       const none = strings.get(free ? 'ui.send_sortie.nobody' : 'ui.send_sortie.nobody_can');
-      const hint = strings.get(`ui.send_sortie.hand_hint.${role}`);
-      this.stepper(s, { id: `hand:${role}`, column: 0, col, row, cols }, strings.get(`ui.send_sortie.hand.${role}`), id === null ? none : this.who(id), id === null ? hint : '', free ? (by) => draft.stepHand(choice, role, by) : null, id ?? 0);
+      // With two chosen the third's keys would do nothing: the row says so instead.
+      const full = id === null && !draft.handRoom();
+      const hint = strings.get(full ? 'ui.send_sortie.hands_full' : `ui.send_sortie.hand_hint.${role}`);
+      this.stepper(s, { id: `hand:${role}`, column: 0, col, row, cols }, strings.get(`ui.send_sortie.hand.${role}`), id === null ? none : this.who(id), id === null ? hint : '', free && !full ? (by) => draft.stepHand(choice, role, by) : null, id ?? 0);
       row += 1;
       if (id === null) continue;
       // Under the name, which has the row to itself.

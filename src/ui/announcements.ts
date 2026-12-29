@@ -46,7 +46,7 @@ import { looseGoods, type LooseGoods } from './loose-goods';
 import { standsInRooms } from './panels/look-artifact';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
 import { droveWords } from './drove-off';
-import { artifactWords, betweenText, capitalize, enchantedName, finePiece, huntersText, qualityWord, inputLackOf, inputNamed, inputWords, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimBackText, whimHowText, whimProgressText, withArticle, zonesByNumber, type NamedInput } from './messages';
+import { artifactWords, betweenText, capitalize, deadName, enchantedName, finePiece, huntersText, qualityWord, inputLackOf, inputNamed, inputWords, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimBackText, whimHowText, whimProgressText, withArticle, zonesByNumber, type NamedInput } from './messages';
 import { markFigure } from './panels/context';
 import { NAMES_LONG, NAMES_READ } from '@systems/dwarves/constants';
 import { moodTierName } from './panels/mood';
@@ -355,7 +355,7 @@ export class AnnouncementLog {
   /** The same for one of theirs who is fought, by who it is, and by 0 for a foe near the station (16 § Squads). */
   private readonly ownCalled = new Map<number, number>();
   /** The once-a-season lines of farm plots whose crops the heat has stopped (`announceHeat`; not saved). */
-  private readonly heat = new HeatWatch();
+  private heat = new HeatWatch();
   /** The day's line of each kind of news that comes to one dwarf after another (`LOG_CROWDS`) and the dwarves it names (`announceCrowd`; not saved). */
   private readonly crowds = new Map<string, { line: LogLine; ids: number[]; names: string[]; told: { readonly n: number; readonly tick: number } }>();
   /** The day's miserable line, the dwarves it names and the reasons each gave (`announceMiserable`). */
@@ -404,6 +404,22 @@ export class AnnouncementLog {
   /** A story line's words: its own, or another of its wordings (24 § Announcements and the log, More than one voice). The line keeps its key. */
   private voiced(key: string, params: Readonly<Record<string, string | number>> = {}, when: readonly string[] = []): string {
     return this.voices.say(key, this.strings.get(key), params, when);
+  }
+
+  /**
+   * Another fortress, or this one from an earlier save: nothing is told of yet. What was told last is told by its tick, and a tick of
+   * the game before may lie years ahead of the clock: until then "once a day" would be never.
+   */
+  reset(): void {
+    this.lines.length = 0;
+    this.engagement = this.obsidianLine = this.dawnLine = this.evening = this.miserable = this.bleeding = this.burials = this.drove = this.arriving = this.awaited = null;
+    this.restlessNight = this.waterDay = this.bedDay = -1;
+    this.shutCoffins = '';
+    this.calledTold = -Infinity;
+    this.shutIn.reset();
+    this.heat = new HeatWatch();
+    for (const told of [this.killsTold, this.tradersFallen, this.seen, this.frostLines, this.restlessBlows, this.theftLines, this.starving, this.ownCalled, this.crowds, this.masterworks,
+      this.thoughtLines, this.partyTiles, this.monsterLines, this.deaths, this.strikes, this.drivenOff, this.filling]) told.clear();
   }
 
   /** Load the rows systems registered (`register.announcement`). */
@@ -978,10 +994,14 @@ export class AnnouncementLog {
     return spare === null ? 'announce.animal_starving.pasture' : 'announce.animal_starving.pasture_spare';
   }
 
-  /** A creature in a line: {@link creatureWords}, its own name's first word when `short`, "a creature" when it is gone. */
+  /** A creature in a line: {@link creatureWords}, its own name's first word when `short`, "a creature" when it is gone; a trap that strikes by its building ("a weapon trap"). */
   private creatureLabel(readers: ReaderSet, id: number, short: boolean): string {
     const creature = readers.entities.get(id, C.Creature);
-    if (creature === undefined) return creatureWords(this.strings, this.registry, undefined, undefined);
+    if (creature === undefined) {
+      const type = readers.entities.get(id, C.Building)?.type;
+      const trap = type === undefined ? undefined : this.registry.table<NamedRow>('buildings').byIndex(type)?.name;
+      return trap === undefined ? creatureWords(this.strings, this.registry, undefined, undefined) : killerWords(this.strings, this.registry, trap, undefined);
+    }
     const words = this.traderOf(readers, id) ?? creatureWords(this.strings, this.registry, creature.name, creature.species);
     if (short && isRisenDwarf(this.registry, creature)) return creatureWords(this.strings, this.registry, creature.name.split(' ')[0], creature.species);
     return short && words === creature.name ? words.split(' ')[0] ?? words : words;
@@ -2828,7 +2848,7 @@ export class AnnouncementLog {
    * its place, takes the time of the latest, and focuses the latest coffin.
    */
   private announceBuried(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
-    const name = typeof fields['name'] === 'string' && fields['name'] !== '' ? fields['name'] : this.strings.get('announce.buried.nameless');
+    const name = typeof fields['name'] === 'string' && fields['name'] !== '' ? deadName({ registry: this.registry, strings: this.strings }, fields['name']) : this.strings.get('announce.buried.nameless');
     const coffinId = Number(fields['coffinId'] ?? 0);
     const buildings = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
     const coffinTile = coffinId === 0 ? undefined : buildings?.get(coffinId)?.footprint[0];
