@@ -71,6 +71,28 @@ describe('T-M3-05 freezing and thawing', () => {
     expect(pond.slice(6).every((t) => w.fluids.sim.isFrozen(t) || w.fluids.sim.level(t) === 0)).toBe(true);
   });
 
+  it('ice under ice waits for that over it', () => {
+    const w = world('deep-ice');
+    const [top] = digPond(w, 7) as [number];
+    const low = w.map.below(top);
+    w.carve(low, TileKind.Floor);
+    w.carve(top, TileKind.Open);
+    w.map.setFlag(low, TileFlag.Outdoor, true);
+    w.setFluid(low, 7);
+    w.setFluid(top, 7);
+    w.fluids.freezer.tilesChanged([low, top]);
+    w.forceTemperature(low, -10);
+    w.forceTemperature(top, -10);
+    w.step(30);
+    expect([w.fluids.sim.isFrozen(low), w.fluids.sim.isFrozen(top)]).toEqual([true, true]);
+    w.forceTemperature(low, 20);
+    w.step(60);
+    expect(w.fluids.sim.isFrozen(low)).toBe(true);
+    w.forceTemperature(top, 20);
+    w.step(60);
+    expect([w.fluids.sim.isFrozen(low), w.fluids.sim.isFrozen(top)]).toEqual([false, false]);
+  });
+
   it('gemsprings warm springs never freeze', () => {
     const spec = regionSpec('springs', { traits: ['gemsprings'] });
     const w = new TestWorld({ seed: 'springs', world: 'local', spec });

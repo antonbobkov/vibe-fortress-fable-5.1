@@ -56,10 +56,17 @@ export class Freezer {
     return this.sim.map;
   }
 
-  /** Whether a tile belongs in `outdoorWaterTiles`: water on an `outdoor` tile, or ice, roofed over since it froze too (it thaws there, and freezes no more). */
+  /** Whether a tile belongs in `outdoorWaterTiles`: water (liquid or frozen) on an `outdoor` tile, or ice that was roofed over. */
   private belongs(i: TileIndex): boolean {
     const f = (this.map.fluid[i] ?? 0) as number;
-    return (f & FLUID_LEVEL_MASK) > 0 && (f & FLUID_TYPE_BIT) === 0 && ((f & FLUID_FROZEN_BIT) !== 0 || this.map.hasFlag(i, TileFlag.Outdoor));
+    return (f & FLUID_LEVEL_MASK) > 0 && (f & FLUID_TYPE_BIT) === 0 && (this.map.hasFlag(i, TileFlag.Outdoor) || ((f & FLUID_FROZEN_BIT) !== 0 && this.roofed(i)));
+  }
+
+  /** Ice under something built or left over it, and under no other ice: the ice of a deep river waits for that over it to thaw. */
+  private roofed(i: TileIndex): boolean {
+    const map = this.map;
+    for (let t = i + map.w * map.h; t < map.tileCount; t += map.w * map.h) if (this.sim.isFrozen(t)) return false;
+    return true;
   }
 
   /** Keep one tile's membership current. */
