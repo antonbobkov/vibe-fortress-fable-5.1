@@ -15,3 +15,4 @@ What it costs a player is not measured. While he is shut in, the goods may wait 
 
 - It holds for any job that names its input (a haul to a stockpile, a burial), not only for a holder's: 11 § Assignment step 1.
 - Cost: asked last, of a job the worker would take. Asked inside `eligible` it took 0.3 microseconds more for each of 300 open hauls and 40 workers (0.9 to 1.2); asked last, 0.9 to 1.0 against 0.85 to 0.95 before, within the noise; the pass that groups the open jobs once a tick 0.58 ms against 0.57.
+- The same in another coat, found by the random halls (seed 7006, day 390, 39 times in a day): a mechanism for a lever wanted at a door, claimed from a side where there is none. A job worked from both sides of what parts them opens only to those who would find what it wants (11 § Blocking and retry, *To whom it opens*).

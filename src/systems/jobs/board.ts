@@ -1133,7 +1133,12 @@ export class JobBoard implements JobsApi, JobSink {
         job.retryTick = this.now + this.retryWait(job);
         continue;
       }
-      if (reason === 'missing_input' || reason === 'no_tool') {
+      if (reason === 'missing_input' && this.standsApart(job)) {
+        if (!this.opensToWhoFinds(job)) {
+          job.retryTick = this.now + this.retryWait(job);
+          continue;
+        }
+      } else if (reason === 'missing_input' || reason === 'no_tool') {
         if (!this.inputsAvailable(job)) {
           job.retryTick = this.now + this.retryWait(job);
           continue;
@@ -2762,9 +2767,38 @@ export class JobBoard implements JobsApi, JobSink {
     return true;
   }
 
+  /** Whether the tiles a job is worked from lie in more than one walk region or pocket: on both sides of a locked door. */
+  private standsApart(job: Job): boolean {
+    const [first, ...others] = this.standTiles(job);
+    return first !== undefined && others.some((t) => !this.joined(first, this.readers.pathing.labelOf(first, 'walker'), t));
+  }
+
+  /**
+   * {@link opensToSome} for a job blocked for want of an input that is worked from both sides of what parts them (T-1845): it
+   * opens to those on a side where the input is to be had, whichever that is, and not to one shut in on the other.
+   */
+  private opensToWhoFinds(job: Job): boolean {
+    delete job.data['clearFor'];
+    delete job.data['apart'];
+    this.revalidateDelivered(job);
+    const clear = this.clearComers(job);
+    if (clear.length === 0) return false;
+    job.data['clearFor'] = clear;
+    job.data['apart'] = true;
+    job.retryTick = this.now + this.retryWait(job);
+    return true;
+  }
+
   /** A job open to some only, that nobody has taken up: to whom it is open now; with the hostile gone to all, and with nobody left blocked again. */
   private lookAgain(job: Job): void {
     this.invalidateWorkAvailability();
+    if (job.data['apart'] === true) {
+      if (!this.standsApart(job)) {
+        delete job.data['apart'];
+        delete job.data['clearFor'];
+      } else if (!this.opensToWhoFinds(job)) this.block(job, 'missing_input');
+      return;
+    }
     job.data['threatInput'] = true;
     if (this.threatHolds(job) || !this.opensToSome(job)) {
       delete job.data['clearFor'];
@@ -2783,7 +2817,7 @@ export class JobBoard implements JobsApi, JobSink {
     const view = { world: this.world, readers: this.readers };
     const shared = this.sharedWays ?? undefined;
     const care = job.producer === 'health' && this.readers.has('pathing');
-    const foe = care && shared !== undefined ? groundPast(view, Number(job.data['threatHostile']), shared) : null;
+    const foe = care && shared !== undefined ? groundPast(view, Number(job.data['threatHostile'] ?? 0), shared) : null;
     const kept = foe === null ? null : keptGround(view);
     // Who starts from the same place, minds the same foe and has the same ways finds the same.
     const known = new Map<string, boolean>();
@@ -3059,6 +3093,7 @@ export class JobBoard implements JobsApi, JobSink {
     const inside = sheltered ? this.shelterInside(workerId) : null;
     const threatened = this.threatenedInputs(job, workerId);
     delete job.data['clearFor'];
+    delete job.data['apart'];
     if (!this.reserveInputs(job, origin, inside, threatened, this.supplyPlacesOf(job, workerId))) {
       const held = threatened !== null && this.onlyByThreat(job, workerId, origin, inside);
       this.unclaim(job, !held ? 'missing_input' : job.data['keptInput'] === true ? this.keptReason(job) : 'threatened');

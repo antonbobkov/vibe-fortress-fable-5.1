@@ -65,4 +65,32 @@ describe('T-1845 a dwarf shut in beside the holder', () => {
     expect(w.game.world.entities.get(shut, C.Worker)?.jobId ?? 0).toBe(0);
     expect(blocked()).toBe(before);
   });
+
+  it('nor does work at a locked door go again and again to the one behind it, when what it wants lies on the other side', () => {
+    const w = new TestWorld({ seed: 't1845-door', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const granite = w.game.registry.table('materials').index('granite');
+    for (let x = 18; x <= 22; x += 1) for (let y = 16; y <= 20; y += 1) if ((x === 18 || x === 22 || y === 16 || y === 20) && !(x === 20 && y === 20)) w.game.world.services.terrain.setKind(w.index(x, y, Z), TileKind.Wall, granite);
+    const door = w.build('door', w.index(20, 20, Z), 'oak');
+    const lever = w.build('lever', w.index(30, 30, Z), 'iron');
+    const shut = w.spawnDwarf({ at: w.index(20, 18, Z) });
+    const free = w.spawnDwarf({ at: w.index(60, 40, Z) });
+    for (const id of [shut, free]) for (const labor of w.game.registry.table<{ id: string }>('labors').ids()) w.setLabor(id, labor, labor === 'mechanics');
+    expect(w.game.world.applyCommand({ type: 'SetDoorMode', buildingId: door, mode: 'locked' })).toEqual({ ok: true });
+    w.step(2);
+    w.spawnItem('mechanism', 'iron', w.index(62, 40, Z));
+    const board = w.game.world.services.jobs as JobBoard;
+    // The free one lies senseless: the one behind the door is the only one who asks for work.
+    w.game.world.entities.add(free, C.Body, { ...w.game.world.entities.get(free, C.Body)!, conscious: false });
+    expect(w.game.world.applyCommand({ type: 'LinkMechanism', sourceId: lever, targetId: door } as never)).toEqual({ ok: true });
+    const blocked = (): number => w.events('JobBlocked').filter((e) => e['jobType'] === 'link_mechanism').length;
+    const job = () => [...board.jobs.values()].find((j) => board.typeId(j) === 'link_mechanism');
+    w.step(BLOCKED_RETRY_TICKS * 6);
+    expect(job()?.workerId).toBe(0);
+    expect(blocked()).toBeLessThanOrEqual(1);
+    w.game.world.entities.add(free, C.Body, { ...w.game.world.entities.get(free, C.Body)!, conscious: true });
+    w.until(() => job()?.workerId === free, BLOCKED_RETRY_TICKS * 2);
+    expect(job()?.workerId).toBe(free);
+    expect(blocked()).toBeLessThanOrEqual(1);
+    expect(roundTrip(w.game).game.hash()).toBe(w.game.hash());
+  });
 });
