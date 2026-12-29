@@ -144,6 +144,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ItemReserved` | `itemId, jobId` | 11 | 13 |
 | `ItemReleased` | `itemId, jobId` | 10, 11 | 13 |
 | `ToolEquipped` / `ToolDropped` | `dwarfId, itemId` / `itemId` | 11 | 11 (retry), 16 |
+| `TradesTakenUp` | `id, name, labors[], ids[]` | 11 (`id`, `name`: the dead dwarf, the last good hand at the labors; `ids`: who had left one to better hands and takes it up) | ui |
 | `ItemCrafted` | `itemId, quality, crafterId, workshopId, recipeId` | 12 | 10 (the smokehouse's hunger), 13, 14 (a slab made to order), 15, 16 (better gear), 24 (milestones) |
 | `MasterworkCreated` | `itemId, crafterId[, tile]` | 12, 03 | 10 (a wish), 15, ui |
 | `WorkOrderCompleted` | `workshopId, recipeId[, memorialDwarfId]` | 12 | ui (none) |

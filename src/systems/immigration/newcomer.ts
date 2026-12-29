@@ -11,6 +11,7 @@ import { LIKES_STREAM } from '@systems/dwarves/rules/likes';
 import { makeDwarf } from '@systems/dwarves/rules/make-dwarf';
 import { removeLeavingEquipment } from '@systems/items/leaving';
 import { KEY_PROFESSIONS } from './constants';
+import { giveTrades } from './trades';
 
 /** The new dwarf's id; 0 when the hall takes no more, or the guest stands nowhere. `stream`: the guest's own, of which `.self` and `.likes` are asked. */
 export function joinHall(ctx: TickContext, stream: string, who: { readonly id: EntityId; readonly name: string; readonly sex: 0 | 1; readonly skill: string; readonly level: number }): EntityId {
@@ -28,5 +29,6 @@ export function joinHall(ctx: TickContext, stream: string, who: { readonly id: E
     dwarf: dwarfComponents(record, ctx.registry, rng, 'none', RngStream.forStream(ctx.world.seed, `${stream}.${LIKES_STREAM}`)),
   });
   equipStartingClothes(ctx.world as World, id, at);
+  giveTrades(ctx, id);
   return id;
 }

@@ -22,7 +22,13 @@ Turn everything the fortress wants done into jobs, match jobs to workers, run ea
 
 `mining`, `woodcutting`, `construction`, `carpentry`, `masonry`, `crafts` (stone, bone, shell and wood crafts, engraving), `gem_cutting`, `mechanics`, `farming`, `herbalism`, `animal_care`, `animal_training`, `hunting`, `fishing`, `butchery`, `leather` (tanning and leatherworking), `textiles` (weaving and clothesmaking), `cooking`, `brewing`, `smelting`, `smithing` (weapons, armor, metalcrafts), `medicine`, `trading`, `hauling`, `cleaning`.
 
-Each skill belongs to one labor (content). A job requires a labor, but for a job of a type whose labor is `none`, which is open to its `assignedWorker` alone whatever labors that dwarf has on (10 § Inspiration); when it requires a skill, the skill's labor is the labor. Default labors for new dwarves: all on. Children: `hauling` only, fixed.
+Each skill belongs to one labor (content). A job requires a labor, but for a job of a type whose labor is `none`, which is open to its `assignedWorker` alone whatever labors that dwarf has on (10 § Inspiration); when it requires a skill, the skill's labor is the labor. Default labors for new dwarves: all on, but for a newcomer to a grown hall (below). Children: `hauling` only, fixed.
+
+*Trades left to better hands.* A newcomer to a grown hall has the plain work and the trades it knows, and a trade the hall has a better hand for is off (21 § Arrival, *Their work*). Such a labor is kept with the dwarf (`Labors.left`), and:
+
+- When a dwarf dies who did one of these trades (its labor on, `SKILLED_LEVEL` or better in a skill of it) and nobody alive does it so any more, everybody who had left it takes it up: the labor is on again, and `TradesTakenUp { id, name, labors, ids }` (note) says so, once for the death: "Dis Copperpot was our last good hand at cooking. 12 dwarves who had left it to better hands take it up." So no hall is left without a cook, a miner or a woodcutter by this rule.
+- What the player sets is the player's: a `SetLabor`, on or off, takes the labor out of `left`, and nothing here turns it again. The Labors manager sends a labor set off to a dwarf who had left it too, though its cell does not change.
+- Nobody else's table is touched, and a hall where nobody came so has no `left` at all.
 
 ### The job record
 
@@ -226,6 +232,7 @@ Priority 1 jobs are done before a want-level need; priority ≥ 3 jobs yield to 
 - `jobs.reachedBeside(jobType, tiles)` — those of the tiles that a worker with the job type's labor can come to stand beside, asked before a job is made: the test of `unreachable` (labels and forbidden pockets, no path search). A burial picks its coffin by it (14 § Burial)
 - `jobs.laborEnabled(dwarfId, labor)`, `jobs.laborPriority(labor)`, `jobs.workersWithLabor(labor)`
 - `jobs.standingOrder(name)`
+- `jobs.toolWork(tool)` — the jobs there are for a pick or an axe: under way, open, or blocked `no_tool` (16 § Equipment, *Tools and soldiers*)
 - `jobs.wantsHaulingCount()`
 - `jobs.typeOf(id)` — the job type id of a job, or null
 - `jobs.isQueued(dwarfId)` — the worker is waiting in the assignment queue
@@ -262,7 +269,7 @@ A producer's sink also lists the keys of its live jobs, `keysWithPrefix(prefix)`
 
 ### Events emitted
 
-`JobCreated`, `JobClaimed`, `JobStarted` (entering `working`; each job event carries the content id as `jobType`), `JobCompleted { jobId, jobType, workerId, target }`, `JobCancelled { jobId, reason }`, `JobBlocked { jobId, reason }`, `JobUnblocked`, `JobTurnedBack { jobId, jobType, danger, times, tile, target[, hostileId] }` (alert, § Job steps, *Turned back*), `DeadAwaited { id, name, tile, beast, how }` (note, § Blocking and retry, *Where one of us fell*), `ItemReserved { itemId, jobId }`, `ItemReleased { itemId, jobId }`, `ToolEquipped { dwarfId, itemId }`, `ToolDropped { itemId }`. While it executes 09's hunt jobs it emits `HuntStarted { hunterId, targetId }`, `HuntKill { hunterId, targetId, targetSpecies }` (once, when the quarry died: a `CreatureDied` for it marks the job; the job then takes the corpse that `CorpseCreated` names for that creature and no other) and `HuntAbandoned { hunterId, targetId, reason }` (`no_ammo`, `no_weapon`, `lost_target`, `unreachable`, `held` with `inTheWay`, who stood on the line of fire, or `escaped` with the quarry's `species` when the quarry is gone with no death, off the map: 09 § Hunting).
+`JobCreated`, `JobClaimed`, `JobStarted` (entering `working`; each job event carries the content id as `jobType`), `JobCompleted { jobId, jobType, workerId, target }`, `JobCancelled { jobId, reason }`, `JobBlocked { jobId, reason }`, `JobUnblocked`, `JobTurnedBack { jobId, jobType, danger, times, tile, target[, hostileId] }` (alert, § Job steps, *Turned back*), `DeadAwaited { id, name, tile, beast, how }` (note, § Blocking and retry, *Where one of us fell*), `TradesTakenUp { id, name, labors[], ids[] }` (note, § Labors), `ItemReserved { itemId, jobId }`, `ItemReleased { itemId, jobId }`, `ToolEquipped { dwarfId, itemId }`, `ToolDropped { itemId }`. While it executes 09's hunt jobs it emits `HuntStarted { hunterId, targetId }`, `HuntKill { hunterId, targetId, targetSpecies }` (once, when the quarry died: a `CreatureDied` for it marks the job; the job then takes the corpse that `CorpseCreated` names for that creature and no other) and `HuntAbandoned { hunterId, targetId, reason }` (`no_ammo`, `no_weapon`, `lost_target`, `unreachable`, `held` with `inTheWay`, who stood on the line of fire, or `escaped` with the quarry's `species` when the quarry is gone with no death, off the map: 09 § Hunting).
 
 ### Registrations
 
@@ -295,6 +302,7 @@ Panel `jobs` (open jobs with worker and reason; labor priorities; standing order
 | `FACE_STAY_TILES` | 24 | How near his face a far digger eats, drinks and sleeps to find it kept, in the distance of step 2 (*unmeasured*) |
 | `Z_DISTANCE_WEIGHT` | 6 | Tiles of horizontal distance one z-level counts as (*unmeasured*) |
 | `SKILL_TIME_BONUS_PERCENT` | 8 | Shared with 03; defined there; referenced here (measured, see 03) |
+| `SKILLED_LEVEL` | 4 | The level from which a dwarf is better than a Novice, for the trades newcomers leave (§ Labors; *unmeasured*) |
 | `RESERVE_KEEP_TICKS` | 600 | Interrupted undelivered reservations; delivered build/workshop inputs remain with their job (*unmeasured*) |
 | `JOB_HOLD_TICKS` | 600 | A job held by a worker away from work this long goes back to the board; a tool held by a worker unable to use it this long is put down for the fortress (*unmeasured*) |
 | `JOB_HOLD_BACK_TICKS` | 100 | A worker back at work this long has ended its absence; a shorter return keeps the count of `JOB_HOLD_TICKS` (*unmeasured*) |

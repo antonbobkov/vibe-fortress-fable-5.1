@@ -40,6 +40,10 @@ export const HUNTERS = 'hunters';
 /** How long a wave finds no way in before the player is told: a gate shut for an alarm opens again sooner. */
 export const WAVE_SHUT_OUT_TICKS = 600;
 export const FINE_INDEX = 2;
+/** 21 § Arrival, Their work: a hall with fewer grown dwarves than this needs every hand for everything (*unmeasured*). */
+export const TRADES_FROM_ADULTS = 20;
+/** 21 § Arrival, Their work: what every newcomer does. Hunting has a rule of its own: who never shot a bow does not hunt. */
+export const PLAIN_LABORS: readonly string[] = ['hauling', 'cleaning', 'construction', 'farming', 'hunting'];
 export const POPULATION_CAP_MIN = 20;
 export const POPULATION_CAP_MAX = 200;
 /** `21` Composition: related skill 1..3, child age 3..11, equal dog/cat draw. */

@@ -39,7 +39,9 @@ export function applySetLabor(board: JobBoard, cmd: Command): CommandResult {
   const byte = labor >> 3;
   const bit = 1 << (labor & 7);
   enabled[byte] = on ? ((enabled[byte] ?? 0) as number) | bit : ((enabled[byte] ?? 0) as number) & ~bit;
-  entities.add(id, C.Labors, { enabled });
+  // What the player has set is no longer a trade left to better hands: nothing turns it on or off again.
+  const left = labors.left?.filter((k) => k !== labor) ?? [];
+  entities.add(id, C.Labors, { enabled, ...(left.length === 0 ? {} : { left }) });
   board.trigger('no_worker');
   board.trigger('no_hunter');
   board.trigger('unreachable');

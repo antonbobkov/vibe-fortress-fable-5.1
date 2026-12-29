@@ -214,6 +214,8 @@ export interface Brain {
 export interface Labors {
   /** Bitset over labor indices. */
   enabled: Uint8Array;
+  /** The labors left off for a newcomer because the hall has better hands for them, ascending; the player's `SetLabor` takes one out (11 § Labors). Absent: none. */
+  left?: number[];
 }
 
 export interface Worker {

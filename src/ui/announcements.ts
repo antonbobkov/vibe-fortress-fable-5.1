@@ -1164,6 +1164,12 @@ export class AnnouncementLog {
     return name === '' ? this.strings.get('announce.immigrants_heard.the_room', { room }) : this.strings.get('announce.immigrants_heard.whose_room', { name, room });
   }
 
+  /** 21 § Arrival, Their work: a line of its own says that newcomers left some trades to better hands. */
+  private tradesLeft(fields: Record<string, unknown>, readers: ReaderSet, tick: number): void {
+    const n = immigrantIds(fields).filter((id) => (readers.entities.get(id, C.Labors)?.left?.length ?? 0) > 0).length;
+    if (n > 0) this.append('note', this.strings.get('announce.immigrants_trades', { n }), tick, undefined, undefined, 'announce.immigrants_trades');
+  }
+
   /** 21 § Evaluation: what a wave had heard of: a midwinter feast, a fine room, or both; and a traveller who stays. */
   private feastTail(fields: Record<string, unknown>, type: string, readers: ReaderSet): string | null {
     if (type !== 'ImmigrantsArrived') return null;
@@ -1610,6 +1616,12 @@ export class AnnouncementLog {
     if (event.type === 'PlaceLearned' && (fields['from'] === 'tracks' || fields['from'] === 'ruin')) key = `announce.place_learned.${fields['from']}`;
     if (event.type === 'CaptiveReturned' && params['folk'] !== undefined && (fields['how'] === 'freed' || fields['how'] === 'walked')) key = 'announce.sortie.captive_back.fetched';
     if (event.type === 'ImmigrantsArrived') key = this.immigrantsLine(fields, readers, params) ?? key;
+    // 11 § Labors, Trades left to better hands.
+    if (event.type === 'TradesTakenUp') {
+      const labors = this.registry.table<NamedRow>('labors');
+      params['trades'] = listText(this.strings, stringsOf(fields['labors']).map((id) => (labors.byId(id)?.name ?? id).toLowerCase()), 'and');
+      params['n'] = Array.isArray(fields['ids']) ? fields['ids'].length : 0;
+    }
     // A breach that names no cavern or place keeps the plain line.
     if ((event.type === 'CavernBreached' || event.type === 'CavernOpened') && (typeof fields['cavern'] !== 'number' || params['x'] === undefined)) key = 'announce.cavern_breached_unplaced';
     // T-1783: with what lives there all on far shores, nothing can walk in, and the line says that.
@@ -1764,6 +1776,7 @@ export class AnnouncementLog {
     if (pet !== undefined && readers.entities.has(pet, C.Creature)) done.line.subject = pet;
     // 21 § Registrations: the newcomers a named wave's line names, in its order.
     if (key === 'announce.immigrant_named' || key === 'announce.immigrants_named') done.line.named = immigrantIds(fields);
+    if (event.type === 'ImmigrantsArrived') this.tradesLeft(fields, readers, tick);
     if (event.type === 'MidwinterFeast') this.feastMourned(stringsOf(fields['names']), tick, focus);
     if (dwarfDeath && typeof creatureId === 'number') this.rememberDeath(creatureId, done.line, key, params, tick);
     return done;

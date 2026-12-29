@@ -87,8 +87,9 @@ export function squadPresetNames(strings: Strings): string[] {
  * Liv H., Hrolf S.", with the training weapons counted apart ("Armed 6 of 6 (6 wooden)"), in the
  * alert colour while a member holds no weapon or one that is not of the squad's choice, or fights
  * with a training weapon ("wooden weapon, no harm done: …", 16 § Training), or holds one with no
- * real weapon free to take up in a fight; and, while the line is in the alert colour, "No spear in
- * stock: …" when none of the chosen class is free in stock but tools and training weapons. A member
+ * real weapon free to take up in a fight; and, while the line is in the alert colour, "No free
+ * spear: …" when none of the chosen class is free in stock but training weapons, or "5 axes lie in
+ * store, kept for 3 woodcutters …" when all that lie there are kept for the workers. A member
  * whose launcher has nothing to shoot is not armed (T-1597): "Armed 1 of 4 · no arrows: Vigga, Gloin",
  * and with none free in stock a line says where they are made. Only
  * the members who are not down are counted; null when there are none.
@@ -131,7 +132,11 @@ export function armedLines(ctx: PanelContext, squad: SquadWithId): { readonly te
   const lacking = unarmed.length + without.length + harmless.length > 0 || woodOnly;
   const stock = weaponStock(readers, registry, wanted, wanted === 'any' ? ranged : undefined);
   let stockText: string | null = null;
-  if (lacking && stock.free - stock.tools - stock.training <= 0) {
+  if (lacking && stock.kept > 0 && stock.free - stock.kept - stock.training <= 0) {
+    const tool = stock.tools[0];
+    stockText = wanted === 'any' || tool === undefined ? strings.get('ui.military.no_weapon_but_kept', { weapon: noun, n: stock.kept })
+      : strings.get(tool.category === 'tool/axe' ? 'ui.military.kept_axes' : 'ui.military.kept_picks', { n: tool.free, k: tool.lacking });
+  } else if (lacking && stock.free - stock.kept - stock.training <= 0) {
     // Any class is made in too many places to name them: the line then names none.
     const where = wanted === 'any' ? '' : whereWeaponMade(strings, registry, wanted, readers);
     stockText = where === '' ? strings.get('ui.military.no_weapon_stock_any', { weapon: noun }) : strings.get('ui.military.no_weapon_stock', { weapon: noun, where });
@@ -287,18 +292,18 @@ export function squadStatus(ctx: PanelContext, squad: SquadWithId): { readonly t
   return { text, alert: counts.has('down') || counts.has('fled') };
 }
 
-/** A gear list's row: "spear (0)", "axe (1, a tool)", "sword (3, one wooden)", "any (4, 3 tools, one wooden)", "any (4, current)" (`ui-screens/panels.md` § Military). */
+/** A gear list's row: "spear (0)", "axe (5, 2 for work)", "sword (3, one wooden)", "any (4, 3 for work, one wooden)", "any (4, current)" (`ui-screens/panels.md` § Military). */
 export function gearRow(ctx: PanelContext, squad: SquadWithId, kind: 'weapon' | 'armor', value: string): string {
   const strings = ctx.strings;
   const details: string[] = [];
   if (kind === 'weapon') {
     const stock = weaponStock(ctx.readers, ctx.registry, value, value === 'any' ? squad.equipment.ranged : undefined);
     details.push(String(stock.free));
-    // Which of them are tools (a worker lacking one takes it first) and which wooden (training weapons, 16 § Training).
+    // Which of them are kept for the workers (16 § Equipment, Tools and soldiers) and which wooden (training weapons, 16 § Training).
     const note = (n: number, keys: readonly [string, string, string, string]): void => {
       if (n > 0) details.push(n === stock.free ? strings.get(n === 1 ? keys[0] : keys[1]) : n === 1 ? strings.get(keys[2]) : strings.get(keys[3], { n }));
     };
-    note(stock.tools, ['ui.military.gear_tool', 'ui.military.gear_tools_all', 'ui.military.gear_tool_one', 'ui.military.gear_tools_some']);
+    note(stock.kept, ['ui.military.gear_kept', 'ui.military.gear_kept_all', 'ui.military.gear_kept_one', 'ui.military.gear_kept_some']);
     note(stock.training, ['ui.military.gear_wooden', 'ui.military.gear_wooden_all', 'ui.military.gear_wooden_one', 'ui.military.gear_wooden_some']);
   } else details.push(String(armorStock(ctx.readers, ctx.registry, value)));
   if (value === (kind === 'weapon' ? squad.equipment.weaponClass : squad.equipment.armor)) details.push(strings.get('ui.military.gear_current'));

@@ -11,8 +11,8 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import { hasShotToHand } from '@systems/combat/threats';
+import { toolNeed } from '@systems/combat/tool-need';
 import type { ItemsReader } from '@systems/items';
-import type { JobsReader } from '@systems/jobs';
 import { enchantedName, materialItemName, qualityWord, whereMade } from '../messages';
 import type { Strings } from '../strings';
 
@@ -87,41 +87,56 @@ function claimableRows(registry: Registry, weaponClass: string, ranged?: boolean
     && (weaponClass === 'any' ? ranged === undefined || (row.launcher !== undefined) === ranged : row.weaponClass === weaponClass));
 }
 
-/** Free weapons of a class: units in stock that no one owns, holds or has reserved, and how many of them are tools and training weapons. */
+/** Picks or axes that lie in store and stay there for who digs and fells (16 § Equipment, *Tools and soldiers*). */
+export interface KeptTools {
+  /** The free ones of the kind, those kept among them. */
+  readonly free: number;
+  readonly kept: number;
+  /** The workers who have none. */
+  readonly lacking: number;
+  readonly category: 'tool/pick' | 'tool/axe';
+}
+
+/** Free weapons of a class: units in stock that no one owns, holds or has reserved, and how many of them are kept for the workers or are training weapons. */
 export interface WeaponStock {
   readonly free: number;
-  readonly tools: number;
+  readonly kept: number;
   readonly training: number;
+  readonly tools: readonly KeptTools[];
 }
 
 /**
  * The weapons of a class in stock and free (13's available count: not forbidden, reserved, owned,
- * carried or at the depot), with the tools among them (a pick or an axe, which a worker who lacks
- * one takes first, 16 § Equipment) and the training weapons (wooden, for drill: 16 § Training).
+ * carried or at the depot), with those among them that no soldier takes, being kept for the workers (a
+ * pick or an axe, 16 § Equipment), and the training weapons (wooden, for drill: 16 § Training).
  * `any` counts every class; with `ranged` given, only launchers (true) or only weapons that are not
  * (false).
  */
 export function weaponStock(readers: ReaderSet, registry: Registry, weaponClass: string, ranged?: boolean): WeaponStock {
-  if (!readers.has('13')) return { free: 0, tools: 0, training: 0 };
+  if (!readers.has('13')) return { free: 0, kept: 0, training: 0, tools: [] };
   const items = readers.of<ItemsReader>('13');
   const table = registry.table<ItemRow>('items');
   let free = 0;
-  let tools = 0;
+  const tools: KeptTools[] = [];
   let training = 0;
   for (const row of claimableRows(registry, weaponClass, ranged)) {
     const n = items.available(row.id);
     free += n;
-    if (table.byId(row.id)?.category?.startsWith('tool/') === true) tools += n;
+    const category = table.byId(row.id)?.category;
+    if (n > 0 && (category === 'tool/pick' || category === 'tool/axe')) {
+      const need = toolNeed(readers, registry, category);
+      if (need.kept > 0) tools.push({ free: n, kept: Math.min(n, need.kept), lacking: need.lacking, category });
+    }
     if (row.training === true) training += n;
   }
-  return { free, tools, training };
+  return { free, kept: tools.reduce((sum, tool) => sum + tool.kept, 0), training, tools };
 }
 
 /**
  * Whether stock holds a free real weapon a squad member holding a training weapon would take up in
  * a fight (16 § Training): a weapon type that is neither a training weapon nor a channel, a launcher
  * for a ranged squad and not for a melee one, with a free unit (13's available count, under which
- * no foreign item is free), and no pick or axe that an enabled worker lacking one has first claim on.
+ * no foreign item is free), a pick or an axe only past those kept for the workers.
  */
 export function realWeaponFree(readers: ReaderSet, registry: Registry, ranged: boolean): boolean {
   if (!readers.has('13')) return false;
@@ -130,25 +145,12 @@ export function realWeaponFree(readers: ReaderSet, registry: Registry, ranged: b
   for (const row of registry.table<WeaponRow>('weapons').rows) {
     if (row === undefined || row.training === true || isChannel(row) || (row.launcher !== undefined) !== ranged) continue;
     const index = table.index(row.id);
-    if (index < 0 || workerLacksTool(readers, registry, table.byId(row.id)?.category)) continue;
+    if (index < 0) continue;
+    const { kept } = toolNeed(readers, registry, table.byId(row.id)?.category);
+    if (kept > 0 && readers.of<ItemsReader>('13').available(row.id) <= kept) continue;
     types.push(index);
   }
   return types.length > 0 && readers.of<ItemsReader>('13').countAvailable({ types }) > 0;
-}
-
-/** Whether an enabled worker lacks a held tool of this item category (a pick for mining, an axe for woodcutting). */
-function workerLacksTool(readers: ReaderSet, registry: Registry, category: string | undefined): boolean {
-  if (!readers.has('11')) return false;
-  const labor = category === 'tool/pick' ? 'mining' : category === 'tool/axe' ? 'woodcutting' : null;
-  if (labor === null) return false;
-  const table = registry.table<ItemRow>('items');
-  return readers.of<JobsReader>('11').workersWithLabor(labor).some((workerId) => {
-    const held = [readers.entities.get(workerId, C.Worker)?.toolId ?? 0, readers.entities.get(workerId, C.Equipment)?.weapon ?? 0];
-    return !held.some((toolId) => {
-      const tool = toolId === 0 ? undefined : readers.entities.get(toolId, C.Item);
-      return tool?.carriedBy === workerId && table.byIndex(tool.type)?.category === category;
-    });
-  });
 }
 
 /**
