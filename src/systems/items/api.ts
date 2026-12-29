@@ -1096,6 +1096,30 @@ export class ItemCore implements ItemsApi {
   }
 
   /**
+   * `items.putAllIn(itemIds, containerId)`: a caravan's two thousand goods into a depot that holds as many. One by one each
+   * of them wrote the depot's whole list anew.
+   */
+  putAllIn(itemIds: readonly EntityId[], containerId: EntityId): void {
+    const c = this.container(containerId);
+    if (c === undefined) return;
+    if (this.isItem(containerId) || this.host.facts.countsUnits(c.classId)) {
+      for (const id of itemIds) this.putIn(id, containerId);
+      return;
+    }
+    const put = [...new Set(itemIds)].filter((id) => id !== containerId && this.isItem(id) && this.item(id).containerId !== containerId)
+      .slice(0, Math.max(0, this.room(containerId)));
+    if (put.length === 0) return;
+    this.writeContainer(containerId, { ...c, contents: [...c.contents, ...put].sort((a, b) => a - b) });
+    this.markDrawn(containerId, undefined);
+    for (const id of put) {
+      this.detach(id);
+      this.mutate(id, { containerId });
+      this.notify(id, 'contained');
+      this.leftBearer(id);
+    }
+  }
+
+  /**
    * The container a new item of `count` units (itself a container when `isContainer`) goes into when made in
    * `containerId`, as `putInto` decides it: 0 when it is no container, an item container would take a container, or
    * there is no room.

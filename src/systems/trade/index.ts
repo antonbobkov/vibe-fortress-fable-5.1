@@ -1012,12 +1012,12 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     if (!ctx.world.entities.has(a.depotId, C.Container)) {
       ctx.world.entities.add(a.depotId, C.Container, { contents: [], capacity: Number.MAX_SAFE_INTEGER, classId: 'wagon' });
     }
-    for (const id of a.goods) {
-      // A dead pack animal's load lies where it fell and is no longer the merchants' (13, T-579).
-      // A good packed in a container stays in it (§ Party).
+    // A dead pack animal's load lies where it fell and is no longer the merchants' (13, T-579).
+    // A good packed in a container stays in it (§ Party).
+    ctx.world.services.items?.putAllIn(a.goods.filter((id) => {
       const it = ctx.world.entities.get(id, C.Item);
-      if (it !== undefined && (it.flags & ItemFlag.Merchant) !== 0 && !this.packed(ctx, id)) ctx.world.services.items?.putIn(id, a.depotId);
-    }
+      return it !== undefined && (it.flags & ItemFlag.Merchant) !== 0 && !this.packed(ctx, id);
+    }), a.depotId);
     a.state = 'atDepot';
     // § Movement step 4: at the depot that took a lost one's place the stay goes on, a day of it left at the least.
     a.stateSince = ctx.tick - Math.min(a.stayed ?? 0, (CARAVAN_STAY_DAYS - CARAVAN_LEAVING_WARN_DAYS) * TICKS_PER_DAY);

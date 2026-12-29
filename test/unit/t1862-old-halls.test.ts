@@ -142,6 +142,33 @@ describe('T-1862 a caravan leaves', () => {
   });
 });
 
+describe('T-1862 a caravan unloads', () => {
+  it('writes the depot\'s list once for all its goods, and leaves what putting them in one by one leaves', () => {
+    const [w, one] = [flat('unload'), flat('unload')];
+    const laid = [w, one].map((world) => {
+      const depot = world.build('trade_depot', world.index(30, 30, Z), 'granite');
+      const barrel = world.spawnItem('barrel', 'oak', world.index(12, 40, Z));
+      const goods = Array.from({ length: 60 }, (_, k) => world.spawnItem('raw_stone', 'granite', world.index(10 + (k % 20), 20 + Math.floor(k / 20), Z)));
+      const { entities, services } = world.game.world;
+      if (!entities.has(depot, C.Container)) entities.add(depot, C.Container, { contents: [], capacity: Number.MAX_SAFE_INTEGER, classId: 'wagon' });
+      services.items!.putIn(goods[40]!, depot);
+      return { depot, goods: [barrel, ...goods.reverse()] };
+    });
+    const { depot, goods } = laid[0]!;
+    expect(laid[1]).toEqual(laid[0]);
+    const add = vi.spyOn(w.game.world.entities, 'add');
+    w.game.world.services.items!.putAllIn(goods, depot);
+    expect(add.mock.calls.filter(([id, type]) => id === depot && (type as unknown) === C.Container)).toHaveLength(1);
+    add.mockRestore();
+    for (const id of goods) if (one.game.world.entities.get(id, C.Item)?.containerId !== depot) one.game.world.services.items!.putIn(id, depot);
+    expect(w.game.world.entities.get(depot, C.Container)?.contents).toEqual([...goods].sort((a, b) => a - b));
+    expect(w.hash()).toBe(one.hash());
+    w.step(120);
+    one.step(120);
+    expect(w.hash()).toBe(one.hash());
+  });
+});
+
 describe('T-1862 the kit', () => {
   it('scores things of one make once, and the best is still found', () => {
     const w = flat('kit');
