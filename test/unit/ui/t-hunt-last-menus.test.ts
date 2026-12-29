@@ -2,7 +2,7 @@
  * Faults of the screens round a game: another fortress in the same session, the Load screen and the main menu under it,
  * a save that does not open, a key pressed twice, an ended fortress, and a world of another size.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Game } from '@app/game';
 import { saveGame } from '@app/game-save';
 import { HeadlessGame } from '@app/headless';
@@ -13,10 +13,12 @@ import { formatDate } from '@core/calendar';
 import { MemoryStorage } from '@platform/storage';
 import { ConfirmScreen } from '@ui/screens/confirm';
 import type { GameMenuScreen } from '@ui/screens/game_menu';
-import { LegendScreen } from '@ui/screens/legend';
+import { LegendScreen, type LegendRecord } from '@ui/screens/legend';
 import { LoadScreen } from '@ui/screens/load';
 import { WorldGenScreen } from '@ui/screens/world_gen';
-import type { WorldMap } from '@systems/worldgen';
+import type { WorldMapScreen } from '@ui/screens/world_map';
+import { WORLD_SIZE_SMALL } from '@core/constants';
+import { generate, type WorldMap } from '@systems/worldgen';
 import type { WorldMapCompositor } from '@render/world-map';
 import { MockCanvas, mockCanvasFactory } from '../render/canvas-mock';
 import { keymap, press, strings } from './ui-fixture';
@@ -196,6 +198,24 @@ describe('the world generation screen', () => {
     screen.key(press('Enter'));
     screen.key(press('Enter'));
     expect(opened).toEqual([96]);
+  });
+});
+
+describe('the world map', () => {
+  it('names a fortress that ended there since the map was last open', async () => {
+    const { game, storage } = setup();
+    const world = generate('hunt-world', WORLD_SIZE_SMALL, registry);
+    await game.showMainMenu();
+    game.openWorldMap(world);
+    // The chronicles are read beside the screen.
+    await new Promise((read) => { setTimeout(read, 0); });
+    const { cursor } = game.topScreen as WorldMapScreen;
+    const regionId = cursor.y * WORLD_SIZE_SMALL + cursor.x;
+    expect(text(game)).not.toContain('Ruins of');
+    game.handleKey(press('Esc'));
+    await new LegendStore(storage).write({ id: 'final-oldhold', name: 'Oldhold', seed: world.seed, regionId, cause: 'fell' } as unknown as LegendRecord);
+    game.openWorldMap(world);
+    await vi.waitFor(() => expect(text(game)).toContain('Ruins of Oldhold: fell'));
   });
 });
 
