@@ -123,6 +123,8 @@ A hall knows nothing of a place until it is told, and what it knows only grows.
 | `known` | more talk | its name and kind, who holds it and about how many (18's few, band, horde; one alone is one), and the `PLACE_KNOWN_GOODS` dearest of its goods |
 | `scouted` | the hall's scouts | the count of its holders on the day they looked, and all its goods with their counts |
 
+**Who can go.** Nobody tells a hall of places it can send nobody to. In the hall's first year the traders are silent about places until `NEWS_ARMED` of its squads' members hold a weapon; from the year `NEWS_YEAR` on they talk to any hall (play-test 62: three raids on offer to eleven dwarves with two picks). The tables below were measured before this rule, with talk from the first caravan on.
+
 **Traders' talk.** When a caravan reaches a depot, its people, if their standing is `PLACE_TALK_MIN_STANDING` or more, tell of two places, each on a line of its own in the log, with no draw:
 
 1. *Of what the hall lacks.* The first of all is the first cave, `known` at once, so that the hall can go there. After it, a place that holds something the hall lacks, if no place it knows of has that already: the most wanted lack first, the nearest place that has it, but any lack that a place within `NEWS_NEAR_TRAVEL` answers before one that lies farther. Such a place is `known` at once, told by that good (`said`). Where nothing answers, they tell only the second.
@@ -1030,6 +1032,8 @@ They are in `src/systems/sorties/constants.ts`.
 | `SCOUT_FRESH_DAYS` | 28 | days | a season |
 | `PLACE_TALK_MIN_STANDING` | 0 | standing | |
 | `NEWS_NEAR_TRAVEL` | 4 | travel cost | |
+| `NEWS_ARMED` | 4 | dwarves | armed members of squads (*unmeasured*) |
+| `NEWS_YEAR` | 2 | year | the hall's year from which the traders talk of places to anybody (*unmeasured*) |
 | `NEWS_LAIR_YEAR` | 3 | year | a great beast may come to the gate from then on |
 | `PLACE_KNOWN_GOODS` | 3 | goods | |
 | `LAIR_TRAVEL_LEAST` | 2 | travel cost | |

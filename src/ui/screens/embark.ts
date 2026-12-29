@@ -1226,8 +1226,8 @@ export class EmbarkScreen implements Screen {
     label(surface, budgetCol, onRule ? row : row + 1, text, { fg: spent > budget ? t.bad : t.text });
     const reason = this.reason();
     button(surface, 1, row + 2, 'Enter', s.get('ui.embark.embark'), () => this.confirm(), { enabled: reason === null });
-    // A reason Embark is off, else what would be lost: the money left over and the dwarves' points.
-    const unspent = reason === null ? [this.leftOver(), this.unspent()].filter((line) => line !== null).join('  ') : '';
+    // A reason Embark is off, else what would be lost: the dwarves' points and the money left over.
+    const unspent = reason === null ? [this.unspent(), this.leftOver()].filter((line) => line !== null).join('  ') : '';
     if (reason !== null) label(surface, 18, row + 2, reason, { fg: t.bad, width: surface.cols - 34 });
     else if (unspent !== '') label(surface, 18, row + 2, unspent, { fg: t.note, width: surface.cols - 34, keys: false });
     button(surface, surface.cols - 12, row + 2, 'Esc', s.get('ui.embark.back'), () => this.leave());

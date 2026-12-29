@@ -37,3 +37,9 @@ Between Winter 1 and Winter 12 of the saves below neither the plot nor the calen
 ## How to reproduce
 
 `s19-wi1` and `s21-wi11` in the main checkout's `out/t-playtest-62-saves/`: [z], Farm plot #2, and [y].
+
+## Decision
+
+All three ideas. A cave crop stands still in a season whose coldest hour on its tile is under the crop's minimum, by the season's own range (05 `seasonTempRangeAt`) and not by the hour, so the plot says the same at noon and at night: "25 cavewheat: the cold holds them back. They go on in spring." and the calendar "25 cavewheat wait: until spring". A crop that the coming winter will stop is dated after it. The advice asks the map whether there is soil three levels down. The hint comes with the first cave farm that a winter would stop.
+
+Seen on `s19-wi1`: Spring 6 on Autumn 28, and no day on Winter 2 and Winter 5.
