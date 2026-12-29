@@ -79,5 +79,6 @@ Because there is nowhere to put it. Every stockpile that takes it is full: 3,917
 
 ## Not reached
 
+- **No paired measurement of whole halls.** Mends 1, 2, 4, 5, 6, 9, 10, 12 and 15 to 20 change what a hall does. All measuring places were taken, so what they do to deaths, moods and wealth over years is not known.
 - The week's new graphics were not read line by line.
 - The Windows build and a real browser beyond the end-to-end tests.
