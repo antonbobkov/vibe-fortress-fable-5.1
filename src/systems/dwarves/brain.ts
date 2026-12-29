@@ -1508,8 +1508,9 @@ function fleeFire(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): bo
   const here = movement.tileOf(id);
   if (here < 0) return false;
   // A `flee` with no threat held is a flight from fire or water (or a dread's, below): a flight from a
-  // hostile ends when its threat does.
-  const fleeing = b.behavior === 'flee' && host.threatOf(id) === 0 && b.activity !== DREAD_FLEE_ACTIVITY && b.activity !== BLAST_FLEE_ACTIVITY;
+  // hostile ends when its threat does. Whose threat is forgotten runs on to its refuge all the same, but for one of a raid.
+  const fleeing = b.behavior === 'flee' && host.threatOf(id) === 0 && b.activity !== DREAD_FLEE_ACTIVITY && b.activity !== BLAST_FLEE_ACTIVITY &&
+    !(b.activity === FLEEING_ACTIVITY && raidTile(ctx, id) >= 0);
   const burning = fireDanger(ctx, here);
   const drowning = !burning && waterDanger(ctx.world.map, here, movement.walkTarget(id) >= 0);
   const danger = burning || drowning;
