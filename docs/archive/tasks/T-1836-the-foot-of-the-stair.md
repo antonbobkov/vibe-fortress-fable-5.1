@@ -87,4 +87,6 @@ Runs 52450389568 and 52454721411, code e96420f4e. All eighteen halls were played
 - **T-1630 stays as it is.** On the fresh ambushes its change in all deaths is -1 (-0.008 an ambush, -0.109 to 0.083). The 10 fewer of the first measurement did not come again. No siege was played.
 - **The price.** The rule spares soldiers and does not show that it spares the hall: 13 more civilians died with it (0 to 30, drawn the same way; this was not one of the numbers the plan decides by). It is plainest where a small squad holds and still loses: the goblins are then at the foot and not up on the stair, as in p2-5, day 243 (five soldiers against six, three dead either way, and four civilians more) and in p3-3, day 309, before the mend.
 
-**Not checked:** raids, sieges and beasts with the rule; a stair's head beyond a unit test; the constants one by one.
+**Raids and sieges, checked before the merge** ([raids and sieges](../../../reports/audits/2026-12-28-raids-and-sieges.md)): over 282 of them deaths in all changed by -0.01 a raid (-0.03 to -0.00), and in 127 with the squads sent out at the raiders by -0.15 (-0.47 to 0.00). It does no harm there; that it helps there is not shown, for it seldom acts.
+
+**Not checked:** beasts with the rule; a stair's head beyond a unit test; the constants one by one.
