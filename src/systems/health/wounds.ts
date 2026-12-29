@@ -155,6 +155,11 @@ function meetsHalfway(readers: ReaderSetLike, id: EntityId): boolean {
   return bed >= 0 && estDistance(map.unpack(bed), bandage) < far;
 }
 
+/** 17 § Permanent injuries: whether a body has lost both legs. It takes no step, and its dwarf is a patient for good. */
+export function bedridden(body: Body | undefined): boolean {
+  return body !== undefined && body.permanent.includes('lost_left_leg') && body.permanent.includes('lost_right_leg');
+}
+
 /** Whether a wound of a body bleeds until it is bandaged: a light one closes by itself. */
 export function bleedsOn(body: Body | undefined): boolean {
   return body?.parts.some((p) => p.wounds.some((w) => w.bleed > 0 && !w.bandaged && w.severity !== 'light')) === true;

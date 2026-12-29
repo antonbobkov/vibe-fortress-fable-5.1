@@ -18,6 +18,7 @@ import type { TickContext } from '@core/system';
 import type { BuildingsReader } from '@systems/buildings';
 import { grantXp } from '@systems/dwarves';
 import { wasKilled } from '@systems/health/tick';
+import { bedridden } from '@systems/health/wounds';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { itemEffect } from '@systems/items/item-effects';
 import { AMMO_FETCH, BUTCHER_TICKS, CARRY_MAX_SIZE, CORPSE_WAIT_TICKS, HUNT_ASIDE_LOOK_TICKS, HUNT_ASIDE_STEPS, HUNT_GIVE_UP_TICKS, HUNT_HELD_TICKS } from '@systems/foraging/constants';
@@ -325,8 +326,9 @@ function complete(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
 function stepCarry(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContext): boolean {
   const patient = job.target.ref;
   const entities = board.world.entities;
-  // Awake, or a patient no more: it is let down, and walks.
-  if (!entities.has(patient, C.Patient) || entities.get(patient, C.Body)?.conscious !== false) {
+  // Awake with a leg to stand on, or a patient no more: it is let down, and walks.
+  const body = entities.get(patient, C.Body);
+  if (!entities.has(patient, C.Patient) || (body?.conscious !== false && !bedridden(body))) {
     board.cancel(job.id, 'need_cleared');
     return false;
   }

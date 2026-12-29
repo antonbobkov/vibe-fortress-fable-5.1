@@ -43,7 +43,7 @@ import { itemEffect } from '@systems/items/item-effects';
 import type { ItemsReader } from '@systems/items/reader';
 import type { JobsReader } from '@systems/jobs';
 import { greatSpecies } from '@systems/threats/hidden-eyes';
-import { createWound, exposed, heldBy, severityFor, woundTreatmentNeeds, woundTypeFor } from './wounds';
+import { bedridden, createWound, exposed, heldBy, severityFor, woundTreatmentNeeds, woundTypeFor } from './wounds';
 import { depotDressings, dressingReached, dressingsDepot } from './depot-dressings';
 import { standsOn } from './last-stand';
 import { hasCrutchItem } from './reader';
@@ -389,14 +389,15 @@ export function updatePatient(
   const unconscious = !b.conscious && !(b.pain < PAIN_UNCONSCIOUS && b.blood >= bloodCutoff(b.maxBlood, BLOOD_UNCONSCIOUS_PERCENT));
 
   const shouldBePatient =
-    anyBleeds || anyUnsplintedFracture || anyUndressedBurn || anyInfected || unconscious;
+    anyBleeds || anyUnsplintedFracture || anyUndressedBurn || anyInfected || unconscious || bedridden(b);
 
   const existingPatient = entities.get(id, C.Patient);
 
   if (shouldBePatient || existingPatient !== undefined) {
     const needs = woundTreatmentNeeds(allWounds);
     if (!b.diagnosed) needs.push('diagnose');
-    const lostLeg = b.permanent.includes('lost_left_leg') || b.permanent.includes('lost_right_leg');
+    // A crutch helps one who has a leg left.
+    const lostLeg = b.permanent.includes('lost_left_leg') !== b.permanent.includes('lost_right_leg');
     if (lostLeg && !hasCrutchItem(entities, ctx.registry, id, (it) => (ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').carriedItems(it) : []))) needs.push('give_crutch');
 
     if (!shouldBePatient && existingPatient !== undefined) {
