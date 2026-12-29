@@ -53,7 +53,7 @@ describe('T-1844: the trades of a newcomer', () => {
       }
     }
     expect(h.table(h.novice), 'who was here keeps his table').toEqual(h.before);
-    expect(h.said(h.event)).toMatch(/\nThe newcomers? do(es)? the plain work and the trades they know, and leaves? the rest to the better hands we have\. Labors \[l\] shows it\.$/u);
+    expect(h.said(h.event)).toMatch(/\nThe newcomers? do(es)? the plain work and the trades they know, and leaves? the rest to our better hands \(\[l\]\)\.$/u);
   });
 
   it('a small hall is as it was: every hand does everything', () => {
