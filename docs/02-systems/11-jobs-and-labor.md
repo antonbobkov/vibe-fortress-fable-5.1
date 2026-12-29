@@ -26,7 +26,7 @@ Each skill belongs to one labor (content). A job requires a labor, but for a job
 
 *Trades left to better hands.* A newcomer to a grown hall has the plain work and the trades it knows, and a trade the hall has a better hand for is off (21 § Arrival, *Their work*). Such a labor is kept with the dwarf (`Labors.left`), and:
 
-- When a dwarf dies who did one of these trades (its labor on, `SKILLED_LEVEL` or better in a skill of it) and nobody alive does it so any more, everybody who had left it takes it up: the labor is on again, and `TradesTakenUp { id, name, labors, ids }` (note) says so, once for the death: "Dis Copperpot was our last good hand at cooking. 12 dwarves who had left it to better hands take it up." So no hall is left without a cook, a miner or a woodcutter by this rule.
+- When a dwarf dies, at home or abroad (27), who did one of these trades (its labor on, `SKILLED_LEVEL` or better in a skill of it) and nobody alive does it so any more, those off the map among them, everybody who had left it takes it up: the labor is on again, and `TradesTakenUp { id, name, labors, ids }` (note) says so, once for the death: "Dis Copperpot was our last good hand at cooking. 12 dwarves who had left it to better hands take it up." So no hall is left without a cook, a miner or a woodcutter by this rule.
 - What the player sets is the player's: a `SetLabor`, on or off, takes the labor out of `left`, and nothing here turns it again. The Labors manager sends a labor set off to a dwarf who had left it too, though its cell does not change.
 - The first party leaves its tool trades in the same way (02 § Arrival, *Their tools*).
 - Nobody else's table is touched, and a hall where nobody came so has no `left` at all.

@@ -12,6 +12,7 @@ import { killCreature } from '@systems/health/tick';
 import { TRADES_FROM_ADULTS } from '@systems/immigration/constants';
 import type { JobsReader } from '@systems/jobs';
 import { levelAtLabor } from '@systems/jobs/trades';
+import { stepOff } from '@systems/sorties/away';
 import { AnnouncementLog } from '@ui/announcements';
 import { Strings } from '@ui/strings';
 import { TestWorld } from '../../scenarios/test-world';
@@ -80,5 +81,21 @@ describe('T-1844: the trades of a newcomer', () => {
     const taken = h.w.events('TradesTakenUp');
     expect(taken.length).toBe(others.length === 0 ? 0 : 1);
     if (taken[0] !== undefined) expect(h.said(taken[0])).toMatch(/^Dis Copperpot was our last good hand at cooking\. \d+ dwar(f|ves) who had left it to better hands takes? it up\.$/u);
+  });
+
+  it('the last good cook who dies abroad is as dead as one at home, and one who is only away is not', () => {
+    const h = wave('t1844-dead-cook', TRADES_FROM_ADULTS);
+    const world = h.w.game.world;
+    const ctx = (world as unknown as { tickContext(s: unknown): TickContext }).tickContext(world.scheduler.byId('17'));
+    const second = h.w.spawnDwarf({ skills: { cooking: 6 } });
+    stepOff(ctx, h.cook, 1);
+    killCreature(ctx, second, 'fall');
+    h.w.step(3);
+    for (const id of h.plain) expect(h.on(id, 'cooking'), 'the better cook comes home again').toBe(false);
+    expect(h.w.events('TradesTakenUp')).toEqual([]);
+    killCreature(ctx, h.cook, 'abroad', 0, { noCorpse: true, at: h.w.index(1, 1, 0) });
+    h.w.step(3);
+    for (const id of h.plain) expect(h.on(id, 'cooking')).toBe(true);
+    expect(h.said(h.w.events('TradesTakenUp')[0]!)).toMatch(/^Dis Copperpot was our last good hand at cooking\./u);
   });
 });

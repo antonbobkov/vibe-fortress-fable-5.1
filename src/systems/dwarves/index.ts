@@ -1082,7 +1082,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       this.seedTitles();
       this.lingerers.died(event, ctx, TITLES.find((title) => this.titles[title] === id));
       this.lingerers.creatureDied(event, ctx);
-      if (ctx.world.entities.has(id, C.Worker)) {
+      // One off the map has its work put away (27 § Being away): what the hall loses with it is the same.
+      if (ctx.world.entities.has(id, C.Worker) || ctx.world.entities.has(id, C.Away)) {
         ctx.jobs.workerDied?.(id, typeof event['tile'] === 'number' ? event['tile'] : undefined);
       }
       this.threatened.delete(id);
