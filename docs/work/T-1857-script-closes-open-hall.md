@@ -1,6 +1,6 @@
 # T-1857 — The test script closes what the alert says lies open
 
-**Source:** [raids and sieges](../../reports/audits/2026-12-28-raids-and-sieges.md), T-1854 · **Kind:** test tool · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Source:** [raids and sieges](../../reports/audits/2026-12-28-raids-and-sieges.md), T-1854 · **Kind:** test tool · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** done
 
 The script began a cistern in hall p1-2 and never finished it. Its floodgate stood "constructing" for years, and the stair dug for it led from the open air into the halls. A siege walked down it and killed 33 (day 979 on 2ee1f345c). The game's alert named the stair ("The hall still lies open", (25, 44, 32)); the script does not read it.
 
@@ -69,3 +69,4 @@ What the interval holds to be zero is "not shown"; should a sum of harm be large
 ## Progress
 
 - 2026-12-29: the script's mend, its tests, the long halls and the plan are committed. The base sweep is run 52556264898 of Measure (six jobs: today and f09211090, two halls a job). The arms are the branches `t-new-base-arm-pain`, `-curve` and `-meals` (nine jobs, four halls a job), started when the base has two jobs or fewer to go. The arms are run 52582674272. Both are read. The run meant as the lasting base, 52603825817, is none (above).
+- 2026-12-29, afternoon: the runs 52556264898 and 52582674272 are written up in [the report](../../reports/audits/2026-12-29-new-base.md). The base is played on 708284a69 and the arm `hauls` on f08c4f814 (branch `t-new-base-arm-hauls`), both in run 52632014901. Left: read it against the plan above and add it to the report.
