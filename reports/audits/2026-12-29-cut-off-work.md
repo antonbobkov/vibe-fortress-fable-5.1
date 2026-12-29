@@ -26,8 +26,11 @@ That makes 40 courses. A course differs from another of the same hall by a few s
 **Three codes**, each course on all three, on the same machine:
 
 1. `before`: 05117c71e
-2. `work`: with the mend of T-1867 (c57a1d14f)
-3. `both`: with both (1cd7e46f1)
+2. `work`: with the mend of T-1867 (62544e5b5)
+3. `both`: with both (79f639f7f)
+
+(A first run was stopped before it had given a number: the tests had shown that goods set by for cut-off work were never given back.
+That is mended in these commits.)
 
 T-1867 is judged by `work` against `before`, and T-1868 by `both` against `work`.
 
