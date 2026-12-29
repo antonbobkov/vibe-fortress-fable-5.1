@@ -18,7 +18,7 @@ import type { PlantsReader } from '@systems/plants';
 import { butcherParts, butcherYields, fieldYields } from './butcher';
 import { cardinal, waterOfBank, floodBodies, type WaterBody } from './fishing';
 import { AUTO_BUTCHER, BUTCHER_ROT_LIMIT, BUTCHER_TICKS, FIELD_BUTCHER_PERCENT, FISH_BASE_PERMILLE, FISH_PER_SKILL, FISH_PER_TILE, FISH_REGEN_PERCENT,
-  FISH_RETRY_TICKS, FISH_TICKS, HUNT_MIN_SIZE, HUNT_SPARED_TICKS, MIN_FISHING_TILES, NETTLE_STING_PERMILLE, FISH_ITEM, FISH_MATERIAL } from './constants';
+  FISH_RETRY_TICKS, FISH_TICKS, HUNT_COMPANY_TILES, HUNT_MIN_SIZE, HUNT_SKILL, HUNT_SPARED_TICKS, MIN_FISHING_TILES, NETTLE_STING_PERMILLE, FISH_ITEM, FISH_MATERIAL } from './constants';
 
 /** `09` § Gathering: the stream of the nettle's sting, its own so no other draw moves. */
 export const STINGS_STREAM = '09.stings';
@@ -42,6 +42,8 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
   private rng: RngStream | null = null;
   private readerRef: ForagingReader | null = null;
   readonly huntable = new Set<number>();
+  /** § Hunting, *What fights back*: the species the player sends anybody after. */
+  readonly anybody = new Set<number>();
   readonly hunterAssignments = new Map<EntityId, EntityId>();
   readonly bodies: WaterBody[] = [];
   readonly bodyOfTile = new Map<TileIndex, number>();
@@ -58,6 +60,7 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
    */
   private callOffDue = true;
   private launcherTypes: readonly number[] | null = null;
+  private launcherSkills: readonly number[] | null = null;
   private readonly producer: JobProducer = {
     id: 'foraging',
     produce: (ctx, sink) => this.produce(ctx, sink),
@@ -94,6 +97,15 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
       isHuntable: (s) => this.huntable.has(this.speciesIndex(s)),
       armed: () => this.armed(),
       huntTargets: () => this.animals.wildList().filter((id) => this.huntable.has(this.world?.entities.get(id, C.Creature)?.species ?? 0) && !this.hunterAssignments.has(id)),
+      huntSkill: (s) => this.huntSkill(s),
+      shooting: (id) => this.shooting(id),
+      anybodyHunts: (s) => this.anybody.has(this.speciesIndex(s)),
+      mayHunt: (id, animal) => {
+        const species = this.world?.entities.get(animal, C.Creature)?.species ?? 0;
+        const need = this.huntSkill(species);
+        return need === 0 || this.anybody.has(species) || (this.shooting(id) >= need && this.company(animal) === 0);
+      },
+      company: (id) => this.company(id),
       waterBodyAt: (tile) => { this.ensureBodies(); const id = this.bodyOfTile.get(tile); return id === undefined ? undefined : this.body(id); },
       fishPool: (id) => { this.ensureBodies(); return this.body(id)?.fishPool ?? 0; },
       canFishAt: (tile) => this.canFishAt(tile),
@@ -244,7 +256,7 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
   override applyCommand(cmd: Command): CommandResult {
     if (cmd.type !== 'SetHuntable') return reject('not_found');
     const s = cmd['species']; const on = cmd['on'];
-    if ((typeof s !== 'string' && typeof s !== 'number') || typeof on !== 'boolean') return reject('not_found');
+    if ((typeof s !== 'string' && typeof s !== 'number') || typeof on !== 'boolean' || (cmd['anybody'] !== undefined && typeof cmd['anybody'] !== 'boolean')) return reject('not_found');
     if (typeof s === 'string' && !this.ctx.registry.table('creatures').has(s)) return reject('not_found');
     const idx = this.speciesIndex(s);
     const row = this.row(idx);
@@ -252,8 +264,11 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     // 09 § Hunting: every species with wild members may be hunted, a domestic kind that lives wild in
     // herds too (a wild yak, a reindeer); its tame members are never quarry (`huntTargets` lists the wild).
     if (on && !this.canBeWild(idx, row)) return reject('precondition_failed');
+    if (on && cmd['anybody'] === true && this.huntSkill(idx) > 0) this.anybody.add(idx);
+    else this.anybody.delete(idx);
     if (on) {
       this.huntable.add(idx);
+      this.ctx.world.services.jobs.trigger?.('no_hunter');
       // Turned on anew, it is said of each of them.
       for (const id of [...this.spared.keys()]) if (this.world?.entities.get(id, C.Creature)?.species === idx) this.spared.delete(id);
     } else {
@@ -269,6 +284,28 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
     if (row.factionDefault === 'wild' || row.herd !== undefined) return true;
     const entities = this.world?.entities;
     return this.animals.wildList().some((id) => entities?.get(id, C.Creature)?.species === idx);
+  }
+
+  /** § Hunting, *What fights back*: by the temper of its row (08 § Wild behavior); a `neutral` or `timid` animal runs from who strikes it. */
+  private huntSkill(species: string | number): number {
+    return HUNT_SKILL[this.row(species)?.temper ?? ''] ?? 0;
+  }
+
+  private shooting(id: EntityId): number {
+    const levels = this.world?.entities.get(id, C.Skills)?.level;
+    this.launcherSkills ??= ['crossbow', 'bow'].map((skill) => this.ctx.registry.table('skills').index(skill));
+    return Math.max(0, ...this.launcherSkills.map((k) => levels?.[k] ?? 0));
+  }
+
+  private company(id: EntityId): number {
+    const entities = this.ctx.world.entities;
+    const species = entities.get(id, C.Creature)?.species ?? 0;
+    const at = entities.get(id, C.Position);
+    if (at === undefined || this.huntSkill(species) === 0) return 0;
+    return this.animals.bySpecies(species, true).filter((other) => {
+      const p = other === id || !entities.alive(other) ? undefined : entities.get(other, C.Position);
+      return p !== undefined && p.z === at.z && Math.max(Math.abs(p.x - at.x), Math.abs(p.y - at.y)) <= HUNT_COMPANY_TILES;
+    }).length;
   }
 
   /** `foraging.armed()`: the hall has a bow or a crossbow, in stock, in hand or given to a soldier. */
@@ -496,7 +533,7 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
 
   override reader(): ForagingReader { if (this.readerRef === null) throw new Error('09 reader before init'); return this.readerRef; }
   serialize(): ForagingStateV1 {
-    return { stateVersion: 1, huntable: Array.from(this.huntable).sort((a,b)=>a-b),
+    return { stateVersion: 1, huntable: Array.from(this.huntable).sort((a,b)=>a-b), ...(this.anybody.size === 0 ? {} : { anybody: Array.from(this.anybody).sort((a, b) => a - b) }),
       hunterAssignments: Array.from(this.hunterAssignments).sort((a,b)=>a[0]-b[0]),
       waterBodies: this.bodies.map((b)=>({...b})), bodyOfTile: Array.from(this.bodyOfTile).sort((a,b)=>a[0]-b[0]),
       bodiesStale: this.bodiesStale, version: this.version, nextBodyId: this.nextBodyId,
@@ -506,6 +543,7 @@ export class ForagingSystem extends BaseSystem<ForagingStateV1> {
   deserialize(state: ForagingStateV1, ctx: InitContext): void {
     if (this.world === null) this.init(ctx);
     this.huntable.clear(); for (const s of state.huntable) this.huntable.add(s);
+    this.anybody.clear(); for (const s of state.anybody ?? []) this.anybody.add(s);
     this.callOffDue = true;
     this.hunterAssignments.clear(); for (const [a,b] of state.hunterAssignments) this.hunterAssignments.set(a,b);
     this.bodies.splice(0, this.bodies.length, ...state.waterBodies.map((b)=>({...b})));

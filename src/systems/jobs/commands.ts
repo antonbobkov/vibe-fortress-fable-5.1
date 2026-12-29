@@ -41,6 +41,7 @@ export function applySetLabor(board: JobBoard, cmd: Command): CommandResult {
   enabled[byte] = on ? ((enabled[byte] ?? 0) as number) | bit : ((enabled[byte] ?? 0) as number) & ~bit;
   entities.add(id, C.Labors, { enabled });
   board.trigger('no_worker');
+  board.trigger('no_hunter');
   board.trigger('unreachable');
   return OK;
 }
