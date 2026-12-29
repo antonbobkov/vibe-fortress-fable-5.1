@@ -32,3 +32,26 @@ T-1680 mended the same thing for a hall of about twenty and is closed. Its secon
 ## How to reproduce
 
 `s25-su15-y5-before-the-boar` in the main checkout's `out/t-playtest-61-saves/`: [r], the iron boar's lair, tick both squads, [Enter], and let the days run. `s26-su18-y5-muster` is the third day.
+
+## Decision
+
+Built as picked, 1 to 4, with what the replays showed besides. The rules are in 27 § The muster.
+
+- **What truly broke it** was a badger. One in sight ended the march of all who saw it. Those on duty without a target then went home for a seat or a talk, half a day's walk each way, and those off duty ran all the way to the hall. Now a foe on the way is fought or kept clear of, and everybody goes on.
+- **Who has come once has come**, at the depot and again at the edge. At the edge he must be within 20 tiles as they step off.
+- **Who waits** eats, drinks and sleeps there. The food comes out of the hall's stock, as that for the road does, and is not taken from the road's own count.
+- **One in six** may be missing without a question: 1 of 6 to 11, 2 of 12 to 17. The others go when the time is up, or at once when he cannot come, and the log names him. This is less strict than T-1680, which let nobody be left without the player's yes. Of five or fewer nobody is left so, and more than one in six is still asked about.
+- **The wounded** were already not called, and the send screen says "stays: hurt": every infected or bleeding wound makes a patient. The one with the infected wound was bitten on the way. Such a one now stays at home by the rule of one in six.
+- **Squads called to a comrade** (T-1833): one of a raid comes only where those there are too few for the foe. A foe inside the doors calls those who have not set out for the edge yet. The medic asleep at the edge is no longer fetched home to bandage somebody.
+
+## Proof
+
+From `s25-su15-y5-before-the-boar`, ordered 0, 4, 8, 12, 16 and 20 hours later. Before: called off after 3.2 days (0 hours, both squads and a medic). After, nobody was asked anything:
+
+| Sent | Days until they left | Left at home |
+|---|---|---|
+| both squads and a medic, 13 | 2.4, 1.6, 1.9, 1.8, 1.3, 1.5 | one hurt by a badger, twice |
+| The Hearthguard and a medic, 7 | 2.2, 1.6, 1.6, 1.4, 1.2, 1.5 | nobody |
+| The Cold Bolts and a medic, 7 | 1.4, 1.5, 1.9, 1.7, 1.4, 1.5 | one hurt by a badger, twice |
+
+Five were followed home. Thirteen beat the iron boar twice, and all came home, ten of them with broken bones, with 641 marks of goods. Seven and six turned back from it with two and three dead, and thirteen from the old root with four dead. Loot, tale, grudge book, hospital and the walk home worked each time.
