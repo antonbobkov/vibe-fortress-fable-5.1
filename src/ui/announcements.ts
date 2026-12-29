@@ -994,10 +994,14 @@ export class AnnouncementLog {
     return spare === null ? 'announce.animal_starving.pasture' : 'announce.animal_starving.pasture_spare';
   }
 
-  /** A creature in a line: {@link creatureWords}, its own name's first word when `short`, "a creature" when it is gone. */
+  /** A creature in a line: {@link creatureWords}, its own name's first word when `short`, "a creature" when it is gone; a trap that strikes by its building ("a weapon trap"). */
   private creatureLabel(readers: ReaderSet, id: number, short: boolean): string {
     const creature = readers.entities.get(id, C.Creature);
-    if (creature === undefined) return creatureWords(this.strings, this.registry, undefined, undefined);
+    if (creature === undefined) {
+      const type = readers.entities.get(id, C.Building)?.type;
+      const trap = type === undefined ? undefined : this.registry.table<NamedRow>('buildings').byIndex(type)?.name;
+      return trap === undefined ? creatureWords(this.strings, this.registry, undefined, undefined) : killerWords(this.strings, this.registry, trap, undefined);
+    }
     const words = this.traderOf(readers, id) ?? creatureWords(this.strings, this.registry, creature.name, creature.species);
     if (short && isRisenDwarf(this.registry, creature)) return creatureWords(this.strings, this.registry, creature.name.split(' ')[0], creature.species);
     return short && words === creature.name ? words.split(' ')[0] ?? words : words;
