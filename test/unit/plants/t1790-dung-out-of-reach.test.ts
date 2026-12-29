@@ -1,6 +1,8 @@
 /** T-1790: a field does not wait for dung that nobody can reach, and nobody is sent to haul it (07 § Fertilizer, 13 § The "wants hauling" set). */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as z } from '@app/headless';
+import { roundTrip } from '@app/game-save';
+import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { ItemsReader } from '@systems/items';
@@ -57,6 +59,26 @@ describe('T-1790 dung nobody can reach', () => {
     w.step(20);
     expect(hauls()).toBeGreaterThan(0);
     expect(items.beyondReachCount()).toBe(0);
+  });
+
+  it('one that no longer wants to be hauled leaves the set as it would after a load', () => {
+    const { w } = field(false);
+    const { entities } = w.game.world;
+    // A stockpile in the shut room, with an empty barrel on it that it has no use for: the barrel wants to be hauled off.
+    const pile = w.zone('stockpile', [[41, 43], [42, 43]].map(([x, y]) => w.index(x as number, y as number, z)));
+    expect(w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: pile, filter: 'stone' }).ok).toBe(true);
+    const barrel = w.spawnItem('barrel', 'oak', w.index(41, 43, z), 1);
+    w.step(TICKS_PER_HOUR);
+    const items = w.readers.of<ItemsReader>('13');
+    expect(items.haulState(barrel)).toBe('beyond');
+    // Another barrel that was on its way there is lost, and the stockpile wants one again: this one may stay.
+    const S = entities.get(pile, C.Stockpile)!;
+    entities.add(pile, C.Stockpile, { ...S, containersWanted: { ...S.containersWanted, barrel: 1 } });
+    const loaded = roundTrip(w.game).game;
+    w.step(20);
+    loaded.step(20);
+    expect(items.haulState(barrel)).toBe('none');
+    expect(loaded.hash()).toBe(w.game.hash());
   });
 
   it('an empty plot nobody sows says why, once a season', () => {

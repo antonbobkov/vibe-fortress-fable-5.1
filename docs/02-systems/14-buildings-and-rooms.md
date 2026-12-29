@@ -278,7 +278,7 @@ A slab names its dwarf through its work order: `AddWorkOrder` for `make_memorial
 
 ### Value
 
-Each built building contributes `materialValue + type.valueBonus` (plus the linked item's value) to fortress wealth (13 sums from `BuildingCompleted`/`BuildingRemoved`, whose `value` is the building's contribution, 0 for one that was never built). A bridge's bonus is per footprint tile.
+Each built building contributes `materialValue + type.valueBonus` (plus the linked item's value) to fortress wealth (13 sums from `BuildingCompleted`/`BuildingRemoved`, whose `value` is the building's contribution, 0 for one that was never built). A cold hearth (§ Carry the hearth) stands and counts, the new one before it is lit and the old one until it is taken apart. A bridge's bonus is per footprint tile.
 
 ## State
 
