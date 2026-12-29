@@ -24,7 +24,8 @@ Written before any of its results were read.
 
 **Arms on today's code**, the same halls and years, each a commit with one thing off:
 - `pain`: the mend of pain (8385ddb2c, 86f20d1f6);
-- `curve`: a level above 10 adds 5 to the quality roll again, not 2 (T-1818).
+- `curve`: a level above 10 adds 5 to the quality roll again, not 2 (T-1818);
+- `meals`: a caravan pays every meal in full again, not half after the thirtieth (T-1668). Added after the saves there are had been read, before any run: the old halls' greater wealth is mostly steel, wine and barrels bought from caravans, and the script pays with crafts and meals.
 
 **What is compared, and what counts as a finding.** The mean over the pairs, with the middle 95 of 100 of 10,000 draws of whole halls.
 
@@ -33,6 +34,6 @@ Written before any of its results were read.
 | Broken | today and f09211090 | any crash, broken rule or parting of a loaded game; a hall that ends below seven dwarves; a tick in Years 5 to 9, or a save, more than a tenth up with its interval above zero |
 | Pain | today and `pain` | the shares of dwarves in pain and in pain without a wound, at work, and the mood change with the interval clear of zero. Too easy: the mood is up by 5 or more, or deaths are halved with the interval below zero |
 | The stair rule | today and f09211090, deaths within four days of an ambush, a raid or a siege, soldiers and others apart | the interval is clear of zero. The clean test of the rule is T-1836's own (193 ambushes, 282 raids), so this can only contradict it, not prove it |
-| Wealth | what it is made of on 12-21 and now, from saves there are; then today and `curve` | T-1818 is the cause if the saves show the fall in goods that crafts pay for, and `curve` trades and owns more with the interval above zero |
+| Wealth | what it is made of on 12-21 and now, from saves there are; then today against `curve` and `meals` | either change is a cause if its arm sells and owns more with the interval above zero; if it only sells more, it is a likely cause and no more |
 
 Whole halls part company at the first changed roll, so a difference between two sweeps is mostly chance: what the interval holds to be zero is reported as not shown, not as no change.
