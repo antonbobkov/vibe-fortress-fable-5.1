@@ -11,7 +11,14 @@ In play-test 63's hall ten years of arrows, armour, bones and seeds lie about wh
 
 Nothing is forbidden and no order stops it. The largest heaps are seeds and straw on the farm level (2,170 in s17) and arrows. On the 137 tiles lie 32 single stacks of arrows in s17 and 41 in s32, and none of these stockpiles asks for bins, since bins start at 0.
 
-**With room** (s17 played on for ten days, once each, 600 tiles of Everything and 200 of Refuse laid round the entrance): 1.4 to 1.7 idle on average instead of 16 to 48, 616 hauls instead of 150. Some 1,070 of the things lay under the new stockpiles and counted as stored at once; of the other 2,860 about 450 were put away in the ten days, for most lie fifteen levels down and are carried one stack a trip.
+**With room** (each save played on for ten days, once with 600 tiles of Everything and 200 of Refuse laid round the entrance, once without; two-day averages of the idle):
+
+| Save | Idle, as it was | Idle, with room | Hauls, as it was | Hauls, with room |
+|---|---|---|---|---|
+| s17 | 16 to 48 | 1.4 to 1.7 | 150 | 616 |
+| s32 | 23 to 36 | 1.3 to 1.7 | 157 | 666 |
+
+More than a thousand of the things lay under the new stockpiles and counted as stored at once. Of the rest (2,860 and 3,653) some 450 and 525 were put away in the ten days, for most lie fifteen levels down and are carried one stack a trip.
 
 **What the player is told:** "Stockpile #6 (Custom) is full.", a note in the log, once each time one fills (26 from Spring of Year 10 to Summer of Year 11). Nothing says how much waits, and the idle list does not say that there is work for want of a stockpile.
 
