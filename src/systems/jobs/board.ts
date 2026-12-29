@@ -467,6 +467,16 @@ export class JobBoard implements JobsApi, JobSink {
     return out.sort((a, b) => a - b);
   }
 
+  /** 09 § Hunting: where a hunter walks for a shot: the quarry's tile, or where nobody can walk to it the nearest stand tile of the hunt that he can come to. */
+  huntGoal(job: Job, workerId: EntityId, quarry: TileIndex): TileIndex {
+    if (!this.labelsApart(workerId, quarry)) return quarry;
+    const { map } = this.world;
+    const at = this.workerTile(workerId);
+    const far = (t: TileIndex): number => Math.max(Math.abs(map.xOf(t) - map.xOf(at)), Math.abs(map.yOf(t) - map.yOf(at)));
+    const near = this.standTiles(job).filter((t) => !this.labelsApart(workerId, t)).sort((a, b) => far(a) - far(b) || a - b);
+    return near[0] ?? quarry;
+  }
+
   // ---------- the carry of a patient (17 § Patients and hospitals) ----------
 
   /** The bed a `carry_patient` job brings its patient to (the producer keeps it the patient's own), or -1 for any other job. */

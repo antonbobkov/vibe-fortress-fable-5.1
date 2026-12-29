@@ -11,6 +11,7 @@
  * axe scales it by its metal's `toolMult` (T-828), iron's leaving it as it is.
  */
 
+import { TICKS_PER_DAY } from '@core/constants';
 import { C } from '@core/components';
 import { crowdEffort } from '@core/crowding';
 import type { TickContext } from '@core/system';
@@ -556,18 +557,21 @@ function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
       delete job.data['asideTile'];
     }
   } else {
-    // A quarry the hunter cannot walk to is given up after `HUNT_GIVE_UP_TICKS` of trying (its own
-    // count: the sight count above is reset whenever the quarry is seen).
-    if (movement === null || movement.walkTo(workerId, targetTile, 'job', ctx) === 'unreachable') {
-      const stuck = (typeof job.data['unreachableTicks'] === 'number' ? (job.data['unreachableTicks'] as number) : 0) + 1;
-      job.data['unreachableTicks'] = stuck;
-      if (stuck >= HUNT_GIVE_UP_TICKS) {
-        ctx.emit({ type: 'HuntAbandoned', hunterId: workerId, targetId, reason: 'unreachable' });
-        delete job.data['unreachableTicks'];
-        board.unclaim(job, 'unreachable');
-      }
-    } else {
+    // A quarry the hunter cannot walk to, or has come as near to as he can with no shot at it, is given up for a day after
+    // `HUNT_GIVE_UP_TICKS` of trying (its own count: the sight count above is reset whenever the quarry is seen). A path asked
+    // for again is no step taken: only a step begins the count anew.
+    const tried = typeof job.data['unreachableTicks'] === 'number' ? job.data['unreachableTicks'] : 0;
+    const walked = movement === null ? 'unreachable' : movement.walkTo(workerId, board.huntGoal(job, workerId, targetTile), 'job', ctx);
+    if (walked === 'moving' || (walked === 'pending' && tried === 0)) {
       job.data['unreachableTicks'] = 0;
+      return;
+    }
+    job.data['unreachableTicks'] = tried + 1;
+    if (tried + 1 >= HUNT_GIVE_UP_TICKS) {
+      ctx.emit({ type: 'HuntAbandoned', hunterId: workerId, targetId, reason: 'unreachable' });
+      delete job.data['unreachableTicks'];
+      board.unclaim(job, 'unreachable');
+      job.retryTick = ctx.tick + TICKS_PER_DAY;
     }
   }
 }
