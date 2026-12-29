@@ -11,7 +11,7 @@ import { C } from '@core/components';
 import type { GameEvent } from '@core/events';
 import { computeLayout } from '@render/cellbuffer';
 import { AnnouncementLog, lineText, type LogLine } from '@ui/announcements';
-import { LOG_ENGAGEMENT_TICKS } from '@ui/constants';
+import { LOG_ENGAGEMENT_SAME_TICKS, LOG_ENGAGEMENT_TICKS } from '@ui/constants';
 import { drawLogStrip, filterLines } from '@ui/panels/log';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
 import type { Speed } from '@ui/status';
@@ -127,8 +127,21 @@ describe('T-637 a fight is one engagement line in the Alerts tab, its blows the 
     expect(log.lines).toHaveLength(1);
     expect(log.lines[0]?.text).toBe('Halvar Ironfell is fighting 2 goblin warriors.');
     expect(log.lines[0]?.tick).toBe(10 + LOG_ENGAGEMENT_TICKS);
-    const again = log.engage(blow(w1, a), w.readers, 11 + 2 * LOG_ENGAGEMENT_TICKS);
+    const again = log.engage(blow(w1, a), w.readers, 11 + LOG_ENGAGEMENT_TICKS + LOG_ENGAGEMENT_SAME_TICKS);
     expect(again?.line.text).toBe('Halvar Ironfell is fighting a goblin warrior.');
+    expect(log.lines).toHaveLength(2);
+  });
+
+  it('the same two at it again within half a day stay in their line; somebody new opens another', () => {
+    const { w, dwarves, warriors } = raid('t637-same-two');
+    const log = new AnnouncementLog(strings, w.game.registry);
+    log.register(w.game.world.registrations.announcements);
+    const [a, b] = dwarves as [number, number];
+    const [w1] = warriors as [number];
+    log.engage(blow(w1, a), w.readers, 10);
+    expect(log.engage(blow(a, w1), w.readers, 10 + LOG_ENGAGEMENT_SAME_TICKS)).toBeNull();
+    expect(log.lines.map((l) => [l.text, l.tick])).toEqual([['Halvar Ironfell is fighting a goblin warrior.', 10 + LOG_ENGAGEMENT_SAME_TICKS]]);
+    expect(log.engage(blow(b, w1), w.readers, 11 + LOG_ENGAGEMENT_SAME_TICKS + LOG_ENGAGEMENT_TICKS)?.line.text).toBe('Asa Forgehall is fighting a goblin warrior.');
     expect(log.lines).toHaveLength(2);
   });
 

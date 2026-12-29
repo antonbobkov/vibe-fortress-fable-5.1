@@ -187,6 +187,9 @@ describe('T-1519 artifacts as items', () => {
     };
     expect(said({ type: 'ArtifactGained', itemId: id, name: 'Mirebrow', how: 'taken' })).toEqual(['alert',
       'Mirebrow, an iron mace, is ours, taken from a goblin captain. Its blows do 50% more damage. A kill with it counts twice for morale. Its bearer does not like carrying it: -2.']);
+    // Laid at the hearth by a party come home: nobody found it alone. One who took it up did.
+    expect(said({ type: 'ArtifactGained', itemId: id, name: 'Mirebrow', how: 'found' })?.[1]).toMatch(/^Mirebrow, an iron mace, is ours: the party has brought it home\. Its blows/);
+    expect(said({ type: 'ArtifactGained', itemId: id, name: 'Mirebrow', how: 'found', byId: w.spawnDwarf({ at: at(9), name: 'Asa Forgehall' }) })?.[1]).toMatch(/^Asa Forgehall has found Mirebrow, an iron mace\. /);
     expect(said({ type: 'ArtifactGained', itemId: id, name: 'Mirebrow', how: 'made' })).toBeNull();
     expect(said({ type: 'ArtifactLost', name: 'Mirebrow', how: 'sold', itemType: 'mace', material: 'iron' })).toEqual(['note', 'Mirebrow, an iron mace, is sold and gone.']);
   });

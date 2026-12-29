@@ -4398,5 +4398,13 @@
   {
     "table": "confirmations",
     "id": "c_sortie_hopeless"
+  },
+  {
+    "table": "hints",
+    "id": "hint_no_room"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_sortie_artifacts"
   }
 ]

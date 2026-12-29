@@ -8,6 +8,7 @@ import { TileFlag, type Map3D } from '@core/map3d';
 import type { ReaderSetLike } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
+import { isSenseless } from '@systems/combat/factions';
 import { walksTo } from '@systems/combat/threats';
 import { RAID_PATH_NODE_LIMIT, THREAT_RADIUS } from './constants';
 
@@ -45,13 +46,13 @@ export function foeGroundOf(view: GroundView): ReadonlySet<TileIndex> | null {
   return party;
 }
 
-/** The ground of the hostiles of the parties on the map that are not hidden, caged or a great beast nobody has struck; null while there is no such hostile. */
+/** The ground of the hostiles of the parties on the map that are not hidden, caged, senseless or a great beast nobody has struck; null while there is no such hostile. */
 export function partyGroundOf(view: GroundView): Set<TileIndex> | null {
   const { entities } = view.world;
   let ground: Set<TileIndex> | null = null;
   for (const id of entities.with(C.Hostile)) {
     const h = entities.get(id, C.Hostile);
-    if (h === undefined || h.partyId === 0 || h.stealthed || h.quiet === true || !entities.has(id, C.Position) || (entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0) continue;
+    if (h === undefined || h.partyId === 0 || h.stealthed || h.quiet === true || !entities.has(id, C.Position) || (entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0 || isSenseless(entities, id)) continue;
     ground ??= new Set();
     addGroundOf(view, id, ground);
   }

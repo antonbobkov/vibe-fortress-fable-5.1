@@ -59,7 +59,7 @@ describe('T-1320 a dig box keeps the stairs planned across it', () => {
     expect(strings.get('ui.status.designated_skipped', { tool: 'Dig', n: hall.designated, skipped: 1, reasons })).toBe('Dig: 20 designated, 1 skipped (1 planned stairs kept).');
   });
 
-  it('keeps a planned ramp and channel too, while another tool (smooth) or a plain dig is replaced as before', () => {
+  it('keeps a planned ramp and channel too, while a plain dig is replaced as before', () => {
     const map = rock();
     const ramp = map.index(2, 2, 3);
     const channel = map.index(3, 2, 3);
@@ -74,5 +74,16 @@ describe('T-1320 a dig box keeps the stairs planned across it', () => {
     expect(tiles).toContain(dig);
     expect(box.skipped.map((r) => r.reason).sort()).toEqual(['ui.status.skip.planned_channel', 'ui.status.skip.planned_ramp']);
     expect(box.reprioritized).toBe(1);
+  });
+
+  it('a smooth or engrave box over a planned stair keeps it and says so', () => {
+    const map = rock();
+    const stair = map.index(4, 2, 3);
+    map.setDesignation(stair, Designation.StairsUpDown, 4);
+    for (const key of ['s', 'e']) {
+      const box = plan(map, key, { x: 1, y: 2, z: 3 }, { x: 7, y: 2, z: 3 });
+      expect(box.commands.flatMap((c) => c['tiles'] as TileIndex[])).not.toContain(stair);
+      expect(box.skipped).toContainEqual({ reason: 'ui.status.skip.planned_stairs', n: 1 });
+    }
   });
 });

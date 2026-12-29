@@ -9,7 +9,7 @@ import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { PanelContext } from '@ui/panels/context';
 import { drawWorkshopPanel, OrdersPanel } from '@ui/panels/orders';
-import { skillMakesText } from '@ui/messages';
+import { qualityNamed, skillMakesText } from '@ui/messages';
 import { AnnouncementLog } from '@ui/announcements';
 import { HintEngine } from '@ui/hints';
 import { defaultUiState } from '@ui/ui-state';
@@ -92,5 +92,16 @@ describe('T-804 hint_quality', () => {
     hints.onEvents([{ type: 'ItemCrafted', itemId: fine, quality: 3, crafterId: maker, workshopId: 0, recipeId: 'make_statue' }], w.readers);
     expect(log.lines.map((line) => line.text)).toEqual(['☼ Frode Brightward made a fine statue. Quality comes from skill: a dwarf who works one craft gets better at it, and from Master (18) can make a masterwork. Give a workshop one worker [w].']);
     expect(ui.hintsShown).toContain('hint_quality');
+  });
+
+  it('a thing named for its quality is not called so twice: "a fine meal"', () => {
+    const w = new TestWorld({ seed: 't804-meal', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const cook = w.spawnDwarf({ at: w.index(14, 14, Z), ageYears: 30, name: 'Frode Brightward' });
+    const meal = w.spawnItem('fine_meal', 'dimcap', w.index(15, 14, Z), 1, 2);
+    const log = new AnnouncementLog(strings, w.game.registry);
+    new HintEngine(w.game.registry, defaultUiState(32), log).onEvents([{ type: 'ItemCrafted', itemId: meal, quality: 2, crafterId: cook, workshopId: 0, recipeId: 'cook_fine_meal' }], w.readers);
+    expect(log.lines[0]?.text).toContain('Frode Brightward made a fine meal. ');
+    expect(['fine meal', 'table'].map((name) => qualityNamed(strings, 2, name))).toEqual(['fine meal', 'fine table']);
+    expect(qualityNamed(strings, 4, 'fine meal')).toBe(`${strings.get('ui.item.quality.4')} fine meal`);
   });
 });

@@ -3,11 +3,47 @@ import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { C } from '@core/components';
 import type { Command } from '@core/commands';
+import { TileFlag } from '@core/map3d';
 import type { EntityId } from '@core/types';
 import type { CombatReader } from '@systems/combat';
 import { COMRADE_TILES } from '@systems/combat/constants';
 import { TestWorld } from '../../scenarios/test-world';
 import { equip, makeSquad } from '../../scenarios/wild-squad-arena';
+
+/**
+ * Under Hearth: a street under the ground (T-1858), three guards at its west end, and at `at` a dwarf with a goblin at him. The east end
+ * is under the open sky from column 30 on; there is a zone of the hall in the street.
+ */
+function street(seed: string, x: number, o: { zone?: boolean; gap?: boolean } = {}) {
+  const w = new TestWorld({ seed: `street-${seed}`, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+  const ent = w.game.world.entities;
+  const S = Z - 3;
+  w.digRoom(4, 20, S, 40, 3);
+  const open = (from: number, to: number): void => { for (let c = from; c <= to; c += 1) for (let y = 20; y <= 22; y += 1) w.map.setFlag(w.index(c, y, S), TileFlag.Outdoor, true); };
+  open(30, 43);
+  if (o.gap === true) open(12, 14);
+  if (o.zone !== false) for (let c = 6; c < 44; c += 4) w.zone('meeting_area', [w.index(c, 20, S)]);
+  const guards = [0, 1, 2].map((k) => w.spawnDwarf({ at: w.index(5 + k, 22, S), skills: { axe: 10, dodge: 10 } }));
+  for (const id of guards) equip(w, id, w.movement.tileOf(id), { weapon: ['axe', 'iron'], body: ['mail_shirt', 'iron'], head: ['helm', 'iron'] });
+  const squadId = makeSquad(w, 'Guard', guards, false, w.index(6, 21, S));
+  for (const cmd of [{ type: 'SetSquadStance', squadId, stance: 'pursue' }, { type: 'SetSquadMode', squadId, mode: 'active' }, { type: 'SetAlert', level: 'hearth' }]) expect(w.game.world.applyCommand(cmd as Command).ok).toBe(true);
+  const at = w.index(x, 21, S);
+  const victim = w.spawnDwarf({ at });
+  const foe = w.spawnCreature('gloam_warrior', w.index(x + 1, 21, S), 'hostile:gloam');
+  ent.add(foe, C.Hostile, { partyId: 0 } as never);
+  const bodies = [victim, foe].map((id) => [id, structuredClone(ent.get(id, C.Body)!)] as const);
+  const combat = w.readers.of<CombatReader>('16');
+  const step = (ticks: number): void => {
+    for (let k = 0; k < ticks; k += 1) {
+      for (const [id, body] of bodies) ent.add(id, C.Body, structuredClone(body) as never);
+      w.movement.teleport(victim, at);
+      w.movement.teleport(foe, w.index(x + 1, 21, S));
+      w.game.world.services.combat!.setTarget(foe, victim);
+      w.step(1);
+    }
+  };
+  return { aids: (): unknown[] => { step(3); return guards.map((id) => combat.aidOf(id)); }, near: () => { step(120); return guards.filter((id) => x - w.map.xOf(w.movement.tileOf(id)) <= 4).length; }, victim };
+}
 
 /** `n` guards of an active squad on pursue about (30, 40), and `steps` east a dwarf with `foes` goblins at him; he and they whole again at every tick. */
 function scene(seed: string, o: { n?: number; steps: number; foes?: number; first?: readonly Command[] }) {
@@ -42,6 +78,20 @@ function scene(seed: string, o: { n?: number; steps: number; foes?: number; firs
   return { w, guards, victim, step, far, combat: w.readers.of<CombatReader>('16') };
 }
 
+describe('under the Hearth alert (T-1858)', () => {
+  it('goes to one who is fought inside the doors, together', () => {
+    const s = street('in', 26);
+    expect(s.aids()).toEqual([1, 2, 3].map(() => ({ who: s.victim, few: false })));
+    expect(s.near()).toBe(3);
+  }, 60_000);
+
+  it('goes to nobody who is fought under the sky, far from all the hall has, or past a step into the open', () => {
+    expect(street('out', 32).aids()).toEqual([null, null, null]);
+    expect(street('far', 26, { zone: false }).aids()).toEqual([null, null, null]);
+    expect(street('gap', 26, { gap: true }).aids()).toEqual([null, null, null]);
+  }, 60_000);
+});
+
 describe('an active squad on pursue', () => {
   it('goes to one of the hall who is fought out of its sight, and says whom it helps', () => {
     const s = scene('near', { steps: COMRADE_TILES - 4 });
@@ -51,7 +101,7 @@ describe('an active squad on pursue', () => {
     expect(s.guards.filter((id) => s.far(id) <= 3).length).toBe(3);
   }, 60_000);
 
-  it('does not go farther than that, nor on hold, nor under Hearth', () => {
+  it('does not go farther than that, nor on hold, nor out into the open under Hearth', () => {
     for (const o of [
       { steps: COMRADE_TILES + 8 },
       { steps: COMRADE_TILES - 4, first: [{ type: 'SetSquadStance', stance: 'hold' } as Command] },

@@ -17,6 +17,7 @@ import type { ReaderSetLike, TickContext } from '@core/system';
 import type { Registry } from '@core/registry';
 import type { EntityId, MovementClass, Tick, TileIndex } from '@core/types';
 import { THREAT_RADIUS, THREAT_THROTTLE_TICKS } from './constants';
+import { isSenseless } from './factions';
 import { weaponOf } from './melee';
 
 /** Whether a creature attacks from range: its species' natural ranged attack (the wyrm's breath), or a launcher or channel in hand. */
@@ -222,8 +223,10 @@ export function threatScan(
     if (!posH) continue;
     const tileH = map.index(posH.x, posH.y, posH.z);
 
+    // One who lies senseless frightens nobody; a war animal goes for it all the same.
+    const senseless = isSenseless(entities, hostileId);
     const nearby = fortressNear(tileH).filter((otherId: EntityId) => {
-      if (otherId === hostileId) return false;
+      if (otherId === hostileId || (senseless && entities.has(otherId, C.Brain))) return false;
       const p = entities.get(otherId, C.Position) as { x: number; y: number; z: number };
       if (!mayMind(map, hostileComp, otherId, map.index(p.x, p.y, p.z))) return false;
       // A threat must be able to come: a way for the hostile's class, or a line of fire for a shooter.

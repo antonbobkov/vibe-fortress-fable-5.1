@@ -108,6 +108,24 @@ describe('T-1653 the send screen', () => {
     expect(row()).toContain('[+]');
   });
 
+  it('with four animals chosen says so, and gives a second kind no key', () => {
+    const from = hall('known', 5);
+    from.w.spawnTame('horse', from.w.index(60, 52, Z));
+    const { screen, draw } = open(from);
+    const choice = (from.w.readers as ReaderSet).of<SortiesReader>('27').choices();
+    const row = (name: string): string => draw().split('\n').find((l) => l.includes(name))!;
+    expect(row('Horses')).toContain('[+]');
+    screen.draft.beasts.set('horse', 0);
+    screen.draft.beasts.set('mule', 3);
+    screen.draft.stepBeast(choice, 'mule', 1);
+    expect(row('Mules')).toContain('4 of 5');
+    for (const name of ['Mules', 'Horses']) expect(row(name)).toContain('four at most');
+    expect(row('Mules')).toContain('[-]');
+    expect(row('Horses')).not.toContain('[+]');
+    screen.draft.stepBeast(choice, 'mule', -1);
+    expect(row('Horses')).toContain('[+]');
+  });
+
   it('changes every line with the keys alone', () => {
     const { screen, draw } = open(hall());
     const lines = new Set<string>();
@@ -227,6 +245,39 @@ describe('T-1653 the send screen', () => {
     confirm.mock.calls[0]![2](true);
     expect(submit).toHaveBeenCalledTimes(1);
     expect(submit.mock.calls[0]![0].confirmed).toEqual([]);
+  });
+
+  it('T-1861: asks once for all the named things that go along, and by its own name for one alone', () => {
+    const from = hall();
+    const { entities } = from.w.game.world;
+    const [a, b] = entities.get(from.squad as never, C.Squad)!.members;
+    const name = (id: number, called: string): { item: number; dwarf: string } => {
+      const item = entities.get(id as never, C.Equipment)!.weapon;
+      entities.add(item, C.Item, { ...entities.get(item, C.Item)!, name: called, art: { traits: [] } as never });
+      return { item, dwarf: entities.get(id as never, C.Creature)!.name! };
+    };
+    const one = name(a!, 'Dawnbiter');
+    const alone = open(from);
+    alone.screen.key(press('Enter'));
+    expect(alone.confirm.mock.calls[0]!.slice(0, 2)).toEqual(['c_sortie_artifact', { dwarf: one.dwarf, artifact: 'Dawnbiter', value: expect.any(String) }]);
+
+    const two = name(b!, 'Gnashpick');
+    const no = open(from);
+    no.screen.key(press('Enter'));
+    expect(no.confirm).toHaveBeenCalledTimes(1);
+    expect(no.confirm.mock.calls[0]![0]).toBe('c_sortie_artifacts');
+    expect(no.confirm.mock.calls[0]![1]).toMatchObject({ n: 2 });
+    for (const part of [`Dawnbiter with ${one.dwarf}`, `Gnashpick with ${two.dwarf}`]) expect(no.confirm.mock.calls[0]![1].list).toContain(part);
+    no.confirm.mock.calls[0]![2](false);
+    expect(no.submit).not.toHaveBeenCalled();
+    expect(no.confirm).toHaveBeenCalledTimes(1);
+
+    const yes = open(from);
+    yes.screen.key(press('Enter'));
+    yes.confirm.mock.calls[0]![2](true);
+    expect(yes.confirm).toHaveBeenCalledTimes(1);
+    expect(yes.submit).toHaveBeenCalledTimes(1);
+    expect([...yes.submit.mock.calls[0]![0].confirmed].sort()).toEqual([`artifact:${one.item}`, `artifact:${two.item}`].sort());
   });
 
   it('T-1855: asks before a raid that cannot win and usually costs a third of the party, though it always turns back', () => {
