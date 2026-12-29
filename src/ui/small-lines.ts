@@ -14,11 +14,17 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
+import type { TerrainReader } from '@systems/terrain';
 import { cavernOver } from '@systems/terrain/api';
 import type { WorkshopsReader } from '@systems/workshops';
 import type { Strings } from './strings';
 
 interface Env { readonly readers: ReaderSet; readonly registry: Registry; readonly strings: Strings }
+
+/** 06 § Registrations: a river runs over the map. A map made without a site (a test's) has none. */
+export function hasRiver(readers: ReaderSet): boolean {
+  return readers.has('03') && (readers.of<TerrainReader>('03').spec()?.river ?? null) !== null;
+}
 
 /** The name of the first order at a workshop (its own, then the global ones) that waits for `input` there, as a line writes it ("brew drink"); null for none. */
 export function orderWaitingFor(env: Env, workshopId: EntityId, input: string): string | null {

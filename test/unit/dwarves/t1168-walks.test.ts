@@ -101,8 +101,11 @@ describe('T-1168 the walk hints', () => {
     expect(ui.hintsShown).not.toContain('hint_walk_beds');
     hints.onEvents(walks('Slept', WALK_HINT_TILES + 10, 1) as never, readers);
     expect(ui.hintsShown).toContain('hint_walk_beds');
-    expect(ui.hintsShown).not.toContain('hint_walk_food');
-    expect(log.lines.at(-1)?.text).toBe(`☼ Dwarves walk ${WALK_HINT_TILES} tiles to bed on average. Beds near the workshops save long walks.`);
+    // T-1852: one tip for long walks; the other counts as said.
+    expect(ui.hintsShown).toContain('hint_walk_food');
+    hints.onEvents(walks('MealEaten', 90, WALK_HINT_ERRANDS) as never, readers);
+    expect(log.lines).toHaveLength(1);
+    expect(log.lines.at(-1)?.text).toBe(`☼ Dwarves walk ${WALK_HINT_TILES} tiles to bed on average. Beds, food and drink near the workshops save long walks.`);
     hints.onEvents(walks('Slept', 90, WALK_HINT_ERRANDS) as never, readers);
     expect(log.lines.filter((l) => l.text.includes('to bed'))).toHaveLength(1);
   });
@@ -117,6 +120,6 @@ describe('T-1168 the walk hints', () => {
     const log = new AnnouncementLog(new Strings(registry), registry);
     new HintEngine(registry, restored, log).onEvents(walks('MealEaten', 40, 1) as never, readers);
     expect(restored.hintsShown).toContain('hint_walk_food');
-    expect(log.lines.at(-1)?.text).toBe('☼ Dwarves walk 40 tiles to their food and drink on average. Food and drink near the workshops save long walks.');
+    expect(log.lines.at(-1)?.text).toBe('☼ Dwarves walk 40 tiles to their food and drink on average. Food, drink and beds near the workshops save long walks.');
   });
 });

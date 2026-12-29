@@ -78,7 +78,7 @@ import { brinkWords, farShoreFinds, farShoreParams, feastTile, paleFrom, vaultHo
 import { oreSignWords } from './ore-hint';
 import { longestOtherBeds } from './other-beds';
 import { placedWait } from './placed-wait';
-import { inClosedCavern, infectionCare, killedByOurs, orderWaitingFor, othersWell, pileFull, quarry, rotPiles, wantsRoom } from './small-lines';
+import { inClosedCavern, hasRiver, infectionCare, killedByOurs, orderWaitingFor, othersWell, pileFull, quarry, rotPiles, wantsRoom } from './small-lines';
 import type { SortiesReader } from '@systems/sorties';
 import type { OpenHall } from '@systems/threats';
 import type { PocketTaking } from '@core/pocket';
@@ -1494,9 +1494,9 @@ export class AnnouncementLog {
       this.seen.add(event.type);
     }
     let key = spec.keyField === undefined ? spec.stringKey : `${spec.stringKey}.${String(fields[spec.keyField])}`;
-    // 06 § Registrations: "The river runs again." only on a map whose outdoor water froze since the last spring line.
+    // 06 § Registrations: a word of the ice only on a map whose outdoor water froze since the last spring line, and of the river only where one runs (T-1852).
     if (event.type === 'SeasonChanged' && fields['season'] === 0) {
-      if (this.history.waterFroze === true) key = 'announce.season.0_thaw';
+      if (this.history.waterFroze === true) key = hasRiver(readers) ? 'announce.season.0_thaw' : 'announce.season.0_ice';
       this.history.waterFroze = false;
     }
     // §4.5: "drop the clause when 0" children came.

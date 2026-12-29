@@ -2,6 +2,7 @@
  * 24 § Input model: what was marked for work where no dwarf can get to. The status row says so at once; the log only
  * once the plan has been left alone for a day, for the next box often opens the way to the last (T-1852).
  */
+import type { Command } from '@core/commands';
 import { TICKS_PER_DAY } from '@core/constants';
 import { Designation } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
@@ -28,7 +29,9 @@ export class LeftOut {
       if (kind !== undefined) kinds.set(kind, [...(kinds.get(kind) ?? []), t]);
     }
     this.tiles.clear();
-    const reach = fortressReach(readers, dwarves, Array.from(kinds, ([kind, tiles]) => ({ type: 'Designate', kind, tiles })));
+    const marked: Command[] = [];
+    for (const [kind, tiles] of kinds) marked.push({ type: 'Designate', kind, tiles });
+    const reach = fortressReach(readers, dwarves, marked);
     return reach === null || reach.unreachable.length === 0 ? null : reach.unreachable;
   }
 }

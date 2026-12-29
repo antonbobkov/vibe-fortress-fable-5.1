@@ -93,6 +93,7 @@ describe('T-1851 what the log says of it', () => {
   it('names where it went into the ground, that it is nearer, the last time, no way in, and the trap that stopped it', () => {
     const w = new TestWorld({ seed: 'th-grave-words', world: 'flat-test', embark: 'none' });
     const log = new AnnouncementLog(new Strings(w.game.registry), w.game.registry);
+    log.register(w.game.world.registrations.announcements);
     const tile = w.index(12, 30, Z);
     const goods = [{ type: 'ring', material: 'gold', quality: 1 }];
     const says = (e: Record<string, unknown>): string => log.announce({ place: 'barrow_field:3', id: 9, tile, ...e } as never, w.readers, w.game.tick)?.line.text ?? '';

@@ -3659,7 +3659,7 @@ export class FortressScreen implements Screen {
       const solid = out.another === 0 && type !== 'fishing' && this.undugBox(a, b);
       this.notice(solid ? this.keymap.relabel(s.get('ui.status.zone_undug', { tool: s.get(`ui.zone.type.${type}`) }), this.labelContexts())
         : s.get('ui.status.zone_none', { tool: s.get(`ui.zone.type.${type}`), n: rectTiles(this.host.readers.map, a, b).length, rule }) + this.groundBelowBox(a, b, type === 'fishing'));
-      if (type === 'farm_plot') this.hints.show('hint_farm', this.host.readers.calendar.tick, this.hintsOn);
+      if (type === 'farm_plot') { this.hints.learned(this.host.readers); this.hints.show('hint_farm', this.host.readers.calendar.tick, this.hintsOn); }
     }
     const create = commands.length > 0 && type !== '' && commands[0]?.type === 'CreateZone';
     const reader = this.host.readers.has('14') ? this.host.readers.of<import('@systems/buildings').BuildingsReader>('14') : null;

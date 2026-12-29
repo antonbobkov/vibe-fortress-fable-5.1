@@ -22,3 +22,16 @@ Each of the ten is mended or answered with a reason.
 ## How to reproduce
 
 All in the main checkout's `out/t-playtest-62-saves/`: 1 `s16-au19-fire`; 2 `s25-sp1-y2`, [r]; 3 and 4 `s06-su10-wolves`, to Summer 15; 5 any, [l]; 6 `s01-sp7-carpenter-digs`, [o]; 7 `s00-sp3`; 9 `s24-wi27`. The log of the whole game is `log.txt` there.
+
+## Decision
+
+1. Mended. The harvest evening names the dead since the last midwinter feast. Both evenings name those too who still wait for their grave (10).
+2. Mended. "We lack" counts bars and ore, no longer things made of a metal (27).
+3. Mended. "Again" from the second time it is asked.
+4. Mended. "A drink of a new kind".
+5. Mended. [-] is "sooner (1 first)", [+] is "later", in the key line, the tip of a cell and the keymap.
+6. Mended. A wait for straw says which harvests bring it, and that reeds and flax do as well where they do.
+7. Mended. The row under the map says it at once, as before. The log says it once, for all the plans together, when nothing has been marked for a day and they are still out of reach (24 § Input model). A column with a ramp on top is still in the log at once: no other box mends that.
+8. Mended. A key stands on its button only while it works: no `[r]` while the seed field has the keys, no `[g]` once a seed is typed, and "[Enter] done, then [g] generates" beside the field.
+9. Mended. Without a river, "The ice breaks up."
+10. Mended (24 § Hints). A tip shown stands for the others that say the same: research, the alert, the long walks. None is shown for a door already on Lock on alert, an alert already raised, or a farm, a depot, a drawbridge or a pallet already there or planned. The tip of Spring 3 speaks of the hall, the door and the squad only, and the one of day 20 no longer says what farms need.

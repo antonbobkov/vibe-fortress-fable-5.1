@@ -18,7 +18,7 @@ import type { WorldMapCompositor } from '@render/world-map';
 import { defaultUiState } from '@ui/ui-state';
 import type { Speed } from '@ui/status';
 import { TestWorld } from '../../scenarios/test-world';
-import { keymap, press, registry, strings } from './ui-fixture';
+import { keymap, press, registry, strings, surface } from './ui-fixture';
 
 function embark(answers: boolean[] = []): { s: EmbarkScreen; asked: string[]; embarked: EmbarkSession[] } {
   const asked: string[] = [];
@@ -176,5 +176,18 @@ describe('U-01 world generation: [g] Generate works from the seed field (Q11)', 
     expect(b.s.seed.value).toBe('deep-1xg');
     expect(b.seeds).toEqual([]);
     expect(strings.get('ui.worldgen.seed_hint')).toBe('[Enter] done');
+  });
+
+  it('T-1852: a key stands on its button only while it is one', () => {
+    const { s } = worldGen();
+    const text = (): string => { const on = surface(120, 67); s.draw(on); return on.lines().join('\n'); };
+    expect(text()).toContain('[g] Generate');
+    expect(text()).not.toContain('[r]');
+    s.key(press('x'));
+    expect(text()).not.toContain('[g] Generate');
+    expect(text()).toContain('[Enter] done, then [g] generates');
+    s.key(press('Enter'));
+    expect(text()).toContain('[g] Generate');
+    expect(text()).toContain('[r] random');
   });
 });

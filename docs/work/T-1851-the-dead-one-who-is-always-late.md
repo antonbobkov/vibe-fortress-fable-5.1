@@ -26,3 +26,12 @@ With an open way to its things and nobody in its way, it has them by the third n
 ## How to reproduce
 
 `s28-sp16-raid-home` in the main checkout's `out/t-playtest-62-saves/`: run to Spring 19, hour 20.
+
+## Decision
+
+Idea 1. The rules are in [18 § What a grave wants back](../02-systems/18-threats-monsters-and-raids.md):
+
+- The second and the third night it comes up where the sun took it, and the log says that it was nearer this time.
+- On the third night, in the last hours in which it could still get there on foot, it is moved on along its way so far that it arrives before dawn, however far the store is.
+- It opens a door that is not locked, as a dwarf does. Until now an ordinary front door stopped it, which nobody had meant. A locked door, a guard, a loaded trap and the thing laid outside stop it or end it, as before.
+- Shut out, it goes to the nearest place it can reach and waits there, instead of walking to and fro.

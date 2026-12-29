@@ -157,7 +157,7 @@ Job producer `plants` (`plant`, `harvest`); inspector sections `tile › plant` 
 - A frost that kills crops is a note in the log, one line per plot and crop ("Frost killed 12 plants of strawberry on Farm plot #3.").
 - Crops draw as the species glyph with foreground `grass_green` dimmed by 3, 2, 1, 0 for stages 0–3. Once ready, the foreground is `green` for one 500 ms frame per four-frame (two-second) cycle until harvested.
 - Trees `♣`, `♠` and `↑` by species; saplings `τ`; shrubs `"` in species color; grass as a `grass_green` foreground on the floor glyph; cave moss uses `moss_teal`. Grass in `cold_steppe`, `tundra`, `savanna`, `desert` and `badlands` uses `grass_dry` foreground; outdoors its glyph, tint and flowers vary by tile (23 § Compositor step 2).
-- Hints: "Farms need soil or mud", "Cave crops grow in the dark, but in a cold region a cave within two levels of the surface freezes in winter", "Harvest returns a seed, half the time two; brewing does not".
+- Hints: "Farms need soil, mud left by water, or cave loam" (when a plot is refused and the hall has none), "Cave crops grow in the dark, but in a cold region a cave within two levels of the surface freezes in winter", "Harvest returns a seed, half the time two; brewing does not".
 
 ## Tuning constants
 
