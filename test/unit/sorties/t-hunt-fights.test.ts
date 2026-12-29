@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { contentRegistry } from '@content/loader';
-import { TICKS_PER_DAY } from '@core/constants';
+import { TICKS_PER_DAY, WORLD_SIZE_STANDARD } from '@core/constants';
 import { Pocket } from '@app/pocket';
 import { PathingCore } from '@core/pathfinding';
 import type { EntityId } from '@core/types';
@@ -12,6 +12,8 @@ import { killCreature } from '@systems/health/tick';
 import { caveGround } from '@systems/sorties/ground-cave';
 import { placeKind } from '@systems/sorties/tables';
 import { captainThing } from '@systems/sorties/old-things';
+import { drawnPlaces, placesInReach } from '@systems/sorties/places';
+import { generate } from '@systems/worldgen';
 import type { HeldGood } from '@systems/sorties/holds';
 import type { HeardPlace } from '@systems/sorties/state';
 import { sortieOn, sortieParty } from '../../scenarios/sortie-caves';
@@ -75,4 +77,21 @@ describe('a hold whose people are back', () => {
       expect(place.goods).toContainEqual(left);
     }
   }, 240_000);
+});
+
+describe("a hall of the player's own that fell", () => {
+  it('is all there is in its region, in place of the camp or the barrows that were there', () => {
+    const world = generate('own-halls', WORLD_SIZE_STANDARD, registry);
+    const reach = (hall: number, ruins: readonly number[]): ReturnType<typeof placesInReach> =>
+      placesInReach({ ...world, regions: [...world.regions], ruins: ruins.map((regionId) => ({ regionId, fortress: 'Oldhome', endedTick: 5 * TICKS_PER_DAY }) as never) }, hall, registry);
+    let seen = 0;
+    for (const place of drawnPlaces(world, registry).filter((p) => p.kind === 'bandit_camp').slice(0, 5)) {
+      const hall = world.regions.find((r) => r.biome !== 'ocean' && r.id !== place.region && reach(r.id, []).some((p) => p.region === place.region))?.id;
+      if (hall === undefined) continue;
+      expect(reach(hall, []).filter((p) => p.region === place.region).map((p) => p.kind)).toEqual(['bandit_camp']);
+      expect(reach(hall, [place.region]).filter((p) => p.region === place.region).map((p) => [p.kind, p.name])).toEqual([['old_hall', 'Oldhome']]);
+      seen += 1;
+    }
+    expect(seen).toBeGreaterThan(2);
+  });
 });
