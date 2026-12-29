@@ -66,7 +66,7 @@ What an interval is too wide to show is said so.
 
 ## The second plan, for a smaller mend of T-1868
 
-Written at 15:47, when eleven of the twelve halls were in and before the first run of what follows.
+Written at 15:47, when ten of the twelve halls were reckoned and before the first run of what follows.
 
 The first mend of T-1868 stays out by its own rule: with it wild beasts hit dwarves 13.4 times a year and hall, and without it 9.2
 (45% more, 9 to 100). Probably a hurt beast that used to be gone when it fled near the map's edge now stays, heals and comes back (read from the code, not watched).
