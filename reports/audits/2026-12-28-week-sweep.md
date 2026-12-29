@@ -19,7 +19,7 @@ What a week of features merged on light tests did to the game: long halls played
 | A save loaded beside the game played on | 25 times in each hall | the game parted in 5 halls, all one fault, mended; none in tonight's |
 | Old saves of the play-tests | 668: load, 30 days, save, load | all load; 3 partings, 3 causes, mended |
 | Property tests | more runs, other seeds | all pass |
-| Random play | days, raids, screens, things, worlds | 1 crash, 3 partings, the faults below |
+| Random play | days, raids, screens, things, worlds | 12-27: 1 crash, 4 partings; tonight, the seeds with a crash or a parting again and new ones: neither |
 
 ## Mended
 
@@ -114,15 +114,15 @@ p1-2 lost its 42 to two sieges of 32, in Years 6 and 9, the second of which got 
 | What | Where |
 |---|---|
 | Soldiers crowd onto a stair's end and bleed out there one by one | T-1836, being built |
-| A haul goes again and again to a dwarf shut in beside the holder (64 times in a day) | docs/work, "a haul to one shut in beside the holder" |
+| A haul goes again and again to a dwarf shut in beside the holder (64 times in a day) | [task](../../docs/work/T-NEW-a-haul-to-one-shut-in-beside-the-holder.md) |
+| A healer turns back from the same patient thirty times in a day, with a foe about | [task](../../docs/work/T-NEW-a-healer-turns-back-thirty-times.md) |
+| Goods lie kept for work that nobody takes up | [task](../../docs/work/T-NEW-goods-kept-for-work-nobody-takes-up.md) |
 
-Seen in random play on f09211090, and not followed up:
+Seen in random play, and not followed up:
 
-- A block of stone was kept eight days for a building nobody could reach.
-- A dwarf took up a bandaging 26 times in a day beside a raid.
-- Esc changed nothing in one designate screen.
-- A dwarf slept on the floor three nights with a bed free.
-- A wall to be smoothed was "out of reach" for more than a day with a free tile beside it (seed 7009, day 466).
+- Esc did nothing to be seen, once, with a stretch of map selected (four cases). It lets the selection go first, and most often that shows.
+- A dwarf slept on the floor three nights with a bed free (12-27).
+- A tile to be smoothed was "out of reach" for more than a day with a free tile beside it (12-27, seed 7009).
 
 ## Not looked at
 
