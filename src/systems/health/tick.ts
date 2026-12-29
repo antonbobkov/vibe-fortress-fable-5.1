@@ -704,7 +704,7 @@ export function tickHealth(
     const healRate = effectValue(entities, id, 'heal_rate', ctx.tick);
     for (let partIdx = 0; partIdx < b.parts.length; partIdx += 1) {
       const part = b.parts[partIdx];
-      if (!part || part.destroyed) continue;
+      if (!part) continue;
 
       const remainingWounds: Wound[] = [];
       for (const w of part.wounds) {
@@ -735,7 +735,8 @@ export function tickHealth(
 
         if (w.healRemaining <= 0) {
           // Wound healed!
-          part.hp = Math.min(part.maxHp, part.hp + w.damage);
+          // A stump closes; the limb does not come back.
+          if (!part.destroyed) part.hp = Math.min(part.maxHp, part.hp + w.damage);
           if (w.type === 'fracture' && !w.splinted) {
             const slotName = BODY_SLOTS[partIdx];
             const permName = `badly_healed_${slotName}`;
@@ -762,7 +763,8 @@ export function tickHealth(
     // Check if fully healed and blood restored
     const remainingWoundCount = b.parts.reduce((acc, p) => acc + p.wounds.length, 0);
     // A timed pain keeps the creature here until it ends, so its pain is summed again without it.
-    if (remainingWoundCount === 0 && b.blood >= b.maxBlood && !stunned && venom === 0) {
+    const well = remainingWoundCount === 0 && b.blood >= b.maxBlood && !stunned && venom === 0;
+    if (well) {
       woundedSet.delete(id);
       lastAttacker.delete(id);
     }
@@ -776,6 +778,8 @@ export function tickHealth(
     }
 
     updatePatient(ctx, id, lastHospitalTier);
+    // Summed above with the wound that has just closed, and not summed again.
+    if (well) b.pain = 0;
   }
 }
 

@@ -16,6 +16,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import { pickTicksOf } from '@systems/buildings/breaking';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { CombatReader } from '@systems/combat';
+import type { DwarvesReader } from '@systems/dwarves/reader';
 import { attacksFromRange } from '@systems/combat/threats';
 import { sizeBandOf, type ComingParty, type ThreatsReader } from '@systems/threats';
 import type { ItemsReader } from '@systems/items/reader';
@@ -605,14 +606,18 @@ export function raidArrival(event: Readonly<Record<string, unknown>>): boolean {
  * 18 § Registrations: what a raid's or an ambush's danger line adds while the alert is Calm, with
  * the player's keys: "The alert is Calm: [m] [3] sends the civilians to shelter.", and, while no
  * squad with members is Active, "…; Active [v] fetches the squads from their beds …", or with no such squad at all
- * "…; [m] [+] makes a squad.". Null under Watch or Hearth, when every squad stands to already.
+ * "…; [m] [+] makes a squad."; with every soldier away on a raid of ours, "No soldier is at home.". Null under Watch or Hearth, when every squad stands to already.
  */
 export function calmTail(strings: Strings, readers: ReaderSet): string | null {
   if (!readers.has('16')) return null;
   const combat = readers.of<CombatReader>('16');
   if (combat.alert() !== 'calm') return null;
-  const manned = combat.squads().filter((squad) => squad.members.length > 0);
-  const key = manned.length === 0 ? 'announce.raid_calm_tail.no_squad'
+  const squads = combat.squads().filter((squad) => squad.members.length > 0);
+  // 27 § Being away: a squad on a raid of ours is woken by nothing.
+  const away = new Set(readers.has('10') ? readers.of<DwarvesReader>('10').away?.() ?? [] : []);
+  const manned = squads.filter((squad) => squad.members.some((id) => !away.has(id)));
+  const key = squads.length === 0 ? 'announce.raid_calm_tail.no_squad'
+    : manned.length === 0 ? 'announce.raid_calm_tail.away'
     : manned.some((squad) => squad.mode === 'active') ? 'announce.raid_calm_tail' : 'announce.raid_calm_tail.squads';
   return strings.get(key);
 }

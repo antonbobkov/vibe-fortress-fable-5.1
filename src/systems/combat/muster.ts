@@ -17,10 +17,15 @@ export function nearPrey(entities: Pick<EntityStore, 'get'>, id: EntityId, prey:
   return a !== undefined && b !== undefined && Math.abs(a.z - b.z) <= 2 && Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= PERCEPTION_RADIUS;
 }
 
-/** Whether a squad gathers before it falls on this creature: not for a raider, whose party is on its way to the hall; for a beast let be, yes. */
+/**
+ * Whether a squad gathers before it falls on this creature: for a beast let be, yes; for a raider only while his party stands and
+ * waits (18 § Party AI, Loiter; T-1849), not when it is on its way to the hall, fights or goes home.
+ */
 export function gathersFor(entities: Pick<EntityStore, 'get'>, prey: EntityId): boolean {
   const hostile = entities.get(prey, C.Hostile);
-  return hostile === undefined || hostile.partyId === 0 || hostile.quiet === true;
+  if (hostile === undefined || hostile.partyId === 0 || hostile.quiet === true) return true;
+  const party = entities.get(hostile.partyId, C.Party);
+  return party?.purpose !== 'beast' && party?.state === 'loiter';
 }
 
 /** Whether a creature can strike anybody now: it is conscious, and its kind has a blow to give. */

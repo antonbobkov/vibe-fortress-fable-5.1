@@ -110,6 +110,37 @@ export class WayRoundFoe {
   }
 }
 
+/**
+ * The ways and grounds that several carers' {@link supplyPlaces} and {@link placesNotPast} share within one look at the
+ * blocked jobs (11 § Blocking and retry, T-1846): one who stands where another's way has come to has the same places to go
+ * to as he, so he walks no way of his own. Kept for that look alone.
+ */
+export class SharedWays {
+  private readonly ways: { readonly foe: ReadonlySet<TileIndex>; readonly way: WayRoundFoe }[] = [];
+  private readonly past = new Map<EntityId, ReadonlySet<TileIndex>>();
+
+  wayFrom(view: GroundView, id: EntityId, from: TileIndex, foe: ReadonlySet<TileIndex>): WayRoundFoe {
+    const met = this.ways.find((w) => w.foe === foe && w.way.nearest([from]) >= 0);
+    if (met !== undefined) return met.way;
+    const way = new WayRoundFoe(view, id, from, foe);
+    this.ways.push({ foe, way });
+    return way;
+  }
+
+  groundPast(hostile: EntityId, make: () => ReadonlySet<TileIndex>): ReadonlySet<TileIndex> {
+    let ground = this.past.get(hostile);
+    if (ground === undefined) this.past.set(hostile, ground = make());
+    return ground;
+  }
+
+  /** Tells apart who has other places to go to: the way a carer at `from` shares, or that he stands on the foe's ground. */
+  keyOf(view: GroundView, id: EntityId, from: TileIndex, foe: ReadonlySet<TileIndex>): number {
+    if (foe.has(from)) return -1;
+    const way = this.wayFrom(view, id, from, foe);
+    return this.ways.findIndex((w) => w.way === way);
+  }
+}
+
 /** A place a supply may lie in: whether a tile is in it, and whether one of several is, which ends at the first the way comes to. */
 export interface SupplyPlace { (tile: TileIndex): boolean; any(tiles: readonly TileIndex[]): boolean }
 
@@ -117,11 +148,11 @@ export interface SupplyPlace { (tile: TileIndex): boolean; any(tiles: readonly T
 const byLook = (holds: (tile: TileIndex) => boolean): SupplyPlace => Object.assign(holds, { any: (tiles: readonly TileIndex[]) => tiles.some(holds) });
 
 /** Whether a tile is off `foe` with a way to it (or beside it, for a chest that cannot be stood on) round it, from `from`; one on that ground already is not kept from crossing it. */
-function wayTo(view: GroundView, id: EntityId, from: TileIndex, foe: ReadonlySet<TileIndex>): SupplyPlace {
+function wayTo(view: GroundView, id: EntityId, from: TileIndex, foe: ReadonlySet<TileIndex>, shared?: SharedWays): SupplyPlace {
   if (foe.has(from)) return byLook((t) => !foe.has(t));
   const { map } = view.world;
   const { pathing } = view.readers;
-  const way = new WayRoundFoe(view, id, from, foe);
+  const way = shared?.wayFrom(view, id, from, foe) ?? new WayRoundFoe(view, id, from, foe);
   const ends = (t: TileIndex): TileIndex[] => (foe.has(t) ? [] : pathing.labelOf(t, 'walker') !== 0 ? [t] : map.neighbors8(t).filter((n) => n >= 0));
   // With nowhere to go to nothing is walked: a way that is not found goes over the whole hall.
   const reaches = (choices: readonly TileIndex[]): boolean => choices.length > 0 && way.nearest(choices) >= 0;
@@ -133,7 +164,7 @@ function wayTo(view: GroundView, id: EntityId, from: TileIndex, foe: ReadonlySet
  * first: indoors with a way round the foe, then anywhere with one. Null in peace: neither a hostile of a party on
  * the map nor a `hearth` alert.
  */
-export function supplyPlaces(view: GroundView, id: EntityId, from: TileIndex): readonly SupplyPlace[] | null {
+export function supplyPlaces(view: GroundView, id: EntityId, from: TileIndex, shared?: SharedWays): readonly SupplyPlace[] | null {
   const { readers, world: { map } } = view;
   if (from < 0 || !readers.has('pathing')) return null;
   const foe = keptGround(view);
@@ -143,15 +174,25 @@ export function supplyPlaces(view: GroundView, id: EntityId, from: TileIndex): r
   const hall = new Set(readers.has('14') ? readers.of<BuildingsReader>('14').hearthHallTiles() : []);
   const indoors = (t: TileIndex): boolean => !map.hasFlag(t, TileFlag.Outdoor) || hall.has(t);
   if (foe === null) return [byLook(indoors)];
-  const clear = wayTo(view, id, from, foe);
+  const clear = wayTo(view, id, from, foe, shared);
   // Only a beast below that the hall keeps away from: under the sky is as good as indoors.
   if (!raid && !hearth) return [clear];
   return [Object.assign((t: TileIndex) => indoors(t) && clear(t), { any: (tiles: readonly TileIndex[]) => clear.any(tiles.filter(indoors)) }), clear];
 }
 
 /** *Supplies in a raid*, for a job that remembers `hostile`: the places not past it, or past any party on the map. */
-export function placesNotPast(view: GroundView, id: EntityId, from: TileIndex, hostile: EntityId): (tile: TileIndex) => boolean {
-  const foe = new Set(keptGround(view) ?? []);
-  addGroundOf(view, hostile, foe);
-  return wayTo(view, id, from, foe);
+export function placesNotPast(view: GroundView, id: EntityId, from: TileIndex, hostile: EntityId, shared?: SharedWays): (tile: TileIndex) => boolean {
+  return wayTo(view, id, from, groundPast(view, hostile, shared), shared);
+}
+
+/** The foe's ground with that of `hostile`. */
+export function groundPast(view: GroundView, hostile: EntityId, shared?: SharedWays): ReadonlySet<TileIndex> {
+  const make = (): ReadonlySet<TileIndex> => {
+    const kept = keptGround(view);
+    const foe = new Set(kept ?? []);
+    addGroundOf(view, hostile, foe);
+    // One of a party adds nothing: its ground is there already, and its ways are the party's.
+    return kept !== null && foe.size === kept.size ? kept : foe;
+  };
+  return shared?.groundPast(hostile, make) ?? make();
 }
