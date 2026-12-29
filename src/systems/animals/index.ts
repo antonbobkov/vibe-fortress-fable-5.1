@@ -22,7 +22,7 @@ import { BaseSystem, type InitContext, type TickContext, type WorldLike } from '
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemsReader } from '@systems/items/reader';
 import type { BuildingsReader } from '@systems/buildings';
-import type { JobsReader } from '@systems/jobs';
+import type { JobSink, JobsReader } from '@systems/jobs';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { PlantsReader } from '@systems/plants';
 import { arrivalTame, type LocalMapSpec } from '@systems/embark';
@@ -656,6 +656,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       },
       buildings: () => (this.readers.has('14') ? this.readers.of<BuildingsReader>('14') : null),
       jobs: () => (this.readers.has('11') ? this.readers.of<JobsReader>('11') : null),
+      sink: () => (this.world === null || !this.readers.has('11') ? null : this.world.services.jobs as unknown as JobSink),
       alive: (id) => this.entities.alive(id),
       hives: () => this.hives.ids,
       hiveCombs: (hive) => this.hives.combsOf(hive, (id) => this.entities.alive(id)),

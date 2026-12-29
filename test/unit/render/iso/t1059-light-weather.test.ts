@@ -1,7 +1,7 @@
 /**
  * T-1059, T-1060, T-1066, T-1070, T-1188: the graphical map's light and weather (23 § Graphical
- * mode › The cut, Fluids, fire and weather). Dusk and dawn darken the outdoors in parts of a step
- * over an hour, not in one frame; a gloomy day darkens it too; rain and snow fall thick enough to
+ * mode › The cut, Fluids, fire and weather). Dusk and dawn darken the outdoors evenly over a few
+ * hours (T-1832), not in one frame; a gloomy day darkens it too; rain and snow fall thick enough to
  * read, and a flake reads on snow; fog lies in soft banks, not a dot grid; a cut top under a hill,
  * one level tall or more, darkens with the land round it at night, one under a hall's floor does not.
  */
@@ -15,12 +15,11 @@ import { Map3D, TileFlag, TileKind } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import { World } from '@core/world';
 import { glyphChars } from '@render/atlas';
-import { DIM_FACTOR, ISO_FOG_ALPHA, ISO_FRAME_MS, ISO_LIGHT_PARTS, ISO_VEIL_SLOW } from '@render/constants';
+import { DIM_FACTOR, ISO_FOG_ALPHA, ISO_FRAME_MS, ISO_TWILIGHT_AFTER, ISO_TWILIGHT_HOURS, ISO_VEIL_SLOW } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { RasterBackend } from '@render/iso/backend-raster';
 import { IsoCamera } from '@render/iso/camera';
 import type { DrawList, SpriteOp } from '@render/iso/draw-list';
-import { outdoorSteps } from '@render/iso/light';
 import { ART_MODULES } from '@render/iso/painter';
 import { IsoRenderer } from '@render/iso/renderer';
 import { Palette, type Rgb } from '@render/palette';
@@ -136,41 +135,41 @@ function terrainOp(s: Scene, list: DrawList, x: number, y: number, z = Z): Sprit
 
 /** How bright a tint is: its channels summed (no tint is white). */
 const bright = (c: Rgb | null): number => (c === null ? 765 : ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255));
-const groundAt = (s: Scene, list: DrawList): number => bright(terrainOp(s, list, GROUND[0], GROUND[1]).tint);
+const groundAt = (s: Scene, list: DrawList): number => {
+  const own = bright(terrainOp(s, list, GROUND[0], GROUND[1]).tint);
+  return list.over === undefined ? own : own * (1 - list.over.share) + groundAt(s, list.over.list) * list.over.share;
+};
 
-describe('T-1059 dusk and dawn come in parts of a step', () => {
-  it('darkens the outdoor ground in at least two steps between the day and the night, over the hour before sunset', () => {
-    const s = scene();
-    const lit = (): number => groundAt(s, s.build({ reducedMotion: false }));
-    s.at(SUNSET - 2, 10);
-    const day = lit();
-    const seen: number[] = [];
-    for (const into of [12, 25, 38]) {
-      s.at(SUNSET - 1, into);
-      seen.push(lit());
+describe('T-1059, T-1832 dusk and dawn come evenly', () => {
+  /** The ground's light every fifth of an hour over `hours` from `from`. */
+  const over = (s: Scene, from: number, hours: number): number[] => {
+    const out: number[] = [];
+    for (let k = 0; k < hours * 5; k += 1) {
+      s.at(from + Math.floor(k / 5), (k % 5) * (TICKS_PER_HOUR / 5));
+      out.push(groundAt(s, s.build({ reducedMotion: false })));
     }
-    s.at(SUNSET, 20);
-    const night = lit();
-    expect(night).toBeLessThan(day);
-    const between = new Set(seen.filter((b) => b < day && b > night));
-    expect(between.size).toBeGreaterThanOrEqual(2);
-    // Falling, never rising, through the evening.
-    for (let k = 1; k < seen.length; k += 1) expect(seen[k]).toBeLessThanOrEqual(seen[k - 1] as number);
+    return out;
+  };
+  const before = ISO_TWILIGHT_HOURS * (1 - ISO_TWILIGHT_AFTER);
+
+  it('darkens the outdoor ground little by little from hours before sunset to a while after it, and never back', () => {
+    const seen = over(scene(), SUNSET - 5, 8);
+    const day = seen[0] as number;
+    const night = seen.at(-1) as number;
+    expect(night).toBeLessThan(day * 0.7);
+    for (let k = 1; k < seen.length; k += 1) {
+      expect(seen[k]).toBeLessThanOrEqual(seen[k - 1] as number);
+      // No step of a fifth of an hour is more than a fifth of the way.
+      expect((seen[k - 1] as number) - (seen[k] as number)).toBeLessThan((day - night) / 5);
+    }
+    expect(seen[Math.floor((5 - before) * 5) - 1]).toBe(day);
+    expect(seen.filter((b) => b < day && b > night).length).toBeGreaterThan(ISO_TWILIGHT_HOURS * 5 - 4);
   });
 
-  it('lightens it the same way over the hour after sunrise', () => {
-    const s = scene();
-    const lit = (): number => groundAt(s, s.build({ reducedMotion: false }));
-    s.at(SUNRISE - 1, 30);
-    const night = lit();
-    const seen: number[] = [];
-    for (const into of [12, 25, 38]) {
-      s.at(SUNRISE, into);
-      seen.push(lit());
-    }
-    s.at(SUNRISE + 1, 10);
-    const day = lit();
-    expect(new Set(seen.filter((b) => b < day && b > night)).size).toBeGreaterThanOrEqual(2);
+  it('lightens it the same way at dawn', () => {
+    const seen = over(scene(), SUNRISE - 3, 8);
+    expect(seen.at(-1)).toBeGreaterThan(seen[0] as number);
+    for (let k = 1; k < seen.length; k += 1) expect(seen[k]).toBeGreaterThanOrEqual(seen[k - 1] as number);
   });
 
   it('keeps the single step with Reduced motion', () => {
@@ -178,24 +177,20 @@ describe('T-1059 dusk and dawn come in parts of a step', () => {
     s.at(SUNSET - 2, 10);
     const day = groundAt(s, s.build());
     s.at(SUNSET - 1, 38);
-    expect(groundAt(s, s.build())).toBe(day);
+    const list = s.build();
+    expect(list.over).toBeUndefined();
+    expect(groundAt(s, list)).toBe(day);
   });
 
-  it('steps in whole parts, so the cached layers are built again a few times an evening, not every frame', () => {
+  it('builds no layer through dusk but those of the light it goes to', () => {
     const s = scene();
-    const steps = new Set<number>();
-    for (let into = 0; into < TICKS_PER_HOUR; into += 1) {
-      s.at(SUNSET - 1, into);
-      const v = outdoorSteps(s.world.readers, true, 'clear', false);
-      expect(Number.isInteger(v * ISO_LIGHT_PARTS)).toBe(true);
-      steps.add(v);
-    }
-    expect(steps.size).toBeLessThanOrEqual(ISO_LIGHT_PARTS + 1);
-    // An hour of frames builds each layer once per part, and holds it between.
-    s.at(SUNSET - 1, 30);
-    s.renderer.build({ readers: s.world.readers, view: { reducedMotion: false, animFrame: 0 }, camera: s.camera, marks: [], animMs: 0 });
+    s.at(SUNSET - 1, 0);
+    s.build({ reducedMotion: false });
     const kept = s.renderer.layers?.size ?? 0;
-    for (let f = 1; f < 5; f += 1) s.renderer.build({ readers: s.world.readers, view: { reducedMotion: false, animFrame: 0 }, camera: s.camera, marks: [], animMs: f * ISO_FRAME_MS });
+    for (let into = 1; into < TICKS_PER_HOUR; into += 7) {
+      s.at(SUNSET - 1, into);
+      s.build({ reducedMotion: false });
+    }
     expect(s.renderer.layers?.size ?? 0).toBe(kept);
   });
 });

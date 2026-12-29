@@ -233,6 +233,21 @@ export interface DrawList {
    * {@link flashed}), the marks included.
    */
   readonly flash?: readonly FlashArea[];
+  /** Which light the view is drawn in (`light.ts`'s `SkyLight`): a backend keeps what it draws of a view apart for each light. */
+  readonly light?: number;
+  /**
+   * While the light passes from one to another (dusk, dawn, a change of the weather): the same view in
+   * the light it goes to, which a backend lays over this one at `share` (0 … 1), whole and in one go,
+   * so every pixel of the frame is as far along.
+   */
+  readonly over?: { readonly list: DrawList; readonly share: number };
+  /**
+   * The light the view is about to pass to, while its layers (`pending`) and its frame (`next`) are made
+   * ready out of sight: at ease, in the frames' spare time, and kept until the passage begins.
+   */
+  readonly toward?: number;
+  /** With `toward`: the ms of the frame to be spent on it. */
+  readonly towardMs?: number;
 }
 
 /**

@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The order menus: what sits with what (Deepholm, 2026-12-27)</title>
+<style>
+:root { --bg:#f6f3ee; --fg:#23201c; --muted:#6b645a; --rule:#ddd5c8; --panel:#fffdf9; --accent:#9a4a1c; --ok:#3f6b3a; --code:#ece5d9; --note:#f3ead6; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg:#17150f; --fg:#ebe5da; --muted:#a69d8f; --rule:#3a352c; --panel:#1f1c16; --accent:#e08a52; --ok:#8cc083; --code:#2c2820; --note:#2a2418; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+main { max-width:1500px; margin:0 auto; padding:36px 24px 80px; }
+h1,h2,.letter,th { font-family: ui-monospace,"Cascadia Mono",Menlo,Consolas,monospace; }
+h1 { font-size:28px; margin:0 0 12px; } h2 { font-size:20px; margin:52px 0 8px; padding-top:14px; border-top:1px solid var(--rule); }
+h3 { font-size:18px; margin:34px 0 6px; } h4 { font-size:16px; margin:22px 0 4px; }
+p { max-width:920px; margin:0 0 12px; } .muted { color:var(--muted); } li { max-width:900px; margin:0 0 6px; }
+code { font-family: ui-monospace,Menlo,Consolas,monospace; font-size:.9em; background:var(--code); padding:1px 5px; border-radius:4px; }
+.wrap { overflow-x:auto; margin:10px 0 16px; } table { border-collapse:collapse; font-size:15px; background:var(--panel); } th,td { text-align:left; padding:6px 11px; border:1px solid var(--rule); vertical-align:top; }
+tr.pick td { box-shadow: inset 3px 0 var(--ok); }
+a { color:var(--accent); }
+.letter { font-weight:700; } .tag { background:var(--ok); color:var(--panel); font-size:12px; border-radius:4px; padding:1px 8px; margin-left:8px; font-family:system-ui,sans-serif; font-weight:600; }
+.note { background:var(--note); border-left:3px solid #c9963e; padding:10px 16px; max-width:920px; margin:0 0 14px; } .note p:last-child { margin:0; }
+.toc { columns:2; max-width:920px; padding-left:22px; } .toc li { break-inside:avoid; }
+/* the mock-ups: the game's own panel colours (palette rows gui_stone, gui_iron, gui_brass, gui_lantern) */
+.mocks { display:flex; flex-wrap:wrap; gap:22px; align-items:flex-start; margin:14px 0 8px; }
+figure { margin:0; } figcaption { font-size:14px; color:var(--muted); max-width:330px; margin-top:6px; } figcaption b { color:var(--fg); }
+.gp { width:330px; background:#211E25; border:2px solid #4A505B; box-shadow:inset 0 0 0 1px #17151A, 2px 3px 0 rgba(0,0,0,.35); color:#E0E0E0; font:13px/22px ui-monospace,Menlo,Consolas,monospace; padding:0 0 6px; }
+.gp.w { width:400px; } .gp.w + figcaption { max-width:400px; }
+.gt { background:#17151A; border-bottom:2px solid #4A505B; padding:2px 8px; display:flex; justify-content:space-between; }
+.gt span { border:1px solid #C9963E; padding:0 8px; line-height:18px; margin:1px 0; } .gt i { font-style:normal; color:#FFB347; }
+.gh { color:#9AA3B1; font-size:12px; margin:6px 8px 0; display:flex; align-items:center; gap:6px; line-height:18px; }
+.gh::before { content:""; width:10px; height:2px; background:#4A505B; } .gh::after { content:""; flex:1; height:2px; background:#4A505B; }
+.gh b { color:#FFB700; font-weight:400; } .gh em { color:#55FFFF; font-style:normal; }
+.g2 { display:grid; grid-template-columns:1fr 1fr; padding:0 6px; } .g1 { padding:0 6px; }
+.g4 { display:grid; grid-template-columns:repeat(4,1fr); padding:3px 6px; gap:4px; } .g4 .o { border:1px solid #4A505B; text-align:center; } .g4 .o.sel { border-color:#C9963E; }
+.o { padding:0 2px; white-space:nowrap; overflow:hidden; display:block; }
+.o.sel { background:#5a4520; box-shadow:inset 2px 0 #C9963E; }
+.o.dim { color:#6d6873; } .o.dim kbd { color:#6d6873; border-color:#38343d; }
+.o.gone { visibility:hidden; }
+.gp kbd, .strip kbd { display:inline-block; min-width:22px; text-align:center; font:inherit; line-height:16px; color:#FFB347; background:#17151A; border:1px solid #4A505B; border-bottom-width:2px; margin-right:6px; padding:0 3px; }
+.why { color:#808080; font-size:12px; line-height:16px; padding:0 8px 3px 36px; } .why.a { color:#FFB700; } .why.v { color:#55FFFF; }
+.ft { color:#808080; padding:0 8px; font-size:12px; line-height:19px; } .ft.t { color:#E0E0E0; } .ft.top { border-top:2px solid #4A505B; margin-top:6px; padding-top:3px; }
+.sw { display:inline-block; width:9px; height:9px; margin-right:5px; }
+.sw.m { background:#9AA3B1; } .sw.s { background:#c9b38a; } .sw.e { background:#b98ad6; } .sw.c { background:#a0672c; } .sw.h { background:#5fa04e; } .sw.f { background:#d6c04a; } .sw.n { background:none; border:1px solid #6d6873; }
+.new { color:#C9963E; } .val { color:#55FFFF; } .al { color:#FFB700; }
+.lk { width:10px; height:12px; vertical-align:-1px; margin-left:5px; }
+.strip { background:#17151A; border:2px solid #4A505B; color:#E0E0E0; font:13px/22px ui-monospace,Menlo,Consolas,monospace; padding:1px 8px; max-width:900px; white-space:nowrap; overflow:hidden; }
+.strip + .strip { border-top:0; } .strip .d { color:#808080; } .strip .a { color:#FFB700; }
+.logcard { background:#2a2733; border-left:3px solid #9AA3B1; color:#E0E0E0; font:13px/18px ui-monospace,Menlo,Consolas,monospace; padding:3px 8px; margin:6px 6px 0; }
+.logcard.b { border-left-color:#C9963E; }
+.scr { background:#0c0b0e; color:#c8c8c8; font:13px/17px ui-monospace,Menlo,Consolas,monospace; padding:10px 14px; border:1px solid #3a352c; display:inline-block; margin:0; white-space:pre; } .scr .k { color:#FFB347; } .scr .d { color:#707070; } .scr .v { color:#55FFFF; }
+.key { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.9em; border:1px solid var(--rule); border-bottom-width:2px; border-radius:3px; padding:0 5px; background:var(--panel); white-space:nowrap; }
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="lock" viewBox="0 0 10 12"><path d="M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5" fill="none" stroke="#9AA3B1" stroke-width="1.4"/><rect x="1" y="5" width="8" height="6.5" fill="#9AA3B1"/><rect x="4.3" y="7" width="1.4" height="2.6" fill="#211E25"/></symbol></svg>
+<main>
+<h1>The order menus: what sits with what</h1>
+<p>A design for the owner, 2026-12-27. The Designate menu holds fourteen orders in one flat list, digging beside felling beside ice. This page counts what is there, shows four ways to group it, works out the rule for greying what a map cannot use, and looks at which orders could be learned first. Nothing here is built. The mock-ups are drawn in the page; no script runs.</p>
+<p class="muted">The mock-ups use the graphical interface's own colours (stone panel, iron frame, brass for the chosen row, lantern key caps). Glyph mode shows the same rows as text; one mock-up near the end shows that.</p>
+
+<div class="wrap"><table><tr><th>Point</th><th>Options</th><th>My pick</th></tr>
+<tr><td><a href="#group">Grouping Designate</a></td><td><b>G1</b> headings in one panel, <b>G2</b> by trade, <b>G3</b> two levels, <b>G4</b> two tools, Dig and Gather</td><td><b>G1.</b> No key is relearned and no press is added. G4 is the next step if headings are not enough.</td></tr>
+<tr><td><a href="#map">What the map can use</a></td><td><b>H1</b> hide, <b>H2</b> grey in place with a reason, <b>H3</b> fold to a counted line</td><td><b>H2.</b> A greyed row keeps its place and can say why. Nothing is hidden.</td></tr>
+<tr><td><a href="#learn">Learned first</a></td><td><b>R1</b> marked, not locked, <b>R2</b> shown at first sight, <b>R3</b> studied orders</td><td><b>R1</b>, with R2's one announcement. Blasting and fire already sit behind two studies each; the menu only has to say so.</td></tr>
+<tr><td><a href="#combine">Together</a></td><td>one menu in three states</td><td>Four headed groups, the rare three last, greyed with reasons.</td></tr>
+<tr><td><a href="#others">Build and Zones</a></td><td>headings for Zones, a smaller "Special" for Build</td><td>Zones headings now. Build later, on its own page.</td></tr></table></div>
+
+<ol class="toc">
+<li><a href="#today">Today, counted</a></li>
+<li><a href="#group">Four ways to regroup Designate</a></li>
+<li><a href="#map">Show only what the map can use</a></li>
+<li><a href="#learn">Behind research</a></li>
+<li><a href="#combine">How these combine</a></li>
+<li><a href="#others">Build, Zones, Orders and the key strip</a></li>
+<li><a href="#rows">Rows and rules, in short</a></li>
+<li><a href="#questions">Questions for the owner</a></li>
+<li><a href="#notread">What I did not read or verify</a></li>
+</ol>
+
+<h2 id="today">1. Today, counted</h2>
+<p>The list below is the panel as the code draws it (<code>DESIGNATE_KINDS</code> in <code>src/ui/panels/designate.ts</code>), which matches the wireframe in <code>fortress-screen.md</code> § Designate tool. The rows stand in the order they were added to the game, two to a line. The squares in the mock-up are mine: one colour for each labor that does the work.</p>
+
+<div class="mocks">
+<figure><div class="gp"><div class="gt"><span>Designate</span><i>x</i></div>
+<div class="g2"><span class="o sel"><kbd>d</kbd><i class="sw m"></i>Dig</span><span class="o"><kbd>c</kbd><i class="sw m"></i>Channel</span>
+<span class="o"><kbd>w</kbd><i class="sw m"></i>Stairs</span><span class="o"><kbd>r</kbd><i class="sw m"></i>Ramp</span>
+<span class="o"><kbd>s</kbd><i class="sw s"></i>Smooth</span><span class="o"><kbd>e</kbd><i class="sw e"></i>Engrave</span>
+<span class="o"><kbd>x</kbd><i class="sw m"></i>Remove</span><span class="o"><kbd>t</kbd><i class="sw c"></i>Chop trees</span>
+<span class="o"><kbd>g</kbd><i class="sw h"></i>Gather</span><span class="o"><kbd>h</kbd><i class="sw f"></i>Harvest</span>
+<span class="o"><kbd>f</kbd><i class="sw n"></i>Traffic</span><span class="o"><kbd>q</kbd><i class="sw m"></i>Cut ice</span>
+<span class="o"><kbd>⇧B</kbd><i class="sw c"></i>Set a fire</span><span class="o"><kbd>⇧K</kbd><i class="sw m"></i>Blast</span></div>
+<div class="ft t top">Priority <kbd>-</kbd>5 <kbd>+</kbd> (1 first)</div>
+<div class="ft t"><kbd>Ctrl+Z</kbd>undo <kbd>Del</kbd>clear</div>
+<div class="ft t"><kbd>p</kbd>last box to priority 5</div>
+<div class="ft">Click 2 corners; &lt; &gt; levels.</div></div>
+<figcaption><b>M1. Today.</b> Fourteen orders, seven lines, no headings. Line 4 pairs a pick with an axe; line 6 pairs a traffic mark with ice.</figcaption></figure>
+<figure><div class="gp" style="width:250px;padding:6px 8px"><div><i class="sw m"></i>miner (mining)</div><div><i class="sw s"></i>mason (masonry)</div><div><i class="sw e"></i>engraver (crafts)</div><div><i class="sw c"></i>woodcutter</div><div><i class="sw h"></i>herbalist</div><div><i class="sw f"></i>farmer</div><div><i class="sw n"></i>nobody: a mark on the map</div></div>
+<figcaption style="max-width:250px">The labors are from <code>jobTypes.json</code>. Seven of the fourteen are a miner's.</figcaption></figure>
+</div>
+
+<h3>Every order in Designate</h3>
+<p>"Needs" is what must exist for the order to do anything at all. "How often" is my estimate from the rules, not a count from play-tests.</p>
+<div class="wrap"><table>
+<tr><th>Key</th><th>Order</th><th>Acts on (03 § Tile transitions)</th><th>Needs from the map or the stores</th><th>Done by</th><th>How often</th></tr>
+<tr><td><span class="key">d</span></td><td>Dig</td><td>rock walls and boulders; levels a natural ramp</td><td>nothing</td><td>miner, pick</td><td>all the time</td></tr>
+<tr><td><span class="key">c</span></td><td>Channel</td><td>floors, ramps, saplings, shrubs, down stairs</td><td>nothing</td><td>miner, pick</td><td>often early (ditches, water), then now and then</td></tr>
+<tr><td><span class="key">w</span></td><td>Stairs</td><td>walls and floors; the tool picks up, down or both</td><td>nothing</td><td>miner, pick</td><td>often</td></tr>
+<tr><td><span class="key">r</span></td><td>Ramp</td><td>a wall under open air, or a floor</td><td>nothing</td><td>miner, pick</td><td>now and then</td></tr>
+<tr><td><span class="key">s</span></td><td>Smooth</td><td>natural walls and floors of stone</td><td>stone in sight (a hall still in soil has none)</td><td>mason, no tool</td><td>in large boxes, from the first year</td></tr>
+<tr><td><span class="key">e</span></td><td>Engrave</td><td>smoothed tiles</td><td>a smoothed tile</td><td>engraver (labor crafts)</td><td>in large boxes, mid game on</td></tr>
+<tr><td><span class="key">x</span></td><td>Remove</td><td>constructed walls, floors and stairs</td><td>something built</td><td>miner, pick</td><td>seldom</td></tr>
+<tr><td><span class="key">t</span></td><td>Chop trees</td><td>trees and saplings</td><td>a tree in sight. A glacier's surface has none (tree density 0 in <code>biomes.json</code>); cavern floors grow fungus trees (07 § Trees)</td><td>woodcutter, axe</td><td>all the time early, steadily after</td></tr>
+<tr><td><span class="key">g</span></td><td>Gather plants</td><td>mature shrubs; webs</td><td>a shrub or a web in sight</td><td>herbalist</td><td>often early; a gather zone does it daily after (09)</td></tr>
+<tr><td><span class="key">h</span></td><td>Harvest</td><td>farm crops at their last stage (07, <code>DesignateHarvest</code>)</td><td>a farm plot with a ripe crop. The standing order Harvest is on by default (11 § Standing orders), and while it is on dwarves harvest by themselves</td><td>farmer</td><td>almost never</td></tr>
+<tr><td><span class="key">f</span></td><td>Traffic</td><td>any tile: restricted, forbidden, normal</td><td>nothing</td><td>nobody. It is a mark (<code>SetTraffic</code>): no job, and the priority row does nothing for it</td><td>seldom</td></tr>
+<tr><td><span class="key">q</span></td><td>Cut ice</td><td>frozen outdoor water; leaves the tile, gives an ice block</td><td>ice, now. Water freezes below −1°C and thaws above 2°C (04, <code>FREEZE_C</code>, <code>THAW_C</code>). By the seasonal means in <code>biomes.json</code>, ten of the fifteen land biomes have a winter at or under 0°C; badlands, desert, savanna, tropical forest and wetland never do</td><td>miner, pick</td><td>winter only, cold maps only</td></tr>
+<tr><td><span class="key">⇧B</span></td><td>Set a fire</td><td>a burnable tile, not wet, not snow</td><td>a firebrand in store. Firebrands are made at the craftsdwarf's workshop once it knows Chandlery (<code>craft_chandlery</code>)</td><td>woodcutter, no skill</td><td>rare; asks first (<code>c_first_ignite</code>)</td></tr>
+<tr><td><span class="key">⇧K</span></td><td>Blast</td><td>one tile that is not open; clears a cube</td><td>a powder keg, a cask of blasting oil or a burst rune. Kegs need the study Blasting powder at the laboratory (<code>lab_powder</code>); oil comes by caravan from year 3 (20); the rune needs <code>rune_burst</code></td><td>miner</td><td>rare, late</td></tr>
+</table></div>
+
+<h3>Where the oddness is</h3>
+<ul>
+<li><b>The order of the rows is history, not sense.</b> The four digging orders come first because they were first. Ice, fire and blasting are last because they came last. Remove, Chop, Gather, Harvest and Traffic fill the middle in the order they were written.</li>
+<li><b>Six trades in one unlabelled list.</b> Seven orders are a miner's, two a woodcutter's, and one each a mason's, an engraver's, a herbalist's and a farmer's. Traffic is nobody's.</li>
+<li><b>Three orders are of another kind.</b> Cut ice, Set a fire and Blast are the only ones that wait on a season or on goods in the stores. They sit level with Dig as if all were equal. This is why ice "feels very specific": it is, and the menu does not say so.</li>
+<li><b>One order is nearly dead.</b> Harvest only matters while the standing order is off. A new player who presses it on a ripe plot sees dwarves who were already on their way.</li>
+<li><b>One entry is not an order.</b> Traffic makes no job and ignores the priority row under it.</li>
+<li><b>The name.</b> The panel's title is Designate; the key strip calls it <code>[d] dig</code>; Help's Start tab says "Wood: [d] Chop tree". The strip's word is only true for half the panel.</li>
+<li><b>The list is code.</b> Every other long list in the game is a content table. This one is a constant in the panel's source, with a function <code>kindAvailable</code> beside it that always answers yes. Its comment says Harvest was once drawn dim until farming existed (D-066). So the panel already knows how to draw a dim row that takes no click. Nothing uses it.</li>
+</ul>
+
+<h3>Build categories</h3>
+<p>Six categories (<code>BUILD_CATEGORIES</code>), counted from <code>buildings.json</code>. Four rows of the table are never offered because the game places them itself (the wagon, a harvest fire, a troll's stones).</p>
+<div class="wrap"><table>
+<tr><th>Key</th><th>Category</th><th>Offered</th><th>Holds</th><th>What is odd</th></tr>
+<tr><td><span class="key">c</span></td><td>Constructions</td><td>8</td><td>wall, floor, paved floor, fortification, ramp, three stairs</td><td>Built stairs and ramps here, carved ones in Designate: fair. But taking a construction down is in Designate (Remove), not here.</td></tr>
+<tr><td><span class="key">f</span></td><td>Furniture</td><td>21</td><td>beds and pallets, table, chair, chest, cabinet, statue, lantern; door, hatch; coffin, memorial slab; beehive, nest box, chain post, cage; archery target, armor stand, weapon rack</td><td>Five kinds of thing in one A to Z list. A door is filed between a coffin and a hatch.</td></tr>
+<tr><td><span class="key">w</span></td><td>Workshops</td><td>25</td><td>every workshop, the three magma ones too</td><td>Long, but it reads well: with studies it shows what the hall knows, then "To work out".</td></tr>
+<tr><td><span class="key">m</span></td><td>Mechanisms</td><td>4</td><td>lever, pressure plate, floodgate, drawbridge</td><td>Small. A door and a hatch are ways too, and sit in Furniture.</td></tr>
+<tr><td><span class="key">t</span></td><td>Traps</td><td>5</td><td>cage, weapon, spike, stone-fall, blast</td><td>Fine. The blast trap needs the same powder as Blast.</td></tr>
+<tr><td><span class="key">s</span></td><td>Special</td><td>8</td><td>hearth, well, trade depot, candle stand, drying rack, nitre bed, pyre, rune circle</td><td>The leftover drawer. The hearth, the most important thing a hall builds, is here beside the nitre bed. The candle stand is a light, as the lantern in Furniture is.</td></tr>
+</table></div>
+
+<h3>Zone kinds</h3>
+<p>Sixteen kinds in one flat list of eight lines (<code>panels.md</code> § Zones), again in the order they were added.</p>
+<div class="wrap"><table>
+<tr><th>Keys</th><th>Kinds</th><th>What they are</th><th>What is odd</th></tr>
+<tr><td><span class="key">b</span> <span class="key">d</span> <span class="key">h</span> <span class="key">m</span> <span class="key">o</span> <span class="key">t</span> <span class="key">c</span></td><td>Bedroom, Dining hall, Hearth hall, Meeting area, Hospital, Tomb, Sanctum</td><td>rooms: a zone over furniture</td><td>Spread over lines 2 to 8 of the menu.</td></tr>
+<tr><td><span class="key">s</span> <span class="key">u</span> <span class="key">⇧K</span></td><td>Stockpile, Dump, Compost heap</td><td>places things are carried to</td><td>First line, sixth line and last line.</td></tr>
+<tr><td><span class="key">f</span> <span class="key">p</span> <span class="key">i</span> <span class="key">g</span></td><td>Farm plot, Pasture, Fishing, Gather</td><td>land that feeds the hall</td><td>Gather is both a zone here and an order in Designate. Fishing is only a zone. Felling is only an order.</td></tr>
+<tr><td><span class="key">r</span> <span class="key">a</span></td><td>Barracks, Archery</td><td>the squads' rooms</td><td>Fine, once they stand together.</td></tr>
+</table></div>
+<p>Orders (<code>[o]</code>) is grouped already, by workshop, and Add order has headed groups ("Recent", "Furniture"). Its one oddity is the six standing orders at its foot, which are switches, not work orders; one of them is the Harvest switch that makes Designate's Harvest idle. The key strip has ten entries and <code>[≡] more</code>; its only fault here is the word "dig".</p>
+
+<h2 id="group">2. Four ways to regroup Designate</h2>
+<p>All four keep every order and every key's letter. They differ in how many presses an order takes and in how much a player must relearn.</p>
+
+<div class="mocks">
+<figure><div class="gp"><div class="gt"><span>Designate</span><i>x</i></div>
+<div class="gh">Digging</div>
+<div class="g2"><span class="o sel"><kbd>d</kbd>Dig</span><span class="o"><kbd>c</kbd>Channel</span><span class="o"><kbd>w</kbd>Stairs</span><span class="o"><kbd>r</kbd>Ramp</span></div>
+<div class="gh">Walls and floors</div>
+<div class="g2"><span class="o"><kbd>s</kbd>Smooth</span><span class="o"><kbd>e</kbd>Engrave</span><span class="o"><kbd>x</kbd>Remove</span></div>
+<div class="gh">Wood and plants</div>
+<div class="g2"><span class="o"><kbd>t</kbd>Chop trees</span><span class="o"><kbd>g</kbd>Gather</span><span class="o"><kbd>h</kbd>Harvest</span></div>
+<div class="gh">Fire, ice and powder</div>
+<div class="g2"><span class="o"><kbd>q</kbd>Cut ice</span><span class="o"><kbd>⇧B</kbd>Set a fire</span><span class="o"><kbd>⇧K</kbd>Blast</span></div>
+<div class="ft t top">Priority <kbd>-</kbd>5 <kbd>+</kbd> (1 first)</div>
+<div class="ft t"><kbd>Ctrl+Z</kbd>undo <kbd>Del</kbd>clear <kbd>p</kbd>last box</div>
+<div class="ft t"><kbd>f</kbd>Traffic marks: normal</div></div>
+<figcaption><b>G1. Headings in one panel</b> <span class="tag">my pick</span><br>Grouped by what is worked. Every key as today. Traffic moves down beside the other things that are not orders.</figcaption></figure>
+
+<figure><div class="gp"><div class="gt"><span>Designate</span><i>x</i></div>
+<div class="gh">Miners <em>3</em></div>
+<div class="g2"><span class="o sel"><kbd>d</kbd>Dig</span><span class="o"><kbd>c</kbd>Channel</span><span class="o"><kbd>w</kbd>Stairs</span><span class="o"><kbd>r</kbd>Ramp</span><span class="o"><kbd>x</kbd>Remove</span><span class="o"><kbd>q</kbd>Cut ice</span><span class="o"><kbd>⇧K</kbd>Blast</span></div>
+<div class="gh">Masons <em>1</em></div>
+<div class="g2"><span class="o"><kbd>s</kbd>Smooth</span></div>
+<div class="gh">Engravers <b>none</b></div>
+<div class="g2"><span class="o"><kbd>e</kbd>Engrave</span></div>
+<div class="gh">Woodcutters <em>2</em></div>
+<div class="g2"><span class="o"><kbd>t</kbd>Chop trees</span><span class="o"><kbd>⇧B</kbd>Set a fire</span></div>
+<div class="gh">Herbalists <em>1</em> · Farmers <em>2</em></div>
+<div class="g2"><span class="o"><kbd>g</kbd>Gather</span><span class="o"><kbd>h</kbd>Harvest</span></div>
+<div class="ft t top">Priority <kbd>-</kbd>5 <kbd>+</kbd> · <kbd>f</kbd>Traffic</div></div>
+<figcaption><b>G2. By the trade that does it.</b> Each heading counts the dwarves with that labor on, in the alert colour at none. It answers "why is nobody engraving". The groups come out 7, 1, 1, 2, 1, 1.</figcaption></figure>
+
+<figure><div class="gp"><div class="gt"><span>Designate</span><i>x</i></div>
+<div class="g4"><span class="o"><kbd>d</kbd>Dig</span><span class="o"><kbd>s</kbd>Stone</span><span class="o sel"><kbd>t</kbd>Wood</span><span class="o"><kbd>q</kbd>Rare</span></div>
+<div class="gh">Wood and plants</div>
+<div class="g1"><span class="o sel"><kbd>t</kbd>Chop trees</span><span class="o"><kbd>g</kbd>Gather plants</span><span class="o"><kbd>h</kbd>Harvest</span></div>
+<div class="ft">&nbsp;</div><div class="ft">&nbsp;</div>
+<div class="ft t top">Priority <kbd>-</kbd>5 <kbd>+</kbd> · <kbd>f</kbd>Traffic</div>
+<div class="ft t"><kbd>Ctrl+Z</kbd>undo <kbd>Del</kbd>clear <kbd>p</kbd>last box</div>
+<div class="ft">Esc: back to the groups.</div></div>
+<figcaption><b>G3. Two levels.</b> A top row of four groups; one group's orders show at a time, with room for full names. <span class="key">d</span> <span class="key">d</span> still digs; felling becomes <span class="key">d</span> <span class="key">t</span> <span class="key">t</span>.</figcaption></figure>
+</div>
+
+<div class="mocks">
+<figure><div style="display:flex;gap:14px;align-items:flex-start">
+<div class="gp" style="width:300px"><div class="gt"><span>Dig</span><i>x</i></div>
+<div class="gh">Digging</div>
+<div class="g2"><span class="o sel"><kbd>d</kbd>Dig</span><span class="o"><kbd>c</kbd>Channel</span><span class="o"><kbd>w</kbd>Stairs</span><span class="o"><kbd>r</kbd>Ramp</span><span class="o"><kbd>⇧K</kbd>Blast</span></div>
+<div class="gh">Walls and floors</div>
+<div class="g2"><span class="o"><kbd>s</kbd>Smooth</span><span class="o"><kbd>e</kbd>Engrave</span><span class="o"><kbd>x</kbd>Remove</span></div>
+<div class="ft t top">Priority <kbd>-</kbd>5 <kbd>+</kbd> · <kbd>f</kbd>Traffic</div></div>
+<div class="gp" style="width:300px"><div class="gt"><span>Gather</span><i>x</i></div>
+<div class="gh">Wood and plants</div>
+<div class="g2"><span class="o sel"><kbd>t</kbd>Chop trees</span><span class="o"><kbd>g</kbd>Gather</span><span class="o"><kbd>h</kbd>Harvest</span></div>
+<div class="gh">Land</div>
+<div class="g2"><span class="o"><kbd>q</kbd>Cut ice</span><span class="o"><kbd>⇧B</kbd>Set a fire</span></div>
+<div class="ft t top">Priority <kbd>-</kbd>5 <kbd>+</kbd></div></div></div>
+<div class="strip" style="margin-top:10px;max-width:614px"><kbd>d</kbd>dig <kbd>g</kbd>gather <kbd>b</kbd>build <kbd>z</kbd>zones <kbd>o</kbd>orders <kbd>m</kbd>military <span class="d">…</span></div>
+<figcaption style="max-width:614px"><b>G4. Two tools.</b> Designate splits into Dig (rock and what is made of it) and Gather (what is taken from the land). The strip's "dig" becomes true and gets a neighbour. <span class="key">g</span> is not a panel letter today.</figcaption></figure>
+</div>
+
+<div class="wrap"><table>
+<tr><th></th><th>What the player gains</th><th>What it costs</th><th>How the keys fall out</th><th>Size</th></tr>
+<tr class="pick"><td class="letter">G1</td><td>The list reads in four glances. The rare three are set apart, so ice no longer stands level with Dig. Traffic leaves the orders.</td><td>Four rows taller (16 for 12; the sidebar has them). The fix is mild: felling is still in the digging panel.</td><td>None change. Two presses for everything, as today.</td><td>S</td></tr>
+<tr><td class="letter">G2</td><td>The heading says who would do the work and whether anyone can. That is new information, and useful.</td><td>The groups are lopsided, and three surprise: Remove and Cut ice with the miners, Set a fire with the woodcutters. It explains the labors more than it tidies the menu.</td><td>None change.</td><td>S, plus a count per labor</td></tr>
+<tr><td class="letter">G3</td><td>Room for full names and a line of help under each order. It scales to thirty orders.</td><td>A press more for nine of the fourteen, felling among them. Fourteen orders do not need two levels.</td><td><span class="key">d</span> <span class="key">d</span>, <span class="key">d</span> <span class="key">c</span>, <span class="key">d</span> <span class="key">w</span>, <span class="key">d</span> <span class="key">r</span> as today (Digging is the group open first). The rest take three: <span class="key">d</span> <span class="key">t</span> <span class="key">t</span>, <span class="key">d</span> <span class="key">s</span> <span class="key">e</span>.</td><td>M</td></tr>
+<tr><td class="letter">G4</td><td>The cleanest answer to the complaint: digging and felling are no longer in one place. Each panel is short.</td><td>Five orders change their first key (<span class="key">d</span> <span class="key">t</span> becomes <span class="key">g</span> <span class="key">t</span>). An eleventh entry on the strip. Eight places in the game's strings name <code>[d] [t]</code> or <code>[d] [g]</code>, and Help's Start tab says "Wood: [d] Chop tree". Blast must pick a side.</td><td>Two presses for everything. <span class="key">g</span> <span class="key">g</span> gathers, as <span class="key">d</span> <span class="key">d</span> digs.</td><td>M</td></tr>
+</table></div>
+
+<h3>Moving orders out altogether</h3>
+<ul>
+<li><b>Traffic: yes, out of the orders.</b> It is a map mark. In every option above it sits on the foot of the panel with priority, undo and clear. It could also go to Overlays (<code>[f]</code>, where a player looks at traffic), but a mark is made with a box, and the box tool lives here.</li>
+<li><b>Harvest: leave it, greyed while the standing order is on.</b> It belongs to the farm plot more than to Designate, and a <code>[h] harvest now</code> row in the plot's settings would be its natural home. That is a second place to build for an order almost nobody uses. Section 3 greys it with the reason instead.</li>
+<li><b>Gather: keep both.</b> The order is for the first days and for one bush; the zone is for a hall that has settled. The gather zone's settings could say so in a line.</li>
+<li><b>Is felling a zone?</b> A "timber" zone that marks grown trees each day, as the gather zone marks shrubs, would be easy to state. It would also strip a hillside while the player looked away, and trees come back slowly. I would not add it without a "keep N standing" rule, which is a design of its own.</li>
+<li><b>Ice: with fire and powder, not with water.</b> There is no water-works group to join: channels are digging, wells and floodgates are buildings. Ice is cut by a miner with a pick, for a block. It is set apart because it is seasonal, not because it is wet.</li>
+<li><b>Remove: keep it here.</b> It is drawn with a box over tiles, like the other three in its group. Build › Constructions could show a line that points to it.</li>
+</ul>
+
+<div class="note"><p><b>Pick: G1.</b> It fixes the reading of the panel today, costs no key and no habit, and it is the layout sections 3 and 4 need: the three orders that grey or wait are in one group at the bottom, so the top of the panel never changes. Add order and Build already use the same headed rule (<code>── Furniture ──</code>, <code>── To work out ──</code>), so the look is the game's own. If the owner still finds felling in the wrong house after playing with G1, G4 is one step further: the groups are a column on each order's row (section 7), and which tool shows a group is then data.</p></div>
+
+<h2 id="map">3. Show only what the map can use</h2>
+<p>The game already half does this, late. A box that finds nothing says what the order needs: "No trees or saplings here to chop." (24 § Input model). The question is whether the menu should say it before the player draws the box.</p>
+
+<h3>The rule, in one sentence</h3>
+<p><b>An order is lit while the hall has seen at least one tile that passes the order's own precondition, and greyed otherwise.</b> The preconditions are already a table (03 § Tile transitions), and the tools already filter boxes with them. So the map condition needs no new column for most orders: it is the table the game has, asked of the whole seen map instead of one box. Two orders wait on goods, not ground, and read the stores instead.</p>
+<div class="wrap"><table>
+<tr><th>Order</th><th>Lit while</th><th>Reason line when greyed</th><th>Comes and goes?</th></tr>
+<tr><td>Dig, Channel, Stairs, Ramp, Traffic</td><td>always</td><td>none: never greyed</td><td>no</td></tr>
+<tr><td>Smooth</td><td>always (stone is a dig away)</td><td>none</td><td>no</td></tr>
+<tr><td>Engrave</td><td>a smoothed tile is in sight</td><td>"Nothing smoothed yet. Smooth stone first [s]."</td><td>once: off, then on</td></tr>
+<tr><td>Remove</td><td>a constructed tile stands</td><td>"Nothing is built here yet."</td><td>seldom</td></tr>
+<tr><td>Chop trees</td><td>a tree or sapling is in sight</td><td>"No tree in sight."</td><td>on a bare map, until a cavern is found</td></tr>
+<tr><td>Gather</td><td>a shrub or web is in sight</td><td>"No shrub in sight."</td><td>the same</td></tr>
+<tr><td>Harvest</td><td>a farm plot exists and the standing order Harvest is off</td><td>"Dwarves harvest by themselves. Orders [o] turns that off." or "No farm plot yet."</td><td>only when the player flips the switch</td></tr>
+<tr><td>Cut ice</td><td>outdoor water is frozen, or was within the last few days</td><td>"No ice now. The water here freezes in winter." or "This land does not freeze." or "No open water on this map."</td><td>yes: see below</td></tr>
+<tr><td>Set a fire</td><td>a firebrand is in store</td><td>"No firebrand in store." and how to get one (section 4)</td><td>with the stock</td></tr>
+<tr><td>Blast</td><td>a keg, a cask of oil or a burst rune is in store</td><td>"No powder in store." and how to get it (section 4)</td><td>with the stock</td></tr>
+</table></div>
+
+<h3>Three ways to show it</h3>
+<div class="mocks">
+<figure><div class="gp"><div class="gt"><span>Designate</span><i>x</i></div>
+<div class="gh">Digging</div>
+<div class="g2"><span class="o sel"><kbd>d</kbd>Dig</span><span class="o"><kbd>c</kbd>Channel</span><span class="o"><kbd>w</kbd>Stairs</span><span class="o"><kbd>r</kbd>Ramp</span></div>
+<div class="gh">Walls and floors</div>
+<div class="g2"><span class="o"><kbd>s</kbd>Smooth</span></div>
+<div class="gh">Wood and plants</div>
+<div class="g2"><span class="o"><kbd>t</kbd>Chop trees</span><span class="o"><kbd>g</kbd>Gather</span></div>
+<div class="ft t top">Priority <kbd>-</kbd>5 <kbd>+</kbd> · <kbd>f</kbd>Traffic</div>
+<div class="ft">6 more orders have no use here yet.</div></div>
+<figcaption><b>H1. Hide.</b> Six orders gone, one group gone. Short and calm. The player cannot learn that ice can be cut, and <span class="key">q</span> does nothing. The foot line is the least that legible depth asks for.</figcaption></figure>
+
+<figure><div class="gp"><div class="gt"><span>Designate</span><i>x</i></div>
+<div class="gh">Digging</div>
+<div class="g2"><span class="o sel"><kbd>d</kbd>Dig</span><span class="o"><kbd>c</kbd>Channel</span><span class="o"><kbd>w</kbd>Stairs</span><span class="o"><kbd>r</kbd>Ramp</span></div>
+<div class="gh">Walls and floors</div>
+<div class="g2"><span class="o"><kbd>s</kbd>Smooth</span><span class="o dim"><kbd>e</kbd>Engrave</span><span class="o dim"><kbd>x</kbd>Remove</span></div>
+<div class="gh">Wood and plants</div>
+<div class="g2"><span class="o"><kbd>t</kbd>Chop trees</span><span class="o"><kbd>g</kbd>Gather</span><span class="o dim"><kbd>h</kbd>Harvest</span></div>
+<div class="gh">Fire, ice and powder</div>
+<div class="g2"><span class="o dim"><kbd>q</kbd>Cut ice</span><span class="o dim"><kbd>⇧B</kbd>Set a fire</span><span class="o dim"><kbd>⇧K</kbd>Blast</span></div>
+<div class="ft t top">Priority <kbd>-</kbd>5 <kbd>+</kbd> · <kbd>f</kbd>Traffic</div>
+<div class="ft">Cut ice: no ice now. The water here freezes in winter.</div></div>
+<figcaption><b>H2. Grey in place</b> <span class="tag">my pick</span><br>Every row keeps its place for the whole game. The reason shows on the panel's last line for the row under the pointer, and on the status row when its key is pressed.</figcaption></figure>
+
+<figure><div class="gp"><div class="gt"><span>Designate</span><i>x</i></div>
+<div class="gh">Digging</div>
+<div class="g2"><span class="o sel"><kbd>d</kbd>Dig</span><span class="o"><kbd>c</kbd>Channel</span><span class="o"><kbd>w</kbd>Stairs</span><span class="o"><kbd>r</kbd>Ramp</span></div>
+<div class="gh">Walls and floors</div>
+<div class="g2"><span class="o"><kbd>s</kbd>Smooth</span></div>
+<div class="gh">Wood and plants</div>
+<div class="g2"><span class="o"><kbd>t</kbd>Chop trees</span><span class="o"><kbd>g</kbd>Gather</span></div>
+<div class="gh">Not here yet</div>
+<div class="g1"><span class="o dim"><kbd>e</kbd>Engrave</span></div><div class="why">nothing smoothed yet</div>
+<div class="g1"><span class="o dim"><kbd>q</kbd>Cut ice</span></div><div class="why">no ice now: winter</div>
+<div class="g1"><span class="o dim"><kbd>⇧K</kbd>Blast</span></div><div class="why">no powder in store</div>
+<div class="ft">3 more: Remove, Harvest, Set a fire</div>
+<div class="ft t top">Priority <kbd>-</kbd>5 <kbd>+</kbd> · <kbd>f</kbd>Traffic</div></div>
+<figcaption><b>H3. Fold to the foot.</b> Usable orders above; the rest drop into one dim group, each with its reason, as Build lists "16 more at workshops not built yet". Reasons are always in view. Rows move when their state changes.</figcaption></figure>
+</div>
+
+<h3>When the condition comes and goes</h3>
+<p>Ice is the hard one. 03 § Ice harvesting says outdoor water in a temperate winter freezes by night and thaws by day. A row that tracked the water would light every night and grey every morning.</p>
+<ul>
+<li><b>Look once a day, and hold.</b> The states are worked out when the day turns and when the panel opens, not every frame. Cut ice stays lit for some days after the last ice was seen (<code>ORDER_LIT_DAYS</code>, say 7: an unmeasured guess). In a winter of cold nights it is simply lit all winter.</li>
+<li><b>Lit does not promise every tile.</b> A box over thawed water already has an answer: such a tile takes no new mark, and the skipped count says why. A cut ordered on ice that thaws waits for the frost and shows as blocked (03). Nothing new is needed.</li>
+<li><b>Three reasons, by how lasting they are.</b> "No open water on this map" and "This land does not freeze" are facts of the site, read from the biome's coldest season against <code>FREEZE_C</code>. "No ice now. The water here freezes in winter." is the seasonal one. The player learns which kind of no it is.</li>
+<li><b>Say it once when it first comes.</b> The first time ice is seen, one line in the log: "The river has frozen over. A miner can cut blocks from it [d] [q]." After that the row just lights. No line when it goes.</li>
+<li><b>In H2 nothing moves.</b> The row changes colour in its place. In H1 and H3 the panel changes height or order with the weather, which is the flicker the brief asks about. This is the main reason for the pick.</li>
+</ul>
+
+<h3>What a key does on a greyed row</h3>
+<p>Two cases, one rule each, and both the same as the rest of the game.</p>
+<ul>
+<li><b>Missing ground: the tool is not taken up.</b> There is nothing to draw a box on. The status row gives the reason and the tool in hand stays. This holds for Engrave, Remove, Chop, Gather, Harvest and Cut ice.</li>
+<li><b>Missing goods: the tool is taken up, with a warning.</b> A building placed without its materials waits ("0 doors in stock: 5 will wait"), and an order ahead of its stock is how the game works everywhere. Blast and Set a fire should do the same: the charge is marked, and it waits for a keg. <span class="muted">I did not check that a blast mark with no keg in store waits today; if it is refused, it should wait.</span></li>
+</ul>
+<div class="mocks">
+<figure><div class="strip"><span class="a">Cut ice: no ice now. The water here freezes in winter.</span></div><div class="strip"><span class="d">Sand floor · water 5/7 · 1 trout</span></div>
+<figcaption style="max-width:900px"><b>K1.</b> <span class="key">q</span> pressed in summer. The reason takes status row 2 for a few seconds, as any refusal does. Dig stays in hand.</figcaption></figure>
+<figure><div class="strip">Blast · priority 5 (normal) · <span class="a">no powder in store: the charge will wait</span> · <kbd>Esc</kbd>cancel</div><div class="strip"><span class="d">Granite wall</span></div>
+<figcaption style="max-width:900px"><b>K2.</b> <span class="key">⇧K</span> pressed with no keg. The tool is taken up and says what will happen.</figcaption></figure>
+</div>
+
+<div class="note"><p><b>Pick: H2, grey in place, never hide.</b> A row that keeps its place can be found again, a greyed row can answer, and the rule fits the pillars: the player can read why (legible depth), nothing is refused without a reason and goods-orders still wait (forgiving), and the condition is the precondition table the game already has (data over code). H1 is the tidiest picture and the worst teacher. H3 teaches best and moves most. If the dim rows feel like clutter on a desert map, a later setting could hide the ones whose reason is a fact of the site; I would not start there.</p></div>
+
+<h2 id="learn">4. Behind research</h2>
+<p>The plain finding first: <b>two of the fourteen orders are already behind research, and the menu does not say so.</b></p>
+<div class="wrap"><table>
+<tr><th>Order</th><th>What it spends</th><th>The way to it today (<code>studies.json</code>, <code>recipes.json</code>)</th></tr>
+<tr><td>Set a fire</td><td>a firebrand</td><td>mason's workshop (known from the start) → study <b>Craftsdwarf's workshop</b>, 30 points, or a dwarf who brings the craft → study <b>Chandlery</b> there, 60 points, a trial of tallow or beeswax → make firebrands (a log or bones, and tallow or wax, gives two)</td></tr>
+<tr><td>Blast</td><td>a powder keg</td><td>still (known from the start) → study <b>Laboratory</b>, 100 points → study <b>Blasting powder</b> there, 100 points, a trial of nitre or brimstone → grind powder → fill a keg (5 powder and an empty barrel)</td></tr>
+<tr><td>Blast, the other ways</td><td>a burst rune, or a cask of oil</td><td>study <b>Runeforge</b> at the mason's, 100 points → study <b>Burst rune</b>, 60 points. Or buy a cask of blasting oil: from year 3, about one caravan in six carries one (20)</td></tr>
+</table></div>
+<p>So a hall in its first week sees Blast and Set a fire in the menu, and is two studies and several weeks from either. That is the true form of "some of these need to be researched first": they do, and the player is not told. The studies system (12 § Studies: 66 rows, 18 that open a workshop and 48 that open recipes) already has the words for it. The Build list says "not worked out yet: studied at the mason's workshop" of a workshop the hall does not know.</p>
+
+<h3>Which orders could be locked, honestly</h3>
+<div class="wrap"><table>
+<tr><th>Order</th><th>Lock it?</th><th>Why</th></tr>
+<tr><td>Dig, Channel, Stairs, Ramp</td><td><b>Never</b></td><td>The first hour is these. Channel and Ramp are also the way out of trouble: a ditch against a flood, a ramp out of a pit. A forgiving fortress does not lock its exits.</td></tr>
+<tr><td>Chop trees, Gather, Harvest</td><td><b>Never</b></td><td>Wood on day one, food in week one.</td></tr>
+<tr><td>Remove, Traffic, and undo, clear, priority</td><td><b>Never</b></td><td>These take things back. Remove opens a wall that sealed dwarves in.</td></tr>
+<tr><td>Smooth</td><td>No</td><td>It makes rooms better and nothing else. Locking it only slows the first good bedroom.</td></tr>
+<tr><td>Engrave</td><td>Could be</td><td>It already waits on Smooth, so a lock costs the first hour nothing. The mason's study Statuary (150 points) would be the natural key. But engravings are where the hall's story shows on its walls (03 § Engravings), and I would not put that further off.</td></tr>
+<tr><td>Cut ice</td><td>No study</td><td>The season already locks it. A study would make a cold map pay twice for a block of ice.</td></tr>
+<tr><td>Set a fire, Blast</td><td>Already are</td><td>Through their goods. A lock on the order itself would add nothing but a refusal.</td></tr>
+</table></div>
+
+<h3>Three strengths</h3>
+<div class="mocks">
+<figure><div class="gp"><div class="gt"><span>Designate</span><i>x</i></div>
+<div class="ft">&nbsp;⋮</div>
+<div class="gh">Fire, ice and powder</div>
+<div class="g1"><span class="o dim"><kbd>q</kbd>Cut ice</span></div><div class="why">no ice now: the water here freezes in winter</div>
+<div class="g1"><span class="o dim"><kbd>⇧B</kbd>Set a fire<svg class="lk"><use href="#lock"/></svg></span></div><div class="why">no firebrand in store. Chandlery is not worked out yet: it is studied at the craftsdwarf's workshop</div>
+<div class="g1"><span class="o dim"><kbd>⇧K</kbd>Blast<svg class="lk"><use href="#lock"/></svg></span></div><div class="why">no powder in store. The laboratory is not worked out yet: it is studied at the still</div>
+<div class="ft t top">Priority <kbd>-</kbd>5 <kbd>+</kbd> · <kbd>f</kbd>Traffic</div></div>
+<figcaption><b>R1. Marked, not locked</b> <span class="tag">my pick</span><br>Shown from the first day. The lock means "the hall cannot make what this spends", and the line names the nearest step not yet taken. A bought cask lifts it at once.</figcaption></figure>
+
+<figure><div class="gp"><div class="gt"><span>Designate</span><i>x</i></div>
+<div class="ft">&nbsp;⋮</div>
+<div class="gh">Wood and plants</div>
+<div class="g2"><span class="o"><kbd>t</kbd>Chop trees</span><span class="o"><kbd>g</kbd>Gather</span><span class="o dim"><kbd>h</kbd>Harvest</span></div>
+<div class="gh">Fire, ice and powder</div>
+<div class="g2"><span class="o"><kbd>⇧K</kbd>Blast <span class="new">● new</span></span></div>
+<div class="ft t top">Priority <kbd>-</kbd>5 <kbd>+</kbd> · <kbd>f</kbd>Traffic</div>
+<div class="logcard b">The first keg of powder is filled. A miner can pack it against a rock face [d] [⇧K]. Others should stand well back.</div></div>
+<figcaption><b>R2. Shown at first sight.</b> The last group is absent until the hall first holds a firebrand or a keg, or first sees ice. Then the row appears with a line in the log and a brass mark for a season. The menu grows with the hall; a new player does not know blasting exists.</figcaption></figure>
+
+<figure><div class="gp"><div class="gt"><span>Designate</span><i>x</i></div>
+<div class="ft">&nbsp;⋮</div>
+<div class="gh">To work out</div>
+<div class="g1"><span class="o sel"><kbd>e</kbd>Engrave<svg class="lk"><use href="#lock"/></svg></span></div><div class="why v">at the mason's workshop</div><div class="why">150 points: trials of 1 stone, 14 in stock</div>
+<div class="g1"><span class="o dim"><kbd>⇧K</kbd>Blast<svg class="lk"><use href="#lock"/></svg></span></div><div class="why">at the laboratory · being worked out · 40/100 points</div>
+<div class="ft">2 more at workshops not built yet</div>
+<div class="ft t top"><kbd>Enter</kbd>work it out</div></div>
+<figcaption><b>R3. Studied orders.</b> A study row may open an order, as it opens a workshop or recipes. Unknown orders list under "To work out", as workshops do in Build, and can be ordered from here. A real lock: the order is refused until the study is done.</figcaption></figure>
+</div>
+
+<div class="wrap"><table>
+<tr><th></th><th>The rule</th><th>New content</th><th>What it breaks or risks</th></tr>
+<tr class="pick"><td class="letter">R1</td><td>An order that spends goods shows a lock while the hall has none in store and knows no recipe that makes them; its line names the nearest study not done.</td><td>None. The chain is read from the recipes and studies tables that exist.</td><td>Nothing. It is a reason line with a mark. It adds no sense of a tree to climb.</td></tr>
+<tr><td class="letter">R2</td><td>An order that waits on goods or a season is not drawn until the hall has first held or seen its thing.</td><td>Three log lines, and three "seen" marks to remember.</td><td>Legible depth: a rule the player cannot find until it happens. Help's Later tab would have to list what a hall may yet learn.</td></tr>
+<tr><td class="letter">R3</td><td>A hall may give only an order it knows; a study row may name orders in an <code>orders</code> column.</td><td>One to three study rows (Engrave on Statuary needs none new), and the "To work out" group in Designate.</td><td>It crosses a line of 12 § Studies: "owning, buying, hauling and using an item are never affected". A hall that bought a cask of oil could not use it. Halls that do not study (old saves, scenarios, the playground) know everything, as with workshops.</td></tr>
+</table></div>
+
+<div class="note"><p><b>Pick: R1, and borrow R2's log line.</b> No order gains a new lock. Set a fire and Blast get the lock mark and a line that points at the study, because that is the truth today. The first ice, the first firebrand and the first keg each get one line in the log, so the moment an order becomes real is told once.</p>
+<p><b>The case against.</b> R1 is the least the menu can do, and it does not give the owner a research tree for orders. If that feel is wanted, the one lock I would defend is Engrave behind Statuary: it costs the first hour nothing, it reuses a study that stands, and "the hall has learned to carve" is a fair milestone. I would still leave Blast and fire to their goods, so that a bought cask works.</p></div>
+
+<h2 id="combine">5. How these combine</h2>
+<p>Grouping decides where a row stands. The map decides whether it is lit. Research decides what its reason line says. One menu, three states. The line at the foot is the reason for the row under the pointer.</p>
+<div class="mocks">
+<figure><div class="gp"><div class="gt"><span>Designate</span><i>x</i></div>
+<div class="gh">Digging</div>
+<div class="g2"><span class="o sel"><kbd>d</kbd>Dig</span><span class="o"><kbd>c</kbd>Channel</span><span class="o"><kbd>w</kbd>Stairs</span><span class="o"><kbd>r</kbd>Ramp</span></div>
+<div class="gh">Walls and floors</div>
+<div class="g2"><span class="o"><kbd>s</kbd>Smooth</span><span class="o dim"><kbd>e</kbd>Engrave</span><span class="o dim"><kbd>x</kbd>Remove</span></div>
+<div class="gh">Wood and plants</div>
+<div class="g2"><span class="o"><kbd>t</kbd>Chop trees</span><span class="o"><kbd>g</kbd>Gather</span><span class="o dim"><kbd>h</kbd>Harvest</span></div>
+<div class="gh">Fire, ice and powder</div>
+<div class="g2"><span class="o dim"><kbd>q</kbd>Cut ice</span><span class="o dim"><kbd>⇧B</kbd>Set a fire<svg class="lk"><use href="#lock"/></svg></span><span class="o dim"><kbd>⇧K</kbd>Blast<svg class="lk"><use href="#lock"/></svg></span></div>
+<div class="ft t top">Priority <kbd>-</kbd>5 <kbd>+</kbd> (1 first)</div>
+<div class="ft t"><kbd>Ctrl+Z</kbd>undo <kbd>Del</kbd>clear <kbd>p</kbd>last box</div>
+<div class="ft t"><kbd>f</kbd>Traffic marks: normal</div>
+<div class="ft">Engrave: nothing smoothed yet. Smooth stone first [s].</div></div>
+<figcaption><b>S1. A new hall, a mild map, summer.</b> Eight of fourteen lit. The top group is whole; everything a first week needs is bright.</figcaption></figure>
+
+<figure><div class="gp"><div class="gt"><span>Designate</span><i>x</i></div>
+<div class="gh">Digging</div>
+<div class="g2"><span class="o"><kbd>d</kbd>Dig</span><span class="o"><kbd>c</kbd>Channel</span><span class="o"><kbd>w</kbd>Stairs</span><span class="o"><kbd>r</kbd>Ramp</span></div>
+<div class="gh">Walls and floors</div>
+<div class="g2"><span class="o"><kbd>s</kbd>Smooth</span><span class="o"><kbd>e</kbd>Engrave</span><span class="o"><kbd>x</kbd>Remove</span></div>
+<div class="gh">Wood and plants</div>
+<div class="g2"><span class="o"><kbd>t</kbd>Chop trees</span><span class="o"><kbd>g</kbd>Gather</span><span class="o dim"><kbd>h</kbd>Harvest</span></div>
+<div class="gh">Fire, ice and powder</div>
+<div class="g2"><span class="o sel"><kbd>q</kbd>Cut ice <span class="new">●</span></span><span class="o dim"><kbd>⇧B</kbd>Set a fire<svg class="lk"><use href="#lock"/></svg></span><span class="o dim"><kbd>⇧K</kbd>Blast<svg class="lk"><use href="#lock"/></svg></span></div>
+<div class="ft t top">Priority <kbd>-</kbd>5 <kbd>+</kbd> (1 first)</div>
+<div class="ft t"><kbd>Ctrl+Z</kbd>undo <kbd>Del</kbd>clear <kbd>p</kbd>last box</div>
+<div class="ft t"><kbd>f</kbd>Traffic marks: normal</div>
+<div class="logcard">The river has frozen over. A miner can cut blocks from it [d] [q].</div></div>
+<figcaption><b>S2. The same hall, first winter, the river frozen.</b> Cut ice lights where it stood, with a brass dot until it is first used. One line in the log, once. No row has moved since summer.</figcaption></figure>
+
+<figure><div class="gp"><div class="gt"><span>Designate</span><i>x</i></div>
+<div class="gh">Digging</div>
+<div class="g2"><span class="o"><kbd>d</kbd>Dig</span><span class="o"><kbd>c</kbd>Channel</span><span class="o"><kbd>w</kbd>Stairs</span><span class="o"><kbd>r</kbd>Ramp</span></div>
+<div class="gh">Walls and floors</div>
+<div class="g2"><span class="o"><kbd>s</kbd>Smooth</span><span class="o"><kbd>e</kbd>Engrave</span><span class="o"><kbd>x</kbd>Remove</span></div>
+<div class="gh">Wood and plants</div>
+<div class="g2"><span class="o"><kbd>t</kbd>Chop trees</span><span class="o"><kbd>g</kbd>Gather</span><span class="o dim"><kbd>h</kbd>Harvest</span></div>
+<div class="gh">Fire, ice and powder</div>
+<div class="g2"><span class="o dim"><kbd>q</kbd>Cut ice</span><span class="o"><kbd>⇧B</kbd>Set a fire <span class="val">4</span></span><span class="o sel"><kbd>⇧K</kbd>Blast <span class="val">6</span></span></div>
+<div class="ft t top">Priority <kbd>-</kbd>5 <kbd>+</kbd> (1 first)</div>
+<div class="ft t">Charge ◄ powder kegs ► · Kegs ◄ 1 ► clears 3×3×3</div>
+<div class="ft t"><kbd>Ctrl+Z</kbd>undo <kbd>Del</kbd>clear <kbd>p</kbd>last box</div>
+<div class="ft t"><kbd>f</kbd>Traffic marks: normal</div></div>
+<figcaption><b>S3. An old hall that knows everything, in summer.</b> The locks are gone and the two goods-orders show their stock, as Build rows do. Ice is grey again until the frost. Harvest is grey because dwarves harvest by themselves.</figcaption></figure>
+</div>
+
+<p>The same menu in glyph mode. A dim row is dim text; the lock is the reason line, since the font has no lock.</p>
+<pre class="scr">│ Designate                      <span class="k">[x]</span>  │
+│ ── Digging ──────────────────────── │
+│ <span class="k">[d]</span> Dig          <span class="k">[c]</span> Channel        │
+│ <span class="k">[w]</span> Stairs       <span class="k">[r]</span> Ramp           │
+│ ── Walls and floors ─────────────── │
+│ <span class="k">[s]</span> Smooth       <span class="d">[e] Engrave</span>        │
+│ <span class="d">[x] Remove</span>                          │
+│ ── Wood and plants ──────────────── │
+│ <span class="k">[t]</span> Chop trees   <span class="k">[g]</span> Gather         │
+│ <span class="d">[h] Harvest</span>                         │
+│ ── Fire, ice and powder ─────────── │
+│ <span class="d">[q] Cut ice      [S-b] Set a fire</span>   │
+│ <span class="d">[S-k] Blast</span>                         │
+│ Priority <span class="k">[-]</span> 5 <span class="k">[+]</span>   (1 first)      │
+│ <span class="k">[Ctrl+Z]</span> undo  <span class="k">[Del]</span> clear          │
+│ <span class="k">[p]</span> last box to priority 5          │
+│ <span class="k">[f]</span> Traffic marks: normal           │
+│ <span class="d">Blast: no powder in store. The</span>      │
+│ <span class="d">laboratory is not worked out yet:</span>   │
+│ <span class="d">it is studied at the still.</span>         │</pre>
+<p class="muted">S4. Sixteen rows at the 36-column sidebar, and three more while a reason shows; today's panel is twelve. Both modes show the same rows, the same words and the same keys.</p>
+
+<h2 id="others">6. Build, Zones, Orders and the key strip</h2>
+<h3>Zones: the same headings, the same day</h3>
+<p>Zones has the same fault and takes the same cure with no key changed. Stores first, because a stockpile is the first zone a hall draws.</p>
+<div class="mocks">
+<figure><div class="gp"><div class="gt"><span>Zones</span><i>x</i></div>
+<div class="g2"><span class="o"><kbd>s</kbd>Stockpile</span><span class="o"><kbd>f</kbd>Farm plot</span><span class="o"><kbd>p</kbd>Pasture</span><span class="o"><kbd>b</kbd>Bedroom</span><span class="o"><kbd>d</kbd>Dining</span><span class="o"><kbd>h</kbd>Hearth</span><span class="o"><kbd>o</kbd>Hospital</span><span class="o"><kbd>r</kbd>Barracks</span><span class="o"><kbd>a</kbd>Archery</span><span class="o"><kbd>m</kbd>Meeting</span><span class="o"><kbd>t</kbd>Tomb</span><span class="o"><kbd>u</kbd>Dump</span><span class="o"><kbd>i</kbd>Fishing</span><span class="o"><kbd>g</kbd>Gather</span><span class="o"><kbd>c</kbd>Sanctum</span><span class="o"><kbd>⇧K</kbd>Compost</span></div>
+<div class="ft top">Choose a kind, then drag.</div></div>
+<figcaption><b>Z1. Zones today.</b> Sixteen kinds, eight lines.</figcaption></figure>
+<figure><div class="gp"><div class="gt"><span>Zones</span><i>x</i></div>
+<div class="gh">Stores</div>
+<div class="g2"><span class="o"><kbd>s</kbd>Stockpile</span><span class="o"><kbd>u</kbd>Dump</span><span class="o"><kbd>⇧K</kbd>Compost</span></div>
+<div class="gh">Land</div>
+<div class="g2"><span class="o"><kbd>f</kbd>Farm plot</span><span class="o"><kbd>p</kbd>Pasture</span><span class="o"><kbd>g</kbd>Gather</span><span class="o dim"><kbd>i</kbd>Fishing</span></div>
+<div class="gh">Rooms</div>
+<div class="g2"><span class="o"><kbd>b</kbd>Bedroom</span><span class="o"><kbd>d</kbd>Dining</span><span class="o"><kbd>h</kbd>Hearth</span><span class="o"><kbd>m</kbd>Meeting</span><span class="o"><kbd>o</kbd>Hospital</span><span class="o"><kbd>t</kbd>Tomb</span><span class="o"><kbd>c</kbd>Sanctum</span></div>
+<div class="gh">Guard</div>
+<div class="g2"><span class="o"><kbd>r</kbd>Barracks</span><span class="o"><kbd>a</kbd>Archery</span></div>
+<div class="ft top">Fishing: no water in sight.</div></div>
+<figcaption><b>Z2. Zones with headings.</b> Four groups of 3, 4, 7 and 2. Fishing greys on a map with no water in sight, by the same rule as section 3.</figcaption></figure>
+
+<figure><div style="display:flex;gap:14px;align-items:flex-start">
+<div class="gp" style="width:230px"><div class="gt"><span>Build · today</span><i>x</i></div>
+<div class="g1"><span class="o"><kbd>c</kbd>Constructions <span class="val">8</span></span><span class="o"><kbd>f</kbd>Furniture <span class="val">21</span></span><span class="o"><kbd>w</kbd>Workshops <span class="val">25</span></span><span class="o"><kbd>m</kbd>Mechanisms <span class="val">4</span></span><span class="o"><kbd>t</kbd>Traps <span class="val">5</span></span><span class="o"><kbd>s</kbd>Special <span class="val">8</span></span></div></div>
+<div class="gp" style="width:250px"><div class="gt"><span>Build · a sketch</span><i>x</i></div>
+<div class="g1"><span class="o"><kbd>c</kbd>Constructions <span class="val">8</span></span><span class="o"><kbd>f</kbd>Furniture <span class="val">11</span></span><span class="o"><kbd>d</kbd>Doors and levers <span class="val">6</span></span><span class="o"><kbd>w</kbd>Workshops <span class="val">27</span></span><span class="o"><kbd>t</kbd>Defence <span class="val">8</span></span><span class="o"><kbd>a</kbd>Animals <span class="val">4</span></span><span class="o"><kbd>h</kbd>Hall and graves <span class="val">7</span></span></div></div></div>
+<figcaption style="max-width:494px"><b>B1. Build categories, today and a sketch.</b> The sketch empties "Special": hearth, well, depot, pyre, rune circle, coffin and slab to Hall and graves; the racks to Workshops; the candle stand to Furniture; doors and hatches beside the levers; targets and racks beside the traps.</figcaption></figure>
+</div>
+<p>Build is the second worst after Designate, but it is a different job: about twenty of its seventy-one rows change category, two category keys go and three come, and Help's Start tab names <code>[b &gt; Special]</code> for the hearth. I would give it its own short page once Designate is settled, and do nothing to it now. The category is already a column of the buildings table, so the move itself is mostly data.</p>
+<p><b>Orders</b> needs no regrouping. One small thing: the six standing orders at its foot are switches for the whole hall, and the Harvest switch is the reason Designate's Harvest row is grey. The greyed row's line points there. <b>The key strip</b> stays as it is under G1. Its word "dig" is the right first word for a new player, even if the panel holds more.</p>
+
+<h2 id="rows">7. Rows and rules, in short</h2>
+<p>A sketch of what the spec would gain, not the full rows.</p>
+<h4>The orders become a content table</h4>
+<p>Today the fourteen are a constant in the panel's code and a table in <code>ui-keymap-and-screens.md</code> § Designate panel. They would become rows, in the order the panel draws them.</p>
+<div class="wrap"><table>
+<tr><th>id</th><th>key</th><th>group</th><th>lit</th><th>goods</th></tr>
+<tr><td><code>dig</code>, <code>channel</code>, <code>stairs</code>, <code>ramp</code></td><td>d, c, w, r</td><td><code>digging</code></td><td><code>always</code></td><td></td></tr>
+<tr><td><code>smooth</code></td><td>s</td><td><code>walls</code></td><td><code>always</code></td><td></td></tr>
+<tr><td><code>engrave</code>, <code>remove</code></td><td>e, x</td><td><code>walls</code></td><td><code>seen</code></td><td></td></tr>
+<tr><td><code>chop</code>, <code>gather</code></td><td>t, g</td><td><code>growth</code></td><td><code>seen</code></td><td></td></tr>
+<tr><td><code>harvest</code></td><td>h</td><td><code>growth</code></td><td><code>standing_off</code></td><td></td></tr>
+<tr><td><code>harvest_ice</code></td><td>q</td><td><code>rare</code></td><td><code>seen</code>, held 7 days</td><td></td></tr>
+<tr><td><code>ignite</code></td><td>S-b</td><td><code>rare</code></td><td><code>goods</code></td><td><code>firebrand</code></td></tr>
+<tr><td><code>blast</code></td><td>S-k</td><td><code>rare</code></td><td><code>goods</code></td><td><code>powder_keg</code>, <code>blasting_oil</code>, <code>burst_rune</code></td></tr>
+<tr><td><code>traffic</code></td><td>f</td><td><code>marks</code> (the foot)</td><td><code>always</code></td><td></td></tr>
+</table></div>
+<ul>
+<li><b><code>group</code></b>: which heading the row stands under. Four group names are four strings (<code>ui.tool.designate.group.*</code>). Under G4 a group also names its tool.</li>
+<li><b><code>lit</code></b>, the needs-from-map column. <code>seen</code> means: lit while a tile the hall has seen passes this order's precondition in 03's transition table. 03 would keep one count per order, kept up as tiles change, so the panel reads a number and searches nothing. <code>goods</code> means: lit while one of the row's goods is in store. Harvest is the one special word, and it reads a switch that exists.</li>
+<li><b>Known-when needs no column under R1.</b> For a <code>goods</code> row with nothing in store, the line is worked out from tables that exist: the recipe that makes the goods, the study that opens that recipe, the workshop it is done at, the study that opens that workshop. It names the first of these the hall lacks. Under R3 a study row would gain <code>orders</code> beside <code>workshop</code> and <code>recipes</code>.</li>
+<li><b>Strings.</b> One reason line per greyed order (about nine, section 3), the two "will wait" lines, and three log lines for the first ice, firebrand and keg. Each in the game's voice: short, and a little dry.</li>
+<li><b>Keymap.</b> Under G1 the fifteen rows of the <code>designate_panel</code> context do not change. Help's Keys tab is drawn from the keymap, so it does not change either.</li>
+<li><b>Both modes.</b> A heading is the rule the panels already draw. A greyed row is dim text in glyph mode and a greyed plate in graphics mode; 24 § Marks already describes a disabled button. The lock uses the interface's lock icon, which 24 lists among its icons, and has no glyph: glyph mode says it in the reason line.</li>
+<li><b>Saves and replay.</b> All of this is presentation. No command changes, nothing new is refused, and the only thing to remember is that each of the three log lines was said once.</li>
+<li><b>Documents to touch</b>: <code>fortress-screen.md</code> § Designate tool, <code>ui-keymap-and-screens.md</code> § Designate panel, 24 § Graphical layouts, 03 (the counts), a new content table and its place in <code>row-order.md</code>.</li>
+</ul>
+<h4>Phasing</h4>
+<ol>
+<li><b>Headings</b> (G1) for Designate and Zones, Traffic to the foot. Small, and worth having alone.</li>
+<li><b>Grey with a reason</b> (H2): the counts in 03, the reason lines, the key behaviour.</li>
+<li><b>The lock and its line</b> (R1), the stock figures on Blast and Set a fire, the three log lines.</li>
+</ol>
+
+<h2 id="questions">8. Questions for the owner</h2>
+<ol>
+<li><b>Which grouping?</b> My pick: G1, headings in one panel. G4 (Dig and Gather as two tools) if felling must leave the digging panel.</li>
+<li><b>The four names.</b> "Digging", "Walls and floors", "Wood and plants", "Fire, ice and powder". My pick: these. "Rare works" is a shorter last heading but says less.</li>
+<li><b>Grey or hide?</b> My pick: grey in place with a reason, hide nothing.</li>
+<li><b>May a goods-order be given before the goods exist?</b> My pick: yes. Blast and Set a fire are taken up with a warning and wait, as a building waits for its door.</li>
+<li><b>New locks?</b> My pick: none. Show the two that exist (R1). If the owner wants one real lock for the feel of it, Engrave behind the mason's Statuary.</li>
+<li><b>Harvest.</b> My pick: keep the row, grey while the standing order is on. The other ways: move it to the farm plot's settings, or drop it and leave the switch.</li>
+<li><b>Traffic.</b> My pick: the foot of Designate, with the other things that are not orders. The other way: into Overlays.</li>
+<li><b>Zones.</b> My pick: give it the same headings in the same change. Its keys do not move.</li>
+<li><b>Build.</b> My pick: not now. A page of its own, with the category sketch above as a start.</li>
+<li><b>Who does the work.</b> G2's best idea can be had without G2: when an order is taken up and nobody has its labor on, the status row says so ("Nobody has Woodcutting on: Labors [l]."). My pick: yes, as a fourth small step.</li>
+</ol>
+
+<h2 id="notread">9. What I did not read or verify</h2>
+<ul>
+<li>"How often" in section 1 is my estimate from the rules. I read no play-test for it.</li>
+<li>Which biomes freeze is from the seasonal means in <code>biomes.json</code> against <code>FREEZE_C</code>. I did not work out the swing between day and night, which 03 says makes a temperate winter freeze by night.</li>
+<li>I did not check what happens today to a blast or fire mark made with no keg or firebrand in store. Section 3 assumes it waits.</li>
+<li>I did not read how hints remember that they were shown, which the three log lines would lean on, nor the tutorial's steps.</li>
+<li>The zone conditions (Fishing, Pasture) and the Build sketch are from the tables and the wireframes only. I did not read each zone's rules in 14, or each building's row.</li>
+<li>The Build counts are the rows of <code>buildings.json</code> by category, less the four the game places itself. I did not check each workshop against the panel's rule that a workshop is offered only if work is done at it.</li>
+<li>Row counts and sizes for the mock-ups are from the 36-column wireframe. Nothing was run, and no picture here was drawn by the game.</li>
+<li>Two small disagreements in the documents, found while reading: <code>fortress-screen.md</code> § Designate tool still says "The letters that open panels take Shift here", which 24 § Input model (D-253) has replaced; and <code>ui-keymap-and-screens.md</code> lists Traffic last where the wireframe and the code have it before Cut ice.</li>
+</ul>
+</main></body></html>

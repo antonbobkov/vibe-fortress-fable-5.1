@@ -29,6 +29,7 @@ import {
   PAIN_UNCONSCIOUS,
   DRESSING_TREATMENTS,
 } from './constants';
+import { depotDressings, dressingReached, takeOffTrade, type DepotDressing } from './depot-dressings';
 import { hospitalDressings } from './supplies';
 import { updatePatient } from './tick';
 import { awaitsBandage, clearOfFire, needsCleaning, roofTile, onlyLightBurnsUndressed, woundTreatmentNeeds } from './wounds';
@@ -98,6 +99,9 @@ function cleaningPriority(body: Body, tick: number): 1 | 2 | 3 {
   const since = body.parts.flatMap((p) => p.wounds.filter((w) => w.infected && needsCleaning(w)).map((w) => w.infectedSince));
   return since.length === 0 ? 3 : tick - Math.min(...since) >= TICKS_PER_DAY ? 1 : 2;
 }
+
+/** A wound that bleeds until it is bandaged: not a light one, which clots. */
+const bleedsOn = (b: Body): boolean => b.parts.some((part) => part.wounds.some((w) => w.bleed > 0 && !w.bandaged && w.severity !== 'light'));
 
 /** The treatments a wound asks for (`woundTreatmentNeeds`). */
 const WOUND_TREATMENTS = ['stop_bleeding', 'set_bone', 'suture', 'clean_wound', 'dress_burn'];
@@ -320,6 +324,43 @@ export class HealthProducer implements JobProducer {
       const at = tileOf(job.target.ref);
       return !inReach(bandage, at) && inReach(!bandage, at);
     };
+    // 17 § Patients and hospitals, *Cloth at the depot*: a wound that will not clot, and a burn that is not light, takes a
+    // dressing off the trade: a dwarf's bleeding when none that nobody waits for lies `nearer`, the others when none is to be
+    // had at all. One a wound; `waiting` counts those of the pass.
+    let forSale: readonly DepotDressing[] | undefined;
+    let waiting = 0;
+    const takesFromDepot = (forId: EntityId, labor: string, nearer: boolean): boolean => {
+      const at = tileOf(forId);
+      if (items === null || at < 0) return false;
+      waiting += 1;
+      forSale ??= depotDressings(ctx.readers, ctx.registry);
+      if (forSale.length === 0 || !ctx.readers.of<JobsReader>('11').workersWithLabor(labor).some((w) => w !== forId)) return false;
+      const map = ctx.world.map;
+      const places = placesOf(forId) ?? [];
+      const lying = (tile: TileIndex): { place: number; far: number } => {
+        const k = places.findIndex((place) => place(tile));
+        return { place: k < 0 ? places.length : k, far: estDistance(map.unpack(at), map.unpack(tile)) };
+      };
+      const [best] = forSale.filter((d) => dressingReached(ctx.readers, d, at)).map((d) => ({ d, ...lying(d.tile) })).sort((a, b) => a.place - b.place || a.far - b.far || a.d.id - b.d.id);
+      if (best === undefined) return false;
+      let free = 0;
+      for (const filter of [BANDAGE_FILTER, CLOTH_FILTER]) {
+        for (const id of items.findItems(filter, places.length === 0 ? waiting : Number.MAX_SAFE_INTEGER, at, 'walker')) {
+          const lies = nearer ? lying(items.tileOf(id)) : null;
+          if (lies === null || lies.place < best.place || (lies.place === best.place && lies.far <= best.far + DRESSING_FARTHER_TILES)) free += items.get(id)?.count ?? 0;
+        }
+      }
+      if (free >= waiting) return false;
+      takeOffTrade(ctx, best.d);
+      forSale = undefined;
+      if (items.itemCategory(best.d.id).startsWith(BANDAGE_FILTER.category)) {
+        if (bandagesHad !== undefined) bandagesHad += 1;
+        if (bandagesLeft !== undefined) bandagesLeft += 1;
+      } else if (clothHad !== undefined) clothHad += 1;
+      return true;
+    };
+    /** The same for one whose job still waits for its dressing: it is made again, with what was taken. */
+    const waitsForDressing = (job: Job | undefined): boolean => job === undefined || (job.workerId === 0 && job.inputs[0]?.reserved.length === 0 && job.inputs[0].delivered.length === 0);
     const dressingFilter = (bandage: boolean): Record<string, unknown> => ({ ...(bandage ? BANDAGE_FILTER : CLOTH_FILTER) });
     // 17 § Patients and hospitals: a light burn's dressing takes only dressings (bandages and cloth)
     // beyond what the hospitals keep. Counted once a pass; each light dressing waiting for one takes one.
@@ -488,18 +529,27 @@ export class HealthProducer implements JobProducer {
           clothSpare = spareCloth() - 1;
           if (clothSpare < 0) sink.cancelKey(key, 'cloth_kept');
         }
+        // One that waits for its dressing, or is to be made, takes one off the trade when none lies nearer; its job is made with it.
+        const waits = sink.byKey(key);
+        // Once a job by nearness: another only while none is to be had at all.
+        let offTrade = waits?.data['offTrade'] === true;
+        if ((need === 'stop_bleeding' ? bleedsOn(b) : need === 'dress_burn' && !lightDressing && !byHoney(need)) && waits?.data['honey'] !== true &&
+          waitsForDressing(waits) && takesFromDepot(patientId, 'medicine', need === 'stop_bleeding' && !offTrade)) {
+          offTrade = true;
+          if (waits !== undefined) sink.cancelKey(key, 'dressing_in_place');
+        }
         if (sink.exists(key)) continue;
 
         switch (need) {
           case 'stop_bleeding': {
-            const bandage = takeBandage(patientId, b.parts.some((part) => part.wounds.some((w) => w.bleed > 0 && !w.bandaged && w.severity !== 'light')));
+            const bandage = takeBandage(patientId, bleedsOn(b));
             sink.create(key, {
               type: 'stop_bleeding',
               target: { kind: 'entity', ref: patientId },
               workTile: 'adjacent',
               priority: 1,
               inputs: [{ filter: dressingFilter(bandage), count: 1 }],
-              data: { patient: patientId, inputUnits: true, excludeWorker: patientId, releaseOnInterrupt: true, ...(bandage ? { bandage: true } : {}) },
+              data: { patient: patientId, inputUnits: true, excludeWorker: patientId, releaseOnInterrupt: true, ...(bandage ? { bandage: true } : {}), ...(offTrade ? { offTrade: true } : {}) },
             });
             break;
           }
@@ -683,6 +733,8 @@ export class HealthProducer implements JobProducer {
       if (isBleeding) {
         const existing = sink.byKey(key);
         if (existing !== undefined && existing.workerId === 0 && otherDressing(existing)) sink.cancelKey(key, 'dressing_in_place');
+        const waits = sink.byKey(key);
+        if (bleedsOn(ab) && waitsForDressing(waits) && takesFromDepot(animalId, 'animal_care', false) && waits !== undefined) sink.cancelKey(key, 'dressing_in_place');
         if (!sink.exists(key)) {
           const bandage = takeBandage(animalId);
           sink.create(key, {

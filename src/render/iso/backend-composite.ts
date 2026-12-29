@@ -106,6 +106,15 @@ interface Surface {
   readonly ctx: IsoCtx;
 }
 
+/** A frame at zoom 1 and where it lies, world px. */
+interface Composed {
+  readonly frame: Surface;
+  readonly fx0: number;
+  readonly fy0: number;
+  readonly fw: number;
+  readonly fh: number;
+}
+
 /** One layer as drawn into the base: its id (its key and version), and whether from its kept canvas. */
 interface Drawn {
   readonly id: string;
@@ -700,6 +709,8 @@ export class FrameComposer {
   /** The steps {@link prepare} took in its last call. */
   readySteps = 0;
   private frame: Surface | null = null;
+  /** The frame with the same view in the light being passed to laid over it, while the light passes. */
+  private mixed: Surface | null = null;
   /** The canvases a base and a frame drawn ahead gave way to (or one drawn ahead and not taken), drawn over again for the next view drawn ahead. */
   private spareBase: Surface | null = null;
   private spareFrame: Surface | null = null;
@@ -773,11 +784,38 @@ export class FrameComposer {
     return { fx0, fy0, fw, fh, inView, last, boxes, split, baseLayers };
   }
 
-  /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. */
-  draw(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
-    const z = list.zoom;
-    const ox = x + list.originX;
-    const oy = y + list.originY;
+  /**
+   * Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. With `over`, the same view
+   * in the light being passed to (`DrawList.over`), drawn by a composer of its own, is laid over this
+   * one's frame at its share: past zoom 1 on a canvas of the frame's size, whose blend is blitted (a
+   * quarter of the pixels at zoom 2), at zoom 1 (with no flash, which is cut from the blend) on the view itself.
+   */
+  draw(ctx: IsoCtx, list: DrawList, x: number, y: number, over: { readonly composer: FrameComposer; readonly list: DrawList; readonly share: number } | null = null): void {
+    const g = this.compose(list);
+    if (over === null) {
+      this.mixed = null;
+      this.show(ctx, list, g, x, y);
+      return;
+    }
+    const o = over.composer.compose(over.list);
+    if (list.zoom === 1 && list.flash === undefined) {
+      this.mixed = null;
+      this.show(ctx, list, g, x, y, { frame: o.frame, share: over.share });
+      return;
+    }
+    const mixed = this.surface(g.fw, g.fh, this.mixed);
+    this.mixed = mixed;
+    const m = mixed.ctx;
+    m.globalAlpha = 1;
+    m.drawImage(g.frame.canvas, 0, 0, g.fw, g.fh, 0, 0, g.fw, g.fh);
+    m.globalAlpha = over.share;
+    m.drawImage(o.frame.canvas, 0, 0, g.fw, g.fh, 0, 0, g.fw, g.fh);
+    m.globalAlpha = 1;
+    this.show(ctx, list, { ...g, frame: mixed }, x, y);
+  }
+
+  /** The list's frame at zoom 1, on the frame canvas: drawn again only where it changed, where the last frame allows it. */
+  private compose(list: DrawList): Composed {
     const { fx0, fy0, fw, fh, inView, last, boxes, split, baseLayers } = this.geometry(list);
     const levels = list.levels;
     const base = this.baseFor(fx0, fy0, fw, fh, list.background, baseLayers);
@@ -851,7 +889,14 @@ export class FrameComposer {
     this.shown = { fx0, fy0, fw, fh, stamp: base.stamp, split, last, above, drawn };
     // The last frame's pictures, compared now, filled again for the next frame.
     if (was !== null && was.drawn !== drawn) this.spareDrawn = was.drawn;
+    return { frame, fx0, fy0, fw, fh };
+  }
 
+  /** A frame at zoom 1 blitted into the view's rect, with its flash. */
+  private show(ctx: IsoCtx, list: DrawList, { frame, fx0, fy0, fw, fh }: Composed, x: number, y: number, over: { readonly frame: Surface; readonly share: number } | null = null): void {
+    const z = list.zoom;
+    const ox = x + list.originX;
+    const oy = y + list.originY;
     ctx.save?.();
     ctx.beginPath?.();
     ctx.rect?.(x, y, list.viewW, list.viewH);
@@ -865,6 +910,11 @@ export class FrameComposer {
       ctx.fillRect(x, y, list.viewW, list.viewH);
     }
     this.blit(ctx, frame, fw, fh, ox + fx0 * z, oy + fy0 * z, z);
+    if (over !== null) {
+      ctx.globalAlpha = over.share;
+      this.blit(ctx, over.frame, fw, fh, ox + fx0 * z, oy + fy0 * z, z);
+      ctx.globalAlpha = 1;
+    }
     if (list.flash !== undefined && list.flash.length > 0) this.flash(ctx, list.flash, frame, fx0, fy0, fw, fh, ox, oy, z);
     ctx.restore?.();
   }

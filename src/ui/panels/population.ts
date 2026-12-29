@@ -10,6 +10,7 @@ import { deadNames } from './look-lingerer';
 import { IMMIGRATION_SPIRIT_MIN, KIN_POPULATION } from '@systems/immigration/constants';
 import type { BuildingsReader } from '@systems/buildings';
 import { NEWCOMERS_FOOD_DAYS } from '../constants';
+import { huntersText } from '../messages';
 import type { Strings } from '../strings';
 import { newcomers } from '../wealth-mark';
 import type { Surface } from '../surface';
@@ -105,7 +106,8 @@ export function drawPopulationPanel(s: Surface, rect: Rect, ctx: PanelContext): 
   const waiting = immigration.waiting();
   if (waiting !== null) {
     const foes = strings.get(waiting.kind === 'bandits' ? 'ui.population.waiting_bandits' : 'ui.population.waiting_goblins');
-    row += wrapLabel(s, col, row, waiting.kind === 'no_way' ? strings.get('ui.population.shut_out', { n: waiting.count }) : strings.get('ui.population.waiting', { n: waiting.count, foes }), { width, indent: 2 });
+    row += wrapLabel(s, col, row, waiting.kind === 'no_way' ? strings.get('ui.population.shut_out', { n: waiting.count })
+      : waiting.kind === 'hunters' ? strings.get('ui.population.hunted', { n: waiting.count, k: waiting.n ?? 1, foes: huntersText(strings, ctx.registry, waiting.species ?? 0, waiting.n ?? 1) }) : strings.get('ui.population.waiting', { n: waiting.count, foes }), { width, indent: 2 });
   }
   const eligibility = immigration.eligibility();
   row += wrapLabel(s, col, row, eligibilityText(eligibility.reasons, strings, eligibility.guaranteed, ids.length, immigration.spiritAsked()), { width, indent: 2 });

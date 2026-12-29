@@ -25,6 +25,7 @@ import type { ItemsReader } from '@systems/items/reader';
 import { ARRIVAL_SPREAD } from '@systems/threats/constants';
 import { findHallWay, type HallWay } from '@systems/threats/open-hall';
 import { findEdgeTiles } from '@systems/threats/parties';
+import { huntersAbout, huntersNear } from './way-in';
 import { equipGuard } from '@systems/trade/caravan';
 import {
   GUEST_FIND_DAYS, GUEST_FIRST_DAY, GUEST_HUNGRY_DAYS, GUEST_LEAVE_DAYS, GUEST_PERMILLE_A_DAY, GUEST_PERMILLE_MAX, GUEST_QUIET_DAYS, GUEST_REMIND_HOURS, GUEST_REST_DAYS, GUEST_WAIT_HOURS, KEY_PROFESSIONS,
@@ -527,7 +528,8 @@ export class Guests {
     }
     if (ctx.tick < due || hour !== THANE_HOUR) return;
     const found = this.quiet(ctx) && !this.traveller() ? this.wayIn(ctx, now.civ) : null;
-    if (found === null || !this.arrive(ctx, now, found)) {
+    // 21 § Arrival, Hunters on the way: they wait for those too, but for the last day they can.
+    if (found === null || (ctx.tick < due + THANE_PUT_OFF_DAYS * TICKS_PER_DAY && huntersNear(ctx, huntersAbout(ctx), found.way).length > 0) || !this.arrive(ctx, now, found)) {
       if (ctx.tick >= due + THANE_PUT_OFF_DAYS * TICKS_PER_DAY) this.close(ctx, now, 'turned_back');
       else if (now.told !== 'late') { this.set({ ...now, told: 'late' }); ctx.emit({ type: 'GuestLine', id: 0, line: 'late', name: now.name, hall: now.hall }); }
     }

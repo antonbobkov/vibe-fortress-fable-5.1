@@ -916,10 +916,12 @@ test('full-year', async ({ page }) => {
   await page.keyboard.press('Control+z');
   await expect.poll(designated, { message: 'Ctrl+Z took the designation back' }).toBe(false);
 
-  // 10. The jobs panel lists the dig jobs the designations made
+  // 10. The jobs panel lists the dig jobs the designations made: the board takes them up as time goes on, so an hour later
+  await clock.expectPaused();
+  await clock.advance(50);
   await page.keyboard.press('j');
   await expect.poll(() => textOf(page)).toContain('Jobs');
-  expect(await textOf(page), 'the jobs panel lists a dig job').toMatch(/[Dd]ig/);
+  await expect.poll(() => textOf(page), { message: 'the jobs panel lists a dig job' }).toMatch(/\d\s+Dig( x\d+)?\s/);
   await closePanels(page);
 
   await clock.expectPaused();

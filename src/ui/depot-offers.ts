@@ -1,14 +1,17 @@
 /**
  * The goods the Depot panel offers to send, a digit key each (`panels.md` § Depot): what a hall makes
- * to sell, by kind, the kind worth most first.
+ * to sell, by kind, the kind worth most first, and never what the hall needs itself.
  */
-import { ItemFlag } from '@core/components';
+import { ItemFlag, type Item } from '@core/components';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
+import type { BuildingsReader } from '@systems/buildings';
+import { keptDressings } from '@systems/health/supplies';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs/reader';
 import type { TradeReader } from '@systems/trade';
-import { DEPOT_OFFERS, DEPOT_OFFER_CATEGORIES, DEPOT_OFFER_DAYS, DEPOT_OFFER_MIN_VALUE } from './constants';
+import { DEPOT_OFFERS, DEPOT_OFFER_CATEGORIES, DEPOT_OFFER_DAYS, DEPOT_OFFER_DRESSINGS_PER_DWARF, DEPOT_OFFER_MIN_VALUE } from './constants';
+import { goodsAsked, type GoodsAsked } from './goods-asked';
 import { drinkFor, foodFor } from './larder-days';
 import { foodInStock, materialItemName } from './messages';
 import { whileWorldStands, type PanelContext } from './panels/context';
@@ -21,19 +24,47 @@ export interface DepotOffer {
   readonly value: number;
 }
 
-type ItemRow = { readonly id: string; readonly name: string; readonly plural?: string; readonly category?: string };
+interface ItemRow { readonly id: string; readonly name: string; readonly plural?: string; readonly category?: string; readonly edible?: boolean }
 
 /** What never goes to the depot: a merchant's, a dwarf's own, installed, forbidden, or there already. */
 export const NOT_FOR_DEPOT = ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden | ItemFlag.AtDepot;
 
 const under = (category: string, node: string): boolean => category === node || category.startsWith(`${node}/`);
 
-/** The units of food (`edible`) or drink the hall keeps for itself: `DEPOT_OFFER_DAYS` days of its eating or drinking. */
-function spare(ctx: PanelContext, items: ItemsReader, drink: boolean): number {
-  const mouths = ctx.readers.has('10') ? ctx.readers.of<{ population(): number }>('10').population() : 0;
-  return drink
-    ? items.countAvailable({ category: 'drink' }) - drinkFor(ctx.readers, mouths, DEPOT_OFFER_DAYS)
-    : foodInStock(ctx) - foodFor(ctx.readers, mouths, DEPOT_OFFER_DAYS);
+const CLOTH = 'textile/cloth';
+const BANDAGE = 'medical/bandage';
+
+const dwarves = (ctx: PanelContext): number => (ctx.readers.has('10') ? ctx.readers.of<{ population(): number }>('10').population() : 0);
+
+/** The bandages and cloth the hall keeps for wounds: one a dwarf (`DEPOT_OFFER_DRESSINGS_PER_DWARF`), and no fewer than its hospitals keep. */
+export function dressingsKept(ctx: PanelContext): number {
+  const buildings = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null;
+  return Math.max(keptDressings(buildings), dwarves(ctx) * DEPOT_OFFER_DRESSINGS_PER_DWARF);
+}
+
+/** Some of the hall's goods of which only what is `left` may go: a stack goes when every hold on it has that many units over. */
+interface Hold {
+  readonly on: (rec: Item, row: ItemRow) => boolean;
+  left: number;
+}
+
+function holdsOf(ctx: PanelContext, items: ItemsReader, asked: readonly GoodsAsked[]): Hold[] {
+  const { readers } = ctx;
+  const mouths = dwarves(ctx);
+  const cloth = ctx.registry.table<ItemRow>('items');
+  const dressed = items.countAvailable({ category: BANDAGE }) + items.countAvailable({ category: CLOTH });
+  // What waits for cloth waits beside the wounds.
+  const clothAsked = asked.filter((a) => a.type !== undefined && a.material === undefined && cloth.byIndex(a.type)?.category === CLOTH).reduce((n, a) => n + a.count, 0);
+  return [
+    { on: (_rec, row) => under(row.category ?? '', 'food'), left: foodInStock(ctx) - foodFor(readers, mouths, DEPOT_OFFER_DAYS) },
+    { on: (_rec, row) => row.category === 'drink', left: items.countAvailable({ category: 'drink' }) - drinkFor(readers, mouths, DEPOT_OFFER_DAYS) },
+    { on: (_rec, row) => row.category === CLOTH || row.category === BANDAGE, left: dressed - dressingsKept(ctx) - clothAsked },
+    ...asked.map((a): Hold => ({
+      on: (rec) => (a.type === undefined || rec.type === a.type) && (a.material === undefined || rec.material === a.material)
+        && (a.minQuality === undefined || (items.def(rec.type)?.quality === true && rec.quality >= a.minQuality)),
+      left: items.countAvailable({ ...(a.type === undefined ? {} : { type: a.type }), ...(a.material === undefined ? {} : { materialId: a.material }), ...(a.minQuality === undefined ? {} : { minQuality: a.minQuality }) }) - a.count,
+    })),
+  ];
 }
 
 function work(ctx: PanelContext): readonly DepotOffer[] {
@@ -43,50 +74,61 @@ function work(ctx: PanelContext): readonly DepotOffer[] {
   const items = readers.of<ItemsReader>('13');
   const trade = readers.of<TradeReader>('20');
   const jobs = readers.of<JobsReader>('11');
+  const buildings = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
   const civ = trade.activeCaravan()?.civ;
   const table = registry.table<ItemRow>('items');
-  const left = { food: spare(ctx, items, false), drink: spare(ctx, items, true) };
-  const kinds = new Map<string, { type: number; materials: Set<number>; ids: EntityId[]; count: number; value: number; larder: 'food' | 'drink' | null }>();
+  const holds = holdsOf(ctx, items, goodsAsked(ctx));
+  // What is marked for the depot and not fetched yet still counts in the stores: it is as good as gone.
+  for (const job of jobs.list()) {
+    if (!job.key.startsWith('depot:')) continue;
+    const rec = items.get(job.target.ref);
+    const row = rec === undefined ? undefined : table.byIndex(rec.type);
+    if (rec === undefined || row === undefined || rec.carriedBy !== 0 || (rec.flags & (NOT_FOR_DEPOT | ItemFlag.Reserved)) !== 0) continue;
+    for (const hold of holds) if (hold.on(rec, row)) hold.left -= rec.count;
+  }
+  const inHospital = (id: EntityId): boolean => buildings !== null && items.tileOf(id) >= 0 && buildings.zonesAt(items.tileOf(id)).some((zone) => buildings.zone(zone)?.type === 'hospital');
+  const kinds = new Map<string, { type: number; materials: Set<number>; ids: EntityId[]; value: number }>();
   table.ids().forEach((id) => {
     const type = table.index(id);
     const category = table.byIndex(type)?.category ?? '';
     if (!DEPOT_OFFER_CATEGORIES.some((node) => under(category, node))) return;
-    const larder = under(category, 'drink') ? 'drink' : under(category, 'food') ? 'food' : null;
+    const larder = under(category, 'drink') || under(category, 'food');
     for (const item of items.ofTypes([type])) {
       const rec = items.get(item);
       if (rec === undefined || rec.carriedBy !== 0 || (rec.flags & NOT_FOR_DEPOT) !== 0 || rec.art !== undefined || rec.rotStage >= 1) continue;
       if (jobs.stateByKey(`depot:${item}`) !== null || (civ !== undefined && trade.dislikes(civ, item))) continue;
+      // The hospital's own cloth stays in its chest.
+      if (category === CLOTH && inHospital(item)) continue;
       // Food and drink are named by what they are of; crafts of any stone are one kind.
-      const key = larder === null ? `${type}` : `${type}:${rec.material}`;
+      const key = larder ? `${type}:${rec.material}` : `${type}`;
       let kind = kinds.get(key);
-      if (kind === undefined) kinds.set(key, kind = { type, materials: new Set(), ids: [], count: 0, value: 0, larder });
+      if (kind === undefined) kinds.set(key, kind = { type, materials: new Set(), ids: [], value: 0 });
       kind.ids.push(item);
-      kind.materials.add(rec.material);
-      kind.count += rec.count;
       kind.value += civ === undefined ? items.value(item) : trade.valuation(civ, item);
     }
   });
   const out: DepotOffer[] = [];
   for (const kind of [...kinds.values()].sort((a, b) => b.value - a.value || a.type - b.type)) {
-    let { ids, count, value } = kind;
-    if (kind.larder !== null) {
-      // Only what the hall does not need itself, whole stacks.
-      ids = [];
-      count = 0;
-      value = 0;
-      for (const id of kind.ids.sort((a, b) => a - b)) {
-        const n = items.get(id)?.count ?? 0;
-        if (n > left[kind.larder]) continue;
-        left[kind.larder] -= n;
-        ids.push(id);
-        count += n;
-        value += civ === undefined ? items.value(id) : trade.valuation(civ, id);
-      }
+    const row = table.byIndex(kind.type) as ItemRow;
+    // Only what the hall does not need itself, whole stacks.
+    const ids: EntityId[] = [];
+    let count = 0;
+    let value = 0;
+    for (const id of kind.ids.sort((a, b) => a - b)) {
+      const rec = items.get(id) as Item;
+      const on = holds.filter((hold) => hold.on(rec, row));
+      // A stack that some job has in hand is in no count of what is left.
+      if (on.length > 0 && (rec.flags & ItemFlag.Reserved) !== 0) continue;
+      if (on.some((hold) => rec.count > hold.left)) continue;
+      for (const hold of on) hold.left -= rec.count;
+      ids.push(id);
+      kind.materials.add(rec.material);
+      count += rec.count;
+      value += civ === undefined ? items.value(id) : trade.valuation(civ, id);
     }
     if (value < DEPOT_OFFER_MIN_VALUE) continue;
-    const row = table.byIndex(kind.type) as ItemRow;
     const material = kind.materials.size > 1 ? '' : registry.table<{ id: string; name: string }>('materials').byIndex([...kind.materials][0] ?? 0)?.name ?? '';
-    out.push({ ids: [...ids].sort((a, b) => a - b), name: materialItemName(material, row, count), count, value });
+    out.push({ ids, name: materialItemName(material, row, count), count, value });
   }
   return out.sort((a, b) => b.value - a.value).slice(0, DEPOT_OFFERS);
 }

@@ -169,7 +169,7 @@ test('U-02 M1/S2 and U-07 M7 build-and-stockpile', async ({ page }) => {
   await page.keyboard.press('b');
   await page.keyboard.press('w');
   // T-1227: a new game studies, so the list holds the workshops it knows (the carpenter's first)
-  // and the rest come under "To work out".
+  // and the rest come under "Research".
   await page.keyboard.press('Enter');
   await expect.poll(() => textOf(page)).toContain("Carpenter's workshop");
   const rock = sites.rock as { x: number; y: number };

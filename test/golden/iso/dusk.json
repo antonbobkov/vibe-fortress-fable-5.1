@@ -1,0 +1,45 @@
+{
+  "$note": "The outdoors' light on the reference fortress's ground: day, half way through dusk, night (23 § Graphical mode › The cut, Lighting): sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso/dusk`; the PNGs go to out/golden-iso/.",
+  "fixture": "reference-fortress.deepholm",
+  "views": [
+    {
+      "time": "day",
+      "centre": [
+        51,
+        86
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "313ab6c1db42962bf2570d6175124f520bf7aa8a7b0a7656ca191b1f37f8271e"
+    },
+    {
+      "time": "half",
+      "centre": [
+        51,
+        86
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "da39531b282aea96b32ac1c3d57daae2329bbd2523e8c620ed9bc85029125499"
+    },
+    {
+      "time": "night",
+      "centre": [
+        51,
+        86
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "dea48c9926f87fc10c9bf45530b004d25d30faf717cbda02220ca77d6eb20572"
+    }
+  ]
+}

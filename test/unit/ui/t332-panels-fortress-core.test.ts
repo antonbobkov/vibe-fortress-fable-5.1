@@ -109,10 +109,12 @@ describe('T-332 panels: Build, Zones, Stocks, Units, Jobs and Labors', () => {
     expect(rows[6]).toMatch(/^► Drink +\[ \]$/);
     expect(rows[7]).toMatch(/^ {2}Seed +\[ \]$/);
     // The tree gives a row to the cellar line (13 § Aging in a cellar), and one to the artifacts line.
-    // A Food stockpile wants a barrel a tile by default (13 § Stockpiles, Barrels by default).
-    expect(rows[25]).toMatch(/^Barrels wanted \[-\] +20 \[\+\]$/);
-    expect(rows[26]).toMatch(/^Bags wanted {4}\[-\] +0 \[\+\]$/);
-    expect(rows[27]).toMatch(/^Bins wanted {4}\[-\] +0 \[\+\]$/);
+    // A Food stockpile may have a barrel a tile by default (13 § Stockpiles, Barrels by default), and the lines under
+    // the counts say what they are (T-1830).
+    expect(rows[23]).toMatch(/^Most barrels {3}\[-\] +20 \[\+\]$/);
+    expect(rows[24]).toMatch(/^Most bags {6}\[-\] +0 \[\+\]$/);
+    expect(rows[25]).toMatch(/^Most bins {6}\[-\] +0 \[\+\]$/);
+    expect(rows.slice(26, 28).join(' ')).toBe('Keeps one empty, fetches more as goods fill them, up to this.');
     expect(rows[28]).toMatch(/^Priority +\[-\] +5 \[\+\]$/);
     expect(rows[29]).toMatch(/^Min quality +\[-\] +0 \[\+\]$/);
     expect(rows[30]).toMatch(/^Max quality +\[-\] +5 \[\+\]$/);

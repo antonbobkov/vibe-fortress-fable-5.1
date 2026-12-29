@@ -3,7 +3,7 @@ import { C } from '@core/components';
 import { SEASON_NAMES, seasonOf, yearOf } from '@core/calendar';
 import type { Command, CommandResult } from '@core/commands';
 import { OK, reject } from '@core/commands';
-import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
+import { TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import type { EventType } from '@core/event-types';
 import type { RngStream } from '@core/rng';
@@ -24,7 +24,8 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import { findEdgeTiles } from '@systems/threats/parties';
 import { ARRIVAL_SPREAD } from '@systems/threats/constants';
 import { AMMO_FETCH } from '@systems/foraging/constants';
-import { ARRIVAL_INTERVAL_TICKS, FEAST_WORD_PERMILLE, FEAST_WORD_SIZE, FEAST_WORD_SPIRIT, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, ROOM_WORD, ROOM_WORD_HALLS, TOOL_STOCK_MIN, WAVE_MAX, WAVE_SHUT_OUT_TICKS, WAVE_WAIT_DAYS, WAVE_WAITS_FOR, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
+import { clearWayIn, huntersAbout } from './way-in';
+import { ARRIVAL_INTERVAL_TICKS, FEAST_WORD_PERMILLE, FEAST_WORD_SIZE, FEAST_WORD_SPIRIT, HUNTER_WAIT_DAYS, HUNTERS, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, ROOM_WORD, ROOM_WORD_HALLS, TOOL_STOCK_MIN, WAVE_MAX, WAVE_SHUT_OUT_TICKS, WAVE_WAIT_DAYS, WAVE_WAITS_FOR, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
 import type { HeardRoom, ImmigrationReader, WealthBar } from './reader';
 import type { ImmigrationStateV1, PendingWave, PlannedImmigrant } from './state';
 import { GUEST_ASKS, Guests } from './guests';
@@ -88,7 +89,11 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       waiting: () => {
         const wave = this.pending;
         const kind = (wave?.waitSince === undefined ? null : this.danger(ctx)) ?? (wave?.shutOutTold === true && wave.shutOutSince !== undefined ? NO_WAY : null);
-        return wave === null || kind === null ? null : { count: wave.planned.length - wave.nextIndex, kind };
+        if (wave === null) return null;
+        const count = wave.planned.length - wave.nextIndex;
+        if (kind !== null) return { count, kind };
+        const { hunted } = wave;
+        return hunted === undefined || hunted.over === true ? null : { count, kind: HUNTERS, species: hunted.species, n: hunted.n };
       },
       nextEvaluation: () => SEASON_NAMES[(seasonOf(ctx.world.calendar.tick) + 1) % SEASON_NAMES.length] ?? 'spring',
       lastSkipReason: () => this.lastSkip,
@@ -120,6 +125,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     ctx.register.announcement('ImmigrationSkipped', { severity: 'note', stringKey: 'announce.immigration_skipped' });
     ctx.register.announcement('ImmigrantsWaiting', { severity: 'alert', stringKey: 'announce.immigrants_waiting_bandits', oneOf: { field: 'kind', values: ['bandits'] } });
     ctx.register.announcement('ImmigrantsWaiting', { severity: 'alert', stringKey: 'announce.immigrants_shut_out', oneOf: { field: 'kind', values: [NO_WAY] } });
+    ctx.register.announcement('ImmigrantsWaiting', { severity: 'alert', stringKey: 'announce.immigrants_hunted', oneOf: { field: 'kind', values: [HUNTERS] } });
     ctx.register.announcement('ImmigrantsWaiting', { severity: 'alert', stringKey: 'announce.immigrants_waiting' });
     // § The traveller snowed in: the knock is an alert, the rest are notes; one who stays is told as the arrival they are.
     ctx.register.announcement('TravellerOffered', { severity: 'alert', stringKey: 'announce.traveller.offered' });
@@ -166,6 +172,35 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       if (wave.nextIndex === 0 && kind !== null) ctx.emit({ type: 'ImmigrantsWaiting', count: wave.planned.length, kind });
     }
     return ctx.tick - wave.waitSince < WAVE_WAIT_DAYS * TICKS_PER_DAY;
+  }
+
+  /**
+   * § Arrival, Hunters on the way: whether the next of the wave waits for what hunts dwarves near the way in; it looks each hour,
+   * and says so once. With another way clear of them the wave comes by that one, and after `HUNTER_WAIT_DAYS` by its own.
+   */
+  private waitsForHunters(ctx: TickContext, wave: PendingWave): boolean {
+    const member = wave.planned[wave.nextIndex];
+    if (wave.hunted !== undefined) wave.hunted = { ...wave.hunted, over: true };
+    if (member === undefined || (wave.hunted !== undefined && ctx.tick - wave.hunted.since >= HUNTER_WAIT_DAYS * TICKS_PER_DAY)) return false;
+    const hunters = huntersAbout(ctx);
+    if (hunters.length === 0) return false;
+    const found = clearWayIn(ctx, hunters, this.anchors(ctx), this.spec?.civEdges.mountainhome ?? 'n', wave.planned.length);
+    if (found === null) return false;
+    if ('tiles' in found) {
+      if (!found.tiles.includes(member.tile)) member.tile = found.tiles[wave.nextIndex % found.tiles.length] as number;
+      return false;
+    }
+    // The kind there is most of near it, the first of them on a tie.
+    const kinds = new Map<number, number>();
+    for (const id of found.near) {
+      const species = ctx.world.entities.get(id, C.Creature)?.species ?? 0;
+      kinds.set(species, (kinds.get(species) ?? 0) + 1);
+    }
+    const [species, n] = [...kinds].sort((a, b) => b[1] - a[1])[0] as [number, number];
+    const told = wave.hunted !== undefined;
+    wave.hunted = { since: wave.hunted?.since ?? ctx.tick, species, n };
+    if (!told) ctx.emit({ type: 'ImmigrantsWaiting', count: wave.planned.length - wave.nextIndex, kind: HUNTERS, species, n, days: HUNTER_WAIT_DAYS });
+    return true;
   }
 
   /** The evaluation to come: a deferred one, or the next season's (21 § Reader). */
@@ -324,6 +359,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
   private comeOn(ctx: TickContext, wave: PendingWave): void {
     if (this.waits(ctx, wave)) wave.nextSpawnTick = ctx.tick + ARRIVAL_INTERVAL_TICKS;
     else if (wave.nextIndex === 0 && ctx.readers.of<DwarvesReader>('10').population() === 0) this.pending = null;
+    else if (this.waitsForHunters(ctx, wave)) wave.nextSpawnTick = ctx.tick + TICKS_PER_HOUR;
     else this.spawnNext(ctx);
   }
 
@@ -359,11 +395,8 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     }
   }
 
-  private spawnNext(ctx: TickContext): void {
-    const wave = this.pending;
-    if (!wave) return;
-    const member = wave.planned[wave.nextIndex];
-    if (!member) return;
+  /** Where newcomers walk to: the hearth hall, else the wagon, else one of the residents. */
+  private anchors(ctx: TickContext): number[] {
     const buildings = ctx.readers.of<BuildingsReader>('14');
     const anchors = buildings.hearthHallTiles();
     if (anchors.length === 0) {
@@ -376,6 +409,15 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
         if (at >= 0) anchors.push(at);
       }
     }
+    return anchors;
+  }
+
+  private spawnNext(ctx: TickContext): void {
+    const wave = this.pending;
+    if (!wave) return;
+    const member = wave.planned[wave.nextIndex];
+    if (!member) return;
+    const anchors = this.anchors(ctx);
     const accepts = (tile: number): boolean => ctx.readers.pathing.passable(tile, 'walker') &&
       anchors.some((anchor) => ctx.readers.pathing.reachable(tile, anchor, 'walker'));
     // A saved planned tile is a preference, not permission to spawn on an isolated island.
@@ -402,6 +444,10 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     });
     equipStartingClothes(ctx.world as World, id, member.tile);
     this.equipTool(ctx, id, member);
+    // § Arrival: who never shot a bow does not hunt until the player says so.
+    const levels = ctx.world.entities.get(id, C.Skills)?.level;
+    const shoots = ['crossbow', 'bow'].some((skill) => (levels?.[ctx.registry.table('skills').index(skill)] ?? 0) > 0);
+    if (member.profession !== 'hunter' && !shoots) ctx.jobs.setLabor?.(id, 'hunting', false);
     wave.ids.push(id);
     if (member.spouseIndex >= 0 && member.spouseIndex < wave.ids.length) {
       const spouse = wave.ids[member.spouseIndex] as EntityId;

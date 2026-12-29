@@ -108,19 +108,19 @@ describe('play-test 36: lines that say what is so', () => {
     const studies = registry.table<{ id: string; workshop?: string }>('studies');
     const study = studies.ids().find((row) => studies.byId(row)?.workshop === 'kiln') ?? '';
     const readers = withReader(withReader(w.readers, '10', { activityText: () => 'Craft (recipe)' }), '11', { forWorker: () => ({ data: { recipe: `study:${study}` } }) });
-    expect(activityLabel({ ...screen.ctx, readers }, id)).toBe('Working out: kiln');
+    expect(activityLabel({ ...screen.ctx, readers }, id)).toBe('Researching: kiln');
   });
 
   it('a good made only after a study names it, and an order at an unknown workshop says where it is studied', () => {
     const { w, screen } = setup('pt36-study');
     w.studies();
     w.build('carpenter', w.index(20, 20, z), 'granite');
-    expect(sourceOf(screen.ctx, ['chest']).where).toContain("a carpenter's workshop (work out Fittings first)");
+    expect(sourceOf(screen.ctx, ['chest']).where).toContain("a carpenter's workshop (research Fittings first)");
     expect(w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: 0, order: { recipeId: 'forge_spear', mode: 'once', count: 1 } })).toMatchObject({ ok: true });
     const row = screen.orders.rows(screen.ctx)[0];
     expect(row).toBeDefined();
     if (row === undefined) return;
-    expect(screen.orders.status(screen.ctx, row).long).toBe("The forge is not worked out yet: it is studied at the mason's workshop.");
+    expect(screen.orders.status(screen.ctx, row).long).toBe("The forge is not researched yet: that is done at the mason's workshop.");
   });
 
   it('steel waits for flux stone, not for any stone', () => {

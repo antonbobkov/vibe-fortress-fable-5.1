@@ -76,6 +76,8 @@ interface PlantRow { readonly id: string; readonly brew?: string; readonly yield
 
 /** The items category of the blocks a workshop cuts, which a block that thaws (ice) is no stand-in for. */
 const BLOCK_CATEGORY = 'stone/block';
+/** `11` § Standing orders: "`autoMeltMarked` (12)". */
+const AUTO_MELT = 'autoMeltMarked';
 
 const brewsByRegistry = new WeakMap<Registry, Map<string, string>>();
 
@@ -1194,6 +1196,11 @@ export class WorkshopOperator {
       produce: (ctx, raw) => this.produce(ctx, raw as JobSink),
       onComplete: (raw, ctx) => this.complete(raw as Job, ctx),
       onJobEvent: (event) => this.onJobEvent(event),
+      // 11 § Standing orders: with the melting off, the melts of it that nobody has begun on go at once.
+      onStandingOrder: (name, on) => {
+        if (name !== AUTO_MELT || on) return;
+        for (const id of this.operableBuildings(this.ctx.world.entities as EntityStore)) this.dropUnmarkedMelt(this.ctx, this.workshop(id) as Workshop);
+      },
       workCentiTicks: (raw) => this.recipe((raw as Job).data['recipe'] as string)?.baseTicks ?
         (this.recipe((raw as Job).data['recipe'] as string) as RecipeRow).baseTicks * 100 : undefined,
       canComplete: (raw) => {
@@ -1268,7 +1275,7 @@ export class WorkshopOperator {
       if (ws.currentJobId !== 0) {
         // 12 § Operation: a job blocked on a missing input whose order is no longer runnable is let go,
         // and a job nobody has taken gives way to a runnable order ahead of it (T-527).
-        if (!this.dropHeldForLabor(ctx, ws) && !this.dropUnrunnableJob(ctx, id, ws) && !this.yieldToOrderAhead(ctx, id, ws)) continue;
+        if (!this.dropUnmarkedMelt(ctx, ws) && !this.dropHeldForLabor(ctx, ws) && !this.dropUnrunnableJob(ctx, id, ws) && !this.yieldToOrderAhead(ctx, id, ws)) continue;
         ws = this.workshop(id) as Workshop;
       }
       const choices = this.turns(id, ws);
@@ -1330,7 +1337,7 @@ export class WorkshopOperator {
         break;
       }
       if (!started) {
-        const meltRecipe = ctx.readers.of<JobsReader>('11').standingOrder('autoMeltMarked')
+        const meltRecipe = ctx.readers.of<JobsReader>('11').standingOrder(AUTO_MELT)
           ? this.recipesForType(this.typeOf(id)).find((r) => r.inputs.some((i) => i.flagged === 'melt'))
           : undefined;
         if (meltRecipe !== undefined) {
@@ -1459,6 +1466,24 @@ export class WorkshopOperator {
     const waited = ctx.tick - job.createdTick;
     if (waited <= 0 || waited % ORDER_AHEAD_TICKS !== 0 || this.checkReach(ctx, id, order) === null) return false;
     board.cancel(job.id, 'out_of_reach');
+    return true;
+  }
+
+  /**
+   * 13 § Item flags, `melt`: a melt whose item the player has taken the mark off is called off, under way or not, and
+   * so is one of the standing order (11) that nobody has taken up once the order is off.
+   */
+  private dropUnmarkedMelt(ctx: Pick<TickContext, 'world' | 'readers'>, ws: Workshop): boolean {
+    const board = ctx.world.services.jobs as JobBoard;
+    const job = board.jobs.get(ws.currentJobId);
+    if (job === undefined || job.state === 'completing') return false;
+    const input = job.inputs.find((i) => ((i.filter.requiredFlags ?? 0) & ItemFlag.Melt) !== 0);
+    if (input === undefined) return false;
+    const named = [...(input.filter.itemId === undefined ? [] : [input.filter.itemId]), ...input.reserved, ...input.delivered];
+    const unmarked = named.some((item) => { const it = this.items.get(item); return it !== undefined && (it.flags & ItemFlag.Melt) === 0; });
+    const off = job.workerId === 0 && job.key.startsWith('craft:auto-melt:') && !ctx.readers.of<JobsReader>('11').standingOrder(AUTO_MELT);
+    if (!unmarked && !off) return false;
+    board.cancel(job.id, 'target_invalid');
     return true;
   }
 

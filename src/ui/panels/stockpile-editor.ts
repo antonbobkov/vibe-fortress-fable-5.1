@@ -20,7 +20,7 @@ export type StockpileField = typeof STOCKPILE_FIELDS[number];
 type Focus = 'tree' | StockpileField;
 
 /**
- * 24 § Zones (T-1441): a Food stockpile (its filter takes food, and only food and drink, so it wants a barrel a tile by
+ * 24 § Zones (T-1441): a Food stockpile (its filter takes food, and only food and drink, so it may have a barrel a tile by
  * default) with no barrel lying on it, in a fortress with no empty barrel to bring: food on it would lie loose and rot four
  * times faster than in the wagon, which keeps the party's food until a barrel comes (13 § Stockpiles).
  */
@@ -382,7 +382,10 @@ export function drawStockpileEditor(s: Surface, rect: Rect, editor: StockpileEdi
     c += n + 1;
   }
   row += 1;
-  const treeRows = Math.max(1, rect.rows - (row - rect.row) - 14);
+  // T-1830: what the container counts mean (the most it may have, not what it fetches at once).
+  const note = sp.containersWanted.barrel + sp.containersWanted.bag + sp.containersWanted.bin > 0 || editor.focus === 'barrel' || editor.focus === 'bag' || editor.focus === 'bin'
+    ? wrapText(strings.get('ui.stockpile.containers_note'), width, 3) : [];
+  const treeRows = Math.max(1, rect.rows - (row - rect.row) - 14 - note.length);
   const names = (nodes: readonly TreeNode[]): TreeNode[] => nodes.map((n) => ({ ...n, name: capitalize(n.name.replaceAll('_', ' ')), children: names(n.children) }));
   if (s.mode === 'graphics') drawCategoryTiles(s, { col, row, cols: width, rows: treeRows }, editor, ctx, zoneId, names(editor.categories()), sp.filter.categories);
   else tree(s, { col, row, cols: width, rows: treeRows }, names(editor.categories()), editor.tree,
@@ -400,6 +403,7 @@ export function drawStockpileEditor(s: Surface, rect: Rect, editor: StockpileEdi
     numberField(s, col + 15, row, value, (delta) => editor.adjust(ctx, zoneId, field, delta), { width: 3 });
     if (editor.focus === field) s.invert({ col, row, cols: Math.min(width, 15), rows: 1 });
     row += 1;
+    if (field === 'bin') for (const line of note) label(s, col, row++, line, { width, fg: s.theme.dim });
   }
   const classes = sp.filter.materialClasses === 'any' ? strings.get('ui.build.any')
     : [...sp.filter.materialClasses.map((id) => strings.get(`ui.stockpile.class.${id}`)), ...(sp.filter.materialTags ?? []).map((tag) => strings.get(`ui.stockpile.tag.${tag}`))].join(', ');
