@@ -198,3 +198,22 @@ describe('the world generation screen', () => {
     expect(opened).toEqual([96]);
   });
 });
+
+describe('the legends', () => {
+  it('keep the chronicle and the last save of an earlier hall of the same name', async () => {
+    const { game, saves, storage } = setup();
+    const legends = new LegendStore(storage);
+    for (const seed of ['hunt-one', 'hunt-two']) {
+      await game.start({ seed, embark: 'default' });
+      game.host.world.fortress.name = 'Boarvault';
+      game.host.step(10);
+      game.retireFortress();
+      game.handleKey(press('y'));
+      await game.settled();
+      expect(game.screen).toBe('legend');
+    }
+    const kept = await legends.list();
+    expect(kept.map((record) => [record.id, record.seed]).sort()).toEqual([['final-boarvault', 'hunt-one'], ['final-boarvault-2', 'hunt-two']]);
+    expect((await saves.list()).filter((save) => save.header.kind === 'final').map((save) => save.id).sort()).toEqual(['final-boarvault', 'final-boarvault-2']);
+  });
+});

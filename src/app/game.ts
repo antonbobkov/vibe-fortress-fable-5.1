@@ -1203,8 +1203,11 @@ export class Game {
     const regionId = this.host.world.fortress.regionId;
     const record = composeLegend(this.host.headless, world, this.registry, journal, this.fortress.log.lines, reason);
     this.finalEnd = endOf(reason);
-    void this.saveAs('final', finalSaveId(record.name), this.finalEnd);
-    if (this.legends !== null) void this.track(this.legends.write(record));
+    // The state is taken now; the free id is known once the stores are read.
+    const id = this.freeFinalId(record.name);
+    void this.saveAs('final', id, this.finalEnd);
+    const { legends } = this;
+    if (legends !== null) void this.track(id.then((free) => legends.write({ ...record, id: free })));
     this.host.setViewOnly(true);
     // 02 § Ruins (T-686): the world the next embark finds keeps this fortress's ruin on its site.
     const ruined = world === null ? null : this.ruinedWorld(world);
@@ -1221,6 +1224,15 @@ export class Game {
     }, record.id));
     this.render();
     await this.settled();
+  }
+
+  /** The id an ended hall's record and save share: of its name, numbered when an earlier hall of that name, or this one ended before, has it. */
+  private async freeFinalId(name: string): Promise<string> {
+    const taken = new Set([...(await this.legends?.list() ?? []).map((record) => record.id), ...(await this.saves?.list() ?? []).map((save) => save.id)]);
+    const own = finalSaveId(name);
+    let id = own;
+    for (let n = 2; taken.has(id); n += 1) id = `${own}-${n}`;
+    return id;
   }
 
   /** The world with the running fortress's ruin on its site; the world as it was off a world's site. */
@@ -1319,7 +1331,7 @@ export class Game {
    * Save the running game under `id`, or `taken`, one of it taken just now. Its sections are taken between ticks;
    * compression and storage follow. An autosave keeps the four most recent autosaves (`persistence.md`).
    */
-  saveAs(kind: SaveKind, id: string, end?: SaveEnd, taken?: Promise<Uint8Array>): Promise<void> {
+  saveAs(kind: SaveKind, id: string | Promise<string>, end?: SaveEnd, taken?: Promise<Uint8Array>): Promise<void> {
     const saves = this.saves;
     // 24 § Playground: a playground is never saved; the save keys say so.
     if (this.host.started && this.host.playground !== null) {
@@ -1340,8 +1352,9 @@ export class Game {
     return this.track(
       (async (): Promise<void> => {
         const data = await blob;
+        const to = await id;
         try {
-          await saves.write(id, data);
+          await saves.write(to, data);
         } catch (error) {
           if (this.isQuotaError(error)) {
             this.handleQuotaError(data);
@@ -1354,7 +1367,7 @@ export class Game {
           this.manualSaves += 1;
           this.tutorialInput = true;
         }
-        this.lastSaveId = id;
+        this.lastSaveId = to;
         this.lastSavedLine = saved();
         await this.refreshListing();
       })(),
