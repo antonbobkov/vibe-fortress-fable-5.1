@@ -17,7 +17,7 @@ export interface MaterialOption {
   readonly name: string;
   /** Units in the store the order could take now; absent for "any" and for a class. */
   readonly have?: number;
-  /** In the store, and a material the site lacks (12 § Scarce materials): an order for any material leaves it while it can. */
+  /** A material the site lacks, left by an order for any material for the rest of the store (12 § Scarce materials). */
   readonly scarce?: true;
 }
 
@@ -104,9 +104,12 @@ export function orderMaterials(env: MessageEnv, recipe: RecipeRow, asked?: strin
     if (row !== undefined) rows.set(id, row);
   }
   const sorted = sortByWords([...rows.values()], (m) => m.name);
-  const scarce = env.readers.has('12') ? env.readers.of<WorkshopsReader>('12').scarceMaterials() : new Set<number>();
+  const lacked = env.readers.has('12') ? env.readers.of<WorkshopsReader>('12').scarceMaterials() : new Set<number>();
+  const scarce = (id: string): boolean => lacked.has(materials.index(id));
+  // With nothing but what is scarce in the store an order takes that, and there is nothing to say.
+  const leaves = Array.from(stock.keys()).some((id) => !scarce(id));
   const option = (m: MaterialRow): MaterialOption => ({ id: m.id, name: m.name, have: stock.get(m.id) ?? 0,
-    ...(stock.has(m.id) && scarce.has(materials.index(m.id)) ? { scarce: true as const } : {}) });
+    ...(leaves && stock.has(m.id) && scarce(m.id) ? { scarce: true as const } : {}) });
   return [any, ...several.map((id) => ({ id, name: strings.get('ui.orders.material_class', { class: id }) })),
     ...sorted.filter((m) => stock.has(m.id)).map(option), ...sorted.filter((m) => !stock.has(m.id)).map(option)];
 }
@@ -119,8 +122,7 @@ export function materialOptionText(strings: Strings, option: MaterialOption): st
 
 /** The filter of an order that names no material, by its options: "any material but dolomite" while it leaves what is scarce here for the rest of the store. */
 export function anyMaterialText(strings: Strings, options: readonly MaterialOption[]): string {
-  const had = options.filter((o) => (o.have ?? 0) > 0);
-  const scarce = had.filter((o) => o.scarce === true);
-  if (scarce.length === 0 || scarce.length === had.length) return strings.get('ui.orders.any_material');
+  const scarce = options.filter((o) => o.scarce === true);
+  if (scarce.length === 0) return strings.get('ui.orders.any_material');
   return scarce.length === 1 ? strings.get('ui.orders.any_material_but', { material: scarce[0]?.name ?? '' }) : strings.get('ui.orders.any_material_but_scarce');
 }
