@@ -33,6 +33,7 @@ import {
   DIG_ON_TICKS,
   FACE_STAY_TILES,
   FAR_FACE_STEPS,
+  GOODS_KEPT_DAYS,
   HAND_NEAR_TILES,
   HAND_SECOND_TICKS,
   HAND_WAIT_LONG_TICKS,
@@ -114,6 +115,9 @@ interface WorkAvailability {
   tools: Job[];
   restricted: Job[];
 }
+
+/** Why work may be blocked while the goods brought to it serve nobody: nobody who does it or comes to it, or no tool for it. */
+const LEFT_LYING: readonly string[] = ['no_worker', 'unreachable', 'no_tool'];
 
 export class JobBoard implements JobsApi, JobSink {
   readonly jobs = new Map<number, Job>();
@@ -1404,6 +1408,33 @@ export class JobBoard implements JobsApi, JobSink {
       const until = job.data['reserveUntil'];
       if (job.state !== 'open' || typeof until !== 'number' || until > this.now) continue;
       this.releaseReservations(job, true);
+    }
+  }
+
+  /**
+   * `11` § Job steps, *Goods kept for work* (T-1847): once a day, the building sites and benches whose work nobody has
+   * had in hand for a day are counted (`data.keptDays`); at the `GOODS_KEPT_DAYS`-th such morning in a row what was
+   * brought to them goes free, and the work asks for it anew. Not work that waits for its next material or for a foe or
+   * a danger to go, which will be taken up as soon as that is over, and nobody under a `hearth` alert.
+   */
+  private freeKeptGoods(): void {
+    if (this.readers.has('16') && this.readers.of<{ alert?(): string }>('16').alert?.() === 'hearth') return;
+    for (const id of this.ids) {
+      const job = this.jobs.get(id) as Job;
+      if (this.typeId(job) !== 'build' && job.producer !== 'workshops') continue;
+      const left = job.state === 'open' || (job.state === 'blocked' && LEFT_LYING.includes(job.blockedReason ?? ''));
+      if (!left || this.now - Math.max(job.claimedTick, job.createdTick) < TICKS_PER_DAY || !job.inputs.some((input) => input.delivered.length > 0)) {
+        delete job.data['keptDays'];
+        continue;
+      }
+      const days = Number(job.data['keptDays'] ?? 0) + 1;
+      if (days < GOODS_KEPT_DAYS) {
+        job.data['keptDays'] = days;
+        continue;
+      }
+      delete job.data['keptDays'];
+      this.releaseReservations(job);
+      for (const input of job.inputs) input.delivered = [];
     }
   }
 
@@ -3305,6 +3336,7 @@ export class JobBoard implements JobsApi, JobSink {
         }
         for (const producer of this.producers) producer.produce(ctx, this);
         this.lapseReservations();
+        if (ctx.tick % TICKS_PER_DAY === 0) this.freeKeptGoods();
         this.releaseAbsentHolders();
         this.stepFaces();
         if (ctx.tick % TICKS_PER_HOUR === 0) {
