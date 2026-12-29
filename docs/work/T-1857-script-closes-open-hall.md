@@ -12,9 +12,12 @@ The script began a cistern in hall p1-2 and never finished it. Its floodgate sto
 
 - The stair of a cistern is dug only once the floodgate stands, where its foot would come beside the floodgate's tile (`cistern-well.ts`). In p1-2 it did: the tunnel there is three tiles long.
 - A floodgate whose building has nothing left to be built of is ordered again; one that is broken or taken away before the brook comes in is placed again.
-- The way in that the Hearth alert names is closed once the alert is Calm and nobody hostile is on the map (`three_years_open_way.ts`): the wall or door under way there first, a door set to lock on alert, else a wall on the first floor inside, or a door where a wall would cut off part of the hall. It looks again once a day until the hall is shut.
+- The way in that the Hearth alert names is closed once the alert is Calm and nobody hostile is on the map (`three_years_open_way.ts`): the wall or door under way there first, a door set to lock on alert, else a wall on the first floor inside, or a door where a wall would cut off part of the hall. It looks again once a day until the hall is shut. A way named only while the second line's doors stand open for the hall's own is remembered: in p3-1 a cave farm open to the hillside led to the stair's foot, and three raids looted the hall by it.
+- The gate's doors are ordered once, before every other order at the mason's (`orderDoors`). In p4-1 two studies, a slab and three coffins went before the standing door order; the gate stood without doors to day 62, and the raid of that day killed all eleven.
 
-Tests: `test/unit/t1857-script-closes-open-hall.test.ts`, three, each failing without its mend.
+The last two were found by reading the first base sweep (run 52556264898), where the mend of the way in had not once been used.
+
+Tests: `test/unit/t1857-script-closes-open-hall.test.ts`, five, each failing without its mend.
 
 ## The base sweep: the plan
 
@@ -38,6 +41,10 @@ Written before any of its results were read.
 
 Whole halls part company at the first changed roll, so a difference between two sweeps is mostly chance: what the interval holds to be zero is reported as not shown, not as no change.
 
+### Added after the first run was read
+
+Run 52556264898 is read as planned against f09211090, and the arms (run 52582674272) against it: the three share one script. It is no base for later sweeps, for the script has changed since. So the twelve halls are played once more on the mended script with the batch of 12-29 merged in (T-NEW faults in fights, in work, in drawing; play-test 63), and that run is the base. Nothing is concluded from the difference between the two but whether anything is broken.
+
 ## Progress
 
-- 2026-12-29: the script's mend, its tests, the long halls and the plan are committed. The base sweep is run 52556264898 of Measure (six jobs: today and f09211090, two halls a job). The arms are the branches `t-new-base-arm-pain`, `-curve` and `-meals` (nine jobs, four halls a job), started when the base has two jobs or fewer to go. Left: read both with `scripts/halls-compare.mjs`, the report, `docs/balance-status.md`, CI.
+- 2026-12-29: the script's mend, its tests, the long halls and the plan are committed. The base sweep is run 52556264898 of Measure (six jobs: today and f09211090, two halls a job). The arms are the branches `t-new-base-arm-pain`, `-curve` and `-meals` (nine jobs, four halls a job), started when the base has two jobs or fewer to go. The arms are run 52582674272. The lasting base is started when a slot is free, and named here. Left: read all three with `scripts/halls-compare.mjs`, the report, `docs/balance-status.md`, CI.
