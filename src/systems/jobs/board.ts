@@ -21,6 +21,7 @@ import { CRITICAL } from '@systems/dwarves/needs';
 import { keptGround, placesNotPast, supplyPlaces } from '@systems/dwarves/foe-ground';
 import { shelterArea, type ShelterArea } from '@systems/dwarves/shelter';
 import { AMMO_FETCH } from '@systems/foraging/constants';
+import type { ForagingReader } from '@systems/foraging';
 import { BANDAGE_TICKS, BLOOD_DEATH_PERCENT, CARE_PARTY_MIN, HEALTH_TICKS } from '@systems/health/constants';
 import { bleedsOn, medicNear } from '@systems/health/wounds';
 import { DeathPlaces, type DeathView } from './death-place';
@@ -878,14 +879,19 @@ export class JobBoard implements JobsApi, JobSink {
   /**
    * Why an open job cannot be worked by anyone right now: `no_worker` when no dwarf has its labor,
    * `unreachable` when no dwarf with the labor shares a label with a stand tile, `kept_out` when it lies in a
-   * cavern that nobody goes to now ({@link keptOut}); null otherwise.
+   * cavern that nobody goes to now ({@link keptOut}), `no_hunter` when it is the hunt of a beast that nobody with
+   * the labor may go after now ({@link standsUp}); null otherwise.
    */
   openProblem(job: Job): string | null {
     if (this.keptOut(job)) return this.keptReason(job);
     const labor = this.jobLabor(job);
     if (labor === 0) return null;
-    const seats = this.laborSeats(labor);
+    let seats = this.laborSeats(labor);
     if (seats === null) return 'no_worker';
+    if (this.fierceHunt(job) !== null) {
+      seats = this.seatsOf((w) => this.laborEnabled(w, labor) && this.standsUp(job, w));
+      if (seats === null) return 'no_hunter';
+    }
     // Some worker with the labor reaches a stand tile (`reachableStands` non-empty): a stand tile in its label and pocket.
     const bed = this.carryBed(job);
     if (bed >= 0 && !(this.enterable(bed) && this.seated(seats, bed))) return 'unreachable';
@@ -901,10 +907,17 @@ export class JobBoard implements JobsApi, JobSink {
   private laborSeats(labor: number): ReadonlyMap<number, ReadonlySet<number>> | null {
     const kept = this.seatsMemo?.get(labor);
     if (kept !== undefined) return kept;
+    const out = this.seatsOf((w) => labor === 0 || this.laborEnabled(w, labor));
+    this.seatsMemo?.set(labor, out);
+    return out;
+  }
+
+  /** Where the living workers that `takes` names stand, as {@link laborSeats} gives them; null when it names none. */
+  private seatsOf(takes: (workerId: EntityId) => boolean): ReadonlyMap<number, ReadonlySet<number>> | null {
     let any = false;
     const seats = new Map<number, Set<number>>();
     for (const w of this.workers()) {
-      if (labor !== 0 && !this.laborEnabled(w, labor)) continue;
+      if (!takes(w)) continue;
       any = true;
       const at = this.workerTile(w);
       if (at < 0) continue;
@@ -916,9 +929,30 @@ export class JobBoard implements JobsApi, JobSink {
       }
       pockets.add(this.pocketOf(at));
     }
-    const out = any ? seats : null;
-    this.seatsMemo?.set(labor, out);
-    return out;
+    return any ? seats : null;
+  }
+
+  /** 09's reader, for the hunt of a living beast that fights back; null for any other job. */
+  private fierceHunt(job: Job): ForagingReader | null {
+    if (this.typeId(job) !== 'hunt' || !this.readers.has('09')) return null;
+    const quarry = Number(job.data['animal'] ?? job.target.ref);
+    // One that is dead is a carcass to bring in.
+    if (!this.world.entities.alive(quarry) || typeof job.data['diedTick'] === 'number') return null;
+    const hunts = this.readers.of<ForagingReader>('09');
+    return hunts.huntSkill(this.world.entities.get(quarry, C.Creature)?.species ?? 0) > 0 ? hunts : null;
+  }
+
+  /** 09 § Hunting, *What fights back*: whether the worker may go on this hunt; true for any other job. */
+  private standsUp(job: Job, workerId: EntityId): boolean {
+    return this.fierceHunt(job)?.mayHunt(workerId, Number(job.data['animal'] ?? job.target.ref)) ?? true;
+  }
+
+  /** An open hunt that nobody may go on any more says so (`no_hunter`). */
+  private setHuntsAside(): void {
+    for (const id of [...this.ids]) {
+      const job = this.jobs.get(id);
+      if (job?.state === 'open' && this.fierceHunt(job) !== null && this.openProblem(job) === 'no_hunter') this.block(job, 'no_hunter');
+    }
   }
 
   /** Whether a tile shares the label and pocket of one of `laborSeats`'s workers. */
@@ -1053,7 +1087,7 @@ export class JobBoard implements JobsApi, JobSink {
         job.retryTick = this.now + this.retryWait(job);
         continue;
       }
-      if (reason === 'no_worker' || reason === 'unreachable' || reason === 'turned_back' || reason === 'kept_out' || reason === 'death_place') {
+      if (reason === 'no_worker' || reason === 'unreachable' || reason === 'turned_back' || reason === 'kept_out' || reason === 'death_place' || reason === 'no_hunter') {
         const kept = reason === 'kept_out' || reason === 'death_place';
         const still = this.openProblem(job) ?? (kept && this.wantsKept(job) ? this.keptReason(job) : null);
         if (kept && still !== 'kept_out' && still !== 'death_place') delete job.data['keptInput'];
@@ -1818,7 +1852,7 @@ export class JobBoard implements JobsApi, JobSink {
           availability = { plain: false, tools: [], restricted: [] };
           byLabor.set(labor, availability);
         }
-        if (this.typeId(job) === CARRY_PATIENT || job.data['assignedWorker'] !== undefined || job.data['minSkill'] !== undefined || job.data['toolMaterial'] !== undefined || this.handOf(job) !== 0) {
+        if (this.typeId(job) === CARRY_PATIENT || job.data['assignedWorker'] !== undefined || job.data['minSkill'] !== undefined || job.data['toolMaterial'] !== undefined || this.handOf(job) !== 0 || this.fierceHunt(job) !== null) {
           availability.restricted.push(job);
         } else if (job.tool === null) {
           availability.plain = true;
@@ -2423,7 +2457,7 @@ export class JobBoard implements JobsApi, JobSink {
     if (this.heldByParty(job, workerId)) return false;
     if (this.nearFire(job, workerId)) return false;
     if (this.underFire(job, workerId)) return false;
-    if (!this.meantFor(job, workerId)) return false;
+    if (!this.meantFor(job, workerId) || !this.standsUp(job, workerId)) return false;
     if (this.toolHeldElsewhere(job, workerId, this.jobLabor(job))) return false;
     // A soldier with an axe in hand would fetch a launcher it cannot shoot (11 § Assignment, step 5).
     if (job.tool === 'ranged' && this.items.wieldsOtherWeapon?.(workerId) === true) return false;
@@ -3141,6 +3175,7 @@ export class JobBoard implements JobsApi, JobSink {
         this.releaseAbsentHolders();
         this.stepFaces();
         if (ctx.tick % TICKS_PER_HOUR === 0) {
+          this.setHuntsAside();
           for (const p of this.deaths.look()) ctx.emit({ type: 'DeadAwaited', id: p.id, name: p.name, tile: p.tile, beast: p.beast, how: 'over' });
           if (this.deaths.shut() !== null) this.setAsideKeptOut();
           else this.setDownBelow();

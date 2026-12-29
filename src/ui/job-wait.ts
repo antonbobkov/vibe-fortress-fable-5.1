@@ -24,6 +24,7 @@ import type { ReaderSet } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
+import type { ForagingReader } from '@systems/foraging';
 import type { HealthReader } from '@systems/health';
 import type { ItemsReader } from '@systems/items';
 import type { Job, JobsReader } from '@systems/jobs';
@@ -201,7 +202,10 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
   const name = (id: EntityId): string => env.readers.entities.get(id, C.Creature)?.name ?? '';
   const assigned = typeof job.data['assignedWorker'] === 'number' ? job.data['assignedWorker'] : 0;
   const withLabor = jobs.workersWithLabor(laborId).filter((id) => env.readers.entities.alive(id));
-  const workers = assigned !== 0 ? withLabor.filter((id) => id === assigned) : withLabor;
+  // 09 § Hunting, *What fights back*: a hunt is asked of those who may go on it (with none it is blocked `no_hunter` within the hour).
+  const quarry = typeof job.data['animal'] === 'number' && laborId === 'hunting' && env.readers.has('09') ? job.data['animal'] : 0;
+  const may = quarry === 0 ? withLabor : withLabor.filter((id) => env.readers.of<ForagingReader>('09').mayHunt(id, quarry));
+  const workers = assigned !== 0 ? withLabor.filter((id) => id === assigned) : may.length > 0 ? may : withLabor;
   if (workers.length === 0) {
     return assigned !== 0 && env.readers.entities.alive(assigned)
       ? { reason: 'no_labor', text: s.get('ui.job_wait.no_labor_for', { name: name(assigned), labor }) }

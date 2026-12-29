@@ -50,6 +50,7 @@ import { actionText, contextTitle } from './panels/help';
 import { foodFor } from './larder-days';
 import { deathWaitWords } from './death-places';
 import { theBeasts } from './keep-out';
+import { fierceBlock } from './fierce-game';
 import type { ThreatsReader } from '@systems/threats';
 import { otherBedsFor } from './other-beds';
 import { bridgeBlocking, joinedToHall } from './bridge-landing';
@@ -1709,6 +1710,7 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): JobBlockText {
     const many = beasts.length > 1 ? '_many' : '';
     return { short: s.get('ui.jobs.reason.kept_out'), long: s.get(job.data?.['keptInput'] === true ? `ui.jobs.reason_long.kept_out_input${many}` : `ui.jobs.reason_long.kept_out${many}`, { what }) };
   }
+  if (reason === 'no_hunter') return fierceBlock(env, Number(job.data?.['animal'] ?? job.target?.ref ?? 0));
   if (reason === 'no_worker') {
     const laborId = env.registry.table<{ id: string; labor?: string }>('jobTypes').byIndex(job.type)?.labor ?? '';
     const labor = env.registry.table<NamedRow>('labors').byId(laborId)?.name;
