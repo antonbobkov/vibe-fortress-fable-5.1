@@ -17,6 +17,7 @@ import {
   readJsonSection,
   readSave,
   rollAutosaves,
+  rollSnapshots,
   writeSave,
   type SaveHeader,
 } from '@app/save-manager';
@@ -142,6 +143,24 @@ describe('T-M2-11 save store', () => {
     }
     const ids = (await saves.list()).map((s) => s.id).sort();
     expect(ids).toEqual(['auto-1-2', 'auto-1-3', 'auto-1-4', 'auto-1-5', 'manual-1']);
+  });
+
+  it('keeps the autosave of a hall just begun beside those of an older hall, and overwrites the snapshot written first', async () => {
+    let clock = 0;
+    const saves = new SaveManager(new MemoryStorage(), () => (clock += 1));
+    const empty = [jsonSection('world', {})];
+    for (let k = 0; k < 4; k += 1) {
+      await saves.write(`auto-9-${k}`, await writeSave(header(k, 'auto', 400_000 + k), empty));
+      await saves.write(`snapshot-${k}`, await writeSave(header(k, 'snapshot', 400_000 + k), empty));
+    }
+    for (let k = 1; k <= 2; k += 1) {
+      await saves.write(`auto-1-${k}`, await writeSave(header(k, 'auto', 1000 * k), empty));
+      await rollAutosaves(saves);
+      const slot = await rollSnapshots(saves);
+      expect(slot).toBe(`snapshot-${k - 1}`);
+      await saves.write(slot, await writeSave(header(k, 'snapshot', 1000 * k), empty));
+    }
+    expect((await saves.list()).filter((s) => s.header.kind === 'auto').map((s) => s.id).sort()).toEqual(['auto-1-1', 'auto-1-2', 'auto-9-2', 'auto-9-3']);
   });
 
   it('lists headers without inflating a body: a save with a corrupt body is still listed', async () => {

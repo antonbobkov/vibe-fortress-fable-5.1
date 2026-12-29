@@ -37,7 +37,7 @@ export function cavernOf({ world: { entities, map } }: Pick<KeepOutView, 'world'
 type Place = { readonly world: { readonly map: Map3D }; readonly readers: ReaderSetLike };
 
 /** A tile to stand on at the hearth, or beside it; undefined with none. */
-function hearthSide({ world: { map }, readers }: Place): TileIndex | undefined {
+export function hearthSide({ world: { map }, readers }: Place): TileIndex | undefined {
   if (!readers.has('pathing') || !readers.has('14')) return undefined;
   const buildings = readers.of<BuildingsReader>('14');
   const hearth = buildings.get(buildings.hearth())?.footprint[0];
@@ -54,21 +54,23 @@ export function shutOffBy({ world: { map }, readers }: Place, cavern: number): T
   const from = hearthSide({ world: { map }, readers });
   const { pathing } = readers;
   if (from === undefined || onCavernGround(map, from, cavern)) return [];
-  const hall = pathing.labelOf(from, 'walker');
   const edges = pathing.searchEdges('walker');
   const met = new Uint8Array(map.tileCount);
   met[from] = 1;
   const queue = [from];
+  const out: TileIndex[] = [];
   for (let k = 0; k < queue.length; k += 1) edges(queue[k] as TileIndex, (to) => {
     if (met[to] === 1) return;
     met[to] = 1;
-    if (!onCavernGround(map, to, cavern)) queue.push(to);
+    (onCavernGround(map, to, cavern) ? out : queue).push(to);
   });
-  const out: TileIndex[] = [];
-  for (let t = 0; t < map.tileCount; t += 1) {
-    if (pathing.labelOf(t, 'walker') === hall && (met[t] !== 1 || onCavernGround(map, t, cavern))) out.push(t);
-  }
-  return out;
+  // On from the ground that was come to: what is met only now lies on the hearth's walk behind it.
+  for (let k = 0; k < out.length; k += 1) edges(out[k] as TileIndex, (to) => {
+    if (met[to] === 1) return;
+    met[to] = 1;
+    out.push(to);
+  });
+  return out.sort((a, b) => a - b);
 }
 
 /** Steps of one leg of the way up ({@link WaysUp.leg}), and how near the hearth it ends. */

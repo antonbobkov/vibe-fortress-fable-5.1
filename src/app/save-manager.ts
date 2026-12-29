@@ -478,8 +478,8 @@ export const SNAPSHOTS_KEPT = 4;
 
 /**
  * Returns the next snapshot id to write (`snapshot-<n>`), rolling across slots 0..(keep - 1).
- * Unused slots < keep are filled first (ascending). Once all slots exist, the slot with
- * the oldest header tick is chosen. Any snapshot slot >= keep is pruned.
+ * Unused slots < keep are filled first (ascending). Once all slots exist, the one written first is
+ * chosen, whichever fortress it is of. Any snapshot slot >= keep is pruned.
  */
 export async function rollSnapshots(saves: SaveManager, keep: number = SNAPSHOTS_KEPT): Promise<string> {
   const all = await saves.list();
@@ -512,18 +512,18 @@ export async function rollSnapshots(saves: SaveManager, keep: number = SNAPSHOTS
     }
   }
 
-  // All slots 0..(keep - 1) exist: pick the oldest by calendar tick
-  valid.sort((a, b) => a.header.calendar.tick - b.header.calendar.tick || a.id.localeCompare(b.id));
-  return (valid[0] as { id: string }).id;
+  // All slots 0..(keep - 1) exist: pick the one written first
+  return valid.reduce((first, s) => (writtenAfter(first, s) ? s : first)).id;
 }
 
 /**
- * "Older ones are deleted": every autosave beyond the {@link AUTOSAVES_KEPT} newest (by tick).
+ * "Older ones are deleted": every autosave beyond the {@link AUTOSAVES_KEPT} written last. The calendar does not
+ * say which those are: a hall just begun is years behind the one before it, and its autosave is the newest there is.
  * "A manual save is never deleted automatically." Returns the ids deleted.
  */
 export async function rollAutosaves(saves: SaveManager, keep: number = AUTOSAVES_KEPT): Promise<string[]> {
   const autos = (await saves.list()).filter((s) => s.header.kind === 'auto');
-  autos.sort((a, b) => b.header.calendar.tick - a.header.calendar.tick || (a.id < b.id ? 1 : -1));
+  autos.sort((a, b) => (writtenAfter(a, b) ? -1 : 1));
   const doomed = autos.slice(keep).map((s) => s.id);
   for (const id of doomed) await saves.delete(id);
   return doomed;
