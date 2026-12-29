@@ -808,6 +808,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.caravan_leaving_asleep` | "The {civ} caravan leaves tomorrow, and its merchants lie unconscious: no trade unless one wakes before then." |
 | `announce.caravan_leaving_waiting` | "The {civ} caravan leaves tomorrow: build a trade depot it can reach." |
 | `announce.caravan_depot_lost` | "The {civ} caravan has no depot to trade at: build another before it leaves." |
+| `announce.caravan_shut_out` | "The way to {depot} is shut: the {civ} caravan waits outside, and leaves in {days\|day\|days} if nobody opens it." |
 | `announce.caravan_leaving_raiders` | "Raiders are at the depot, and the {civ} caravan has no guard to stand up to them: it packs up and leaves." |
 | `announce.caravan_leaving_downed` | "One of the {civ} caravan lies unconscious and does not get up: it turns back with its goods." |
 | `announce.caravan_leaving_stray` | "A merchant of the {civ} caravan has died of a shot gone astray: it packs up its goods and goes home." |

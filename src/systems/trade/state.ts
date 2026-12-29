@@ -22,7 +22,7 @@ export interface ReputationEntry { tick: number; civ: Civ; delta: number; reason
 export interface ActiveCaravan {
   partyId: EntityId;
   civ: Civ;
-  /** `stranded`: its depot is gone, and it waits where it stands for another (T-1577). */
+  /** `stranded`: its depot is gone (T-1577), or the way to it is shut, and it waits where it stands for one it can reach. */
   state: 'toDepot' | 'waiting' | 'unload' | 'atDepot' | 'stranded' | 'pack' | 'leave';
   depotId: EntityId;
   edgeTile: number;
