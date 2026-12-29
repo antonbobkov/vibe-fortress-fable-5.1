@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
+import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { CombatReader, SquadWithId } from '@systems/combat';
@@ -25,6 +26,14 @@ function soldierMiner(w: TestWorld): void {
   const squad = combat.squads()[0] as SquadWithId;
   expect(w.game.world.applyCommand({ type: 'SetSquadMembers', squadId: squad.id, members: [miner] }).ok).toBe(true);
   expect(w.game.world.applyCommand({ type: 'SetSquadMode', squadId: squad.id, mode: 'active' }).ok).toBe(true);
+}
+
+/** Time passes and the miner lives: with nobody left to dig, the job would be blocked `no_worker` (11 § Blocking and retry, *Cut off*). */
+function pass(w: TestWorld, ticks: number): void {
+  for (let left = ticks; left > 0; left -= 50) {
+    for (const id of w.readers.entities.with(C.Labors)) for (const need of ['hunger', 'thirst', 'rest'] as const) w.setNeed(id, need, 0);
+    w.step(Math.min(50, left));
+  }
 }
 
 /**
@@ -50,7 +59,7 @@ describe('T-911 a dig that waits is raised', () => {
     const first = job();
     expect(first?.state).toBe('open');
     expect(first?.priority).toBe(ROUTINE);
-    w.step(DIG_RAISE_AFTER_DAYS * TICKS_PER_DAY - 10);
+    pass(w, DIG_RAISE_AFTER_DAYS * TICKS_PER_DAY - 10);
     raiseWaitingDigs(w);
     w.step(1);
     expect(job()?.priority, 'not before DIG_RAISE_AFTER_DAYS').toBe(ROUTINE);
@@ -61,7 +70,7 @@ describe('T-911 a dig that waits is raised', () => {
     expect(job()?.priority).toBe(ROUTINE - 1);
     expect(w.map.designationPriorityAt(wall), 'the tile keeps the raise').toBe(ROUTINE - 1);
     for (let k = 0; k < 3; k += 1) {
-      w.step(DIG_RAISE_AFTER_DAYS * TICKS_PER_DAY);
+      pass(w, DIG_RAISE_AFTER_DAYS * TICKS_PER_DAY);
       raiseWaitingDigs(w);
     }
     w.step(1);
@@ -70,7 +79,7 @@ describe('T-911 a dig that waits is raised', () => {
 
   it('a dig already ahead of routine work is left as it is', () => {
     const { w, job } = waitingDig('t911-ahead', KIT_FIRST);
-    w.step(2 * DIG_RAISE_AFTER_DAYS * TICKS_PER_DAY);
+    pass(w, 2 * DIG_RAISE_AFTER_DAYS * TICKS_PER_DAY);
     raiseWaitingDigs(w);
     w.step(1);
     expect(job()?.priority).toBe(KIT_FIRST);
