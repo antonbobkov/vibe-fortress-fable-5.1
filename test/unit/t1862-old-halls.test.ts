@@ -311,6 +311,35 @@ describe('T-1862 a drink on the far side of the foe', () => {
   });
 });
 
+describe('T-1862 the one drink there is', () => {
+  it('a hall of thirsty dwarves finds whether a way leads to it by few steps, and one that is shut off by one search', () => {
+    const w = flat('thirst');
+    const dwarves = Array.from({ length: 6 }, (_, k) => w.spawnDwarf({ at: w.index(4 + k, 40, Z) }));
+    const at = (k: number): TileIndex => w.index(4 + k, 40, Z);
+    // The foe holds a strip across the land but for its north end, and a ring round one place.
+    const foe = new Set<TileIndex>();
+    for (let y = 6; y < w.map.h; y += 1) foe.add(w.index(20, y, Z));
+    for (let y = 60; y <= 64; y += 1) for (let x = 60; x <= 64; x += 1) if (x !== 62 || y !== 62) foe.add(w.index(x, y, Z));
+    const edges = w.readers.pathing.searchEdges('walker', { faction: 'fortress' });
+    const reached = new Set<TileIndex>([at(0)]);
+    for (const t of reached) edges(t, (to) => { if (!foe.has(to)) reached.add(to); });
+    const counted = walked(w);
+    const view = { world: w.game.world, readers: counted.readers } as never;
+    const [barrel, shut] = [w.index(24, 30, Z), w.index(62, 62, Z)];
+    for (const [k, id] of dwarves.entries()) expect(new WayRoundFoe(view, id, at(k), foe).nearest([barrel])).toBe(0);
+    expect(counted.count()).toBeLessThan(reached.size / 2);
+    const before = counted.count();
+    for (const [k, id] of dwarves.entries()) expect(new WayRoundFoe(view, id, at(k), foe).nearest([shut])).toBe(-1);
+    expect(counted.count() - before).toBeLessThanOrEqual(reached.size);
+    // The same as the whole walk says, for whatever place, one way asked of place after place too.
+    const one = new WayRoundFoe(view, dwarves[0]!, at(0), foe);
+    for (let t = w.index(0, 0, Z); t < w.index(0, 0, Z) + w.map.w * w.map.h; t += 131) {
+      expect(new WayRoundFoe(view, dwarves[1]!, at(1), foe).nearest([t])).toBe(reached.has(t) ? 0 : -1);
+      expect(one.nearest([t])).toBe(reached.has(t) ? 0 : -1);
+    }
+  });
+});
+
 describe('T-1862 a wave comes on', () => {
   it('by its own side of the map, and the others are not walked to', () => {
     const w = flat('wave');
