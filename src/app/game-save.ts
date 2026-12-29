@@ -17,6 +17,7 @@ import { C } from '@core/components';
 import type { ComponentType, EntityKind } from '@core/entities';
 import { idsToStrings, referencedIds, stringsToIds } from '@core/id-fields';
 import { Map3D } from '@core/map3d';
+import { canonicalKeys, jsonPieces, serializeJson } from '@core/serialize';
 import type { MovementState } from '@core/movement';
 import type { PendingConnectivityState } from '@core/connectivity';
 import type { PathfinderState } from '@core/pathfinding';
@@ -26,17 +27,20 @@ import type { RngState } from '@core/rng';
 import type { Registry } from '@core/registry';
 import type { FortressState, Labors, Skills } from '@core/components';
 import type { ArrivalResult, LocalMapSpec } from '@systems/embark';
+import type { SortiesStateV1 } from '@systems/sorties/state';
 import type { WorldMap } from '@systems/worldgen';
 import { HeadlessGame, FLAT_TEST_SPEC } from './headless';
 import {
   checkContent,
   contentSourceOf,
   jsonSection,
+  jsonSectionSteps,
   readJsonSection,
   readSave,
+  packSections,
   readTypedSection,
+  sealSave,
   typedSection,
-  writeSave,
   WordedError,
   type ContentCheck,
   type LoadedSave,
@@ -118,80 +122,104 @@ function specOf(game: HeadlessGame): LocalMapSpec {
   return (terrain.reader().spec() ?? FLAT_TEST_SPEC) as LocalMapSpec;
 }
 
-function entitiesSection(game: HeadlessGame): EntityStoreState {
+/** The text of the `entities` section ({@link EntityStoreState}), its keys in the canonical order, some rows of a table at a time. */
+function* entitiesPieces(game: HeadlessGame): Generator<string, void, undefined> {
   const store = game.world.entities;
   const registry = game.registry;
   const { slots, free } = store.exportSlots();
   const n = slots.length;
+  const tables = Array.from(store.componentTypes()).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  yield `{${keyText('components')}{`;
+  let before = '';
+  for (const type of tables) {
+    const table = store.store(type as ComponentType<unknown>);
+    const indices = table.indices();
+    if (type === C.Position || indices.length === 0) continue;
+    yield `${before}${JSON.stringify(type.name)}:[`;
+    before = ',';
+    for (let from = 0; from < indices.length; from += TABLE_ROWS) {
+      const rows: [number, unknown][] = [];
+      for (let k = from; k < Math.min(indices.length, from + TABLE_ROWS); k += 1) {
+        const index = indices[k] as number;
+        rows.push([index, idsToStrings(type.name, table.get(index), registry)]);
+      }
+      yield `${from === 0 ? '' : ','}${serializeJson(rows).slice(1, -1)}`;
+    }
+    yield ']';
+  }
   const positionX = new Int16Array(n);
   const positionY = new Int16Array(n);
   const positionZ = new Int8Array(n).fill(-1);
-  const components: Record<string, [number, unknown][]> = {};
-  const types = store.componentTypes();
-  for (let t = 0; t < types.length; t += 1) {
-    const type = types[t] as ComponentType<unknown>;
-    const table = store.store(type);
-    const indices = table.indices();
-    if (type === C.Position) {
-      for (let k = 0; k < indices.length; k += 1) {
-        const index = indices[k] as number;
-        const p = table.get(index) as { x: number; y: number; z: number };
-        positionX[index] = p.x;
-        positionY[index] = p.y;
-        positionZ[index] = p.z;
-      }
-      continue;
-    }
-    if (indices.length === 0) continue;
-    const rows: [number, unknown][] = [];
-    for (let k = 0; k < indices.length; k += 1) {
-      const index = indices[k] as number;
-      rows.push([index, idsToStrings(type.name, table.get(index), registry)]);
-    }
-    components[type.name] = rows;
+  const places = store.store(C.Position);
+  for (const index of places.indices()) {
+    const p = places.get(index) as { x: number; y: number; z: number };
+    positionX[index] = p.x;
+    positionY[index] = p.y;
+    positionZ[index] = p.z;
   }
-  return { slots, free, components, positionX, positionY, positionZ };
+  yield `},${keyText('free')}`;
+  yield serializeJson(free);
+  for (const [key, axis] of Object.entries({ positionX, positionY, positionZ })) yield `,${keyText(key)}${serializeJson(axis)}`;
+  yield `,${keyText('slots')}`;
+  yield* jsonPieces(slots, 1);
+  yield '}';
 }
+
+/** A key of an object written out piece by piece. */
+const keyText = (key: string): string => `${JSON.stringify(key)}:`;
+/** Rows of a component's table written at a time. */
+const TABLE_ROWS = 256;
+/** How deep the `systems` section is opened: to the fight of a tale, `27.state.sorties[k].fight`, and a part of it. */
+const SYSTEMS_DEPTH = 6;
+/** The `world` section, to the regions of its map. */
+const WORLD_DEPTH = 3;
 
 /** Every section of `save-format.md` § Sections for a running game, in the documented order. */
 export function gameSections(game: HeadlessGame, options: Pick<SaveOptions, 'worldMap' | 'ui'> = {}): SaveSection[] {
+  const steps = gameSectionSteps(game, options);
+  for (;;) {
+    const step = steps.next();
+    if (step.done === true) return step.value;
+  }
+}
+
+/**
+ * {@link gameSections}, stopping between small pieces of the work, a few ms each in an old hall. Nothing of the game may
+ * change from the first step to the last.
+ */
+export function* gameSectionSteps(game: HeadlessGame, options: Pick<SaveOptions, 'worldMap' | 'ui'> = {}): Generator<undefined, SaveSection[], undefined> {
   const world = game.world;
   const map = game.map;
   const spec = specOf(game);
   const sections: SaveSection[] = [];
+  const worldMap = options.worldMap ?? game.worldMap;
   const worldSection: WorldSection = {
-    worldMap: options.worldMap ?? game.worldMap,
+    worldMap,
     regionId: spec.regionId,
     spec,
     mapSize: { w: map.w, h: map.h, d: map.d },
     arrival: game.arrival,
   };
-  sections.push(jsonSection('world', worldSection));
-  for (const grid of GRIDS) sections.push(typedSection(`map.${grid}`, map[grid]));
+  // What never changes once it is made is written out once: the world, and the fights of the tales.
+  const never = new Set<unknown>(worldMap === null ? [] : [worldMap]);
+  sections.push(yield* jsonSectionSteps('world', jsonPieces(worldSection, WORLD_DEPTH, never)));
+  for (const grid of GRIDS) {
+    sections.push(typedSection(`map.${grid}`, map[grid]));
+    yield undefined;
+  }
   sections.push(jsonSection('map.buildingAt', map.buildingEntries()));
   const fluidCounts = new Uint16Array(map.chunkCount);
   for (let c = 0; c < map.chunkCount; c += 1) fluidCounts[c] = map.chunk(c)?.activeFluidCount ?? 0;
   sections.push(typedSection('map.chunkFluidCounts', fluidCounts));
-  sections.push(jsonSection('entities', entitiesSection(game)));
+  yield undefined;
+  sections.push(yield* jsonSectionSteps('entities', entitiesPieces(game)));
   sections.push(jsonSection('fortress', world.fortress));
   sections.push(jsonSection('calendar', { tick: world.calendar.tick, isDaylight: world.calendar.isDaylight }));
   const rng: Record<string, [number, number, number, number]> = {};
   for (const { id, state } of world.rngState()) rng[id] = [state.s0, state.s1, state.s2, state.s3];
   sections.push(jsonSection('rng', rng));
-  const systems: Record<string, { stateVersion: number; state: unknown }> = {};
-  for (const system of world.scheduler.inOrder()) {
-    const state = system.serialize() as { stateVersion?: number } | null;
-    systems[system.id] = { stateVersion: state?.stateVersion ?? 1, state };
-  }
-  const pendingConnectivity = game.pathing.connectivity.savePendingState();
-  const pathing: PathingStateV1 = {
-    stateVersion: 1,
-    pathfinder: game.pathing.pathfinder.saveState(),
-    movement: game.movement.saveState(),
-    ...(pendingConnectivity === undefined ? {} : { pendingConnectivity }),
-  };
-  systems[PATHING_ID] = { stateVersion: 1, state: pathing };
-  sections.push(jsonSection('systems', systems));
+  sections.push(yield* jsonSectionSteps('systems', systemsPieces(game, never)));
+  yield undefined;
   sections.push(jsonSection('commandLog', world.commandLog.serialize()));
   const queues: QueuesSection = { events: world.events.peek().slice(), commands: world.commands.peek().slice() };
   sections.push(jsonSection('queues', queues));
@@ -199,11 +227,37 @@ export function gameSections(game: HeadlessGame, options: Pick<SaveOptions, 'wor
   return sections;
 }
 
+/** The text of the `systems` section, every system's state by its id in the canonical order. */
+function* systemsPieces(game: HeadlessGame, never: Set<unknown>): Generator<string, void, undefined> {
+  const states = new Map<string, () => { stateVersion?: number } | null>();
+  for (const system of game.world.scheduler.inOrder()) states.set(system.id, () => system.serialize() as { stateVersion?: number } | null);
+  states.set(PATHING_ID, () => {
+    const pendingConnectivity = game.pathing.connectivity.savePendingState();
+    const pathing: PathingStateV1 = {
+      stateVersion: 1,
+      pathfinder: game.pathing.pathfinder.saveState(),
+      movement: game.movement.saveState(),
+      ...(pendingConnectivity === undefined ? {} : { pendingConnectivity }),
+    };
+    return pathing;
+  });
+  let before = '{';
+  for (const id of canonicalKeys([...states.keys()])) {
+    const state = states.get(id)?.() ?? null;
+    if (id === '27') for (const { fight } of (state as SortiesStateV1 | null)?.sorties ?? []) if (fight !== undefined) never.add(fight);
+    yield `${before}${keyText(id)}{${keyText('state')}`;
+    yield* jsonPieces(state, SYSTEMS_DEPTH - 2, never);
+    yield `,${keyText('stateVersion')}${serializeJson(state?.stateVersion ?? 1)}}`;
+    before = ',';
+  }
+  yield '}';
+}
+
 /** `save-format.md` § Header JSON for a running game. */
 export function gameHeader(
   game: HeadlessGame,
   kind: SaveKind,
-  extras: { playTimeSeconds?: number; thumbnail?: SaveThumbnail; end?: SaveEnd } = {},
+  extras: { readonly playTimeSeconds?: number; readonly thumbnail?: SaveThumbnail; readonly end?: SaveEnd } = {},
 ): Omit<SaveHeader, 'formatVersion' | 'compressed'> {
   const world = game.world;
   const calendar = world.calendar;
@@ -228,13 +282,49 @@ export function gameHeader(
 
 /** Write a running game as a save container (`persistence.md` § Container format). */
 export async function saveGame(game: HeadlessGame, options: SaveOptions): Promise<Uint8Array> {
-  const sections = gameSections(game, options);
-  const header = gameHeader(game, options.kind, {
-    ...(options.playTimeSeconds === undefined ? {} : { playTimeSeconds: options.playTimeSeconds }),
-    ...(options.thumbnail === undefined ? {} : { thumbnail: options.thumbnail }),
-    ...(options.end === undefined ? {} : { end: options.end }),
-  });
-  return options.compress === undefined ? writeSave(header, sections) : writeSave(header, sections, options.compress);
+  const header = gameHeader(game, options.kind, options);
+  return sealSave(header, await packSections(gameSections(game, options), options.compress));
+}
+
+/**
+ * A save being taken: the sections of a game that stands still for it, made a slice at a time (`persistence.md`
+ * § Autosave and snapshots). Whoever must change the game before that is done has the rest made at once, by `finish`.
+ */
+export class SaveTaking {
+  private readonly steps: Generator<undefined, SaveSection[], undefined>;
+  private sections: SaveSection[] | null = null;
+  private failed: { readonly why: unknown } | null = null;
+
+  constructor(readonly game: HeadlessGame, options: Pick<SaveOptions, 'worldMap' | 'ui'>) {
+    this.steps = gameSectionSteps(game, options);
+  }
+
+  get done(): boolean {
+    return this.sections !== null || this.failed !== null;
+  }
+
+  private advance(): void {
+    try {
+      const step = this.steps.next();
+      if (step.done === true) this.sections = step.value;
+    } catch (why) {
+      this.failed = { why };
+    }
+  }
+
+  finish(): void {
+    while (!this.done) this.advance();
+  }
+
+  /** The work, for `inSlices`; what fails, whoever's step it was, fails here. */
+  *work(): Generator<void, SaveSection[], void> {
+    while (!this.done) {
+      this.advance();
+      yield;
+    }
+    if (this.failed !== null) throw this.failed.why;
+    return this.sections ?? [];
+  }
 }
 
 /** Refused by the load procedure; the message names what failed (`persistence.md` § Failure handling). */

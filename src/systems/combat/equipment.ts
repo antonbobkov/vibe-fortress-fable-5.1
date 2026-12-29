@@ -520,6 +520,27 @@ type ArmorSlot = (typeof ARMOR_SLOTS)[number];
 interface Ranked { readonly id: EntityId; readonly score: number; readonly at: number }
 const bestFirst = (a: Ranked, b: Ranked): number => b.score - a.score || a.at - b.at;
 
+/** The scores of the kit's makes, by the list they are of (`KitShelf.ranked`): the content alone decides them. */
+const makeScores = new WeakMap<Registry, Map<string, Map<number, number>>>();
+
+/** All that a score at a look at kit reads of an item but a channel or an artifact: type, material, quality, and whether it bears a stone. -1 for an artifact, which has a score of its own. */
+function makeOf(item: Item): number {
+  return item.art === undefined ? ((item.type * 4096 + item.material) * 16 + item.quality) * 2 + (item.enchant === undefined ? 0 : 1) : -1;
+}
+
+/** The items' places in the list, by their make. */
+function makesOf(entities: EntityStore, ids: readonly EntityId[]): ReadonlyMap<number, readonly number[]> {
+  const makes = new Map<number, number[]>();
+  ids.forEach((id, at) => {
+    const item = entities.get(id, C.Item);
+    const make = item === undefined ? -1 : makeOf(item);
+    const places = makes.get(make);
+    if (places === undefined) makes.set(make, [at]);
+    else places.push(at);
+  });
+  return makes;
+}
+
 /**
  * The slow ticks of 2026-12-27: a pool's items by each score that a look at kit asks for, highest first, those alike in
  * the pool's order. A pass over sixty soldiers scored each of some hundreds of pieces for each soldier and slot, at every
@@ -538,18 +559,37 @@ class KitShelf {
   private readonly tools = new Map<string, ToolNeed & { readonly free: number }>();
   private readonly work = new Map<string, number>();
   private toolsAt = kitMoves;
+  /** The places in the free pool of the items of each make. */
+  private makes: ReadonlyMap<number, readonly number[]> | null = null;
 
   constructor(private readonly ctx: TickContext, private readonly pool: KitPool) {}
 
-  /** The items with a score of 0 or more. */
-  private ranked(key: string, score: (itemId: EntityId) => number): readonly Ranked[] {
+  /**
+   * The items with a score of 0 or more. With `byMake` the score stands on the make alone (`makeOf`) and is asked for once
+   * for each make there is: every new thing in the fortress has all squads look at the kit.
+   */
+  private ranked(key: string, score: (itemId: EntityId) => number, byMake = true): readonly Ranked[] {
     const known = this.lists.get(key);
     if (known !== undefined) return known;
+    const { registry, world: { entities } } = this.ctx;
+    let scores = makeScores.get(registry);
+    if (scores === undefined) makeScores.set(registry, scores = new Map());
+    let made = scores.get(key);
+    if (made === undefined) scores.set(key, made = new Map());
+    const free = kitFree(entities, this.pool);
     const list: Ranked[] = [];
-    kitFree(this.ctx.world.entities, this.pool).forEach((id, at) => {
-      const sc = score(id);
-      if (sc >= 0) list.push({ id, score: sc, at });
-    });
+    this.makes ??= makesOf(entities, free);
+    for (const [make, places] of this.makes) {
+      const each = make < 0 || !byMake;
+      let sc = each ? undefined : made.get(make);
+      for (const at of places) {
+        const id = free[at] as EntityId;
+        if (each || sc === undefined) sc = score(id);
+        if (sc < 0 && !each) break;
+        if (sc >= 0) list.push({ id, score: sc, at });
+      }
+      if (!each && sc !== undefined) made.set(make, sc);
+    }
     list.sort(bestFirst);
     this.lists.set(key, list);
     return list;
@@ -559,7 +599,7 @@ class KitShelf {
     return this.ranked(`weapon ${preferredClass} ${ranged} ${drill} ${ownClass}`, (id) => scoreWeapon(this.ctx.registry, this.ctx.world.entities, id, preferredClass, ranged, drill, ownClass));
   }
 
-  channels(): readonly Ranked[] { return this.ranked('channel', (id) => channelScore(this.ctx, id)); }
+  channels(): readonly Ranked[] { return this.ranked('channel', (id) => channelScore(this.ctx, id), false); }
 
   shields(): readonly Ranked[] { return this.ranked('shield', (id) => scoreShield(this.ctx.registry, this.ctx.world.entities, id)); }
 
@@ -1139,10 +1179,22 @@ function slotTypes(registry: Registry): ReadonlySet<string> {
 
 /**
  * Item destruction clears references before another tick or a save can observe stale gear. Nobody is looked at for an
- * item that no slot can hold: a caravan leaves with hundreds of them in one tick.
+ * item that no slot can hold, nor for one that is not `named` ({@link itemsNamedByEquipment}): a caravan leaves with
+ * hundreds of them in one tick.
  */
-export function clearDestroyedEquipment(entities: EntityStore, registry: Registry, itemId: EntityId, typeId: string | undefined): void {
-  if (typeId === undefined || slotTypes(registry).has(typeId)) clearEquipmentNaming(entities, itemId);
+export function clearDestroyedEquipment(entities: EntityStore, registry: Registry, itemId: EntityId, typeId: string | undefined, named?: () => ReadonlySet<EntityId>): void {
+  if ((typeId === undefined || slotTypes(registry).has(typeId)) && named?.().has(itemId) !== false) clearEquipmentNaming(entities, itemId);
+}
+
+/** Every item that a slot of some creature's equipment names. */
+export function itemsNamedByEquipment(entities: EntityStore): ReadonlySet<EntityId> {
+  const named = new Set<EntityId>();
+  for (const id of entities.with(C.Equipment)) {
+    const equip = entities.get(id, C.Equipment);
+    if (equip === undefined) continue;
+    for (const itemId of [equip.weapon, equip.shield, equip.quiver, ...Object.values(equip.armor), ...Object.values(equip.clothing)]) named.add(itemId);
+  }
+  return named;
 }
 
 /**

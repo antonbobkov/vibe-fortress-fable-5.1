@@ -112,6 +112,8 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   private ctxRef: InitContext | null = null;
   private now: () => Tick = () => 0;
   private reach: readonly PlaceInReach[] | null = null;
+  /** What lies in a place in reach, drawn once: it follows from the world and the place alone. Not saved. */
+  private readonly holds = new WeakMap<PlaceInReach, readonly HeldGood[]>();
   private waveBuilt = PLACE_WAVE_BUILT;
   private readonly book = new GrudgeBook({
     nearest: (kinds, tick) => {
@@ -421,16 +423,23 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     };
     const fresh = this.inReach().filter((p) => !this.heard.has(placeKey(p)) && other(p));
     const rumours = this.nearest().filter((p) => p.known === 'rumoured' && other(p));
-    const lying = (p: PlaceInReach | HeardPlace): readonly HeldGood[] => ('goods' in p ? p.goods : drawHolds(this.map as WorldMap, p, this.registry));
-    const news = [...fresh, ...rumours].sort((a, b) => a.travel - b.travel).map((place) => ({ place, goods: lying(place) }));
+    const lying = (p: PlaceInReach | HeardPlace): readonly HeldGood[] => {
+      if ('goods' in p) return p.goods;
+      let goods = this.holds.get(p);
+      if (goods === undefined) this.holds.set(p, goods = drawHolds(this.map as WorldMap, p, this.registry));
+      return goods;
+    };
+    const news = [...fresh, ...rumours].sort((a, b) => a.travel - b.travel);
     const holds = (lack: string, goods: readonly HeldGood[]): boolean => goods.some((g) => goodAnswers(lack, g, this.registry));
     // § The first cave: the first raid a hall can make, before anything farther off, whatever lies there.
     const first = fresh.find((p) => p.first === true);
-    const wanted = this.lacks().filter((lack) => !this.answered(lack));
+    // What the hall does not know where to go for.
+    const told = this.nearest().flatMap((p) => this.view(p).goods ?? []);
+    const wanted = this.lacks().filter((lack) => !holds(lack, told));
     const lackAt = (most: number): readonly [PlaceInReach | HeardPlace, string] | undefined => {
       for (const lack of wanted) {
-        const has = news.find(({ place, goods }) => place.travel <= most && holds(lack, goods));
-        if (has !== undefined) return [has.place, lack];
+        const has = news.find((place) => place.travel <= most && holds(lack, lying(place)));
+        if (has !== undefined) return [has, lack];
       }
       return undefined;
     };
@@ -460,11 +469,6 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
   private lacks(): readonly string[] {
     const readers = this.ctxRef?.readers;
     return readers === undefined ? [] : hallLacks(readers, this.registry, this.map?.regions[this.hall]?.geology);
-  }
-
-  /** The hall knows where to go for it. */
-  private answered(lack: string): boolean {
-    return this.nearest().some((p) => (this.view(p).goods ?? []).some((g) => goodAnswers(lack, g, this.registry)));
   }
 
   private lairOf(species: string): PlaceInReach | undefined {
@@ -716,10 +720,11 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     return sortie === undefined ? undefined : { sortieId: sortie.id, place: sortie.order.place, until: sortie.due ?? 0 };
   }
 
+  /** All copied but the fights of the tales, which never change once they are told of: some 2 MB in an old hall. */
   serialize(): SortiesStateV1 {
     const grudges = this.book.serialize();
     return { stateVersion: 1, ...(this.heard.size === 0 ? {} : { places: Array.from(this.heard.values(), (p) => ({ ...p })) }),
-      ...(this.sorties.length === 0 ? {} : { sorties: structuredClone(this.sorties) }),
+      ...(this.sorties.length === 0 ? {} : { sorties: this.sorties.map(({ fight, ...s }) => ({ ...structuredClone(s), ...(fight === undefined ? {} : { fight }) })) }),
       ...(this.captivity.list().length === 0 ? {} : { held: this.captivity.list().map((h) => ({ ...h })) }),
       ...(grudges === undefined ? {} : { grudges }) };
   }

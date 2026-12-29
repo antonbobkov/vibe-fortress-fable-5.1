@@ -284,12 +284,22 @@ function answers(registry: Registry, filter: ItemFilter, it: Pick<Item, 'type' |
     && (filter.minQuality === undefined || (registry.table<ItemRow>('items').byIndex(it.type)?.quality === true && it.quality >= filter.minQuality));
 }
 
+/** What {@link answering} has found: the draw asks some thousand times for a few dozen matches, and the content does not change. */
+const ANSWERING = new WeakMap<Registry, Map<string, readonly number[]>>();
+
 /** The item types whose id or tags answer a recipe input's `match` (alternatives split on `|`). */
-function answering(registry: Registry, match: string): number[] {
-  const items = registry.table<ItemRow>('items');
-  const names = match.split('|');
-  return items.ids().filter((id) => names.includes(id) || (items.byId(id)?.tags ?? []).some((t) => names.includes(t)))
-    .map((id) => items.index(id));
+function answering(registry: Registry, match: string): readonly number[] {
+  let known = ANSWERING.get(registry);
+  if (known === undefined) ANSWERING.set(registry, known = new Map());
+  let types = known.get(match);
+  if (types === undefined) {
+    const items = registry.table<ItemRow>('items');
+    const names = match.split('|');
+    types = items.ids().filter((id) => names.includes(id) || (items.byId(id)?.tags ?? []).some((t) => names.includes(t)))
+      .map((id) => items.index(id));
+    known.set(match, types);
+  }
+  return types;
 }
 
 /** What the draw reads beyond the readers: the dwarves' skills and the stuffing of the fortress's items. */
@@ -306,6 +316,10 @@ export interface WhimFacts {
    * merchant's or foreign.
    */
   lyingInStock(match: (it: Item) => boolean): number;
+  /** The items that {@link lyingInStock} counts among. */
+  lying(): readonly Item[];
+  /** The facts of one moment ({@link momentFacts}): what is worked out from them holds as long as they do. */
+  readonly moment?: true;
 }
 
 /** Not in stock (available). */
@@ -313,8 +327,12 @@ export const HELD = ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | It
 /** Not the fortress's to count as lying in its stock: a dwarf's own, installed, a merchant's or foreign. */
 const NOT_LYING = ItemFlag.Owned | ItemFlag.Merchant | ItemFlag.Foreign | ItemFlag.Installed;
 
-/** The draw's facts from the dwarves' reader and the entities. */
+/** The draw's facts from the dwarves' reader and the entities, looked up each time they are asked. */
 export function whimFacts(dwarves: Pick<DwarvesReader, 'list' | 'skill'>, entities: Pick<EntityStore, 'with' | 'get'>): WhimFacts {
+  const lying = (): Item[] => entities.with(C.Item).flatMap((id) => {
+    const it = entities.get(id, C.Item);
+    return it === undefined || it.carriedBy !== 0 || (it.flags & NOT_LYING) !== 0 ? [] : [it];
+  });
   return {
     dwarves: dwarves.list().length,
     bestSkill: (skillId) => dwarves.list().reduce((best, id) => Math.max(best, dwarves.skill(id, skillId)), 0),
@@ -327,15 +345,30 @@ export function whimFacts(dwarves: Pick<DwarvesReader, 'list' | 'skill'>, entiti
       }
       return n;
     },
-    lyingInStock: (match) => {
-      let n = 0;
-      for (const id of entities.with(C.Item)) {
-        const it = entities.get(id, C.Item);
-        if (it === undefined || it.carriedBy !== 0 || (it.flags & NOT_LYING) !== 0 || !match(it)) continue;
-        n += it.count;
-      }
-      return n;
+    lying,
+    lyingInStock: (match) => lying().reduce((n, it) => (match(it) ? n + it.count : n), 0),
+  };
+}
+
+/**
+ * {@link whimFacts} for one moment, for one draw and no longer: each skill, and what lies in stock, is looked up once,
+ * however many wishes and recipes ask (a hall of a hundred with ten thousand things stood still for 30 ms).
+ */
+export function momentFacts(dwarves: Pick<DwarvesReader, 'list' | 'skill'>, entities: Pick<EntityStore, 'with' | 'get'>): WhimFacts {
+  const facts = whimFacts(dwarves, entities);
+  const best = new Map<string, number>();
+  let lies: readonly Item[] | null = null;
+  const lying = (): readonly Item[] => (lies ??= facts.lying());
+  return {
+    ...facts,
+    moment: true,
+    bestSkill: (skillId) => {
+      let level = best.get(skillId);
+      if (level === undefined) best.set(skillId, level = facts.bestSkill(skillId));
+      return level;
     },
+    lying,
+    lyingInStock: (match) => lying().reduce((n, it) => (match(it) ? n + it.count : n), 0),
   };
 }
 
@@ -362,6 +395,19 @@ interface Hand {
   readonly items: ItemsReader;
   readonly recipes: readonly RecipeRow[];
   readonly facts: WhimFacts;
+  /** What {@link inStock} has answered. */
+  readonly stock: Map<RecipeInput, boolean>;
+}
+
+/** The look at the fortress that goes with a moment's facts: one for all the wishes of a draw. */
+const HANDS = new WeakMap<WhimFacts, Hand>();
+
+function handOf(readers: ReaderSetLike, registry: Registry, facts: WhimFacts): Hand {
+  const known = HANDS.get(facts);
+  if (known !== undefined) return known;
+  const hand: Hand = { registry, items: readers.of<ItemsReader>('13'), recipes: builtRecipes(readers, registry), facts, stock: new Map() };
+  if (facts.moment === true) HANDS.set(facts, hand);
+  return hand;
 }
 
 /** The recipes the fortress knows at its built workshops (a magma variant counts as its workshop), in registry order. */
@@ -384,6 +430,12 @@ function builtRecipes(readers: ReaderSetLike, registry: Registry): RecipeRow[] {
 
 /** `count` units answering a recipe input are in stock (available), of one material when it asks for the same. */
 function inStock(hand: Hand, input: RecipeInput): boolean {
+  let known = hand.stock.get(input);
+  if (known === undefined) hand.stock.set(input, known = lookInStock(hand, input));
+  return known;
+}
+
+function lookInStock(hand: Hand, input: RecipeInput): boolean {
   const filter = recipeInputFilter(hand.registry, input, NO_ORDER);
   if (input.sameMaterial !== true) return hand.items.countAvailable(filter) >= input.count;
   const materials = hand.registry.table('materials');
@@ -585,7 +637,7 @@ function itemPossible(readers: ReaderSetLike, registry: Registry, row: WhimRow, 
   if (filter === null || !readers.has('13') || !readers.has('14')) return false;
   const items13 = readers.of<ItemsReader>('13');
   const b14 = readers.of<BuildingsReader>('14');
-  const hand: Hand = { registry, items: items13, recipes: builtRecipes(readers, registry), facts };
+  const hand = handOf(readers, registry, facts);
   if (!stuffingAtHand(hand, readers, row)) return false;
   if ((row.kind !== 'stock' || row.count === 1) && items13.countAvailable(filter) > 0) return true;
   if (row.bedding !== undefined && b14.byType(row.item ?? '').some((id) => b14.get(id)?.state === 'built')) return true;

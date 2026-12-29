@@ -15,6 +15,7 @@ interface SimulationHost {
   newGame(spec: NewGameSpec): Promise<void>     // world seed, region, embark result
   load(save: SaveBlob): Promise<void>
   save(): Promise<SaveBlob>
+  saving: boolean                                // a save's sections are being taken; the frame loop runs no tick
   setSpeed(speed: 0 | 1 | 2 | 4): void           // 0 = paused
   speed(): 0 | 1 | 2 | 4
   submit(command: Command): void                 // next tick's command phase; immediate while paused
@@ -35,6 +36,7 @@ The app owns one `requestAnimationFrame` loop:
 onFrame(nowMs):
   if document.hidden: accumulatorMs = 0; lastFrameMs = nowMs; render(); return
   if speed == 0: accumulatorMs = 0; lastFrameMs = nowMs; render(); return      // a calm screen: at most every CALM_FRAME_MS
+  if host.saving: accumulatorMs = 0; lastFrameMs = nowMs; render(); return     // the game stands still for a save (persistence.md § Autosave and snapshots)
   tickIntervalMs = 1000 / (SIM_TICKS_PER_SECOND × speed)
   accumulatorMs += min(nowMs − lastFrameMs, 250)     // cap: a long stall does not cause a burst
   ticksThisFrame = 0
@@ -43,6 +45,7 @@ onFrame(nowMs):
     host.step(1)
     accumulatorMs −= tickIntervalMs
     ticksThisFrame += 1
+    if host.saving: accumulatorMs = 0; break            // the tick had a save taken
     if clock() − ticksStartMs ≥ MAX_TICK_MS_PER_FRAME: break
   if accumulatorMs ≥ tickIntervalMs or ticksThisFrame == MAX_TICKS_PER_FRAME:
     accumulatorMs = 0                                   // fell behind: run slower, never skip

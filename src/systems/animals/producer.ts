@@ -138,16 +138,32 @@ export class AnimalsProducer implements JobProducer {
 
   constructor(private readonly host: AnimalsProducerHost) {}
 
-  /** The tile a workshop is worked at: the `workTile` cell of its footprint, else its origin. */
-  private workshopTile(type: string): TileIndex {
+  /** The tiles the built workshops of a type are worked at: the `workTile` cell of each one's footprint, else its origin. */
+  private workshopTiles(type: string): TileIndex[] {
     const buildings = this.host.buildings();
-    if (buildings === null) return -1;
-    for (const id of buildings.byType(type)) {
+    if (buildings === null) return [];
+    return buildings.byType(type).flatMap((id) => {
       const b = buildings.get(id);
-      if (b === undefined || b.state !== 'built') continue;
-      return b.footprint[Math.min(b.footprint.length - 1, 4)] ?? b.origin;
-    }
-    return -1;
+      return b === undefined || b.state !== 'built' ? [] : [b.footprint[Math.min(b.footprint.length - 1, 4)] ?? b.origin];
+    });
+  }
+
+  /**
+   * `08` § Products: the workshop an animal is led to: the first it can walk to, else the first. Null when its job
+   * stands and stays as it is; a job that waits for a workshop that is gone, or for one the animal cannot walk to
+   * while it can to another, is called off and made anew.
+   */
+  private leadTo(sink: JobSink, key: string, animalId: EntityId, tiles: readonly TileIndex[]): TileIndex | null {
+    const to = (): TileIndex => (tiles.length < 2 ? undefined : tiles.find((t) => this.host.animalCanCome(animalId, t))) ?? tiles[0] as TileIndex;
+    const job = sink.byKey(key);
+    if (job === undefined) return to();
+    if (job.state !== 'open' && job.state !== 'blocked') return null;
+    const at = job.data['anchorTile'] as TileIndex;
+    if (tiles.includes(at) && (tiles.length < 2 || job.state === 'open' || this.host.animalCanCome(animalId, at))) return null;
+    const tile = to();
+    if (tile === at) return null;
+    sink.cancel(job.id, 'target_invalid');
+    return tile;
   }
 
   workCentiTicks(jobIn: unknown): number | undefined {
@@ -165,8 +181,8 @@ export class AnimalsProducer implements JobProducer {
     const buildings = this.host.buildings();
     if (buildings === null) return;
     // T-1433: a workshop's tile is looked up only when there is a job to place at it (14's `byType` reads every building).
-    const farm = this.host.ready.size === 0 ? -1 : this.workshopTile(FARMERS_WORKSHOP);
-    if (farm >= 0) {
+    const farms = this.host.ready.size === 0 ? [] : this.workshopTiles(FARMERS_WORKSHOP);
+    if (farms.length > 0) {
       for (const key of Array.from(this.host.ready.keys()).sort()) {
         const animalId = this.host.ready.get(key) as EntityId;
         const kind = key.slice(0, key.indexOf(':'));
@@ -182,7 +198,8 @@ export class AnimalsProducer implements JobProducer {
           if (sink.exists(key)) sink.cancelKey(key, 'target_gone');
           continue;
         }
-        if (sink.exists(key)) continue;
+        const farm = this.leadTo(sink, key, animalId, farms);
+        if (farm === null) continue;
         sink.create(key, {
           type,
           target: { kind: 'entity', ref: animalId },
@@ -201,15 +218,16 @@ export class AnimalsProducer implements JobProducer {
     }
     this.produceSales(sink);
     const marked = this.host.marked();
-    const butcher = marked.length === 0 ? -1 : this.workshopTile(BUTCHER_WORKSHOP);
-    if (butcher >= 0) for (const animalId of marked) {
+    const butchers = marked.length === 0 ? [] : this.workshopTiles(BUTCHER_WORKSHOP);
+    if (butchers.length > 0) for (const animalId of marked) {
       const key = slaughterKey(animalId);
-      if (sink.exists(key)) continue;
+      const butcher = this.leadTo(sink, key, animalId, butchers);
+      if (butcher === null) continue;
       sink.create(key, { type: 'slaughter', target: { kind: 'entity', ref: animalId }, workTile: butcher,
         data: { animal: animalId, anchorTile: butcher } });
     }
-    const kennel = this.host.pendingTrain.size === 0 && this.host.pendingTame.size === 0 ? -1 : this.workshopTile(KENNEL_WORKSHOP);
-    if (kennel >= 0) {
+    const kennels = this.host.pendingTrain.size === 0 && this.host.pendingTame.size === 0 ? [] : this.workshopTiles(KENNEL_WORKSHOP);
+    if (kennels.length > 0) {
       for (const [animalId, kind] of Array.from(this.host.pendingTrain.entries()).sort((a, b) => a[0] - b[0])) {
         if (!this.host.alive(animalId)) {
           this.host.clearPendingTrain(animalId);
@@ -223,7 +241,9 @@ export class AnimalsProducer implements JobProducer {
           if (sink.exists(key)) sink.cancelKey(key, 'target_gone');
           continue;
         }
-        if (sink.exists(key) || !this.host.animalOurs(animalId)) continue;
+        if (!this.host.animalOurs(animalId)) continue;
+        const kennel = this.leadTo(sink, key, animalId, kennels);
+        if (kennel === null) continue;
         sink.create(key, {
           type: 'train_animal',
           target: { kind: 'entity', ref: animalId },

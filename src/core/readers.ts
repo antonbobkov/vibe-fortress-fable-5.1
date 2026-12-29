@@ -21,6 +21,8 @@ export interface MapReader {
   readonly d: number;
   kindAt(i: TileIndex): TileKind;
   materialAt(i: TileIndex): number;
+  /** The stuff of the ground under a plant or a boulder where it is known apart from what lies beneath it: the place of a tale's (27). The hall's own map has none. */
+  groundUnder?(i: TileIndex): number | undefined;
   flagsAt(i: TileIndex): number;
   designationAt(i: TileIndex): Designation;
   designationPriorityAt(i: TileIndex): number;

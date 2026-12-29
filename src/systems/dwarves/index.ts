@@ -45,7 +45,7 @@ import { SMOKE_RADIUS } from '@systems/materials/constants';
 import { TALLOW_SMOKE_PERMILLE } from '@systems/buildings/constants';
 import { SMOKEHOUSE_HUNGER } from '@systems/workshops/constants';
 import { SMOKEHOUSE_RECIPES, dwarvesNear } from '@systems/morale/thoughts';
-import { WHIMS_STREAM, whimBed, whimFacts, whimMade, whimMet, whimPieces, whimProgress, whimRows, whimsToDraw, whimNear, whimNearer, type Whim, type WhimBed, type WhimFacts, type WhimRow } from './whims';
+import { WHIMS_STREAM, momentFacts, whimBed, whimFacts, whimMade, whimMet, whimPieces, whimProgress, whimRows, whimsToDraw, whimNear, whimNearer, type Whim, type WhimBed, type WhimFacts, type WhimRow } from './whims';
 import { Embers } from './embers';
 import { HarvestEvening } from './harvest';
 import { Midwinter } from './midwinter';
@@ -380,7 +380,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     if (thane === 0) return;
     this.wished = this.wished.filter(([, tick]) => ctx.tick - tick < WISH_AGAIN_TICKS);
     const when = { winter: seasonOf(ctx.tick) === WINTER, first: yearOf(ctx.tick) === 1 };
-    const facts = whimFacts(this.reader(), ctx.world.entities);
+    const facts = momentFacts(this.reader(), ctx.world.entities);
     const stuck = this.stuckWishes(ctx, facts, thane);
     const recent = new Set([...this.wished.map((w) => w[0]), ...this.gotBefore(ctx, thane)]);
     const possible = whimsToDraw(ctx.readers, ctx.registry, facts, thane, when, { id: previous, missed }, recent, stuck);
