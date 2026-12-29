@@ -19,6 +19,8 @@ function thirteen(): { h: RaidHall; party: readonly EntityId[]; asked: GameEvent
   const { guard } = fieldSquad(h.w, 'copper', 36, 40, Z);
   const sixth = h.w.spawnDwarf({ at: h.w.index(52, 42, Z) });
   expect(h.w.game.world.applyCommand({ type: 'SetSquadMembers', squadId: h.squad, members: [...h.fighters, sixth] } as never)).toEqual({ ok: true });
+  // They only train, as the squads of a hall at peace do.
+  for (const squadId of [h.squad, guard]) h.w.game.world.applyCommand({ type: 'SetSquadMode', squadId, mode: 'train' } as never);
   const asked: GameEvent[] = [];
   h.w.game.world.onEvents((batch: readonly GameEvent[]) => asked.push(...batch.filter((e) => e.type === 'SortieShort')));
   expect(h.send({ squads: [h.squad, guard], hands: [h.home[0]!] })).toBe('ok');
