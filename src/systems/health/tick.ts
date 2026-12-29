@@ -704,7 +704,7 @@ export function tickHealth(
     const healRate = effectValue(entities, id, 'heal_rate', ctx.tick);
     for (let partIdx = 0; partIdx < b.parts.length; partIdx += 1) {
       const part = b.parts[partIdx];
-      if (!part || part.destroyed) continue;
+      if (!part) continue;
 
       const remainingWounds: Wound[] = [];
       for (const w of part.wounds) {
@@ -735,7 +735,8 @@ export function tickHealth(
 
         if (w.healRemaining <= 0) {
           // Wound healed!
-          part.hp = Math.min(part.maxHp, part.hp + w.damage);
+          // A stump closes; the limb does not come back.
+          if (!part.destroyed) part.hp = Math.min(part.maxHp, part.hp + w.damage);
           if (w.type === 'fracture' && !w.splinted) {
             const slotName = BODY_SLOTS[partIdx];
             const permName = `badly_healed_${slotName}`;
@@ -765,6 +766,8 @@ export function tickHealth(
     if (remainingWoundCount === 0 && b.blood >= b.maxBlood && !stunned && venom === 0) {
       woundedSet.delete(id);
       lastAttacker.delete(id);
+      // Summed above with the wound that has just closed, and not summed again.
+      b.pain = 0;
     }
 
     const allWoundsNow = b.parts.flatMap((p) => p.wounds);
