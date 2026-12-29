@@ -1619,7 +1619,7 @@ export class AnnouncementLog {
     if (event.type === 'TradesTakenUp') {
       const labors = this.registry.table<NamedRow>('labors');
       params['trades'] = listText(this.strings, stringsOf(fields['labors']).map((id) => (labors.byId(id)?.name ?? id).toLowerCase()), 'and');
-      params['n'] = (fields['ids'] as readonly EntityId[]).length;
+      params['n'] = Array.isArray(fields['ids']) ? fields['ids'].length : 0;
     }
     // A breach that names no cavern or place keeps the plain line.
     if ((event.type === 'CavernBreached' || event.type === 'CavernOpened') && (typeof fields['cavern'] !== 'number' || params['x'] === undefined)) key = 'announce.cavern_breached_unplaced';

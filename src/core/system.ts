@@ -151,6 +151,8 @@ export interface JobsApi {
   setLabor?(workerId: EntityId, labor: string, on: boolean): boolean;
   /** Turns these labors of a newcomer off, to be taken up again when the last good hand at one dies (11 § Labors, *Trades left to better hands*). */
   leaveTrades?(workerId: EntityId, labors: readonly string[]): void;
+  /** The blocked jobs of this reason look again now (`11` § Blocking and retry). */
+  trigger?(reason: string): void;
 }
 
 /**

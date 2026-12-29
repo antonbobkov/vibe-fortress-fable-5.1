@@ -5,6 +5,8 @@ import type { WaterBody } from './fishing';
 export interface ForagingStateV1 {
   stateVersion: 1;
   huntable: number[];
+  /** Of them, the species that fight back and that anybody with Hunting on goes after; omitted when there are none. */
+  anybody?: number[];
   hunterAssignments: [number, number][];
   waterBodies: WaterBody[];
   bodyOfTile: [TileIndex, number][];

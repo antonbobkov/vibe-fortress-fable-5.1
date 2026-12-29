@@ -25,6 +25,10 @@ export const HUNT_ASIDE_STEPS = 6;
 export const HUNT_ASIDE_LOOK_TICKS = 10;
 /** `09` § Hunting: how long the animal of a hunt the player cancelled in Jobs is left alone (*unmeasured*). */
 export const HUNT_SPARED_TICKS = 1200;
+/** `09` § Hunting, *What fights back*: the crossbow or bow level asked of who hunts a `territorial` beast, and an `aggressive` one. */
+export const HUNT_SKILL: Readonly<Record<string, number>> = Object.freeze({ territorial: 4, aggressive: 14 });
+/** Nobody goes after such a beast, whatever his level, while another of its kind is this near it (*unmeasured*). */
+export const HUNT_COMPANY_TILES = 10;
 export const CARRY_MAX_SIZE = 100;
 export const FIELD_BUTCHER_PERCENT = 60;
 export const CORPSE_WAIT_TICKS = 20;

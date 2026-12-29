@@ -43,6 +43,7 @@ export function applySetLabor(board: JobBoard, cmd: Command): CommandResult {
   const left = labors.left?.filter((k) => k !== labor) ?? [];
   entities.add(id, C.Labors, { enabled, ...(left.length === 0 ? {} : { left }) });
   board.trigger('no_worker');
+  board.trigger('no_hunter');
   board.trigger('unreachable');
   return OK;
 }
