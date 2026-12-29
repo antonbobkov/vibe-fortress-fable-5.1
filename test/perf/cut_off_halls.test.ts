@@ -101,9 +101,9 @@ class Play {
       // What the butcher cuts, not what a caravan brings.
       const at = e['itemType'] === 'raw_meat' ? this.at(Number(e['id'])) : -1;
       const { readers } = this.game.world;
-      const buildings = readers.of<{ at(tile: number): number; get(id: number): { type: number } | undefined }>('14');
+      const buildings = readers.of<{ at(tile: number): number; get(id: number): { typeId: string } | undefined }>('14');
       const shop = at < 0 ? undefined : buildings.get(buildings.at(at));
-      if (shop !== undefined && this.game.registry.table<{ id: string }>('buildings').byIndex(shop.type)?.id === 'butcher') this.add('meat', Number(e['count'] ?? 1));
+      if (shop?.typeId === 'butcher') this.add('meat', Number(e['count'] ?? 1));
     } else if (e.type === 'AttackResolved' && e['outcome'] === 'hit') {
       const [hit, by] = [Number(e['defenderId']), Number(e['attackerId'])];
       if (!entities.has(hit, C.Labors)) return;
