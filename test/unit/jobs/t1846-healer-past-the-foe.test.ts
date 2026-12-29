@@ -77,10 +77,11 @@ describe('T-1846 a bandage past the foe', () => {
     const { w, carers, failed, watch, treatedBy, job } = scene('t1846-other');
     watch(400);
     expect(job()?.blockedReason).toBe('threatened');
+    // One behind the pen's back wall is the nearest to the bandages, and has only the way past the raiders; one in the pen lies farther off.
+    const behind = w.spawnDwarf({ at: w.index(82, 20, TOP) });
+    const penned = w.spawnDwarf({ at: w.index(60, 27, TOP) });
+    for (const id of [behind, penned]) w.setLabor(id, 'medicine', true);
     const before = failed.length;
-    // In the pen, beside the bandages; the others stay nearer the patient.
-    const penned = w.spawnDwarf({ at: w.index(76, 22, TOP) });
-    w.setLabor(penned, 'medicine', true);
     watch(60, () => job()?.workerId !== 0);
     expect(job()?.workerId).toBe(penned);
     expect(carers).not.toContain(penned);
