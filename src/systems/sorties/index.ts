@@ -716,10 +716,11 @@ export class SortiesSystem extends BaseSystem<SortiesStateV1> {
     return sortie === undefined ? undefined : { sortieId: sortie.id, place: sortie.order.place, until: sortie.due ?? 0 };
   }
 
+  /** All copied but the fights of the tales, which never change once they are told of: some 2 MB in an old hall. */
   serialize(): SortiesStateV1 {
     const grudges = this.book.serialize();
     return { stateVersion: 1, ...(this.heard.size === 0 ? {} : { places: Array.from(this.heard.values(), (p) => ({ ...p })) }),
-      ...(this.sorties.length === 0 ? {} : { sorties: structuredClone(this.sorties) }),
+      ...(this.sorties.length === 0 ? {} : { sorties: this.sorties.map(({ fight, ...s }) => ({ ...structuredClone(s), ...(fight === undefined ? {} : { fight }) })) }),
       ...(this.captivity.list().length === 0 ? {} : { held: this.captivity.list().map((h) => ({ ...h })) }),
       ...(grudges === undefined ? {} : { grudges }) };
   }

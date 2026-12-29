@@ -20,7 +20,7 @@ const HIDDEN_SLICE_MS = 1000;
 
 export const pause = (ms: number): Promise<void> => new Promise((done) => { setTimeout(done, ms); });
 
-const hidden = (): boolean => typeof document !== 'undefined' && document.hidden;
+export const hidden = (): boolean => typeof document !== 'undefined' && document.hidden;
 
 /** Resolves when what was drawn is on the screen; a hidden page draws none, and Node has none. */
 export const seen = (): Promise<void> => (typeof requestAnimationFrame === 'undefined' ? pause(0)

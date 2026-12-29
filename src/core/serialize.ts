@@ -217,6 +217,63 @@ export function serializeJson(value: unknown): string {
   return JSON.stringify(serializeValue(value));
 }
 
+/** The keys of an object in the order {@link serializeJson} writes them: sorted, but whole numbers first, as an object keeps its keys. */
+export function canonicalKeys(keys: readonly string[]): string[] {
+  return Object.keys(Object.fromEntries(Array.from(keys).sort().map((key) => [key, 0])));
+}
+
+/** Rows of a long array that {@link jsonPieces} writes at a time. */
+const PIECE_ROWS = 256;
+const KEPT_JSON = new WeakMap<object, string>();
+
+/**
+ * The text of {@link serializeJson} in pieces, for a writer that stops between them: an object or an array is opened
+ * `depth` deep, a long array is written {@link PIECE_ROWS} rows at a time, and all else whole. `never` names the values
+ * that never change once they are made: the text of each is written once and kept as long as the value is.
+ */
+export function* jsonPieces(value: unknown, depth: number, never: ReadonlySet<unknown> = new Set()): Generator<string, void, undefined> {
+  const plain = value !== null && typeof value === 'object' && (Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype);
+  if (plain && never.has(value)) {
+    let text = KEPT_JSON.get(value as object);
+    if (text === undefined) {
+      const pieces: string[] = [];
+      for (const piece of jsonPieces(value, depth)) {
+        pieces.push(piece);
+        yield '';
+      }
+      KEPT_JSON.set(value as object, text = pieces.join(''));
+    }
+    yield text;
+    return;
+  }
+  if (!plain || depth <= 0) {
+    yield serializeJson(value);
+    return;
+  }
+  let before = '';
+  if (Array.isArray(value)) {
+    yield '[';
+    const long = value.length > PIECE_ROWS;
+    for (let k = 0; k < value.length; k += long ? PIECE_ROWS : 1) {
+      yield before;
+      if (long) yield serializeJson(value.slice(k, k + PIECE_ROWS)).slice(1, -1);
+      else yield* jsonPieces(value[k] ?? null, depth - 1, never);
+      before = ',';
+    }
+    yield ']';
+    return;
+  }
+  yield '{';
+  for (const key of canonicalKeys(Object.keys(value as object))) {
+    const field = (value as Record<string, unknown>)[key];
+    if (field === undefined) continue;
+    yield `${before}${JSON.stringify(key)}:`;
+    yield* jsonPieces(field, depth - 1, never);
+    before = ',';
+  }
+  yield '}';
+}
+
 /** Parse canonical JSON text back to a value with its typed arrays restored. */
 export function deserializeJson(text: string): unknown {
   return deserializeValue(JSON.parse(text));

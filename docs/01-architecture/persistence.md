@@ -62,7 +62,9 @@ Save ids: `manual-<unixMs>`, `auto-<year>-<season>`, `snapshot-<n>`, `final-<for
 - `SeasonChanged` records an autosave request; `InProcessHost.afterTick` takes it after the tick ends as `auto-<year>-<season>`. Rotation keeps the four written last, whichever fortress they are of, and deletes the others; the rolling snapshots overwrite the one written first.
 - A manual save is never deleted automatically.
 - The Load screen lists manual saves and autosaves separately, with the header thumbnail, date, population and wealth.
-- Saving runs synchronously on the simulation (the world is paused for the duration of `serialize`, which is under `1 s` by budget) and asynchronously for compression and storage.
+- The autosave of a season and its rolling snapshot are of one moment: their sections are taken and packed once, and the two differ in the header alone.
+- The game stands still while its sections are taken, and the page does not: they are taken in slices of a few milliseconds between frames, and no tick runs until they are all taken (some 90 ms of work for a hall of Year 12; the whole is under `1 s` by budget). A tick or a command that comes before then from elsewhere than the frame loop, as a player's order does, has the rest taken at once, before it changes anything: a save is always of one moment. Compression, a piece at a time, and storage follow while the game plays on.
+- What never changes once it is made, the world and the recorded fights of the raids' tales, is turned to text once and kept for the saves after.
 
 ## Export and import
 

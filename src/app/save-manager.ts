@@ -143,6 +143,31 @@ export function jsonSection(name: string, value: unknown): SaveSection {
   return { name, kind: 0, bytes: encoder.encode(serializeJson(value)) };
 }
 
+/** The section {@link jsonSection} makes, a piece at a time: it yields wherever the writer may stop. */
+export function* jsonSectionSteps(name: string, pieces: Iterable<string>): Generator<undefined, SaveSection, undefined> {
+  if (name.includes(':')) throw new SaveFormatError(`a JSON section name may not carry a type: ${name}`);
+  let bytes = new Uint8Array(1 << 16);
+  let length = 0;
+  let text = '';
+  const write = (): void => {
+    // A letter takes three bytes at most.
+    if (length + text.length * 3 > bytes.byteLength) {
+      const more = new Uint8Array(Math.max(bytes.byteLength * 2, length + text.length * 3));
+      more.set(bytes.subarray(0, length));
+      bytes = more;
+    }
+    length += encoder.encodeInto(text, bytes.subarray(length)).written;
+    text = '';
+  };
+  for (const piece of pieces) {
+    text += piece;
+    if (text.length >= 1 << 14) write();
+    yield undefined;
+  }
+  write();
+  return { name, kind: 0, bytes: bytes.slice(0, length) };
+}
+
 /** A typed-array section; the element type is appended to the name, as the format requires. */
 export function typedSection(name: string, array: TypedArray): SaveSection {
   const base = name.includes(':') ? (name.split(':')[0] as string) : name;
@@ -249,10 +274,20 @@ export async function writeSave(
   sections: readonly SaveSection[],
   compress: Compressor = platformCompressor,
 ): Promise<Uint8Array> {
-  const ordered = orderSections(sections);
-  const raw = encodeSectionStream(ordered);
+  return sealSave(header, await packSections(sections, compress));
+}
+
+/** The body of a save: its sections in one stream, compressed when the platform can. */
+export interface SaveBody { readonly compressed: boolean; readonly bytes: Uint8Array }
+
+export async function packSections(sections: readonly SaveSection[], compress: Compressor = platformCompressor): Promise<SaveBody> {
+  const raw = encodeSectionStream(orderSections(sections));
   const compressed = compress.available;
-  const body = compressed ? await compress.deflateRaw(raw) : raw;
+  return { compressed, bytes: compressed ? await compress.deflateRaw(raw) : raw };
+}
+
+/** The container of a body: two saves of one moment differ in the header alone. */
+export function sealSave(header: Omit<SaveHeader, 'formatVersion' | 'compressed'>, { compressed, bytes: body }: SaveBody): Uint8Array {
   const full: SaveHeader = { ...header, formatVersion: SAVE_FORMAT_VERSION, compressed };
   const headerBytes = encoder.encode(serializeJson(full));
   const out = new Uint8Array(4 + 4 + 4 + headerBytes.byteLength + 4 + body.byteLength);
