@@ -15,6 +15,8 @@ import { HALL_Z, Z, checkFortressDefense, innerLineBuilt, innerRingTiles, type F
  * fled. An ambush larger than the squad's armed soldiers is now sheltered from: the soldiers are
  * stood down for the alert and go in with everybody, and are put back once it is down, or at once
  * when a raid needs them. One the squad's armed soldiers are as many as is met at the gate stair.
+ * Since the week's sweep of 2026-12-28 only the soldiers who are outdoors go in so: those below stay on
+ * duty at the post behind the second line, as they were called up again 150 ticks too late.
  */
 const cx = 40;
 const cy = 40;
@@ -99,12 +101,18 @@ function members(w: TestWorld, squadId: number): readonly number[] {
   return w.readers.of<CombatReader>('16').squad(squadId)!.members;
 }
 
+/** The squad's soldiers, at work outdoors by the gate. */
+function outdoors(w: TestWorld, ids: readonly number[]): void {
+  ids.forEach((id, k) => w.game.world.services.movement!.teleport(id, w.index(sx + 3 + k, sy + 4, Z)));
+}
+
 describe('T-575 the three-year script answers an ambush', () => {
-  it('stands the squad down for an ambush larger than its armed soldiers, and puts it back once the alert is down', () => {
+  it('stands the soldiers outdoors down for an ambush larger than the squad\'s armed ones, and puts it back once the alert is down', () => {
     for (const [seed, size, armed] of [['t575-outnumbered', 4, true], ['t575-unarmed', 2, false]] as const) {
       const { w, state, squadId } = gatehouse(seed, armed);
       const soldiers = [...members(w, squadId)];
       const { party } = ambush(w, size, true);
+      outdoors(w, soldiers);
       checkFortressDefense(w, state);
       expect(w.game.world.fortress.alert, seed).toBe('hearth');
       expect(members(w, squadId), `${seed}: the soldiers go in with the civilians`).toEqual([]);
@@ -118,6 +126,18 @@ describe('T-575 the three-year script answers an ambush', () => {
       checkFortressDefense(w, state);
       expect([...members(w, squadId)].sort(), seed).toEqual([...soldiers].sort());
     }
+  });
+
+  it('keeps the soldiers below on duty behind the second line for such an ambush', () => {
+    const { w, state, squadId } = gatehouse('t575-below', true);
+    const soldiers = [...members(w, squadId)];
+    ambush(w, 4, true);
+    outdoors(w, soldiers.slice(0, 1));
+    checkFortressDefense(w, state);
+    expect(w.game.world.fortress.alert).toBe('hearth');
+    expect(state.stoodDown).toEqual(soldiers.slice(0, 1));
+    expect([...members(w, squadId)].sort()).toEqual(soldiers.slice(1).sort());
+    expect(post(w, squadId), 'from below, not the gate stair').toBe(w.index(sx, sy + 2, HALL_Z));
   });
 
   it('meets an ambush no larger than its armed soldiers at the gate stair', () => {
@@ -134,6 +154,7 @@ describe('T-575 the three-year script answers an ambush', () => {
     const { party } = ambush(w, 2, true);
     const ent = w.game.world.entities;
     ent.add(party, C.Party, { ...ent.get(party, C.Party)!, size: 5 });
+    outdoors(w, members(w, squadId));
     checkFortressDefense(w, state);
     expect(members(w, squadId)).toEqual([]);
   });
@@ -141,6 +162,7 @@ describe('T-575 the three-year script answers an ambush', () => {
   it('puts the soldiers back at once when a raid comes while they are stood down', () => {
     const { w, state, squadId } = gatehouse('t575-raid', true);
     ambush(w, 4, true);
+    outdoors(w, members(w, squadId));
     checkFortressDefense(w, state);
     expect(members(w, squadId)).toEqual([]);
     const ent = w.game.world.entities;
@@ -158,6 +180,7 @@ describe('T-576 the three-year script sees an ambush only once it has sprung', (
     const { w, state, squadId } = gatehouse('t576-hidden', true);
     const soldiers = [...members(w, squadId)];
     const { party, members: gloam } = ambush(w, 4, false);
+    outdoors(w, soldiers);
     checkFortressDefense(w, state);
     // Hidden: no announcement, not on the threats panel; the player does not know it is there.
     expect(w.game.world.fortress.alert).toBe('calm');
@@ -195,10 +218,10 @@ describe('T-596 the three-year script sends the squad against an ambush in the h
     expect(state.stoodDown ?? []).toEqual([]);
     expect(orders(w, squadId).filter((o) => o.kind === 'kill').map((o) => o.targetId), 'the member in the halls is hunted').toEqual([leader]);
     expect(post(w, squadId), 'from below, not the gate stair').toBe(w.index(sx, sy + 2, HALL_Z));
-    // Once it is dead the ambush outside is sheltered from, as before.
+    // Once it is dead they wait below for the ambush outside.
     w.game.world.entities.destroy(leader);
     checkFortressDefense(w, state);
-    expect(members(w, squadId)).toEqual([]);
-    expect(state.stoodDown).toEqual(soldiers);
+    expect([...members(w, squadId)].sort()).toEqual([...soldiers].sort());
+    expect(post(w, squadId)).toBe(w.index(sx, sy + 2, HALL_Z));
   });
 });
