@@ -508,9 +508,10 @@ export class TileGraph implements ConnectivityGraph {
 
   /**
    * {@link forEachEdge}, the same edges in the same order at the same costs, with the horizontal neighbours' answers
-   * kept in `memo` (begun for this class and mover, while nothing the graph reads changes).
+   * kept in `memo` (begun for this class and mover, while nothing the graph reads changes). Without `withCost` every
+   * cost told is 0: a search by the number of steps asks for none.
    */
-  forEachEdgeMemo(i: TileIndex, cls: MovementClass, fn: EdgeSink, mover: MoverOptions, memo: EdgeMemo): void {
+  forEachEdgeMemo(i: TileIndex, cls: MovementClass, fn: EdgeSink, mover: MoverOptions, memo: EdgeMemo, withCost = true): void {
     const map = this.map;
     if (map.validIndex(i)) {
       const w = map.w;
@@ -559,19 +560,19 @@ export class TileGraph implements ConnectivityGraph {
             if (southBlocks < 0) southBlocks = this.memoCorner(i + w, cls, mover, memo);
             if (southBlocks === 1) continue;
           }
-          fn(j, Math.trunc((this.memoCost(j, bits, cls, mover, memo) * DIAGONAL_COST_NUMERATOR) / STEP_COST), dx, dy);
+          fn(j, !withCost ? 0 : Math.trunc((this.memoCost(j, bits, cls, mover, memo) * DIAGONAL_COST_NUMERATOR) / STEP_COST), dx, dy);
         } else {
-          fn(j, this.memoCost(j, bits, cls, mover, memo), dx, dy);
+          fn(j, withCost ? this.memoCost(j, bits, cls, mover, memo) : 0, dx, dy);
         }
       }
       // Most tiles have no stairs or ramp edge: once found to have none, they are not asked again.
       const own = memo.known(i);
       if ((own & MEMO_VERTICAL_KNOWN) !== 0 && (own & MEMO_VERTICAL_NONE) !== 0) return;
-      const edges = this.vertical(i, cls, fn, mover, true);
+      const edges = this.vertical(i, cls, fn, mover, withCost);
       memo.set(i, edges === 0 ? MEMO_VERTICAL_KNOWN | MEMO_VERTICAL_NONE : MEMO_VERTICAL_KNOWN);
       return;
     }
-    this.vertical(i, cls, fn, mover, true);
+    this.vertical(i, cls, fn, mover, withCost);
   }
 
   /** `cornerBlocksFor`, kept in the memo: 1 when it blocks, else 0. */
@@ -1571,7 +1572,7 @@ export class PathingCore {
         this.searchOwner = search;
         memo.begin();
       }
-      this.graph.forEachEdgeMemo(i, cls, fn, mover, memo);
+      this.graph.forEachEdgeMemo(i, cls, fn, mover, memo, false);
     };
   }
 

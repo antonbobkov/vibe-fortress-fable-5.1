@@ -5,7 +5,7 @@
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { PathingReader } from '@core/readers';
 import type { TileIndex } from '@core/types';
-import { CAVERN_BANDS, CAVERN_GROUND_BELOW, cavernOver } from './api';
+import { cavernOver } from './api';
 import { cavernGround, onCavernGround } from './cavern-way';
 import { FAR_SHORE_LANDING, FAR_SHORE_LEAST, FAR_SHORE_MOST } from './constants';
 
@@ -24,39 +24,45 @@ export interface FarShore {
  * most `FAR_SHORE_MOST` tiles. Null with none.
  */
 export function farShoreOf(map: Map3D, pathing: PathingReader, cavern: number, hall: number): FarShore | null {
-  const pieces = cavernGround(map, pathing, cavern);
-  if (!pieces.has(hall)) return null;
-  const level = map.w * map.h;
-  const [low] = CAVERN_BANDS[cavern] as readonly [number, number];
-  const from = new Map<TileIndex, TileIndex>();
-  const cost = new Map<TileIndex, number>();
-  for (let t = Math.max(0, low - CAVERN_GROUND_BELOW) * level; t < low * level; t += 1) {
-    if (map.kindAt(t) === TileKind.Floor && pathing.labelOf(t, 'walker') === hall && onCavernGround(map, t, cavern)) cost.set(t, 0);
-  }
-  const seen = (t: TileIndex): boolean => map.hasFlag(t, TileFlag.Discovered);
-  for (const [t, d] of cost) {
-    const [n, w, e, so] = [t - map.w, t - 1, t + 1, t + map.w];
-    // The way may go cornerwise as a walk does (22 § Edges), past no rock.
-    const past = (a: TileIndex, b: TileIndex): boolean => clear(map, a) && clear(map, b);
-    for (const to of [n, w, e, so, ...(past(n, w) ? [n - 1] : []), ...(past(n, e) ? [n + 1] : []), ...(past(so, w) ? [so - 1] : []), ...(past(so, e) ? [so + 1] : [])]) {
-      if (!map.validIndex(to) || cost.has(to)) continue;
-      const label = pathing.labelOf(to, 'walker');
-      if (d > 0 && label !== hall && (pieces.get(label) ?? 0) >= FAR_SHORE_LEAST && seen(to) && onCavernGround(map, to, cavern)) {
-        let [at, floors, rock] = [t, 0, 0];
-        for (let s = t; (cost.get(s) as number) > 0; s = from.get(s) as TileIndex) {
-          at = s;
-          if (map.kindAt(s) === TileKind.Open) floors += 1;
-          else rock += 1;
+  const ways: Way[] = [];
+  const pieces = cavernGround(map, pathing, cavern, (tile, label) => { if (label === hall) ways.push({ tile, from: null, steps: 0 }); });
+  if (!pieces.has(hall) || ![...pieces].some(([label, tiles]) => label !== hall && tiles >= FAR_SHORE_LEAST)) return null;
+  // The hall walks this every hour that somebody is down there: marks of bytes, and nothing asked twice.
+  const met = new Uint8Array(map.tileCount);
+  for (const { tile } of ways) met[tile] = 1;
+  const { w } = map;
+  const beside = [-w, -1, 1, w, -w - 1, -w + 1, w - 1, w + 1];
+  const passes = [true, true, true, true];
+  for (let k = 0; k < ways.length; k += 1) {
+    const way = ways[k] as Way;
+    for (let side = 0; side < beside.length; side += 1) {
+      const to = way.tile + (beside[side] as number);
+      if (side < 4) passes[side] = clear(map, to);
+      // The way may go cornerwise as a walk does (22 § Edges), past no rock.
+      else if (!passes[side < 6 ? 0 : 3] || !passes[side % 2 === 0 ? 1 : 2]) continue;
+      if (!map.validIndex(to) || met[to] === 1) continue;
+      if (way.steps > 0) {
+        const label = pathing.labelOf(to, 'walker');
+        if (label !== hall && (pieces.get(label) ?? 0) >= FAR_SHORE_LEAST && map.hasFlag(to, TileFlag.Discovered) && onCavernGround(map, to, cavern)) {
+          let [at, floors, rock] = [way.tile, 0, 0];
+          for (let s: Way = way; s.from !== null; s = s.from) {
+            at = s.tile;
+            if (map.kindAt(s.tile) === TileKind.Open) floors += 1;
+            else rock += 1;
+          }
+          return { cavern, at, shore: to, floors, rock };
         }
-        return { cavern, at, shore: to, floors, rock };
       }
-      if (d >= FAR_SHORE_MOST || !crossable(map, to, cavern)) continue;
-      cost.set(to, d + 1);
-      from.set(to, t);
+      if (way.steps >= FAR_SHORE_MOST || !crossable(map, to, cavern)) continue;
+      met[to] = 1;
+      ways.push({ tile: to, from: way, steps: way.steps + 1 });
     }
   }
   return null;
 }
+
+/** A tile come to from the hall's ground, and the one before it. */
+interface Way { readonly tile: TileIndex; readonly from: Way | null; readonly steps: number }
 
 /** Whether a tile lies on the far shore named: natural ground of the cavern, no more than `FAR_SHORE_LANDING` steps of such ground from where the way comes to it. */
 export function onFarShore(map: Map3D, far: Pick<FarShore, 'cavern' | 'shore'>, tile: TileIndex): boolean {

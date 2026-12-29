@@ -1215,30 +1215,32 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     // § Old work: shown once and still the merchants', it goes home to come again; one left on the map does not.
     const unsold = a.oldWork?.last === true ? undefined : a.oldWork?.itemId;
     const held = heldByAll(ctx.world);
-    for (const id of a.goods) {
-      const it = ctx.world.entities.get(id, C.Item);
-      if (!it) continue;
-      if (a.lost && inDepot(id)) {
-        ctx.world.services.items?.setFlag(id, ItemFlag.Merchant, false);
-        if (it.occupantId) {
-          const creature = ctx.world.entities.get(it.occupantId, C.Creature);
-          if (creature) ctx.world.entities.add(it.occupantId, C.Creature, { ...creature, faction: this.ownFaction(ctx, it.occupantId) });
+    ctx.world.entities.destroyTogether(() => {
+      for (const id of a.goods) {
+        const it = ctx.world.entities.get(id, C.Item);
+        if (!it) continue;
+        if (a.lost && inDepot(id)) {
+          ctx.world.services.items?.setFlag(id, ItemFlag.Merchant, false);
+          if (it.occupantId) {
+            const creature = ctx.world.entities.get(it.occupantId, C.Creature);
+            if (creature) ctx.world.entities.add(it.occupantId, C.Creature, { ...creature, faction: this.ownFaction(ctx, it.occupantId) });
+          }
+          continue;
         }
-        continue;
+        if ((it.flags & ItemFlag.Merchant) !== 0) {
+          const kept = id === unsold ? ctx.world.services.items?.artifactOf?.(id) : undefined;
+          if (kept !== undefined) this.heldArtifact[a.civ] = kept;
+          if (it.occupantId && ctx.world.entities.alive(it.occupantId)) this.sellOccupant(ctx, it.occupantId, a.civ, held);
+          ctx.world.services.items?.destroy(id, 'caravan_departed');
+        }
       }
-      if ((it.flags & ItemFlag.Merchant) !== 0) {
-        const kept = id === unsold ? ctx.world.services.items?.artifactOf?.(id) : undefined;
-        if (kept !== undefined) this.heldArtifact[a.civ] = kept;
-        if (it.occupantId && ctx.world.entities.alive(it.occupantId)) this.sellOccupant(ctx, it.occupantId, a.civ, held);
-        ctx.world.services.items?.destroy(id, 'caravan_departed');
+      for (const id of [...a.merchants, ...a.guards, ...a.animals]) {
+        if (!ctx.world.entities.alive(id) || a.dead.includes(id)) continue;
+        removeLeavingEquipment(ctx.world, id, [], held);
+        ctx.world.entities.destroy(id);
       }
-    }
-    for (const id of [...a.merchants, ...a.guards, ...a.animals]) {
-      if (!ctx.world.entities.alive(id) || a.dead.includes(id)) continue;
-      removeLeavingEquipment(ctx.world, id, [], held);
-      ctx.world.entities.destroy(id);
-    }
-    if (ctx.world.entities.alive(a.partyId)) ctx.world.entities.destroy(a.partyId);
+      if (ctx.world.entities.alive(a.partyId)) ctx.world.entities.destroy(a.partyId);
+    });
     ctx.emit({ type: 'CaravanDeparted', civ: a.civ, boughtValue: a.boughtValue, soldValue: a.soldValue, reason: reason ?? 'completed' });
     if (reason === 'no_depot') this.reputation(ctx, a.civ, REP_NO_DEPOT, 'no_depot');
     this.active = null;

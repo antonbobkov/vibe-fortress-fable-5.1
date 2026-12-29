@@ -101,9 +101,9 @@ function keysOf(filter: ItemFilter): string[] {
   return Object.keys(filter).filter((k) => (filter as Record<string, unknown>)[k] !== undefined);
 }
 
-/** Whether the kept units answer the filter: every key it gives is one of {@link KEPT_KEYS} (or excludes nothing), and one names its types. */
+/** Whether the kept units answer the filter: every key it gives is one of {@link KEPT_KEYS} (or excludes nothing). One that names no type is answered from the units of them all. */
 function isKept(filter: ItemFilter, keys: readonly string[]): boolean {
-  return keys.every((k) => KEPT_KEYS.has(k) || (k === 'excludeIds' && (filter.excludeIds as readonly EntityId[]).length === 0)) && byType(filter);
+  return keys.every((k) => KEPT_KEYS.has(k) || (k === 'excludeIds' && (filter.excludeIds as readonly EntityId[]).length === 0));
 }
 
 /** The walkers of a fortress: the labels know the terrain only, and the forbidden set and the like bind these. */
@@ -515,7 +515,7 @@ export class ItemSearch {
     const keys = keysOf(filter);
     if (keys.length === 1 && filter.type !== undefined) return core.counts.available(filter.type);
     if (filter.requiredFlags !== undefined && core.flagged(filter.requiredFlags)?.size === 0) return 0;
-    // T-1433: a filter of types, materials and an empty container reads the available units kept by type and material.
+    // T-1433: a filter of types, materials and an empty container, or of nothing at all, reads the available units kept by type and material.
     if (isKept(filter, keys)) {
       return core.availableUnits.sum(this.candidateTypes(filter), filter.materialId, this.ofMaterial(filter), filter.emptyContainer !== undefined);
     }

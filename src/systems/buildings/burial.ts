@@ -194,8 +194,7 @@ export class BurialStore {
       if (event['noCorpse'] === true && event['faction'] === 'fortress' && event['species'] === ctx.registry.table('creatures').index('dwarf')) this.withoutBody(event['id'] as EntityId, String(event['name'] ?? ''));
     } else if (event.type === 'ItemDestroyed') {
       const itemId = event['id'] as EntityId;
-      for (const dead of Array.from(this.dead.values()).sort((a, b) => a.id - b.id)) {
-        if (dead.corpseId !== itemId) continue;
+      for (const dead of Array.from(this.dead.values()).filter((d) => d.corpseId === itemId).sort((a, b) => a.id - b.id)) {
         dead.corpseId = 0;
         // A body a bone-caller raised is not lost: it walks, and its bones come back (13 § Corpses).
         if (event['reason'] === RAISED) dead.walking = true;
