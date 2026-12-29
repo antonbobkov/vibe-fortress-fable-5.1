@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { Designation, TileFlag, TileKind } from '@core/map3d';
 import { transition } from '@systems/terrain';
 import type { BuildingsReader } from '@systems/buildings';
+import { roundTrip } from '@app/game-save';
 import { regionSpec } from '@app/headless';
 import { TestWorld } from '../../scenarios/test-world';
 import { digPond, POND_Z } from '../../scenarios/pond';
@@ -47,6 +48,27 @@ describe('T-M3-05 freezing and thawing', () => {
     expect(w.fluids.sim.isFrozen(pond)).toBe(true);
     expect(w.fluids.freezer.outdoor).toContain(pond);
     expect(w.fluids.freezer.outdoor).not.toContain(indoor);
+  });
+
+  it('ice that is roofed over thaws with the rest, and freezes no more; so does that of an older save', () => {
+    const w = world('roofed');
+    const pond = digPond(w, 3);
+    for (const t of pond) w.forceTemperature(t, -10);
+    w.step(30);
+    const roofed = pond.slice(0, 6);
+    for (const t of roofed) { const { x, y } = w.map.unpack(t); w.build('floor', w.index(x, y, POND_Z + 1), 'granite'); }
+    w.step(5);
+    for (const t of roofed) expect([w.map.hasFlag(t, TileFlag.Outdoor), w.fluids.sim.isFrozen(t)]).toEqual([false, true]);
+    // An older save's list knew only the tiles under the sky.
+    w.fluids.freezer.outdoor.splice(0, w.fluids.freezer.outdoor.length, ...pond.slice(6));
+    w.replaceGame(roundTrip(w.game).game);
+    for (const t of pond) w.forceTemperature(t, 20);
+    w.step(30);
+    for (const t of pond) expect([w.fluids.sim.isFrozen(t), w.map.kindAt(t)]).toEqual([false, TileKind.Floor]);
+    for (const t of pond) w.forceTemperature(t, -10);
+    w.step(30);
+    expect(roofed.filter((t) => w.fluids.sim.isFrozen(t))).toEqual([]);
+    expect(pond.slice(6).every((t) => w.fluids.sim.isFrozen(t) || w.fluids.sim.level(t) === 0)).toBe(true);
   });
 
   it('gemsprings warm springs never freeze', () => {

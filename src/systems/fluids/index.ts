@@ -276,6 +276,8 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
       const ice = iceOf.get(t);
       freezer.original.set(t, { kind, material: materialOf.get(t) ?? 0, ...(ice === undefined ? {} : { ice }) });
     }
+    // Ice under a roof was left out of the list of an older save, and never thawed.
+    for (const t of freezer.original.keys()) freezer.note(t);
     freezer.pending = state.freezePending;
     sim.mist.clear();
     for (const [t, until] of state.mistTiles) sim.mist.set(t, until);
