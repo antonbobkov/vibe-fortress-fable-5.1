@@ -555,6 +555,16 @@ export class ItemSearch {
     return out;
   }
 
+  /** The types a count has to look through: those the filter's type terms leave, or with a quality alone those that are made in qualities. Null: them all, or one item's. */
+  private typesToCount(filter: ItemFilter): readonly number[] | null {
+    if (byType(filter)) return this.candidateTypes(filter);
+    if (filter.itemId !== undefined || filter.minQuality === undefined) return null;
+    const { facts } = this.host.core.host;
+    return (this.qualityTypes ??= Array.from({ length: facts.typeCount }, (_, k) => k + 1).filter((type) => facts.row(type).quality));
+  }
+
+  private qualityTypes: readonly number[] | null = null;
+
   /** Each available item that matches the filter, not foreign (the stock counts' rule). */
   private eachAvailable(filter: ItemFilter, visit: (it: Item) => void): void {
     const core = this.host.core;
@@ -566,7 +576,8 @@ export class ItemSearch {
     };
     // A filter that names a type, a tag, a category, a food or drink kind or a container class only
     // matches the items of the types that satisfy it: visit those, not every item of the fortress.
-    if (byType(filter)) core.forEachOfTypes(this.candidateTypes(filter), see);
+    const types = this.typesToCount(filter);
+    if (types !== null) core.forEachOfTypes(types, see);
     // One item asked for by its id (a haul's own load): no other can match.
     else if (filter.itemId !== undefined) see(filter.itemId);
     else for (const id of this.host.entities.with(C.Item)) see(id);
@@ -617,11 +628,10 @@ export class ItemSearch {
     // As countAvailable: one item, or the items of the types the filter can match, not every item
     // of the fortress (the Orders panel counts the units at the depot and reserved for each order).
     if (filter.itemId !== undefined) count(filter.itemId);
-    else if (filter.type !== undefined || filter.types !== undefined || filter.category !== undefined || filter.tag !== undefined
-      || filter.edible !== undefined || filter.drinkable !== undefined || filter.emptyContainer !== undefined) {
-      core.forEachOfTypes(this.candidateTypes(filter), count);
-    } else {
-      for (const id of this.host.entities.with(C.Item)) count(id);
+    else {
+      const types = this.typesToCount(filter);
+      if (types !== null) core.forEachOfTypes(types, count);
+      else for (const id of this.host.entities.with(C.Item)) count(id);
     }
     return n;
   }

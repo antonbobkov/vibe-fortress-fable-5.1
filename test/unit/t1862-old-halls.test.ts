@@ -177,6 +177,23 @@ describe('T-1862 all that is in stock', () => {
   });
 });
 
+describe('T-1862 the finest piece there is', () => {
+  it('is looked for among what is made in qualities, not in the stone and the wood', () => {
+    const w = flat('fine');
+    for (let k = 0; k < 60; k += 1) w.spawnItem('raw_stone', 'granite', w.index(10 + (k % 30), 20 + Math.floor(k / 30), Z));
+    w.spawnItem('table', 'granite', w.index(12, 24, Z), 1, 3);
+    w.spawnItem('table', 'granite', w.index(13, 24, Z), 1, 1);
+    w.step(1);
+    const items = w.readers.of<ItemsReader>('13');
+    items.countAvailable({ minQuality: 2 });
+    const get = vi.spyOn(w.game.world.entities, 'get');
+    expect(items.countAvailable({ minQuality: 2 })).toBe(1);
+    expect(items.countMatching({ minQuality: 1 })).toBe(2);
+    expect(get.mock.calls.length).toBeLessThan(30);
+    get.mockRestore();
+  });
+});
+
 describe('T-1862 a rain', () => {
   it('looks up only the water in the columns it wets', () => {
     const w = flat('rain');
