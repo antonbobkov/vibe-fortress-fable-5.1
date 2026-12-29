@@ -14,7 +14,9 @@ import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
-import { playThreeYears, setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
+import {
+  checkFortressCaveFarm, checkFortressDefense, checkFortressRooms, checkFortressWorkOrders, playThreeYears, setupThreeYearsFortress, threeYearsWorld,
+} from '../scenarios/three_years_fortress';
 
 const SEED = process.env['T1844_SEED'] ?? '';
 const YEARS = Number(process.env['T1844_YEARS'] ?? '5');
@@ -51,7 +53,14 @@ describe.skipIf(SEED === '')('T-1844 the trades of a scripted hall', () => {
     });
     const rows: unknown[] = [];
     for (let half = 1; half <= YEARS * 2; half += 1) {
-      playThreeYears(w, state, (DAYS_PER_YEAR / 2) * TICKS_PER_DAY);
+      const until = SHIFT + half * (DAYS_PER_YEAR / 2) * TICKS_PER_DAY;
+      while (w.tick < until && w.readers.of<DwarvesReader>('10').population() > 0) {
+        playThreeYears(w, state, Math.min(w.tick < 20 * TICKS_PER_DAY ? 100 : 300, until - w.tick));
+        checkFortressWorkOrders(w, state);
+        checkFortressRooms(w, state);
+        checkFortressCaveFarm(w, state);
+        checkFortressDefense(w, state);
+      }
       const dwarves = w.readers.of<DwarvesReader>('10');
       const items = w.readers.of<ItemsReader>('13');
       const jobs = w.readers.of<JobsReader>('11');

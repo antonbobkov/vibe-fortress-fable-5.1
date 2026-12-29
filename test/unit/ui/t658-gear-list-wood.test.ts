@@ -61,13 +61,13 @@ describe('T-658 the weapon list says which weapons are wooden', () => {
     const weapons = openWeapons();
     expect(weapons).toContain('sword (1, wooden, current)');
     // The `any` row has both notes: the embark's axe and two picks, and the training sword.
-    expect(weapons).toContain('any (4, 3 tools, one wooden)');
+    expect(weapons).toContain('any (4, 3 kept for work, one wooden)');
   });
 
   it('with an iron short sword added, the row counts two, one wooden', () => {
     spawn('short_sword', 'iron');
     const weapons = openWeapons();
     expect(weapons).toContain('sword (2, one wooden, current)');
-    expect(weapons).toContain('any (5, 3 tools, one wooden)');
+    expect(weapons).toContain('any (5, 3 kept for work, one wooden)');
   });
 });
