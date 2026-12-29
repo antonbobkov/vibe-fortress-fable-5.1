@@ -417,6 +417,13 @@ export class JobBoard implements JobsApi, JobSink {
     return this.world.entities.get(workerId, C.Body)?.conscious === false || this.workerTile(workerId) < 0;
   }
 
+  /** Whether a worker neither down nor a patient can do no work all the same: both its arms are lost, or both its legs (17 `canWork`). It does not come back to work. */
+  maimed(workerId: EntityId): boolean {
+    if (!this.readers.has('17') || this.isDown(workerId)) return false;
+    const health = this.readers.of<{ canWork?(id: EntityId): boolean; isPatient?(id: EntityId): boolean }>('17');
+    return health.canWork?.(workerId) === false && health.isPatient?.(workerId) !== true;
+  }
+
   /**
    * A worker that is down gives its job back as an interruption does, progress kept; true when it held
    * one. `knockedOut` says it is going down in this dispatch (a stun) though its body does not say so yet.
@@ -1605,7 +1612,7 @@ export class JobBoard implements JobsApi, JobSink {
 
   /** Whether a worker may soon be free for a bench: on his feet and off duty, at some other work, idle, or at a want; asleep only for a job that waits so long. One at a bench already stays there. */
   private mayCome(workerId: EntityId, asleep: boolean): boolean {
-    if (!this.world.entities.alive(workerId) || this.isDown(workerId)) return false;
+    if (!this.world.entities.alive(workerId) || this.isDown(workerId) || this.maimed(workerId)) return false;
     const brain = this.world.entities.get(workerId, C.Brain);
     if (brain !== undefined && (!HAND_COMES.includes(brain.behavior) || (!asleep && brain.behavior === 'need' && brain.activity === 'sleep'))) return false;
     if (this.readers.has('16') && this.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(workerId)) return false;

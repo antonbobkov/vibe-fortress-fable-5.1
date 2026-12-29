@@ -37,7 +37,7 @@ import { capitalize, freesSoldier, jobBlockText, jobThreatText, listText, nothin
 import { activityLabel } from './panels/units';
 
 /** Why an open job waits, most decisive first. */
-export type JobWaitReason = 'no_labor' | 'party' | 'on_duty' | 'hurt' | 'sheltering' | 'lever' | 'away' | 'fled' | 'tool_held' | 'tool_short' | 'ahead' | 'nearer' | 'busy' | 'unreachable' | 'needs' | 'kept_by_threat' | 'hand' | 'not_taken';
+export type JobWaitReason = 'no_labor' | 'party' | 'on_duty' | 'hurt' | 'maimed' | 'sheltering' | 'lever' | 'away' | 'fled' | 'tool_held' | 'tool_short' | 'ahead' | 'nearer' | 'busy' | 'unreachable' | 'needs' | 'kept_by_threat' | 'hand' | 'not_taken';
 
 export interface JobWait {
   readonly reason: JobWaitReason;
@@ -233,7 +233,7 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
     return { reason: 'unreachable', text: why === null ? s.get('ui.job_wait.unreachable', { labor }) : s.get('ui.job_wait.unreachable_why', { labor, why }) };
   }
   if (lever !== null) return { reason: 'lever', text: s.get(`ui.job_wait.lever.${lever}`) };
-  let duty = 0; let hurt = 0; let sheltering = 0;
+  let duty = 0; let hurt = 0; let maimed = 0; let sheltering = 0;
   // Under the Hearth alert whoever eats or sleeps in the shelter is in it as well, and what he does there comes to an end without this job.
   const alert = combat?.alert() === 'hearth';
   const outside = alert && DIGGING.includes(jobs.typeOf(job.id) ?? '') && !inHall(env, job);
@@ -242,12 +242,14 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
     const behavior = dwarves?.behavior(id) ?? '';
     if (combat?.onDuty(id) === true) duty += 1;
     else if ((health !== null && (!health.isConscious(id) || health.isPatient(id))) || behavior === 'patient') hurt += 1;
+    else if (health?.canWork(id) === false) maimed += 1;
     else if (behavior === 'retreat' || (alert && (outside || jobs.forWorker(id) === undefined) && dwarves?.isUnsheltered(id) !== true)) sheltering += 1;
     else available.push(id);
   }
   if (available.length === 0) {
     if (duty === workers.length) return say('on_duty', { free: capitalize(freesSoldier(env, workers)) });
     if (hurt === workers.length) return say('hurt');
+    if (maimed === workers.length) return assigned === 0 ? say('maimed') : { reason: 'maimed', text: s.get('ui.job_wait.maimed_for', { name: name(first) }) };
     if (sheltering === workers.length) return say('sheltering');
     return sheltering > 0
       ? { reason: 'away', shut: true, text: s.get('ui.job_wait.away_shelter', { whom }) }

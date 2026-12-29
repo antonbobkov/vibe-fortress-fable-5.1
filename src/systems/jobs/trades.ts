@@ -52,7 +52,7 @@ function laborsOf(board: JobBoard, id: EntityId): Labors | undefined {
 export interface TakenUp { readonly labors: readonly string[]; readonly ids: readonly EntityId[] }
 
 /**
- * A dwarf dies, here or abroad: each trade it did with skill, and nobody left alive does so, is taken up by those who had left it to better
+ * A dwarf dies, here or abroad: each trade it did with skill, and nobody left alive who can still work does so, is taken up by those who had left it to better
  * hands. `dying` says who of the others is dead already in the same tick. Null when nobody takes anything up.
  */
 export function takeUpTrades(board: JobBoard, dead: EntityId, dying: (id: EntityId) => boolean): TakenUp | null {
@@ -65,7 +65,7 @@ export function takeUpTrades(board: JobBoard, dead: EntityId, dying: (id: Entity
   // Who is off the map is alive, and does it again when it is back.
   const away = entities.with(C.Away).filter((id) => id !== dead && entities.alive(id) && !dying(id));
   const does = (id: EntityId, k: number, on = board.laborEnabled(id, k)): boolean => on && levelAtLabor(entities, board.registry, id, table.byIndex(k)?.id ?? '') >= SKILLED_LEVEL;
-  const now = [...left].filter((k) => does(dead, k, isOn(had, k)) && !others.some((id) => does(id, k)) && !away.some((id) => { const l = laborsOf(board, id); return l !== undefined && does(id, k, isOn(l, k)); })).sort((a, b) => a - b);
+  const now = [...left].filter((k) => does(dead, k, isOn(had, k)) && !others.some((id) => !board.maimed(id) && does(id, k)) && !away.some((id) => { const l = laborsOf(board, id); return l !== undefined && does(id, k, isOn(l, k)); })).sort((a, b) => a - b);
   if (now.length === 0) return null;
   const ids: EntityId[] = [];
   for (const id of others) {
