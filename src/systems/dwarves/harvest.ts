@@ -442,7 +442,12 @@ export class HarvestEvening {
     const now = this.standing(ctx.tick);
     const day = HarvestEvening.day(ctx.tick) - DAYS_PER_SEASON;
     if (now === null || seasonOf(ctx.tick) !== AUTUMN || day < HARVEST_DAY || hour !== (ctx.readers.has('06') ? ctx.readers.of<WeatherReader>('06').daylightHours()[1] : EVENING_HOUR)) return;
-    if (now.state !== 'called') { now.state = 'passed'; return; }
+    if (now.state !== 'called') {
+      // Let go it needs no line. An offer nobody answered may have been missed: that is said, once.
+      if (now.state === 'offered') ctx.emit({ type: 'HarvestPassed', unanswered: true });
+      now.state = 'passed';
+      return;
+    }
     if (quiet(ctx) && !wake && !this.midwinter.threatened(ctx) && this.sitDown(ctx, now, dwarves)) return;
     if (day < HARVEST_LAST_DAY) return;
     now.state = 'passed';

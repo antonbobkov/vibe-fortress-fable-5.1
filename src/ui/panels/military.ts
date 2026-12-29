@@ -15,6 +15,7 @@ import type { EntityId, TileIndex, Alert } from '@core/types';
 import { liesAsleep } from '@core/movement';
 import type { ReaderSet } from '@core/readers';
 import { SQUAD_MAX_COUNT, SQUAD_MAX_SIZE, TICKS_PER_YEAR } from '@core/constants';
+import type { DwarvesReader } from '@systems/dwarves';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { Rect } from '@render/cellbuffer';
 import { CARELESS_SAFE_SKILL } from '@systems/combat/constants';
@@ -45,7 +46,7 @@ import { shelterCloth } from '../shelter-cloth';
 import { cutOff, SHUT_NEEDS, type ShutNeed } from '../shut-in';
 import type { BuildingsReader } from '@systems/buildings';
 import type { JobsReader } from '@systems/jobs';
-import { dwarvesOf, isDown } from './units';
+import { dwarvesOf, isDown, professionOf } from './units';
 import { creatureGlyph } from './units-all';
 import { markPortrait } from '../graphical/portraits';
 import { itemIcon } from './building';
@@ -327,6 +328,11 @@ export function bestCombatSkill(ctx: PanelContext, id: EntityId): string {
     }
   });
   return level === 0 ? '' : `${best} ${level}`;
+}
+
+/** "Str 61", as Look gives it. */
+function strengthText(ctx: PanelContext, id: EntityId): string {
+  return ctx.strings.get('ui.look.dwarf.attribute', { name: ctx.strings.get('ui.look.dwarf.attr.str'), value: Math.round(ctx.readers.of<DwarvesReader>('10').attribute(id, 'str')) });
 }
 
 /**
@@ -1574,9 +1580,10 @@ function drawChoice(s: Surface, rect: Rect, top: number, panel: MilitaryPanel, c
       const name = ctx.readers.entities.get(id, C.Creature)?.name ?? strings.get('ui.military.a_dwarf');
       if (choice.kind === 'leader' && id === squad.leaderId) text = strings.get('ui.military.leader_row_current', { dwarf: name });
       else if (choice.kind === 'add') {
-        // Who is good at fighting: the best combat skill after the name.
+        // Who is good at fighting: the best combat skill after the name; for one with none, the trade and the strength.
         const skill = bestCombatSkill(ctx, id);
-        text = skill === '' ? name : strings.get('ui.military.add_row', { dwarf: name, skill });
+        text = skill !== '' ? strings.get('ui.military.add_row', { dwarf: name, skill })
+          : strings.get('ui.military.add_row_untrained', { dwarf: name, profession: professionOf(ctx, id), strength: strengthText(ctx, id) });
       } else if (choice.kind === 'remove') {
         const weapon = heldWeapon(ctx.readers, ctx.registry, id);
         text = strings.get('ui.military.remove_row', { dwarf: name, weapon: weapon === 0 ? strings.get('ui.military.unarmed_word') : gearName(ctx.readers, ctx.registry, strings, weapon) });

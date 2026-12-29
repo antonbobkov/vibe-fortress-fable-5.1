@@ -108,6 +108,24 @@ describe('T-1653 the send screen', () => {
     expect(row()).toContain('[+]');
   });
 
+  it('with four animals chosen says so, and gives a second kind no key', () => {
+    const from = hall('known', 5);
+    from.w.spawnTame('horse', from.w.index(60, 52, Z));
+    const { screen, draw } = open(from);
+    const choice = (from.w.readers as ReaderSet).of<SortiesReader>('27').choices();
+    const row = (name: string): string => draw().split('\n').find((l) => l.includes(name))!;
+    expect(row('Horses')).toContain('[+]');
+    screen.draft.beasts.set('horse', 0);
+    screen.draft.beasts.set('mule', 3);
+    screen.draft.stepBeast(choice, 'mule', 1);
+    expect(row('Mules')).toContain('4 of 5');
+    for (const name of ['Mules', 'Horses']) expect(row(name)).toContain('four at most');
+    expect(row('Mules')).toContain('[-]');
+    expect(row('Horses')).not.toContain('[+]');
+    screen.draft.stepBeast(choice, 'mule', -1);
+    expect(row('Horses')).toContain('[+]');
+  });
+
   it('changes every line with the keys alone', () => {
     const { screen, draw } = open(hall());
     const lines = new Set<string>();

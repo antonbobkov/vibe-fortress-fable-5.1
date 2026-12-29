@@ -186,6 +186,10 @@ describe('T-622 the armed line, the stock counts and the dwarf inspector', () =>
     skills.level[index('skills', 'mining')] = 9;
     const listed = openList('add');
     expect(listed).toContain(`${nameOf(recruit)}  Crossbow 3`);
+    // One who cannot fight yet: the trade, and how strong.
+    skills.level[index('skills', 'crossbow')] = 0;
+    const strength = Math.round(game.host.readers.of<{ attribute(id: number, attr: string): number }>('10').attribute(recruit, 'str'));
+    expect(openList('add')).toContain(`${nameOf(recruit)}  Miner, Str ${strength}`);
   });
 
   it('Look gives a dwarf its identity with its title, needs, skill bars, equipment, clothing and relations, in that order', () => {

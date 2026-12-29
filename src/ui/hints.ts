@@ -25,10 +25,11 @@ import type { AnnouncementLog } from './announcements';
 import { othersWell } from './small-lines';
 import { HINT_CHECK_HOURS, HINT_FOOD_DAYS, QUALITY_HINT_TIER, THANE_HINT_DWARVES, WALK_HINT_ERRANDS, WALK_HINT_TILES } from './constants';
 import { foodFor } from './larder-days';
-import { itemName, speciesPlural, studyHostOf, withArticle } from './messages';
+import { itemName, qualityNamed, speciesPlural, studyHostOf, withArticle } from './messages';
 import { raidArrival, withRam } from './raid-lines';
 import { DESIGNATION_IDS, fortressReach } from './panels/designate';
 import { foodAtHand } from './food-at-hand';
+import { roomWaitText } from './room-wait';
 import { onlyTraded } from './workshop-cost';
 import { CARAVAN_DAY_MIN } from '@systems/trade/constants';
 import { magmaAt, noOreYet, oreSeenText } from './ore-hint';
@@ -61,6 +62,8 @@ export interface HintFacts {
   immigrationSkipped: boolean; raidEnded: boolean; cageTrapBuilt: boolean; ramWarned: boolean; siegeWarned?: boolean; lockPicked: boolean; tunnelBroke?: boolean; rockgnawHeard?: boolean;
   deepsilverFound: boolean; magmaSeen: boolean;
   haulingPressure?: boolean;
+  /** Many idle while much waits for room (`roomWait`; shown on `DayPassed`, T-1864). */
+  roomWanted?: boolean;
   /** The third cavern was breached (the way to deepsilver). */
   cavernThreeBreached?: boolean;
   squadExists?: boolean;
@@ -174,6 +177,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_no_miners': return f.noMiners === true;
     case 'hint_no_path': return f.noPath === true;
     case 'hint_haulers': return f.haulingPressure === true;
+    case 'hint_no_room': return f.roomWanted === true;
     case 'hint_dig': return f.tick >= 1 && f.tutorial !== true;
     case 'hint_still': return f.stillMissing && f.drinkLow;
     case 'hint_stockpile': return f.stockpileMissing && f.groundItems > 20;
@@ -413,6 +417,9 @@ export class HintEngine {
         if (jobs.wantsHaulingCount() > IDLE_HAULER_WARNING && jobs.workersWithLabor('hauling').length < HAULER_WARNING_MIN_WORKERS) {
           this.show('hint_haulers', readers.calendar.tick);
         }
+        // T-1864: the idle have nothing to carry, for want of room. Once in a hall.
+        const room = this.ui.hintsShown.includes('hint_no_room') ? '' : roomWaitText(readers, this.log.strings, 'hint.hint_no_room');
+        if (room !== '') this.show('hint_no_room', readers.calendar.tick, true, room);
       }
       if (event.type === 'HourPassed' && readers.calendar.hour % HINT_CHECK_HOURS === 0) this.evaluate(readers);
     }
@@ -482,8 +489,8 @@ export class HintEngine {
     const dwarf = readers.entities.get(Number(event['crafterId'] ?? 0), C.Creature)?.name ?? '';
     const item = readers.has('13') ? readers.of<ItemsReader>('13').get(Number(event['itemId'] ?? 0)) : undefined;
     const typeId = item === undefined ? '' : this.registry.table<{ id: string }>('items').byIndex(item.type)?.id ?? '';
-    const quality = strings.get(`ui.item.quality.${Number(event['quality'] ?? 0)}`);
-    const what = withArticle(strings, typeId === '' ? quality : `${quality} ${itemName(this.registry, strings, typeId)}`);
+    const quality = Number(event['quality'] ?? 0);
+    const what = withArticle(strings, typeId === '' ? strings.get(`ui.item.quality.${quality}`) : qualityNamed(strings, quality, itemName(this.registry, strings, typeId)));
     return strings.get('hint.hint_quality', { dwarf, what });
   }
 
