@@ -2086,11 +2086,11 @@ export function foodInStock(env: MessageEnv): number {
 
 /**
  * A season's eating for the fortress, as 24 § Alerts' food lines count it: `DAYS_PER_SEASON` days, a
- * unit for each `HINT_FOOD_DAYS_PER_ITEM` dwarves a day, and what a guest takes (`larder-days.ts`).
+ * unit for each `HINT_FOOD_DAYS_PER_ITEM` dwarves a day (`larder-days.ts`).
  */
 export function foodNeed(env: MessageEnv): number {
   const population = env.readers.has('10') ? env.readers.of<{ population(): number }>('10').population() : 0;
-  return foodFor(env.readers, population, DAYS_PER_SEASON);
+  return foodFor(population, DAYS_PER_SEASON);
 }
 
 /**

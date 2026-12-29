@@ -13,7 +13,7 @@ A flower is a function of the tile's place and the biome (`src/core/flowers.ts`)
 ## Ideas
 
 1. **Flowers that show**: three or four colours by biome and season, large enough to see at the usual zoom. While a beehive is being placed, the flowers in its reach light up.
-2. **A garden**: a zone under the open sky with a tier of its own. It takes flowers that a planter sets, bushes, a bench, a statue, a path of laid stone. Dwarves sit there on a warm evening and say so; guests at a grave walk through it; the harvest fire is lit there.
+2. **A garden**: a zone under the open sky with a tier of its own. It takes flowers that a planter sets, bushes, a bench, a statue, a path of laid stone. Dwarves sit there on a warm evening and say so; the harvest fire is lit there.
 3. **What it costs**: it lies outside the doors. Boars dig it up, sheep eat it, bandits sleep in it, and somebody minds each time.
 4. **A garden below**: moss and pale mushrooms round a pool in a room by the cave.
 

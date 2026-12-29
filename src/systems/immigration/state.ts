@@ -1,8 +1,7 @@
 import type { RngState } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
 import type { DwarfRecord } from '@systems/dwarves/rules/make-dwarf';
-import type { GuestsState } from './guests';
-import type { TravellerState } from './traveller';
+import type { OldVisitors } from './old-visitors';
 
 export interface PlannedImmigrant {
   record: DwarfRecord;
@@ -45,9 +44,10 @@ export interface ImmigrationStateV1 {
   lastSkipWealth?: { wealth: number; need: number };
   pending: PendingWave | null;
   raidOngoing: boolean;
-  /** § The traveller snowed in: the last who came; missing before the first and in older saves. */
-  traveller?: TravellerState;
-  /** `28`: who is here or on the way, and what is remembered of those before; missing before the first and in older saves. */
-  guests?: GuestsState;
+  /** § State, Saves with a visitor: who of them is still on the map of a save just loaded, till the first tick; missing otherwise. */
+  visitors?: OldVisitors;
+  /** What a save of a build with visitors holds of them; read for who is on the map, and never written. */
+  traveller?: unknown;
+  guests?: unknown;
   rng: RngState;
 }

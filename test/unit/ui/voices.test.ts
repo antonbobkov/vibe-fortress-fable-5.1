@@ -12,7 +12,7 @@ import type { EntityId } from '@core/types';
 import { AnnouncementLog } from '@ui/announcements';
 import { defaultUiState, fromSaved, toSaved } from '@ui/ui-state';
 import { fill } from '@ui/strings';
-import { freshVoices, otherWordings, pageWords, readVoices, Voices } from '@ui/voices';
+import { freshVoices, otherWordings, readVoices, Voices } from '@ui/voices';
 import { VOICES } from '@ui/voices-lines';
 import { TestWorld } from '../../scenarios/test-world';
 import { strings } from './ui-fixture';
@@ -84,7 +84,7 @@ describe('the choice', () => {
     expect(toSaved(ui, []).voices).toBeUndefined();
     const before = new Voices(() => ui.voices);
     before.say(key, own, {});
-    before.note('guest.mother', 'bones');
+    before.note('names', '3');
     const back = defaultUiState(0);
     fromSaved(back, JSON.parse(JSON.stringify(toSaved(ui, []))));
     expect(back.voices).toEqual(ui.voices);
@@ -92,37 +92,18 @@ describe('the choice', () => {
     fromSaved(back, { ...toSaved(defaultUiState(0), []) });
     expect(back.voices).toEqual(freshVoices());
     expect(readVoices({ told: { a: 3, b: [1, 'x'] }, last: { c: 4 } })).toEqual({ told: { b: ['x'] }, last: {} });
+    // What a save remembers of visitors, who come no more (21 § State, Saves with a visitor), is not kept.
+    expect(readVoices({ told: { 'announce.guest.came.mother': ['1'], 'ui.traveller.title.door': ['2'], [key]: ['1'] }, last: { 'guest.mother': 'bones', traveller: 'home', names: '3' } }))
+      .toEqual({ told: { [key]: ['1'] }, last: { names: '3' } });
   });
 });
 
 describe('the legend', () => {
   it('folds a line in another wording with the first, by whom it is about', () => {
-    const key = 'announce.traveller.offered';
-    const line = (template: string, name: string, tick: number) => ({ tick, severity: 'alert' as const, text: fill(template, { name, who: 'a miner' }), count: 1, key });
+    const key = 'announce.lingerer_seen';
+    const line = (template: string, name: string, tick: number) => ({ tick, severity: 'alert' as const, text: fill(template, { name, by: 'Dain Pinehammer', x: 4, y: 5, z: 6 }), count: 1, key });
     const [first, second] = [strings.get(key), otherWordings(key)[0] as string];
     expect(lastWords([line(first, 'Orm Ashbrow', 0), line(second, 'Orm Ashbrow', 9), line(second, 'Liv Ironvein', 9)], strings)).toHaveLength(2);
-  });
-});
-
-describe('the pages of who comes to the door', () => {
-  const pages = [['mother', 'ui.guest.wants.mother'], ['kin', 'ui.guest.wants.kin'], ['maker', 'ui.guest.wants.maker'], ['thane', 'ui.guest.wants.thane']] as const;
-
-  it('what a guest wants has as many wordings as the line of their coming, each with its own', () => {
-    for (const [kind, page] of pages) {
-      const line = `announce.guest.came.${kind}`;
-      const tails = (key: string): string[] => Object.keys(VOICES).filter((row) => row === key || row.startsWith(`${key}@`)).map((row) => `${row.slice(key.length)}:${VOICES[row]?.length}`).sort();
-      expect(tails(page), kind).toEqual(tails(line));
-      const told = [undefined, ...Object.keys(VOICES).flatMap((row) => (row === line ? VOICES[row]!.map((_, i) => String(i + 1)) : row.startsWith(`${line}@`) ? VOICES[row]!.map((_, i) => `${row.slice(line.length + 1)}${i}`) : []))];
-      const seen = told.map((said) => pageWords(strings, page, said, { dead: 'Grak', item: 'our maul' }));
-      expect(new Set(seen).size, kind).toBe(told.length);
-      expect(seen[0]).toBe(strings.get(page, { dead: 'Grak', item: 'our maul' }));
-    }
-  });
-
-  it('a row with no wording for the moment has one that always holds; what may go wrong is said to everybody', () => {
-    expect(pageWords(strings, 'ui.guest.takes.mother', 'took1')).toBe(strings.get('ui.guest.takes.mother'));
-    expect(pageWords(strings, 'ui.traveller.title.door', '2')).toBe('A heap of snow at the door');
-    expect(pageWords(strings, 'ui.guest.leaves.mother', 'sent1')).toBe(VOICES['ui.guest.leaves.mother']![0]);
   });
 });
 
@@ -138,20 +119,6 @@ describe('in the log', () => {
     log.register(w.game.world.registrations.announcements);
     return { w, log, ids };
   }
-  const guest = (type: string, more: Record<string, unknown>): GameEvent => event({ type, id: 0, kind: 'mother', name: "Grak's mother", civ: 'goblins', deadName: 'Grak', ...more });
-
-  it('the second mother knows whether the first was let in; the line keeps its key', () => {
-    const { w, log } = hall('voices-mother');
-    const came = guest('GuestCame', {});
-    const first = log.announce(came, w.readers, w.tick);
-    expect(first?.line.text).toBe('An old goblin stands at the door with a white cloth. Her son was a captain, and she asks for what is left of him. Your answer: [u] [h].');
-    log.announce(guest('GuestGone', { end: 'bones' }), w.readers, w.tick);
-    const second = log.announce(came, w.readers, w.tick + 40 * TICKS_PER_DAY);
-    expect(second?.line.text).toContain('She has heard that we let the last one in');
-    expect(second?.line.key).toBe('announce.guest.came.mother');
-    log.announce(guest('GuestGone', { end: 'refused' }), w.readers, w.tick);
-    expect(log.announce(came, w.readers, w.tick + 80 * TICKS_PER_DAY)?.line.text).toContain('She knows how we answered the last one');
-  });
 
   it('a wish missed twice running is told so, and one met at last', () => {
     const { w, log } = hall('voices-whim');

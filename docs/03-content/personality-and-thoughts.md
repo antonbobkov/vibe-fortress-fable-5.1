@@ -182,17 +182,17 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `midwinter_poor` | "A midwinter feast, and not enough of it." | −4 | 120 | linear | 1 | comfort | `MidwinterFeast` poor (everyone) |
 | `harvest_evening` | "Sat by the harvest fire, and stayed too long." | +3 | 192 | linear | 1 | social | `HarvestEvening` of any grade but `bare` (everyone) |
 | `named_at_harvest` | "They said my name at the harvest. Twice." | +5 | 672 | linear | 1 | pride | `HarvestEvening` that names this dwarf |
-| `traveller_tale` | "A tale from the road, and a true one." | +4 | 336 | linear | 1 | social | `TravellerPaid` with a tale (everyone) |
-| `traveller_same_tale` | "The tale of the goose again." | −1 | 72 | linear | 1 | comfort | `TravellerFlaw` of the same tale (everyone) |
-| `traveller_died` | "The guest by our hearth is dead." | −3 | 96 | linear | 1 | social | `TravellerDied` of a guest (everyone) |
-| `guest_at_the_grave` | "They came all that way to sit by one of ours." | +3 | 168 | linear | 1 | social | `GuestGone` by who sat by a grave (everyone) |
-| `guest_took_the_dead` | "They had to come and fetch their own dead." | −3 | 168 | linear | 1 | grief | `GuestGone` by who found no grave (everyone) |
-| `guest_robbed_us` | "We gave them supper, and they took it with them." | −3 | 120 | linear | 1 | social | `GuestGone` by a thief who got away (everyone) |
-| `guest_feast_great` | "The neighbours found nothing to say." | +5 | 336 | linear | 1 | pride | `GuestGone` after a great evening (everyone) |
-| `guest_feast_poor` | "The neighbours were very polite about it." | −3 | 168 | linear | 1 | pride | `GuestGone` after a poor evening (everyone) |
-| `guest_fought` | "They put down the cup and stood with us." | +5 | 336 | linear | 1 | social | `GuestGone` by a Thane who fought for the hall (everyone) |
-| `guest_died` | "They came as a guest, and died here." | −3 | 96 | linear | 1 | social | `GuestDied` (everyone) |
-| `goblin_said_thanks` | "She said thank you. That made it worse." | −1 | 72 | linear | 1 | none | `GuestGone` by a captain's mother (everyone) |
+| `traveller_tale` | "A tale from the road, and a true one." | +4 | 336 | linear | 1 | social | (no thought: of a save with a visitor) |
+| `traveller_same_tale` | "The tale of the goose again." | −1 | 72 | linear | 1 | comfort | (no thought: of a save with a visitor) |
+| `traveller_died` | "The guest by our hearth is dead." | −3 | 96 | linear | 1 | social | (no thought: of a save with a visitor) |
+| `guest_at_the_grave` | "They came all that way to sit by one of ours." | +3 | 168 | linear | 1 | social | (no thought: of a save with a visitor) |
+| `guest_took_the_dead` | "They had to come and fetch their own dead." | −3 | 168 | linear | 1 | grief | (no thought: of a save with a visitor) |
+| `guest_robbed_us` | "We gave them supper, and they took it with them." | −3 | 120 | linear | 1 | social | (no thought: of a save with a visitor) |
+| `guest_feast_great` | "The neighbours found nothing to say." | +5 | 336 | linear | 1 | pride | (no thought: of a save with a visitor) |
+| `guest_feast_poor` | "The neighbours were very polite about it." | −3 | 168 | linear | 1 | pride | (no thought: of a save with a visitor) |
+| `guest_fought` | "They put down the cup and stood with us." | +5 | 336 | linear | 1 | social | (no thought: of a save with a visitor) |
+| `guest_died` | "They came as a guest, and died here." | −3 | 96 | linear | 1 | social | (no thought: of a save with a visitor) |
+| `goblin_said_thanks` | "She said thank you. That made it worse." | −1 | 72 | linear | 1 | none | (no thought: of a save with a visitor) |
 | `thane_grumbled` | "Nobody listens to the Thane." | −1 | 72 | linear | 1 | none | `WhimJudged` missed (the Thane) |
 
 ### Work and skill

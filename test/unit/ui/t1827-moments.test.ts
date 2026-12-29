@@ -51,18 +51,13 @@ describe('item 2: the chance to look', () => {
     expect(f.screen.pinned).toBeNull();
   });
 
-  it('with no auto-pause nothing stops, and the line still names the key; a guest who waits stops it again', () => {
+  it('with no auto-pause nothing stops, and the line still names the key', () => {
     const f = setup('t1827-harvest');
     const fire = f.w.index(20, 20, Z);
     f.screen.settings.autoPauseDanger = false;
     f.screen.onEvents([ev({ type: 'HarvestCalled', hall: 3, where: 'fire', tile: fire })]);
     expect([f.state.speeds, f.state.centred, f.screen.pinned]).toEqual([[], [fire], null]);
     expect(f.last().text).toBe('The harvest fire is lit, and the hall is called out to it. [v] watch.');
-    f.screen.settings.autoPauseDanger = true;
-    const runa = f.w.spawnDwarf({ at: f.w.index(5, 5, Z), name: 'Runa Brightfell' });
-    f.screen.onEvents([ev({ type: 'GuestLine', id: runa, line: 'waits', name: 'Runa Brightfell', hours: 6 })]);
-    expect(f.state.speed).toBe(0);
-    expect(f.screen.pinned?.text).toContain('Runa Brightfell is still at the door');
   });
 });
 

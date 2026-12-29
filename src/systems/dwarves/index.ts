@@ -47,7 +47,7 @@ import { SMOKEHOUSE_RECIPES, dwarvesNear } from '@systems/morale/thoughts';
 import { WHIMS_STREAM, whimBed, whimFacts, whimMade, whimMet, whimPieces, whimProgress, whimRows, whimsToDraw, whimNear, whimNearer, type Whim, type WhimBed, type WhimFacts, type WhimRow } from './whims';
 import { Embers } from './embers';
 import { HarvestEvening } from './harvest';
-import { Midwinter, type FeastGrade } from './midwinter';
+import { Midwinter } from './midwinter';
 import type { WhimView } from './reader';
 import type { HallMoment } from '@systems/legend';
 import { habitThoughts, keepCompany } from './habits';
@@ -111,7 +111,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   readonly id = DWARVES_ID;
   readonly order = 10;
   override readonly subscribes: readonly EventType[] = ['HourPassed', 'DayPassed', 'YearPassed', 'JobCompleted', 'CreatureDied', 'CreatureUnconscious', 'PatientAdmitted', 'PatientDischarged', 'EntitiesMoved', 'SulkHappened', 'ThreatNearby', 'AttackResolved',
-    'AlertChanged', 'BuildingStateChanged', 'ItemCrafted', 'MasterworkCreated', 'ArtifactMade', 'SeasonChanged', 'TrainingSession', 'CorpseCreated', 'ItemDestroyed', 'Buried', 'Sat', 'SquadOrderIssued', 'GuestLine', 'GuestFeast', 'GuestGone', 'ItemCreated', 'CropHarvested', 'CavernKeptOut'];
+    'AlertChanged', 'BuildingStateChanged', 'ItemCrafted', 'MasterworkCreated', 'ArtifactMade', 'SeasonChanged', 'TrainingSession', 'CorpseCreated', 'ItemDestroyed', 'Buried', 'Sat', 'SquadOrderIssued', 'ItemCreated', 'CropHarvested', 'CavernKeptOut'];
   override readonly ownsCommands: readonly CommandType[] = ['AssignTitle', 'RenameDwarf', 'SetSchedule', 'AnswerInspiration', 'AnswerMidwinter', 'AnswerHarvest'];
 
   private world: WorldLike | null = null;
@@ -639,7 +639,6 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
         inspirations: () => this.inspirations.views(), hasIdeaNamed: (name) => this.inspirations.all.some((i) => i.design.name === name), inspired: () => this.inspirations.marks(), restingMakers: () => this.inspirations.resting(), keptByInspirations: () => this.inspirations.kept(), inspiredJob: (benchId) => this.inspirations.jobAt(benchId),
         midwinter: () => this.midwinter.view(ctx.world.entities, ctx.registry, ctx.readers, this.reader(), ctx.world.calendar.tick), feasting: () => this.midwinter.feasting(), feastWord: (season, year) => this.midwinter.word(season, year),
         harvest: () => this.harvest.view(ctx, this.reader(), ctx.world.calendar.tick), harvestFire: () => this.harvest.fire(), goodSeed: (kind) => this.harvest.goodSeed(kind, ctx.world.calendar.tick),
-        guestTable: (n, evening) => this.midwinter.guestTable(ctx.world.entities, ctx.registry, ctx.readers, this.reader(), n, ctx.world.calendar.tick, evening),
         setAside: () => this.midwinter.setAside(ctx.world.entities, ctx.registry, ctx.readers, ctx.world.calendar.tick, () => this.reader()),
         embers: () => this.embers.view(), drinkingWater: (from) => drinkingWater(ctx, from) },
       () => this.whimBedView());
@@ -1032,7 +1031,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       return;
     }
     if (event.type === 'AttackResolved') {
-      // 16 § Ranged resolution: a comrade's or a guest's missile gone astray catches nobody.
+      // 16 § Ranged resolution: a comrade's missile, or one of a caravan's people, gone astray catches nobody.
       if (!wentAstray(ctx.world.entities, event)) this.caughtFleeing(ctx, event['attackerId'] as EntityId, event['defenderId'] as EntityId, event['outcome']);
       return;
     }
@@ -1075,13 +1074,9 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     if (event.type === 'CorpseCreated') { this.lingerers.corpse(event['id'] as EntityId, event['creatureId'] as EntityId, ctx); return; }
     if (event.type === 'Buried') {
       this.mourning.buried(event['dwarfId'] as EntityId, event['coffinId'] as EntityId);
-      this.lingerers.buried(event['dwarfId'] as EntityId, ctx, event['home'] === true ? 'kin' : 'grave');
+      this.lingerers.buried(event['dwarfId'] as EntityId, ctx);
       return;
     }
-    // 28: kin who sit with one of the dead, a feast for guests, and a maker's lesson.
-    if (event.type === 'GuestLine') { if (event['line'] === 'sat_up') this.lingerers.buried(Number(event['dead']), ctx, 'kin', false); return; }
-    if (event.type === 'GuestFeast') { this.midwinter.host(ctx, Number(event['guests']), event['grade'] as FeastGrade, this.reader()); return; }
-    if (event.type === 'GuestGone') { if (event['end'] === 'lesson' && Number(event['pupil'] ?? 0) !== 0) this.inspirations.moved(Number(event['pupil']), ctx); return; }
     if (event.type === 'CreatureDied') {
       const id = event['id'] as EntityId;
       this.seedTitles();

@@ -48,8 +48,8 @@ describe('the card', () => {
     const { ids: [leif = 0, frida = 0, katla = 0], lines, tell, w } = hall('t1826-card', ['Leif', 'Frida', 'Katla']);
     expect(lines(leif)).toEqual(['Came with the first wagon.']);
     expect(lines(katla)).toEqual([]);
-    tell({ type: 'ImmigrantsArrived', ids: [katla], count: 1, children: 0, guaranteed: false, guest: 'thane' });
-    expect(lines(katla)).toEqual(['Was found under the table this spring, after the guests had gone home, and stayed.']);
+    tell({ type: 'ImmigrantsArrived', ids: [katla], count: 1, children: 0, guaranteed: false, feast: true });
+    expect(lines(katla)).toEqual(['Came this spring, having heard about the feast.']);
 
     tell({ type: 'JobCompleted', jobId: 1, jobType: 'bury', workerId: frida, target: 90 }, { type: 'Buried', dwarfId: 8, name: 'Dagr', coffinId: 90, tombTier: 'none' });
     expect(lines(frida)[0]).toBe('Carried Dagr to the grave this spring.');

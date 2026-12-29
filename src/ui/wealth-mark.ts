@@ -8,7 +8,7 @@ import { DAYS_PER_SEASON } from '@core/constants';
 import type { ReaderSet } from '@core/readers';
 import type { ImmigrationReader, WealthBar } from '@systems/immigration/reader';
 import { NEWCOMERS_FOOD_DAYS, NEWCOMERS_FOOD_LEAD_DAYS, WEALTH_FELL_DAYS } from './constants';
-import { andGuest, foodGone } from './larder-days';
+import { foodGone } from './larder-days';
 import { foodInStock, type MessageEnv } from './messages';
 
 const WINTER = 3;
@@ -31,13 +31,13 @@ export function wealthFell(readers: ReaderSet, tick: number, ui: { wealthStood: 
 }
 
 /** 21 § Player-facing behavior: the wave the evaluation to come would bring, and how long the food lasts with it in the hall; null when none can come, or its size is not known. */
-export function newcomers(env: MessageEnv): { readonly n: number; readonly mouths: number; readonly food: number; readonly days: number; readonly guest: string } | null {
+export function newcomers(env: MessageEnv): { readonly n: number; readonly mouths: number; readonly food: number; readonly days: number } | null {
   if (!env.readers.has('21') || !env.readers.has('10') || !env.readers.has('13')) return null;
   const n = env.readers.of<ImmigrationReader>('21').waveToCome();
   if (n === null || n <= 0) return null;
   const mouths = env.readers.of<{ population(): number }>('10').population() + n;
   const food = foodInStock(env);
-  return { n, mouths, food, days: Math.floor(foodGone(env.readers, mouths)(food)), guest: andGuest(env.readers, env.strings) };
+  return { n, mouths, food, days: Math.floor(foodGone(mouths)(food)) };
 }
 
 /** Asked once a day: the wave to come when the hall is to be told that it is short of food for it, on one day of the season, else null. */

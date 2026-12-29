@@ -45,7 +45,7 @@ const HALL_FIRST: ReadonlySet<DeedKind> = new Set<DeedKind>(['metal', 'brew', 'm
 
 /** A deed: its kind, its day, what it names (ids stay ids) and how many. Written as an array, for a save's size. */
 export type Deed = readonly [kind: DeedKind, day: number, what?: string | undefined, n?: number | undefined];
-/** How a dwarf came: `first` with the wagon, a wave, a guest; `known`: an older save knows the day alone. */
+/** How a dwarf came: `first` with the wagon, a wave; `known`: an older save knows the day alone, and so it is for one who came as a visitor and stayed. */
 export type Came = readonly [how: string, day: number, what?: string | undefined, n?: number | undefined];
 
 export interface PersonRecord { came?: Came; deeds: Deed[] }
@@ -65,7 +65,9 @@ export function readPersons(saved: unknown): PersonsMemory {
   out.begun = from.begun === true;
   for (const [id, r] of Object.entries(from.of ?? {})) {
     const row = r as { came?: unknown; deeds?: unknown };
-    const came = Array.isArray(row?.came) && typeof row.came[0] === 'string' && typeof row.came[1] === 'number' ? (tidy(row.came) as unknown as Came) : undefined;
+    const read = Array.isArray(row?.came) && typeof row.came[0] === 'string' && typeof row.came[1] === 'number' ? (tidy(row.came) as unknown as Came) : undefined;
+    // One who came as a visitor in an older save and stayed: the hall knows the day.
+    const came: Came | undefined = read !== undefined && (read[0] === 'guest' || read[0] === 'traveller') ? ['known', read[1]] : read;
     out.of[id] = { ...(came === undefined ? {} : { came }), deeds: (Array.isArray(row?.deeds) ? row.deeds : []).filter(isDeed).map((d) => tidy(d)) };
   }
   for (const [id, r] of Object.entries(from.dead ?? {})) {
@@ -221,12 +223,11 @@ export class Persons {
       case 'Embarked': for (const id of this.founders()) if (ours(id)) (this.memory().of[id] ??= { deeds: [] }).came = ['first', day]; return;
       case 'ImmigrantsArrived': {
         const ids = (e['ids'] as readonly EntityId[] | undefined) ?? [];
-        const how = e['traveller'] === true ? 'traveller' : str('guest') !== undefined ? 'guest' : str('heard') !== undefined ? 'heard' : e['feast'] === true ? 'feast' : 'wave';
-        const gone = how !== 'guest' ? undefined : events.find((g) => g.type === 'GuestGone' && (g as unknown as Record<string, unknown>)['deadName'] !== undefined) as unknown as Record<string, unknown> | undefined;
+        const how = str('heard') !== undefined ? 'heard' : e['feast'] === true ? 'feast' : 'wave';
         for (const id of ids) {
           const child = readers.has('10') && readers.of<DwarvesReader>('10').isChild(id);
-          const what = how === 'guest' ? [str('guest'), gone?.['deadName']].filter((x) => x !== undefined).join('|') : how === 'heard' ? str('heard') : undefined;
-          (this.memory().of[id] ??= { deeds: [] }).came = tidy([child && how !== 'guest' ? 'child' : how, day, what, ids.length > 1 ? ids.length - 1 : undefined]);
+          const what = how === 'heard' ? str('heard') : undefined;
+          (this.memory().of[id] ??= { deeds: [] }).came = tidy([child ? 'child' : how, day, what, ids.length > 1 ? ids.length - 1 : undefined]);
         }
         return;
       }
@@ -332,11 +333,6 @@ export function cameText({ readers, strings }: PersonEnv, came: Came | undefined
   const [how, day, what = '', n = 0] = came;
   const when = whenWords(strings, day, dayIndexOf(readers.calendar.tick));
   if (how === 'first') return strings.get('ui.person.came.first');
-  if (how === 'guest') {
-    const [kind = '', dead = ''] = what.split('|');
-    const key = `ui.person.came.guest.${kind}${kind === 'kin' && dead === '' ? '.bare' : ''}`;
-    return strings.get(strings.has(key) ? key : 'ui.person.came.guest', { when, dead });
-  }
   const room = how === 'heard' && strings.has(`ui.zone.type.${what}`) ? strings.get(`ui.zone.type.${what}`).toLowerCase() : '';
   const key = how === 'heard' && room === '' ? 'wave' : how;
   const base = `ui.person.came.${key}`;

@@ -13,7 +13,6 @@ import type { JobsReader } from '@systems/jobs';
 import { STANDING_ORDERS } from '@systems/jobs/constants';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { DwarvesSystem } from '@systems/dwarves';
-import type { ImmigrationSystem } from '@systems/immigration';
 import type { ItemsReader, ItemsSystem } from '@systems/items';
 import type { TerrainSystem } from '@systems/terrain';
 import type { ThreatsReader } from '@systems/threats';
@@ -104,7 +103,7 @@ function worldsFor(): (type: string) => HeadlessGame {
   const asked = askedWorld();
   if (mustering.send() !== 'ok') throw new Error('command fuzz: the raid was refused');
   const short = shortRaid().w.game;
-  const own: Readonly<Record<string, HeadlessGame>> = { AnswerMidwinter: winter, AnswerHarvest: winter, AnswerTraveller: winter, AnswerGuest: winter, SendSortie: raiding.w.game, CancelSortie: mustering.w.game, PayRansom: asked, KeepTale: taleHall([WON]).h.w.game, AnswerMuster: short, CallInSortie: waitingRaid().w.game, AnswerRaiders: shutInWorld(), KeepOutOfCavern: beastBelow(), FetchDead: boarAbout() };
+  const own: Readonly<Record<string, HeadlessGame>> = { AnswerMidwinter: winter, AnswerHarvest: winter, SendSortie: raiding.w.game, CancelSortie: mustering.w.game, PayRansom: asked, KeepTale: taleHall([WON]).h.w.game, AnswerMuster: short, CallInSortie: waitingRaid().w.game, AnswerRaiders: shutInWorld(), KeepOutOfCavern: beastBelow(), FetchDead: boarAbout() };
   return (type) => own[type] ?? hall;
 }
 
@@ -152,16 +151,12 @@ function shutInWorld(): HeadlessGame {
   return w.game;
 }
 
-/** A small hall in the first winter with its midwinter feast on offer (T-1584) and a traveller (21 § The traveller snowed in) and a guest (28) at the door. */
+/** A small hall in the first winter with its midwinter feast on offer (T-1584). */
 function winterWorld(): TestWorld {
   const w = new TestWorld({ seed: 'command-winter', world: 'flat-test', embark: 'none', startTick: 88 * TICKS_PER_DAY });
   w.spawnDwarf({ at: w.index(20, 20, 32) });
   (w.game.world.scheduler.byId('10') as DwarvesSystem).midwinter.restore({ year: 1, state: 'offered' });
   (w.game.world.scheduler.byId('10') as DwarvesSystem).harvest.restore({ year: 1, state: 'offered', wants: [], brought: [], hands: [], cellar: [] });
-  const id = w.spawnCreature('human', w.index(22, 20, 32), 'trader:hillfolk');
-  (w.game.world.scheduler.byId('21') as ImmigrationSystem).traveller.restore({ year: 1, phase: 'door', id, name: 'Wat', civ: 'hillfolk', sex: 0, skill: 'brewing', level: 8, why: 'songs', pay: 'tale', until: w.tick + TICKS_PER_DAY });
-  const kin = w.spawnCreature('dwarf', w.index(24, 20, 32), 'trader:mountainhome');
-  (w.game.world.scheduler.byId('21') as ImmigrationSystem).guests.restore({ now: { kind: 'kin', name: 'Orm Coldvein', civ: 'mountainhome', sex: 0, dead: 1, deadName: 'Tova Coldvein', relation: 'brother', phase: 'door', ids: [kin], until: w.tick + TICKS_PER_DAY } });
   return w;
 }
 
@@ -285,8 +280,6 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
       return { type, itemId: e.with(C.Item).find((id) => e.get(id, C.Item)?.graveOf !== undefined) };
     case 'AnswerMidwinter':
     case 'AnswerHarvest':
-    case 'AnswerTraveller':
-    case 'AnswerGuest':
       return { type, answer: 'yes' };
     case 'AnswerRaiders':
       return { type, partyId: e.with(C.Party)[0], answer: 'yes' };
@@ -437,8 +430,6 @@ const OWN: Record<string, string[]> = {
   RenameDwarf: ['dwarfId', 'name'],
   SetSchedule: ['dwarfId', 'sleepStartHour'],
   AnswerInspiration: ['inspirationId', 'answer'],
-  AnswerTraveller: ['answer'],
-  AnswerGuest: ['answer'],
   AnswerRaiders: ['partyId', 'answer'],
   FetchDead: ['dwarfId', 'how'],
   KeepOutOfCavern: ['cavern', 'on'],

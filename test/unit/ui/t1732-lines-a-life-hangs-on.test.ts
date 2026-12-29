@@ -79,24 +79,6 @@ describe('T-1732 the wounded shut outside', () => {
   });
 });
 
-describe('T-1732 the stranger at the door', () => {
-  const knock = (w: TestWorld): GameEvent => event({ type: 'TravellerOffered', id: 999, name: 'Ysolde', civ: 'wildwood', skill: 'farming', tile: w.index(30, 30, Z), hours: 24 });
-
-  it('stops the clock and shows the door, once', () => {
-    const f = setup('t1732-knock');
-    f.screen.onEvents([knock(f.w)]);
-    expect(f.screen.log.lines.at(-1)!.text).toMatch(/^A stranger stands at the door in the snow: Ysolde/);
-    expect([f.state.speed, f.state.centred, f.screen.pinned]).toEqual([0, [f.w.index(30, 30, Z)], f.screen.log.lines.at(-1)]);
-  });
-
-  it('with both auto-pause settings off it stops nothing', () => {
-    const f = setup('t1732-knock-off');
-    f.screen.settings.autoPauseDanger = false;
-    f.screen.onEvents([knock(f.w)]);
-    expect([f.state.speed, f.screen.pinned]).toEqual([4, null]);
-  });
-});
-
 describe('T-1732 an ambush says on whom and where', () => {
   it('a dwarf by name and place, our raiders on the road, and a tile alone', () => {
     const { w, host, screen } = setup('t1732-ambush');

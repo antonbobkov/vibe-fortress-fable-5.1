@@ -494,18 +494,3 @@ Creature behavior is split by owner: dwarves are driven by 10 (which defers to 1
 **Reads.** 01, 10, 11, 13, 14, 15, 16, 18, 20, 22. **Emits.** `PlaceLearned`, `SortieMustering`, `SortieShort`, `SortieCancelled`, `SortieLeft`, `SortieRunner`, `SortieWaiting`, `SortieReturned`, `SortieOverdue`, `SortieLost`, `StrayCameHome`, `PlaceSacked`, `GraveRobbed`.
 
 **Player touchpoints.** The panel Our raids; the log's lines of traders' talk.
-
-## 28 Guests — [`28-guests.md`](28-guests.md)
-
-**Purpose.** Somebody at the door on a quiet day who wants something and leaves something behind.
-
-**Owns.** Who is at the door, in the hall or on the road to it, and what was asked for before. The code is 21's.
-
-**Key rules.**
-- Rare: one or two a year in a quiet hall, one at the most in the first, none in a battle.
-- One question each time, with what it takes and what may go wrong on the page; no answer is a no.
-- What comes is due to the hall: a piece it made, one it lost, a captain it killed, its table.
-
-**Reads.** 10, 13, 14, 16, 18. **Emits.** `GuestCame`, `GuestLetIn`, `GuestLine`, `GuestFeast`, `GuestGone`, `GuestDied`.
-
-**Player touchpoints.** The units panel's line and page; the log.

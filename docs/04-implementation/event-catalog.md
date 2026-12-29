@@ -320,20 +320,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `DepotGoodsReturned` | `depotId, count` | 20 | ui (a note: a caravan's departure took the goods left at a depot back to stock) |
 | `ReputationChanged` | `civ, delta, reason` | 20 | 21 (Mountainhome), ui |
 | `StandingFaded` | `civs[]` | 20 (on day `STANDING_DAY` of spring: the peoples whose standing the turn of the year lowered) | ui (one note for them all) |
-| `ImmigrantsArrived` | `ids[], count, children, guaranteed[, feast, traveller, guest][, heard, heardTier, zoneId]` | 21 | 11, 12 (the bringing check), 15, ui |
-| `TravellerOffered` | `id, name, civ, skill, tile, hours` | 21 (on `HourPassed`, in the snow of one winter in three at most: who stands at the door, and how long) | ui |
-| `TravellerLetIn` | `id, name, civ` | 21 (on `AnswerTraveller`, a yes) | ui |
-| `TravellerFlaw` | `id, name, flaw` | 21 (at supper on `TRAVELLER_FLAW_DAYS`: `flaw` is `thirsty` or `same_tale`) | 15, ui |
-| `TravellerPaid` | `id, name, civ, ate, drank, pay[, what, of, n, tile, side]` | 21 (at the first quiet supper of spring: `pay` is `tale` (`what` `artifact`, `vault`, `beast` or `road`), `mark` (`what` `vault` or `vein`, at `tile`) or `stay`; `of` names it, `n` is a depth in levels or a season, `side` where a vault lies from the hearth: a compass point, or `under`) | 15, ui |
-| `TravellerLeft` | `id, name, civ, reason` | 21 (`reason` is `refused`, `unanswered`, `sent` or `hungry`) | ui |
-| `TravellerWord` | `name, civ, fate, refused` | 21 (on `DayPassed`, in the spring after a `TravellerLeft`: `fate` is `home` or `snow`) | ui |
-| `TravellerDied` | `id, name, civ, guest` | 21 (on their `CreatureDied`; `guest` when they had sat at the hearth) | 15, ui |
-| `GuestCame` | `id, kind, name, civ, hours[, tile, skill, item, dead, deadName, relation, hall, due, count]` | 21 (28 § At the door, on `HourPassed`: `kind` is `maker`, `kin`, `mother` or `thane`; a Thane's rider has `id` 0 and says when, `due`, and how many) | ui |
-| `GuestLetIn` | `id, kind, name, civ[, due, hall]` | 21 (on `AnswerGuest`, a yes) | ui |
-| `GuestLine` | `id, line, name[, hours, item, dead, deadName, hall, due, short[], tile]` | 21 (`line` is `waits`, `rider_waits`, `asks`, `sat_up`, `soon`, `late`, `arrived` or `left`: 28) | 10 (`sat_up`: the lingerer goes at sunrise), ui |
-| `GuestFeast` | `id, name, hall, guests, grade, short[]` | 21 (28 § The Thane next door; `short` names what is wanting) | 10 (holds the evening), ui |
-| `GuestGone` | `id, kind, name, civ, end[, item, bars, byId, skill, pupil, dead, deadName, hall]` | 21 (how it came out, `end`: 28) | 10 (`lesson`: an idea), 14 (`took`: the dead is at rest), 15, 18 (`mother`), 20, ui |
-| `GuestDied` | `id, kind, name, civ, first` | 21 (on their `CreatureDied`; `first`: not one of a Thane's company) | 15, 20, ui |
+| `ImmigrantsArrived` | `ids[], count, children, guaranteed[, feast][, heard, heardTier, zoneId]` | 21 | 11, 12 (the bringing check), 15, ui |
 | `ImmigrationSkipped` | `reason[, wealth, need, spirit, asked]` | 21 | ui (`wealth` and `need`, the fortress's wealth and the bar, with reason `wealth`; `spirit`, the hall spirit rounded down, with reason `spirit`) |
 | `ImmigrantsWaiting` | `count, kind[, species, n, days]` | 21 | ui (an alert, once a wave: newcomers wait on the road for a raid, siege, bandits or sprung ambush; `kind` `hunters`: for `n` of a `species` that hunt near their way in, `days` at most; `kind` `no_way`: they have found no way in for half a day) |
 | `EntitiesMoved` | `moves: [id, from, to][]` | core movement helper | 03, 04, 18, 19 |

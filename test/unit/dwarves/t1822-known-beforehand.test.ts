@@ -1,63 +1,21 @@
 /**
- * T-1822 (play-test 60): what a feast asks is known beforehand. The good meals are kept for a Thane who is to come (28 § The
- * Thane next door), the harvest sheet names the last day for sowing, and the place of its fire is known the morning before
- * (10 § The harvest evening).
+ * T-1822 (play-test 60): what a feast asks is known beforehand. The harvest sheet names the last day for sowing, and the
+ * place of its fire is known the morning before (10 § The harvest evening).
  */
 import { describe, expect, it } from 'vitest';
 import { roundTrip } from '@app/game-save';
 import { dayOfSeasonOf, hourOf, seasonOf } from '@core/calendar';
-import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { TICKS_PER_DAY } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { GameEvent } from '@core/events';
 import type { DwarvesReader, DwarvesSystem } from '@systems/dwarves';
-import type { ItemsReader } from '@systems/items';
 import { AnnouncementLog, lineText } from '@ui/announcements';
-import { guestOf, guestTakes } from '@ui/panels/units-guest';
 import { harvestRows } from '@ui/panels/units-harvest';
 import { Strings } from '@ui/strings';
 import { TestWorld } from '../../scenarios/test-world';
 
 const system = (w: TestWorld): DwarvesSystem => w.game.world.scheduler.byId('10') as DwarvesSystem;
 const reader = (w: TestWorld): DwarvesReader => w.readers.of<DwarvesReader>('10');
-const count = (w: TestWorld, type: string): number => w.readers.of<ItemsReader>('13').count(type);
-
-describe('T-1822 the table kept for guests', () => {
-  /** Four dwarves with 9 lavish meals, what they and five guests take, and plain food; a Thane is to come in some days, or not. */
-  function hall(seed: string, coming: boolean, plain: number, meals = 9): TestWorld {
-    const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none', startTick: 40 * TICKS_PER_DAY });
-    const z = w.game.world.map.columnSurfaceZ(48, 48);
-    w.build('hearth', w.index(48, 48, z), 'granite');
-    for (let k = 0; k < 4; k += 1) w.spawnDwarf({ at: w.index(45 + k, 46, z), ageYears: 40 });
-    w.spawnItem('lavish_meal', 'dimcap', w.index(50, 50, z), meals);
-    if (plain > 0) w.spawnItem('easy_meal', 'dimcap', w.index(56, 50, z), plain);
-    const civ = w.game.registry.table<{ id: string }>('civilizations').ids()[0] ?? 'hillfolk';
-    if (coming) (w.game.world.scheduler.byId('21') as unknown as { guests: { restore(state: unknown): void } }).guests.restore({ now: { kind: 'thane', name: 'Orm', sex: 0, civ, hall: 'Stonewell', phase: 'road', ids: [], due: w.tick + 3 * TICKS_PER_DAY } });
-    return w;
-  }
-  const hungry = (w: TestWorld): void => { for (const id of reader(w).list()) w.setNeed(id, 'hunger', 70); };
-
-  it('from the yes to the evening the hall eats what else there is first, and the page says so', () => {
-    const w = hall('t1822-kept', true, 20);
-    hungry(w);
-    w.step(12 * TICKS_PER_HOUR);
-    expect(count(w, 'easy_meal')).toBeLessThan(20);
-    expect(count(w, 'lavish_meal')).toBe(9);
-    const strings = new Strings(w.game.registry);
-    const texts = guestTakes({ readers: w.readers, registry: w.game.registry, strings }, guestOf(w.readers)!, {}).map((r) => r.text);
-    expect(texts).toContain('The good meals are kept for the guests: till that evening the hall eats what else there is first.');
-    const free = hall('t1822-free', false, 20);
-    hungry(free);
-    free.step(12 * TICKS_PER_HOUR);
-    expect(count(free, 'lavish_meal') + count(free, 'easy_meal')).toBeLessThan(29);
-  });
-
-  it('nobody goes hungry for it, and what is over is eaten', () => {
-    const none = hall('t1822-none', true, 0);
-    hungry(none);
-    none.step(12 * TICKS_PER_HOUR);
-    expect(count(none, 'lavish_meal')).toBeLessThan(9);
-  });
-});
 
 describe('T-1822 the harvest sheet', () => {
   /** Six dwarves, a plot, a called harvest evening that asks for turnips, on the morning of a day of the year. */

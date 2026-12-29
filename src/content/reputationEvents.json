@@ -50,21 +50,6 @@
     "civ": "Hillfolk"
   },
   {
-    "event": "A guest who went home well served (GuestGone: a lesson, a grave sat by, a piece sold, a fair or a great evening, a fight stood through)",
-    "delta": "+1, +2, +3, +3, +10, +8",
-    "civ": "theirs"
-  },
-  {
-    "event": "A guest turned away, sent home or let go hungry, or who found no grave or a poor table",
-    "delta": "−1 to −5",
-    "civ": "theirs"
-  },
-  {
-    "event": "A guest who died here (GuestDied)",
-    "delta": "−5",
-    "civ": "theirs"
-  },
-  {
     "event": "Yearly drift",
     "delta": "toward 0: −1 from a favour, +3 to a grudge",
     "civ": "all"

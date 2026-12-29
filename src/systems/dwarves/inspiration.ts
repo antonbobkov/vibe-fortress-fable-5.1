@@ -204,15 +204,6 @@ export class Inspirations {
     this.offer(idea, ctx);
   }
 
-  /** 28 § The maker: a guest's lesson moves a master who has a place free; on a stream of its own, so the season's roll is as it was. */
-  moved(dwarfId: EntityId, ctx: TickContext): void {
-    if (!ctx.readers.has('13') || !this.dwarves.adults().includes(dwarfId) || this.all.some((i) => i.state === 'offered')) return;
-    const { skill, level } = this.skillOf(dwarfId);
-    if (!mayHaveIdeas(level, ctx.tick) || this.all.filter((i) => i.dwarfId === dwarfId).length >= places(level) || (this.rest.get(dwarfId) ?? 0) > ctx.tick) return;
-    const idea = this.idea(dwarfId, skill, level, RngStream.forStream(ctx.world.seed, `28.idea.${ctx.tick}`));
-    if (idea !== null) this.offer(idea, ctx);
-  }
-
   private offer(idea: Omit<Inspiration, 'id' | 'state' | 'answerBy'>, ctx: TickContext): void {
     this.seq += 1;
     const inspiration: Inspiration = { id: this.seq, ...idea, state: 'offered', answerBy: ctx.tick + INSPIRE_OFFER_DAYS * TICKS_PER_DAY };
