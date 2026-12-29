@@ -155,8 +155,7 @@ export class WaysUp {
   leg(from: TileIndex): TileIndex {
     const flood = this.has(from, FOE) ? (this.plain ??= this.begin(0)) : this.clear;
     if (this.stepsFrom(from, flood) <= HOME_STEPS) return -1;
-    const { steps } = flood;
-    const edges = this.view.readers.pathing.searchEdges('walker', { faction: 'fortress' });
+    const { steps, edges } = flood;
     let at = from;
     for (let k = 0; k < LEG_STEPS; k += 1) {
       let next = -1;

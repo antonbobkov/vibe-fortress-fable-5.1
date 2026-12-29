@@ -1618,7 +1618,6 @@ export class ItemCore implements ItemsApi {
   }
 }
 
-/** 13 § Portable value: food and drink, the categories under `food` and `drink`. */
 /** A list without one of its members, copied and cut: a caravan's depot holds some thousand things, taken out one by one. */
 function without(ids: readonly EntityId[], id: EntityId): EntityId[] {
   const out = ids.slice();
@@ -1626,6 +1625,7 @@ function without(ids: readonly EntityId[], id: EntityId): EntityId[] {
   return out;
 }
 
+/** 13 § Portable value: food and drink, the categories under `food` and `drink`. */
 /** Whether a rewrite changes what the map draws of an item: its row, material, units, holder, or the value that ranks it on its tile. */
 function drawnChanged(a: Item, b: Item): boolean {
   return (
