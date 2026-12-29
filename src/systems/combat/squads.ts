@@ -45,6 +45,8 @@ function followsSquad(entities: EntityStore, id: EntityId): boolean {
   return behavior !== 'need' && behavior !== 'flee' && behavior !== 'retreat' && behavior !== 'patient' && behavior !== 'march';
 }
 
+const caged = (entities: EntityStore, id: EntityId): boolean => (entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0;
+
 /** § Squads, a duel: whether a raid's captain stands before the gate and has called this dwarf out (18 § What an old hall is worth). */
 function called(entities: EntityStore, id: EntityId, captain: EntityId): boolean {
   const party = entities.get(entities.get(captain, C.Hostile)?.partyId ?? 0, C.Party);
@@ -695,7 +697,8 @@ export function stepSquads(
       squad.leaderId = 0;
     }
 
-    // Prune completed orders
+    // Prune completed orders: a creature in a cage is taken, wherever its order stands in the queue.
+    if (squad.orders.some((o) => o.kind === 'kill' && caged(entities, o.targetId))) squad.orders = squad.orders.filter((o) => o.kind !== 'kill' || !caged(entities, o.targetId));
     while (squad.orders.length > 0) {
       const first = squad.orders[0];
       if (first !== undefined) {

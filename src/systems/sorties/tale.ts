@@ -65,6 +65,8 @@ export const TALE_LINES_FILL = 8;
 /** A beat of this weight is told whenever there is room; a lighter one only to fill. */
 const WORTH_TELLING = 45;
 const MUST = 100;
+/** How many came home stands last, and is told whatever else there was to tell. */
+const LAST = MUST + 1;
 /** So many of the dead a raid is for are named, and the rest counted. */
 const OWED_NAMED = 4;
 /** Goods left behind are named from so many marks on. */
@@ -513,10 +515,10 @@ export function writeTale(input: PocketInput, result: PocketResult, facts: TaleF
     }
   }
   const { home } = result;
-  if (home.length === 0) tell(last, 'home.none', MUST, () => ({ of: w.number(facts.went) }));
-  else if (home.length === facts.went) tell(last, 'home.all', MUST, () => ({ n: w.number(facts.went) }));
-  else if (home.length === 1) tell(last, 'home.one', MUST, () => ({ who: party.name(home[0] as EntityId), of: w.number(facts.went) }));
-  else tell(last, 'home.some', MUST, () => ({ n: w.number(home.length), of: w.number(facts.went) }));
+  if (home.length === 0) tell(last, 'home.none', LAST, () => ({ of: w.number(facts.went) }));
+  else if (home.length === facts.went) tell(last, 'home.all', LAST, () => ({ n: w.number(facts.went) }));
+  else if (home.length === 1) tell(last, 'home.one', LAST, () => ({ who: party.name(home[0] as EntityId), of: w.number(facts.went) }));
+  else tell(last, 'home.some', LAST, () => ({ n: w.number(home.length), of: w.number(facts.went) }));
   if (facts.called === true) tell(last, 'home.called', MUST);
 
   // The names are given as the lines are told, so that each is whole where it first stands.

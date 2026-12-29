@@ -1679,7 +1679,12 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
 
   // 6. Movement / following leader
   if (H.role === RISEN_ROLE) { risenWalk(m, pos, ctx, targets); return; }
-  if (!P) return;
+  if (!P) {
+    // § Party AI, Left behind: one let out of its cage after its party's end, with nobody here to fight, goes home.
+    // Whom a cage took was counted to its party (§ Morale); the foes that came with none stay.
+    if (H.moraleLoss !== undefined) H.leftBehind = ctx.tick;
+    return;
+  }
 
   if (P.state === 'approach' && P.goalTile === 0) {
     chooseGoal(P, ctx);

@@ -497,8 +497,8 @@ export class Pocket {
     this.watchOut();
     const awake = this.onFeet();
     if (awake.length > 0 && this.ticks < this.clock.max) return;
-    // Who holds the ground brings everybody living home; else those who can walk, and the rest are left.
-    const held = awake.length > 0 && this.standing().length === 0;
+    // Where no holder stands everybody living is brought home, by those who are off already too; else those who can walk come, and the rest are left.
+    const held = this.standing().length === 0 && (awake.length > 0 || this.people.some((id) => this.homeward.has(id) && !this.dead.has(id)));
     for (const id of held ? this.people.filter((p) => entities.alive(p)) : awake) this.homeward.add(id);
     const home = this.people.filter((id) => this.homeward.has(id) && !this.dead.has(id));
     // The animals never left the camp: whoever comes home leads them.
@@ -631,7 +631,7 @@ export class Pocket {
       for (let up = entities.get(holder, C.Item); up !== undefined && (up.carriedBy !== 0 || up.containerId !== 0); up = entities.get(holder, C.Item)) holder = up.carriedBy !== 0 ? up.carriedBy : up.containerId;
       return kept.includes(holder) ? cage : items.tileOf(id);
     };
-    const outcome: PocketOutcome = home.length === 0 ? 'lost' : conduct.turnedBack ? 'turned_back' : nothing ? 'empty' : !conduct.seen && standing > 0 ? 'slipped_out' : 'won';
+    const outcome: PocketOutcome = home.length === 0 ? 'lost' : conduct.turnedBack ? 'turned_back' : nothing ? 'empty' : standing === 0 ? 'won' : conduct.seen ? 'turned_back' : 'slipped_out';
     // The dead who are carried home have on what they had on; the bodies themselves are named in `bodies`, and the goods in `takings`.
     const carriers = [...home, ...animals];
     const bodies = conduct.bodies(carriers);

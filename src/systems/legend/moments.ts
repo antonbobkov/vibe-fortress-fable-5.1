@@ -80,6 +80,8 @@ export function momentOf(event: GameEvent, ctx: TickContext, registry: Registry)
       const party = entities.get(num(event, 'partyId'), C.Party);
       if (party === undefined || party.purpose === 'caravan' || party.purpose === 'thief') return null;
       const outcome = str(event, 'outcome');
+      // 18 § What an old hall is worth: a captain whose call was answered went home by his word, and nobody ran.
+      if (outcome === 'withdrew' && party.aim?.kind === 'call') return null;
       // 18 § Party AI, Who drove them off: a beast that held them alone and died of it is the scene, not they.
       if (event['by'] === 'beast' && event['byFell'] === true) return of('pet_stand', { who: str(event, 'byName') || str(event, 'byWhat'), what: str(event, 'byWhat'), n: party.size });
       const foes = { n: party.size, what: party.civ };

@@ -408,11 +408,16 @@ export class PartyConduct {
   private setDown(): void {
     for (const id of this.host.onFeet()) {
       for (const it of this.held(id)) {
-        const caged = this.caged.get(it);
-        if (caged === undefined) this.host.game.world.services.items?.dropAt(it, this.at(id));
-        else caged.holder = 0;
+        if (this.caged.has(it)) this.uncage(it, this.at(id));
+        else this.host.game.world.services.items?.dropAt(it, this.at(id));
       }
     }
+  }
+
+  /** A cage set down lies there with its beast in it, to be taken up again like any other of the place's. */
+  private uncage(beast: EntityId, tile: TileIndex): void {
+    this.caged.delete(beast);
+    this.host.game.movement.teleport(beast, tile);
   }
 
   // ---------- going in ----------
@@ -629,6 +634,7 @@ export class PartyConduct {
     this.mine(ticks >= this.takeUntil);
     // What one who has fallen was at is anybody's again.
     for (const id of [...this.errands.keys()]) if (!this.awake(id)) this.errands.delete(id);
+    for (const [beast, leader] of [...this.led]) if (!this.awake(leader)) this.led.delete(beast);
     this.tendFirst();
     let busy = this.mining !== null;
     const bearers = new Set(this.inArms.values());
