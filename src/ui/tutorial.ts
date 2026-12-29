@@ -84,7 +84,7 @@ export interface TutorialFacts {
   orders(): number;
   /** Orders of a study (12 § Studies), at a workshop or for the fortress. */
   studyOrders(): number;
-  /** Every dwarf's labors, as one string that changes when any labor does. */
+  /** Every dwarf's labors, as one string: `id:labor,labor;id:…`. */
   labors(): string;
   /** Logs in stock, as the stock bar counts wood. */
   logs(): number;
@@ -133,7 +133,7 @@ export function tutorialCheck(check: string, f: TutorialFacts, memo: TutorialMem
       return f.farmPlotsSown() > 0;
     case 'labors_changed':
       if (first) memo['labors'] = f.labors();
-      return f.labors() !== memo['labors'];
+      return laborsDiffer(memo['labors'] as string, f.labors());
     case 'paused_and_sped':
       if (!first && (memo['speed'] as number) > 0 && f.speed === 0) memo['paused'] = true;
       if (f.speed >= 2) memo['fast'] = true;
@@ -153,6 +153,15 @@ export function tutorialCheck(check: string, f: TutorialFacts, memo: TutorialMem
     default:
       return false;
   }
+}
+
+/** Whether a dwarf of both strings has other labors in the second: one who came or died since changed nobody's. */
+function laborsDiffer(then: string, now: string): boolean {
+  const before = new Map(then.split(';').map((dwarf) => dwarf.split(':') as [string, string]));
+  return now.split(';').some((dwarf) => {
+    const [id, labors] = dwarf.split(':') as [string, string];
+    return before.has(id) && before.get(id) !== labors;
+  });
 }
 
 /**

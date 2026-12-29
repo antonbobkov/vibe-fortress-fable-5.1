@@ -120,7 +120,7 @@ Every key a step's text or a button names is the key its binding has now (24 § 
 | `study_ordered` | a study's order exists (`02-systems/12-workshops-and-professions.md` § Studies), at a workshop or for the fortress |
 | `order_queued` | a work order of a recipe exists, at a workshop or for the fortress; a study's order is not one |
 | `farm_plot_made` | a farm plot zone exists with a crop chosen for the current season; in a season no surface crop grows in (winter), with a crop chosen for any season |
-| `labors_changed` | any dwarf's labors differ from what they were when the step began |
+| `labors_changed` | any dwarf's labors differ from what they were when the step began; one who came or died since does not count |
 | `paused_and_sped` | the game has run at 2× or 4×, and has been paused while it ran, since the step began |
 | `saved` | a manual or quick save of the fortress has been written since the step began |
 | `trees_felled` | `TUTORIAL_LOGS` logs are in stock, as the stock bar counts wood |

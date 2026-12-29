@@ -132,7 +132,9 @@ describe('T-439 tutorial: the step checks', () => {
   });
 
   it('labors_changed: any labor differs from the start', () => {
-    expect(run('labors_changed', [facts({ labors: 'x' }), facts({ labors: 'x' }), facts({ labors: 'y' })])).toEqual([false, false, true]);
+    expect(run('labors_changed', [facts({ labors: '1:0,1;2:1,1' }), facts({ labors: '1:0,1;2:1,1' }), facts({ labors: '1:0,1;2:0,1' })])).toEqual([false, false, true]);
+    // One who came, and one who died, changed nobody's labors.
+    expect(run('labors_changed', [facts({ labors: '1:0,1;2:1,1' }), facts({ labors: '1:0,1;2:1,1;3:1,0' }), facts({ labors: '1:0,1;3:1,0' })])).toEqual([false, false, false]);
   });
 
   it('paused_and_sped: run at 2× or 4× and paused from running, in either order', () => {
