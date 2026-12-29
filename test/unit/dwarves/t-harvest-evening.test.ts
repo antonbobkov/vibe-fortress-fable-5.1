@@ -206,11 +206,12 @@ describe('the harvest evening', () => {
     expect(stock(wet.w, 'log')).toBe(20);
   });
 
-  it('declined or not answered it goes by without a word, and nothing is used', () => {
+  it('declined it goes by without a word, not answered with one line, and nothing is used', () => {
     for (const state of ['declined', 'offered'] as const) {
       const { w, ids } = called(`harvest-${state}`, ALL, { more: { state } });
       wait(w, ids, () => dayOfSeasonOf(w.tick) === 20, 3);
-      expect([...w.events('HarvestEvening'), ...w.events('HarvestPassed'), ...w.events('HarvestLine')]).toEqual([]);
+      expect([...w.events('HarvestEvening'), ...w.events('HarvestLine')]).toEqual([]);
+      expect(w.events('HarvestPassed').map((e) => say(w, e))).toEqual(state === 'declined' ? [] : ['Nobody said whether to keep the harvest evening, and its day has gone by without one.']);
       expect([stock(w, 'drink'), reader(w).harvest()]).toEqual([20, null]);
       expect(thoughts(w, ids[0]!)).not.toContain('harvest_evening');
     }

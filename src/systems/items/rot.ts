@@ -73,7 +73,8 @@ export class RotQueue {
       const container = this.core.container(it.containerId);
       // 13 § Rot (T-1409): raw plants and flour (`food/plant/*`) in a bag are dry goods and keep.
       if (container?.classId === 'bag' && this.core.host.facts.row(type).category.startsWith('food/plant/')) return 0;
-      if (this.store.stockpileAt(tile) !== 0 || this.inWagon(it.containerId)) speed = ROT_CONTAINER_PERCENT / 100;
+      // What has rotted is kept no longer: a barrel on a stockpile shelters goods, not rot (T-1865).
+      if (it.rotStage < 2 && (this.store.stockpileAt(tile) !== 0 || this.inWagon(it.containerId))) speed = ROT_CONTAINER_PERCENT / 100;
     }
     const temp = this.temperature(tile);
     if (temp < FREEZE_C) return 0;

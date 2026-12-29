@@ -235,11 +235,14 @@ class Skips {
   }
 }
 
+/** The tools whose box keeps the stairs, ramps and channels planned in it: dig, and those that only work the rock's face. */
+const KEEPS_PLANNED: readonly Designation[] = [Designation.Dig, Designation.Smooth, Designation.Engrave];
+
 /**
- * 24 § Input model: the designations a dig box keeps rather than replace, as a skip reason (a
- * planned stair, ramp or channel digs its tile too); null for any other.
+ * 24 § Input model: the designations a box of a `KEEPS_PLANNED` tool keeps rather than replace, as a
+ * skip reason (a planned stair, ramp or channel is a way the hall counts on); null for any other.
  */
-function keptUnderDig(d: Designation): string | null {
+function keptUnder(d: Designation): string | null {
   if (d === Designation.StairsUp || d === Designation.StairsDown || d === Designation.StairsUpDown) return 'ui.status.skip.planned_stairs';
   if (d === Designation.Ramp) return 'ui.status.skip.planned_ramp';
   if (d === Designation.Channel) return 'ui.status.skip.planned_channel';
@@ -722,9 +725,9 @@ export class DesignateTool {
     }
     const tiles: TileIndex[] = [];
     for (const i of boxTiles(map, a, b)) {
-      // A dig box keeps the stairs, ramps and channels planned in it: they dig their tiles too, and
-      // plain dig in their place would cut the levels below off.
-      const kept = designation === Designation.Dig ? keptUnderDig(map.designationAt(i)) : null;
+      // A dig, smooth or engrave box keeps the stairs, ramps and channels planned in it: another mark in
+      // their place would cut the levels below off.
+      const kept = KEEPS_PLANNED.includes(designation) ? keptUnder(map.designationAt(i)) : null;
       if (kept !== null) skips.add(kept);
       else if (!discovered(i) && SEEN_DESIGNATIONS.includes(designation)) skips.add('ui.status.skip.unseen');
       else if (!discovered(i) || ctx.precondition(i, designation)) tiles.push(i);

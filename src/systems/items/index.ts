@@ -36,7 +36,7 @@ import { Hauling, type HolderWant, type JobsView } from './hauling';
 import { wieldedItem } from './item-effects';
 import { AUTO_HAUL_REFUSE, WEALTH_EVENT_STEP } from './constants';
 import { removeLeavingEquipment } from './leaving';
-import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
+import { TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
 import { dayIndexOf } from '@core/calendar';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import { speciesHas } from '@core/species-flags';
@@ -59,7 +59,7 @@ export { isAvailable } from './counts';
 export { ARTIFACT_STREAMS, ArtifactFacts, artifactFacts, ofKind, type ArtifactPart, type ArtifactParts, type ItemArtEffect } from './artifacts';
 export { artifactEffects, borneArtEffects, itemEffect, kindPercent, wieldedItem } from './item-effects';
 export type { ArtifactRecord } from './artifact-list';
-export type { HaulState, ItemsReader, RotOutlook, StockCountView } from './reader';
+export type { HaulState, ItemsReader, RoomWanted, RotOutlook, StockCountView } from './reader';
 export { ItemSearch, matches, type ItemFilter, type SearchOptions } from './search';
 export {
   StockpileStore,
@@ -257,7 +257,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       }),
       (id) => this.rotRef?.outlook(id, world.calendar.tick) ?? null,
       (id) => this.hauling.haulState(id),
-      { beyond: () => this.hauling.beyondCount(), waitsForRoom: (id) => this.hauling.waitsForRoom(id) },
+      { beyond: () => this.hauling.beyondCount(), waitsForRoom: (id) => this.hauling.waitsForRoom(id), wantRoom: () => this.hauling.wantRoom(Math.floor(world.calendar.tick / TICKS_PER_HOUR)) },
       {
         raisableAt: (id) => raisableAt(core, ctx.registry, world.entities, id),
         raisableBodies: () => raisableBodies(core, ctx.registry, world.entities),
@@ -602,6 +602,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       // 13 § Rot: rot speeds are sampled again each day, so a larder that warms or cools (a forge
       // beside it, its fire gone out) rots at its new speed from the next day.
       this.rotRef?.resampleMoved();
+      this.hauling.sweepContainers();
       core.settleHanging();
     } else if (event.type === 'HourPassed') {
       compostHour(core, this.stockpiles, ctx);

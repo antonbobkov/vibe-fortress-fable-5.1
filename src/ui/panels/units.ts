@@ -38,6 +38,7 @@ import type { JobsReader } from '@systems/jobs';
 import type { MoraleReader } from '@systems/morale';
 import { TITLE_IDS, UI_COMPACT_SPACING, UNITS_ACTIVITY_MIN_COLS, UNITS_ACTIVITY_WHOLE_COLS } from '../constants';
 import type { Surface } from '../surface';
+import { roomWaitText } from '../room-wait';
 import { awayRoll } from '../sorties/words';
 import { captionButtons, clampList, CursorHold, label, Marks, separator, table, tabs, tabsWidth, type ListState } from '../widgets';
 import { jobBlockText, whimBeddingText, whimElsewhere, whimHalfText, whimKind, whimMaker, whimNearestText, whimOrder, whimProgressText, whimSkillText, whimToMake, whimToPlace, whimWhereMade, wrapText, zoneName } from '../messages';
@@ -270,11 +271,14 @@ export function fitName(name: string, room: number, names: readonly string[]): s
 }
 
 /** A dwarf with no activity text: the units list calls it idle. */
-export function isIdle(ctx: PanelContext, id: EntityId): boolean {
+export function isIdle(ctx: Pick<PanelContext, 'readers'>, id: EntityId): boolean {
   if (!ctx.readers.has('10')) return false;
   const text = ctx.readers.of<DwarvesReaderLike>('10').activityText(id);
   return text === '' || text === NO_JOB;
 }
+
+/** How many of these dwarves are idle. */
+export const idleDwarves = (readers: PanelContext['readers'], ids: readonly EntityId[]): number => ids.filter((id) => isIdle({ readers }, id)).length;
 
 /** The need errands whose activity is the need's own name, read as verbs (10 § Player-facing behavior). */
 const NEED_ACTIVITIES = new Set(['hunger', 'thirst', 'sleep', 'social', 'comfort', 'joy', 'wake', 'grave', 'pyre', 'feast', 'harvest', 'names', 'embers', 'embers_walk']);
@@ -403,7 +407,7 @@ export function activityIcon(ctx: Pick<PanelContext, 'readers' | 'registry'>, id
 
 /** How many dwarves are idle, for the panel title. */
 export function idleCount(ctx: PanelContext): number {
-  return dwarvesOf(ctx).filter((id) => isIdle(ctx, id)).length;
+  return idleDwarves(ctx.readers, dwarvesOf(ctx));
 }
 
 /**
@@ -1191,7 +1195,10 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   const harvest = harvestOf(ctx.readers);
   const feast = harvest ?? midwinterOf(ctx.readers);
   const feastRows = feast === null ? [] : wrapText(harvest !== null ? harvestLine(ctx, harvest) : midwinterLine(ctx, feast as MidwinterView), rect.cols - 2, WHIM_ROWS);
-  const top = whimRows.length + feastRows.length;
+  // 11 § Player-facing behavior: many idle while much waits for room.
+  const room = roomWaitText(ctx.readers, strings, 'ui.units.room_wait');
+  const roomRows = room === '' ? [] : wrapText(room, rect.cols - 2, WHIM_ROWS);
+  const top = whimRows.length + feastRows.length + roomRows.length;
   // 10 § Inspiration: the ideas of the inspired, under the dwarves; nothing without one.
   const ideas = panel.ideaRows(ctx);
   if (ideas.length === 0) panel.ideas = null;
@@ -1213,6 +1220,7 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     label(s, rect.col + 1, row, text, { fg: feast?.state === 'offered' ? t.value : t.dim, width: rect.cols - 2 });
     s.hit({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, () => { if (harvest !== null) panel.openHarvest(); else panel.openFeast(); });
   });
+  roomRows.forEach((text, k) => label(s, rect.col + 1, rect.row + 1 + whimRows.length + feastRows.length + k, text, { fg: t.alert, width: rect.cols - 2 }));
   // 10 § The lingering: the dead who have not left, under the dwarves; no row is taken while none has.
   const lingerers = dwarves?.lingerers?.() ?? [];
   const lingering = lingerers.length === 0 ? 0 : lingerers.length + 2;

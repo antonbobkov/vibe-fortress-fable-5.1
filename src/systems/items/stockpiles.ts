@@ -536,6 +536,23 @@ export class StockpileStore {
   }
 
   /**
+   * 13 § Stockpiles (T-1865): a container holds goods while one of them has not rotted. One with nothing but rot left in it
+   * is taken nowhere for its rot: it stays on the stockpile it is on till the rot is gone, but for a Refuse one (`refuseOnly`).
+   */
+  holdsGoods(contents: readonly EntityId[]): boolean {
+    return contents.some((id) => {
+      const it = this.core.get(id);
+      return it === undefined || this.core.host.facts.row(it.type).category !== 'refuse/rotten';
+    });
+  }
+
+  /** The stockpile takes refuse and nothing else: a container on it only takes the room of what it is for (T-1865). */
+  refuseOnly(spId: EntityId): boolean {
+    const kinds = this.stockpile(spId)?.filter.categories ?? [];
+    return kinds.length > 0 && kinds.every((k) => categoryUnder(k, 'refuse'));
+  }
+
+  /**
    * `accepts(stockpile, item)`: "the item's category is under a selected node, its material class is
    * allowed, its quality is in range, it is not forbidden, and (if `linkedSources` is non-empty) the
    * item currently sits in one of those stockpiles or a workshop". A container with contents is
@@ -547,7 +564,7 @@ export class StockpileStore {
     if (sp === undefined || it === undefined) return false;
     if ((it.flags & ItemFlag.Forbidden) !== 0) return false;
     const c = this.core.container(itemId);
-    if (c !== undefined && c.contents.length > 0) {
+    if (c !== undefined && this.holdsGoods(c.contents)) {
       // 13 § The compost heap: a heap takes loose items, never a container.
       if (this.isCompost(spId)) return false;
       for (const inner of c.contents) {
@@ -577,13 +594,14 @@ export class StockpileStore {
     const it = this.core.get(itemId);
     if (sp === undefined || it === undefined) return false;
     const c = this.core.container(itemId);
-    if (c !== undefined && c.contents.length > 0) {
+    if (c !== undefined && this.holdsGoods(c.contents)) {
       if (this.isCompost(spId)) return false;
       return c.contents.some((inner) => {
         const x = this.core.get(inner);
         return x !== undefined && this.spFilterAccepts(spId, sp.filter, x);
       });
     }
+    if (c !== undefined && c.contents.length > 0 && !this.refuseOnly(spId)) return true;
     if (c !== undefined && (sp.containersWanted[c.classId as 'barrel' | 'bag' | 'bin'] ?? 0) > 0) return true;
     return this.spFilterAccepts(spId, sp.filter, it);
   }

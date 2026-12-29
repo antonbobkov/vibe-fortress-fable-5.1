@@ -153,7 +153,7 @@ describe('T-279 kills and hunts', () => {
     w.game.world.emit({ type: 'DamageDealt', attackerId: trap, defenderId: gloam, part: 'torso', damageType: 'blunt', amount: body.parts[1]!.maxHp * 4 });
     w.until((v) => v.events('KillRecorded').length > 0, 30);
     const text = log.announce(w.events('KillRecorded')[0]!, w.readers, 5)?.line.text;
-    expect(text).toMatch(/^Stone-fall trap has slain an? [\w ]+\.$/);
+    expect(text).toMatch(/^A stone-fall trap has slain an? [\w ]+\.$/);
   });
 
   it('a blow of a trap is named for the trap, not "a creature"', () => {

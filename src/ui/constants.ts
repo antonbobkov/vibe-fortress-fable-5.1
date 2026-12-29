@@ -40,6 +40,8 @@ export const LOG_DEDUP_TICKS = 100;
 
 /** The fortress's engagement line stays open while its blows come within this many ticks of each other; a blow after a longer quiet opens a new one. */
 export const LOG_ENGAGEMENT_TICKS = 300;
+/** `24`: And this long a line stays theirs when the same two go on: a blow between two it names already only refreshes it (half a day). */
+export const LOG_ENGAGEMENT_SAME_TICKS = 600;
 /** How near a way just made to a cavern one of ours must be to say a word over it (T-1785). */
 export const WAY_WORD_TILES = 12;
 
@@ -303,6 +305,10 @@ export const EMBARK_LOADOUT_NAME_MAX = 32;
 export const HINT_FOOD_DAYS = 5;
 /** Days one edible item feeds one dwarf at the base hunger rate (a meal takes 100 of the 24 hunger a day brings, rounded down to four). */
 export const HINT_FOOD_DAYS_PER_ITEM = 4;
+/** `24`: the panels and `hint_no_room` say that things wait for room with this many dwarves idle, this many things (stacks) waiting, and this many of their kinds named. */
+export const ROOM_WAIT_IDLE = 10;
+export const ROOM_WAIT_THINGS = 300;
+export const ROOM_WAIT_KINDS = 3;
 /** The drink line and the stock bar's colour: the hall's drink is below this many days of its drinking. */
 export const DRINK_LOW_DAYS = 5;
 /** Days one drink slakes one dwarf, by the UI's drink line (a drink takes the thirst of two and a half days; 12's kept food counts three). */
