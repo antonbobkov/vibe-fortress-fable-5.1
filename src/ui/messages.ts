@@ -1535,7 +1535,18 @@ export function noWayText(env: MessageEnv, job: BlockedJob, from?: readonly Enti
   const [first, second] = parts as [string, string | undefined];
   if (second !== undefined) return s.get('ui.no_way.two', { first, second });
   const only = found[0] as Barrier;
-  return s.get('ui.no_way.one', { first, fix: s.get(`ui.no_way.fix.${only.kind === 'level' && airBetween(readers, only) ? 'level_air' : only.kind}`) });
+  return s.get('ui.no_way.one', { first, fix: s.get(`ui.no_way.fix.${only.kind === 'level' && airBetween(readers, only) ? (only.to as TileIndex) < only.tile ? 'level_drop' : 'level_air' : only.kind}`) });
+}
+
+/**
+ * 24 § Announcements and the log, No way home: the one thing between dwarves and home, and what opens it, when it is
+ * no matter of rock and levels ("There is no floor at (12,8,z31). A Floor there is a bridge: [b] Constructions."); null else.
+ */
+export function betweenText(env: MessageEnv, from: TileIndex, home: readonly EntityId[]): string | null {
+  const found = barriersTo(env.readers, `home:${from}`, [from], home);
+  const only = found?.length === 1 ? found[0] as Barrier : undefined;
+  if (only === undefined || only.kind === 'level' || only.kind === 'rock') return null;
+  return `${capitalize(barrierText(env, only))}. ${env.strings.get(`ui.no_way.fix.${only.kind}`)}`;
 }
 
 /** Whether the two levels of a `level` barrier have open air between them, where no stair can be cut (T-1768): one is built. */
