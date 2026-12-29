@@ -1,4 +1,4 @@
-# T-NEW — A refuse stockpile fills up with barrels that hold one rotten mushroom each
+# T-1865 — A refuse stockpile fills up with barrels that hold one rotten mushroom each
 
 **Source:** [faults in the week's code](../../reports/audits/2026-12-29-faults-halls.md) · **Kind:** rule that surprises · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 

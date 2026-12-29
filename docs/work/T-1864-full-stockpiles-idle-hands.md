@@ -1,6 +1,6 @@
-# T-NEW — Forty idle hands beside four thousand things that wait for room
+# T-1864 — Forty idle hands beside four thousand things that wait for room
 
-**Source:** [faults in the week's code](../../reports/audits/2026-12-29-faults-halls.md), asked of play-test 63's hall · **Kind:** rule that surprises · **Severity:** medium · **Size:** S · **Needs:** the owner's pick · **Status:** open
+**Source:** [faults in the week's code](../../reports/audits/2026-12-29-faults-halls.md), asked of play-test 63's hall · **Kind:** rule that surprises · **Severity:** medium · **Size:** S · **Needs:** 1 nothing; 2 the owner's pick · **Status:** open
 
 In play-test 63's hall ten years of arrows, armour, bones and seeds lie about while 40 to 59 of 105 dwarves have nothing to do. Nothing is wrong with the hauling: every stockpile that takes these things is full, so there is no job to give.
 
