@@ -41,7 +41,7 @@ describe('T-1775 who has the picks', () => {
     makeSquad(w, 'Hearthguard', [hrolf], false, w.index(12, 10, Z));
     expect(toolLines(ctx, digs(9, 3))).toEqual([]);
     expect(toolLines(ctx, digs(12, 1))).toEqual([]);
-    expect(toolLines(ctx, digs(12, 3))).toEqual(['12 digs wait. 3 picks: Hrolf has one, on duty with a squad. Put mining first in Labors, or make another pick.']);
+    expect(toolLines(ctx, digs(12, 3))).toEqual(['12 digs wait. 3 picks: Hrolf has one, on duty with a squad. Put mining first in Labors, or make another pick and turn mining on for one more of us.']);
     // One of the two others fells a tree.
     const tree = w.index(20, 20, Z);
     w.map.setKind(tree, TileKind.Tree, w.game.registry.table('materials').index('pine'));

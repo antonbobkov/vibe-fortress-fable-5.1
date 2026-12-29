@@ -2,10 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import { HeadlessGame } from '@app/headless';
 import { TICKS_PER_YEAR, WORLD_SIZE_STANDARD } from '@core/constants';
+import { C } from '@core/components';
 import type { TickContext } from '@core/system';
 import { contentRegistry } from '@content/loader';
 import { GIVEN_HOLD_PERIL, GIVEN_TRAVEL, NEWS_LAIR_YEAR, placeKey, placesInReach, SortiesSystem } from '@systems/sorties';
 import { generate } from '@systems/worldgen';
+import { NEWS_ARMED, NEWS_YEAR } from '@systems/sorties/constants';
 
 const registry = contentRegistry();
 const ALL = 5;
@@ -18,7 +20,7 @@ function hall(id: number) {
   system.wave = ALL;
   const game = new HeadlessGame({ seed: map.seed, world: 'empty', worldMap: map, systems: [system] });
   const talk = (tick: number): void => { system.handle({ type: 'CaravanAtDepot', civ: 'hillfolk', partyId: 1, depotId: 1 } as never, { world: game.world, tick, emit: () => undefined } as unknown as TickContext); };
-  return { system, talk, seen: () => system.reader().seen() };
+  return { game, system, talk, seen: () => system.reader().seen() };
 }
 /** A hall with a lair among the nearest it has, and enough else about it. */
 const byALair = halls.find(({ id }) => { const all = placesInReach(map, id, registry, ALL); return all.length > 8 && all.filter((p) => p.first !== true)[0]?.kind === 'beast_lair'; })?.id as number;
@@ -27,7 +29,7 @@ describe('T-1705 the traders\' news', () => {
   it('is of two places a caravan', () => {
     const h = hall(byALair);
     for (let n = 1; n <= 3; n += 1) {
-      h.talk(0);
+      h.talk((NEWS_YEAR - 1) * TICKS_PER_YEAR);
       expect(h.seen().length).toBeGreaterThan(n);
       expect(h.seen().length).toBeLessThanOrEqual(2 * n);
     }
@@ -35,11 +37,35 @@ describe('T-1705 the traders\' news', () => {
 
   it('is of a lair last at first, and from the third year on in its turn', () => {
     const early = hall(byALair);
-    early.talk(0);
+    early.talk((NEWS_YEAR - 1) * TICKS_PER_YEAR);
     expect(early.seen().map((p) => p.kind)).not.toContain('beast_lair');
     const late = hall(byALair);
     late.talk((NEWS_LAIR_YEAR - 1) * TICKS_PER_YEAR);
     expect(late.seen().map((p) => p.kind)).toContain('beast_lair');
+  });
+});
+
+describe('play-test 62: a hall with nobody to send is told of nowhere to go', () => {
+  it('in its first year the traders say nothing of places until four in its squads are armed', () => {
+    const h = hall(byALair);
+    h.talk(0);
+    expect(h.seen()).toEqual([]);
+    const { entities } = h.game.world;
+    for (let n = 1; n <= NEWS_ARMED; n += 1) {
+      const id = entities.create('creature');
+      entities.add(id, C.Soldier, { squadId: 1, position: n - 1 } as never);
+      entities.add(id, C.Equipment, { weapon: 1000 + n, shield: 0, quiver: 0, armor: {}, clothing: {} } as never);
+      h.talk(0);
+      expect(h.seen().length > 0, `${n} armed`).toBe(n === NEWS_ARMED);
+    }
+  });
+
+  it('and from the second year on they talk to any hall', () => {
+    const h = hall(byALair);
+    h.talk((NEWS_YEAR - 1) * TICKS_PER_YEAR - 1);
+    expect(h.seen()).toEqual([]);
+    h.talk((NEWS_YEAR - 1) * TICKS_PER_YEAR);
+    expect(h.seen().length).toBeGreaterThan(0);
   });
 });
 

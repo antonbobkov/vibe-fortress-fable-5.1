@@ -1,6 +1,8 @@
 # T-1851 — The dead one who is always late
 
-**Source:** [play-test 62](../../reports/audits/2026-12-28-playtest-62.md), finding 4 · **Kind:** rule · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-28.
+
+**Source:** [play-test 62](../../../reports/audits/2026-12-28-playtest-62.md), finding 4 · **Kind:** rule · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 
 ## What was seen
 
@@ -29,7 +31,7 @@ With an open way to its things and nobody in its way, it has them by the third n
 
 ## Decision
 
-Idea 1. The rules are in [18 § What a grave wants back](../02-systems/18-threats-monsters-and-raids.md):
+Idea 1. The rules are in [18 § What a grave wants back](../../02-systems/18-threats-monsters-and-raids.md):
 
 - The second and the third night it comes up where the sun took it, and the log says that it was nearer this time.
 - On the third night, in the last hours in which it could still get there on foot, it is moved on along its way so far that it arrives before dawn, however far the store is.

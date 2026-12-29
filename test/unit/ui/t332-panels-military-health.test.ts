@@ -57,6 +57,8 @@ describe('T-332 panels: military, threats, hospital, creature health, and combat
     for (const itemId of game.host.readers.entities.with(C.Item)) {
       if (game.host.readers.entities.get(itemId, C.Item)?.type === spear) game.host.submit({ type: 'ForbidItem', itemId, on: true });
     }
+    // Everybody digs and fells, as before the founders' trades (T-1848): with the miners in the squad others want the tools.
+    for (const dwarfId of game.host.readers.of<{ list(): number[] }>('10').list()) for (const labor of ['mining', 'woodcutting']) game.host.submit({ type: 'SetLabor', dwarfId, labor, on: true });
     game.host.submit({ type: 'CreateSquad', name: 'The Hearthguard' });
     game.host.step(1);
     const squadId = game.host.readers.of<CombatReader>('16').squads()[0]?.id ?? 0;

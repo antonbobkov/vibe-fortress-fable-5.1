@@ -4390,5 +4390,9 @@
   {
     "table": "confirmations",
     "id": "c_shuts_off"
+  },
+  {
+    "table": "hints",
+    "id": "hint_shallow_farm"
   }
 ]

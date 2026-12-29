@@ -17,7 +17,7 @@
   {
     "id": "hint_winter",
     "trigger": "day 20 of spring, year 1",
-    "text": "Winter comes in 60 days. Cave crops grow in the dark, but in a cold region a cave within two levels of the surface freezes in winter; three levels down stays warm."
+    "text": "Winter comes in 60 days, and little grows in the open then. Cave crops grow in the dark, and three levels down it stays warm."
   },
   {
     "id": "hint_hearth",
@@ -403,5 +403,10 @@
     "id": "hint_ore_sign",
     "trigger": "the first OreNoticed, after its line",
     "text": "Follow the word: a stair to that level first, then a narrow tunnel to that side. Within three tiles a miner speaks again. [k] on the marked spot repeats the word."
+  },
+  {
+    "id": "hint_shallow_farm",
+    "trigger": "a farm plot in the dark lies where a clear winter night is under what every cave crop bears (2°C)",
+    "text": "A cave farm so near the surface stands still in winter: under 2°C nothing grows. Three levels down it stays warm all year, and a farm there needs soil, or mud from water let in."
   }
 ]

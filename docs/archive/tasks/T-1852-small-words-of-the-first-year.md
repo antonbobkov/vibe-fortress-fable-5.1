@@ -1,6 +1,8 @@
 # T-1852 — Small words of the first year
 
-**Source:** [play-test 62](../../reports/audits/2026-12-28-playtest-62.md), finding 5 · **Kind:** words · **Severity:** low · **Size:** M · **Needs:** nothing · **Status:** open
+**Closed:** 2026-12-28.
+
+**Source:** [play-test 62](../../../reports/audits/2026-12-28-playtest-62.md), finding 5 · **Kind:** words · **Severity:** low · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What was seen, and what I would do
 

@@ -10,6 +10,7 @@ import type { AnimalsReader } from '@systems/animals';
 import { keptDressings } from '@systems/health/supplies';
 import { HIVE_FLOWERS_MIN } from '@systems/animals/constants';
 import type { BuildingsReader } from '@systems/buildings';
+import type { MaterialsReader } from '@systems/materials';
 import type { CombatReader } from '@systems/combat';
 import { attacksFromRange } from '@systems/combat/threats';
 import type { ItemsReader } from '@systems/items';
@@ -81,6 +82,8 @@ export interface HintFacts {
   glowcapPatch?: boolean;
   /** The first spider's web was discovered (`hint_web`, T-1765). */
   webSeen?: boolean;
+  /** A cave farm lies where the winter nights are too cold for every cave crop (`hint_shallow_farm`, T-1850). */
+  shallowFarm?: boolean;
   runeforgePlaced?: boolean;
   runeforgeBuilt?: boolean;
   /** 19 § Hearth alert retreat: the first shot from range by a hostile that hit a civilian of the fortress (shown on its event). */
@@ -201,6 +204,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_deep_cavern': return f.cavernThreeBreached === true;
     case 'hint_glowcap': return f.glowcapSeeds === true || f.runecraftWithoutSeeds === true;
     case 'hint_glowcap_patch': return f.glowcapPatch === true;
+    case 'hint_shallow_farm': return f.shallowFarm === true;
     case 'hint_web': return f.webSeen === true;
     case 'hint_runeforge': return f.runeforgePlaced === true;
     case 'hint_staff': return f.runeforgeBuilt === true;
@@ -577,6 +581,16 @@ export class HintEngine {
     return below >= 0 && (map.flagsAt(below) & TileFlag.Skylit) !== 0 && map.kindAt(below) !== TileKind.Wall;
   }
 
+  /** Whether some farm plot in the dark lies where a clear winter night is under what every cave crop bears (05 § Temperature model). */
+  private shallowFarm(readers: ReaderSet): boolean {
+    if (!readers.has('05') || !readers.has('07') || !readers.has('14')) return false;
+    const plants = readers.of<PlantsReader>('07');
+    const rows = this.registry.table<{ id: string; kind?: string; minC?: number }>('plants').rows;
+    const bears = rows.reduce((least, row) => (row?.kind === 'cave_crop' && row.minC !== undefined ? Math.min(least, row.minC) : least), Infinity);
+    return plants.plots().some((id) => plants.plotKind(id) === 'cave' &&
+      (readers.of<BuildingsReader>('14').zone(id)?.tiles ?? []).some((tile) => readers.of<MaterialsReader>('05').seasonTempRangeAt(tile, 3)[0] < bears));
+  }
+
   /** Units of a pallet's materials in stock: cloth, wool, straw or reeds (`hint_pallet`). */
   private palletMaterials(readers: ReaderSet): boolean {
     if (!readers.has('13') || !readers.has('14')) return false;
@@ -814,6 +828,7 @@ export class HintEngine {
       glowcapSeeds,
       runecraftWithoutSeeds: !glowcapSeeds && (zones('sanctum').length > 0 || (buildings?.byTag('rune_circle').length ?? 0) > 0),
       glowcapPatch: this.pending('hint_glowcap_patch'), webSeen: this.pending('hint_web'),
+      shallowFarm: !this.ui.hintsShown.includes('hint_shallow_farm') && this.shallowFarm(readers),
       runeforgePlaced: runeforges.length > 0,
       fortificationPlaced: byType('fortification').length > 0 || this.pending('hint_fortify'),
       shotIntoHall: this.pending('hint_line_of_fire'),

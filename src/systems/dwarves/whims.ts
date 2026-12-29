@@ -11,7 +11,7 @@ import type { ItemFilter, ItemsReader } from '@systems/items';
 import { C, ItemFlag, type Item, type WorkOrder } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import { TileKind } from '@core/map3d';
-import { FIRST_WINTER_TIER_GAP, HEARTH_ROOM_MAX, SMOOTH_HALL_MAX, SMOOTH_HALL_MIN, SMOOTH_ROOM_MIN, WISH_MEAL_FOOD_EACH } from './constants';
+import { FIRST_WINTER_TIER_GAP, HEARTH_ROOM_MAX, SMOOTH_HALL_MAX, SMOOTH_HALL_MIN, SMOOTH_ROOM_MIN, WISH_MEAL_FOOD_EACH, WISH_TIER_GAP_EACH } from './constants';
 import type { DwarvesReader } from './reader';
 import { recipeInputFilter, type RecipeRow as OperateRecipe } from '@systems/workshops/operate';
 import type { WorkshopsReader } from '@systems/workshops/reader';
@@ -491,7 +491,10 @@ export function whimPossible(readers: ReaderSetLike, registry: Registry, row: Wh
   if (!readers.has('14')) return false;
   if (row.kind === 'tier') {
     const b14 = readers.of<BuildingsReader>('14');
-    return b14.hearthHallTiles().length > 0 && b14.hearthHallTier() < TOP_ROOM_TIER;
+    if (b14.hearthHallTiles().length === 0 || b14.hearthHallTier() >= TOP_ROOM_TIER) return false;
+    // A royal hall is no wish of eleven dwarves (play-test 62): a season's work grows with those who do it. A hall not measured yet has no gap.
+    const gap = tierGap(readers, registry);
+    return gap === Infinity || gap <= facts.dwarves * WISH_TIER_GAP_EACH;
   }
   if (row.kind === 'smoothed') {
     const rough = smoothDiagnostics(readers, row, thaneId)?.rough ?? 0;

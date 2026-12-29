@@ -131,17 +131,22 @@ export function comingRows(ctx: PanelContext): ComingRow[] {
   const zones = buildings(ctx);
   if (readers.has('07') && zones !== null) {
     const plants = readers.of<PlantsReader>('07');
-    const ripe = new Map<string, { n: number; days: number }>();
+    const ripe = new Map<string, { n: number; days: number; name: string; held: string | null }>();
     const crops = plants.crops();
     for (const zoneId of plants.plots()) {
       const zone = zones.zone(zoneId);
       if (zone === undefined) continue;
       const plot = plotRipening(ctx, plants, zone, crops.filter((id) => plants.cropInfo(id)?.plotZoneId === zoneId));
       if (plot === null || plot.days === null) continue;
-      const seen = ripe.get(plot.name);
-      ripe.set(plot.name, { n: (seen?.n ?? 0) + plot.n, days: Math.min(seen?.days ?? Infinity, plot.days) });
+      // What the cold holds back has no day to be ripe on, only a season to go on in (T-1850).
+      const key = `${plot.name}:${plot.held}`;
+      const seen = ripe.get(key);
+      ripe.set(key, { n: (seen?.n ?? 0) + plot.n, days: Math.min(seen?.days ?? Infinity, plot.days), name: plot.name, held: plot.held ? SEASONS[plot.season] ?? null : null });
     }
-    for (const [name, { n, days }] of ripe) add(days, strings.get('ui.calendar.ripe', { n, name }));
+    for (const { n, days, name, held } of ripe.values()) {
+      if (held === null) add(days, strings.get('ui.calendar.ripe', { n, name }));
+      else add(days, strings.get('ui.calendar.held', { n, name }), strings.get('ui.calendar.held_until', { season: seasonName(strings, held).toLowerCase() }));
+    }
   }
   return rows.sort((a, b) => a.days - b.days);
 }
