@@ -2818,7 +2818,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.no_way.fix.wall': 'Take it down, or go round.',
   'ui.no_way.fix.building': 'Take it down, or go round.',
   'ui.no_way.fix.rock': 'Dig through it: [d].',
-  'ui.no_way.fix.level_air': 'There is air between them: build a stair up from below, [b] Constructions.',
+  'ui.no_way.fix.level_air': 'There is air between them: build up stairs below and down stairs right over them, [b] Constructions.',
   'ui.no_way.fix.level_drop': 'There is air between them: cut a stair down through the rock beside it, [d] [w].',
   'ui.no_way.fix.level': 'Cut a stair or a ramp between them: [d].',
   'ui.jobs.reason_long.no_tool': 'Waiting for {tool}: none is free.',
