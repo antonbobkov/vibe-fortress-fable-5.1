@@ -75,6 +75,17 @@ describe('a list of dwarves left open while one of them dies', () => {
     expect(h.sent.at(-1)).toMatchObject({ type: 'SetSquadMembers', members: [h.dwarves[0], h.dwarves[3], h.dwarves[4]] });
   });
 
+  it('Units, [t] title: the chooser closes when its dwarf dies, and the title goes to nobody else', () => {
+    const h = hall('last-pick-title');
+    h.f.openPanel('units');
+    h.keys('ArrowDown', 't');
+    expect(h.text()).toContain('Title for Bera Oakhand');
+    h.dies(h.dwarves[1] as EntityId);
+    h.keys('Enter');
+    expect(h.sent).toEqual([]);
+    expect(h.text()).not.toContain('Title for');
+  });
+
   it('a coffin\'s owner: it is kept for the dwarf the cursor was on', () => {
     const h = hall('last-pick-coffin');
     const coffin = h.w.build('coffin', h.w.index(30, 30, Z), 'granite');
