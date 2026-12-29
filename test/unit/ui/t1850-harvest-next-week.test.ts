@@ -50,7 +50,7 @@ describe('T-1850 a harvest the cold holds back', () => {
     for (let day = 1; day <= 12; day += 1) {
       expect(panel(), `day ${day}`).toContain('25 cavewheat: the cold holds them back. They go on in ');
       expect(panel()).not.toContain('ripe about');
-      expect(calendar()).toContain('25 cavewheat wait: until ');
+      expect(calendar()).toContain('25 cavewheat held: until ');
       expect(calendar()).not.toContain('Harvest: 25');
       w.step(TICKS_PER_DAY);
     }

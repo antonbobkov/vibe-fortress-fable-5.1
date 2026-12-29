@@ -713,7 +713,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.calendar.harvest': 'The harvest evening',
   'ui.calendar.feast': 'The midwinter feast',
   'ui.calendar.ripe': 'Harvest: {n} {name}',
-  'ui.calendar.held': '{n} {name} {n|waits|wait}',
+  'ui.calendar.held': '{n} {name} held',
   'ui.calendar.held_until': 'until {season}',
   'ui.calendar.today': 'today',
   'ui.calendar.tomorrow': 'tomorrow',

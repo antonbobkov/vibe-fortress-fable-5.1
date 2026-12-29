@@ -1307,7 +1307,7 @@ Opened with `y` or by a click on the date. Under the season, the day, the daylig
 - Each people's next caravan, as the span of days it keeps to (`CARAVAN_DAY_MIN` to `CARAVAN_DAY_MAX` of its season, 20 § Schedule), never the day drawn: "7-20 days", "any day now" within the span, "is here". A people that stays away is listed for the year it comes again, one whose standing is too low not at all.
 - The harvest evening (10), from its offer until it is held or declined; before the offer it is not listed.
 - The midwinter feast (10), until it is held or declined.
-- Each kind of crop in the farm plots, once: how many ripen and the days until the first plot's do, reckoned as the plot's panel does (§ Zones). Cave crops the cold has stopped stand on a line of their own, with no day: "25 cavewheat wait" and "until spring" (T-1850).
+- Each kind of crop in the farm plots, once: how many ripen and the days until the first plot's do, reckoned as the plot's panel does (§ Zones). Cave crops the cold has stopped stand on a line of their own, with no day: "25 cavewheat held" and "until spring" (T-1850).
 
 ## All panels
 
