@@ -1239,6 +1239,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.send_sortie.hand.medic': 'Medic',
   'ui.send_sortie.hand.miner': 'Miner',
   'ui.send_sortie.hand.handler': 'Handler',
+  'ui.send_sortie.hands_full': 'two of the three at most',
   'ui.send_sortie.hand_hint.medic': 'binds wounds',
   'ui.send_sortie.hand_hint.miner': 'digs out stone and ore',
   'ui.send_sortie.hand_hint.handler': 'leads beasts home',
