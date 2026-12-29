@@ -157,7 +157,7 @@ export function playHomeFights(options: { readonly seed: number; readonly days: 
     [3, () => { const P = ents().with(C.Party).find((id) => ents().get(id, C.Party)?.shutIn !== undefined); if (P !== undefined) tell(`answer ${command({ type: 'AnswerRaiders', partyId: P, answer: pick(['yes', 'no']) })}`); }],
     [2, () => { const id = pick(people()); if (id !== undefined && !ents().has(id, C.Patient)) { w.setNeed(id, pick(['rest', 'hunger', 'thirst'])!, 5); tell(`tire ${id}`); } }],
     [3, () => { const tile = pick([w.index(way.x, 10 + roll(3), TOP), w.index(6 + roll(6), 12, TOP), w.index(50 + roll(8), 12, TOP), w.index(14 + roll(40), 12, G), w.index(way.x + 1 + roll(5), way.y, Z)])!;
-      if (snares().length < 5 && w.game.map.buildingAtTile(tile) === 0 && w.readers.pathing.passable(tile, 'walker')) tell(`snare ${w.build('cage_trap', tile, 'iron')}`); }],
+      if (snares().length < 5 && w.game.map.buildingAtTile(tile) === 0 && w.readers.pathing.passable(tile, 'walker')) { try { tell(`snare ${w.build('cage_trap', tile, 'iron')}`); } catch { count('snare_refused'); } } }],
     [3, () => { const [id, trap] = [pick(foes().filter((f) => (ents().get(f, C.Creature)?.cagedIn ?? 0) === 0)), pick(snares())]; if (id === undefined || trap === undefined) return;
       w.movement.teleport(id, trap); tell(`snatch ${id}`); }],
     [3, () => { const cage = pick(cages()); if (cage !== undefined) tell(`let out ${command({ type: 'ReleaseCaged', cageId: cage })}`); }],
