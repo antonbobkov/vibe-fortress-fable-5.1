@@ -457,6 +457,14 @@ export const ISO_TWILIGHT_AHEAD_HOURS = 4;
 /** The least time, ms, the graphical map takes from one light to another: a change of the weather's light takes it, dusk at a high speed no less. */
 export const ISO_LIGHT_SHIFT_MS = 1500;
 
+/**
+ * How long, ms of the presentation's clock, a light waits for the view to be made ready in it: past
+ * ISO_LIGHT_EASE_MS as much of a frame is spent on it as on a held view, and past ISO_LIGHT_WAIT_MS it
+ * is shown whatever is not ready (T-1835).
+ */
+export const ISO_LIGHT_EASE_MS = 1500;
+export const ISO_LIGHT_WAIT_MS = 3000;
+
 /** Lighting steps the outdoors is darkened by day, by 06's weather state (a gloomy day); none for the rest. */
 export const ISO_GLOOM_STEPS: Readonly<Record<string, number>> = Object.freeze({ overcast: 0.5, rain: 0.5, storm: 1 });
 

@@ -407,8 +407,8 @@ interface Spent {
   ops: number;
   /** Whether the layers built are a held view's, drawn by the backend over the frames after: each begun counts ISO_LAYER_BEGIN_OPS ops, and their number is not capped. */
   held?: boolean;
-  /** Whether the layers built are built ahead (a settled frame's spare time): ISO_AHEAD_BUILD_MS, not ISO_HELD_BUILD_MS. */
-  ahead?: boolean;
+  /** With a clock, the ms of the frame a held build may take where it is not ISO_HELD_BUILD_MS (what is built ahead). */
+  readonly ms?: number;
   /** Whether the build begun in an earlier frame went on in this one. */
   resumed?: boolean;
   /** The clock's time when the frame began, ms (with a clock). */
@@ -1134,10 +1134,12 @@ export class IsoRenderer {
     // The light the view is about to pass to: its layers built and its frame drawn out of sight, a little a frame, and only then does
     // the light move, so none of it changes before the rest can.
     let ready = passing;
+    const spareMs = sun.spare(ISO_AHEAD_BUILD_MS, ISO_HELD_BUILD_MS);
+    if (toward === null || passing) this.readied = null;
     if (!passing && wantOver !== null && drawn === want && frozen === null) {
       const name = `${wanted},${wantOver.light}`;
       if (this.readied === name) ready = frame.behind !== true;
-      else if (this.buildOut(wantOver, spent, pending) && pending.length === 0) {
+      else if (this.buildOut(wantOver, spareMs, pending) && pending.length === 0) {
         this.readied = name;
         for (const level of wantOver.slots) for (const slot of level) pending.push((slot.layer as BuiltLayer).flat, (slot.layer as BuiltLayer).layer);
         next = this.listOf(wantOver, frame);
@@ -1146,10 +1148,10 @@ export class IsoRenderer {
     }
     sun.advance(sky, frame.animMs, ready);
     this.isSettled = settled && sun.settled(sky);
-    // A settled frame's spare time, from the second in a row: the views a level up and down built ahead, and listed for the backend to draw.
-    const quiet = this.ahead && settled && drawn === want && frozen === null && spent.builds === 0 && pending.length === 0 && next === undefined && warm.length === 0 && frame.behind !== true && this.partial === null;
+    // A settled frame's spare time, from the second in a row and with no light waited for (whose half-built layer it would let go): the views a level up and down built ahead, and listed for the backend to draw.
+    const quiet = this.ahead && (toward === null || passing) && settled && drawn === want && frozen === null && spent.builds === 0 && pending.length === 0 && next === undefined && warm.length === 0 && frame.behind !== true && this.partial === null;
     this.quiet = quiet ? this.quiet + 1 : 0;
-    if (!passing && toward !== null) list = { ...list, toward };
+    if (!passing && toward !== null) list = { ...list, toward, towardMs: spareMs };
     if (this.quiet > 1) return { ...list, ahead: this.buildAhead(frame, camera, toward ?? light, sky.coming) };
     return pending.length === 0 && next === undefined && warm.length === 0
       ? list
@@ -1157,16 +1159,15 @@ export class IsoRenderer {
   }
 
   /**
-   * The layers a view lacks built out of sight, within a frame's spare time (ISO_AHEAD_BUILD_MS) but
-   * for what the frame has built already, and put in `out`: whether it has them all, an older one
+   * The layers a view lacks built out of sight within `ms` of a frame, whatever else the frame has
+   * built (some frames always build something), and put in `out`: whether it has them all, an older one
    * standing in where there is one.
    */
-  private buildOut(view: View, frame: Spent, out: DrawLayer[]): boolean {
+  private buildOut(view: View, ms: number, out: DrawLayer[]): boolean {
     const todo = view.missing.filter((s) => s.older === undefined);
     for (const slot of view.missing) slot.layer ??= slot.older;
     if (todo.length === 0) return true;
-    if (frame.builds > 0) return false;
-    const spent: Spent = this.clock === null ? { builds: 0, ops: 0, held: true, ahead: true } : { builds: 0, ops: 0, held: true, ahead: true, t0: this.clock() };
+    const spent: Spent = this.clock === null ? { builds: 0, ops: 0, held: true, ms } : { builds: 0, ops: 0, held: true, ms, t0: this.clock() };
     this.buildAheadOf(view, todo, spent, out);
     return todo.every((s) => s.layer !== undefined);
   }
@@ -1200,7 +1201,7 @@ export class IsoRenderer {
     const origin = camera.origin();
     const done = `${camera.turn},${camera.z},${light},${coming ?? ''},${camera.zoom},${camera.viewW},${camera.viewH},${origin.x},${origin.y}`;
     if (this.aheadDone === done) return out;
-    const spent: Spent = this.clock === null ? { builds: 0, ops: 0, held: true, ahead: true } : { builds: 0, ops: 0, held: true, ahead: true, t0: this.clock() };
+    const spent: Spent = this.clock === null ? { builds: 0, ops: 0, held: true, ms: ISO_AHEAD_BUILD_MS } : { builds: 0, ops: 0, held: true, ms: ISO_AHEAD_BUILD_MS, t0: this.clock() };
     this.aheadCut ??= new IsoCut(map);
     let left = false;
     const views: (readonly [number, SkyLight])[] = this.lastDz > 0 ? [[1, light], [-1, light]] : [[-1, light], [1, light]];
@@ -1460,7 +1461,7 @@ export class IsoRenderer {
 
   /** Whether a held view's frame has spent ISO_HELD_BUILD_MS (with a clock), past its first step of a build: each frame builds some. */
   private heldTimeSpent(spent: Spent): boolean {
-    return this.clock !== null && spent.t0 !== undefined && spent.ops > 0 && this.clock() - spent.t0 >= (spent.ahead === true ? ISO_AHEAD_BUILD_MS : ISO_HELD_BUILD_MS);
+    return this.clock !== null && spent.t0 !== undefined && spent.ops > 0 && this.clock() - spent.t0 >= (spent.ms ?? ISO_HELD_BUILD_MS);
   }
 
   /** Slots with the one whose build an earlier frame began first (it goes on before another begins). */

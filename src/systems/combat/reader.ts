@@ -44,8 +44,10 @@ export interface CombatReader extends BearerRules {
   aidOf(id: EntityId): Aid | null;
   /** § Squads, up for a raid: what a raid in view asks of an active squad now. */
   raidCall(): RaidCall;
-  /** § Squads, a foe inside the doors: what it asks of a soldier on duty now; `none` for anybody else. */
+  /** § Squads, a foe inside the doors, and one of theirs is fought: what they ask of a soldier on duty now; `none` for anybody else. */
   insideCall(id: EntityId): InsideCall;
+  /** § Squads, one of theirs is fought: for whom of its squad a soldier is called, and the foe; `who` 0 for a foe near its station; null for nobody, and when a foe is inside the doors. */
+  calledFor(id: EntityId): { readonly who: EntityId; readonly foe: EntityId } | null;
   /** Last melee/ranged attack opportunity, from the saved engagement map. */
   lastEngagementTick(id: EntityId): number | undefined;
   squads(): readonly SquadWithId[];
@@ -93,12 +95,14 @@ export function makeCombatReader(
   aidOf: (id: EntityId) => Aid | null = () => null,
   raidCall: () => RaidCall = () => 'none',
   insideCall: (id: EntityId) => InsideCall = () => 'none',
+  calledFor: CombatReader['calledFor'] = () => null,
 ): CombatReader {
   return {
     ...bearer,
     aidOf,
     raidCall,
     insideCall: (id: EntityId): InsideCall => (entities.get(id, C.Soldier)?.onDuty === true ? insideCall(id) : 'none'),
+    calledFor,
     isHostile: (a: EntityId, b: EntityId): boolean => {
       return isCreatureHostile(entities, a, b, (id) => targets.targetOf(id));
     },

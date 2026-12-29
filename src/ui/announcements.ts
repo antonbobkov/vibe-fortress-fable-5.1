@@ -46,7 +46,7 @@ import { looseGoods, type LooseGoods } from './loose-goods';
 import { standsInRooms } from './panels/look-artifact';
 import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
 import { droveWords } from './drove-off';
-import { artifactWords, capitalize, enchantedName, finePiece, qualityWord, inputLackOf, inputNamed, inputWords, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimBackText, whimHowText, whimProgressText, withArticle, zonesByNumber, type NamedInput } from './messages';
+import { artifactWords, capitalize, enchantedName, finePiece, huntersText, qualityWord, inputLackOf, inputNamed, inputWords, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimBackText, whimHowText, whimProgressText, withArticle, zonesByNumber, type NamedInput } from './messages';
 import { markFigure } from './panels/context';
 import { NAMES_LONG, NAMES_READ } from '@systems/dwarves/constants';
 import { moodTierName } from './panels/mood';
@@ -358,6 +358,8 @@ export class AnnouncementLog {
   private readonly shutIn = new ShutInWatch();
   /** 16 § Squads, a foe inside the doors: when the log last told of a soldier called from what he was at. */
   private calledTold = -Infinity;
+  /** The same for one of theirs who is fought, by who it is, and by 0 for a foe near the station (16 § Squads). */
+  private readonly ownCalled = new Map<number, number>();
   /** The once-a-season lines of farm plots whose crops the heat has stopped (`announceHeat`; not saved). */
   private readonly heat = new HeatWatch();
   /** The day's line of each kind of news that comes to one dwarf after another (`LOG_CROWDS`) and the dwarves it names (`announceCrowd`; not saved). */
@@ -581,6 +583,7 @@ export class AnnouncementLog {
       Object.assign(out, habitParams({ readers, registry: this.registry, strings: this.strings }, e));
     }
     // A warning words its size band ("a horde") and the day its party comes, as the Coming line does.
+    if (event.type === 'ImmigrantsWaiting' && (typeof e['species'] === 'number' || typeof e['species'] === 'string')) out['foes'] = capitalize(huntersText(this.strings, this.registry, e['species'], Number(e['n'])));
     if (event.type === 'ThreatWarning') {
       if (typeof e['sizeBand'] === 'string') out['band'] = sizeWords(this.strings, e['sizeBand']);
       out['when'] = warningWhen(this.strings, readers, e);
@@ -1327,6 +1330,17 @@ export class AnnouncementLog {
     if (event.type === 'AlertChanged') this.shutIn.reset();
     // 16 § Squads, a foe inside the doors: one line a day tells of it, the first soldier's.
     if (event.type === 'SoldierCalled') {
+      if (typeof fields['who'] === 'number') {
+        const who = fields['who'];
+        if (tick - (this.ownCalled.get(who) ?? -Infinity) < TICKS_PER_DAY) return null;
+        this.ownCalled.set(who, tick);
+        const dwarf = this.creatureLabel(readers, Number(fields['id']), false);
+        const kind = this.registry.table<NamedRow>('creatures').byIndex(readers.entities.get(Number(fields['foe']) as EntityId, C.Creature)?.species ?? -1);
+        const said = who === 0 ? this.say('announce.soldier_called.station', { dwarf })
+          : this.say(`announce.soldier_called.own.${String(fields['from'])}`, { dwarf, who: this.creatureLabel(readers, who, false), foe: withArticle(this.strings, (kind?.name ?? 'foe').toLowerCase()) });
+        const p = readers.entities.get((who === 0 ? Number(fields['foe']) : who) as EntityId, C.Position);
+        return this.done(this.append('note', said.text, tick, p === undefined ? undefined : readers.map.index(p.x, p.y, p.z), undefined, said.key));
+      }
       if (tick - this.calledTold < TICKS_PER_DAY) return null;
       this.calledTold = tick;
     }

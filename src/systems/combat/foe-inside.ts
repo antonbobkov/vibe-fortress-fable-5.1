@@ -19,7 +19,7 @@ export interface FoesInside { readonly since: Tick; readonly last: Tick; readonl
 export type InsideCall = 'none' | 'up' | 'near' | 'turns';
 
 /** Whether a creature is a foe who is up and in the open: hostile to the hall, awake, and neither hidden, caged, let be nor bodiless. */
-function foeAfoot(entities: EntityStore, id: EntityId): boolean {
+export function foeAfoot(entities: EntityStore, id: EntityId): boolean {
   const creature = entities.get(id, C.Creature);
   if (creature === undefined || !entities.alive(id) || creature.bodiless === true || (creature.cagedIn ?? 0) !== 0 || isGuest(entities, id)) return false;
   const hostile = entities.get(id, C.Hostile);
