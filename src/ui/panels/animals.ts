@@ -17,6 +17,7 @@ import { dwarvesOf, isDown } from './units';
 import { acceleratorLabel } from '../keymap';
 import { rejectionText, speciesPlural, wrapText, zoneName, zoneNumber } from '../messages';
 import { beastHunt } from '../beast-hunt';
+import { fierceLine, huntWord } from '../fierce-game';
 import { breedingStoppedText, overGrazed, pastureFeed, pasturesFeed, shutInOf } from '../pasture';
 import { hasOwnName } from '../creature-name';
 import { bestiaryCount, BestiaryTab } from './bestiary';
@@ -53,6 +54,8 @@ const FED_LEVELS = 3;
 /** The Wild tab's Species column at least, and its Hunt column, in cells. */
 const WILD_SPECIES_COLS = 10;
 const WILD_HUNT_COLS = 5;
+/** The most rows of the line on a species that fights back. */
+const FIERCE_ROWS = 7;
 /** Its Where ("66 SE ↑4") and Doing ("wander") at least, so that no column moves with every step of an animal: wider for a longer one, Species having the rest. */
 const WILD_WHERE_COLS = 9;
 const WILD_DOING_COLS = 6;
@@ -357,6 +360,8 @@ export class AnimalsPanel {
     const species = ctx.readers.entities.get(id, C.Creature)?.species;
     if (species === undefined || !ctx.readers.has('09')) return null;
     const r = ctx.readers.of<ForagingReader>('09');
+    // What fights back: no, then the skilled, then anybody (09 § Hunting).
+    if (r.huntSkill(species) > 0 && r.isHuntable(species) && !r.anybodyHunts(species)) return { type: 'SetHuntable', species, on: true, anybody: true };
     return { type: 'SetHuntable', species, on: !r.isHuntable(species) };
   }
   startName(ctx: PanelContext): void {
@@ -553,7 +558,9 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
   // The picker is for the selected row's animals: another row chosen closes it.
   if (panel.pastureChoice.animalId !== 0 && !(chosen ?? []).includes(panel.pastureChoice.animalId)) panel.pastureChoice.close();
   const unarmed = panel.tab === 1 && groups.length > 0 && ctx.readers.has('09') && !ctx.readers.of<ForagingReader>('09').armed();
-  const detail = unarmed ? wrapText(str.get('ui.animals.hunt_why'), width, 2) : chosen === undefined ? [] : wrapText(tameDetail(ctx, r, chosen), width, TAME_DETAIL_ROWS);
+  const wildSpecies = panel.tab === 1 ? ctx.readers.entities.get(panel.selected(ctx), C.Creature)?.species : undefined;
+  const fierce = wildSpecies === undefined ? null : fierceLine(ctx, wildSpecies);
+  const detail = unarmed ? wrapText(str.get('ui.animals.hunt_why'), width, 2) : fierce !== null ? wrapText(fierce, width, FIERCE_ROWS) : chosen === undefined ? [] : wrapText(tameDetail(ctx, r, chosen), width, TAME_DETAIL_ROWS);
   // A bleeding row's words are drawn in the alert colour.
   const detailFg = chosen !== undefined && hurtLevel(ctx.readers, chosen[0] ?? 0) === 2 ? s.theme.alert : s.theme.dim;
   // `[p]`'s picker takes the actions' place, with a row for each choice, its prompt and its keys.
@@ -570,7 +577,7 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
     if (tame === undefined) {
       const count = r.bySpecies(creature?.species ?? 0, true).filter((other) => creatureShown(ctx.readers, other)).length;
       const hunt = ctx.readers.has('09') && ctx.readers.of<ForagingReader>('09').isHuntable(creature?.species ?? 0);
-      return [`${species} ×${count}`, str.get(!hunt ? 'ui.animals.hunt_off' : ctx.readers.of<ForagingReader>('09').armed() ? 'ui.animals.hunt_on' : 'ui.animals.hunt_unarmed'), wildWhere(ctx, id), wildDoing(ctx, r, id)];
+      return [`${species} ×${count}`, !hunt ? str.get('ui.animals.hunt_off') : ctx.readers.of<ForagingReader>('09').armed() ? huntWord(ctx.readers, str, creature?.species ?? 0) : str.get('ui.animals.hunt_unarmed'), wildWhere(ctx, id), wildDoing(ctx, r, id)];
     }
     // A wounded row starts with the status bar's wounded mark, where no cut reaches it.
     const mark = hurtLevel(ctx.readers, id) > 0 ? str.get('ui.animals.hurt_mark') : '';
@@ -580,11 +587,12 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
   const longest = (k: number): number => Math.max(0, ...cells.map((row) => Array.from(row[k] ?? '').length));
   const doingCols = Math.max(WILD_DOING_COLS, longest(3));
   const whereCols = Math.max(WILD_WHERE_COLS, longest(2) + 1);
-  const speciesCols = Math.max(WILD_SPECIES_COLS, width - WILD_HUNT_COLS - whereCols - doingCols - (groups.length > height - 1 ? 1 : 0));
+  const huntCols = Math.max(WILD_HUNT_COLS, longest(1) + 1);
+  const speciesCols = Math.max(WILD_SPECIES_COLS - (huntCols - WILD_HUNT_COLS), width - huntCols - whereCols - doingCols - (groups.length > height - 1 ? 1 : 0));
   table(s, { col, row: top, cols: width, rows: height },
     panel.tab === 0
       ? [{ title: str.get('ui.animals.col.animal'), width: ANIMAL_COLS, mark: true, keepLast: true }, { title: str.get('ui.animals.col.pasture'), width: PASTURE_COLS }, { title: str.get('ui.animals.col.fed'), width: FED_LEVELS + 1 }, { title: str.get('ui.animals.col.trained'), width: 9 }]
-      : [{ title: str.get('ui.animals.col.species'), width: speciesCols, mark: true, keepLast: true }, { title: str.get('ui.animals.col.hunt'), width: WILD_HUNT_COLS },
+      : [{ title: str.get('ui.animals.col.species'), width: speciesCols, mark: true, keepLast: true }, { title: str.get('ui.animals.col.hunt'), width: huntCols },
         { title: str.get('ui.animals.col.where'), width: whereCols }, { title: str.get('ui.animals.col.state'), width: doingCols }],
     cells, panel.list, (i) => {
       // A Wild row goes to its animal, as a click on a dwarf's row in a list chooses it.

@@ -19,8 +19,9 @@ Feed the fortress from the wild: hunt animals with ranged weapons, gather plants
 
 ### Hunting
 
-- Huntable species default: all `timid` and `neutral` wild species of size ≥ `HUNT_MIN_SIZE` that leave a corpse (creatures.md, the word `no corpse`: a barrow's keeper is no game); predators are off by default (the player can enable them; the hunter may die). `SetHuntable` takes every species with wild members: a wild species, a domestic kind that lives wild in herds (`creatures.md` § Wild herds), and any species with a wild member on the map (the wild yaks of a `frostmarrow` tundra). Only the wild members are quarry; the fortress's own animals of that species are never hunted (08's slaughter is their end). Turning a species on with no wild member to hunt is refused (`precondition_failed`, "none of that species lives wild here; tame animals are slaughtered, not hunted"); turning one off is always accepted.
+- Huntable species default: all `timid` and `neutral` wild species of size ≥ `HUNT_MIN_SIZE` that leave a corpse (creatures.md, the word `no corpse`: a barrow's keeper is no game); what fights back is off by default (the player can enable it: below, *What fights back*). `SetHuntable` takes every species with wild members: a wild species, a domestic kind that lives wild in herds (`creatures.md` § Wild herds), and any species with a wild member on the map (the wild yaks of a `frostmarrow` tundra). Only the wild members are quarry; the fortress's own animals of that species are never hunted (08's slaughter is their end). Turning a species on with no wild member to hunt is refused (`precondition_failed`, "none of that species lives wild here; tame animals are slaughtered, not hunted"); turning one off is always accepted.
 - Every hunt comes of its species' toggle; none is marked on one animal by hand (a squad's kill order is 16's, and no job). Turning a species off ends its hunts at once, those under way too: the hunter turns back, and his hunting dogs with him. Two are let be: one whose quarry is dead, which is brought in, and one whose hunter the quarry or another of its species has as its target, until it lets go of him. A hunt of a species that is off in an older save ends the same way.
+- *What fights back* (play-test 61). A `timid` or `neutral` animal runs from who shoots it, and anybody with the `hunting` labor hunts it: that is how one learns. A `territorial` or `aggressive` one (the `temper` of its row, 08; a boar, a bear, a wolf) goes for the hunter, and only a skilled hunter goes after it: one whose Crossbow or Bow, the better of the two, is at `HUNT_SKILL` of its temper, and only while no other of its kind is within `HUNT_COMPANY_TILES` of it on its level, since a pack kills the best of them. With nobody up to it, or while it is not alone, the hunt waits, blocked `no_hunter` (11 § Blocking and retry). The player can send anybody after such a species (`SetHuntable` with `anybody`): then neither the skill nor its company counts. It is a word on the species, with no mark on a dwarf: newcomers without the skill come with Hunting off (21), so those with it on are those the player means. Turning the species off takes the word back. Both are asked when a hunt is taken up; one under way goes on. *Measured* (one hunter, 120 hunts a case, run 52171877049): deer and other `neutral` animals killed no hunter at any skill; one `territorial` beast 4 to 8% of them at skill 0 and at most 4.2% at 4 (a boar none); one `aggressive` beast 55 to 78% at 0 and at most 1.7% at 14; three boars 41%, four wolves 86% and three wargs 88% at 14.
 - A hunt the player cancels in Jobs is not made again for that animal for `HUNT_SPARED_TICKS`; turning its species on again ends the wait.
 - The `hunt` job is produced when: a huntable wild animal is on the map at a reachable tile, a hunter is idle, and no other hunter is assigned to that animal. The job's target is the animal.
 - Hunter equipment: a crossbow with bolts or a bow with arrows in the quiver (16 equipment rules). A hunter without a ranged weapon does not take hunt jobs and the jobs panel says "no ranged weapon". A hunt is taken only by a worker that holds, or can reserve at the claim, both a launcher and ammunition of that launcher's kind: a bow is not taken while the fortress has no free arrows, and bolts are not taken by a worker with no crossbow to go with them (11 § Assignment, step 5). The hunter fetches the launcher and up to `AMMO_FETCH` of its ammunition before the hunt and keeps them like miners keep picks, until a melee weapon fills its weapon slot, or until it takes a pick or an axe for a mining or woodcutting job (a worker holds one tool), when it puts both down (11 § Assignment, step 5). An off-duty soldier with a melee weapon in its weapon slot does not hunt: the hunt goes to a dwarf with a free hand (11 § Assignment, step 5). With more hunts open than launchers, the hunts beyond the armed hunters stay unclaimed. While the hall has no bow and no crossbow at all (`foraging.armed()`: none in stock, in hand or with a soldier; a merchant's and a foe's do not count) no hunt is made, and those nobody has begun are withdrawn (T-1677).
@@ -67,7 +68,7 @@ Feed the fortress from the wild: hunt animals with ranged weapons, gather plants
 
 ## State
 
-- `huntable: Set<species>`, `hunterAssignments: Map<animalId, hunterId>`, `spared: Map<animalId, until>` (a hunt cancelled in Jobs).
+- `huntable: Set<species>`, `hunterAssignments: Map<animalId, hunterId>`, `spared: Map<animalId, until>` (a hunt cancelled in Jobs), `anybody: Set<species>` (those of `huntable` that fight back and that anybody goes after; omitted when empty, as in older saves).
 - `waterBodies: { id, tiles version, tileCount, fishPool, kind }[]`, `bodyOfTile: Map<TileIndex, bodyId>`.
 - `gatherZones`, `fishingZones` (zone ids).
 - Rng stream.
@@ -77,6 +78,7 @@ Feed the fortress from the wild: hunt animals with ranged weapons, gather plants
 ### Reader
 
 - `foraging.isHuntable(species)`, `foraging.huntTargets()` (animal ids currently eligible), `foraging.armed()` (the hall has a bow or a crossbow)
+- `foraging.huntSkill(species)` (the level asked, 0 for what runs), `foraging.shooting(dwarfId)` (the better of Crossbow and Bow), `foraging.anybodyHunts(species)`, `foraging.company(animalId)` (how many of its kind are by a beast that fights back), `foraging.mayHunt(dwarfId, animalId)` (all of it together: 11 asks it)
 - `foraging.waterBodyAt(i)`, `foraging.fishPool(bodyId)`, `foraging.canFishAt(i)`
 - `foraging.bankBody(i)` — the water body a bank tile fishes, as the bodies were last flooded (no recount: the fishing zone's inspector reads it)
 - `foraging.fishableWater()` — the kind (`river` or `lake`) of the largest body of open water, not a cavern's, of at least `MIN_FISHING_TILES` tiles with a bank a fishing zone could take, or null; a fresh flood fill of the map that leaves the saved bodies as they are (24's `hint_starving` reads it once)
@@ -84,7 +86,7 @@ Feed the fortress from the wild: hunt animals with ranged weapons, gather plants
 
 ### Commands
 
-`SetHuntable { species, on }`. (Gather and fishing zones are created through 14's `CreateZone` with the zone type; this system reads them.)
+`SetHuntable { species, on, anybody? }`; `anybody` counts only with `on` and for a species that fights back. (Gather and fishing zones are created through 14's `CreateZone` with the zone type; this system reads them.)
 
 ### Events consumed
 
@@ -115,6 +117,8 @@ Job producer `foraging` (`hunt`, `fish`, `butcher`); inspector sections `zone �
 | `AMMO_FETCH` | 20 | Bolts a hunter keeps (*unmeasured*) |
 | `HUNT_GIVE_UP_TICKS` | 300 | *unmeasured* |
 | `HUNT_SPARED_TICKS` | 1200 | A day: how long the animal of a hunt cancelled in Jobs is left alone (*unmeasured*) |
+| `HUNT_SKILL` | territorial 4, aggressive 14 | The Crossbow or Bow level asked of who hunts what fights back |
+| `HUNT_COMPANY_TILES` | 10 | Within so many tiles of another of its kind it is let be (*unmeasured*) |
 | `HUNT_HELD_TICKS` | 100 | Ticks a hunter's shot is held before it gives the hunt up (*unmeasured*) |
 | `HUNT_ASIDE_STEPS` | 6 | How far it steps aside for a clear line, in tiles walked (*unmeasured*) |
 | `HUNT_ASIDE_LOOK_TICKS` | 10 | How often it looks for one (*unmeasured*) |

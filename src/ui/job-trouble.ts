@@ -50,8 +50,8 @@ export function siteOf(ctx: PanelContext, j: Pick<Job, 'type' | 'target'>): numb
 
 /** Where a job stands in the panel; `coming` when its only want is an input on its way ({@link jobBlockText}). */
 export function jobTrouble(ctx: PanelContext, j: Job, clock: NoPathClock, coming: boolean): JobTrouble {
-  // 09 § Hunting: a hunt given up for want of a clear shot opens again by itself.
-  if (j.state !== 'blocked' || coming || j.blockedReason === 'no_clear_shot') return { part: 'work', rank: 2, since: j.createdTick, inTurn: false };
+  // 09 § Hunting: a hunt given up for want of a clear shot opens again by itself, and one that waits for a skilled hunter is no trouble.
+  if (j.state !== 'blocked' || coming || j.blockedReason === 'no_clear_shot' || j.blockedReason === 'no_hunter') return { part: 'work', rank: 2, since: j.createdTick, inTurn: false };
   const now = ctx.readers.calendar.tick;
   const missed = !UNMISSED.has(j.producer) || (j.producer === 'terrain' && siteOf(ctx, j) !== 0);
   const rank = j.producer === 'health' ? 0 : missed ? 1 : 2;
