@@ -622,7 +622,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   BearerSet: "itemId, dwarfId, prevId[, fell, name, bearer, tile]",
   ArtifactTakenUp: "itemId, dwarfId, name",
   SquadGaveGround: "squadId, targetId",
-  SquadHoldsStair: "squadId, tile, up",
+  SquadHoldsStair: "squadId, tile, end",
   SquadsStoodDown: "squads[]",
   SoldierCalled: "id, from[, who, foe]",
   TrainingIdle: "squadId",

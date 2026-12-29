@@ -19,6 +19,8 @@ vi.mock('@systems/combat/stair-end', async (original) => {
   return { ...real, foesOnStairs: (ctx: Parameters<typeof real.foesOnStairs>[0]) => (arm.on ? real.foesOnStairs(ctx) : []) };
 });
 
+vi.mock('@systems/combat/constants', async (original) => ({ ...(await original<object>()), STAIR_WAIT_TICKS: Number(process.env['T1836_WAIT'] ?? 200) }));
+
 const RUN = process.env['T1836_ARENA'] === '1';
 const OUT = process.env['T1836_OUT'] ?? 'out/t1836-stair-arena.jsonl';
 const N = Number(process.env['T1836_N'] ?? 24);

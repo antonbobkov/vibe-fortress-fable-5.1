@@ -5,9 +5,10 @@
 import { C, type Squad } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import { isSolidBottomed, TileKind, type Map3D } from '@core/map3d';
+import { CROWD_FREE } from '@core/path-constants';
 import { atArmsLength } from '@core/pathfinding';
-import type { TickContext } from '@core/system';
-import type { EntityId, TileIndex } from '@core/types';
+import type { ReaderSetLike, TickContext } from '@core/system';
+import type { EntityId, Tick, TileIndex } from '@core/types';
 import { COMRADE_ODDS_PERCENT, RANGED_KEEP_DISTANCE, STAIR_BACK_LEVELS, STAIR_END_TILES, STAIR_FOE_LEVELS, STAIR_LANDING_TILES, STAIR_WAIT_TICKS, STRIKERS_PER_TILE } from './constants';
 import { foesBeside } from './close-up';
 import { isCreatureHostile, isGuest } from './factions';
@@ -98,6 +99,24 @@ function endFor(ctx: TickContext, foes: readonly StairFoe[], c: Climber, landing
   return best;
 }
 
+/** For one whose foe stands on a stair on his own level: a level the next foes on that stair come from; null when he is the last of them. */
+export function pastEnd(ctx: TickContext, foe: EntityId, foes: readonly StairFoe[]): number | null {
+  const at = foes.find((f) => f.id === foe);
+  if (at === undefined) return null;
+  const next = foes.find((f) => f.x === at.x && f.y === at.y && f.z !== at.z && Math.abs(f.z - at.z) <= STAIR_FOE_LEVELS && joined(ctx.world.map, f.x, f.y, at.z, f.z));
+  return next?.z ?? null;
+}
+
+/** Whether one who strikes from a crowded tile beside the stair's end, or stands on the end itself, takes his own tile while few foes are there yet. */
+export function spreadsOut(ctx: TickContext, squad: Pick<Squad, 'stairEnd'>, tile: TileIndex, foes: readonly StairFoe[]): boolean {
+  const end = squad.stairEnd?.tile;
+  if (end === undefined) return false;
+  const { map, entities } = ctx.world;
+  const { x, y, z } = map.unpack(end);
+  if (foes.filter((f) => f.x === x && f.y === y && f.z === z).length > CROWD_FREE) return false;
+  return tile === end || ctx.readers.spatial.at(tile).filter((id) => entities.get(id, C.Soldier)?.onDuty === true && entities.get(id, C.Body)?.conscious !== false).length > CROWD_FREE;
+}
+
 /** Whether one of the hall who is not `ours`, on the way back to the end, is fought on the stair or past it by a foe near enough to strike him. */
 function foughtBeyond(ctx: TickContext, end: End, ours: ReadonlySet<EntityId>, targets: TargetManager): boolean {
   const entities = ctx.world.entities as EntityStore;
@@ -164,7 +183,7 @@ export function stepStairEnd(ctx: TickContext, squadId: EntityId, squad: Squad, 
   if (closed || goes) return null;
   if (told !== of) {
     squad.stairEnd.told = of;
-    if (![...entities.with(C.Squad)].some((id) => id !== squadId && entities.get(id, C.Squad)?.stairEnd?.told === of)) ctx.emit({ type: 'SquadHoldsStair', squadId, tile: first.tile, up: first.up });
+    if (![...entities.with(C.Squad)].some((id) => id !== squadId && entities.get(id, C.Squad)?.stairEnd?.told === of)) ctx.emit({ type: 'SquadHoldsStair', squadId, tile: first.tile, end: first.up ? 'foot' : 'head' });
   }
 
   // Round the end: one to a tile, then by twos, then as many as strike from one. Whoever stands well stays.
@@ -220,4 +239,13 @@ export function foeAtEnd(ctx: TickContext, id: EntityId, tile: TileIndex, end: T
     least = far;
   }
   return best;
+}
+
+/** Whether a squad's member waits at the end of a stair now (for the squad's status line): near it on its level, while foes are on the stair. */
+export function waitsAtStair(readers: Pick<ReaderSetLike, 'entities' | 'map'>, squad: Pick<Squad, 'stairEnd'>, id: EntityId, tick: Tick): boolean {
+  const end = squad.stairEnd;
+  const p = readers.entities.get(id, C.Position);
+  if (end === undefined || end.closed === true || p === undefined || tick - end.seen > 1) return false;
+  const { x, y, z } = readers.map.unpack(end.tile);
+  return p.z === z && Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= STAIR_END_TILES;
 }

@@ -308,6 +308,7 @@ describe('T-M1-14 announcements', () => {
       ArtifactTakenUp: 'note',
       // T-1593: 16 § Squads, giving ground.
       SquadGaveGround: 'alert',
+      SquadHoldsStair: 'note',
       SquadsStoodDown: 'note',
       SoldierCalled: 'note',
       TrainingIdle: 'alert',

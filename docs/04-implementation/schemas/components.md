@@ -167,6 +167,7 @@ interface Squad { name: string; leaderId: EntityId; members: EntityId[]; mode: '
                   stance?: 'hold'|'pursue' /* every member's stance (16 § Squads); absent: pursue, which is not stored */;
                   cover?: { foe: EntityId; seen: Tick; tiles: [EntityId, TileIndex, TileIndex][] /* member, its post, where it stands instead */ } /* a squad on hold that gave ground (16 § Squads); absent: it keeps its posts */;
                   coverTold?: EntityId /* the party, or lone foe, it last gave ground to (told once each, whichever squad); absent: none */;
+                  stairEnd?: { tile: TileIndex; up: boolean; since: Tick; seen: Tick; closed?: true; told?: EntityId } /* the end of a stair it holds (16 § Squads): its tile, whether the foes are above it, since when nobody came off it, the last tick foes were on it, whether it waits no longer, the party told of; absent: none */;
                   modeBefore?: 'off'|'train'|'active' /* its mode when the alert was raised (16 § Squads, Standing down), kept under a calm alert while a foe is about; absent: the alert is calm and nobody is, or it was made since */;
                   idleSince?: Tick /* 16 § Training: since when it is set to train with no barracks, -1 once told; absent: it trains, or is not to */;
                   muster?: { targetId: EntityId; since: Tick; closed?: true } /* a kill order's squad waiting for its last members within sight of the creature (16 § Squads), closed once it has gone in; absent: nobody is there yet */;

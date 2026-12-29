@@ -18,7 +18,7 @@ import { PERCEPTION_RADIUS, STAND_BY_TILES } from './constants';
 import { breachAt } from './breach';
 import { stepCloseUp, strikesFromHere, strikeWhoIsBeside } from './close-up';
 import { shotAtSquads, stepCover, type Posted } from './cover';
-import { foeAtEnd, foesOnStairs, stepStairEnd, type Climber } from './stair-end';
+import { foeAtEnd, foesOnStairs, pastEnd, spreadsOut, stepStairEnd, type Climber } from './stair-end';
 import { isCreatureHostile, isGuest } from './factions';
 import { attackersOfTheHall, stepRescue } from './rescue';
 import { gathersFor, nearPrey, stepMuster } from './muster';
@@ -756,6 +756,10 @@ export function stepSquads(
         const to = comrades.tiles.get(m) ?? (goesFor !== 0 ? undefined : fixedPost(ctx, squadId, squad, m, tile, alert, currentOrder));
         const toward = goesFor !== 0 ? entities.get(goesFor, C.Position)?.z : to === undefined || to === null ? undefined : map.zOf(to);
         if (toward !== undefined && toward !== pos.z) climbers.push({ id: m, tile, toward });
+        else if (targets.targetOf(m) !== 0) {
+          const past = pastEnd(ctx, targets.targetOf(m), onStairs);
+          if (past !== null) climbers.push({ id: m, tile, toward: past });
+        }
       }
       stairs = stepStairEnd(ctx, squadId, squad, climbers, onStairs, targets);
     }
@@ -787,7 +791,7 @@ export function stepSquads(
       // § Squads, the end of a stair: he stands there and strikes who comes off it, and goes for nobody farther on.
       const end = stairs?.get(m);
       if (end !== undefined) {
-        const foe = foeAtEnd(ctx, m, tileM, end, targets, losFn);
+        const foe = end !== tileM && spreadsOut(ctx, squad, tileM, onStairs) ? 0 : foeAtEnd(ctx, m, tileM, end, targets, losFn);
         if (targets.targetOf(m) !== foe) targets.setTarget(m, foe);
         if (foe === 0 && end !== tileM) ctx.world.services.movement?.walkTo(m, end, 'combat', ctx);
         else if (foe === 0) ctx.world.services.movement?.stopWalking(m);
