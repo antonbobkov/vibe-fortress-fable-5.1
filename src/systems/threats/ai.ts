@@ -50,7 +50,7 @@ import {
   THIEF_APPROACH_DAYS,
 } from './constants';
 import { countCaptainLoss, countCasualty, hasMorale, moraleBroken, moraleOf, nerveOf, steadyByLoot } from './morale';
-import { driverThink, loiterAtGoal, loiterHeld, picklockThink, ramThink, resumeLoiter, rockgnawChain, rockgnawThink, sapperThink } from './breakers';
+import { driverThink, loiterAtGoal, loiterHeld, picklockThink, ramThink, resumeLoiter, rockgnawChain, rockgnawThink, sapperThink, standing } from './breakers';
 import { powderStepBack, powderThink } from './powder';
 import { countFrost, hadEnoughFrost, tellFrost } from './frost';
 import { reviewBands, sparesHerd, withoutHerd, wreckParty, wreckStep } from './wreck';
@@ -1176,9 +1176,12 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
     return;
   }
 
-  if (P.leaderId === 0 || !alive.includes(P.leaderId)) {
+  // Who runs leads nobody while another stands (§ Approach): behind him the party never came to its goal, nor went home.
+  const steady = alive.filter((m) => entities.get(m, C.Hostile)?.role !== ENGINE_ROLE && standing(entities, m));
+  if (P.leaderId === 0 || !alive.includes(P.leaderId) || (steady.length > 0 && P.state !== 'retreat' && !standing(entities, P.leaderId))) {
     // The catapult leads no one (18 § Siege breakers, the catapult): it is taken once its crew is gone.
-    const firstAlive = alive.find((m) => goesWhereItsPartyGoes(m, ctx)) ?? alive.find((m) => entities.get(m, C.Hostile)?.role !== ENGINE_ROLE) ?? alive[0];
+    const firstAlive = steady.find((m) => goesWhereItsPartyGoes(m, ctx)) ?? steady[0] ??
+      alive.find((m) => goesWhereItsPartyGoes(m, ctx)) ?? alive.find((m) => entities.get(m, C.Hostile)?.role !== ENGINE_ROLE) ?? alive[0];
     if (firstAlive !== undefined) {
       P.leaderId = firstAlive;
     }
@@ -1190,7 +1193,7 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
 
   // § Heard of the gateway (T-1562): a warrior goes ahead of the captains, else whoever else there is.
   if (P.wary === true && P.captainIds?.includes(P.leaderId) === true) {
-    const others = alive.filter((m) => P.captainIds?.includes(m) !== true && entities.get(m, C.Hostile)?.role !== ENGINE_ROLE);
+    const others = steady.filter((m) => P.captainIds?.includes(m) !== true);
     const ahead = others.find((m) => entities.get(m, C.Hostile)?.role === 'warriors' && goesWhereItsPartyGoes(m, ctx)) ??
       (stillArriving(P, ctx) ? undefined : others.find((m) => goesWhereItsPartyGoes(m, ctx)) ?? others[0]);
     if (ahead !== undefined) P.leaderId = ahead;
@@ -1577,14 +1580,10 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
         }
         // One over a wall by a ladder runs back over it.
         if (P !== undefined && ladderClimb(m, H, P, pos, ctx)) return;
-        const edge = P?.edge ?? 'n';
-        const edgeTile = getNearestEdgeTile(pos, edge, ctx);
-        if (isAtEdge(pos, edge, ctx.world.map) || pos === edgeTile) {
-          if (P) despawnMember(m, H.partyId, P, ctx);
-          else offTheMap(m, true, ctx);
-          return;
-        }
-        ctx.world.services.movement?.walkTo(m, edgeTile, 'combat', ctx);
+        // It keeps the way it took (as in retreat): chosen again on every step, two ways of a length held it between them.
+        if (!walkOff(m, H, H.retreat?.stateSince ?? ctx.tick, P?.edge ?? 'n', pos, ctx)) return;
+        if (P) despawnMember(m, H.partyId, P, ctx);
+        else offTheMap(m, true, ctx);
         return;
       }
     }

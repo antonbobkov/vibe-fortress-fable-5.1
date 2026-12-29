@@ -137,6 +137,14 @@ function planFortressCistern(w: TestWorld, state: FortressState): CisternWork | 
   return best;
 }
 
+/** Whether a floodgate is still to be made: none is placed, or the one placed has nothing to be built of. */
+export function floodgateWanted(w: TestWorld, work: Pick<CisternWork, 'floodgateId'>): boolean {
+  if (work.floodgateId === 0) return true;
+  const jobs = w.readers.of<JobsReader>('11');
+  const job = jobs.byKey(`build:${work.floodgateId}`);
+  return job !== undefined && jobs.blockedReason(job.id) === 'missing_input';
+}
+
 /** The cistern's goods, ordered where they are made while the well is not yet built. */
 function orderGoods(w: TestWorld, state: FortressState, work: CisternWork): void {
   const buildings = w.readers.of<BuildingsReader>('14');
@@ -161,7 +169,8 @@ function orderGoods(w: TestWorld, state: FortressState, work: CisternWork): void
   const linked = done(work.leverId) && (buildings.get(work.leverId)?.linkedIds ?? []).includes(work.floodgateId);
   const mechanisms = (done(work.leverId) ? 0 : 1) + (linked ? 0 : 1) + (done(work.wellId) ? 0 : 1);
   order(built('mechanic'), 'make_mechanism', mechanisms - items.available('mechanism'));
-  if (work.floodgateId === 0) order(built('mason'), 'make_floodgate', 1 - items.available('floodgate'));
+  // T-1857: and again when the one its building waited for is gone (in `three-years-p1-2` it stood `missing_input` for four years).
+  if (floodgateWanted(w, work)) order(built('mason'), 'make_floodgate', 1 - items.available('floodgate'));
   if (!done(work.wellId)) {
     if (items.available('chain') + items.available('rope') === 0) order(built('forge'), 'forge_chain', 1, { materialFilter: 'iron' });
     if (items.available('bucket') === 0) order(built('carpenter'), 'make_bucket', 1);
