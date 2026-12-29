@@ -71,6 +71,7 @@ describe('27 the muster of thirteen', () => {
       const tiles = party.map((id) => services.movement!.tileOf(id)).filter((t) => t >= 0);
       if (badger === 0) {
         const at = tiles[0]!;
+        for (const id of party) want(h, id, { comfort: 70, joy: 70, social: 70, hunger: 45 });
         badger = h.w.spawnCreature('badger', h.w.index(map.xOf(at) + (map.xOf(at) < map.w / 2 ? 6 : -6), map.yOf(at), Z), 'wild');
         entities.add(badger, C.Wild, { ...entities.get(badger, C.Wild)!, state: 'attack' });
       }
