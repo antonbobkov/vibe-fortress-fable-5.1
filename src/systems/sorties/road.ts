@@ -4,7 +4,7 @@
  * {@link Road.marchTile} where one of the party is called to. The fight itself is behind {@link SortiePort}.
  */
 
-import { C } from '@core/components';
+import { C, type Body } from '@core/components';
 import type { RejectReason } from '@core/command-types';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { pocketClock, type CrossingRow, type PocketInput, type PocketResult, type PocketTaking } from '@core/pocket';
@@ -539,8 +539,9 @@ export class Road {
     const { result } = s;
     if (result === undefined || (result.outcome !== 'won' && result.outcome !== 'slipped_out') || this.host.place(s.order.place).travel < RUNNER_MIN_ROAD || foesAtTheEdge(ctx.readers, ctx.tick) !== undefined) return;
     const { entities } = ctx.world;
-    const hurt = result.home.filter((id) => this.hurt(result, id, ctx));
-    const fit = result.home.filter((id) => !hurt.includes(id));
+    const fit = result.home.filter((id) => !this.hurt(result, id, ctx));
+    // A wound they went with is no news to the hall.
+    const hurt = result.home.filter((id) => this.hurt(result, id, ctx, s.input?.startTick));
     if (fit.length === 0 || result.home.length < 2) return;
     const quick = (id: EntityId): number => entities.get(id, C.Attributes)?.agi ?? 0;
     const id = fit.reduce((best, next) => (quick(next) > quick(best) ? next : best));
@@ -562,15 +563,16 @@ export class Road {
     ctx.emit({ type: 'SortieRunner', sortieId: s.id, dwarfId: id, place: s.order.place, outcome, hurt, dead: s.runner.dead, taken });
   }
 
-  private bodyNow(result: PocketResult, id: EntityId, ctx: Pick<Hall, 'registry'>): { readonly parts: readonly { readonly wounds: readonly unknown[] }[]; readonly conscious: boolean } | undefined {
+  private bodyNow(result: PocketResult, id: EntityId, ctx: Pick<Hall, 'registry'>): Body | undefined {
     const saved = rowOf(result, id)?.components[C.Body.name];
     return saved === undefined ? undefined : revived(C.Body.name, saved, ctx.registry);
   }
 
-  private hurt(result: PocketResult, id: EntityId, ctx: Pick<Hall, 'registry'>): boolean {
+  /** Whether he has a wound; with `since`, one he got from that tick on. */
+  private hurt(result: PocketResult, id: EntityId, ctx: Pick<Hall, 'registry'>, since = -Infinity): boolean {
     const body = this.bodyNow(result, id, ctx);
     if (body === undefined) return false;
-    return !body.conscious || body.parts.some((p) => p.wounds.length > 0);
+    return !body.conscious || body.parts.some((p) => p.wounds.some((w) => w.createdTick >= since));
   }
 
   // ---------- coming home ----------
