@@ -102,6 +102,19 @@ export const GO_ROUND_STEPS = 8;
 /** § Squads, going together: the longest the first within sight of a kill order's creature wait for the others; twice that while one is walking there (*unmeasured*). */
 export const MUSTER_WAIT_TICKS = 200;
 
+/** § Squads, the end of a stair: how near a stair's end a soldier on his way over it is held there (*unmeasured*). */
+export const STAIR_END_TILES = 8;
+/** The end of a stair: how many levels off on the stair a foe is heard (*unmeasured*). */
+export const STAIR_FOE_LEVELS = 6;
+/** The end of a stair: how many levels a soldier who is on the stair goes back to a landing (*unmeasured*). */
+export const STAIR_BACK_LEVELS = 4;
+/** The end of a stair: how many tiles beside it make a landing worth holding (*unmeasured*). */
+export const STAIR_LANDING_TILES = 2;
+/** The end of a stair: the foes, in percent of those who would hold it, from above which nobody makes a stand there (*unmeasured*). */
+export const STAIR_ODDS_PERCENT = 200;
+/** The end of a stair: how long the squad waits for foes who do not come off it (*unmeasured*). */
+export const STAIR_WAIT_TICKS = 4 * TICKS_PER_HOUR;
+
 /** § Squads, standing by the wounded: how near its wounded a squad stands (*unmeasured*). */
 export const STAND_BY_TILES = 2;
 

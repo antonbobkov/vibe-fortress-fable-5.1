@@ -62,6 +62,13 @@ Written on 2026-12-28, before the first run.
 
 An arm counts as a cause only if its own interval lies wholly below zero; with five arms one of them may do so by chance, so it is a lead and no more, unless the first comparison says the same.
 
+**One more arm, the stair rule of T-1836** (added 2026-12-28 23:20 on the orchestrator's word, before any replay had been read). The rule as it stands on `t-stair-fight` at 28326147c: soldiers on `pursue` stop at the landing of a stair with foes on it, unless outnumbered more than two to one. It is not in today's code; the arm turns it on. In 193 ambushes it took soldiers' deaths from 99 to 81 and all deaths from 195 to 190. What decides, on the states of 12-21 and of today together, each fought eight times with the rule and eight without, all played by today's code:
+
+- **It goes in** if deaths in all (soldiers and others) in raids and sieges are not up: the mean change per raid is at or below zero, or the upper end of its 95 % interval (whole halls drawn) is below 0.2, one more death in five raids.
+- **Else it stays on the shelf.** Soldiers and others are given apart, and decide nothing.
+
+The front of a tile (T-1630) is settled by fresh ambushes (67 soldiers dead with it, 65 without), so its arm is left out.
+
 ## Progress
 
 - 2026-12-28 22:15: the probe is written and tried on one raid. The halls play in Measure run 52462467817 (seven jobs; artifacts `case-0` to `case-6`, each with `states/`). Next: put all `states/*` on a branch `t-siege-cause-states` (files at its root), then run `replay:` games of the probe (see its head) on it, and read `out/replay*.json`.
