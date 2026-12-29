@@ -360,7 +360,7 @@ export class AnimalsPanel {
     const species = ctx.readers.entities.get(id, C.Creature)?.species;
     if (species === undefined || !ctx.readers.has('09')) return null;
     const r = ctx.readers.of<ForagingReader>('09');
-    // What fights back: no, then the skilled, then anybody (09 § Hunting).
+    // What fights back: no, then the fit, then any hunter (09 § Hunting).
     if (r.huntSkill(species) > 0 && r.isHuntable(species) && !r.anybodyHunts(species)) return { type: 'SetHuntable', species, on: true, anybody: true };
     return { type: 'SetHuntable', species, on: !r.isHuntable(species) };
   }
@@ -587,12 +587,11 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
   const longest = (k: number): number => Math.max(0, ...cells.map((row) => Array.from(row[k] ?? '').length));
   const doingCols = Math.max(WILD_DOING_COLS, longest(3));
   const whereCols = Math.max(WILD_WHERE_COLS, longest(2) + 1);
-  const huntCols = Math.max(WILD_HUNT_COLS, longest(1) + 1);
-  const speciesCols = Math.max(WILD_SPECIES_COLS - (huntCols - WILD_HUNT_COLS), width - huntCols - whereCols - doingCols - (groups.length > height - 1 ? 1 : 0));
+  const speciesCols = Math.max(WILD_SPECIES_COLS, width - WILD_HUNT_COLS - whereCols - doingCols - (groups.length > height - 1 ? 1 : 0));
   table(s, { col, row: top, cols: width, rows: height },
     panel.tab === 0
       ? [{ title: str.get('ui.animals.col.animal'), width: ANIMAL_COLS, mark: true, keepLast: true }, { title: str.get('ui.animals.col.pasture'), width: PASTURE_COLS }, { title: str.get('ui.animals.col.fed'), width: FED_LEVELS + 1 }, { title: str.get('ui.animals.col.trained'), width: 9 }]
-      : [{ title: str.get('ui.animals.col.species'), width: speciesCols, mark: true, keepLast: true }, { title: str.get('ui.animals.col.hunt'), width: huntCols },
+      : [{ title: str.get('ui.animals.col.species'), width: speciesCols, mark: true, keepLast: true }, { title: str.get('ui.animals.col.hunt'), width: WILD_HUNT_COLS },
         { title: str.get('ui.animals.col.where'), width: whereCols }, { title: str.get('ui.animals.col.state'), width: doingCols }],
     cells, panel.list, (i) => {
       // A Wild row goes to its animal, as a click on a dwarf's row in a list chooses it.

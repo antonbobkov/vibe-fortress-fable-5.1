@@ -52,7 +52,7 @@ describe('who hunts what fights back', () => {
     expect(h.job()?.blockedReason).toBe('no_hunter');
     const words = jobBlockText(h.env, h.job() as Job);
     expect(words.short).toBe('no fit hunter');
-    expect(words.long).toBe('Waits for a hunter who can stand up to a boar: crossbow or bow level 4. The best has 0. Deer and hares teach it. Animals [n], Wild can send anybody.');
+    expect(words.long).toBe('Waits for a hunter who can stand up to a boar: crossbow or bow level 4. The best has 0. Deer and hares teach it. Animals [n], Wild can send any hunter.');
     expect(jobWaitText(h.env, h.job() as Job)).toBe(words.long);
   });
 
@@ -125,7 +125,7 @@ describe('Animals says who goes', () => {
     return { f, draw };
   }
 
-  it('[h] goes from no to the skilled to anybody and back, each in the Hunt column with its line', () => {
+  it('[h] goes from no to the fit to any hunter and back, each in the Hunt column with its line', () => {
     const h = hall('fierce-panel', 0);
     h.w.step(1);
     const { f, draw } = screen(h);
@@ -133,11 +133,11 @@ describe('Animals says who goes', () => {
     f.animals.tab = 1;
     expect(draw('animals')).toMatch(/boar x1 +no /);
     f.key(press('h'));
-    expect(draw('animals')).toMatch(/boar x1 +skilled /);
-    expect(draw('animals').replace(/\n/g, ' ')).toContain('A boar fights back. Only hunters of crossbow or bow level 4 go, and only when it is alone. Nobody yet: the best has 0. Deer and hares teach it.');
+    expect(draw('animals')).toMatch(/boar x1 +fit /);
+    expect(draw('animals').replace(/\n/g, ' ')).toContain('A boar fights back. Only fit hunters go, crossbow or bow level 4, and only when it is alone. Nobody yet: the best has 0. Deer and hares teach it.');
     f.key(press('h'));
-    expect(draw('animals')).toMatch(/boar x1 +anybody /);
-    expect(draw('animals').replace(/\n/g, ' ')).toContain('A boar fights back. Everybody with Hunting on goes after it, and the unskilled may be killed.');
+    expect(draw('animals')).toMatch(/boar x1 +any /);
+    expect(draw('animals').replace(/\n/g, ' ')).toContain('A boar fights back. Any hunter goes after it, and the unskilled may be killed.');
     f.key(press('h'));
     expect(draw('animals')).toMatch(/boar x1 +no /);
   });

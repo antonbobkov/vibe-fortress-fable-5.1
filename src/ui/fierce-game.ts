@@ -14,11 +14,11 @@ import type { Strings } from './strings';
 /** How many of those who go the line names. */
 const NAMED = 3;
 
-/** The Hunt column and Look's Hunted row: `no`, `yes`, or for a species that fights back who goes, `skilled` or `anybody`. */
+/** The Hunt column and Look's Hunted row: `no`, `yes`, or for a species that fights back who goes, `fit` or `any`. */
 export function huntWord(readers: ReaderSet, strings: Strings, species: number): string {
   const hunts = readers.of<ForagingReader>('09');
   if (!hunts.isHuntable(species)) return strings.get('ui.animals.hunt_off');
-  return strings.get(hunts.huntSkill(species) === 0 ? 'ui.animals.hunt_on' : hunts.anybodyHunts(species) ? 'ui.animals.hunt_anybody' : 'ui.animals.hunt_skilled');
+  return strings.get(hunts.huntSkill(species) === 0 ? 'ui.animals.hunt_on' : hunts.anybodyHunts(species) ? 'ui.animals.hunt_any' : 'ui.animals.hunt_fit');
 }
 
 /** Those with Hunting on, the best shot first. */
@@ -39,14 +39,14 @@ export function fierceLine(env: MessageEnv, species: number): string | null {
   if (level === 0) return null;
   const beast = capitalize(withArticle(s, speciesName(env, species)));
   if (!hunts.isHuntable(species)) return s.get('ui.animals.fierce.off', { beast, level });
-  if (hunts.anybodyHunts(species)) return s.get('ui.animals.fierce.anybody', { beast });
+  if (hunts.anybodyHunts(species)) return s.get('ui.animals.fierce.any', { beast });
   const all = hunters(readers);
   const fit = all.filter((h) => h.level >= level);
   const names = fit.slice(0, NAMED).map((h) => readers.entities.get(h.id, C.Creature)?.name ?? '');
   if (fit.length > NAMED) names.push(s.get('ui.animals.fierce.more', { n: fit.length - NAMED }));
   const who = fit.length > 0 ? s.get('ui.animals.fierce.who', { names: listText(s, names, 'and') })
     : all.length > 0 ? s.get('ui.animals.fierce.nobody', { best: all[0]?.level ?? 0 }) : s.get('ui.animals.fierce.no_hunter');
-  return `${s.get('ui.animals.fierce.skilled', { beast, level })} ${who}`;
+  return `${s.get('ui.animals.fierce.fit', { beast, level })} ${who}`;
 }
 
 /** Why a hunt blocked `no_hunter` waits (11 § Blocking and retry): nobody is up to the beast, or it is not alone. */
