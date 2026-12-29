@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
-import { TileKind } from '@core/map3d';
+import { Designation, TileKind } from '@core/map3d';
 import type { TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ThreatsReader } from '@systems/threats';
@@ -132,6 +132,37 @@ describe('T-1857 the cistern is no back door', () => {
     look(w, state);
     expect(state.openWay).toMatchObject({ open: false });
     expect(state.openWay?.found).toBeUndefined();
+  });
+
+  it('leaves a way that a sapper dug to the tunnel\'s keepers', () => {
+    const { w, state, under } = hallWithBackDoor('t1857-sapper');
+    alert(w, 'hearth');
+    w.step(400);
+    look(w, state);
+    expect(state.openWay?.found).toBeDefined();
+    // Walled and filled by its keepers on the first day of Calm: the alert's word is old.
+    state.tunnels = [{ tile: under(39, 24), into: under(38, 24), route: [w.index(40, 24, Z), under(40, 24), under(39, 24), under(38, 24)], walled: true, sealed: true }];
+    alert(w, 'calm');
+    w.step(1);
+    look(w, state);
+    expect(w.readers.of<BuildingsReader>('14').byType('wall')).toEqual([]);
+    expect(state.openWay?.found).toBeUndefined();
+  });
+
+  it('takes a wall of its own down again when it shut somebody in', () => {
+    const { w, state, under } = hallWithBackDoor('t1857-shut-in');
+    w.build('wall', under(36, 24), 'granite');
+    // The far end is closed too: nobody comes round by the stair.
+    w.carve(under(39, 24), TileKind.Wall);
+    state.openWay = { alert: false, open: false, looked: w.tick, walls: [{ tile: under(36, 24), looked: w.tick }] };
+    w.step(TICKS_PER_DAY);
+    look(w, state);
+    expect(state.openWay.shutIn, 'nobody is behind it').toBeUndefined();
+    w.spawnDwarf({ at: under(38, 24) });
+    w.step(TICKS_PER_DAY);
+    look(w, state);
+    expect(state.openWay).toMatchObject({ shutIn: [under(36, 24)], walls: [] });
+    expect(w.map.designationAt(under(36, 24)), 'it is to come down').toBe(Designation.Remove);
   });
 
   it('has the doors its gate waits for made before every other order', () => {

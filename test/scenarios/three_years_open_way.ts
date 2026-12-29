@@ -6,6 +6,7 @@
  */
 
 import { TICKS_PER_DAY } from '@core/constants';
+import { C } from '@core/components';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { TileIndex } from '@core/types';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
@@ -18,7 +19,7 @@ import { note } from './three_years_measurements';
 import type { FortressState } from './three_years_fortress';
 import type { TestWorld } from './test-world';
 
-type OpenWayState = Pick<FortressState, 'cx' | 'cy' | 'z' | 'openWay' | 'cistern' | 'tunnels'>;
+type OpenWayState = Pick<FortressState, 'cx' | 'cy' | 'z' | 'openWay' | 'cistern' | 'tunnels' | 'heardTunnels'>;
 
 /** The rejections a site met when the map has moved on since the look. */
 const SITE_EXPECTED = ['bad_placement', 'occupied', 'footprint_blocked', 'precondition_failed'];
@@ -28,6 +29,10 @@ const SITE_EXPECTED = ['bad_placement', 'occupied', 'footprint_blocked', 'precon
  * way it named, looking again once a day until the game says that the hall is shut. The way is remembered: in
  * `three-years-p3-1` (`84d66b0b7`) a cave farm open to the hillside led to the stair's foot, and lay open only while the
  * second line's doors stood open under an alert to let the hall's own in; three raids looted it, and in Calm it was shut.
+ *
+ * A way that a sapper dug is its keepers' alone (`keepTunnelsWalled`, `shaftTops`): run 52603825817 walled the hall's own
+ * passage inside as well, on the day the tunnel was filled in, and in seven halls of twelve those left between the two
+ * died of thirst. A wall that shuts anybody in all the same comes down again (`letOut`).
  */
 export function closeOpenWay(w: TestWorld, state: OpenWayState, quiet: boolean): void {
   const threats = w.readers.of<ThreatsReader>('18');
@@ -45,6 +50,7 @@ export function closeOpenWay(w: TestWorld, state: OpenWayState, quiet: boolean):
   const buildings = w.readers.of<BuildingsReader>('14');
   const door = seen.door === undefined ? undefined : buildings.get(seen.door);
   if (door?.state === 'built' && door.mode !== 'lock_on_alert') exemptCommand(w, { type: 'SetDoorMode', buildingId: door.id, mode: 'lock_on_alert' });
+  if (quiet && !hearth) letOut(w, seen);
   if (!seen.open || hearth || !quiet || w.tick - seen.looked < TICKS_PER_DAY) return;
   seen.looked = w.tick;
   const now = threats.hallWay();
@@ -57,9 +63,13 @@ export function closeOpenWay(w: TestWorld, state: OpenWayState, quiet: boolean):
   const { open, way } = found;
   const at = (t: TileIndex): number[] => [w.map.xOf(t), w.map.yOf(t), w.map.zOf(t)];
   const told = { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, open: at(open.tile) };
-  // So has a sapper's tunnel not walled yet.
   if (way.includes(gate)) return;
-  if ((state.tunnels ?? []).some((t) => !t.walled && way.includes(t.into))) return;
+  // So has a sapper's tunnel: it is looked for again on the map, not in what the alert said.
+  const dug = new Set([...(state.tunnels ?? []).flatMap((t) => [...t.route, t.tile, t.into]), ...(state.heardTunnels ?? []).flat()]);
+  if (way.some((t) => dug.has(t))) {
+    delete seen.found;
+    return;
+  }
   const site = open.siteId ?? way.map((t) => buildings.get(buildings.at(t))).find((b) => b !== undefined && b.state !== 'built' && (b.typeId === 'wall' || b.id === seen.door))?.id;
   if (site !== undefined) {
     const job = w.readers.of<JobsReader>('11').byKey(`build:${site}`);
@@ -73,13 +83,14 @@ export function closeOpenWay(w: TestWorld, state: OpenWayState, quiet: boolean):
     delete seen.found;
     return;
   }
-  const { wall, door: doorway } = wallOnWay(w, way);
+  const { wall, door: doorway } = wallOnWay(w, way, seen.shutIn);
   const place = (buildingType: string, origin: TileIndex): boolean =>
     exemptCommand(w, { type: 'PlaceBuilding', buildingType, origin, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, SITE_EXPECTED).ok;
   if (wall >= 0 && place('wall', wall)) {
     // A cistern with a wall in its tunnel is given up.
     const works = state.cistern?.plan;
     if (works !== undefined && w.map.zOf(wall) === works.cisternZ && [...works.tunnel, ...works.cistern].some((c) => w.index(c.x, c.y, works.cisternZ) === wall)) state.cistern = null;
+    (seen.walls ??= []).push({ tile: wall, looked: w.tick });
     note('three_years_open_way', { ...told, wall: at(wall) });
     return;
   }
@@ -89,6 +100,33 @@ export function closeOpenWay(w: TestWorld, state: OpenWayState, quiet: boolean):
   // Nothing fits: it is read again from the next alert.
   else delete seen.found;
   note('three_years_open_way', { ...told, door: hung ? at(doorway) : null });
+}
+
+/** Once a day: a wall of ours behind which one of the hall's own is cut off from the hearth is taken down, and none goes up there again. */
+function letOut(w: TestWorld, seen: NonNullable<FortressState['openWay']>): void {
+  const { map, readers } = w;
+  const { entities } = w.game.world;
+  const buildings = readers.of<BuildingsReader>('14');
+  const beside = (t: TileIndex): TileIndex[] => map.neighbors8(t).filter((n) => readers.pathing.passable(n, 'walker'));
+  const joined = (from: TileIndex, to: readonly TileIndex[]): boolean => to.some((t) => readers.pathing.reachable(from, t, 'walker'));
+  for (const wall of [...(seen.walls ?? [])]) {
+    if (w.tick - wall.looked < TICKS_PER_DAY) continue;
+    wall.looked = w.tick;
+    const hearth = buildings.byType('hearth').flatMap((id) => (buildings.get(id)?.footprint ?? []).flatMap(beside));
+    const site = buildings.get(buildings.at(wall.tile));
+    if (site?.state !== 'built' || site.typeId !== 'wall' || hearth.length === 0) continue;
+    const sides = beside(wall.tile);
+    const cut = entities.with(C.Brain, C.Position).filter((id) => {
+      const p = entities.get(id, C.Position);
+      if (p === undefined || entities.get(id, C.Creature)?.faction !== 'fortress') return false;
+      const from = w.index(p.x, p.y, p.z);
+      return joined(from, sides) && !joined(from, hearth);
+    });
+    if (cut.length === 0 || !exemptCommand(w, { type: 'DeconstructBuilding', buildingId: site.id }).ok) continue;
+    (seen.shutIn ??= []).push(wall.tile);
+    seen.walls = (seen.walls ?? []).filter((x) => x !== wall);
+    note('three_years_open_way', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, down: [map.xOf(wall.tile), map.yOf(wall.tile), map.zOf(wall.tile)], cut: cut.length });
+  }
 }
 
 /** The way remembered from the alert, while nothing has been put in it: undefined once a wall or a door of ours stands there. */
@@ -105,9 +143,9 @@ function stillThere(w: TestWorld, found: HallWay | undefined, hung: number | und
  * Where a way in is shut: the first free floor under the roof along it, from the open air inward, that has no way round
  * it under the roof and nothing of the hall on its outer side. `wall`: the first whose walling leaves every tile beside
  * it within reach that was within reach before (by the gate, for the outer side); `door`: the first a door fits, which
- * shuts nothing off. -1 where there is none.
+ * shuts nothing off. No wall goes on a tile of `never`. -1 where there is none.
  */
-export function wallOnWay(w: TestWorld, way: readonly TileIndex[]): { wall: TileIndex; door: TileIndex } {
+export function wallOnWay(w: TestWorld, way: readonly TileIndex[], never: readonly TileIndex[] = []): { wall: TileIndex; door: TileIndex } {
   const { map } = w;
   const buildings = w.readers.of<BuildingsReader>('14');
   const steps = w.readers.pathing.searchEdges('walker');
@@ -133,7 +171,7 @@ export function wallOnWay(w: TestWorld, way: readonly TileIndex[]): { wall: Tile
     if (reach(last, t, true).has(before)) continue;
     if ([...reach(before, t, true)].some(ofTheHall)) break;
     if (door < 0 && buildings.ghost('door', t, 0).reason === null) door = t;
-    if (buildings.ghost('wall', t, 0).reason !== null) continue;
+    if (never.includes(t) || buildings.ghost('wall', t, 0).reason !== null) continue;
     whole ??= reach(last, -1, false);
     const left = reach(last, t, false);
     if (map.neighbors8(t).every((n) => !(whole as Set<TileIndex>).has(n) || left.has(n))) return { wall: t, door };
