@@ -29,7 +29,7 @@ export function moverOf(ctx: TickContext, id: EntityId): { cls: MovementClass; m
   return {
     cls: ctx.world.entities.get(id, C.Motion)?.movementClass ?? 'walker',
     mover: { faction: creature?.faction, size: creature?.sizeClass,
-      opensDoors: doorRow(ctx, id)?.flags?.opensDoors === true,
+      opensDoors: doorRow(ctx, id)?.flags?.opensDoors === true || ctx.world.entities.get(id, C.Hostile)?.opens === true,
       tame: ctx.world.entities.has(id, C.Tame) },
   };
 }

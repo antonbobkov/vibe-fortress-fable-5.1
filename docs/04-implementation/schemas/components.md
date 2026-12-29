@@ -223,6 +223,7 @@ interface Hostile { partyId: EntityId; role: string; behaviorState: string; stea
                     leftFaceId?: EntityId /* the face a dropped ram's crew leave and never strike again (18 § Siege breakers, T-852); absent: none */;
                     quiet?: true /* a great beast let be, or a raider who has the hall's word (18 § Party AI, Shut in): it minds nobody and nobody minds it unasked (18 § Great beasts); absent: no */;
                     outdoors?: true /* a great beast nobody has struck walks only under the open sky (18 § Great beasts); absent: anywhere */;
+                    opens?: true /* it opens a door that is not locked, whatever its species does (18 § What a grave wants back); absent: as its species does */;
                     rose?: TileIndex /* a restless dead's: the tile it stood up on (18 § Party composition, The dead who rise); absent: every other hostile, and in older saves */ }
 interface Tame { pastureId: EntityId; condition: number; trained: 'none'|'war'|'hunting'; assignedTo: EntityId;
                  pregnantUntil: Tick; lastProductTick: Record<string, Tick>; juvenileUntil: Tick; slaughter: boolean;

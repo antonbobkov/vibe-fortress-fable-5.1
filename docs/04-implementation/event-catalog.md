@@ -398,8 +398,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BeastLetLie` | `dwarfId, id, species` | 10 (§ Behavior selection, *Let it lie*: a dwarf who has hidden for `LET_LIE_TICKS` from a wild beast `id` that sleeps goes about past it; once for each beast) | ui |
 | `WoundedCutOff` | `dwarfId[, friendId]` | 18 (§ Cavern monsters, Keep out: a wounded dwarf lies in a cavern that is kept out of, and every way to him leads past a beast; `friendId`: who is with him and binds or holds the wound; once a day for each) | ui |
 | `GraveRobbed` | `place, graves` | 27 (`graves`: `{ grave, things[] }` for each mound whose own dead was left; 18 § What a grave wants back) | 18, ui |
-| `GraveWalkerCame` | `id, place, tile, goods, nights` | 18 (§ What a grave wants back; `goods`: `{ type, material, quality }` each; `nights`: how often it has come) | ui |
-| `GraveWalkerGone` | `id, place, grave, how, took, left, again[, killerId]` | 18 (`how`: `has`, `dawn` or `slain`; `again`: it comes another night) | 20, ui |
+| `GraveWalkerCame` | `id, place, tile, goods, nights, how` | 18 (§ What a grave wants back; `goods`: `{ type, material, quality }` each; `nights`: how often it has come; `how`: `edge`, `nearer`, `last` or `shut`) | ui |
+| `GraveWalkerGone` | `id, place, grave, how, took, left, again[, tile][, killerId]` | 18 (`how`: `has`, `dawn`, `waits` or `slain`; `again`: it comes another night; `tile`: where it went into the ground) | 20, ui |
 | `BeastRobbed` | `species, place[, out]` | 18 (§ Great beasts, A lair robbed; `out`: it was not at home) | ui |
 | `GoblinsQuiet` | `place, until, how` | 18 (§ The answer; `how`: `lull`, `settled` or `used`) | ui |
 | `GrudgeWritten` | `place, lines` | 27 (a party is gone, or a raid of the hall's left something: the numbers of the lines written) | ui |

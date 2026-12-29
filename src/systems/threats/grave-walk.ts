@@ -6,7 +6,7 @@
  * It hurts nobody who lets it by. Its draws are on a stream of its own.
  */
 import { C } from '@core/components';
-import { HOURS_PER_DAY, MAX_CREATURES, TICKS_PER_DAY } from '@core/constants';
+import { HOURS_PER_DAY, MAX_CREATURES, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import { DIAGONAL_COST_NUMERATOR, STEP_COST } from '@core/path-constants';
 import { atArmsLength } from '@core/pathfinding';
@@ -15,9 +15,8 @@ import type { Edge, EntityId, Tick, TileIndex } from '@core/types';
 import { isFleeing } from '@systems/combat/melee';
 import type { WeatherReader } from '@systems/weather/reader';
 import { BARROW_KEEPER } from './barrow-keeper';
-import { GRAVE_DAYS, GRAVE_NIGHTS, GRAVE_PACE, THREATS_CADENCE } from './constants';
+import { GRAVE_DAYS, GRAVE_NIGHTS, GRAVE_PACE, SHUT_DOOR_SEARCH, THREATS_CADENCE } from './constants';
 import { findEdgeTiles } from './parties';
-import { beforeShutDoor } from './way';
 
 const GRAVE_STREAM = '18.graves';
 const EDGES: readonly Edge[] = ['n', 'e', 's', 'w'];
@@ -95,7 +94,7 @@ function rises(ctx: TickContext, d: GraveDebt): boolean {
   const id = ctx.world.services.spawn.creature(ctx.registry.table<{ id: string }>('creatures').index(BARROW_KEEPER), tile, 'hostile:undead');
   if (id === 0) return false;
   ctx.world.entities.add(id, C.Hostile, {
-    partyId: 0, role: 'restless', behaviorState: 'attack', stealthed: false, spotted: true, breakingDoorId: 0, breakingSince: 0, quiet: true,
+    partyId: 0, role: 'restless', behaviorState: 'attack', stealthed: false, spotted: true, breakingDoorId: 0, breakingSince: 0, quiet: true, opens: true,
   });
   d.walks = { id, since: ctx.tick, goal, has: [] };
   const how = from !== up && tile === from ? 'edge' : !way(tile) ? 'shut' : last ? 'last' : 'nearer';
@@ -111,7 +110,8 @@ function nearEnough(ctx: TickContext, d: GraveDebt, from: TileIndex, goal: TileI
   const { pathing } = ctx.readers;
   const [rise, set] = ctx.readers.has('06') ? ctx.readers.of<WeatherReader>('06').daylightHours() : [6, 18];
   const things = d.things.map((id) => tileOfItem(ctx, id)).filter((t) => t >= 0 && t !== goal);
-  let steps = (HOURS_PER_DAY - set + rise) * GRAVE_PACE;
+  // It takes up one thing at a thought, and the last thought is for going.
+  let steps = (HOURS_PER_DAY - set + rise - ((d.things.length + 1) * THREATS_CADENCE) / TICKS_PER_HOUR) * GRAVE_PACE;
   let at = goal;
   for (const t of things) {
     steps -= Math.max(0, pathing.wayLength(at, t, 'walker'));
@@ -162,7 +162,7 @@ export function graveWalks(ctx: TickContext, d: GraveDebt): boolean {
     const left = d.things.filter((id) => !w.has.includes(id) && alive(ctx, id) && tileOfItem(ctx, id) >= 0).sort((a, b) => far(tileOfItem(ctx, a)) - far(tileOfItem(ctx, b)) || a - b);
     const next = left[0];
     // The night is too short to walk home in: it goes down into the ground where it stands.
-    if (next === undefined) return gone(ctx, d, d.things.some((id) => !w.has.includes(id) && farOff(ctx, id)) ? 'dawn' : 'has');
+    if (next === undefined) return gone(ctx, d, d.things.some((id) => !w.has.includes(id) && farOff(ctx, id)) ? 'waits' : 'has');
     w.goal = tileOfItem(ctx, next);
     if (atArmsLength(map, ctx.readers.pathing, at, w.goal)) {
       // Out of a chest, off a pile or from the head of whoever wears it.
@@ -170,23 +170,25 @@ export function graveWalks(ctx: TickContext, d: GraveDebt): boolean {
       w.has.push(next);
       return true;
     }
+    // Shut out: it stands at the locked door, and looks again at its next thought.
+    if (!ctx.readers.pathing.reachable(at, w.goal, 'walker')) {
+      const near = ctx.readers.pathing.nearestReachable(at, w.goal, 'walker', SHUT_DOOR_SEARCH);
+      w.goal = near >= 0 ? near : at;
+    }
   }
-  if (services.movement?.walkTo(w.id, w.goal, 'combat', ctx) !== 'unreachable') return true;
-  // Shut out: it stands at the door, and looks again at its next thought.
-  const near = beforeShutDoor(ctx, w.id, at, w.goal);
-  w.goal = near >= 0 ? near : at;
+  if (services.movement?.walkTo(w.id, w.goal, 'combat', ctx) === 'unreachable') w.goal = at;
   return true;
 }
 
 /** It is gone, or gone with the night: what it has goes with it. True when it will come again. */
-function gone(ctx: TickContext, d: GraveDebt, by: 'has' | 'dawn'): boolean {
+function gone(ctx: TickContext, d: GraveDebt, by: 'has' | 'dawn' | 'waits'): boolean {
   const w = d.walks as NonNullable<GraveDebt['walks']>;
   const took = w.has.filter((id) => alive(ctx, id)).map((id) => ({ id, ...plain(ctx, id) }));
   delete d.walks;
   d.things = d.things.filter((id) => !w.has.includes(id) && alive(ctx, id));
   // It had the last of them in hand as the sun rose.
   const how = d.things.length === 0 && took.length > 0 ? 'has' : by;
-  const again = how === 'dawn' && d.things.length > 0 && (d.nights ?? 0) < GRAVE_NIGHTS;
+  const again = how !== 'has' && d.things.length > 0 && (d.nights ?? 0) < GRAVE_NIGHTS;
   const tile = ctx.world.services.movement?.tileOf(w.id) ?? -1;
   for (const { id } of took) ctx.world.services.items?.destroy(id, 'grave');
   ctx.world.services.combat?.clearTarget(w.id);
