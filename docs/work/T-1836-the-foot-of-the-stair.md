@@ -49,6 +49,20 @@ In an open room some rows show no gain (60 fights each: 5 iron on a post against
 
 **Not checked:** raids, sieges and beasts with the rule; a stair's head in the arena (a unit test only); the constants one by one.
 
-## To decide
+## The second measurement: the plan
 
-Merge the rule for what it does to the crowd on the stair, or first play more ambushes the same way, with the front of a tile as one of the arms.
+Decided by the orchestrator on 2026-12-28 and written down before any of its games was started.
+
+**The rule was mended first.** In p3-3, day 309, three held the foot against eight: the rule never asked how many come. Now nobody makes a stand when the foes on the stair and the rest of their parties are more than `STAIR_ODDS_PERCENT` (200) percent of those who would hold it. It is judged when the stand begins, so nobody leaves the landing because one of them fell; those too few do as their order says. The number is chosen from that one case and from the arena, where five hold against ten; it is not tuned further.
+
+**Games.** Eighteen halls that nobody has played: `three-years-p1-5` to `p1-10`, `p2-5` to `p2-10`, `p3-5` to `p3-10`, five years each at perils 1, 2 and 3, with the mended hall script. The game itself is played as today, without the stair rule. From the tick each ambush is sprung two loads run beside it for 1800 ticks under the same commands: one with the stair rule, one with the front of a tile (T-1630) off. An ambush sprung while another is followed is not played. About 125 ambushes are expected. Every one counts, however many there are, and no hall is added afterwards. A hall whose job breaks is run once more with the same seed, else left out and named.
+
+**The number that decides:** all of the hall who die (soldiers and civilians) within the 1800 ticks, the arm less the game as today, per ambush. Its interval is the middle 95 % of 10,000 draws of whole halls with all their ambushes, for the ambushes of one hall share its soldiers. Soldiers' deaths are taken the same way.
+
+| Outcome | What is done |
+|---|---|
+| Over the 71 old and the fresh ambushes together, deaths in all are not up with the stair rule, and the interval of the change in soldiers' deaths lies below zero | The stair rule is merged |
+| On the fresh ambushes alone, the interval of the change in all deaths with the front of a tile off lies below zero | Sieges and raids on the gate are played the same way in the same halls, three arms from the tick each arrives, before anything of T-1630 is changed |
+| Neither | The branch stays on the shelf, this file says so, and there is no third round |
+
+The 71 old ambushes enter as they were measured (run 52435090519), with the rule before it was mended. They count the loss of p3-3 against it.

@@ -587,7 +587,7 @@ export interface Squad {
    * `16` § Squads, the end of a stair: the stair's tile on the squad's side, whether the foes are above it, since when nobody has come
    * off it, the last tick foes were on it, whether the squad waits no longer (`closed`), and the party the log told of. Absent: none.
    */
-  stairEnd?: { tile: TileIndex; up: boolean; since: Tick; seen: Tick; closed?: true; told?: EntityId };
+  stairEnd?: { tile: TileIndex; up: boolean; since: Tick; seen: Tick; closed?: true; few?: true; told?: EntityId };
 }
 
 /** One of the hall that hurt a party: a dwarf, a beast by its species or a trap by its kind. */

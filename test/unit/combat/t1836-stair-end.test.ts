@@ -85,6 +85,21 @@ describe('T-1836 the end of a stair', () => {
     expect(Math.max(...s.guards.map((id) => s.at(id)[2]))).toBeGreaterThan(0);
   }, 60_000);
 
+  it('is not held against more than two to one, and not left when one of them falls', () => {
+    const many = scene({ n: 9 });
+    many.stay(100);
+    expect(many.w.events('SquadHoldsStair')).toEqual([]);
+    expect(Math.max(...many.guards.map((id) => many.at(id)[2]))).toBeGreaterThan(0);
+
+    const s = scene({ n: 8 });
+    s.stay(100);
+    expect(sorted(s.guards.map(s.at))).toEqual(round);
+    s.ent.get(s.guards[0]!, C.Body)!.conscious = false;
+    s.stay(30);
+    expect(s.squad().stairEnd?.few).toBeUndefined();
+    expect(s.guards.slice(1).every((id) => s.at(id)[2] === 0)).toBe(true);
+  }, 60_000);
+
   it('is no business of a squad on hold, nor of one whose way is not over the stair', () => {
     for (const first of [{ type: 'SetSquadStance', stance: 'hold' } as Command, { type: 'SetSquadStation', tile: 0 } as Command]) {
       const s = scene({ first: first.type === 'SetSquadStance' ? [first] : [] });

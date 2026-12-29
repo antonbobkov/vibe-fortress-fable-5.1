@@ -9,7 +9,7 @@ import { CROWD_FREE } from '@core/path-constants';
 import { atArmsLength } from '@core/pathfinding';
 import type { ReaderSetLike, TickContext } from '@core/system';
 import type { EntityId, Tick, TileIndex } from '@core/types';
-import { COMRADE_ODDS_PERCENT, RANGED_KEEP_DISTANCE, STAIR_BACK_LEVELS, STAIR_END_TILES, STAIR_FOE_LEVELS, STAIR_LANDING_TILES, STAIR_WAIT_TICKS, STRIKERS_PER_TILE } from './constants';
+import { COMRADE_ODDS_PERCENT, RANGED_KEEP_DISTANCE, STAIR_BACK_LEVELS, STAIR_END_TILES, STAIR_FOE_LEVELS, STAIR_LANDING_TILES, STAIR_ODDS_PERCENT, STAIR_WAIT_TICKS, STRIKERS_PER_TILE } from './constants';
 import { foesBeside } from './close-up';
 import { isCreatureHostile, isGuest } from './factions';
 import type { TargetManager } from './targets';
@@ -129,6 +129,20 @@ function foughtBeyond(ctx: TickContext, end: End, ours: ReadonlySet<EntityId>, t
   });
 }
 
+/** Whether the foes who come by the stair, with the rest of their parties, are plainly too many for those who would hold its end: the climbers, and the soldiers who stand by it already. */
+function tooMany(ctx: TickContext, end: End, climbers: readonly Climber[]): boolean {
+  const entities = ctx.world.entities as EntityStore;
+  const fit = (id: EntityId): boolean => entities.has(id, C.Position) && entities.get(id, C.Body)?.conscious !== false;
+  const foes = new Set<EntityId>();
+  for (const { id } of end.foes) {
+    foes.add(id);
+    for (const m of entities.get(entities.get(id, C.Hostile)?.partyId ?? 0, C.Party)?.members ?? []) if (fit(m)) foes.add(m);
+  }
+  const ours = new Set<EntityId>(climbers.map((c) => c.id));
+  for (const id of ctx.readers.spatial.onLevel(end.tile, STAIR_END_TILES, 'creature', 0)) if (entities.get(id, C.Soldier)?.onDuty === true && fit(id)) ours.add(id);
+  return foes.size * 100 > ours.size * STAIR_ODDS_PERCENT;
+}
+
 /** A tile on the end's level for one who shoots: some steps off it, with a clear line to it, that nobody has taken; -1 for none. */
 function shootersTile(ctx: TickContext, end: TileIndex, from: TileIndex, taken: ReadonlySet<TileIndex>): TileIndex {
   const { map } = ctx.world;
@@ -150,7 +164,8 @@ function shootersTile(ctx: TickContext, end: TileIndex, from: TileIndex, taken: 
 /**
  * One tick of a squad on `pursue`: where each of `climbers` stands to hold the end of a stair, or null while it holds none.
  * It holds one for as long as foes are on the stair beyond it, `STAIR_WAIT_TICKS` at most with nobody coming off it, and
- * not while one of the hall is fought there and the foes are not plainly too many.
+ * not while one of the hall is fought there and the foes are not plainly too many. It takes no stand against more than
+ * `STAIR_ODDS_PERCENT` of those who would hold it: who holds a landing and loses it has let them in.
  */
 export function stepStairEnd(ctx: TickContext, squadId: EntityId, squad: Squad, climbers: readonly Climber[], foes: readonly StairFoe[], targets: TargetManager): ReadonlyMap<EntityId, TileIndex> | null {
   const { map } = ctx.world;
@@ -177,10 +192,12 @@ export function stepStairEnd(ctx: TickContext, squadId: EntityId, squad: Squad, 
   const party = entities.get(first.foes[0]?.id ?? 0, C.Hostile)?.partyId ?? 0;
   const of = party !== 0 ? party : first.foes[0]?.id ?? 0;
   const mine = new Set(held.map(({ c }) => c.id));
+  // Judged when the stand begins, and again only while they are too few: nobody leaves the landing because one of them fell.
+  const few = (!same || was.few === true) && tooMany(ctx, first, climbers);
   const goes = first.foes.length * 100 <= held.length * COMRADE_ODDS_PERCENT && foughtBeyond(ctx, first, mine, targets);
   const told = was?.told;
-  squad.stairEnd = { tile: first.tile, up: first.up, since, seen: ctx.tick, ...(closed ? { closed: true as const } : {}), ...(told === undefined ? {} : { told }) };
-  if (closed || goes) return null;
+  squad.stairEnd = { tile: first.tile, up: first.up, since, seen: ctx.tick, ...(closed ? { closed: true as const } : {}), ...(few ? { few: true as const } : {}), ...(told === undefined ? {} : { told }) };
+  if (closed || few || goes) return null;
   if (told !== of) {
     squad.stairEnd.told = of;
     if (![...entities.with(C.Squad)].some((id) => id !== squadId && entities.get(id, C.Squad)?.stairEnd?.told === of)) ctx.emit({ type: 'SquadHoldsStair', squadId, tile: first.tile, end: first.up ? 'foot' : 'head' });
@@ -245,7 +262,7 @@ export function foeAtEnd(ctx: TickContext, id: EntityId, tile: TileIndex, end: T
 export function waitsAtStair(readers: Pick<ReaderSetLike, 'entities' | 'map'>, squad: Pick<Squad, 'stairEnd'>, id: EntityId, tick: Tick): boolean {
   const end = squad.stairEnd;
   const p = readers.entities.get(id, C.Position);
-  if (end === undefined || end.closed === true || p === undefined || tick - end.seen > 1) return false;
+  if (end === undefined || end.closed === true || end.few === true || p === undefined || tick - end.seen > 1) return false;
   const { x, y, z } = readers.map.unpack(end.tile);
   return p.z === z && Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= STAIR_END_TILES;
 }

@@ -110,6 +110,8 @@ export const STAIR_FOE_LEVELS = 6;
 export const STAIR_BACK_LEVELS = 4;
 /** The end of a stair: how many tiles beside it make a landing worth holding (*unmeasured*). */
 export const STAIR_LANDING_TILES = 2;
+/** The end of a stair: the foes, in percent of those who would hold it, from above which nobody makes a stand there (*unmeasured*). */
+export const STAIR_ODDS_PERCENT = 200;
 /** The end of a stair: how long the squad waits for foes who do not come off it (*unmeasured*). */
 export const STAIR_WAIT_TICKS = 4 * TICKS_PER_HOUR;
 
