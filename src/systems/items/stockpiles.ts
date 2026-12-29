@@ -834,8 +834,9 @@ export class StockpileStore {
     return types;
   }
 
-  /** A hospital's chest with room for the item, after what reservations promise it. */
+  /** A hospital's chest with room for the item, after what reservations promise it. None for a container (a bucket), which goes in no other. */
   private chestSlot(spId: EntityId, itemId: EntityId): Slot | null {
+    if (this.core.container(itemId) !== undefined) return null;
     for (const c of this.containersIn(spId, 'chest')) {
       if (((this.core.get(c)?.flags ?? 0) & ItemFlag.Reserved) !== 0) continue;
       const room = this.core.room(c) - this.pendingIn(c, 'chest');
