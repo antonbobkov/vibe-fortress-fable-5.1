@@ -1294,6 +1294,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_sortie_robs_deep` | "{people} will not trade with us for two years, and will not forget. Their regard for us falls from {now} to {after}, and while it is so low no caravan of theirs comes at all. Send them?" | No |
 | `c_call_in` | "{who} would step on at the {edge} edge{hurt}. {foe} What they carry they lay down there, and from there they are under your orders. Call them in?" | No |
 | `c_shuts_off` | "{tool}: this closes the only way. {what} Place it all the same?" | No |
+| `c_sortie_hopeless` | "We won {n} of {of} tries, and {gone} of the {party} usually do not come home. Send them?" | No |
 
 ## Settings
 

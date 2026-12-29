@@ -207,6 +207,27 @@ describe('T-1653 the send screen', () => {
     expect(submit.mock.calls[0]![0].confirmed).toEqual([]);
   });
 
+  it('T-1855: asks before a raid that cannot win and usually costs a third of the party, though it always turns back', () => {
+    const asked = (won: number, gone: number, taken = 0, tries = 48): unknown[] => {
+      const r = reckoner(Array.from({ length: 48 }, (_, k) => (k < tries ? { ...trial(k < won ? 'won' : 'turned_back'), gone, taken } : null)));
+      const { screen, submit, confirm } = open(hall(), false, { reckoner: r });
+      screen.key(press('Enter'));
+      if (confirm.mock.calls.length === 0) { expect(submit).toHaveBeenCalledTimes(1); return []; }
+      expect(submit).not.toHaveBeenCalled();
+      confirm.mock.calls[0]![2](true);
+      expect(submit).toHaveBeenCalledTimes(1);
+      return confirm.mock.calls[0]!.slice(0, 2);
+    };
+    // The reckoner's party is five. One squad against the boar: none won, and two or more of five usually gone.
+    expect(asked(0, 2)).toEqual(['c_sortie_hopeless', { n: 0, of: 48, gone: 2, party: 5 }]);
+    expect(asked(4, 1, 1)).toEqual(['c_sortie_hopeless', { n: 4, of: 48, gone: 2, party: 5 }]);
+    // Two squads: 28 of 48 won. And one in ten won, few gone, or too few tries to tell.
+    expect(asked(28, 2)).toEqual([]);
+    expect(asked(5, 2)).toEqual([]);
+    expect(asked(0, 1)).toEqual([]);
+    expect(asked(0, 2, 0, 11)).toEqual([]);
+  });
+
   it('counts those who must be down as the fight does', () => {
     for (const turn of TURN_BACKS) for (let n = 1; n <= 14; n += 1) expect(turnBackAt(turn, n) ?? 0, `${turn} ${n}`).toBe(fightTurnsBackAt(turn, n));
   });

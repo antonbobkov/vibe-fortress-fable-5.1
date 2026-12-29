@@ -4394,5 +4394,9 @@
   {
     "table": "hints",
     "id": "hint_shallow_farm"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_sortie_hopeless"
   }
 ]

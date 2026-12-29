@@ -21,8 +21,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1810 | [Keep out of the cavern, and the wounded below](work/T-1810-keep-out-of-the-cavern.md) | [play-test 59](../reports/audits/2026-12-27-playtest-59.md) | — | open |
 | T-1823 | [A garden, and flowers that one can see](work/T-1823-a-garden.md) | [play-test 60](../reports/audits/2026-12-27-playtest-60.md) | — | open |
 | T-1829 | [What can be made on top](work/T-1829-what-can-be-made-on-top.md) | the owner, 2026-12-27 | — | open |
-| T-1853 | [A dwarf stands where nobody can stand, in a flood](work/T-1853-a-dwarf-in-the-flood.md) | the mend of T-1846, 2026-12-28 | — | open |
 | T-1854 | [Raids and sieges at perils 1 to 3 kill more than a week ago](work/T-1854-raids-and-sieges-kill-more.md) | [week sweep](../reports/audits/2026-12-28-week-sweep.md) | — | open |
-| T-1855 | [Ask before a raid that cannot win](work/T-1855-ask-before-a-raid-that-cannot-win.md) | [raids after](../reports/audits/2026-12-28-raids-after.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

@@ -8,6 +8,8 @@ import type { JobsSystem } from '@systems/jobs';
 import type { ItemsSystem } from '@systems/items';
 import type { Job } from '@systems/jobs/state';
 import type { DwarvesSystem } from '@systems/dwarves';
+import { findWaterRefuge, WATER_FLEE_ACTIVITY, waterDanger } from '@systems/dwarves/fire';
+import type { TickContext } from '@core/system';
 import type { DefenseSystem } from '@systems/defense';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { FAILED_WALK_RETRY_TICKS, JOB_HOLD_TICKS } from '@systems/jobs/constants';
@@ -27,6 +29,18 @@ export interface Finding {
   firstTick: number;
   lastTick: number;
   samples: string[];
+}
+
+/**
+ * T-1853: whether a dwarf in water too deep to enter does there what 10 § Behavior selection says of rising water: it is on its way
+ * out, or it lies unconscious, or there is no way out and it drowns. One who stands in it and does anything else is a finding.
+ */
+function leavesWater(game: HeadlessGame, id: number, tile: number): boolean {
+  const { entities, map, readers } = game.world;
+  const brain = entities.get(id, C.Brain);
+  if (entities.get(id, C.Creature)?.faction !== 'fortress' || brain === undefined || !waterDanger(map, tile, true)) return false;
+  if (brain.behavior === 'flee' && brain.activity === WATER_FLEE_ACTIVITY) return true;
+  return entities.get(id, C.Body)?.conscious === false || findWaterRefuge({ world: game.world, readers } as unknown as TickContext, id, tile) < 0;
 }
 
 class Probe {
@@ -592,7 +606,8 @@ class Probe {
             );
           // A burning tile blocks every mover while it burns, and fire spreads under a creature that cannot move (a downed
           // animal): 05 burns the creature there, so a tile that only burns is not a place the creature should not be.
-          else if (!map.hasFlag(i, TileFlag.Burning) && !game.pathing.graph.passable(i, cls))
+          // Water rises round a creature too, and moves nobody: 10 has the dwarf walk out of it (`leavesWater`).
+          else if (!map.hasFlag(i, TileFlag.Burning) && !game.pathing.graph.passable(i, cls) && !leavesWater(game, id, i))
             this.hit(
               tick,
               'creature.on-impassable',
