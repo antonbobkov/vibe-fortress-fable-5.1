@@ -5913,6 +5913,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.dead_awaited.wait': 'Nobody goes for {who} while {beast} is about, for a few days at most.',
   'announce.dead_awaited.over': '{who} {n|!has|!have} lain out there for {days|day|days}, and {beast} is still about. Whoever fetches the dead goes now. [x] leaves {n|!the body|!them} there for now.',
   'announce.keep_out.below': '{n|of us is|of us are} down there.',
+  'announce.keep_out.below_one': '{dwarf} is down there.',
+  // T-1838: the game has stopped for it.
+  'announce.keep_out.stopped': ' [Space] goes on.',
   'announce.keep_out.no_drink': 'All we have to drink is down there.',
   'announce.keep_out.no_water': 'There is no drink, and the nearest water is down there.',
   'announce.keep_out.no_food': 'All we have to eat is down there.',

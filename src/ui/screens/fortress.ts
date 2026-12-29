@@ -32,7 +32,7 @@ import { paintMapMarkCells } from '../map-marks-cells';
 import { AnnouncementLog, combatOnly, creatureWords, missileWord, taleTold, type Announced, type LogLine } from '../announcements';
 import { drinkNews, StockWatch } from '../drink-low';
 import { deathPlaceOfBody, fetchKey, fetchSaid, leaveKey } from '../death-places';
-import { keepOutKey } from '../keep-out';
+import { beastsAbout, inDangerBelow, keepOutKey } from '../keep-out';
 import { barrowDialog, barrowNotice, barrowOrders, graveGoodDialog, sparingBarrows } from '../barrows';
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { FightWatch } from '../fight-watch';
@@ -745,6 +745,7 @@ export class FortressScreen implements Screen {
       if (event.type === 'PatientAdmitted') this.ui.patientSeen = true;
       if (event.type === 'CropHarvested') this.ui.cropHarvested = true;
       if (event.type === 'HourPassed') this.fights.hour(readers, readers.calendar.tick, this.log.lastBlow);
+      if (event.type === 'HourPassed') for (const cavern of this.warned) if (!beastsAbout(readers, cavern)) this.warned.delete(cavern);
       // 16 § Combat log: a blow opens or refreshes the fortress's engagement line, whatever the
       // combat log setting, which chooses only the blows the Combat tab lists.
       const fight = this.log.engage(event, readers, readers.calendar.tick);
@@ -851,20 +852,40 @@ export class FortressScreen implements Screen {
     const waits = event.type === 'GuestLine' && done.line.guest !== undefined;
     // 17 § Player-facing behavior: a dwarf bleeds with nothing to bandage it, and only the player can find it something. Once a patient.
     const bleeds = event.type === 'NoDressing' && this.firstUndressed(Number(event['id'] ?? 0));
-    if (event.type !== 'CavernBreached' && event.type !== 'VaultOpened' && event.type !== 'DeepsilverMined' && !evening && !waits && !bleeds && event.type !== 'TravellerOffered' && event.type !== 'GuestCame' && event.type !== 'RaidersOffer' && !fell) return;
+    // 18 § Player-facing behavior, Keep out (T-1838): a beast is about in a cavern where one of ours is, and two hours are a second at full speed.
+    const below = event.type === 'MonsterSpawned' ? this.warnedBelow(event) : 0;
+    if (below === 0 && event.type !== 'CavernBreached' && event.type !== 'VaultOpened' && event.type !== 'DeepsilverMined' && !evening && !waits && !bleeds && event.type !== 'TravellerOffered' && event.type !== 'GuestCame' && event.type !== 'RaidersOffer' && !fell) return;
     if (this.settings.autoPauseDanger || this.settings.autoPauseAlert) {
       // 21 § The traveller snowed in; 18 § Party AI, Shut in: a question that only the player can answer, and a life hangs on it.
       if (evening && this.host.speed() > 1) this.host.setSpeed(1);
       this.pinned = done.line;
       this.host.setSpeed(0);
       if (evening) done.line.text += this.strings.get('announce.watch_paused');
+      if (below !== 0) done.line.text += this.strings.get('announce.keep_out.stopped');
     } else if (evening) done.line.text += this.strings.get('announce.watch');
+    if (below !== 0) {
+      const at = this.host.readers.entities.get(below, C.Position);
+      if (at !== undefined && !this.occupied()) this.focusLine(this.host.readers.map.index(at.x, at.y, at.z));
+      return;
+    }
     if (done.focus === undefined || this.occupied()) return;
     // 03 § Sealed vaults: the middle of a tomb is its coffin, which no mark is to hide.
     if (event.type === 'VaultOpened') this.focusOn(done.focus);
     // 10 § The harvest evening: the view goes there, and the fire is mark enough.
     else if (event.type === 'HarvestCalled') this.focusOn(done.focus);
     else this.focusLine(done.focus);
+  }
+
+  /** The caverns whose beasts have stopped the clock for one of ours below; each until nothing is about there. */
+  private readonly warned = new Set<number>();
+
+  /** Whom of ours the first line of a danger in a cavern finds below; 0 when there is nobody, or the clock has stopped for it. */
+  private warnedBelow(event: GameEvent): EntityId {
+    const cavern = Number(event['cavern'] ?? 0);
+    if (!['woke', 'came', 'way'].includes(String(event['how'])) || this.warned.has(cavern)) return 0;
+    const below = inDangerBelow(this.host.readers, cavern);
+    if (below !== 0) this.warned.add(cavern);
+    return below;
   }
 
   /** Whose lack of a dressing has stopped the clock, by dwarf and admission. */

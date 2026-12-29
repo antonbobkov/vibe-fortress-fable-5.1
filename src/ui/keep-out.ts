@@ -78,6 +78,22 @@ export function keepOuts(readers: ReaderSet): readonly KeepOut[] {
   return [1, 2, 3].filter((n) => (threats.aboutInCavern?.(n) ?? []).length > 0 && threats.shutOff(n).size > 0 || threats.keptOutOf?.().includes(n) === true).map((n) => keepOutView(readers, n));
 }
 
+/** Whether anything is about in cavern `cavern`. */
+export const beastsAbout = (readers: ReaderSet, cavern: number): boolean => readers.has('18') && (readers.of<ThreatsReader>('18').aboutInCavern?.(cavern) ?? []).length > 0;
+
+/** Whoever of ours is down there with a beast about and no order against it, the nearest to a beast; 0 for nobody (T-1838). */
+export function inDangerBelow(readers: ReaderSet, cavern: number): EntityId {
+  if (!readers.has('18')) return 0;
+  const { beasts, below, kept } = keepOutView(readers, cavern);
+  if (kept || beasts.length === 0) return 0;
+  const at = (id: EntityId): { x: number; y: number; z: number } | undefined => readers.entities.get(id, C.Position);
+  const far = (id: EntityId): number => Math.min(...beasts.map((beast) => {
+    const [a, b] = [at(id), at(beast)];
+    return a === undefined || b === undefined ? Infinity : Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.z - b.z));
+  }));
+  return [...below].sort((a, b) => far(a) - far(b) || a - b)[0] ?? 0;
+}
+
 /** What the key does now: keeps out of every cavern a beast is about in, or, where that is so already, lets the hall go back to all of them. */
 export function keepOutKey(readers: ReaderSet): readonly { readonly cavern: number; readonly on: boolean }[] {
   const all = keepOuts(readers);
@@ -131,7 +147,9 @@ export function keepOutOffer(readers: ReaderSet, strings: Strings, cavern: numbe
   const view = keepOutView(readers, cavern);
   if (view.beasts.length === 0) return '';
   const said: string[] = [];
-  if (view.below.length > 0) said.push(strings.get('announce.keep_out.below', { n: view.below.length }));
+  const [first] = view.below;
+  const name = view.below.length === 1 && first !== undefined ? readers.entities.get(first, C.Creature)?.name ?? '' : '';
+  if (view.below.length > 0) said.push(name === '' ? strings.get('announce.keep_out.below', { n: view.below.length }) : strings.get('announce.keep_out.below_one', { dwarf: name }));
   if (view.kept) said.push(strings.get('announce.keep_out.already'));
   else {
     for (const what of onlyBelow(readers, cavern)) said.push(strings.get(`announce.keep_out.no_${what}`));
