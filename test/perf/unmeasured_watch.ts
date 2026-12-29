@@ -15,7 +15,7 @@ import type { TerrainReader } from '@systems/terrain';
 import { cavernOver } from '@systems/terrain/api';
 
 /** The rare ones, told with their fields. */
-const TOLD = /^(Guest|Traveller|Inspiration|Artifact(?!Hums)|Monster|AnimalLostNerve|Cavern|Deep|Grove|Restless|Revenant|Mist|Bog|Mere|Barrow|Grave|Raid|AmbushSprung|ThiefEscaped|Captain|Beast(?!Engaged|WentUnder|iary)|YardLost|Immig|CaravanArrived|CaravanLost|OreNoticed|FarShore|Vein|WhimJudged|MidwinterFeast|Lingered|LaidToRest|HartSeen|Herd|FlierSwooped|PlaceSacked|SortieReturned|Reprisal|GoblinsQuiet|PerilRose|LockPicked|Ladder|Engine(?!Shot)|TunnelBroke|Powder(?!Spoiled)|Rockgnaw|Ram|Legendary|Vault|Pyre(?!Watched)|SulkHappened|Hearth(?!V)|Embers|Bonecaller|Raised|BestiaryEntry|HeraldGathered|CreatureCaged|DwarfBecameAdult|HabitDone|GrudgeStruck|RemainsBuried|LightningStrike|ConstructionCollapsed)/;
+const TOLD = /^(Inspiration|Artifact(?!Hums)|Monster|AnimalLostNerve|Cavern|Deep|Grove|Restless|Revenant|Mist|Bog|Mere|Barrow|Grave|Raid|AmbushSprung|ThiefEscaped|Captain|Beast(?!Engaged|WentUnder|iary)|YardLost|Immig|CaravanArrived|CaravanLost|OreNoticed|FarShore|Vein|WhimJudged|MidwinterFeast|Lingered|LaidToRest|HartSeen|Herd|FlierSwooped|PlaceSacked|SortieReturned|Reprisal|GoblinsQuiet|PerilRose|LockPicked|Ladder|Engine(?!Shot)|TunnelBroke|Powder(?!Spoiled)|Rockgnaw|Ram|Legendary|Vault|Pyre(?!Watched)|SulkHappened|Hearth(?!V)|Embers|Bonecaller|Raised|BestiaryEntry|HeraldGathered|CreatureCaged|DwarfBecameAdult|HabitDone|GrudgeStruck|RemainsBuried|LightningStrike|ConstructionCollapsed)/;
 const MASTERWORK = 5;
 const QUIET = new Set(['EntitiesMoved']);
 
@@ -338,8 +338,6 @@ export function sayYes(world: World): { run(): void; stop(): void } {
   const stop = world.onEvents((batch) => {
     for (const e of batch) {
       if (e.type === 'MidwinterOffered') todo.push({ type: 'AnswerMidwinter', answer: 'yes' });
-      else if (e.type === 'TravellerOffered') todo.push({ type: 'AnswerTraveller', answer: 'yes' });
-      else if (e.type === 'GuestCame') todo.push({ type: 'AnswerGuest', answer: 'yes' });
       else if (e.type === 'RaidersOffer') todo.push({ type: 'AnswerRaiders', partyId: e['partyId'], answer: 'yes' });
       else if (e.type === 'InspirationOffered') todo.push({ type: 'AnswerInspiration', inspirationId: e['inspirationId'], answer: 'yes' });
     }

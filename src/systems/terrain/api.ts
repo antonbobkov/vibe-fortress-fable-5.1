@@ -918,6 +918,11 @@ export class TerrainCore implements TerrainApi {
     if (b !== undefined) b.keeperId = id;
   }
 
+  /** `03` § Discovery: one tile is discovered; its neighbours are not. */
+  discover(i: TileIndex): void {
+    this.discoverOne(i, 0);
+  }
+
   /**
    * `03` § Barrows, Put it back and Robbed again: at sunrise every open barrow with all its goods in its
    * chamber falls quiet, and they are forbidden again (`BarrowQuieted`, `amends` the first time); at

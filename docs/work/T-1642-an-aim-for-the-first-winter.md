@@ -24,6 +24,8 @@ The owner has chosen, and a first winter has a week's work in it.
 
 2026-12-25 (orchestrator): Item 2 (the word on ore) is built now. Item 1, the Thane's advice, is asked of the owner together with the great work, which answers the same want. Item 3 is met by the traveller caught by the snow, when that goes in.
 
+2026-12-28: the traveller snowed in was built and taken out again at the owner's request (`decisions.md` D-258). Item 3 is open, and a visitor is not the way to meet it without asking the owner.
+
 ## Progress
 
 2026-12-25: Item 2 is built (`hint_ore`: the first smelter idle for want of ore, or the first search in Orders that says ore is needed; it names which rocks seen so far may hold iron and copper). Item 1 waits for the owner.

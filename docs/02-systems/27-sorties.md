@@ -165,7 +165,7 @@ A party that comes home from a place has seen it as scouts do. Once none of its 
 | `home_floor` | fewer than `SORTIE_HOME_FLOOR` grown dwarves would stay |
 | `threat_near` | a hostile party is on the map or warned of (but for the beast of the lair they go to, § The lair), or ravens gather for one that is coming ([08](08-animals-and-domestication.md)). A thief, and an ambush not yet sprung, are not told |
 | `winter_closed` | a day of the trip falls in winter, unless the hall lies at peril `SORTIE_WINTER_PERIL` or more and the place not in mountain or alpine land |
-| `short_supplies` | the food or drink for the trip is more than the hall has. What a party eats on the road it would have eaten at home, so what is left for those who stay refuses nothing: with less than `SORTIE_LARDER_KEEP_DAYS` days of it, a guest among them (21), the send screen says how many |
+| `short_supplies` | the food or drink for the trip is more than the hall has. What a party eats on the road it would have eaten at home, so what is left for those who stay refuses nothing: with less than `SORTIE_LARDER_KEEP_DAYS` days of it the send screen says how many |
 | `no_way_in` | a sneak on a hold whose people are at home, and fewer than two ropes (`HOLD_ROPES`) in the stock |
 | `unconfirmed` | an artifact goes with its bearer and the second yes, `artifact:<item id>`, is not given |
 | `unconfirmed` | the place is a settlement, and the yes to its price, `robs:<people>`, is not given. It is asked before all others, and not of scouts |
