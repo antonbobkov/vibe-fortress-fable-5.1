@@ -147,6 +147,11 @@ export const NERVE_BELOW_FLEE_BLOOD = 20;
 export const NERVE_SPREAD = 20;
 export const RETREAT_STUCK_TICKS = 600;
 export const RETREAT_GIVE_UP_DAYS = 2;
+/** 18 § Party AI, Retreat: days more, at the most, that a party with no way home stays while the hall is at it. */
+export const RETREAT_FOUGHT_DAYS = 1;
+/** The same: how near a dwarf who has one of them for a quarry stands, in tiles, seen or not (from the next step of a stair), and with it in sight. */
+export const RETREAT_FOUGHT_NEAR = 3;
+export const RETREAT_FOUGHT_TILES = 12;
 /** 18 § Party AI, Left behind: hours one left behind lies senseless in a cold that wounds before it dies of it. */
 export const LEFT_FROST_HOURS = 240;
 export const SPOT_RADIUS = 6;
