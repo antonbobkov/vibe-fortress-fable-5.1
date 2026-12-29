@@ -1,4 +1,4 @@
-# T-NEW A haul goes to a dwarf who is shut in beside the holder, again and again
+# T-1845 A haul goes to a dwarf who is shut in beside the holder, again and again
 
 **Source:** the week's sweep, 2026-12-28 ([report](../../reports/audits/2026-12-28-week-sweep.md)): random play, seed 7017, day 398 (`DAYS_SEEDS=7017 DAYS_DAYS=66 npx vitest run -c vitest.perf.config.ts test/perf/t_review_days_probe.test.ts`), and seed 7006 on older code.
 

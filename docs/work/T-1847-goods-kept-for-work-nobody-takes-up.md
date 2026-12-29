@@ -1,4 +1,4 @@
-# T-NEW Goods lie kept for work that nobody takes up
+# T-1847 Goods lie kept for work that nobody takes up
 
 **Source:** the week's sweep, 2026-12-28 ([report](../../reports/audits/2026-12-28-week-sweep.md)): random play of daily life, seeds 7104 (day 477), 7105 (day 567) and 7017 on older code. `DAYS_SEEDS=7104-7105 DAYS_DAYS=160 npx vitest run -c vitest.perf.config.ts test/perf/t_review_days_probe.test.ts`.
 
