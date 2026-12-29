@@ -34,6 +34,8 @@ export const TRAIN_SHOTS = 5;
 /** 16 § Training (T-1408): the chance in 1000 that a practice shot breaks its bolt or arrow. */
 export const TRAIN_BREAK_PERMILLE = 50;
 export const REEQUIP_CHECK_DAYS = 3;
+/** § Equipment, Tools and soldiers: the picks, and the axes, kept from the squads while workers lack one, however little there is to dig or fell (*unmeasured*). */
+export const TOOLS_KEPT_MIN = 2;
 /** 16 § Equipment, the kit handed in: the most tiles searched for whether a dwarf stands behind the locks. */
 export const KIT_LOCKS_NODE_LIMIT = 16384;
 export const SOLDIER_AMMO = 25;
