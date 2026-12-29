@@ -218,6 +218,10 @@ export function playHomeFights(options: { readonly seed: number; readonly days: 
       lasts(`call ${id}`, P.aim?.kind === 'call' && P.aim.end === undefined && P.state !== 'gone', (CALL_DAYS + 3 * CALL_DUEL_DAYS + 3) * TICKS_PER_DAY, () => `the call of ${id} is never settled: ${JSON.stringify(P.aim)}`);
       lasts(`party ${id}`, P.state !== 'gone', 14 * TICKS_PER_DAY, () => `party ${id} does not end: ${JSON.stringify({ ...P, members: P.members.map((m) => [m, ents().get(m, C.Hostile)?.behaviorState, ents().get(m, C.Position), ents().get(m, C.Creature)?.cagedIn, ents().get(m, C.Hostile)?.leftBehind]) })}`);
     }
+    for (const id of foes()) {
+      const H = ents().get(id, C.Hostile)!;
+      lasts(`stray ${id}`, H.partyId === 0 && H.moraleLoss !== undefined && H.loose === undefined && ents().get(id, C.Body)?.conscious !== false, 4 * TICKS_PER_DAY, () => `raider ${id} is of no party and stays: ${JSON.stringify(H)}`);
+    }
     for (const id of people()) {
       const brain = ents().get(id, C.Brain) as unknown as { behavior: string; activity?: string; holds?: EntityId };
       lasts(`holds ${id}`, brain.holds !== undefined && !ents().alive(brain.holds), 50, () => `${id} holds the wound of one who is dead`);
