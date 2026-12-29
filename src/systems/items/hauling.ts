@@ -496,8 +496,8 @@ export class Hauling {
 
   /**
    * Each hour, and when a strongroom changes: the artifacts on the map are looked at again, for a strongroom that has
-   * room now or is reached now. A haul nobody has taken up to one that is reached no more is called off, and the
-   * artifact finds another home. With no strongroom nothing is read.
+   * room now or is reached now. A haul nobody has taken up to one that is reached no more is called off when the
+   * artifact has another home to go to. With no strongroom nothing is read.
    */
   drawArtifacts(): void {
     if (this.strongrooms().length === 0) return;
@@ -519,6 +519,9 @@ export class Hauling {
       const sp = full?.data['stockpile'];
       if (full === undefined || typeof sp !== 'number' || store.stockpile(sp)?.artifacts !== 'only') continue;
       if ((full.state !== 'open' && full.state !== 'blocked') || typeof full.workTile !== 'number' || this.reaches(at, full.workTile)) continue;
+      // With no home it can reach it would get the same haul again, each hour anew: the one it has waits for the way.
+      const home = this.bestFor(id);
+      if (home === null || home === 'full' || (typeof home === 'object' && !this.reaches(at, home.slot.tile))) continue;
       this.host.jobs().cancel(full.id, 'target_invalid');
       this.examine(id);
     }
