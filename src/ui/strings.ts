@@ -5935,6 +5935,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.raid_calm_tail': 'The alert is Calm: [m] [3] sends the civilians to shelter.',
   'announce.raid_calm_tail.squads': 'The alert is Calm: [m] [3] sends the civilians to shelter, Active [v] wakes the squads and sends them at those they see.',
   'announce.raid_calm_tail.no_squad': 'The alert is Calm: [m] [3] sends the civilians to shelter; [m] [+] makes a squad.',
+  'announce.raid_calm_tail.away': 'No soldier is at home. The alert is Calm: [m] [3] sends the civilians to shelter.',
   'announce.monster_spawned': '{monsters} has appeared in cavern {cavern}.',
   'announce.monster_spawned_many': '{monsters} have appeared in cavern {cavern}.',
   // 18 § Cavern monsters, T-1783: one that woke or came, and one that a way of the hall's own making lets in.
