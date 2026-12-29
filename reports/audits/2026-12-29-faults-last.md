@@ -67,10 +67,11 @@ Nothing here was measured over years.
 
 ## Read and found sound
 
-- **Dwarves:** mourning, the lingering dead, the second act, ties, habits, the clocks of inspiration; what a dwarf does next, as far as a soldier's duty.
+- **Dwarves:** mourning, the lingering dead, the second act, ties, habits, the clocks of inspiration; what a dwarf does next.
 - **Animals:** the pale hart, lost nerve, the bestiary.
 - **Moods:** the rest of the thoughts.
 - **Items:** how they are made, split, joined, put away and destroyed; the counts; the search; graves' goods, powder, compost.
+- **Rooms:** their worth, their owners and the hearth hall.
 - **Screens:** the embark and its testing page, loadouts, the labor manager, the hints, the quiet weeks' lines, the tutorial; the panels for jobs, sorties, the depot, gear, stocks, pastures and stockpiles.
 
 ## Suspected and dropped
@@ -89,6 +90,7 @@ From the four other reports:
 
 - A dwarf who has lost both arms still feeds himself. 17 says that he cannot.
 - A masterwork meal that is eaten, or a masterwork door that is built in, gives its maker the thought of a masterwork lost (known from T-1818; it is balance).
+- A dwarf whose own bedroom has lost its bed keeps the room and is given no other. It is as the rule is written (14 § Ownership), and the room's page says that a bed is missing.
 - The Legends list does not scroll past some 72 halls.
 - On the embark screen a click still acts while it asks "Replace your changes?".
 - A click on another dwarf while a name is typed drops the name.
@@ -97,6 +99,5 @@ From the four other reports:
 
 ## Not reached
 
-- `rooms.ts`, and the last part of `brain.ts` (a soldier off his watch).
 - **No paired measurement of whole halls**, as said above.
 - The graphics of these screens were looked at only where a mend touched them.
