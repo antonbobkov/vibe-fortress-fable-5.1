@@ -7,6 +7,7 @@ import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import { keptDressings } from '@systems/health/supplies';
+import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs/reader';
 import type { TradeReader } from '@systems/trade';
@@ -44,7 +45,7 @@ export function dressingsKept(ctx: PanelContext): number {
 
 /** Some of the hall's goods of which only what is `left` may go: a stack goes when every hold on it has that many units over. */
 interface Hold {
-  readonly on: (rec: Item, row: ItemRow) => boolean;
+  readonly on: (rec: Item, row: ItemRow, id: EntityId) => boolean;
   left: number;
 }
 
@@ -53,12 +54,15 @@ function holdsOf(ctx: PanelContext, items: ItemsReader, asked: readonly GoodsAsk
   const mouths = dwarves(ctx);
   const cloth = ctx.registry.table<ItemRow>('items');
   const dressed = items.countAvailable({ category: BANDAGE }) + items.countAvailable({ category: CLOTH });
+  // 10 § The midwinter feast, What it takes: the good meals and the drink of a feast to come, a Thane's supper too.
+  const supper = readers.has('10') ? readers.of<Partial<DwarvesReader>>('10').setAside?.() ?? null : null;
   // What waits for cloth waits beside the wounds.
   const clothAsked = asked.filter((a) => a.type !== undefined && a.material === undefined && cloth.byIndex(a.type)?.category === CLOTH).reduce((n, a) => n + a.count, 0);
   return [
     { on: (_rec, row) => under(row.category ?? '', 'food'), left: foodInStock(ctx) - foodFor(readers, mouths, DEPOT_OFFER_DAYS) },
-    { on: (_rec, row) => row.category === 'drink', left: items.countAvailable({ category: 'drink' }) - drinkFor(readers, mouths, DEPOT_OFFER_DAYS) },
+    { on: (_rec, row) => row.category === 'drink', left: items.countAvailable({ category: 'drink' }) - drinkFor(readers, mouths, DEPOT_OFFER_DAYS) - (supper?.ale ?? 0) },
     { on: (_rec, row) => row.category === CLOTH || row.category === BANDAGE, left: dressed - dressingsKept(ctx) - clothAsked },
+    ...(supper === null ? [] : [{ on: (_rec: Item, _row: ItemRow, id: EntityId) => supper.ids.has(id), left: supper.spare }]),
     ...asked.map((a): Hold => ({
       on: (rec) => (a.type === undefined || rec.type === a.type) && (a.material === undefined || rec.material === a.material)
         && (a.minQuality === undefined || (items.def(rec.type)?.quality === true && rec.quality >= a.minQuality)),
@@ -84,7 +88,7 @@ function work(ctx: PanelContext): readonly DepotOffer[] {
     const rec = items.get(job.target.ref);
     const row = rec === undefined ? undefined : table.byIndex(rec.type);
     if (rec === undefined || row === undefined || rec.carriedBy !== 0 || (rec.flags & (NOT_FOR_DEPOT | ItemFlag.Reserved)) !== 0) continue;
-    for (const hold of holds) if (hold.on(rec, row)) hold.left -= rec.count;
+    for (const hold of holds) if (hold.on(rec, row, job.target.ref)) hold.left -= rec.count;
   }
   const inHospital = (id: EntityId): boolean => buildings !== null && items.tileOf(id) >= 0 && buildings.zonesAt(items.tileOf(id)).some((zone) => buildings.zone(zone)?.type === 'hospital');
   const kinds = new Map<string, { type: number; materials: Set<number>; ids: EntityId[]; value: number }>();
@@ -116,7 +120,7 @@ function work(ctx: PanelContext): readonly DepotOffer[] {
     let value = 0;
     for (const id of kind.ids.sort((a, b) => a - b)) {
       const rec = items.get(id) as Item;
-      const on = holds.filter((hold) => hold.on(rec, row));
+      const on = holds.filter((hold) => hold.on(rec, row, id));
       // A stack that some job has in hand is in no count of what is left.
       if (on.length > 0 && (rec.flags & ItemFlag.Reserved) !== 0) continue;
       if (on.some((hold) => rec.count > hold.left)) continue;

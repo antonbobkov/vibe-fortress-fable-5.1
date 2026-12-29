@@ -431,21 +431,15 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     return fireRanged(ctx, shooterId, targetId, this.targets.cooldownUntil);
   }
 
+  /**
+   * The context of a service another system calls: this tick's. 09's hunters shoot before 16 has had its tick, so the one it
+   * keeps is the last tick's then, or none after a load: a shot takes its time and gives its events from now, not from those.
+   */
   private shotCtx(): TickContext | null {
-    return (
-      this.currentCtx ??
-      (this.initCtx
-        ? ({
-            world: this.world,
-            registry: this.initCtx.registry,
-            rng: this.rng,
-            tick: this.world?.calendar.tick ?? 0,
-            emit: () => {},
-            readers: this.initCtx.readers,
-            register: this.initCtx.register,
-          } as unknown as TickContext)
-        : null)
-    );
+    const { world } = this;
+    const tick = world?.calendar.tick ?? 0;
+    if (world === null || this.initCtx === null || this.currentCtx?.tick === tick) return this.currentCtx;
+    return { ...(this.currentCtx ?? this.initCtx), world, rng: this.rng, tick, emit: (event) => world.emit(event) } as TickContext;
   }
 
   /** What 25's casting rules read from 16. */

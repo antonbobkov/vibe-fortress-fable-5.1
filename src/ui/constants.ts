@@ -107,6 +107,10 @@ export const CUT_OFF_REST_TICKS = TICKS_PER_DAY / 4;
 export const CUT_OFF_MEANT_DAYS = 7;
 /** The build tool says of a part of the hall with no room in it that a placement shuts it off when it has at least this many tiles. */
 export const SEAL_PART_TILES = 6;
+/** The tiles looked through for another way up when a dig box takes the walls that ramps lean on; past them there is one (24 § Tuning constants; *unmeasured*). */
+export const DIG_WAY_SEARCH = 8_000;
+/** The tiles of a part looked through for what keeps dwarves with no way home there (24 § Tuning constants; *unmeasured*). */
+export const NO_WAY_HOME_SEARCH = 4_000;
 /** Ticks after which the build tool looks again at whom a placement under the pointer would shut in or out. */
 export const SEAL_PREVIEW_TICKS = 50;
 /** Ticks that line waits, when an alert's locks left no dwarf at home, for 14's own line of it (`FortressShutOut`). */

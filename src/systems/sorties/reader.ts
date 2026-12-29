@@ -100,6 +100,12 @@ export interface SortiesReader {
   marchTile(id: EntityId): TileIndex;
   /** What one who is called sees to before setting out: thirst, hunger and rest from these marks on; null for one who is not called. */
   marchNeeds(id: EntityId): Readonly<Record<'thirst' | 'hunger' | 'rest', number>> | null;
+  /** Whether the dwarf is one of a raid that has left the depot for the edge of the map. */
+  setOut(id: EntityId): boolean;
+  /** Whether he is, and is not yet about his place there: who sleeps gets up. */
+  rises(id: EntityId): boolean;
+  /** § The muster, *Who waits*: the marks from which one who has come, or is out on the way to the edge, eats, drinks and sleeps where he is; null for any other. */
+  campNeeds(id: EntityId): Readonly<Record<'thirst' | 'hunger' | 'rest', number>> | null;
   /** Whether one of a raid that gathers is where it is called to: 10 lets a tired one lie down there. */
   waits(id: EntityId): boolean;
   /** The grudge book, the newest line first, struck lines among them. */

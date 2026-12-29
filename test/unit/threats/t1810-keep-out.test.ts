@@ -92,7 +92,7 @@ describe('T-1810 keep out of the cavern', () => {
   it('the alert says who is below and offers the key', () => {
     const { w, beast, say } = hall();
     w.spawnDwarf({ at: w.index(8, 12, TOP) });
-    w.spawnDwarf({ at: w.index(52, 12, G) });
+    const { name } = w.game.world.entities.get(w.spawnDwarf({ at: w.index(52, 12, G) }), C.Creature)!;
     w.step(1);
     const id = beast(20);
     const line = (): string => {
@@ -100,9 +100,9 @@ describe('T-1810 keep out of the cavern', () => {
       log.register(w.game.world.registrations.announcements);
       return log.announce({ type: 'MonsterSpawned', id, cavern: 1, how: 'woke' } as unknown as GameEvent, w.readers, w.tick)?.line.text ?? '';
     };
-    expect(line()).toBe('A cave crawler is about in cavern 1, and can walk in. 1 of us is down there. [h] Nobody goes there until it is gone.');
+    expect(line()).toBe(`A cave crawler is about in cavern 1, and can walk in. ${name} is down there. [h] Nobody goes there until it is gone.`);
     say(1, true);
-    expect(line()).toBe('A cave crawler is about in cavern 1, and can walk in. 1 of us is down there. Nobody goes there now.');
+    expect(line()).toBe(`A cave crawler is about in cavern 1, and can walk in. ${name} is down there. Nobody goes there now.`);
   });
 
   it('says before the key that all there is to drink is down there; at a critical thirst it is fetched all the same', () => {

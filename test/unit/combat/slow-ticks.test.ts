@@ -61,13 +61,14 @@ describe('a pass over the squads\' kit', () => {
 
   it('leaves a pick to the miner that has just put its own down for a sword', () => {
     const w = arena('slow-pick');
-    const [armless, miner, last] = idle(w, 3) as [EntityId, EntityId, EntityId];
+    const [armless, miner, last, later] = idle(w, 4) as [EntityId, EntityId, EntityId, EntityId];
     // The first looks at the free pick while no miner lacks one, and cannot hold it.
     const body = w.game.world.entities.get(armless, C.Body)!;
     for (const arm of ['left_arm', 'right_arm'] as const) { const part = body.parts[BODY_SLOTS.indexOf(arm)]!; part.hp = 0; part.destroyed = true; }
     squad(w, 'First', 'any', [armless]);
     squad(w, 'Second', 'sword', [miner]);
     squad(w, 'Third', 'any', [last]);
+    squad(w, 'Fourth', 'any', [later]);
     w.step(1);
     w.setLabor(miner, 'mining', true);
     hold(w, miner, w.spawnItem('pick', 'iron', w.index(31, 30, Z)));
@@ -76,7 +77,9 @@ describe('a pass over the squads\' kit', () => {
     w.step(1);
     expect(weapon(w, armless)).toBe(0);
     expect(weapon(w, miner)).toBe(sword);
-    expect(weapon(w, last)).toBe(0);
+    // Two lie free then, and one is kept for him.
+    expect(weapon(w, last)).not.toBe(0);
+    expect(weapon(w, later)).toBe(0);
   });
 });
 

@@ -89,7 +89,7 @@ interface Brain { behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | '
                   shelterSince?: Tick /* 10 § Behavior selection step 2: the tick the civilian's stretch in shelter began (T-1178); absent out of shelter and in older saves */;
                   shelterLeft?: boolean /* left its shelter for a need or a job since shelterSince: its return begins a new stretch; absent: no */;
                   coldHours?: number /* 10 § Behavior selection step 7: hours in a row found outdoors below COLD_INJURY_C; absent under a roof, in milder air and in older saves */ }
-interface Labors { enabled: Uint8Array /* bitset over labor indices */ }
+interface Labors { enabled: Uint8Array /* bitset over labor indices */; left?: number[] /* the labors a newcomer left to better hands, ascending; absent: none (11 § Labors) */ }
 interface Worker { jobId: number; phase: number; carrying: EntityId; toolId: EntityId }
 interface ActiveThought { thought: Idx<ThoughtDef>; startTick: Tick; baseValue: number; detail?: string /* the word the thought's text names: `smelled_smokehouse`'s `{meat}` (15); absent: none */; subject?: EntityId /* whom the thought is about: `friend_died`'s dead dwarf (15 § Grief and burial); absent: nobody named */ }
 interface Mood { value: number; tier: MoodTier; thoughts: ActiveThought[]; sulkCounterDays: number; miserableHours?: number /* 15 § Sulks: hours Miserable since the last DayPassed; absent: 0 */ }
@@ -138,7 +138,7 @@ interface Building { type: Idx<BuildingDef>; material: Idx<MaterialDef>; state: 
 interface WorkOrder { serial?: number /* stable global identity */; recipe: Idx<RecipeDef> /* a study order: minus its Idx<StudyDef> (12 § Studies) */; remaining: number; mode: 'once'|'maintain'; threshold: number; forWish?: { by: EntityId; quality: number } /* 12 § Work orders, For the Thane's wish; absent: an ordinary order */;
                       priority: Priority; materialFilter: Idx<MaterialDef> | string | null;
                       targetType?: Idx<ItemTypeDef> /* a transform recipe's input 0 narrowed to one type; absent: any */;
-                      forZoneId?: EntityId /* the tomb a standing coffin order makes coffins for (12 § Work orders); absent: none */;
+                      forZoneId?: EntityId /* the tomb a standing coffin order makes coffins for, or the hospital a standing order for its supplies is for (12 § Work orders); absent: none */;
                       waitingSince?: Tick /* a workshop has started other orders before it since then (12 § Work orders, Turns); absent: it waits for nobody */;
                       takesKept?: true /* it takes the cloth kept for wounds too (12 § Cloth kept for dressings, Let go); absent: it leaves it */ }
 interface OutOfReach { recipe: string /* recipe id */; material?: Idx<MaterialDef> | string /* the order's materialFilter; absent: null */;
@@ -167,7 +167,7 @@ interface Squad { name: string; leaderId: EntityId; members: EntityId[]; mode: '
                   stance?: 'hold'|'pursue' /* every member's stance (16 § Squads); absent: pursue, which is not stored */;
                   cover?: { foe: EntityId; seen: Tick; tiles: [EntityId, TileIndex, TileIndex][] /* member, its post, where it stands instead */ } /* a squad on hold that gave ground (16 § Squads); absent: it keeps its posts */;
                   coverTold?: EntityId /* the party, or lone foe, it last gave ground to (told once each, whichever squad); absent: none */;
-                  stairEnd?: { tile: TileIndex; up: boolean; since: Tick; seen: Tick; closed?: true; told?: EntityId } /* the end of a stair it holds (16 § Squads): its tile, whether the foes are above it, since when nobody came off it, the last tick foes were on it, whether it waits no longer, the party told of; absent: none */;
+                  stairEnd?: { tile: TileIndex; up: boolean; since: Tick; seen: Tick; closed?: true; few?: true; told?: EntityId } /* the end of a stair it holds (16 § Squads): its tile, whether the foes are above it, since when nobody came off it, the last tick foes were on it, whether it waits no longer, whether the foes are too many to hold it against, the party told of; absent: none */;
                   modeBefore?: 'off'|'train'|'active' /* its mode when the alert was raised (16 § Squads, Standing down), kept under a calm alert while a foe is about; absent: the alert is calm and nobody is, or it was made since */;
                   idleSince?: Tick /* 16 § Training: since when it is set to train with no barracks, -1 once told; absent: it trains, or is not to */;
                   muster?: { targetId: EntityId; since: Tick; closed?: true } /* a kill order's squad waiting for its last members within sight of the creature (16 § Squads), closed once it has gone in; absent: nobody is there yet */;

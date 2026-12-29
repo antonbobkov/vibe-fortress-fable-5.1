@@ -29,7 +29,7 @@ import type { BuildGhost, BuildingsReader } from '@systems/buildings';
 import type { StudyRow, WorkshopsReader } from '@systems/workshops';
 import { MAGMA_POWER_LEVEL } from '@systems/workshops/constants';
 import { MINING_STONE_DROP_PERMILLE } from '@systems/terrain/constants';
-import { brewByMaterial, cheapestMaterials, CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, leaveNamed, qualityForRoll, recipeInputFilter, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
+import { brewByMaterial, cheapestMaterials, CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, leaveNamed, qualityForRoll, recipeInputFilter, TRIAL_PREFIX, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
 import type { ItemFilter } from '@systems/items/search';
 import { keptDressings } from '@systems/health/supplies';
 import type { ItemsReader, RotOutlook } from '@systems/items';
@@ -50,6 +50,7 @@ import { actionText, contextTitle } from './panels/help';
 import { foodFor } from './larder-days';
 import { deathWaitWords } from './death-places';
 import { theBeasts } from './keep-out';
+import { fierceBlock } from './fierce-game';
 import type { ThreatsReader } from '@systems/threats';
 import { otherBedsFor } from './other-beds';
 import { bridgeBlocking, joinedToHall } from './bridge-landing';
@@ -1535,7 +1536,18 @@ export function noWayText(env: MessageEnv, job: BlockedJob, from?: readonly Enti
   const [first, second] = parts as [string, string | undefined];
   if (second !== undefined) return s.get('ui.no_way.two', { first, second });
   const only = found[0] as Barrier;
-  return s.get('ui.no_way.one', { first, fix: s.get(`ui.no_way.fix.${only.kind === 'level' && airBetween(readers, only) ? 'level_air' : only.kind}`) });
+  return s.get('ui.no_way.one', { first, fix: s.get(`ui.no_way.fix.${only.kind === 'level' && airBetween(readers, only) ? (only.to as TileIndex) < only.tile ? 'level_drop' : 'level_air' : only.kind}`) });
+}
+
+/**
+ * 24 § Announcements and the log, No way home: the one thing between dwarves and home, and what opens it, when it is
+ * no matter of rock and levels ("There is no floor at (12,8,z31). A Floor there is a bridge: [b] Constructions."); null else.
+ */
+export function betweenText(env: MessageEnv, from: TileIndex, home: readonly EntityId[]): string | null {
+  const found = barriersTo(env.readers, `home:${from}`, [from], home);
+  const only = found?.length === 1 ? found[0] as Barrier : undefined;
+  if (only === undefined || only.kind === 'level' || only.kind === 'rock') return null;
+  return `${capitalize(barrierText(env, only))}. ${env.strings.get(`ui.no_way.fix.${only.kind}`)}`;
 }
 
 /** Whether the two levels of a `level` barrier have open air between them, where no stair can be cut (T-1768): one is built. */
@@ -1709,6 +1721,7 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): JobBlockText {
     const many = beasts.length > 1 ? '_many' : '';
     return { short: s.get('ui.jobs.reason.kept_out'), long: s.get(job.data?.['keptInput'] === true ? `ui.jobs.reason_long.kept_out_input${many}` : `ui.jobs.reason_long.kept_out${many}`, { what }) };
   }
+  if (reason === 'no_hunter') return fierceBlock(env, Number(job.data?.['animal'] ?? job.target?.ref ?? 0));
   if (reason === 'no_worker') {
     const laborId = env.registry.table<{ id: string; labor?: string }>('jobTypes').byIndex(job.type)?.labor ?? '';
     const labor = env.registry.table<NamedRow>('labors').byId(laborId)?.name;
@@ -2027,7 +2040,7 @@ export function outOfReach(env: MessageEnv, reason: string | null, recipe?: Work
  * an order whose input's units are all kept for another order): "rough gem", "glowstone", "Glowstone
  * lamp", or an idea of 10 § Inspiration by its name; null for any other reason.
  */
-export function materialKept(env: MessageEnv, reason: string | null): { item: string; material: string; recipe: string; idea?: true } | null {
+export function materialKept(env: MessageEnv, reason: string | null): { item: string; material: string; recipe: string; idea?: true; study?: true } | null {
   const kept = reason === null ? null : /^material_kept (\S+) (\S+) (\S*)$/.exec(reason);
   if (kept === null) return null;
   const material = env.registry.table<NamedRow>('materials').byId(kept[2] as string)?.name ?? (kept[2] as string);
@@ -2038,6 +2051,11 @@ export function materialKept(env: MessageEnv, reason: string | null): { item: st
     const id = Number(keeper.slice(KEPT_FOR_IDEA.length));
     const idea = env.readers.has('10') ? env.readers.of<DwarvesReader>('10').inspirations().find((i) => i.id === id) : undefined;
     return { item, material, recipe: idea?.design.name ?? '', idea: true };
+  }
+  // 12 § Studies: kept for what a study under way will open, which goes by the study's name.
+  if (keeper.startsWith(TRIAL_PREFIX)) {
+    const name = env.registry.table<NamedRow>('studies').byId(keeper.slice(TRIAL_PREFIX.length))?.name;
+    return { item, material, recipe: name ?? keeper, study: true };
   }
   return { item, material, recipe: env.registry.table<NamedRow>('recipes').byId(keeper)?.name ?? keeper };
 }
@@ -2080,7 +2098,7 @@ export function workshopBlockText(env: MessageEnv, reason: string | null, recipe
   const far = outOfReach(env, reason, recipe);
   if (far !== null) return s.get('ui.block.out_of_reach', { item: far.item });
   const kept = materialKept(env, reason);
-  if (kept !== null) return s.get(kept.idea === true ? 'ui.block.material_kept_idea' : 'ui.block.material_kept', { item: kept.item, material: kept.material, recipe: kept.recipe });
+  if (kept !== null) return s.get(kept.idea === true ? 'ui.block.material_kept_idea' : kept.study === true ? 'ui.block.material_kept_study' : 'ui.block.material_kept', { item: kept.item, material: kept.material, recipe: kept.recipe });
   // 12 § Cloth kept for dressings: the cloth there is, and how many dressings the fortress keeps.
   if (reason === CLOTH_KEPT) {
     const kept = keptDressings(env.readers.has('14') ? env.readers.of<BuildingsReader>('14') : null);

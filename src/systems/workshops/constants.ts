@@ -45,6 +45,9 @@ export const FOOD_KEPT_DRINK_DAYS_PER_UNIT = 3;
  */
 export const HALL_SHORT_DAYS = 7;
 
+/** 12 § Materials kept for orders: batches of a scarce material that a study under way keeps for each recipe it opens (*unmeasured*). */
+export const STUDY_KEPT_BATCHES = 5;
+
 /** 03 § Discovery, ore signs: the item a metal is made as, by which an order's metal is followed back to its ores. */
 export const METAL_MADE_AS = 'bar';
 

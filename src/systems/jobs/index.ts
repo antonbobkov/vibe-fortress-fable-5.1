@@ -108,6 +108,7 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
     ctx.register.announcement('JobTurnedBack', { severity: 'alert', stringKey: 'announce.job_turned_back', keyField: 'danger' });
     // § Blocking and retry, *Where one of us fell*.
     ctx.register.announcement('DeadAwaited', { severity: 'note', stringKey: 'announce.dead_awaited', keyField: 'how', oneOf: { field: 'how', values: ['leave', 'now', 'wait', 'over'] } });
+    ctx.register.announcement('TradesTakenUp', { severity: 'note', stringKey: 'announce.trades_taken_up' });
     ctx.register.panel({ id: 'labors', title: 'Labors', hotkey: 'l' });
     ctx.register.inspector('creature', { id: 'current_job', order: 20 });
   }
@@ -195,6 +196,7 @@ export class JobsSystem extends BaseSystem<JobsStateV1> {
       board.trigger('no_tool');
     } else if (type === 'ImmigrantsArrived') {
       board.trigger('no_worker');
+      board.trigger('no_hunter');
     } else if (type === 'CreatureDied') {
       board.workerDied(event['id'] as EntityId);
       // § Blocking and retry, *Where one of us fell*: nobody else goes there now, nor goes on there.

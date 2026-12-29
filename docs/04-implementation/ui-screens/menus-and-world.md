@@ -417,7 +417,7 @@ Every line that can be changed takes the cursor: `↑` `↓` within a column, `�
 
 `muster`, over the fortress: the question when the time of a muster is up and somebody has not come (27 § The muster). It opens by itself while one of the two auto-pause settings is on, over the fortress or as soon as the page over it is closed, and from Our raids `[a]`. The simulation stands still while it is open.
 
-It names the missing, with a portrait and what keeps each ("asleep", "hurt", "on the way"), says how many stand ready, shows the trial fights of those alone, as the send screen does, and the day on which it is called off with no answer. `y` goes without them (dim with fewer than two fighters), `w` waits a day, `n` calls it off: the game goes on at its old speed. `Esc` puts it off and leaves the game stopped. The screen is `src/ui/screens/muster.ts`, the lamps `src/ui/sorties/trials-view.ts`.
+It names the missing, with a portrait and what keeps each ("asleep", "hurt", "on the way"), says how many stand ready and how many had come and are gone again, shows the trial fights of those alone, as the send screen does, and the day on which it is called off with no answer. `y` goes without them (dim with fewer than two fighters), `w` waits a day, `n` calls it off: the game goes on at its old speed. `Esc` puts it off and leaves the game stopped. The screen is `src/ui/screens/muster.ts`, the lamps `src/ui/sorties/trials-view.ts`.
 
 ## A tale
 

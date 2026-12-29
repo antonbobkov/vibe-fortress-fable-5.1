@@ -272,7 +272,7 @@ describe('T-M6-16 Military, threats, health panels; combat log', () => {
 
       expect(text).toContain('Beds: 1');
       expect(text).toContain('Chests: 1');
-      expect(text).toContain('Cloth: 0/10');
+      expect(text).toContain('Cloth: 0/6');
       expect(text).toContain('Thread: 0/5');
       expect(text).toContain('Patients:');
       expect(text).toContain('None');

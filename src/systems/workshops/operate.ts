@@ -13,6 +13,9 @@ import { HALF_FUELS_PER_JOB, MAGMA_POWER_LEVEL, METAL_MADE_AS } from './constant
 import { MELT_RETURN_PERCENT, ORDER_AHEAD_TICKS, OUT_OF_REACH_RETRY_TICKS } from './constants';
 import { MAGMA_C } from '@systems/fluids/constants';
 import { rollQuality } from './quality';
+import { lacksMaterial, siteSignature } from '@systems/embark/signatures';
+import type { LocalMapSpec } from '@systems/embark/spec';
+import type { TerrainReader } from '@systems/terrain';
 import { guestTakes } from '@systems/immigration/reader';
 import { grantXp } from '@systems/dwarves/skills';
 import { jobXp } from '@systems/dwarves/rules/skills';
@@ -20,7 +23,7 @@ import { ALCHEMY_MISHAP_PERMILLE, RUNE_SPOIL_PERMILLE } from '@systems/magic/con
 import { keptDressings, type HospitalZones } from '@systems/health/supplies';
 import { distillable } from './spirits';
 import { Studies } from './studies';
-import { FOOD_KEPT_DAYS_PER_UNIT, FOOD_KEPT_DRINK_DAYS_PER_UNIT, HALL_SHORT_DAYS, STUDY_TRIAL_XP } from './constants';
+import { FOOD_KEPT_DAYS_PER_UNIT, FOOD_KEPT_DRINK_DAYS_PER_UNIT, HALL_SHORT_DAYS, STUDY_KEPT_BATCHES, STUDY_TRIAL_XP } from './constants';
 import { DAYS_PER_SEASON } from '@core/constants';
 
 export interface RecipeRow {
@@ -190,6 +193,11 @@ function takesType(items: RegistryTable<ItemRow>, filter: ItemFilter, type: numb
 }
 
 type JobInput = Job['inputs'][number];
+
+/** A recipe's input that names its material, or several of which any serves (steel's flux). */
+interface NamedInput { readonly types: readonly number[]; readonly materials: readonly number[]; readonly count: number }
+
+const NO_MATERIALS: ReadonlySet<number> = new Set();
 
 const icesByRegistry = new WeakMap<Registry, readonly number[]>();
 /** The materials that melt at 0 °C or below. An order's filter is asked for at every look at a workshop, so the table is read through once. */
@@ -538,7 +546,7 @@ export class WorkshopOperator {
     const from = this.workTile(b);
     const needs: { filter: ItemFilter; count: number; name: string }[] = [];
     for (const input of recipe.inputs) {
-      const filter = this.inputFilter(recipe, input, order);
+      const filter = this.inputFilter(recipe, input, order, true, true, from);
       if (filter !== null) needs.push({ filter, count: input.count, name: input.match });
     }
     if (recipe.fuel && !this.isMagmaPowered(id)) {
@@ -673,9 +681,10 @@ export class WorkshopOperator {
   /**
    * Alternatives and same-species inputs specified in content data beyond RecipeDef. With `keep`
    * (the default), an input that may be cloth takes none while the cloth is kept for dressings
-   * (§ Cloth kept for dressings): its other alternatives only, or null when it has none.
+   * (§ Cloth kept for dressings): its other alternatives only, or null when it has none. `from` is
+   * the work tile when the inputs are about to be fetched: what is scarce is then left only while the rest can be walked to.
    */
-  inputFilter(recipe: RecipeRow, input: RecipeRow['inputs'][number], order: WorkOrder, keep = true, oneMaterial = true): ItemFilter | null {
+  inputFilter(recipe: RecipeRow, input: RecipeRow['inputs'][number], order: WorkOrder, keep = true, oneMaterial = true, from?: TileIndex): ItemFilter | null {
     const registry = this.ctx.registry;
     const firstOutput = recipe.outputs[0];
     const targetIndex = firstOutput !== undefined && 'from' in firstOutput.material ? firstOutput.material.index : 0;
@@ -699,6 +708,9 @@ export class WorkshopOperator {
           if (this.items.countAvailable({ ...filter, materialId: material }) - input.count < kept.units) excluded.push(material);
         }
         if (excluded.length > 0) filter.excludeMaterialIds = excluded;
+        // A stone is set into the best piece there is, whatever it is made of.
+        const scarce = recipe.transform === true && inputIndex === 0 ? [] : this.scarceLeft(filter, input, oneMaterial, from);
+        if (scarce.length > 0) filter.excludeMaterialIds = [...excluded, ...scarce];
       }
     }
     // A transform recipe's kept input takes only an item with no enchantment, of the order's target
@@ -715,6 +727,48 @@ export class WorkshopOperator {
 
     if (input.sameMaterial === true && oneMaterial) return this.oneMaterialOf(filter, input.count);
     return filter;
+  }
+
+  private scarceCache: { spec: LocalMapSpec; materials: number; ids: ReadonlySet<number> } | null = null;
+
+  /** `12` § Scarce materials: the materials the site lacks (02 § What a site has and lacks), as 20 prices them. */
+  scarceMaterials(): ReadonlySet<number> {
+    const spec = this.ctx.readers.has('03') ? this.ctx.readers.of<TerrainReader>('03').spec() : null;
+    if (spec === null) return NO_MATERIALS;
+    const { rows } = this.ctx.registry.table<MaterialRow>('materials');
+    // Every new animal makes the table longer.
+    if (this.scarceCache?.spec !== spec || this.scarceCache.materials !== rows.length) {
+      const signature = siteSignature(spec, this.ctx.registry);
+      const ids = new Set<number>();
+      for (let m = 1; m < rows.length; m += 1) if (lacksMaterial(signature, this.ctx.registry, m)) ids.add(m);
+      this.scarceCache = { spec, materials: rows.length, ids };
+    }
+    return this.scarceCache.ids;
+  }
+
+  /**
+   * `12` § Scarce materials: the scarce materials in stock that an input which names no material leaves, ascending: all
+   * of them while the rest of what the filter takes has units enough (of one material for a same-material input, and
+   * within reach of `from` when it is given), else none.
+   */
+  private scarceLeft(filter: ItemFilter, input: RecipeRow['inputs'][number], oneMaterial: boolean, from: TileIndex | undefined): number[] {
+    const scarce = this.scarceMaterials();
+    if (scarce.size === 0 || input.distinct === true || (filter.type === undefined && filter.types === undefined)) return [];
+    const left: number[] = [];
+    let rest = 0;
+    for (const [material, units] of this.items.availableByMaterial(filter)) {
+      if (scarce.has(material)) left.push(material);
+      else rest = input.sameMaterial === true && oneMaterial ? Math.max(rest, units) : rest + units;
+    }
+    if (left.length === 0 || rest < input.count) return [];
+    left.sort((a, b) => a - b);
+    if (from !== undefined) {
+      let units = 0;
+      const others: ItemFilter = { ...filter, excludeMaterialIds: [...filter.excludeMaterialIds ?? [], ...left] };
+      for (const item of this.items.findItems(others, input.count, from, 'walker', { reservable: true })) units += this.items.get(item)?.count ?? 1;
+      if (units < input.count) return [];
+    }
+    return left;
   }
 
   /** § Studies, Trials: a trial takes the cheapest material within reach that has units enough; any other recipe's filter as it is. */
@@ -859,19 +913,20 @@ export class WorkshopOperator {
     return out;
   }
 
-  /** Per recipe id: its inputs that name one material by the recipe (`material: <id>`), with their item types. */
-  private namedInputCache = new Map<string, readonly { types: readonly number[]; material: number; count: number }[]>();
+  /** Per recipe id: its inputs that name their material by the recipe (`material: <id>`, or `flux` for any flux stone), with their item types. */
+  private namedInputCache = new Map<string, readonly NamedInput[]>();
 
-  private namedInputs(recipe: RecipeRow): readonly { types: readonly number[]; material: number; count: number }[] {
+  private namedInputs(recipe: RecipeRow): readonly NamedInput[] {
     const known = this.namedInputCache.get(recipe.id);
     if (known !== undefined) return known;
     const materials = this.ctx.registry.table<MaterialRow>('materials');
-    const out: { types: readonly number[]; material: number; count: number }[] = [];
+    const out: NamedInput[] = [];
     for (const input of recipe.inputs) {
-      if (input.material === undefined || !materials.has(input.material)) continue;
+      if (input.material === undefined || !(materials.has(input.material) || input.material === 'flux')) continue;
       const filter = recipeInputFilter(this.ctx.registry, input, NO_ORDER);
       const types = filter.type !== undefined ? [filter.type] : filter.types ?? [];
-      if (types.length > 0) out.push({ types, material: materials.index(input.material), count: input.count });
+      const named = input.material === 'flux' ? filter.materialIds ?? [] : [materials.index(input.material)];
+      if (types.length > 0 && named.length > 0) out.push({ types, materials: named, count: input.count });
     }
     this.namedInputCache.set(recipe.id, out);
     return out;
@@ -893,6 +948,7 @@ export class WorkshopOperator {
    * of it from an input of `filter`'s item types that names no material (each other recipe's input that
    * names the material, times the order's `remaining`, or once for a `maintain` order; orders of a
    * suspended workshop and orders of the same recipe keep none), with the first keeping recipe's id.
+   * An order for a study keeps what the recipes it opens name: one batch, `STUDY_KEPT_BATCHES` of a scarce material.
    */
   keptMaterials(recipe: RecipeRow, filter: ItemFilter, self: WorkOrder): Map<number, { units: number; recipe: string }> {
     const out = new Map<number, { units: number; recipe: string }>();
@@ -903,12 +959,22 @@ export class WorkshopOperator {
       if (order.mode === 'once' && order.remaining <= 0) return;
       const other = this.recipe(order.recipe);
       if (other === undefined || other.id === recipe.id || self.recipe === order.recipe) return;
-      for (const named of this.namedInputs(other)) {
-        if (!named.types.some((type) => types.includes(type))) continue;
-        const units = named.count * (order.mode === 'once' ? order.remaining : 1);
-        const had = out.get(named.material);
-        out.set(named.material, { units: (had?.units ?? 0) + units, recipe: had?.recipe ?? other.id });
+      const keep = (units: ReadonlyMap<number, number>, keeper: string): void => {
+        for (const [material, n] of units) {
+          const had = out.get(material);
+          out.set(material, { units: (had?.units ?? 0) + n, recipe: had?.recipe ?? keeper });
+        }
+      };
+      keep(this.namedUnits(other, types, () => (order.mode === 'once' ? order.remaining : 1)), other.id);
+      if (other.study === undefined) return;
+      // The recipes of a study take the same things by several ways: the way that takes the most of each.
+      const most = new Map<number, number>();
+      for (const id of this.studies.row(other.study)?.recipes ?? []) {
+        const opened = this.recipe(id);
+        if (opened === undefined || opened.id === recipe.id) continue;
+        for (const [material, n] of this.namedUnits(opened, types, (m) => (this.scarceMaterials().has(m) ? STUDY_KEPT_BATCHES : 1))) most.set(material, Math.max(most.get(material) ?? 0, n));
       }
+      keep(most, other.id);
     };
     for (const id of this.ctx.world.entities.with(C.Workshop)) {
       const ws = this.workshop(id);
@@ -916,6 +982,24 @@ export class WorkshopOperator {
       for (const order of ws.orders) add(order);
     }
     for (const order of this.globalOrders) add(order);
+    return out;
+  }
+
+  /**
+   * What a recipe's inputs of these item types that name their material take of each in `batches` batches. Of an input
+   * that several materials serve (flux), each keeps what the others in stock do not cover, so the last of the kind stays.
+   */
+  private namedUnits(recipe: RecipeRow, types: readonly number[], batches: (material: number) => number): Map<number, number> {
+    const out = new Map<number, number>();
+    for (const named of this.namedInputs(recipe)) {
+      if (!named.types.some((type) => types.includes(type))) continue;
+      const stock = named.materials.length < 2 ? null : this.items.availableByMaterial({ types: named.types, materialIds: named.materials });
+      const all = stock === null ? 0 : Array.from(stock.values()).reduce((n, units) => n + units, 0);
+      for (const material of named.materials) {
+        const units = named.count * batches(material) - (stock === null ? 0 : all - (stock.get(material) ?? 0));
+        if (units > 0 && (stock === null || stock.has(material))) out.set(material, (out.get(material) ?? 0) + units);
+      }
+    }
     return out;
   }
 
@@ -1312,7 +1396,7 @@ export class WorkshopOperator {
           continue;
         }
         const inputs = recipe.inputs.map((input) => ({
-          filter: this.trialFilter(recipe, input.count, this.inputFilter(recipe, input, choice.order) as ItemFilter, this.workTile(b)),
+          filter: this.trialFilter(recipe, input.count, this.inputFilter(recipe, input, choice.order, true, true, this.workTile(b)) as ItemFilter, this.workTile(b)),
           count: input.count,
           ...(input.flagged !== undefined ? { wholeItem: true as const } : {}),
         }));

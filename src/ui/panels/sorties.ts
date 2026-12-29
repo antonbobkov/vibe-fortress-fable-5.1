@@ -16,7 +16,7 @@ import { priceOf, type Price } from '../sorties/price';
 import { drawGrudges, grudgeRows } from '../sorties/grudge-rows';
 import { thingsText } from '../sorties/grudge-words';
 import { placeMark, placeRow } from '../sorties/place-rows';
-import { calledName, dwarvesOf, missingWhy, musterPlace } from '../sorties/muster-words';
+import { calledName, dwarvesOf, goneAgain, missingWhy, musterPlace } from '../sorties/muster-words';
 import { hallWants, wantMet, wantsLine } from '../sorties/wants';
 import { daysTo, nameOf, namesOf, orderText, partyText, placeOf, placeWords, sortieDate, sortieTitle, stillWith, toldText } from '../sorties/words';
 import type { Surface } from '../surface';
@@ -291,7 +291,8 @@ function drawAway(s: Surface, col: number, row: number, cols: number, sortie: So
     const { muster } = sortie;
     if (muster !== undefined && muster.missing.length > 0) {
       const asks = muster.asks !== undefined;
-      say(strings.get('ui.sorties.gathered', { n: dwarvesOf(sortie, muster.here).length, of: sortie.members.length + sortie.hands.length }), t.text);
+      const gone = goneAgain(sortie);
+      say(strings.get('ui.sorties.gathered', { n: dwarvesOf(sortie, muster.here).length + gone, again: gone === 0 ? '' : strings.get('ui.sorties.gone_again', { n: gone }), of: sortie.members.length + sortie.hands.length }), t.text);
       for (const m of muster.missing) say(strings.get('ui.sorties.not_there', { name: calledName(ctx, m.id), why: missingWhy(ctx, m) }), asks ? t.alert : t.dim, 2);
       if (muster.asks !== undefined) {
         say(strings.get('ui.muster.no_word', { date: sortieDate(strings, muster.asks) }), t.alert);

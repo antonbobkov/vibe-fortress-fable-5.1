@@ -21,10 +21,13 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1810 | [Keep out of the cavern, and the wounded below](work/T-1810-keep-out-of-the-cavern.md) | [play-test 59](../reports/audits/2026-12-27-playtest-59.md) | — | open |
 | T-1823 | [A garden, and flowers that one can see](work/T-1823-a-garden.md) | [play-test 60](../reports/audits/2026-12-27-playtest-60.md) | — | open |
 | T-1829 | [What can be made on top](work/T-1829-what-can-be-made-on-top.md) | the owner, 2026-12-27 | — | open |
-| T-1840 | [A raid that never leaves](work/T-1840-a-raid-that-never-leaves.md) | [play-test 61](../reports/audits/2026-12-27-playtest-61.md) | — | open |
-| T-1841 | [A dig that shuts the digger in](work/T-1841-a-dig-that-shuts-the-digger-in.md) | [play-test 61](../reports/audits/2026-12-27-playtest-61.md) | — | open |
-| T-1842 | ["No free axe" beside five axes](work/T-1842-no-free-axe-beside-five-axes.md) | [play-test 61](../reports/audits/2026-12-27-playtest-61.md) | — | open |
-| T-1843 | [The flux that became amulets](work/T-1843-the-flux-that-became-amulets.md) | [play-test 61](../reports/audits/2026-12-27-playtest-61.md) | — | open |
-| T-1844 | [The trades of a hall of forty](work/T-1844-trades-of-a-hall-of-forty.md) | [play-test 61](../reports/audits/2026-12-27-playtest-61.md) | — | open |
+| T-1845 | [A haul goes to a dwarf who is shut in beside the holder, again and again](work/T-1845-a-haul-to-one-shut-in-beside-the-holder.md) | [week sweep](../reports/audits/2026-12-28-week-sweep.md) | — | open |
+| T-1846 | [A healer turns back from the same patient thirty times in a day](work/T-1846-a-healer-turns-back-thirty-times.md) | [week sweep](../reports/audits/2026-12-28-week-sweep.md) | — | open |
+| T-1847 | [Goods lie kept for work that nobody takes up](work/T-1847-goods-kept-for-work-nobody-takes-up.md) | [week sweep](../reports/audits/2026-12-28-week-sweep.md) | — | open |
+| T-1848 | [The picks go to the wrong hands](work/T-1848-the-picks-go-to-the-wrong-hands.md) | [play-test 62](../reports/audits/2026-12-28-playtest-62.md) | — | open |
+| T-1849 | [One by one against a raid that waits](work/T-1849-one-by-one-against-a-raid-that-waits.md) | [play-test 62](../reports/audits/2026-12-28-playtest-62.md) | — | open |
+| T-1850 | [A harvest that is always next week](work/T-1850-a-harvest-that-is-always-next-week.md) | [play-test 62](../reports/audits/2026-12-28-playtest-62.md) | — | open |
+| T-1851 | [The dead one who is always late](work/T-1851-the-dead-one-who-is-always-late.md) | [play-test 62](../reports/audits/2026-12-28-playtest-62.md) | — | open |
+| T-1852 | [Small words of the first year](work/T-1852-small-words-of-the-first-year.md) | [play-test 62](../reports/audits/2026-12-28-playtest-62.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

@@ -25,6 +25,7 @@ import { findEdgeTiles } from '@systems/threats/parties';
 import { ARRIVAL_SPREAD } from '@systems/threats/constants';
 import { AMMO_FETCH } from '@systems/foraging/constants';
 import { clearWayIn, huntersAbout } from './way-in';
+import { giveTrades } from './trades';
 import { ARRIVAL_INTERVAL_TICKS, FEAST_WORD_PERMILLE, FEAST_WORD_SIZE, FEAST_WORD_SPIRIT, HUNTER_WAIT_DAYS, HUNTERS, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, ROOM_WORD, ROOM_WORD_HALLS, TOOL_STOCK_MIN, WAVE_MAX, WAVE_SHUT_OUT_TICKS, WAVE_WAIT_DAYS, WAVE_WAITS_FOR, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
 import type { HeardRoom, ImmigrationReader, WealthBar } from './reader';
 import type { ImmigrationStateV1, PendingWave, PlannedImmigrant } from './state';
@@ -120,6 +121,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       traveller: () => this.traveller.view(ctx),
       guest: () => this.guests.view(ctx),
       supperGuests: () => this.guests.supperGuests(),
+      supperAt: () => this.guests.supperAt(ctx.world.calendar.tick),
     };
     ctx.register.announcement('ImmigrantsArrived', { severity: 'alert', stringKey: 'announce.immigrants_arrived' });
     ctx.register.announcement('ImmigrationSkipped', { severity: 'note', stringKey: 'announce.immigration_skipped' });
@@ -448,6 +450,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     const levels = ctx.world.entities.get(id, C.Skills)?.level;
     const shoots = ['crossbow', 'bow'].some((skill) => (levels?.[ctx.registry.table('skills').index(skill)] ?? 0) > 0);
     if (member.profession !== 'hunter' && !shoots) ctx.jobs.setLabor?.(id, 'hunting', false);
+    giveTrades(ctx, id, wave.ids);
     wave.ids.push(id);
     if (member.spouseIndex >= 0 && member.spouseIndex < wave.ids.length) {
       const spouse = wave.ids[member.spouseIndex] as EntityId;

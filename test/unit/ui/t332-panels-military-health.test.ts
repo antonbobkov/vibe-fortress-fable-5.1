@@ -137,8 +137,8 @@ describe('T-332 panels: military, threats, hospital, creature health, and combat
     expect(rows[19]).toBe('Now: 1 wounded, outdoors');
     // The member holds nothing, and the stock has no weapon but the tools the workers need.
     expect(rows[20]).toMatch(/^Armed 0 of 1 · unarmed: \S+ \S+\.$/);
-    expect(rows[21]).toBe('No free weapon: order one ([Esc]');
-    expect(rows[22]).toBe('  then [o]) or buy one.');
+    expect(rows[21]).toBe('Only 3 work tools: order a weapon');
+    expect(rows[22]).toBe('  ([Esc] then [o]) or buy one.');
     expect(rows[23]).toBe('Gear [w] weapon [any ▼]');
     expect(rows[24]?.trim()).toBe('[g] armor [any ▼]');
     expect(rows[25]?.trim()).toBe('[j] ranged');
@@ -189,12 +189,14 @@ describe('T-332 panels: military, threats, hospital, creature health, and combat
     expect(rows[10]).toBe('Traction: 0  Chests: 0');
     expect(rows[11]).toBe('Supplies (current / wanted):');
     expect(rows.slice(12, 22).map((row) => row.replace(/ +\[-\]\[\+\]$/, ''))).toEqual([
-      'Cloth: 0/10', 'Bandages: 0/0', 'Thread: 0/5', 'Splints: 0/4', 'Crutches: 0/2', 'Brightleaf: 0/6', 'Buckets: 0/2', 'Honey: 0/0',
+      'Cloth: 0/6', 'Bandages: 0/4', 'Thread: 0/5', 'Splints: 0/4', 'Crutches: 0/2', 'Brightleaf: 0/6', 'Buckets: 0/2', 'Honey: 0/0',
       'Soap: 0/0', 'Brimstone salve: 0/0',
     ]);
     for (const row of rows.slice(12, 22)) expect(row).toMatch(/\[-\]\[\+\]$/);
-    expect(rows[22]).toBe('Patients:');
-    expect(rows[23]).toContain(`${patientName}: suturing`);
+    // T-1837: with bandages wanted and only cloth to be had, that cloth serves, wrapped under itself.
+    expect(rows.slice(22, 25).join(' ').replace(/ +/g, ' ')).toBe("No bandages: cloth serves, a whole one to a wound. A clothier's shop cuts four from one.");
+    expect(rows[25]).toBe('Patients:');
+    expect(rows[26]).toContain(`${patientName}: suturing`);
     expect(rows[31]).toBe('[x] remove zone  [e] resize');
   });
 

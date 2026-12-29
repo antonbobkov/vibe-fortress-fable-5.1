@@ -1497,6 +1497,25 @@ export function hospitalPatientLines(ctx: PanelContext, zone: ZoneView): string[
   });
 }
 
+/** 12 § Work orders, For the hospital: the orders the workshops keep for it; and, with bandages wanted, none to be had and none ordered, that cloth serves. */
+export function hospitalOrderLines(ctx: PanelContext, zone: ZoneView): string[] {
+  const env = { readers: ctx.readers, registry: ctx.registry, strings: ctx.strings };
+  const recipes = ctx.registry.table<{ id: string; name: string; outputs: readonly { item: string }[] }>('recipes');
+  const lines: string[] = [];
+  let bandages = false;
+  for (const id of ctx.readers.entities.with(C.Workshop)) {
+    for (const order of ctx.readers.entities.get(id, C.Workshop)?.orders ?? []) {
+      const recipe = recipes.byIndex(order.recipe);
+      if (recipe?.outputs.some((o) => o.item === 'bandage') === true) bandages = true;
+      if (order.forZoneId === zone.id && recipe !== undefined) lines.push(ctx.strings.get('ui.zone.hospital.ordered', { recipe: recipe.name.toLowerCase(), workshop: buildingName(env, id) }));
+    }
+  }
+  const items = ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13') : null;
+  if (!bandages && items !== null && (hospitalWants(ctx, zone.id)['bandages'] ?? 0) > 0 &&
+    items.countAvailable({ category: 'medical/bandage' }) === 0 && items.countAvailable({ category: 'textile/cloth' }) > 0) lines.push(ctx.strings.get('ui.zone.hospital.cloth_serves'));
+  return lines;
+}
+
 function drawHospitalSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext, zone: ZoneView): number {
   const t = s.theme;
   const b = buildings(ctx);
@@ -1585,6 +1604,11 @@ function drawHospitalSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: Panel
       ctx.submit({ type: 'SetHospitalSupplies', zoneId: zone.id, wants: nextWants });
     });
     row += 1;
+  }
+
+  for (const line of hospitalOrderLines(ctx, zone)) {
+    if (row >= bottom) break;
+    row += wrapLabel(s, rect.col + 1, row, line, { width: rect.cols - 2, indent: 2, fg: t.dim, maxRows: Math.max(1, bottom - row) });
   }
 
   // Patients: every dwarf under care, wherever it lies, this hospital's first.

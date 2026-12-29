@@ -214,6 +214,8 @@ export interface Brain {
 export interface Labors {
   /** Bitset over labor indices. */
   enabled: Uint8Array;
+  /** The labors left off for a newcomer because the hall has better hands for them, ascending; the player's `SetLabor` takes one out (11 § Labors). Absent: none. */
+  left?: number[];
 }
 
 export interface Worker {
@@ -452,7 +454,7 @@ export interface WorkOrder {
   memorialDwarfId?: EntityId;
   /** A transform recipe's target: one of input 0's item types (`12` § Work orders); absent: any of them. */
   targetType?: Idx<'ItemTypeDef'>;
-  /** The tomb a standing coffin order makes coffins for (`12` § Work orders, Coffins for a tomb); absent: none. */
+  /** The tomb a standing coffin order makes coffins for, or the hospital that one for its supplies is for (`12` § Work orders, Coffins for a tomb, For the hospital); absent: none. */
   forZoneId?: EntityId;
   /** Made for the Thane's wish (`12` § Work orders, For the Thane's wish): by this dwarf alone, and only a piece of this quality or better counts; absent: an ordinary order. */
   forWish?: { by: EntityId; quality: number };
@@ -585,7 +587,7 @@ export interface Squad {
    * `16` § Squads, the end of a stair: the stair's tile on the squad's side, whether the foes are above it, since when nobody has come
    * off it, the last tick foes were on it, whether the squad waits no longer (`closed`), and the party the log told of. Absent: none.
    */
-  stairEnd?: { tile: TileIndex; up: boolean; since: Tick; seen: Tick; closed?: true; told?: EntityId };
+  stairEnd?: { tile: TileIndex; up: boolean; since: Tick; seen: Tick; closed?: true; few?: true; told?: EntityId };
 }
 
 /** One of the hall that hurt a party: a dwarf, a beast by its species or a trap by its kind. */

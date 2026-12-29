@@ -60,7 +60,6 @@ const FEAST = 'feast';
 const FEAST_CATEGORY = 'food/meal/feast';
 /** `10` § The midwinter feast: the good meals by type, which are kept for a feast that is called, and the plain one. */
 const GOOD_MEAL_TYPES: readonly string[] = ['fine_meal', 'lavish_meal', FEAST];
-const EASY_MEAL_CATEGORY = 'food/meal/easy';
 /** `15` § Tiers and effects: the Ecstatic tier (`morale/mood.ts` `tierOf`). */
 const ECSTATIC_TIER = 4;
 /** `10` § Needs, joy: the meals of these types are fine meals at any quality (T-1404). */
@@ -1025,8 +1024,8 @@ export class Activities {
       // A feast's serving is taken before any other meal (10 § Eating and drinking, Feasts).
       const kept = this.keepsMeals(ctx);
       if (kept !== null) {
-        // Kept for the midwinter feast that is called, or for guests: anything else that feeds comes first (10 § The midwinter feast; 28 § The Thane next door).
-        const other = find({ edible: true, category: EASY_MEAL_CATEGORY, excludeIds: Array.from(kept) }, searchOptions) || find({ edible: true, types: plainFoodTypes(ctx) }, searchOptions);
+        // Kept for the midwinter feast that is called, or for guests: anything else that feeds comes first, a meal that would not keep till then among it (10 § The midwinter feast; 28 § The Thane next door).
+        const other = find({ edible: true, category: 'food/meal', excludeIds: Array.from(kept) }, searchOptions) || find({ edible: true, types: plainFoodTypes(ctx) }, searchOptions);
         if (other !== 0) return placed(other);
       }
       const feast = stocked.available(FEAST) > 0 ? find({ edible: true, category: FEAST_CATEGORY }, searchOptions) : 0;
@@ -1180,6 +1179,30 @@ export class Activities {
     this.plans.set(id, p);
     b.behavior = 'need'; b.activity = need === 'rest' ? 'sleep' : need;
     b.targetTile = p.target;
+    return true;
+  }
+
+  /**
+   * 27 § The muster, *Who waits*: a meal or a drink of the hall's stock is brought out to one of a raid's party, who has
+   * it where it stands. False when there is none.
+   */
+  startFromPack(ctx: TickContext, id: EntityId, need: 'hunger' | 'thirst', b: Brain): boolean {
+    const api = ctx.world.services.items;
+    const from = tile(ctx, id);
+    if (from < 0 || api === null || this.isBlocked(id, need, ctx.tick)) return false;
+    const found = this.source(ctx, from, need, () => true, { reservable: true });
+    if (found === null || found.item === 0) {
+      this.setRetryUntil(id, need, ctx.tick + NEED_RETRY_TICKS);
+      return false;
+    }
+    const one = (items(ctx)?.get(found.item)?.count ?? 1) > 1 ? api.split(found.item, 1) : found.item;
+    api.reserve(one, id);
+    api.attachToCarrier(one, id);
+    // Its place is where it stands: `seat` goes on to the meal without looking for a chair.
+    this.plans.set(id, { ...plan(need, from, { itemId: one, ...(found.plant === true ? { plant: true } : {}) }), phase: 'seat', walked: 0, walkTile: from });
+    b.behavior = 'need';
+    b.activity = need;
+    b.targetTile = from;
     return true;
   }
 
