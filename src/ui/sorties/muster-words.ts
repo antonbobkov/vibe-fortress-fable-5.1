@@ -33,7 +33,13 @@ export const musterPlace = ({ readers, strings }: Pick<SortieWords, 'readers' | 
   strings.get(`ui.muster.where.${readers.has('14') && readers.of<BuildingsReader>('14').depots().length > 0 ? 'depot' : 'wagon'}`);
 
 /** "asleep", "hurt", "on the way". */
-export const missingWhy = (ctx: SortieWords, missing: Muster['missing'][number]): string => ctx.strings.get(`ui.muster.why.${missing.why}`);
+export function missingWhy(ctx: SortieWords, missing: Muster['missing'][number]): string {
+  const why = ctx.strings.get(`ui.muster.why.${missing.why}`);
+  return missing.came === true && missing.why !== 'dead' ? ctx.strings.get('ui.muster.had_come', { why }) : why;
+}
+
+/** How many dwarves of a party had come and are not there now. */
+export const goneAgain = (sortie: Pick<SortieView, 'members' | 'hands' | 'muster'>): number => dwarvesOf(sortie, (sortie.muster?.missing ?? []).filter((m) => m.came === true).map((m) => m.id)).length;
 
 /** The dwarves among some of a party; the rest are animals. */
 export const dwarvesOf = (sortie: Pick<SortieView, 'members' | 'hands'>, ids: readonly EntityId[]): readonly EntityId[] => ids.filter((id) => sortie.members.includes(id) || sortie.hands.includes(id));

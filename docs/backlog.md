@@ -21,7 +21,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1810 | [Keep out of the cavern, and the wounded below](work/T-1810-keep-out-of-the-cavern.md) | [play-test 59](../reports/audits/2026-12-27-playtest-59.md) | — | open |
 | T-1823 | [A garden, and flowers that one can see](work/T-1823-a-garden.md) | [play-test 60](../reports/audits/2026-12-27-playtest-60.md) | — | open |
 | T-1829 | [What can be made on top](work/T-1829-what-can-be-made-on-top.md) | the owner, 2026-12-27 | — | open |
-| T-1840 | [A raid that never leaves](work/T-1840-a-raid-that-never-leaves.md) | [play-test 61](../reports/audits/2026-12-27-playtest-61.md) | — | open |
 | T-1842 | ["No free axe" beside five axes](work/T-1842-no-free-axe-beside-five-axes.md) | [play-test 61](../reports/audits/2026-12-27-playtest-61.md) | — | open |
 | T-1844 | [The trades of a hall of forty](work/T-1844-trades-of-a-hall-of-forty.md) | [play-test 61](../reports/audits/2026-12-27-playtest-61.md) | — | open |
 

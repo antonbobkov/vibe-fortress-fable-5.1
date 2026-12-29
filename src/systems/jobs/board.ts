@@ -2014,11 +2014,12 @@ export class JobBoard implements JobsApi, JobSink {
     return held.workerId === w && brain?.behavior === 'work' && !this.isLifeline(held) && (this.isPatientCare(held) || this.typeRow(held).interruptible);
   }
 
-  /** Whether a dwarf at a need or a talk of its own leaves it for a wound that bleeds until it is bandaged (T-1815): one that no critical need holds. */
+  /** Whether a dwarf at a need or a talk of its own leaves it for a wound that bleeds until it is bandaged (T-1815): one that no critical need holds. One who sleeps or eats on a raid's way to the edge of the map is not called back (27 § The muster). */
   private risesFor(job: Job, w: EntityId): boolean {
     const entities = this.world.entities;
     const behavior = entities.get(w, C.Brain)?.behavior;
     if ((behavior !== 'need' && behavior !== 'social') || this.workerOf(w).jobId !== 0 || !this.mayHelp(w)) return false;
+    if (this.readers.has('27') && this.readers.of<{ setOut?(id: EntityId): boolean }>('27').setOut?.(w) === true) return false;
     return bleedsOn(entities.get(job.target.ref, C.Body));
   }
 
