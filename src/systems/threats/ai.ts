@@ -107,6 +107,11 @@ export function loiterDays(purpose: string, aim?: Party['aim']): number {
   return aim?.kind === 'road' ? ROAD_DAYS : purpose === 'siege' ? LOITER_DAYS_SIEGE : LOITER_DAYS_RAID;
 }
 
+/** 18 § Party AI, Loiter: the tick at which a party that loiters goes home by itself, breaker work's hold counted. */
+export function loiterEnds(P: Party): Tick {
+  return P.stateSince + loiterDays(P.purpose, P.aim) * TICKS_PER_DAY + loiterHeld(P);
+}
+
 export function positionOf(id: EntityId, ctx: TickContext): TileIndex {
   const p = ctx.world.entities.get(id, C.Position);
   if (!p) return -1;
@@ -1317,7 +1322,7 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
       const done = shutBetween(P, alive, ctx) || wreckParty(partyId, P, alive, ctx) || freezesForNothing(P, alive, ctx);
       tellFrost(partyId, P, ctx);
       // 18 § Siege breakers: breaker work that makes progress holds the clock, up to BREAKER_HOLD_DAYS.
-      if (done || ctx.tick - P.stateSince >= loiterDays(P.purpose, P.aim) * TICKS_PER_DAY + loiterHeld(P)) {
+      if (done || ctx.tick >= loiterEnds(P)) {
         P.state = 'retreat';
         P.stateSince = ctx.tick;
         P.outcome = P.loot.length > 0 ? 'looted' : 'withdrew';

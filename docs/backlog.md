@@ -22,7 +22,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1823 | [A garden, and flowers that one can see](work/T-1823-a-garden.md) | [play-test 60](../reports/audits/2026-12-27-playtest-60.md) | — | open |
 | T-1829 | [What can be made on top](work/T-1829-what-can-be-made-on-top.md) | the owner, 2026-12-27 | — | open |
 | T-1848 | [The picks go to the wrong hands](work/T-1848-the-picks-go-to-the-wrong-hands.md) | [play-test 62](../reports/audits/2026-12-28-playtest-62.md) | — | open |
-| T-1849 | [One by one against a raid that waits](work/T-1849-one-by-one-against-a-raid-that-waits.md) | [play-test 62](../reports/audits/2026-12-28-playtest-62.md) | — | open |
 | T-1850 | [A harvest that is always next week](work/T-1850-a-harvest-that-is-always-next-week.md) | [play-test 62](../reports/audits/2026-12-28-playtest-62.md) | — | open |
 | T-1851 | [The dead one who is always late](work/T-1851-the-dead-one-who-is-always-late.md) | [play-test 62](../reports/audits/2026-12-28-playtest-62.md) | — | open |
 | T-1852 | [Small words of the first year](work/T-1852-small-words-of-the-first-year.md) | [play-test 62](../reports/audits/2026-12-28-playtest-62.md) | — | open |
