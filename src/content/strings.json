@@ -319,6 +319,7 @@
   "confirm.c_slaughter_animal": "Slaughter {animal}? It will be butchered for meat, hide and bone.",
   "confirm.c_slaughter_herd": "Slaughter {animals}? They will be butchered for meat, hide and bone.",
   "confirm.c_sortie_artifact": "{dwarf} bears {artifact} ({value} ☼). If {dwarf} falls there, it stays there. Let it go along?",
+  "confirm.c_sortie_hopeless": "We won {n} of {of} tries, and {gone} of the {party} usually do not come home. Send them?",
   "confirm.c_sortie_odds": "In {n} of {of} tries nobody came home. Send them?",
   "confirm.c_sortie_robs": "{people} will not trade with us for two years, and will not forget. Their regard for us falls from {now} to {after}. Send them?",
   "confirm.c_sortie_robs_deep": "{people} will not trade with us for two years, and will not forget. Their regard for us falls from {now} to {after}, and while it is so low no caravan of theirs comes at all. Send them?",
