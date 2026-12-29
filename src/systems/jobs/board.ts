@@ -1449,12 +1449,12 @@ export class JobBoard implements JobsApi, JobSink {
     if (this.world.entities.alive(itemId)) this.emit({ type: 'ItemReleased', itemId, jobId });
   }
 
-  /** Undelivered reservations lapse; delivered build/workshop inputs stay with the job. */
+  /** Undelivered reservations of a job that nobody has lapse; delivered build/workshop inputs stay with the job. */
   private lapseReservations(): void {
     for (const id of this.ids) {
       const job = this.jobs.get(id) as Job;
       const until = job.data['reserveUntil'];
-      if (job.state !== 'open' || typeof until !== 'number' || until > this.now) continue;
+      if ((job.state !== 'open' && job.state !== 'blocked') || typeof until !== 'number' || until > this.now) continue;
       this.releaseReservations(job, true);
     }
   }
