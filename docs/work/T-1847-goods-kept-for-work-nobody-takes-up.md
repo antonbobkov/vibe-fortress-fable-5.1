@@ -13,3 +13,7 @@ No other job may use them meanwhile. How often a player meets this is not known:
 
 - Either goods kept for open work go free after some days in which nobody took it up, or the game says that the work holds them.
 - A test for the case chosen, and 11 says so.
+
+## Found and done
+
+- They go free after `GOODS_KEPT_DAYS` (3) mornings in a row (11 § Job steps, *Goods kept for work*), three to four days after the last claim. Not from work that waits for its next material, for a foe or a danger to go, nor under a `hearth` alert.

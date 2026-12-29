@@ -13,6 +13,8 @@ export const CANDIDATE_LIMIT = 32;
 /** Tiles of horizontal distance one z-level counts as. */
 export const Z_DISTANCE_WEIGHT = 6;
 export const RESERVE_KEEP_TICKS = 600;
+/** § Job steps, *Goods kept for work*: so many mornings one after another nobody has taken the work up, and what was brought to it goes free (unmeasured). */
+export const GOODS_KEPT_DAYS = 3;
 /** § Labors, Trades left to better hands: the level from which a dwarf is better than a Novice at a trade. */
 export const SKILLED_LEVEL = 4;
 /** A job held by a worker away from work this long goes back to the board (unmeasured). */
