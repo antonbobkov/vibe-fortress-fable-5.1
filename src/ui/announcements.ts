@@ -1163,10 +1163,10 @@ export class AnnouncementLog {
     return name === '' ? this.strings.get('announce.immigrants_heard.the_room', { room }) : this.strings.get('announce.immigrants_heard.whose_room', { name, room });
   }
 
-  /** 21 § Arrival, Their work: that newcomers left some trades to better hands. */
-  private tradesTail(fields: Record<string, unknown>, type: string, readers: ReaderSet): string | null {
-    if (type !== 'ImmigrantsArrived' || !immigrantIds(fields).some((id) => (readers.entities.get(id, C.Labors)?.left?.length ?? 0) > 0)) return null;
-    return this.strings.get('announce.immigrants_trades');
+  /** 21 § Arrival, Their work: a line of its own says that newcomers left some trades to better hands. */
+  private tradesLeft(fields: Record<string, unknown>, readers: ReaderSet, tick: number): void {
+    const n = immigrantIds(fields).filter((id) => (readers.entities.get(id, C.Labors)?.left?.length ?? 0) > 0).length;
+    if (n > 0) this.append('note', this.strings.get('announce.immigrants_trades', { n }), tick, undefined, undefined, 'announce.immigrants_trades');
   }
 
   /** 21 § Evaluation: what a wave had heard of: a midwinter feast, a fine room, or both; and a traveller who stays. */
@@ -1725,8 +1725,7 @@ export class AnnouncementLog {
     const own = stay.length > 0 ? this.strings.get('announce.alert_changed.stay', { n: stay.length, squads: this.squadNames(readers, stay) }) : raidArrival(fields) ? beastTail(this.strings, this.registry, readers, fields, String(params['name'] ?? '')) ?? calmTail(this.strings, readers) : this.beastWarnedTail(fields) ?? this.carvingTail(event) ?? this.spentTail(fields, readers) ?? this.revenantTail(event, readers) ?? this.feastTail(fields, event.type, readers) ?? this.depotTail(event, readers) ?? this.roomTail(event, readers);
     // 27: who of ours is out and does not know of it.
     const abroad = event.type === 'ThreatWarning' ? awayWarned({ readers, registry: this.registry, strings: this.strings }) : null;
-    const tails = [abroad, own, this.tradesTail(fields, event.type, readers)].filter((part) => part !== null);
-    const tail = tails.length === 0 ? null : tails.join(' ');
+    const tail = own === null ? abroad : abroad === null ? own : `${abroad} ${own}`;
     const text = tail === null ? said : `${said} ${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
@@ -1776,6 +1775,7 @@ export class AnnouncementLog {
     if (pet !== undefined && readers.entities.has(pet, C.Creature)) done.line.subject = pet;
     // 21 § Registrations: the newcomers a named wave's line names, in its order.
     if (key === 'announce.immigrant_named' || key === 'announce.immigrants_named') done.line.named = immigrantIds(fields);
+    if (event.type === 'ImmigrantsArrived') this.tradesLeft(fields, readers, tick);
     if (event.type === 'MidwinterFeast') this.feastMourned(stringsOf(fields['names']), tick, focus);
     if (dwarfDeath && typeof creatureId === 'number') this.rememberDeath(creatureId, done.line, key, params, tick);
     return done;
