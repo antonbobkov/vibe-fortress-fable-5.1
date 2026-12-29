@@ -37,7 +37,7 @@ describe('T-1837 a hospital has bandages of itself', () => {
     const f = hall('t1837-makes', ['clothier', 'carpenter'], 5, 12);
     f.w.until(() => f.orders().length > 0, TICKS_PER_DAY + 20);
     expect(f.orders()).toEqual(['hospital 1 bandage', 'hospital 1 splint', 'hospital 2 crutch']);
-    expect(f.lines()[0]).toContain("Ordered at Clothier's shop");
+    expect(f.lines()).toEqual(["Ordered at Clothier's shop #1: bandages."]);
     f.w.until(() => f.items.count('bandage') >= 4 && f.items.count('splint') >= 4 && f.items.count('crutch') >= 2, 3 * TICKS_PER_DAY);
     expect(f.items.count('cloth')).toBe(4);
     f.midnight();
