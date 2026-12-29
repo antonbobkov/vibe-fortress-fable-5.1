@@ -384,7 +384,7 @@ export function playDays(options: DaysOptions): DaysRun {
       const brain = ents().get(id, C.Brain);
       const needs = ents().get(id, C.Needs);
       if (brain === undefined || needs === undefined) continue;
-      const free = !b.isDown(id) && (ents().get(id, C.Worker)?.jobId ?? 0) === 0 && (brain.behavior === 'idle' || brain.behavior === 'social') && brain.activity !== 'Fighting' && alarm === 'calm' && !spirits.dayOff(id);
+      const free = !b.isDown(id) && world().readers.of<{ canWork(id: EntityId): boolean }>('17').canWork(id) && (ents().get(id, C.Worker)?.jobId ?? 0) === 0 && (brain.behavior === 'idle' || brain.behavior === 'social') && brain.activity !== 'Fighting' && alarm === 'calm' && !spirits.dayOff(id);
       const work = free ? open.find((job) => (b as unknown as Eligible).eligible(job, id)) : undefined;
       const idle = lasting(`idle ${id}`, work !== undefined);
       if (idle > TICKS_PER_DAY / 2) fault(`dwarf ${id} has stood idle ${(idle / TICKS_PER_DAY).toFixed(1)} days beside ${jobText(work!)} [${where(id)} || ${trail(id)}]`);

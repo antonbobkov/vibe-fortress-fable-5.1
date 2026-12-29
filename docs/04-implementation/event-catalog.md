@@ -178,7 +178,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ArtifactMade` | `itemId, name, makerId, quality, inspirationId, recipeId` | 10 (the last tick of an inspired work, after `ArtifactGained`) | 10 (a wish), 15, 24 (milestone, legend), ui |
 | `ArtifactHums` | `itemId, dwarfId, name` | 18 (an artifact that hums of a foe that hides, once for each foe or party; of a thief at most once in `HUM_REST_DAYS`) | 13 (`art.humDay`), ui |
 | `ArtifactStood` | `itemId, dwarfId, name` | 17 (a last stand: it keeps its wearer up, once a day) | 13 (`art.stoodDay`), ui |
-| `ItemRotStage` / `ItemRotted` | `id, stage` / `id` | 13 | ui (none) |
+| `ItemRotStage` / `ItemRotted` | `id, stage` / `id` | 13 | ui (none) / 11 |
 | `PowderSpoiled` | `tile, itemType, count` | 13 (water or rain spoiled blasting powder or a keg to wet powder), 19 (water spoiled a blast trap's keg) | ui |
 | `ItemAged` | `id, stage` | 13 (a stage gained in a working cellar) | ui (none) |
 | `MiasmaSpread` | `tiles[]` | 13 | 17 (infection modifier), ui |

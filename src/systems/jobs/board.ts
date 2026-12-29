@@ -3226,6 +3226,12 @@ export class JobBoard implements JobsApi, JobSink {
     if (held) this.trigger('missing_input');
   }
 
+  /** § Job steps: an item brought to a bench has rotted there (13). The work lets it go, and asks for a good one. */
+  itemRotted(itemId: EntityId): void {
+    const job = this.jobs.get(this.items.reservedFor?.(itemId) ?? 0);
+    if (job?.producer === 'workshops' && job.state !== 'completing' && job.inputs.some((input) => input.delivered.includes(itemId))) this.itemTaken(itemId);
+  }
+
   /**
    * `jobs.itemDestroyed(itemId)` (§ Job steps): 13 destroyed the item. Every job that lists it lets it go
    * in this call, as `ItemDestroyed` does at its dispatch, so an item destroyed while a system handles an
