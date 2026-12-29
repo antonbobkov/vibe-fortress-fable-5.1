@@ -187,87 +187,93 @@ class Watch {
 }
 
 /**
- * T-1836: every ambush played twice from one moment: while an ambush lies hidden on the map a load of the game runs beside it, with the
- * end of a stair held where the game does not hold it and the other way round, under the same commands of the script, to
- * `FORK_TICKS` after the ambush is sprung. Who died in each.
+ * T-1836: every ambush played four times from one moment: while an ambush lies hidden on the map three loads of the game run beside it,
+ * under the same commands of the script, to `FORK_TICKS` after the ambush is sprung: without the held end of a stair, without the front
+ * of a tile (T-1630), and without both. The game itself has both. Who died in each.
  */
 const FORK_TICKS = 1800;
-const flag = globalThis as { NO_STAIR?: boolean };
+const flag = globalThis as { NO_STAIR?: boolean; NO_FRONT?: boolean };
 interface Side { dead: [number, string, boolean][]; foes: number; held: number; onStair: number; trace: string[] }
+const ARMS = [[false, false], [true, false], [false, true], [true, true]] as const;
+const ARM_NAMES = ['rule', 'none', 'rule-nocap', 'none-nocap'];
 class Forks {
-  readonly rows: { sprung: number; party: number; size: number; soldiers: number; a: Side; b: Side }[] = [];
-  private b: HeadlessGame | null = null;
+  readonly rows: { sprung: number; party: number; size: number; soldiers: number; sides: Record<string, Side> }[] = [];
+  private beside: HeadlessGame[] = [];
   private row: Forks['rows'][number] | null = null;
+  private guards = new Set<number>();
   private inTick = false;
-  constructor(private readonly a: HeadlessGame, private readonly mainOff: boolean) {
-    flag.NO_STAIR = mainOff;
+  constructor(private readonly a: HeadlessGame) {
+    this.set(0);
     const { world } = a;
     const [step, apply, submit] = [world.step, world.applyCommand, world.submit];
     world.applyCommand = (c): ReturnType<typeof apply> => {
-      if (this.inTick || this.b === null) return apply.call(world, c);
-      const copy = structuredClone(c);
+      if (this.inTick || this.beside.length === 0) return apply.call(world, c);
+      const copies = this.beside.map(() => structuredClone(c));
       const r = apply.call(world, c);
-      this.b.world.applyCommand(copy);
+      this.beside.forEach((b, k) => b.world.applyCommand(copies[k]!));
       return r;
     };
-    world.submit = (c): void => { const copy = structuredClone(c); submit.call(world, c); this.b?.world.submit(copy); };
+    world.submit = (c): void => { const copies = this.beside.map(() => structuredClone(c)); submit.call(world, c); this.beside.forEach((b, k) => { b.world.submit(copies[k]!); }); };
     world.step = (): void => {
       this.inTick = true;
       try { step.call(world); } finally { this.inTick = false; }
-      if (this.b === null) return;
-      flag.NO_STAIR = !this.mainOff;
-      try { this.b.world.step(); } finally { flag.NO_STAIR = this.mainOff; }
-      if (this.row !== null) {
-        this.look(this.a, this.row.a);
-        this.look(this.b, this.row.b);
-        if (a.tick - this.row.sprung >= FORK_TICKS) { this.b = null; this.row = null; }
-      }
+      if (this.beside.length === 0) return;
+      this.beside.forEach((b, k) => { this.set(k + 1); try { b.world.step(); } finally { this.set(0); } });
+      const { row } = this;
+      if (row === null) return;
+      [this.a, ...this.beside].forEach((g, k) => { this.look(g, row, row.sides[ARM_NAMES[k]!]!); });
+      if (a.tick - row.sprung >= FORK_TICKS) { this.beside = []; this.row = null; }
     };
-    world.onEvents((batch) => { for (const e of batch) this.see(a, 'a', e as never); });
+    world.onEvents((batch) => { for (const e of batch) this.see(a, 0, e as never); });
   }
 
-  private see(g: HeadlessGame, side: 'a' | 'b', e: Record<string, unknown> & { type: string }): void {
+  private set(k: number): void { const arm = ARMS[k]!; flag.NO_STAIR = arm[0]; flag.NO_FRONT = arm[1]; }
+
+  private see(g: HeadlessGame, k: number, e: Record<string, unknown> & { type: string }): void {
     const { entities } = g.world;
-    if (side === 'a' && e.type === 'AmbushSprung' && this.b !== null && this.row === null) {
-      const members = entities.get(Number(e['partyId']), C.Party)?.members.length ?? 0;
+    if (k === 0 && e.type === 'AmbushSprung' && this.beside.length > 0 && this.row === null) {
       const none = (): Side => ({ dead: [], foes: 0, held: 0, onStair: 0, trace: [] });
-      this.row = { sprung: g.tick, party: Number(e['partyId']), size: members, soldiers: entities.with(C.Soldier).length, a: none(), b: none() };
+      this.guards = new Set(entities.with(C.Soldier));
+      this.row = { sprung: g.tick, party: Number(e['partyId']), size: entities.get(Number(e['partyId']) as never, C.Party)?.members.length ?? 0, soldiers: this.guards.size, sides: Object.fromEntries(ARM_NAMES.map((n) => [n, none()])) };
       this.rows.push(this.row);
     }
     if (e.type !== 'CreatureDied' || this.row === null) return;
+    const side = this.row.sides[ARM_NAMES[k]!]!;
     const kind = g.registry.table<{ id: string }>('creatures').byIndex(Number(e['species']))?.id;
-    if (kind === 'dwarf' && e['faction'] === 'fortress') this.row[side].dead.push([g.tick - this.row.sprung, String(e['cause']), entities.has(Number(e['id']), C.Soldier)]);
-    else if (String(e['faction']).startsWith('hostile')) this.row[side].foes += 1;
+    if (kind === 'dwarf' && e['faction'] === 'fortress') side.dead.push([g.tick - this.row.sprung, String(e['cause']), this.guards.has(Number(e['id']))]);
+    else if (String(e['faction']).startsWith('hostile')) side.foes += 1;
   }
 
-  private look(g: HeadlessGame, side: Side): void {
+  private look(g: HeadlessGame, row: Forks['rows'][number], side: Side): void {
     const { entities } = g.world;
     if (entities.with(C.Squad).some((id) => { const s = entities.get(id, C.Squad)?.stairEnd; return s !== undefined && g.tick - s.seen <= 1 && s.closed !== true; })) side.held += 1;
-    if (this.row !== null && (g.tick - this.row.sprung) % 20 === 0) {
+    if ((g.tick - row.sprung) % 20 === 0) {
       const at = (id: number): string => { const p = entities.get(id as never, C.Position); return p === undefined ? '-' : `${p.x},${p.y},${p.z}${entities.get(id as never, C.Body)?.conscious === false ? 'U' : ''}`; };
-      const ends = entities.with(C.Squad).map((id) => entities.get(id, C.Squad)?.stairEnd).filter((e) => e !== undefined).map((e) => `${JSON.stringify(g.map.unpack(e.tile))} since ${e.since - (this.row?.sprung ?? 0)}${e.closed === true ? ' closed' : ''}`);
+      const ends = entities.with(C.Squad).map((id) => entities.get(id, C.Squad)?.stairEnd).filter((e) => e !== undefined).map((e) => `${JSON.stringify(g.map.unpack(e.tile))} since ${e.since - row.sprung}${e.closed === true ? ' closed' : ''}`);
       const kills = entities.with(C.Squad).map((id) => entities.get(id, C.Squad)?.orders[0]?.kind ?? 'none');
-      side.trace.push(`${g.tick - this.row.sprung} S ${entities.with(C.Soldier).map((id) => `${at(id)}${entities.get(id, C.Soldier)?.onDuty === true ? '' : 'off'}`).join(' ')} F ${(entities.get(this.row.party as never, C.Party)?.members ?? []).map(at).join(' ')} E ${ends.join(';')} ${kills.join()}`);
+      side.trace.push(`${g.tick - row.sprung} S ${entities.with(C.Soldier).map((id) => `${at(id)}${entities.get(id, C.Soldier)?.onDuty === true ? '' : 'off'}`).join(' ')} F ${(entities.get(row.party as never, C.Party)?.members ?? []).map(at).join(' ')} E ${ends.join(';')} ${kills.join()}`);
     }
     const foes = new Set(entities.with(C.Hostile).flatMap((id) => { const p = entities.get(id, C.Position); return p === undefined || entities.get(id, C.Hostile)?.stealthed === true ? [] : [g.map.index(p.x, p.y, p.z)]; }));
     if (entities.with(C.Soldier).some((id) => { const p = entities.get(id, C.Position); if (p === undefined) return false; const t = g.map.index(p.x, p.y, p.z); return g.map.kindAt(t) >= 5 && g.map.kindAt(t) <= 6 && foes.has(t); })) side.onStair += 1;
   }
 
-  /** Between two pieces of play: a fresh load while an ambush lies hidden and none is being followed. */
+  /** Between two pieces of play: fresh loads while an ambush lies hidden and none is being followed. */
   between(): void {
     if (this.row !== null) return;
     const { entities } = this.a.world;
     const hidden = entities.with(C.Party).some((id) => { const p = entities.get(id, C.Party); return p?.purpose === 'ambush' && p.ambushSprung !== true && p.members.length > 0; });
-    this.b = hidden ? roundTrip(this.a).game : null;
-    const b = this.b;
-    b?.world.onEvents((batch) => { if (this.b === b) for (const e of batch) this.see(b, 'b', e as never); });
+    this.beside = hidden ? [1, 2, 3].map((k) => {
+      const { game } = roundTrip(this.a);
+      game.world.onEvents((batch) => { if (this.beside.includes(game)) for (const e of batch) this.see(game, k, e as never); });
+      return game;
+    }) : [];
   }
 }
 
 async function bot(seed: string, peril: number, years: number, isNew: boolean): Promise<Record<string, unknown>> {
   const w = threeYearsWorld(seed, peril);
   const watch = new Watch(w.game, isNew && process.env['W_BESIDE'] !== '0' ? { every: 41 * TICKS_PER_DAY, ticks: 1500 } : null, true);
-  const forks = isNew && process.env['W_STAIR'] !== undefined ? new Forks(w.game, process.env['W_STAIR'] === 'off') : null;
+  const forks = isNew && process.env['W_STAIR'] !== undefined ? new Forks(w.game) : null;
   const state = setupThreeYearsFortress(w);
   let failed: string | undefined;
   try {
