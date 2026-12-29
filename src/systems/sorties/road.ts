@@ -333,6 +333,11 @@ export class Road {
     return at >= 0 && to >= 0 && Math.max(Math.abs(map.xOf(at) - map.xOf(to)), Math.abs(map.yOf(at) - map.yOf(to))) <= MUSTER_NEAR && Math.abs(map.zOf(at) - map.zOf(to)) <= MUSTER_NEAR_LEVELS;
   }
 
+  /** The party has set out for the edge, and he is not about his place there yet. */
+  rises(s: Sortie | undefined, id: EntityId, ctx: Pick<TickContext, 'world'>): boolean {
+    return s?.state === 'leaving' && this.marchTile(s, id) >= 0 && !this.isNear(s, id, ctx);
+  }
+
   /** Whether one of the party can go at all: a dwarf nothing keeps at home, an animal that can carry. */
   private isAble(s: Sortie, id: EntityId, ctx: Hall): boolean {
     const { entities } = ctx.world;

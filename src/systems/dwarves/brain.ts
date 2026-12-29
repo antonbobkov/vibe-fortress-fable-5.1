@@ -1739,6 +1739,14 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
       return;
     }
   }
+  // *Who sets out*: the party goes on to the edge, and who slept meanwhile gets up unless he is too tired yet.
+  if (b.behavior === 'need' && b.activity === 'sleep' && ctx.readers.has('27') && (ctx.world.entities.get(id, C.Needs)?.rest ?? 0) < WANT.rest &&
+    ctx.readers.of<{ rises?(id: EntityId): boolean }>('27').rises?.(id) === true && marchCall(ctx, id) >= 0) {
+    host.activities.cancel(ctx, id);
+    select(host, ctx, id, b);
+    write(ctx, id, b);
+    return;
+  }
   // 18 § Cavern monsters, Keep out: who idles, talks or sleeps below leaves it; so does who is on the way down for a want.
   if ((b.behavior === 'idle' || b.behavior === 'social' || b.behavior === 'need') && b.activity !== FIGHTING_ACTIVITY && (leavesBelow(host, ctx, id, b) || (interrupted && !servingPressing && calledUp(ctx, id)))) {
     host.activities.cancel(ctx, id);
@@ -1853,7 +1861,9 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
     const threatPos = threatId !== 0 ? ctx.world.entities.get(threatId, C.Position) : undefined;
     const myPos = ctx.world.entities.get(id, C.Position);
     const threatGone = threatId === 0 || !ctx.world.entities.alive(threatId) || !threatPos || !myPos ||
-      (host.threatTile !== undefined && host.threatTile(id) < 0);
+      (host.threatTile !== undefined && host.threatTile(id) < 0) ||
+      // 27 § The muster, *A foe on the way*: one of a raid runs no farther than out of its sight.
+      (raidTile(ctx, id) >= 0 && !hasHostileInSight(ctx, id));
     if (threatGone) {
       host.clearThreat(id);
       reselect = true;
