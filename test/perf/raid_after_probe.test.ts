@@ -57,6 +57,8 @@ interface Ask {
   readonly shelters?: true;
   /** The odds: so many fights on the seeds of trials, and as many on those of other worlds' real raids. */
   readonly odds?: number;
+  /** Stop when the fight is over. */
+  readonly brief?: true;
 }
 
 const ASK = JSON.parse(process.env['RAID'] ?? 'null') as Ask | null;
@@ -248,6 +250,7 @@ describe.runIf(ASK !== null)('a raid followed home', () => {
           const end = trialEnd(real.result);
           say(`  the fight: ${end.outcome}, struck down ${end.down}, dead or lost ${end.gone}, taken ${end.taken}`);
           if (ask.odds !== undefined) ends('the same party, as it left, in other worlds', Array.from({ length: ask.odds }, (_, k) => trialEnd(new Pocket({ ...real.input!, seed: fightSeed(`w${k}`, ask.place, 1) }).seal())));
+          if (ask.brief === true) return;
         }
       }
       if (g.tick % TICKS_PER_DAY === 0) {
