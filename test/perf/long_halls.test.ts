@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 import { gameHeader, gameSections } from '@app/game-save';
 import type { HeadlessGame } from '@app/headless';
 import { writeSave } from '@app/save-manager';
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import { DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { compressor } from '@platform/compress';
 import { watchInvariants, type Finding } from '../scenarios/invariants';
@@ -48,6 +48,8 @@ class Watch {
   /** By year: what was made, by item type and quality, and what was given and taken in trade. */
   readonly madeYears: Record<string, number[]>[] = [];
   readonly tradeYears: { given: number; taken: number; trades: number }[] = [];
+  /** By year: the jobs done, by kind. */
+  readonly jobsYears: Record<string, number>[] = [];
   private readonly soldiers = new Map<number, number>();
   private readonly seenJobs = new Set<number>();
   private readonly at = new Map<number, { tile: string; since: number; told: number }>();
@@ -107,6 +109,10 @@ class Watch {
       const type = item === undefined ? '?' : this.game.registry.table<{ id: string }>('items').byIndex(item.type)?.id ?? '?';
       const made = ((this.madeYears[yearOf(tick)] ??= {})[type] ??= [0, 0, 0, 0, 0, 0]);
       made[Number(e['quality'])] = (made[Number(e['quality'])] ?? 0) + 1;
+    } else if (e.type === 'JobCompleted') {
+      const done = (this.jobsYears[yearOf(tick)] ??= {});
+      const kind = String(e['jobType']);
+      done[kind] = (done[kind] ?? 0) + 1;
     } else if (e.type === 'TradeCompleted') {
       const sum = (this.tradeYears[yearOf(tick)] ??= { given: 0, taken: 0, trades: 0 });
       sum.given += Number(e['givenValue']); sum.taken += Number(e['receivedValue']); sum.trades += 1;
@@ -156,7 +162,9 @@ class Watch {
       const body = entities.get(id, C.Body);
       const pain = body?.pain ?? 0;
       add('folk');
-      add(`at ${entities.get(id, C.Brain)?.behavior ?? '?'}`);
+      const brain = entities.get(id, C.Brain);
+      add(`at ${brain?.behavior ?? '?'}`);
+      if (brain?.behavior === 'work') add(`doing ${brain.activity}`);
       add('mood', moods.mood(id));
       add('pain', pain);
       if (pain > 0) add('in pain');
@@ -183,6 +191,24 @@ class Watch {
       all += value;
     }
     return { types, quality, buildings: Math.round(items.wealth() - all) };
+  }
+
+  /** What the hall has in store, by item type in units; and what lies about on no stockpile, stone apart from the rest, in things. */
+  private store(): Record<string, unknown> {
+    const { entities } = this.game.world;
+    const { core, stockpiles } = this.game.world.scheduler.byId('13') as unknown as { core: { counted(it: unknown): boolean; tileOf(id: number): number }; stockpiles: { stockpileAt(t: number): number } };
+    const stock: Record<string, number> = {};
+    const loose = { stone: 0, other: 0 };
+    for (const id of entities.with(C.Item)) {
+      const it = entities.get(id, C.Item);
+      if (it === undefined || !core.counted(it)) continue;
+      const type = this.game.registry.table<{ id: string }>('items').byIndex(it.type)?.id ?? '?';
+      stock[type] = (stock[type] ?? 0) + it.count;
+      if (it.containerId !== 0 || it.carriedBy !== 0 || (it.flags & (ItemFlag.Installed | ItemFlag.AtDepot | ItemFlag.Merchant | ItemFlag.Forbidden)) !== 0) continue;
+      const tile = core.tileOf(id);
+      if (tile >= 0 && stockpiles.stockpileAt(tile) === 0) loose[type === 'raw_stone' ? 'stone' : 'other'] += 1;
+    }
+    return { stock, loose };
   }
 
   private whoStands(): void {
@@ -230,14 +256,14 @@ class Watch {
     }
     const sorted = this.worst.sort((a, b) => b - a);
     this.years.push({ year: yearOf(game.tick) + 1, tick: game.tick, pop: this.folk().length, wealth: Math.round(game.world.readers.of<{ wealth(): number }>('13').wealth()), renown: Math.round(game.world.readers.of<{ renown(): number }>('18').renown()),
-      worth: this.worth(),
+      worth: this.worth(), ...this.store(),
       ms: Math.round((this.ms / Math.max(1, this.ticks)) * 1000) / 1000, median: sorted[sorted.length >> 1], p99: sorted[Math.floor(sorted.length / 100)], over: this.over, longest: sorted[0], kinds, ...size });
     this.ms = 0; this.ticks = 0; this.over = [0, 0, 0]; this.worst = [];
   }
 
   figures(): Record<string, unknown> {
-    const { deaths, raids, years, events, findings, oldJobs, stood, shadows, sprung, folkYears, madeYears, tradeYears } = this;
-    return { deaths, raids, years, findings: findings.map((f) => ({ inv: f.inv, cls: f.cls, count: f.count, first: f.firstTick, last: f.lastTick, samples: f.samples.slice(0, 3) })), oldJobs, stood, shadows, sprung, folkYears, madeYears, tradeYears, events };
+    const { deaths, raids, years, events, findings, oldJobs, stood, shadows, sprung, folkYears, madeYears, tradeYears, jobsYears } = this;
+    return { deaths, raids, years, findings: findings.map((f) => ({ inv: f.inv, cls: f.cls, count: f.count, first: f.firstTick, last: f.lastTick, samples: f.samples.slice(0, 3) })), oldJobs, stood, shadows, sprung, folkYears, madeYears, tradeYears, jobsYears, events };
   }
 }
 

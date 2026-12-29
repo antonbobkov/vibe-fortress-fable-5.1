@@ -14,10 +14,11 @@ The script began a cistern in hall p1-2 and never finished it. Its floodgate sto
 - A floodgate whose building has nothing left to be built of is ordered again; one that is broken or taken away before the brook comes in is placed again.
 - The way in that the Hearth alert names is closed once the alert is Calm and nobody hostile is on the map (`three_years_open_way.ts`): the wall or door under way there first, a door set to lock on alert, else a wall on the first floor inside, or a door where a wall would cut off part of the hall. It looks again once a day until the hall is shut. A way named only while the second line's doors stand open for the hall's own is remembered: in p3-1 a cave farm open to the hillside led to the stair's foot, and three raids looted the hall by it.
 - The gate's doors are ordered once, before every other order at the mason's (`orderDoors`). In p4-1 two studies, a slab and three coffins went before the standing door order; the gate stood without doors to day 62, and the raid of that day killed all eleven.
+- A way that a sapper dug is left to the rule that walls tunnels up, and a wall of the script's that cuts one of the hall's own off from the hearth is taken down.
 
-The last two were found by reading the first base sweep (run 52556264898), where the mend of the way in had not once been used.
+The way remembered from the alert and the gate's doors come of reading the first base sweep (run 52556264898), where the mend of the way in had not once been used; the last point comes of the second (52603825817).
 
-Tests: `test/unit/t1857-script-closes-open-hall.test.ts`, five, each failing without its mend.
+Tests: `test/unit/t1857-script-closes-open-hall.test.ts`, seven, each failing without its mend.
 
 ## The base sweep: the plan
 
@@ -45,6 +46,26 @@ Whole halls part company at the first changed roll, so a difference between two 
 
 Run 52556264898 is read as planned against f09211090, and the arms (run 52582674272) against it: the three share one script. It is no base for later sweeps, for the script has changed since. So the twelve halls are played once more on the mended script with the batch of 12-29 merged in (T-NEW faults in fights, in work, in drawing; play-test 63), and that run is the base. Nothing is concluded from the difference between the two but whether anything is broken.
 
+### Run 52603825817 is no base
+
+That second run (1b63191d6, the batch up to bfdc025f4) was read on 12-29 and is not used. The new rule for a way in walled the hall's own passage on the day the script's older rule filled in a sapper's tunnel, and shut in whoever was between the two: 95 dwarves died of thirst or hunger in six of the twelve halls (p1-1 32, p2-1 9, p2-3 39, p3-2 5, p4-2 1, p4-3 9), and none in the run before it. That is the script and not the game. Now a sapper's tunnel is left to the older rule, and a wall that cuts anybody off from the hearth is taken down again; a test for each.
+
+It also showed that a hall did 69 thousand jobs in nine years where it did 156 thousand the day before, and that the grown stood idle for a third to a half of Year 9. Hence the arm below.
+
+### The lasting base, and one arm: written before either is played
+
+**Base:** the twelve halls, nine years, on origin/t-batch-next at 05117c71e with this branch's mends. And p1-5 for five years, for T-1866: it must play to the end.
+
+**Arm `hauls`:** the same code with the four hauling mends of t-hunt-halls off (b69e8fcdb one rotten turnip in a barrel, 46970906c an artifact with no strongroom it can reach, 43a8aa805 the hospital's bucket, 8e0e76b26 the barrel behind a locked door). The question is whether what ended was hauling without end, or work that is now left undone.
+
+| Question | A finding if (base against `hauls`, 95 in 100 clear of zero) |
+|---|---|
+| Do these mends cause the fall? | hauls are down by more than half of the fall seen (87 thousand jobs a hall), and the idle share of Years 6 to 9 is up by 0.10 or more |
+| Harm: work left undone | any of these: all other jobs, tiles dug or things made down by more than a twentieth; meals or drink in store at the end of Years 5 to 9 down by more than a tenth; loose things (no stone) or rotten things at the end of Years 5 to 9 up by more than a tenth |
+| No harm | none of these, and the hauls down |
+
+What the interval holds to be zero is "not shown"; should a sum of harm be large and not shown, it is said so and not called good. That dwarves with nothing to do are dull is a matter of taste and is the owner's to judge; the numbers only say how much there is of it.
+
 ## Progress
 
-- 2026-12-29: the script's mend, its tests, the long halls and the plan are committed. The base sweep is run 52556264898 of Measure (six jobs: today and f09211090, two halls a job). The arms are the branches `t-new-base-arm-pain`, `-curve` and `-meals` (nine jobs, four halls a job), started when the base has two jobs or fewer to go. The arms are run 52582674272. The lasting base is started when a slot is free, and named here. Left: read all three with `scripts/halls-compare.mjs`, the report, `docs/balance-status.md`, CI.
+- 2026-12-29: the script's mend, its tests, the long halls and the plan are committed. The base sweep is run 52556264898 of Measure (six jobs: today and f09211090, two halls a job). The arms are the branches `t-new-base-arm-pain`, `-curve` and `-meals` (nine jobs, four halls a job), started when the base has two jobs or fewer to go. The arms are run 52582674272. Both are read. The run meant as the lasting base, 52603825817, is none (above).

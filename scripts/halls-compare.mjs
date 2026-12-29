@@ -77,6 +77,27 @@ row('Bought, thousands', (h) => sum(h.tradeYears, (t) => (t.taken ?? 0) / 1000))
 row('Things crafted', (h) => sum(h.madeYears, (m) => Object.values(m).flat().reduce((s, x) => s + x, 0)));
 row('Masterworks crafted', (h) => sum(h.madeYears, (m) => Object.values(m).reduce((s, q) => s + (q[5] ?? 0), 0)));
 row('Jobs done', (h) => sum(h.events.JobCompleted, (x) => (typeof x === 'number' ? x : 0)));
+const jobs = (h, kinds) => sum(h.jobsYears, (j) => Object.entries(j).reduce((x, [kind, n]) => x + (kinds(kind) ? n : 0), 0));
+const HAULS = /^haul_/;
+const DIGS = new Set(['dig', 'channel', 'carve_stairs', 'carve_ramp']);
+head('Jobs, all years');
+row('hauls', (h) => jobs(h, (k) => HAULS.test(k)));
+row('all other jobs', (h) => jobs(h, (k) => !HAULS.test(k)));
+row('tiles dug', (h) => jobs(h, (k) => DIGS.has(k)));
+for (const kind of [...new Set(seeds.flatMap((s) => [a.get(s), b.get(s)].flatMap((h) => (h.jobsYears ?? []).flatMap((j) => Object.keys(j ?? {})))))].sort()) row(kind, (h) => jobs(h, (k) => k === kind));
+const doing = [...new Set(seeds.flatMap((s) => [a.get(s), b.get(s)].flatMap((h) => (h.folkYears ?? []).flatMap((f) => Object.keys(f ?? {})))))].filter((k) => k.startsWith('doing '));
+head('What the grown do at work, share of all their time');
+for (const key of doing.sort()) row(key.slice(6), share(key));
+for (const [name, key] of [['Idle', 'at idle'], ['At work', 'at work']]) {
+  head(`${name}, share of the grown`);
+  for (let y = 0; y < years; y += 1) row(`Year ${y + 1}`, (h) => (h.folkYears?.[y] === undefined ? NaN : (h.folkYears[y][key] ?? 0) / h.folkYears[y].folk));
+}
+const units = (y, of) => (y.stock === undefined ? NaN : Object.entries(y.stock).reduce((x, [type, n]) => x + (of(type) ? n : 0), 0));
+for (const [name, of] of [['Meals in store', (y) => units(y, (t) => /_meal$/.test(t))], ['Drink in store', (y) => units(y, (t) => t === 'drink')],
+  ['Loose things, no stone', (y) => y.loose?.other ?? NaN], ['Loose stones', (y) => y.loose?.stone ?? NaN], ['Rotten things', (y) => units(y, (t) => t === 'rotten')]]) {
+  head(name);
+  for (let y = 0; y < years; y += 1) row(`Year ${y + 1}`, (h) => (h.years[y] === undefined ? NaN : of(h.years[y])));
+}
 const last = (h) => h.years.at(-1).worth;
 head('Wealth at the end, thousands');
 const types = new Map();
