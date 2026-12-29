@@ -23,3 +23,25 @@ After a wave into a hall with a skilled cook and a smith, the cook and the smith
 ## How to reproduce
 
 `s29-au1-y5-end` in the main checkout's `out/t-playtest-61-saves/`: nine have just come. [l].
+
+## Decision
+
+- Idea 1. A grown newcomer to a hall of 20 grown dwarves or more (`TRADES_FROM_ADULTS`) has hauling, cleaning, building and farming, and every trade he has any skill in. Any other trade is off if somebody of the hall has it on and is better than Novice at it (level 4). The rest stays on. Hunting keeps its own rule.
+- The labors left off are kept with the dwarf. When the last good hand of such a trade dies, all who had left it take it up, and the log says so.
+- What the player sets by hand is never turned again. Dwarves already in the hall keep their table.
+- A note in the log after the wave says it in one line.
+
+## Replay and halls
+
+From `s27-su21-y5-called-off` through the wave of nine: each grown newcomer left 12 to 14 labors to better hands. `s29` itself was not replayed: its nine are in the hall already, and keep their table.
+
+Two scripted halls of five years, with the rule and without (measure run 52431792241):
+
+| Hall | Rule | Living adults | Deaths | Jobs done | Tiles dug | Wealth | Miners |
+|---|---|---|---|---|---|---|---|
+| p0-1 | on | 74 | 0 | 53451 | 5441 | 213870 | 17 |
+| p0-1 | off | 74 | 0 | 55192 | 5762 | 177693 | 64 |
+| p2-1 | on | 73 | 5 | 49145 | 3788 | 121131 | 10 |
+| p2-1 | off | 73 | 10 | 53543 | 5154 | 112251 | 49 |
+
+Food and drink held in all four. With fewer miners less was dug, by a quarter in p2-1; a player who digs a lot turns mining on for more dwarves. Two halls are too few to say anything of the deaths or the wealth.
