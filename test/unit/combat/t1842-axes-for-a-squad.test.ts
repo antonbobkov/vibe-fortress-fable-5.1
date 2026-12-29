@@ -49,7 +49,7 @@ describe('T-1842: axes and picks for a squad beside workers who have none', () =
       h.look();
       expect(h.armed()).toBe(3);
       expect(armedLines(h.ctx, h.squad())?.stock).toContain(said);
-      expect(gearRow(h.ctx, h.squad(), 'weapon', tool)).toBe(`${tool} (2, all kept for work, current)`);
+      expect(gearRow(h.ctx, h.squad(), 'weapon', tool)).toBe(`${tool} (2, all for work, current)`);
       const before = h.soldiers.map(h.held);
       h.look();
       expect(h.soldiers.map(h.held), 'nobody swaps').toEqual(before);

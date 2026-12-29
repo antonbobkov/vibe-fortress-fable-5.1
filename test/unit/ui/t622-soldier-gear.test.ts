@@ -138,9 +138,9 @@ describe('T-622 the armed line, the stock counts and the dwarf inspector', () =>
   it('the weapon and armor lists count what is free in stock, and say which of it is a tool', () => {
     const weapons = openList('weapon');
     // The embark brings an axe and two picks, all tools a worker takes first, and the hunter's crossbow.
-    expect(weapons).toContain('any (3, all kept for work)');
-    expect(weapons).toContain('axe (1, kept for work)');
-    expect(weapons).toContain('pick (2, all kept for work)');
+    expect(weapons).toContain('any (3, all for work)');
+    expect(weapons).toContain('axe (1, for work)');
+    expect(weapons).toContain('pick (2, all for work)');
     expect(weapons).toContain('crossbow (1)');
     expect(weapons).toContain('spear (0, current)');
     expect(openList('armor')).toEqual(expect.arrayContaining(['any (0, current)', 'metal (0)', 'leather (0)']));

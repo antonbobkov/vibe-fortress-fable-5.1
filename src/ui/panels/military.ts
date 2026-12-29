@@ -133,7 +133,9 @@ export function armedLines(ctx: PanelContext, squad: SquadWithId): { readonly te
   const stock = weaponStock(readers, registry, wanted, wanted === 'any' ? ranged : undefined);
   let stockText: string | null = null;
   if (lacking && stock.kept > 0 && stock.free - stock.kept - stock.training <= 0) {
-    stockText = stock.tools.map((tool) => strings.get(tool.category === 'tool/axe' ? 'ui.military.kept_axes' : 'ui.military.kept_picks', { n: tool.free, k: tool.lacking })).join(' ');
+    const tool = stock.tools[0];
+    stockText = wanted === 'any' || tool === undefined ? strings.get('ui.military.no_weapon_but_kept', { weapon: noun, n: stock.kept })
+      : strings.get(tool.category === 'tool/axe' ? 'ui.military.kept_axes' : 'ui.military.kept_picks', { n: tool.free, k: tool.lacking });
   } else if (lacking && stock.free - stock.kept - stock.training <= 0) {
     // Any class is made in too many places to name them: the line then names none.
     const where = wanted === 'any' ? '' : whereWeaponMade(strings, registry, wanted, readers);
@@ -290,7 +292,7 @@ export function squadStatus(ctx: PanelContext, squad: SquadWithId): { readonly t
   return { text, alert: counts.has('down') || counts.has('fled') };
 }
 
-/** A gear list's row: "spear (0)", "axe (5, 2 kept for work)", "sword (3, one wooden)", "any (4, 3 kept for work, one wooden)", "any (4, current)" (`ui-screens/panels.md` § Military). */
+/** A gear list's row: "spear (0)", "axe (5, 2 for work)", "sword (3, one wooden)", "any (4, 3 for work, one wooden)", "any (4, current)" (`ui-screens/panels.md` § Military). */
 export function gearRow(ctx: PanelContext, squad: SquadWithId, kind: 'weapon' | 'armor', value: string): string {
   const strings = ctx.strings;
   const details: string[] = [];
