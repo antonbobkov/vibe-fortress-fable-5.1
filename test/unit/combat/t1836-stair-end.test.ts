@@ -12,13 +12,13 @@ import { TestWorld } from '../../scenarios/test-world';
 import { equip, makeSquad } from '../../scenarios/wild-squad-arena';
 
 /** Four soldiers in the hall, posted at the stair's head, and `n` goblins who stay `up` levels up the stair until they are let go. */
-function scene(o: { n?: number; up?: number; first?: readonly Command[] } = {}) {
+function scene(o: { n?: number; up?: number; above?: boolean; first?: readonly Command[] } = {}) {
   const w = new TestWorld({ seed: 'stair-end', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
   const ent = w.game.world.entities;
   digStair(w, 'cross');
-  const guards = Array.from({ length: 4 }, (_, k) => w.spawnDwarf({ at: w.index(FOOT.x + 5 + k, FOOT.y, FOOT.z), skills: { axe: 10, dodge: 10 } }));
+  const guards = Array.from({ length: 4 }, (_, k) => w.spawnDwarf({ at: w.index(FOOT.x + 5 + k, FOOT.y, o.above === true ? TOP : FOOT.z), skills: { axe: 10, dodge: 10 } }));
   for (const id of guards) equip(w, id, w.movement.tileOf(id), { weapon: ['axe', 'iron'], body: ['mail_shirt', 'iron'], head: ['helm', 'iron'] });
-  const squadId = makeSquad(w, 'The Cold Bolts', guards, false, w.index(FOOT.x, FOOT.y + 1, TOP));
+  const squadId = makeSquad(w, 'The Cold Bolts', guards, false, w.index(FOOT.x, FOOT.y + 1, o.above === true ? FOOT.z : TOP));
   for (const cmd of o.first ?? []) expect(w.game.world.applyCommand({ ...cmd, squadId }).ok).toBe(true);
   const perch = w.index(FOOT.x, FOOT.y, FOOT.z + (o.up ?? 3));
   const foes = Array.from({ length: o.n ?? 3 }, () => {
@@ -43,6 +43,15 @@ describe('T-1836 the end of a stair', () => {
     const { game } = s.w;
     const ctx = { readers: s.w.readers, registry: game.registry, strings: new Strings(game.registry) } as never;
     expect(squadStatus(ctx, { id: s.squadId, ...s.squad() } as never)?.text).toBe('Now: 4 at the foot of the stair, waiting for what comes down');
+  }, 60_000);
+
+  it('is its head for those who are on their way down', () => {
+    const s = scene({ above: true, up: TOP - FOOT.z - 3 });
+    s.stay(100);
+    const at = s.guards.map(s.at);
+    expect(at.every(([x, y, z]) => z === TOP - FOOT.z && Math.max(Math.abs(x), Math.abs(y)) === 1)).toBe(true);
+    expect(new Set(at.map(String)).size).toBe(4);
+    expect(s.w.events('SquadHoldsStair').map((e) => e['end'])).toEqual(['head']);
   }, 60_000);
 
   it('is where they strike who comes off it, and nobody goes up to him', () => {
