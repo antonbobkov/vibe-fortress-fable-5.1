@@ -7,3 +7,7 @@
 - The orders of a workshop that is gone wait until the script has built it again.
 
 **Check:** the hall above plays its five years.
+
+## Progress
+
+- 2026-12-29, branch t-new-base: `keepCoal` asks nothing of a smelter that is gone or not finished; the lavish order waits for the kitchen the same way. `rebuildLost` builds a lost workshop again once the alert is Calm and gives it its old orders, so the smelter of day 519, lost as the raid came, was due when the raid had gone. Test: `test/unit/t642-iron-for-steel.test.ts`, which fails without it. Left: the hall itself, played beside the lasting base.

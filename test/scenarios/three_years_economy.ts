@@ -287,6 +287,8 @@ export function fuelToHand(w: TestWorld, smelter: number): number {
 export function keepCoal(w: TestWorld, state: FortressState, smelter: number, day: number): void {
   const { phases } = state.economy;
   const ent = w.game.world.entities;
+  // T-1866: a smelter that raiders wrecked, or one not finished yet, takes no orders: they wait until it is built again (`rebuildLost`).
+  if (ent.get(smelter, C.Workshop) === undefined) return;
   const recipes = w.game.registry.table('recipes');
   const orders = (): readonly { recipe: number }[] => ent.get(smelter, C.Workshop)?.orders ?? [];
   const items = w.readers.of<ItemsReader>('13');
@@ -3233,7 +3235,7 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
     }
   }
   const kitchen = state.placedIds['kitchen'];
-  if (kitchen && state.orderedWorkshops.has('kitchen') && !phases.has('lavish') && items.count('easy_meal') >= EASY_MEALS_STOCKED) {
+  if (kitchen && state.orderedWorkshops.has('kitchen') && w.game.world.entities.get(kitchen, C.Workshop) !== undefined && !phases.has('lavish') && items.count('easy_meal') >= EASY_MEALS_STOCKED) {
     phases.add('lavish');
     order(w, kitchen, 'cook_lavish_meal', 120);
     const last = (w.game.world.entities.get(kitchen, C.Workshop)?.orders.length ?? 1) - 1;
