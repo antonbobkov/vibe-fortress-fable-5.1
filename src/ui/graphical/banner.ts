@@ -269,8 +269,8 @@ function overlaps(a: Rect, b: Rect): boolean {
  */
 export class RaidBanner {
   private raid: { readonly partyId: EntityId; readonly line: LogLine } | null = null;
-  /** The arrival line of the last banner opened: the banner is its news, so the feed never shows it as a card. */
-  private told: LogLine | null = null;
+  /** The arrival lines of the banners opened: the banner is their news, so the feed never shows them as cards. */
+  private told = new WeakSet<LogLine>();
   /** Whether the banner was drawn in the last frame: only then does `Esc` close it. */
   private drawn = false;
   private rect: Rect | null = null;
@@ -279,13 +279,15 @@ export class RaidBanner {
   /** A raid's danger line came: its banner opens, in place of any other. */
   open(partyId: EntityId, line: LogLine): void {
     this.raid = { partyId, line };
-    this.told = line;
+    this.told.add(line);
   }
 
-  /** The log less the line a banner told (the lines the feed watches): its card would say what the banner says. */
+  /**
+   * The log less the lines a banner told (the lines the feed watches): a card would say what the banner says, and that of
+   * an earlier raid would come as news when the next raid's banner opens.
+   */
   feedLines(lines: readonly LogLine[]): readonly LogLine[] {
-    const told = this.told;
-    return told === null || !lines.includes(told) ? lines : lines.filter((l) => l !== told);
+    return lines.some((l) => this.told.has(l)) ? lines.filter((l) => !this.told.has(l)) : lines;
   }
 
   /** The party of the raid whose banner waits to be shown or is showing, or null. */
@@ -445,6 +447,6 @@ export class RaidBanner {
   /** A new or loaded fortress: no banner of the one before. */
   reset(): void {
     this.close();
-    this.told = null;
+    this.told = new WeakSet();
   }
 }
