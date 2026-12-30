@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deepholm Daily Dec 29</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#f6f3ee;--fg:#211d18;--mute:#6b6257;--card:#fffdf9;--line:#e2dbd0;--accent:#9a4b16;--ok:#2f6b3a;--warn:#8a5a00;--ask:#2c4f86;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#15130f;--fg:#ece6dc;--mute:#a59b8d;--card:#1e1b16;--line:#352f27;--accent:#e08a4a;--ok:#7cc48a;--warn:#e0b45a;--ask:#8fb3ef;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 Inter,system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+h1{font:600 26px/1.2 "IBM Plex Mono",monospace;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 24px;max-width:68ch}
+h2{font:600 13px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:34px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+ul{padding-left:20px;margin:0;max-width:72ch}li{margin:6px 0}
+a{color:var(--accent)}
+.tag{font:600 11px "IBM Plex Mono",monospace;padding:1px 6px;border-radius:3px;border:1px solid currentColor;margin-right:6px;white-space:nowrap}
+.fix{color:var(--warn)}.keep{color:var(--ok)}.ask{color:var(--ask)}
+figure{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}
+figure img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:3px;background:#000}
+figcaption{color:var(--mute);font-size:13.5px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:0 16px}
+code{font:13px "IBM Plex Mono",monospace;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:0 4px;overflow-wrap:anywhere}
+figure img{cursor:zoom-in}
+#lb{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+#lb[hidden]{display:none}
+#lb img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.snd audio{display:block;width:min(100%,420px);margin:4px 0 10px}
+</style>
+<script>
+/* Lightbox: click any picture or clip to see it full screen; click, Esc or Back closes. Kept in <head> so it is copied with the head. */
+document.addEventListener('click',function(e){
+  var lb=document.getElementById('lb');
+  if(lb&&!lb.hidden&&lb.contains(e.target)){lb.hidden=true;if(document.fullscreenElement)document.exitFullscreen().catch(function(){});return}
+  var i=e.target.closest&&e.target.closest('figure img');if(!i)return;
+  if(!lb){lb=document.createElement('div');lb.id='lb';lb.hidden=true;lb.appendChild(document.createElement('img'));document.body.appendChild(lb)}
+  lb.firstChild.src=i.src;lb.firstChild.alt=i.alt;lb.hidden=false;
+  if(lb.requestFullscreen)lb.requestFullscreen().catch(function(){});
+});
+document.addEventListener('keydown',function(e){var lb=document.getElementById('lb');if(e.key==='Escape'&&lb)lb.hidden=true});
+document.addEventListener('fullscreenchange',function(){var lb=document.getElementById('lb');if(lb&&!document.fullscreenElement)lb.hidden=true});
+</script>
+</head>
+<body>
+<main>
+<h1>Deepholm daily · 29 Dec</h1>
+<p class="sub">Two halls played, 89 faults mended, and the verdict on the week of light testing. Click any picture to see it full screen.</p>
+
+<h2>1 · Two halls</h2>
+<p><b>The middle years are good.</b> A hall of 55 grew to 75 dwarves in a year and a half. Most weeks asked for a decision, and most decisions mattered. The danger is outside: two hordes, 63 goblins, killed nobody, while ambushes and beasts killed ten.</p>
+<figure><img src="keg.webp" alt="Clip of goblins crowded in the snow before a powder keg goes off among them"><figcaption>The horde and its own powder keg (clip). "The powder keg that a goblin warrior carried has gone off in the heat of a fire." 33 of 34 were dead by evening.</figcaption></figure>
+<figure><img src="ambush.webp" alt="Clip of dwarves fighting goblins beside a wood pile in the snow"><figcaption>One dwarf held out alone for two hours at the wood pile. Then fourteen came running (clip).</figcaption></figure>
+<p><b>An old hall is too safe.</b> With 105 dwarves in its eleventh year, it beat a horde, a siege of 64 and a rime wyrm for one life in all, in a passage one tile wide. 40 to 59 dwarves had nothing to do.</p>
+<figure><img src="wyrm.webp" alt="Clip of armed dwarves around a rime wyrm"><figcaption>The rime wyrm (clip).</figcaption></figure>
+
+<h2>2 · Was light testing worth it? Yes.</h2>
+<ul>
+<li><b>Faster:</b> about two and a half times the code of a usual week, with twice the agents.</li>
+<li><b>Not broken:</b> six hunts for faults today found 89, all mended. 28 came with the week, 60 are older, and one is a bit of both. None crashed the game.</li>
+<li><b>The worst were mostly old</b> and had passed the full tests of their day. "Saved" was said when nothing was saved. A second hall started in the same sitting could be lost without a question. A dwarf without legs starved beside full stores.</li>
+<li><b>We would do it again,</b> with a day of hunting after each such week.</li>
+</ul>
+
+<h2>3 · New in the game</h2>
+<ul>
+<li><b>The guests are gone,</b> and the snowed-in traveller with them, as you asked. A design page keeps how they worked.</li>
+<li><b>Fewer dwarves die:</b> 15 a hall in nine years, where it was 35 on the 27th. Soldiers now hold the landing of a stair, and half as many civilians die in an ambush.</li>
+<li><b>Help inside the doors.</b> Under the Hearth alarm, soldiers go to a dwarf who is attacked inside, and never out into the open. Deaths in such ambushes fell by half.</li>
+<li><b>No more endless carrying.</b> Four faults had dwarves carry the same things over and over. Now four of five trips are gone, and a hall digs 25% more and makes 13% more in nine years.</li>
+<li><b>Old halls run smoother.</b> The stop at each new season was the automatic save: 0.6 seconds, now 0.15.</li>
+<li><b>The idle say what they wait for:</b>
+<figure><img src="idle.webp" alt="The units panel: 47 idle, and 3973 things wait for room. Every stockpile that takes them is full: lay another"><figcaption>With room for it all, idle dwarves went from about 40 to 2.</figcaption></figure></li>
+<li><b>Work that is cut off</b> is listed as stuck within the hour, and says why.</li>
+</ul>
+
+<h2>4 · In work tonight</h2>
+<ul>
+<li><b>Raiders do not notice when you open a locked door.</b> 34 stood outside open doors until they went home. This is mended, and we measure how much harder it makes raids before it goes in.</li>
+</ul>
+
+<h2>5 · Fun bits</h2>
+<ul>
+<li><span class="tag keep">keep</span>Both hordes of the middle years were undone by their own powder.</li>
+<li><span class="tag keep">keep</span>33 goblins stand and watch while their captain fights a duel.
+<figure><img src="duel.webp" alt="A crowd of goblins above, and their captain fighting a dwarf at the stair below"><figcaption>The horde stands above, and Captain Sneer Miregnash fights Embla at the stair.</figcaption></figure></li>
+<li><span class="tag ask">decide</span>The harvest fire was lit on an old battlefield, where the dead get up at night. Four of 63 came to the feast. Keep it as a dark joke and say so the day before, or choose better ground?
+<figure><img src="harvest.webp" alt="Clip of a bonfire at night with the dead rising around it"><figcaption>Harvest evening (clip).</figcaption></figure></li>
+<li><span class="tag ask">decide</span>A caravan that is lost near your hall makes you rich, and its beasts starve in their crates.</li>
+</ul>
+
+<h2>6 · Questions for you</h2>
+<ol>
+<li><span class="tag ask">decide</span><b>What should threaten a grown hall?</b> Five options on one page. The need has grown: with the carrying gone, a third of the dwarves in an old hall stand idle, where it was one in seven. We suggest 1, 2, then 4. <a href="designs/2026-12-29-danger-for-a-grown-hall.html">Read it</a></li>
+<li><span class="tag ask">decide</span><b>Measure the game every night?</b> It runs on GitHub while you sleep, and shows slow changes in how hard the game is. We suggest yes.</li>
+<li><span class="tag ask">decide</span><b>Ask before the browser tab closes</b> on play that is not saved? We suggest yes.</li>
+<li><span class="tag ask">decide</span><b>The workshop's list:</b> A, B, C or D? We suggest D. <a href="../2026-12-27/designs/2026-12-27-workshop-list-mockups.html">Try them</a></li>
+<li><span class="tag ask">decide</span><b>Still open:</b> <a href="../2026-12-27/">flowers and a garden</a>; <a href="../2026-12-28/">a runner to a raid, a camp below, a bandage in the belt</a>; <a href="../2026-12-26/">the dead men's swords, the sally, the ASCII view</a>; <a href="../2026-12-25/">the looks of the raids, a great work, the Thane's word once a season</a>.</li>
+</ol>
+</main>
+</body>
+</html>
