@@ -45,6 +45,7 @@ import { SQUAD_NAME_MAX_CHARS } from '../constants';
 import { shelterCloth } from '../shelter-cloth';
 import { cutOff, SHUT_NEEDS, type ShutNeed } from '../shut-in';
 import type { BuildingsReader } from '@systems/buildings';
+import { hatchEnds } from '@systems/buildings/gate-sides';
 import type { JobsReader } from '@systems/jobs';
 import { dwarvesOf, fitName, isDown, professionOf } from './units';
 import { creatureGlyph } from './units-all';
@@ -428,7 +429,7 @@ export function alertDoors(readers: ReaderSet): AlertDoors {
   if (!readers.has('14')) return 'none';
   const buildings = readers.of<BuildingsReader>('14');
   let out: AlertDoors = 'none';
-  for (const id of buildings.byTag('door')) {
+  for (const id of [...buildings.byTag('door'), ...buildings.byTag('hatch')]) {
     const b = buildings.get(id);
     if (b === undefined || b.state !== 'built' || b.mode !== 'lock_on_alert') continue;
     if (buildings.mechanismState(id) === 'locked') return 'held';
@@ -557,6 +558,11 @@ export function stationReach(ctx: PanelContext, squad: SquadWithId): 'reach' | '
         if (label !== 0) join(-1 - t, label);
       }
     }
+  }
+  for (const t of buildings.alertHatches()) {
+    if (!buildings.lockedHatchAt(t)) continue;
+    const [first = 0, ...others] = hatchEnds(map, t, (i) => readers.pathing.labelOf(i, 'walker') !== 0).map((i) => readers.pathing.labelOf(i, 'walker'));
+    for (const label of others) join(first, label);
   }
   return find(from) === find(to) ? 'locked' : 'none';
 }

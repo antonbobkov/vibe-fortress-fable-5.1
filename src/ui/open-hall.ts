@@ -15,15 +15,17 @@ import { faceWords } from './raid-lines';
 import type { Strings } from './strings';
 
 /** "The hall still lies open at (82,44,z27): a wall or a door there would shut it.", or what else would; `says` begins it otherwise before an alert. */
-export function openHallSaid(strings: Strings, registry: Registry, readers: ReaderSet, open: OpenHall, says: HallSays = 'still'): { readonly key: string; readonly text: string } {
+export function openHallSaid(strings: Strings, registry: Registry, readers: ReaderSet, open: OpenHall, says: HallSays = 'still', set: 'door' | 'hatch' = 'door'): { readonly key: string; readonly text: string } {
   const { x, y, z } = readers.map.unpack(open.tile);
   const kind = readers.map.kindAt(open.tile);
   const door = open.doorId === 0 || !readers.has('14') ? undefined : readers.of<BuildingsReader>('14').get(open.doorId);
-  const key = door !== undefined ? (open.held ? 'announce.hall_open.held' : 'announce.hall_open.door')
+  const lid = door === undefined && readers.has('14') ? hatchOver(readers, open.tile) : undefined;
+  const key = lid !== undefined ? 'announce.hall_open.door' : door !== undefined ? (open.held ? 'announce.hall_open.held' : 'announce.hall_open.door')
     : kind === TileKind.Ramp ? 'announce.hall_open.ramp'
       : kind === TileKind.StairsDown || kind === TileKind.StairsUpDown || kind === TileKind.StairsUp ? 'announce.hall_open.stairs' : 'announce.hall_open';
-  const face = door === undefined ? '' : faceWords(strings, registry, readers, door.footprint[0] ?? open.tile, 'door', registry.table<{ id: string }>('materials').byIndex(door.material)?.id ?? '');
-  const hall = strings.get(`announce.hall_open.says.${open.rest === true ? 'rest.' : ''}${says}`);
+  const shuts = lid ?? door;
+  const face = shuts === undefined ? '' : faceWords(strings, registry, readers, shuts.origin, lid === undefined ? 'door' : 'hatch', registry.table<{ id: string }>('materials').byIndex(shuts.material)?.id ?? '');
+  const hall = strings.get(`announce.hall_open.says.${open.rest === true ? 'rest.' : ''}${says}`, { set: strings.get(`announce.hall_open.set.${set}`) });
   // T-1747: the hole is a wall, a door or a fortification that is not finished; a door on the way shuts it at once.
   const site = open.siteId === undefined ? undefined : readers.of<BuildingsReader>('14').get(open.siteId);
   if (site !== undefined) {
@@ -33,6 +35,14 @@ export function openHallSaid(strings: Strings, registry: Registry, readers: Read
     return { key: 'announce.hall_open.site', text: `${strings.get('announce.hall_open.site', { x, y, z, hall, what })}${waits}${lock}` };
   }
   return { key, text: strings.get(key, { x, y, z, face, hall }) };
+}
+
+/** An unlocked hatch over the stair or the ramp of the tile: locked, it shuts the way. */
+function hatchOver(readers: ReaderSet, tile: TileIndex): ReturnType<BuildingsReader['get']> {
+  const buildings = readers.of<BuildingsReader>('14');
+  const ramp = readers.map.kindAt(tile) === TileKind.Ramp;
+  const b = buildings.get(buildings.at(ramp ? tile + readers.map.w * readers.map.h : tile));
+  return b?.typeId === 'hatch' && b.state === 'built' ? b : undefined;
 }
 
 /** Why the log speaks of an open hall: the alert is up (`still`), its first Lock on alert door was set (`door`), a dig has opened it (`dug`), or the hole told last is shut and there is another (`next`). */
@@ -53,18 +63,18 @@ const DIG_JOBS: ReadonlySet<string> = new Set(['dig', 'channel', 'carve_stairs',
  * as a dig opens a hall that could be shut. And at any time as something is built, dug or locked by the hole told last,
  * when the way in is then another. The hall is looked at only then, and once a day while it lies open.
  */
-export function openHallNews(events: readonly GameEvent[], readers: ReaderSet, ui: HallMemory): { readonly open: OpenHall; readonly says: HallSays } | null {
+export function openHallNews(events: readonly GameEvent[], readers: ReaderSet, ui: HallMemory): { readonly open: OpenHall; readonly says: HallSays; readonly set?: 'hatch' } | null {
   if (!readers.has('18') || !readers.has('14')) return null;
   const threats = readers.of<ThreatsReader>('18');
   let raised = false;
-  let doorSet = false;
+  let doorSet: 'door' | 'hatch' | null = null;
   let day = false;
   let mended = false;
   const dug: TileIndex[] = [];
   for (const event of events) {
     const e = event as Readonly<Record<string, unknown>>;
     raised ||= (event.type === 'AlertChanged' && e['to'] === 'hearth') || (event.type === 'ThreatWarning' && (e['kind'] === 'raid' || e['kind'] === 'siege'));
-    doorSet ||= event.type === 'BuildingStateChanged' && e['state'] === 'lock_on_alert';
+    if (event.type === 'BuildingStateChanged' && e['state'] === 'lock_on_alert') doorSet ??= readers.of<BuildingsReader>('14').get(e['id'] as EntityId)?.typeId === 'hatch' ? 'hatch' : 'door';
     day ||= event.type === 'DayPassed';
     if (event.type === 'BuildingCompleted' || event.type === 'BuildingStateChanged') mended ||= byHole(readers, ui.hallHole, readers.of<BuildingsReader>('14').get(e['id'] as EntityId)?.footprint[0]);
     if (event.type === 'JobCompleted' && DIG_JOBS.has(String(e['jobType'])) && typeof e['target'] === 'number') dug.push(...opened(readers, e['target'], e['jobType'] === 'channel'));
@@ -84,15 +94,15 @@ export function openHallNews(events: readonly GameEvent[], readers: ReaderSet, u
     return found === null || found === 'shut' || found.open.tile === told ? null : { open: found.open, says: 'next' };
   }
   const joins = ui.hallShut === true && dug.some((tile) => joinsWays(readers, tile));
-  if (!(doorSet || joins || (day && ui.hallShut !== true)) || !hasAlertDoor(readers)) return null;
+  if (!(doorSet !== null || joins || (day && ui.hallShut !== true)) || !hasAlertDoor(readers)) return null;
   const was = ui.hallShut;
   const found = threats.hallWay();
   ui.hallShut = found === null ? null : found === 'shut';
   if (found === null || found === 'shut') return null;
-  const says = was === null ? (doorSet ? 'door' : 'still') : joins && found.way.some((tile) => dug.includes(tile)) ? 'dug' : null;
+  const says = was === null ? (doorSet !== null ? 'door' : 'still') : joins && found.way.some((tile) => dug.includes(tile)) ? 'dug' : null;
   if (says === null) return null;
   ui.hallHole = found.open.tile;
-  return { open: found.open, says };
+  return { open: found.open, says, ...(doorSet === 'hatch' ? { set: doorSet } : {}) };
 }
 
 /** Whether a tile lies by the hole told last: near enough that what was made there may have shut it. */
@@ -111,7 +121,7 @@ function opened(readers: ReaderSet, tile: TileIndex, channel: boolean): TileInde
 
 function hasAlertDoor(readers: ReaderSet): boolean {
   const buildings = readers.of<BuildingsReader>('14');
-  return buildings.byTag('door').some((id) => { const b = buildings.get(id); return b?.state === 'built' && b.mode === 'lock_on_alert'; });
+  return buildings.alertHatches().length > 0 || buildings.byTag('door').some((id) => { const b = buildings.get(id); return b?.state === 'built' && b.mode === 'lock_on_alert'; });
 }
 
 /**

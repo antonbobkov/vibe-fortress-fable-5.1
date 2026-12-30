@@ -4,16 +4,21 @@
  * hearth's x and y. A walled courtyard whose stair goes down to a hall that lies beyond the gate's far side once
  * had its open hillside taken for the inside: the danger line said every dwarf was shut out while every dwarf was
  * in the hall, and a dwarf out on the hillside did not hold the gate open.
+ *
+ * A hatch set to lock on alert is such a door laid flat: what it parts is the level it lies on and the one below,
+ * and what it shuts is a step and not a tile ({@link hatchCrossed}).
  */
 
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
+import { isSolidObstacle } from '@core/pathfinding';
+import type { MapReader } from '@core/readers';
 import type { TileIndex } from '@core/types';
 import { GATE_SEARCH_LIMIT } from './constants';
 
-/** A corridor door's two sides: the side the hearth reaches with the alert's doors shut, and the other. */
+/** A corridor door's two sides, or a hatch's: a tile of the side the hearth reaches with the alert's doors shut, and of the other (a hatch over a ramp may have several). */
 export interface GateSide {
   readonly inner: TileIndex;
-  readonly outer: TileIndex;
+  readonly outer: readonly TileIndex[];
   /** The layer of the search the inner side is in: 0 for the hearth's own, one more for each such door crossed. */
   readonly layer: number;
 }
@@ -38,6 +43,29 @@ export function corridorEnds(map: Map3D, tile: TileIndex, axis: 'x' | 'y'): [Til
   return axis === 'x' ? [map.offset(tile, -1, 0, 0), map.offset(tile, 1, 0, 0)] : [map.offset(tile, 0, -1, 0), map.offset(tile, 0, 1, 0)];
 }
 
+/** The map as 14 or the interface holds it. */
+type HatchMap = Pick<MapReader, 'w' | 'h' | 'kindAt' | 'index' | 'unpack' | 'inBounds'>;
+
+/**
+ * The tiles a hatch parts: what a walker stands on over it (its own tile on a stair; over a ramp, the walkable tiles
+ * the ramp leads up to) and the stair or ramp under it.
+ */
+export function hatchEnds(map: HatchMap, tile: TileIndex, walkable: (i: TileIndex) => boolean): TileIndex[] {
+  const under = tile - map.w * map.h;
+  if (under < 0) return [];
+  const { x, y, z } = map.unpack(tile);
+  const over = map.kindAt(under) !== TileKind.Ramp ? [tile]
+    : ([[0, -1], [-1, 0], [1, 0], [0, 1]] as const).flatMap(([dx, dy]) =>
+      (map.inBounds(x + dx, y + dy, z) && isSolidObstacle(map.kindAt(map.index(x + dx, y + dy, z - 1))) ? [map.index(x + dx, y + dy, z)] : []));
+  return [...over, under].filter(walkable);
+}
+
+/** The hatch tile a walker's step goes through: over the lower of its two ends, a stair's or a ramp's; -1 for a step on one level. */
+export function hatchCrossed(map: Pick<MapReader, 'w' | 'h'>, a: TileIndex, b: TileIndex): TileIndex {
+  const level = map.w * map.h;
+  return Math.floor(a / level) === Math.floor(b / level) ? -1 : Math.min(a, b) + level;
+}
+
 /** The walkable tiles around the hearth on its level (it stands on its own tile, which nobody walks). */
 export function hearthDoorstep(map: Map3D, hearth: TileIndex, walkable: (i: TileIndex) => boolean): TileIndex[] {
   const out: TileIndex[] = [];
@@ -54,13 +82,13 @@ export function hearthDoorstep(map: Map3D, hearth: TileIndex, walkable: (i: Tile
  * A breadth-first search over the walker graph from the hearth's doorstep that never steps onto `shut` (the
  * alert's doors, counted locked), in layers. Layer 0 is what the hearth reaches; at its end, each corridor door
  * of `doors` with exactly one passage tile reached has that tile for its inner side and the other for its
- * outer, and the outer tiles begin the next layer, and so on. A door with both reached in the same layer (there
+ * outer (of a hatch over a ramp, some reached and some not), and the outer tiles begin the next layer, and so on. A door with both reached in the same layer (there
  * is a way round it) or neither is left out, as is every door once the search has visited `GATE_SEARCH_LIMIT`
  * tiles. So the inner door of an airlock has the hall's side, and its outer door the vestibule's.
  */
 export function searchGateSides(
   start: readonly TileIndex[],
-  doors: ReadonlyMap<TileIndex, readonly [TileIndex, TileIndex]>,
+  doors: ReadonlyMap<TileIndex, readonly TileIndex[]>,
   shut: ReadonlySet<TileIndex>,
   walkable: (i: TileIndex) => boolean,
   steps: (i: TileIndex, fn: (to: TileIndex) => void) => void,
@@ -90,14 +118,14 @@ export function searchGateSides(
     for (let k = 0; k < frontier.length && !full; k += 1) steps(frontier[k] as TileIndex, visit);
     if (full) break;
     const outer: TileIndex[] = [];
-    for (const [door, [a, b]] of pending) {
-      const inA = layers.has(a);
-      const inB = layers.has(b);
-      if (!inA && !inB) continue;
+    for (const [door, ends] of pending) {
+      const inner = ends.find((t) => layers.has(t));
+      if (inner === undefined) continue;
       pending.delete(door);
-      if (inA && inB) continue;
-      gates.set(door, { inner: inA ? a : b, outer: inA ? b : a, layer });
-      outer.push(inA ? b : a);
+      const beyond = ends.filter((t) => !layers.has(t));
+      if (beyond.length === 0) continue;
+      gates.set(door, { inner, outer: beyond, layer });
+      outer.push(...beyond);
     }
     layer += 1;
     frontier = [];
@@ -128,7 +156,7 @@ export function searchGateGrounds(
   const ground = new Map<TileIndex, number>();
   let count = 0;
   const all = [...gates];
-  for (const [, { outer }] of all) {
+  for (const outer of all.flatMap(([, gate]) => gate.outer)) {
     if (ground.has(outer) || shut.has(outer) || !walkable(outer)) continue;
     const piece = count;
     count += 1;
@@ -146,13 +174,16 @@ export function searchGateGrounds(
   const beyond = new Map<TileIndex, ReadonlySet<number>>();
   for (const [door, gate] of all) {
     const pieces = new Set<number>();
-    const own = ground.get(gate.outer);
-    if (own !== undefined) pieces.add(own);
+    const add = (tiles: readonly TileIndex[]): void => {
+      for (const t of tiles) {
+        const piece = ground.get(t);
+        if (piece !== undefined) pieces.add(piece);
+      }
+    };
+    add(gate.outer);
     // A set grows while it is walked: each piece added brings in what lies beyond its own doors.
     for (const piece of pieces) for (const [, next] of all) {
-      if (ground.get(next.inner) !== piece) continue;
-      const farther = ground.get(next.outer);
-      if (farther !== undefined) pieces.add(farther);
+      if (ground.get(next.inner) === piece) add(next.outer);
     }
     beyond.set(door, pieces);
   }

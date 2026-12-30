@@ -179,6 +179,8 @@ export interface BuildingsReader {
    * a tile it does not hold lies farther out than all it holds. Null when no such door has an inner side.
    */
   alertLayers(): ReadonlyMap<TileIndex, number> | null;
+  /** The tiles of the built hatches set to `lock_on_alert`, locked or not, ascending (14 § Doors and hatches). */
+  alertHatches(): readonly TileIndex[];
   /** The built hearth's 5×5 comfort light; it does not set crop light. */
     hearthLightAt(i: TileIndex): boolean;
     /** Crop light before glowstone lamps add comfort illumination. */
@@ -331,7 +333,7 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
       if (b === undefined) return '';
       const tags = buildings.row(b.type).tags;
       if (tags.includes('door')) return buildings.doorLocked(b) ? 'locked' : b.mode;
-      if (tags.includes('hatch')) return b.mode;
+      if (tags.includes('hatch')) return buildings.hatchLocked(b) ? 'locked' : b.mode;
       if (tags.includes('floodgate')) return b.toggled ? 'open' : 'closed';
       if (tags.includes('bridge')) return b.toggled ? 'raised' : 'lowered';
       if (tags.includes('lever')) return b.toggled ? 'on' : 'off';
@@ -402,6 +404,7 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     hearthHallZone: () => rooms.hearthHallZone(),
     hearthHallTiles: () => rooms.hearthHallTiles(),
     alertLayers: () => buildings.alertLayers(),
+    alertHatches: () => buildings.alertHatches(),
       hearthLightAt: (i) => rooms.hearthLightAt(i),
       cropLitAt: (i) => buildings.lampLight.get(i)?.baseLit ?? buildings.host.map.hasFlag(i, TileFlag.Lit),
       lampCoveredAt: (i) => buildings.lampLight.has(i),

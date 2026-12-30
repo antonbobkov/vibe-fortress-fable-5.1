@@ -8,6 +8,7 @@ import type { ReaderSet } from '@core/readers';
 import type { TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import { GATE_SEARCH_LIMIT } from '@systems/buildings/constants';
+import { hatchCrossed } from '@systems/buildings/gate-sides';
 import type { ItemsReader } from '@systems/items';
 
 const DRESSINGS = [{ category: 'medical/bandage' }, { category: 'textile/cloth' }] as const;
@@ -29,6 +30,7 @@ function alertDoorTiles(buildings: BuildingsReader): Set<TileIndex> {
 
 /** Whether the hall reaches one of `goals` with those doors shut; null with no hall to begin at, or when the search came to its limit. */
 function reachesShut(readers: ReaderSet, hall: readonly TileIndex[], shut: ReadonlySet<TileIndex>, goals: ReadonlySet<TileIndex>): boolean | null {
+  const lids = new Set(readers.of<BuildingsReader>('14').alertHatches());
   const queue = hall.filter((t) => !shut.has(t) && readers.pathing.labelOf(t, 'walker') !== 0);
   if (queue.length === 0) return null;
   const seen = new Set(queue);
@@ -37,7 +39,7 @@ function reachesShut(readers: ReaderSet, hall: readonly TileIndex[], shut: Reado
     if (goals.has(at)) return true;
     if (seen.size >= GATE_SEARCH_LIMIT) return null;
     for (const [next] of readers.pathing.edges(at, 'walker')) {
-      if (seen.has(next) || shut.has(next)) continue;
+      if (seen.has(next) || shut.has(next) || (lids.size > 0 && lids.has(hatchCrossed(readers.map, at, next)))) continue;
       seen.add(next);
       queue.push(next);
     }
@@ -60,8 +62,8 @@ function ask(readers: ReaderSet, what: string, key: string, find: () => boolean 
 
 /** What names the doors as they stand in this hour. */
 function doorsKey(readers: ReaderSet, buildings: BuildingsReader, shut: ReadonlySet<TileIndex>): string {
-  const locked = buildings.byTag('door').filter((id) => buildings.mechanismState(id) === 'locked');
-  return `${Math.floor(readers.calendar.tick / TICKS_PER_HOUR)}|${[...shut].join(',')}|${locked.join(',')}`;
+  const locked = [...buildings.byTag('door'), ...buildings.byTag('hatch')].filter((id) => buildings.mechanismState(id) === 'locked');
+  return `${Math.floor(readers.calendar.tick / TICKS_PER_HOUR)}|${[...shut, ...buildings.alertHatches()].join(',')}|${locked.join(',')}`;
 }
 
 /** A bandage or a cloth that a carer in the shelter could take. */
@@ -81,7 +83,7 @@ export function shelterCloth(readers: ReaderSet): ShelterCloth {
     // A chest nobody can stand on is reached from beside it.
     for (const t of [...near]) if (readers.pathing.labelOf(t, 'walker') === 0) for (const beside of readers.map.neighbors(t)) near.add(beside);
     // What the hall does not reach now it does not reach with more doors shut.
-    return near.size === 0 ? false : shut.size === 0 ? true : reachesShut(readers, hall, shut, near);
+    return near.size === 0 ? false : shut.size + buildings.alertHatches().length === 0 ? true : reachesShut(readers, hall, shut, near);
   });
   return found === false ? 'outside' : 'inside';
 }
@@ -92,6 +94,6 @@ export function outsideTheDoors(readers: ReaderSet, zoneId: number, tiles: reado
   const buildings = readers.of<BuildingsReader>('14');
   const hall = buildings.hearthHallTiles();
   const shut = alertDoorTiles(buildings);
-  if (hall.length === 0 || shut.size === 0 || tiles.length === 0) return false;
+  if (hall.length === 0 || shut.size + buildings.alertHatches().length === 0 || tiles.length === 0) return false;
   return ask(readers, `zone${zoneId}`, `${doorsKey(readers, buildings, shut)}|${tiles.length}`, () => reachesShut(readers, hall, shut, new Set(tiles))) === false;
 }

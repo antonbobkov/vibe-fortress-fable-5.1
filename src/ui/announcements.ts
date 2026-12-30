@@ -41,6 +41,8 @@ import { cavernOver } from '@systems/terrain/api';
 import { RESTLESS_LEASH } from '@systems/threats/constants';
 import { REVENANT_SPECIES } from '@systems/threats/revenant';
 import { numberWord } from './carvings';
+import { farBedNews } from './far-bed';
+import type { TerrainReader } from '@systems/terrain/reader';
 import { plotWaitNews } from './plot-wait';
 import { looseGoods, type LooseGoods } from './loose-goods';
 import { standsInRooms } from './panels/look-artifact';
@@ -705,6 +707,11 @@ export class AnnouncementLog {
     if (event.type === 'FarShoreReached') Object.assign(out, farShoreFinds(readers, this.registry, this.strings, e));
     if (event.type === 'OreNoticed') Object.assign(out, oreSignWords(this.registry, this.strings, { material: this.registry.table('materials').index(String(e['material'])), dx: Number(e['dx']), dy: Number(e['dy']), dz: Number(e['dz']), plain: e['plain'] === true, z: readers.map.unpack(Number(e['tile'])).z }));
     if (event.type === 'CavernWord') out['things'] = brinkWords(readers, this.registry, this.strings, Number(e['cavern']), Number(e['tile']), Number(e['vein'] ?? -1));
+    // 03 § The lanternwood grove: how many there are to fell or to keep.
+    if (event.type === 'GroveSeen') {
+      const n = readers.of<TerrainReader>('03').lanternGrove().length;
+      out['trees'] = n === 1 ? this.strings.get('announce.grove_seen.last') : this.strings.get('announce.grove_seen.trees', { n: numberWord(this.strings, n) });
+    }
     if (event.type === 'DeepsilverWord') out['way'] = paleFrom(readers, this.strings, Number(e['vein']));
     if (event.type === 'MidwinterFeast') out['short'] = e['short'] === '' ? '' : this.strings.get(`announce.midwinter.short.${String(e['short'])}`);
     if (event.type === 'MidwinterFeast') out['who'] = this.feastCame(Number(e['came'] ?? 0), Number(e['hall'] ?? 0), e['grade'] === 'great') + this.feastWatch(readers, e);
@@ -2662,8 +2669,8 @@ export class AnnouncementLog {
   }
 
   /** 18 § Player-facing behavior, The hall lies open: the way in that the Hearth alert's doors leave open, or would; its focus is the place. */
-  openHallAlert(readers: ReaderSet, open: OpenHall, tick: number, says: HallSays = 'still'): Announced {
-    const said = openHallSaid(this.strings, this.registry, readers, open, says);
+  openHallAlert(readers: ReaderSet, open: OpenHall, tick: number, says: HallSays = 'still', set: 'door' | 'hatch' = 'door'): Announced {
+    const said = openHallSaid(this.strings, this.registry, readers, open, says, set);
     return { line: this.append('alert', said.text, tick, open.tile, undefined, said.key), severity: 'alert', focus: open.tile };
   }
 
@@ -3506,6 +3513,15 @@ export class AnnouncementLog {
     const done = this.appendStanding('alert', told.text, tick, entityTile(readers, first), undefined, 'announce.wounded_wait');
     done.line.subject = first;
     return done;
+  }
+
+  /** 17 § Player-facing behavior, a bed too far off ({@link farBedNews}): once a season; `told` is `UiState.onceTold`. */
+  farBedAlert(events: readonly GameEvent[], readers: ReaderSet, told: string[], tick: number): Announced | null {
+    const said = farBedNews(events, readers, this.strings, told);
+    if (said === null) return null;
+    const line = this.append('alert', said.text, tick, said.tile, undefined, 'announce.far_bed');
+    line.subject = said.id;
+    return { line, severity: 'alert', focus: said.tile };
   }
 
   /**

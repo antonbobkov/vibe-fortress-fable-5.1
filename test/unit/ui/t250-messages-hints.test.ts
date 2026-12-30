@@ -41,11 +41,14 @@ describe('T-250 named refusals, idle workshops, seed plots and hourly hints', ()
     expect(strings.has(`ui.reject.precondition_failed.${type}`), type).toBe(true);
     expect(strings.get(`ui.reject.precondition_failed.${type}`)).not.toBe(strings.get('reject.precondition_failed'));
   });
-  it('counts the unique tiles still designated after a partial undo', () => {
+  it('counts the unique tiles still designated after a partial undo, and says where', () => {
     const w = world(), a = w.index(20,20,z-1), b = w.index(21,20,z-1);
     expect(w.game.world.applyCommand({ type: 'Designate', kind: 'dig', tiles: [a], priority: 5 }).ok).toBe(true);
     expect(rejectionText({ readers: w.readers, registry, strings }, { type: 'UndoDesignation', tiles: [a,b,a] }, 'has_progress'))
-      .toBe('1 designations kept: work has begun there');
+      .toBe(`work has begun at (20,20,z${z-1}), and that designation stays`);
+    expect(w.game.world.applyCommand({ type: 'Designate', kind: 'dig', tiles: [b], priority: 5 }).ok).toBe(true);
+    expect(rejectionText({ readers: w.readers, registry, strings }, { type: 'UndoDesignation', tiles: [a,b] }, 'has_progress'))
+      .toBe(`work has begun on 2 of them, as at (20,20,z${z-1}), and those stay`);
   });
   it('a real missing-log workshop event names its input and announces the named workshop as a note', () => {
     const w = world(), shop = w.build('carpenter', w.index(20,20,z)); w.step(1);

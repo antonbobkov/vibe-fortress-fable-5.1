@@ -1264,8 +1264,9 @@ export function rejectionText(env: MessageEnv, command: Command | undefined, rea
   if (reason === 'has_progress' && type === 'UndoDesignation') {
     const raw = command?.['tiles'];
     const tiles = new Set(Array.isArray(raw) ? raw.filter((i): i is number => typeof i === 'number' && Number.isInteger(i) && i >= 0 && i < env.readers.map.w * env.readers.map.h * env.readers.map.d) : []);
-    const n = [...tiles].filter(i => env.readers.map.designationAt(i) !== Designation.None).length;
-    return s.get('ui.reject.has_progress.UndoDesignation', { n });
+    const kept = [...tiles].filter(i => env.readers.map.designationAt(i) !== Designation.None);
+    const [first] = kept;
+    return first === undefined ? s.get('reject.has_progress') : s.get(`ui.reject.has_progress.UndoDesignation${kept.length === 1 ? '' : '.many'}`, { n: kept.length, ...env.readers.map.unpack(first) });
   }
   if (reason === 'fixed_footprint' && type === 'PlaceBuilding' && command !== undefined) {
     const table = env.registry.table<NamedRow>('buildings');

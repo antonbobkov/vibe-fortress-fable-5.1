@@ -43,7 +43,7 @@ import { dwarvesOf, nameOf } from './units';
 
 /** The door and hatch modes in the order the panel lists them (14 § Doors and hatches). */
 const DOOR_MODE_ROWS: readonly string[] = ['open', 'locked', 'no_pets', 'lock_on_alert'];
-const HATCH_MODE_ROWS: readonly string[] = ['open', 'locked'];
+const HATCH_MODE_ROWS: readonly string[] = ['open', 'locked', 'lock_on_alert'];
 const TRAP_MODE_ROWS: readonly string[] = ['enemies', 'all'];
 
 /** The plate triggers the panel lists (14 § Mechanisms: `creatures (minSize, includeFortress) | water ≥ n | magma ≥ n`). */
@@ -784,7 +784,7 @@ export class BuildingPanel {
         if (current === 'anyone') out.push({ id: 'old_trap', text: s.get('ui.building.old_trap'), tone: 'alert', help: s.get('ui.building.old_trap_help') });
       } else if (tags.includes('door') && current === 'locked' && reader.doorOpen(this.id)) {
         out.push({ id: 'lock_wait', text: s.get('ui.building.lock_waiting'), tone: 'dim' });
-      } else if (tags.includes('door') && current === 'lock_on_alert') {
+      } else if (current === 'lock_on_alert') {
         out.push({ id: 'alert', text: s.get(reader.mechanismState(this.id) === 'locked' ? 'ui.building.alert_locked' : 'ui.building.alert_open'), tone: 'dim' });
       }
       out.push({ id: 'modes', text: s.get('ui.building.modes'), tone: 'key' });

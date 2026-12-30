@@ -91,6 +91,7 @@ describe('T-1666 the lanternwood grove', () => {
     g.world.emit({ type: 'EntitiesMoved', moves: [[dwarf, at, near], [dwarf, near, near]] } as unknown as GameEvent);
     g.step(3);
     expect(seen.filter((e) => e.type === 'GroveSeen')).toHaveLength(1);
+    expect(line('GroveSeen')).toMatch(/twelve trees, and no young ones\. The wood is lanternwood\. It shines when it is a chair, too\.$/);
     const { game } = await roundTrip(g);
     expect((game.terrain as TerrainSystem).core.standingGrove()).toEqual(grove);
     expect((game.terrain as TerrainSystem).core.brinks).toEqual([2]);

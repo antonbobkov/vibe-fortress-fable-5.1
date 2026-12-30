@@ -827,9 +827,11 @@ export class FortressScreen implements Screen {
     // 18 § Player-facing behavior, The hall lies open: asked once as the Hearth alert is raised or a raid is announced under it,
     // as the first Lock on alert door is set, and as a dig opens a hall that could be shut.
     const open = openHallNews(events, readers, this.ui);
-    if (open !== null) this.log.openHallAlert(readers, open.open, readers.calendar.tick, open.says);
+    if (open !== null) this.log.openHallAlert(readers, open.open, readers.calendar.tick, open.says, open.set);
     // The great moments: the hall's first bar and first forged piece flash and offer the way there, and never pause.
     if (this.log.firstMetalAlerts(events, readers, this.ui.onceTold, readers.calendar.tick).length > 0) this.flashUntil = this.host.now() + ALERT_FLASH_MS;
+    // 17 § Player-facing behavior, a bed too far off: a flash beside the wounded's own line, which pauses if the player will have it.
+    if (this.log.farBedAlert(events, readers, this.ui.onceTold, readers.calendar.tick) !== null) this.flashUntil = this.host.now() + ALERT_FLASH_MS;
     if (line !== null || cut !== null || open !== null) {
       this.flashUntil = this.host.now() + ALERT_FLASH_MS;
       if (this.settings.autoPauseAlert) this.host.setSpeed(0);

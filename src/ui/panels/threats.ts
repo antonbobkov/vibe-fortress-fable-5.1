@@ -28,6 +28,7 @@ import { hostilesSeen } from '../status';
 import type { Rgb } from '@render/palette';
 import { capitalize, listText, speciesPlural, withArticle } from '../messages';
 import { beastComingLines, beastHereLines, beastHidden, beastHiddenText, beastOutlookText, beastSendsText, outlookOf, type BeastLine } from '../beast-lines';
+import { omenOnly } from '@systems/sorties';
 import { spentTraps } from '../spent-traps';
 import { placeWords } from '../sorties/words';
 import { standsInRooms } from './look-artifact';
@@ -565,6 +566,9 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
     const art = comingArtifact(ctx.strings, ctx.registry, coming);
     if (art !== null) row = drawCaptainArtifact(s, { ...rect, row }, art.text, art.lines);
   }
+
+  // 08 § Habits, signal: the ravens know of one that nobody has told of yet; once something is known, they have nothing to add.
+  if (omenOnly(ctx.readers, ctx.readers.calendar.tick)) row += wrapLabel(s, col, row, ctx.strings.get('ui.threats.omen'), { fg: t.alert, width, indent: 2, maxRows: rect.row + rect.rows - row, keys: false });
 
   // In a quiet region the line under the renown has said what is owed.
   const answered: [string, typeof t.alert][] = [

@@ -4,6 +4,7 @@ import { isBodiless } from '@core/species-flags';
 import type { InitContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
+import { hatchCrossed } from '@systems/buildings/gate-sides';
 import { isShelterBarrier } from '@systems/dwarves/shelter';
 import { RETREAT_SEARCH_LIMIT } from './constants';
 
@@ -74,6 +75,9 @@ function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, under
   // tile with no walker region (one walled in on it, or dug out this tick and not yet labelled) is not
   // judged by it.
   const region = path.labelOf(from, 'walker');
+  // A hatch that locks with the alert is a door between two levels.
+  const lids = new Set(buildings.alertHatches());
+  const through = (a: TileIndex, b: TileIndex): boolean => buildings.doorAt(b) || (lids.size > 0 && lids.has(hatchCrossed(map, a, b)));
   for (let cursor = 0; cursor < queue.length && cursor < RETREAT_SEARCH_LIMIT; cursor += 1) {
     const node = queue[cursor] as { tile: TileIndex; doors: number };
     if ((hallReached || (node.doors > 0 && node.tile !== from)) && !map.hasFlag(node.tile, TileFlag.Outdoor) && !isShelterBarrier(buildings, node.tile) &&
@@ -86,7 +90,7 @@ function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, under
     for (const tile of map.neighbors(node.tile)) {
       if (visited.has(tile) || !path.passable(tile, 'walker') || map.kindAt(tile) === TileKind.Open) continue;
       visited.add(tile);
-      queue.push({ tile, doors: node.doors + (buildings.doorAt(tile) ? 1 : 0) });
+      queue.push({ tile, doors: node.doors + (through(node.tile, tile) ? 1 : 0) });
     }
   }
   if (best >= 0) return best;
@@ -103,7 +107,7 @@ function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, under
  * Whether a dwarf already stands in a room the alert shuts (19 § Hearth alert retreat, step 2): its tile
  * is not `outdoor` and not a door, hatch, floodgate or drawbridge tile, and the indoor tiles it walks to
  * from there without passing one of those (within `RETREAT_SEARCH_LIMIT` tiles) reach at least one door,
- * every door they reach is `lock_on_alert` or `locked`, and none of them steps straight onto an `outdoor`
+ * every door they reach is `lock_on_alert` or `locked` (a hatch that locks with the alert is such a door), and none of them steps straight onto an `outdoor`
  * tile. A room with a door that never locks, or an open way out, is not shut, and the dwarf keeps the
  * freedom of one with no shelter.
  */
@@ -113,6 +117,7 @@ function shutRoom(ctx: InitContext, buildings: BuildingsReader, from: TileIndex)
   if (map.hasFlag(from, TileFlag.Outdoor) || isShelterBarrier(buildings, from)) return false;
   const seen = new Set<TileIndex>([from]);
   const queue: TileIndex[] = [from];
+  const lids = new Set(buildings.alertHatches());
   let doors = 0;
   for (let cursor = 0; cursor < queue.length; cursor += 1) {
     if (cursor >= RETREAT_SEARCH_LIMIT) return false;
@@ -123,6 +128,10 @@ function shutRoom(ctx: InitContext, buildings: BuildingsReader, from: TileIndex)
         // A door counts whether or not the alert has locked it yet; the alert locks only `lock_on_alert`.
         const mode = buildings.mechanismState(buildings.at(tile));
         if (mode !== 'lock_on_alert' && mode !== 'locked') return false;
+        doors += 1;
+        continue;
+      }
+      if (lids.has(tile)) {
         doors += 1;
         continue;
       }

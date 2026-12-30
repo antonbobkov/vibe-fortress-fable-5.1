@@ -188,7 +188,7 @@ describe('U-05 the building panel (M4)', () => {
     expect(notice(f)).toBe('Door #1 is set to Locked already.');
   });
 
-  it('U-05 a hatch has its two modes (SetHatchMode); a trap its two (SetTrapMode)', () => {
+  it('U-05 a hatch has its three modes (SetHatchMode); a trap its two (SetTrapMode)', () => {
     const f = setup('u05-hatch-trap');
     f.w.carve(f.w.index(30, 30, z), TileKind.StairsDown);
     const hatch = f.w.build('hatch', f.w.index(30, 30, z), 'oak');
@@ -197,9 +197,13 @@ describe('U-05 the building panel (M4)', () => {
     const trap = f.w.build('stone_fall_trap', f.w.index(34, 30, z));
     f.w.step(2);
     open(f, hatch);
-    expect(f.screen.building.lines(f.screen.ctx).filter((l) => l.id.startsWith('mode:')).map((l) => l.id)).toEqual(['mode:open', 'mode:locked']);
+    expect(f.screen.building.lines(f.screen.ctx).filter((l) => l.id.startsWith('mode:')).map((l) => l.id)).toEqual(['mode:open', 'mode:locked', 'mode:lock_on_alert']);
     enterOn(f, 'mode:locked');
     expect(f.sent).toEqual([{ type: 'SetHatchMode', buildingId: hatch, mode: 'locked' }]);
+    enterOn(f, 'mode:lock_on_alert');
+    expect(f.sent.at(-1)).toEqual({ type: 'SetHatchMode', buildingId: hatch, mode: 'lock_on_alert' });
+    f.w.step(1);
+    expect(panel(f).text.replace(/\s+/g, ' ')).toContain('Open now: it locks when the alert is Hearth.');
     open(f, trap);
     const drawn = panel(f);
     expect(drawn.text).toContain('Stone-fall trap #1');
@@ -509,7 +513,7 @@ describe('U-05 the building panel (M4)', () => {
       [{ type: 'UnlinkMechanism', sourceId: 1, targetId: 2 }, 'not_linkable', 'those two are not linked'],
       [{ type: 'SetDoorMode', buildingId: 1, mode: 'x' }, 'bad_setting', 'a door has no such mode'],
       [{ type: 'SetDoorMode', buildingId: 1, mode: 'open' }, 'no_tag', 'that is not a door'],
-      [{ type: 'SetHatchMode', buildingId: 1, mode: 'x' }, 'bad_setting', 'a hatch is open or locked'],
+      [{ type: 'SetHatchMode', buildingId: 1, mode: 'x' }, 'bad_setting', 'a hatch has no such mode'],
       [{ type: 'SetTrapMode', trapId: 1, mode: 'x' }, 'bad_setting', 'a trap springs on enemies or on everyone'],
       [{ type: 'SetPlateTrigger', plateId: 1, trigger: {} }, 'bad_setting', 'a plate has no such trigger'],
       [{ type: 'PullLever', leverId: 1 }, 'no_tag', 'that is not a finished lever'],

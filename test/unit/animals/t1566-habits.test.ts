@@ -23,8 +23,10 @@ import { AnnouncementLog } from '@ui/announcements';
 import { animalFields } from '@ui/panels/look-animal';
 import type { PanelContext } from '@ui/panels/context';
 import { StocksPanel } from '@ui/panels/stocks';
+import { drawThreatsPanel, ThreatsPanel } from '@ui/panels/threats';
 import { Strings } from '@ui/strings';
 import { TestWorld } from '../../scenarios/test-world';
+import { surface } from '../ui/ui-fixture';
 
 const registry = contentRegistry();
 const creatures = registry.table<{ id: string; flags: { fauna?: boolean }; habit?: string }>('creatures');
@@ -297,11 +299,17 @@ describe('08 § Habits, signal', () => {
     Object.assign(threats.schedule.get('ambush')!, { earliestTick: 1, nextTick: w.tick + TICKS_PER_DAY / 2, pendingSpawnTick: 0 });
     const due = w.readers.of<ThreatsReader>('18').dueWithin(1);
     expect(due).toHaveLength(1);
+    const panel = (): string => { const s = surface(90, 40); drawThreatsPanel(s, { col: 0, row: 0, cols: 90, rows: 40 }, new ThreatsPanel(), { readers: w.readers, registry, strings, focusOn: () => undefined } as unknown as PanelContext); return s.lines().join(' ').replace(/\s+/g, ' '); };
+    expect(panel()).not.toContain('Ravens');
     const home = wildOf(w, raven).homeChunk;
     w.step(200);
     expect(w.events('HeraldGathered')).toHaveLength(1);
     expect(wildOf(w, raven).homeChunk).not.toBe(home);
     expect(said(log)).toMatch(/alert: Ravens gather at the (northern|eastern|southern|western) edge\./u);
+    // Threats says it too, until that day is past.
+    expect(panel()).toContain('Ravens gather at the edge of the map. They know when a battle is near.');
+    w.until(() => !reader(w).heralded(w.tick), 2 * TICKS_PER_DAY);
+    expect(panel()).not.toContain('Ravens gather');
   });
 });
 

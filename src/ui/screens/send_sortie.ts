@@ -29,7 +29,7 @@ import { graphics, rowMark } from '../panels/gfx';
 import { placeBare, placeEmpty, placeGoods, placeGoodText, placeHeldBy, placeSprite, placeStanding } from '../place-lines';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
 import { HAND_ROLES, SortieDraft, wearsMetal } from '../sorties/draft';
-import { answerLines, bestGo, larderLines, noDresserText, noHealerText, offerNote, offerText, peopleWords, raidsMeanwhile, refusalText, tradeText, truceLine, turnBackAt, worstText } from '../sorties/send-words';
+import { answerLines, bestGo, healerGoesText, larderLines, noDresserText, noHealerText, offerNote, offerText, peopleWords, raidsMeanwhile, refusalText, tradeText, truceLine, turnBackAt, worstText } from '../sorties/send-words';
 import { drawTrials, trialsRows } from '../sorties/trials-view';
 import { thingsText } from '../sorties/grudge-words';
 import { closeText, killersText, lastPickText } from '../sorties/owed-words';
@@ -98,6 +98,8 @@ export class SendSortieScreen implements Screen {
   private tall = 0;
   /** The cursor was moved: its line is brought into view. */
   private follow = false;
+  /** The order for which Enter was pressed though it cannot be sent; '' for none. */
+  private refused = '';
 
   constructor(private readonly host: SendSortieHost, placeKey: string, scouting = false) {
     const reader = this.sorties();
@@ -133,7 +135,9 @@ export class SendSortieScreen implements Screen {
   send(): void {
     const order = this.order();
     const check = this.sorties().check(order);
-    if (check.refusals.some((r) => r.reason !== 'unconfirmed')) return;
+    // The key is dim: whoever presses it all the same is told so at the foot, in red, until the order is another.
+    this.refused = check.refusals.some((r) => r.reason !== 'unconfirmed') ? JSON.stringify(order) : '';
+    if (this.refused !== '') return;
     const { strings, readers } = this.host;
     const { confirmed } = this.draft;
     const ask = (ids: readonly string[], key: string, params: Readonly<Record<string, string | number>>): void => {
@@ -321,7 +325,8 @@ export class SendSortieScreen implements Screen {
     if (goods === '') label(s, col, box.row + 3, placeBare(strings, place), { fg: t.dim, width, keys: false });
     else label(s, col, box.row + 3, strings.get(place.known === 'scouted' ? 'ui.sorties.holds' : 'ui.sorties.said', { goods }), { fg: t.good, width, keys: false });
     const { out, there, home, total } = check.days;
-    label(s, col, box.row + 4, strings.get('ui.send_sortie.days', { out, there, home, total, date: sortieDate(strings, check.due) }), { fg: t.value, width, keys: false });
+    const winter = check.refusals.some((refusal) => refusal.reason === 'winter_closed');
+    label(s, col, box.row + 4, strings.get(winter ? 'ui.send_sortie.days_winter' : 'ui.send_sortie.days', { out, there, home, total, date: sortieDate(strings, check.due) }), { fg: winter ? t.alert : t.value, width, keys: false });
   }
 
   private who(id: EntityId): string {
@@ -626,7 +631,9 @@ export class SendSortieScreen implements Screen {
     if (!scouting) for (const line of answerLines(this.host, order)) add(line, t.alert);
     add(raidsMeanwhile(this.host, due), t.alert);
     if (check.goes.length > 0) add(noDresserText(this.host, order, this.sorties().seenPlace(order.place)), t.alert);
-    add(noHealerText(this.host, [...check.goes, ...order.members, ...order.hands]), t.bad);
+    const going = [...check.goes, ...order.members, ...order.hands];
+    add(noHealerText(this.host, going), t.bad);
+    add(healerGoesText(this.host, going), t.alert);
     if (!scouting) {
       const guards = choice.squads.reduce((n, q) => (order.squads.includes(q.id) ? n : n + q.goes.length), 0);
       add(guards === 0 ? strings.get('ui.send_sortie.no_guards') : strings.get('ui.send_sortie.guards_left', { n: guards }), guards === 0 ? t.bad : guards < check.goes.length ? t.alert : t.text);
@@ -658,7 +665,11 @@ export class SendSortieScreen implements Screen {
     const { strings } = this.host;
     const refusals = this.refusals(check);
     return refusals.length > 0
-      ? refusals.slice(0, 2).map((refusal) => ({ text: refusalText(this.host, order, refusal), fg: s.theme.alert }))
+      ? refusals.slice(0, 2).map((refusal, k) => {
+        const why = refusalText(this.host, order, refusal);
+        const pressed = this.refused === JSON.stringify(order);
+        return { text: pressed && k === 0 ? strings.get('ui.send_sortie.cannot', { why }) : why, fg: pressed ? s.theme.bad : s.theme.alert };
+      })
       : [...larderLines(strings, check).map((text) => ({ text, fg: s.theme.alert })), { text: strings.get('ui.send_sortie.home_by', { date: sortieDate(strings, check.due) }), fg: s.theme.value }];
   }
 

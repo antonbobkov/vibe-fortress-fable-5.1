@@ -12,6 +12,6 @@ In Year 4 the sappers came round it: they dug into a field, and that was the bes
 2. Warriors who stand by a wooden hatch hew at it, slowly (a day or two for wood, never for stone or metal). It gives the hall a clock and a reason to build a better one.
 3. As 2, but only for a party that carries a ram and has lost the use of it.
 
-**Beside it, small:** a hatch has no "Lock on alert", as a door has. I had to remember it by hand each time.
+**Beside it, small (done):** a hatch now takes "Lock on alert", as a door does, off until the player sets it (14 § Doors and hatches, 19 § Hearth alert retreat; `test/unit/buildings/hatch-locks-on-alert.test.ts`). The question above is open.
 
 **Check:** `out/t-playtest-66-saves/s02` and the saves after it (the siege), `s34-su18-the-sappers` (the answer of Year 4).
