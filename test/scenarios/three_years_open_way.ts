@@ -197,8 +197,8 @@ function letOut(w: TestWorld, seen: NonNullable<FortressState['openWay']>): void
 }
 
 /**
- * T-1876: whoever is shut in behind what the script put in a sapper's tunnel is let out, as a player would: one wall or
- * floor of it comes down, the pocket is walkable to the fortress again, and nothing more is closed there until it is
+ * T-1876: whoever is shut in behind what the script put in a sapper's tunnel is let out, as a player would: one wall
+ * of it comes down, the pocket is walkable to the fortress again, and nothing more is closed there until it is
  * empty. Then the pocket is forbidden, so no builder stands in it, and the tunnel's keepers close it anew. In
  * `three-years-p1-1` (`708284a69`) a hauler crossed a tunnel's top on day 395 as its channel opened, fell onto the stair
  * under it, behind the wall built two hours before, and starved there on day 414; in `three-years-p4-1` two starved so
@@ -219,23 +219,34 @@ export function letOutOfTunnels(w: TestWorld, state: TunnelState): boolean {
   const traffic = (tiles: readonly TileIndex[], mode: 'normal' | 'forbidden'): void => { exemptCommand(w, { type: 'SetTraffic', tiles: [...tiles], mode }); };
   const out = state.lettingOut;
   if (out !== undefined) {
-    if (standing.some((t) => out.pocket.includes(t)) && w.tick - out.since < LET_OUT_DAYS * TICKS_PER_DAY) return true;
-    traffic(out.pocket, 'forbidden');
+    const inIt = standing.some((t) => out.pocket.includes(t));
+    const bridge = buildings.get(buildings.at(out.down));
+    if (inIt && w.tick - out.since < LET_OUT_DAYS * TICKS_PER_DAY) {
+      // A wall built over open air leaves a hole: a floor goes in, or nobody can cross.
+      if (bridge === undefined && map.kindAt(out.down) === TileKind.Open) {
+        exemptCommand(w, { type: 'PlaceBuilding', buildingType: 'floor', origin: out.down, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, SITE_EXPECTED);
+      }
+      return true;
+    }
+    if (!inIt) {
+      traffic(out.pocket, 'forbidden');
+      if (bridge?.typeId === 'floor') exemptCommand(w, { type: bridge.state === 'built' ? 'DeconstructBuilding' : 'CancelBuilding', buildingId: bridge.id }, ['precondition_failed']);
+    }
     for (const t of state.tunnels ?? []) if (t.tile === out.down || t.into === out.down || t.route.includes(out.down)) { t.walled = false; delete t.insideEnd; }
     delete state.lettingOut;
     return false;
   }
   if (free.size === 0) return false;
-  // What the keepers build on: the routes, the ground over their stairs, the sides of their mouths and of their stairs.
+  // What the keepers build on: the routes, the sides of their mouths and of their stairs.
   const ours = new Set(state.hollowSides ?? []);
-  for (const route of routes) for (const t of route) {
-    if (t < 0) continue;
-    for (const n of [t, map.above(t), ...map.neighbors8(t)]) if (n >= 0) ours.add(n);
-  }
-  const built = (t: TileIndex): number => {
+  for (const route of routes) for (const t of route) if (t >= 0) for (const n of [t, ...map.neighbors8(t)]) ours.add(n);
+  const wallOn = (t: TileIndex): number => {
     const b = ours.has(t) ? buildings.get(buildings.at(t)) : undefined;
-    return b?.state === 'built' && (b.typeId === 'wall' || b.typeId === 'floor') ? b.id : 0;
+    return b?.state === 'built' && b.typeId === 'wall' ? b.id : 0;
   };
+  // Nobody steps slantwise between two walls: a wall lets out only by its four sides.
+  const four = (t: TileIndex): TileIndex[] => [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([dx, dy]) => map.offset(t, dx!, dy!, 0)).filter((n) => n >= 0);
+  const walkable = (t: TileIndex): boolean => pathing.passable(t, 'walker', { faction: 'fortress' });
   for (const at of new Set(standing)) {
     if (free.has(pathing.labelOf(at, 'walker'))) continue;
     const pocket = new Set<TileIndex>([at]);
@@ -244,10 +255,11 @@ export function letOutOfTunnels(w: TestWorld, state: TunnelState): boolean {
       for (const [n] of pathing.edges(t, 'walker')) pocket.add(n);
     }
     if (pocket.size > POCKET) continue;
-    const shut = [...pocket].flatMap((t) => [...map.neighbors8(t), map.above(t)]).filter((t) => t >= 0 && !pocket.has(t) && built(t) !== 0);
-    // One with the fortress or the open ground behind it.
-    const down = shut.find((t) => map.neighbors8(t).some((n) => !pocket.has(n) && free.has(pathing.labelOf(n, 'walker'))));
-    if (down === undefined || !exemptCommand(w, { type: 'DeconstructBuilding', buildingId: built(down) }).ok) continue;
+    const shut = [...pocket].flatMap(four).filter((t) => !pocket.has(t) && wallOn(t) !== 0 &&
+      four(t).some((n) => !pocket.has(n) && walkable(n) && free.has(pathing.labelOf(n, 'walker'))));
+    // One that leaves a floor before one over open air.
+    const down = shut.find((t) => map.kindAt(map.below(t)) === TileKind.Wall) ?? shut[0];
+    if (down === undefined || !exemptCommand(w, { type: 'DeconstructBuilding', buildingId: wallOn(down) }).ok) continue;
     traffic([...pocket], 'normal');
     state.lettingOut = { since: w.tick, down, pocket: [...pocket].sort((a, b) => a - b) };
     note('three_years_tunnel_let_out', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, down: [map.xOf(down), map.yOf(down), map.zOf(down)], from: [map.xOf(at), map.yOf(at), map.zOf(at)], pocket: pocket.size });

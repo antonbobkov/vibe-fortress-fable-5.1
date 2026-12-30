@@ -360,7 +360,7 @@ export interface FortressState {
   tunnels?: { tile: number; into: number; route: number[]; walled: boolean; sealed?: boolean; insideEnd?: number; walledAt?: number }[];
   /** T-913: the open ground beside a tunnel's stair under the ground (`hollowSides`), being filled. */
   hollowSides?: number[];
-  /** T-1876: somebody shut in behind a tunnel's wall or floor is being let out (`letOutOfTunnels`): since when, the tile that comes down, and the pocket he is in. */
+  /** T-1876: somebody shut in behind a tunnel's wall is being let out (`letOutOfTunnels`): since when, the tile that comes down, and the pocket he is in. */
   lettingOut?: { since: number; down: number; pocket: number[] };
   /** T-913: the day and the ground beside a tunnel's stair last left unfilled, as the hollow's only way out (noted once). */
   hollowKept?: string;
@@ -3187,10 +3187,13 @@ function keepShaftsFilled(w: TestWorld, state: FortressState): void {
   // `three-years-p4-3` at shift 150 the short tunnel's stair, forbidden on day 245, stood designated and undug.
   const terrain = w.readers.of<TerrainReader>('03');
   const unforbid: number[] = [];
+  const round: number[] = [];
   for (const t of tops) {
     if (occupiedBelow(t) || shutsIn(t)) continue;
     if (map.kindAt(t) === TileKind.StairsDown) {
       if (terrain.isForbidden(t)) unforbid.push(t);
+      // T-1876: whoever crosses it as it opens falls in: they go round it where they can.
+      else if (map.designationAt(t) !== Designation.Channel) round.push(t);
       if (map.designationAt(t) !== Designation.Channel) channel.push(t);
       continue;
     }
@@ -3237,7 +3240,7 @@ function keepShaftsFilled(w: TestWorld, state: FortressState): void {
     } else if (buildings.ghost('wall', n, 0).reason === null &&
         command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: n, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) side.push(n);
   }
-  if (unforbid.length > 0) command(w, { type: 'SetTraffic', tiles: unforbid, mode: 'normal' });
+  if (unforbid.length + round.length > 0) command(w, { type: 'SetTraffic', tiles: [...unforbid, ...round], mode: 'restricted' });
   if (channel.length > 0) command(w, { type: 'Designate', kind: 'channel', priority: KIT_FIRST, tiles: channel }, ['precondition_failed']);
   if (channel.length + floors.length + walls.length + leftover.length + side.length > 0) {
     const at = (ts: number[]): number[][] => ts.map((p) => [map.xOf(p), map.yOf(p), map.zOf(p)]);

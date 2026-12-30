@@ -97,6 +97,35 @@ describe('T-1876 the three-year script lets out whoever is shut in a tunnel', ()
     expect(w.readers.pathing.passable(stair, 'walker', { faction: 'fortress' }), 'the stair is forbidden').toBe(false);
     expect(state.tunnels![0]!.walled).toBe(true);
   });
+
+  it('takes down a wall he can step through, not one that lies slantwise, and lays a floor where it stood over open air', () => {
+    const { w, state, top, stair, into } = tunnelAtTheDrift('t1876-slant');
+    const loam = w.game.registry.table('materials').index('loam');
+    const buildings = w.readers.of<BuildingsReader>('14');
+    const mason = w.spawnDwarf({ at: w.index(sx + 1, sy, Z - 1) });
+    for (const name of w.game.registry.table('labors').ids()) w.setLabor(mason, name, name === 'construction' || name === 'masonry' || name === 'mining');
+    w.spawnItem('stone_block', 'granite', w.index(sx - 2, sy + 1, HALL_Z), 5);
+    w.spawnItem('pick', 'iron', w.index(sx - 1, sy + 2, HALL_Z));
+    // As in `three-years-p4-1` on day 606: a wall over an older digging, and another at its corner.
+    w.carve(w.map.below(into), TileKind.Floor, loam);
+    w.carve(into, TileKind.Open, 0);
+    w.build('wall', into);
+    const slant = w.index(sx + 3, sy - 1, Z - 1);
+    w.carve(slant, TileKind.Floor, loam);
+    w.build('wall', slant);
+    w.carve(top, TileKind.Open, 0);
+    const fallen = w.spawnDwarf({ at: stair });
+    for (const name of w.game.registry.table('labors').ids()) w.setLabor(fallen, name, false);
+    state.tunnels = [{ tile: stair, into, route: [top, stair, into], walled: true, sealed: true, insideEnd: 2 }];
+    w.step(1);
+    checkFortressDefense(w, state);
+    expect(state.lettingOut).toMatchObject({ down: into });
+    const where = (): TileIndex => { const p = w.game.world.entities.get(fallen, C.Position)!; return w.index(p.x, p.y, p.z); };
+    const hearth = w.index(sx - 3, sy, HALL_Z);
+    for (let k = 0; k < 80 && !w.readers.pathing.reachable(where(), hearth, 'walker'); k += 1) { w.step(100); checkFortressDefense(w, state); }
+    expect(w.readers.pathing.reachable(where(), hearth, 'walker'), 'he can walk to the hearth').toBe(true);
+    expect(buildings.get(buildings.at(slant))?.typeId, 'the other stands').toBe('wall');
+  });
 });
 
 describe('T-1876 the three-year script closes a way in through a tunnel its keepers are done with', () => {
