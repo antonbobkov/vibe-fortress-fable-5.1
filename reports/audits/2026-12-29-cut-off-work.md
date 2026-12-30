@@ -96,3 +96,13 @@ on the old code. So all 40 fresh courses are played on `before`, not only that o
 The halls' runs cannot say what a tick costs: four games share a machine, and the last ones have it to themselves (7.1 ms against 11.5
 for the same hall and code). Speed is judged by the year on the clock alone, one game at a time. The smaller mend of T-1868 is put on it as well, against
 T-1867 alone, in `59 H5`, `61 s29` and `63 s17`: it has no rule for speed in the plan, and gets that of T-1867 (mean tick 2%, hour's tick 5%, in the mean of the three).
+
+## What the look itself costs
+
+Written at 17:13, after the wider look at the hour's tick (52643617241) and before the run of what follows. Over the six halls the hour's tick is
+0.2% dearer, but in `63 s17` it is 10.3%: over the 10% that the second rule allowed in any one hall. **So the second rule is missed too, in the same hall as the first.**
+
+Whether T-1867 costs that, or that year went another way, is asked directly (`test/perf/cut-off-cost.ts`): the year of `63 s17`, `63 a00` and `61 s29` is saved
+at its start and every four weeks, and from each of the five saves the same 4,000 ticks are played with the look and without it, three times each in turns.
+**T-1867 goes in if** in each hall the median hour's tick, in the mean of its five moments, is no more than 5% dearer with the look, and the mean of all other ticks no more than 2%.
+If it is dearer it stays out. There is no fourth rule. The report says that two rules on the clock were missed, whatever comes of this.
