@@ -3,17 +3,18 @@
  * The map's layers kept the colours they had read from the palette (it changes in place), so the
  * setting turned on in play recoloured the minimap and the danger edge but left the map's grass,
  * water and designations in the old palette until the game was loaded again, and the setting turned
- * off left them in the colorblind one.
+ * off left them in the colorblind one. The minimap too draws its kept picture again at once.
  */
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@app/graphics-kit';
 import { renderSettled, screenOfSave, type Picture } from '@app/screenshot';
 import { RasterCanvas } from '@app/raster-canvas';
 import { loadContent } from '@content/loader';
 import { Palette, PaletteMemo } from '@render/palette';
+import { GUI_MINIMAP_REFRESH_MS } from '@ui/constants';
 
 const registry = loadContent();
 const font = new Uint8Array(readFileSync(resolve('src/assets/unscii-8.ttf')));
@@ -37,6 +38,10 @@ function differing(a: Uint8Array, b: Uint8Array): number {
 }
 
 describe('graphics play-test 5: the colorblind setting in play', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('a value kept per palette is read again once the palette changes', () => {
     const palette = new Palette(registry);
     const memo = new PaletteMemo<number>();
@@ -47,6 +52,9 @@ describe('graphics play-test 5: the colorblind setting in play', () => {
   });
 
   it('turned on and off in play, the map is drawn as a map painter made in that palette draws it', async () => {
+    // The test's own clock: it says when a picture kept for a while is old (the minimap's, half a second), not the machine's speed.
+    let clock = 1_700_000_000_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => clock);
     const { game, cellPx, map } = await screenOfSave(blob, { registry, font, display: 'graphics' });
     const canvas = game.surface.canvas as RasterCanvas;
     const c = game.mapView.centre();
@@ -62,6 +70,8 @@ describe('graphics play-test 5: the colorblind setting in play', () => {
     };
     const plain = now();
 
+    // The minimap's picture is old by the first switch and new at the second, which then has to draw it anew for its colours (T-1875).
+    clock += GUI_MINIMAP_REFRESH_MS + 1;
     game.changeSettings({ colorblind: true });
     const live = now();
     expect(differing(live, plain)).toBeGreaterThan(0);
