@@ -4,7 +4,8 @@
  *   hall:<seed>:<peril>:<years>:<gate>[+<switch>]    a hall of the script; gate `plain` or `traps` (play-test 65's four before each door, kept armed);
  *                                                    switches `first`, `sees`, `waits`, `nerve` (`@core/t1879`); T_STATES=1 saves each party's arrival
  *   replay:<k>/<n>:<set>:<ways>:<arms>:<times>       every n-th state whose name begins with `set`; ways joined by `+`: `s` the script's commands at their
- *                                                    old times, `d` Hearth and every squad on Active, `c` no order at all; arms joined by `+`:
+ *                                                    old times (wrong for any arm in which the party stays longer: they open the doors to it),
+ *                                                    `h` the same, but what opens the hall waits till the party is gone, `d` Hearth and every squad on Active, `c` no order at all; arms joined by `+`:
  *                                                    `base`, `noT`, `noS`, `noTS`, `first`, `sees`, `waits`, `nerve`
  *   from:<file>:<days>                               a play-test's save played on with no order till the next ambush, raid or siege comes, which is saved
  */
@@ -32,8 +33,12 @@ const AFTER = TICKS_PER_DAY / 2;
 const TRAPS_FROM = 50 * TICKS_PER_DAY;
 const ARMED = new Set(['ambush', 'raid', 'siege']);
 
+/** The orders of the hall's defence, and those of them that open it: the all-clear, and the script's look at the gate before it. */
+const DEFENCE = new Set(['SetAlert', 'SetDoorMode', 'SetHatchMode', 'SquadOrder', 'SetSquadMode']);
+const opens = (c: Cmd): boolean => (c.type === 'SetAlert' && c.level !== 'hearth') || ((c.type === 'SetDoorMode' || c.type === 'SetHatchMode') && c.mode !== 'locked' && c.mode !== 'lock_on_alert');
+
 type Ev = Record<string, unknown> & { type: string };
-type Cmd = { type: string; level?: string };
+type Cmd = { type: string; level?: string; mode?: string };
 interface Said { readonly at: number; readonly via: 'apply' | 'submit'; readonly cmd: Cmd }
 interface State { name: string; hall: string; peril: number; day: number; tick: number; party: number; kind: string; size: number; commands: Said[]; until: number }
 interface TrapSystem { traps: Map<number, { kind: string; mode: string; state: string; loaded: number[] }> }
@@ -323,11 +328,19 @@ async function fight(s: State, way: string, arm: string, luck: number): Promise<
   let refused = 0;
   let alarm = false;
   let calm = false;
+  const held: Said[] = [];
+  let unheard = 0;
+  const give = (c: Said): void => { try { if (c.via === 'apply') world.applyCommand(structuredClone(c.cmd) as never); else world.submit(structuredClone(c.cmd) as never); } catch { refused += 1; } };
   while (game.tick < start + FOLLOW && (f.over < 0 || game.tick < f.over + AFTER) && folkOf(game).length > 0) {
     while (queue.length > 0 && queue[0]!.at <= game.tick) {
       const c = queue.shift()!;
-      if (way === 'd' && f.over < 0 && (c.cmd.type === 'SetAlert' || c.cmd.type === 'SquadOrder' || c.cmd.type === 'SetSquadMode')) continue;
-      try { if (c.via === 'apply') world.applyCommand(structuredClone(c.cmd) as never); else world.submit(structuredClone(c.cmd) as never); } catch { refused += 1; }
+      if (way === 'd' && f.over < 0 && DEFENCE.has(c.cmd.type)) continue;
+      if (way === 'h' && f.over < 0 && DEFENCE.has(c.cmd.type) && (held.length > 0 || opens(c.cmd))) { held.push(c); continue; }
+      give(c);
+    }
+    if (way === 'h') {
+      if (f.over >= 0) for (const c of held.splice(0)) give(c);
+      else if ((s.kind !== 'ambush' || f.marks['sprung'] !== undefined) && world.fortress.alert !== 'hearth') { unheard += 1; if (unheard === 20) world.applyCommand({ type: 'SetAlert', level: 'hearth' } as never); } else unheard = 0;
     }
     if (way === 'd') {
       if (!alarm && (s.kind !== 'ambush' || f.marks['sprung'] !== undefined)) {
