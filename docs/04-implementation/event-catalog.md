@@ -189,7 +189,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BuildingPlaced` | `id, buildingType, tiles[]` | 14 | 03, 12, 13, 19, 20, 22, 24 (milestones), ui |
 | `BuildingCompleted` | `id, buildingType, value` | 14 | 12, 13, 19, 20, 22, 24 (milestones), ui |
 | `BuildingRemoved` | `id, buildingType, value` | 14 | 12, 13, 14 (the remembered), 19, 20, 22, 24 (milestones), ui |
-| `BuildingStateChanged` | `id, state` | 14 | 04, 11, 12, 22, 23 |
+| `BuildingStateChanged` | `id, state` | 14 | 04, 11, 12, 18, 22, 23 |
 | `ZoneChanged` | `zoneId, zoneType, change, tiles[][, left[]]` | 14 | 07, 08, 09, 13, 16, 17 |
 | `RoomPlanShort` | `zoneId, zoneType, tile, missed` | 14 (§ Zones, A room in one order: the digging is done and something of the plan could not be; `missed` is `door`, `piece` or `room`) | ui |
 | `RoomQualityChanged` | `zoneId, tier` | 14 | 15, 10 (thane), ui |
