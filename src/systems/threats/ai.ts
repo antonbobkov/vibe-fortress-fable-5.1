@@ -1369,17 +1369,24 @@ function freezesForNothing(P: Party, alive: readonly EntityId[], ctx: TickContex
   return !alive.some((m) => (ctx.world.entities.get(m, C.Hostile)?.breakingDoorId ?? 0) !== 0);
 }
 
-/** The fortress dwarf nearest a tile, levels counted as tiles, within `reach` of it; 0 for none. */
+/**
+ * The fortress dwarf nearest a tile, levels counted as tiles, within `reach` of it: of those in sight of it, else of those
+ * on its level; 0 for none. One on another floor with rock between is not one something falls on.
+ */
 function dwarfNear(tile: TileIndex, reach: number, ctx: TickContext): EntityId {
   const { entities, map } = ctx.world;
   let best = 0;
-  let least = reach + 1;
+  let least = Infinity;
   for (const id of entities.with(C.Brain, C.Position)) {
     if (entities.get(id, C.Creature)?.faction !== 'fortress') continue;
     const at = positionOf(id, ctx);
     if (at < 0) continue;
     const far = Math.max(Math.abs(map.xOf(at) - map.xOf(tile)), Math.abs(map.yOf(at) - map.yOf(tile)), Math.abs(map.zOf(at) - map.zOf(tile)));
-    if (far < least) { least = far; best = id; }
+    if (far > reach) continue;
+    const seen = ctx.readers.pathing.lineOfSight(tile, at);
+    if (!seen && map.zOf(at) !== map.zOf(tile)) continue;
+    const rank = seen ? far : reach + 1 + far;
+    if (rank < least) { least = rank; best = id; }
   }
   return best;
 }
