@@ -37,7 +37,7 @@ import type { MoverOptions } from '@core/pathfinding';
 import type { CoreServices, JobProducer, TickContext } from '@core/system';
 import { BODY_SLOTS, type EntityId, type Idx, type MovementClass, type TileIndex } from '@core/types';
 import { killCreature } from '@systems/health/tick';
-import { corridorAxis, corridorEnds, fallbackInwardSign, hearthDoorstep, searchGateSides, type GateSides } from './gate-sides';
+import { corridorAxis, corridorEnds, fallbackInwardSign, hearthDoorstep, searchGateGrounds, searchGateSides, type GateGrounds, type GateSides } from './gate-sides';
 import { keptDressings, type HospitalZones } from '@systems/health/supplies';
 import type { ItemsReader } from '@systems/items';
 import { CLEAR_PLANT_TICKS } from '@systems/plants/constants';
@@ -2437,7 +2437,7 @@ export class BuildingStore {
     }
     const walkable = (i: TileIndex): boolean => this.host.walkable(i);
     const sides = searchGateSides(hearthDoorstep(map, hearth.origin, walkable), doors, shut, walkable, this.host.searchSteps());
-    this.gateMemo = { tick, key, sides };
+    this.gateMemo = { tick, key, sides, shut };
     return sides;
   }
 
@@ -2452,13 +2452,23 @@ export class BuildingStore {
   }
 
   /** {@link alertGateSides}' search for one tick. Derived, never saved. */
-  private gateMemo: { readonly tick: number; readonly key: string; readonly sides: GateSides } | null = null;
+  private gateMemo: { readonly tick: number; readonly key: string; readonly sides: GateSides; readonly shut: ReadonlySet<TileIndex>; grounds?: GateGrounds | null } | null = null;
+
+  /** What lies beyond each of the doors {@link alertGateSides} has just judged; null for one door alone, or past the search's limit. */
+  private alertGateGrounds(): GateGrounds | null {
+    const memo = this.gateMemo;
+    if (memo === null || memo.sides.gates.size < 2 || this.host.searchSteps === undefined) return null;
+    // Not `??=`: a search past its limit answers null, and is not made again this tick.
+    if (memo.grounds === undefined) memo.grounds = searchGateGrounds(memo.sides.gates, memo.shut, (i) => this.host.walkable(i), this.host.searchSteps());
+    return memo.grounds;
+  }
 
   /**
    * A fortress dwarf stands outside the door (19 § Hearth alert retreat). A corridor door's outside, with a hearth,
    * is what the hearth does not reach with the alert's doors shut ({@link alertGateSides}; an airlock's inner door
    * counts its vestibule): a dwarf there, on any level, in the walker region of the door's outer side as the labels
-   * stand, or in its doorway, holds it. When the search does not decide the door, the side away from the hearth
+   * stand, or in its doorway, holds it, but not one behind another of those doors, as a soldier at his post in the
+   * cellar while the cellar's door is still open ({@link searchGateGrounds}). When the search does not decide the door, the side away from the hearth
    * along the corridor when the hearth is on the door's level, else the side of the corridor whose neighbour is
    * `outdoor` ({@link fallbackInwardSign}), every dwarf on the door's level on it; when neither decides, the
    * `outdoor` cardinal neighbours. A tame animal does not hold the gate open (T-683): one shut out stays out.
@@ -2481,6 +2491,10 @@ export class BuildingStore {
           const at = map.index(pos.x, pos.y, pos.z);
           const layer = sides.layers.get(at);
           if (layer !== undefined && layer <= gate.layer) return false;
+          // Behind another of the alert's doors: that one is his way home, and he does not hold this one.
+          const grounds = this.alertGateGrounds();
+          const piece = grounds?.ground.get(at);
+          if (piece !== undefined && grounds?.beyond.get(tile)?.has(piece) !== true) return false;
           return at === tile || outer === 0 || regionOf === undefined || regionOf(at) === outer;
         });
       }
