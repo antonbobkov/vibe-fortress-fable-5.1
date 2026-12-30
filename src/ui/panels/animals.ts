@@ -131,6 +131,8 @@ export class AnimalsPanel {
   capEditor: { species: number; value: number; replace: boolean; herd?: readonly EntityId[] } | null = null;
   /** `[p]`'s picker: Off pasture and every pasture, for the selected row's animals (T-1345). */
   readonly pastureChoice = new PastureChoice();
+  /** The pasture each animal had when it was marked for slaughter here, which takes it off: it goes back to it when the mark is taken off. */
+  private readonly pastureWas = new Map<EntityId, EntityId>();
   /** The animal `[p]` last moved: the highlight stays on its row as the list re-sorts, until the player moves it. */
   follow: EntityId = 0;
   /** The row the highlight was put on for `follow`; another row chosen since ends the following. */
@@ -261,7 +263,7 @@ export class AnimalsPanel {
     if (cmd === null) return;
     const herd = this.selectedGroup(ctx);
     // Every animal of a marked row gets its mark off; of a row of several the player says how many.
-    if (cmd.type !== 'MarkSlaughter') { for (const animalId of herd) ctx.submit({ ...cmd, animalId }); return; }
+    if (cmd.type !== 'MarkSlaughter') { this.unmark(ctx, herd); return; }
     if (herd.length > 1) {
       this.name.focused = false; this.trainChoice = null;
       this.capEditor = { species: ctx.readers.entities.get(herd[0] ?? 0, C.Creature)?.species ?? 0, value: 1, replace: true, herd };
@@ -273,7 +275,22 @@ export class AnimalsPanel {
     const animal = !hasOwnName(ctx.registry, creature) || creature === undefined
       ? ctx.strings.get('ui.animals.the_species', { species })
       : ctx.strings.get('ui.animals.detail.named', { name: creature.name, species });
-    confirmThen(ctx, 'c_slaughter_animal', { animal }, () => ctx.submit(cmd));
+    confirmThen(ctx, 'c_slaughter_animal', { animal }, () => this.mark(ctx, [id]));
+  }
+  private mark(ctx: PanelContext, ids: readonly EntityId[]): void {
+    for (const animalId of ids) {
+      this.pastureWas.set(animalId, ctx.readers.entities.get(animalId, C.Tame)?.pastureId ?? 0);
+      ctx.submit({ type: 'MarkSlaughter', animalId });
+    }
+  }
+  private unmark(ctx: PanelContext, ids: readonly EntityId[]): void {
+    const at = buildings(ctx);
+    for (const animalId of ids) {
+      ctx.submit({ type: 'UnmarkSlaughter', animalId });
+      const zoneId = this.pastureWas.get(animalId) ?? 0;
+      this.pastureWas.delete(animalId);
+      if (zoneId !== 0 && at?.zone(zoneId)?.type === 'pasture') ctx.submit({ type: 'AssignPasture', animalId, zoneId });
+    }
   }
   /**
    * `[d]`: the row's animals are for sale, or, when all of them are already, not any more (08 § Cages,
@@ -332,7 +349,7 @@ export class AnimalsPanel {
     const ids = editor.herd.filter((id) => ctx.readers.entities.get(id, C.Tame)?.slaughter === false).slice(0, Math.max(1, editor.value));
     if (r === null || ids.length === 0) return;
     confirmThen(ctx, ids.length === 1 ? 'c_slaughter_animal' : 'c_slaughter_herd', { animal: ctx.strings.get('ui.animals.one_of', { species: r.def(editor.species)?.name ?? '' }), animals: groupWords(ctx, r, ids) },
-      () => { for (const animalId of ids) ctx.submit({ type: 'MarkSlaughter', animalId }); });
+      () => { this.mark(ctx, ids); });
   }
   capKey(ctx: PanelContext, press: KeyPress): boolean {
     const editor = this.capEditor;

@@ -344,6 +344,23 @@ describe('the pasture picker, left open while time runs', () => {
     expect(h.sent.map((c) => c['animalId'])).toEqual(h.cows.slice(1));
     expect(h.told.at(-1)).toMatch(/^2 cows to Pasture #1/);
   });
+
+  it('an animal whose mark for slaughter is taken off goes back to its pasture', () => {
+    const h = pastures('panels-pasture-back');
+    h.keys('ArrowDown', 'Enter');
+    const pasture = (): (number | undefined)[] => h.cows.map((id) => h.w.game.world.entities.get(id, C.Tame)?.pastureId);
+    expect(new Set(pasture())).toEqual(new Set([h.zones[0]]));
+    const mark = { ...press('s'), shift: true };
+    const row = (): void => { h.f.animals.list.selected = h.f.animals.groups(h.f.ctx).findIndex((ids) => ids.includes(h.cows[0] as EntityId)); };
+    row();
+    h.f.key(mark);
+    h.keys('3', 'Enter');
+    expect(new Set(pasture())).toEqual(new Set([0]));
+    row();
+    h.f.key(mark);
+    expect(h.cows.map((id) => h.w.game.world.entities.get(id, C.Tame)?.slaughter)).toEqual([false, false, false]);
+    expect(new Set(pasture())).toEqual(new Set([h.zones[0]]));
+  });
 });
 
 describe('the artifacts in Stocks, while they change hands', () => {
