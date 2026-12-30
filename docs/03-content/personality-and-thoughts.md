@@ -204,7 +204,7 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `worked_out_craft` | "I worked out something new for the hall." | +5 | 72 | linear | 1 | pride | `StudyCompleted` the dwarf of its last trial (12 § Studies) |
 | `skill_milestone` | "Getting better at my craft." | +4 | 48 | linear | 1 | pride | `SkillLevelUp` levels 5, 10, 15, 20 |
 | `legendary` | "I have mastered my craft." | +12 | 336 | linear | 1 | pride | `LegendaryReached` |
-| `finished_big_job` | "We finished a great digging." | +3 | 48 | linear | 1 | pride | a dig designation batch of 50+ tiles completes (all miners) |
+| `finished_big_job` | "We finished a great digging." | +3 | 48 | linear | 1 | pride | `GreatDiggingDone` everyone with the mining labor (03 § Digging as a job) |
 | `harvest_in` | "The harvest is in." | +3 | 48 | linear | 1 | pride | `CropHarvested` (the farmer, once per day) |
 | `first_vein` | "I struck ore." | +5 | 72 | linear | 1 | pride | `VeinFound` finder |
 | `first_fossil` | "I found the bones of something old." | +3 | 72 | linear | 1 | pride | `FossilFound` finder |

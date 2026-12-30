@@ -47,7 +47,7 @@ const ALIAS_EVENT: Readonly<Record<string, EventType>> = {
   slept_in_decent_room: 'Slept', slept_in_fine_room: 'Slept', slept_in_grand_room: 'Slept', slept_in_royal_room: 'Slept',
   caught_in_storm: 'DwarfOutdoorsIn', snowed_on: 'DwarfOutdoorsIn', bitter_cold: 'DwarfOutdoorsIn', sweltering: 'DwarfOutdoorsIn',
   argued: 'SulkHappened', wept: 'SulkHappened', hoarded: 'SulkHappened',
-  saw_sunlight: 'EntitiesMoved', admired_statue: 'EntitiesMoved', lab_stink: 'EntitiesMoved', finished_big_job: 'JobCompleted',
+  saw_sunlight: 'EntitiesMoved', admired_statue: 'EntitiesMoved', lab_stink: 'EntitiesMoved',
   // 15 § Likes: a liked masterwork or relic comes into the fortress, made there or first stored (the system's own pass).
   glad_of_relic: 'JobCompleted', glad_of_masterwork: 'MasterworkCreated',
   // 15 § Likes: a liked piece of furniture in the dwarf's own bedroom, or the table it ate at (the system's own pass).
@@ -169,7 +169,6 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'made_fine_item': return n(event, 'quality') >= 3;
     // `10` § Skills and experience: levels 5, 10, 15 and 20 (T-1414).
     case 'skill_milestone': return THOUGHT_LEVELS.includes(n(event, 'level'));
-    case 'finished_big_job': return n(event, 'batchSize') >= 50 && s(event, 'jobType') === 'dig';
     case 'caught_in_rain': return s(event, 'weather') === 'rain';
     case 'caught_in_storm': return s(event, 'weather') === 'storm';
     case 'snowed_on': return s(event, 'weather') === 'snow';
@@ -236,6 +235,7 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'rune_sick': return event['sick'] === true;
     case 'saw_wisp': return true;
     case 'put_to_flight': return true;
+    case 'finished_big_job': return true;
     // Making Do: the `starfall` crater (10) and a piece forged of its steel (the item, in `worldPredicate`).
     case 'saw_the_star': return true;
     case 'forged_the_star': return n(event, 'itemId') !== 0;

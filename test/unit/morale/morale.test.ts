@@ -17,7 +17,7 @@ function fixture(def: ThoughtDef): GameEvent | null {
   const e: Record<string, unknown> = { type, id: 1, a: 1, b: 2, crafterId: 1, finderId: 1, farmerId: 1,
     killerId: 1, ownerId: 1, roomTier: 3, ownBed: true, onFloor: false, restored: 20, kind: 'meal', mealType: 'easy_meal',
     stage: 0, atTable: true, outdoors: false, quality: 3, tier: 3, oldTier: 2, roomType: 'hearth_hall',
-    weather: 'rain', level: 5, jobType: 'dig', batchSize: 50, child: true, hospitalTier: 0,
+    weather: 'rain', level: 5, child: true, hospitalTier: 0,
     severity: 'serious', outcome: 'repelled', tombTier: 'none', hostile: true, faction: 'fortress',
     partnerId: 2, targetTile: 100, itemId: 10, species: registry.table('creatures').index('dwarf') };
   const id = def.id;

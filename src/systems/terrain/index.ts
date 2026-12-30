@@ -272,6 +272,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
    */
   override tick(ctx: TickContext): void {
     const core = this.core;
+    if (core.greatDigs.some((g) => g.left.length === 0)) this.tellGreatDigs(ctx);
     if (core.misfires.size > 0) this.checkMisfires(ctx);
     if (core.charges.length > 0) this.burnFuses(ctx);
     if (core.vaults.length > 0) this.watchVaults(ctx);
@@ -288,6 +289,15 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       this.watchFarShore(id, to, ctx);
     }
     this.lookRound(moves, ctx);
+  }
+
+  /** `03` § Digging as a job, *A great digging*: those with no tile left to dig are done. */
+  private tellGreatDigs(ctx: TickContext): void {
+    const { greatDigs } = this.core;
+    for (const g of greatDigs.filter((d) => d.left.length === 0)) {
+      greatDigs.splice(greatDigs.indexOf(g), 1);
+      ctx.emit({ type: 'GreatDiggingDone', dug: g.dug });
+    }
   }
 
   /** `03` § Sealed vaults: the first dwarf of the hall on a floor of an open vault's chamber. */
@@ -641,6 +651,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       ...(core.boneyards.length > 0 ? { boneyards: core.boneyards.map((b) => b.slice()) } : {}),
       ...(core.boneyardsEntered.some((e) => e) ? { boneyardsEntered: core.boneyards.map((_, b) => core.boneyardsEntered[b] === true) } : {}),
       ...(core.iceCut.size > 0 ? { iceCut: Array.from(core.iceCut).sort((a, b) => a[0] - b[0]) } : {}),
+      ...(core.greatDigs.length > 0 ? { greatDigs: core.greatDigs.map((g): [number, TileIndex[]] => [g.dug, g.left.slice()]) } : {}),
       ...(core.blastKegs.size > 0 ? { blastKegs: Array.from(core.blastKegs).sort((a, b) => a[0] - b[0]) } : {}),
       ...(core.blastCharges.size > 0 ? { blastCharges: Array.from(core.blastCharges).sort((a, b) => a[0] - b[0]).map(([t, c]): [TileIndex, BlastCharge] => [t, { ...c }]) } : {}),
       ...(core.misfires.size > 0 ? { misfires: Array.from(core.misfires).sort((a, b) => a[0] - b[0]) } : {}),
@@ -704,6 +715,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     for (const entered of state.boneyardsEntered ?? []) core.boneyardsEntered.push(entered === true);
     core.iceCut.clear();
     for (const [tile, at] of state.iceCut ?? []) core.iceCut.set(tile, at);
+    core.greatDigs.length = 0;
+    for (const [dug, left] of state.greatDigs ?? []) core.greatDigs.push({ dug, left: left.slice() });
     core.blastKegs.clear();
     for (const [tile, kegs] of state.blastKegs ?? []) core.blastKegs.set(tile, kegs);
     core.blastCharges.clear();

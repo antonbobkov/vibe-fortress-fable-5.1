@@ -24,6 +24,12 @@ export interface DesignationEntry {
   progress: number;
 }
 
+/** `03` § Digging as a job, *A great digging*: an order to dig, how many of its tiles have been dug and those still marked, ascending. */
+export interface GreatDig {
+  dug: number;
+  left: TileIndex[];
+}
+
 export interface Engraving {
   quality: Quality;
   engraverId: EntityId;
@@ -142,6 +148,8 @@ export interface TerrainStateV1 {
   boneyardsEntered?: boolean[];
   /** `03` § Ice harvesting: each cut tile of frozen water and the tick it was cut, ascending. Absent while none waits. */
   iceCut?: [TileIndex, number][];
+  /** § Digging as a job, *A great digging*: each great order to dig not done yet, how many of its tiles were dug and those still marked, ascending. Absent while none. */
+  greatDigs?: [number, TileIndex[]][];
   /** `03` § Blasting: the kegs of each `blast` designation, ascending. Absent while none is designated. */
   blastKegs?: [TileIndex, number][];
   /** `03` § Blasting: each `blast` designation charged with blasting oil or a burst rune (and its direction), ascending. Absent while none is. */
