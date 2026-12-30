@@ -6027,6 +6027,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.ore_sign.of': '{ore}, an ore of {metal}',
   'ui.ore_sign.side': 'somewhere {way}, {level}',
   'ui.ore_sign.tiles': '{n|tile|tiles} {way}, {level}',
+  'ui.ore_sign.tiles_both': '{n|tile|tiles} {way} and {m} {other}, {level}',
   'ui.ore_sign.level': 'on this level',
   'ui.ore_sign.down': '{n|level|levels} down',
   'ui.ore_sign.up': '{n|level|levels} up',
