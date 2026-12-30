@@ -3049,9 +3049,9 @@ export class AnnouncementLog {
     }
     const key = 'announce.miasma_from';
     let text = this.strings.get(key, { what: source.what, place: source.place });
-    const advice = source.food && this.history.miasmaAdvised !== true ? this.rotAdvice(readers) : '';
+    const advice = !source.food ? this.bodyAdvice(readers, source.item) : this.history.miasmaAdvised !== true ? this.rotAdvice(readers) : '';
     if (advice !== '') {
-      this.history.miasmaAdvised = true;
+      if (source.food) this.history.miasmaAdvised = true;
       text = `${text} ${advice}`;
     }
     const today = this.lineToday(key, text, tick);
@@ -3068,6 +3068,12 @@ export class AnnouncementLog {
       return { line: today, severity: spec.severity, focus: today.focus, folded: true };
     }
     return this.appendStanding(spec.severity, text, tick, source.tile, spec.category, key);
+  }
+
+  /** What to do about a rotting body that nobody fetches since no stockpile takes it: the Refuse preset takes none. A dwarf's is buried (14). */
+  private bodyAdvice(readers: ReaderSet, item: EntityId): string {
+    const foe = readers.entities.get(item, C.Corpse)?.dwarfName === null;
+    return foe && readers.of<ItemsReader>('13').haulState(item) === 'no_stockpile' ? this.strings.get('announce.miasma_body_advice') : '';
   }
 
   /** What to do about rotten food (T-1641): a refuse stockpile, with none; a larger one, with every one full; nothing, while one has room for it. */

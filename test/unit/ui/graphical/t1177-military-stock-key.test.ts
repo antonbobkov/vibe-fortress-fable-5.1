@@ -26,15 +26,18 @@ async function open(display: (typeof DISPLAYS)[number]): Promise<Game> {
   return game;
 }
 
-/** The stock line as shown, its wrapped rows joined: from "No free" to "buy one.". */
+/** How the line begins: with nothing free, or with bows alone free for a squad that is not a ranged one (this save's; play-test 65). */
+const BEGINS = /No free|Free in store: only/u;
+
+/** The stock line as shown, its wrapped rows joined: from its first words to "buy one.". */
 function stockLine(game: Game): { readonly text: string; readonly rows: number[] } {
   const lines = (game.uiSurface as Surface).lines();
-  const first = lines.findIndex((l) => l.includes('No free'));
+  const first = lines.findIndex((l) => BEGINS.test(l));
   expect(first, 'the stock line shows').toBeGreaterThanOrEqual(0);
   const rows = [first];
   while (!(lines[rows[rows.length - 1] as number] as string).includes('buy one.')) rows.push((rows[rows.length - 1] as number) + 1);
   // The sidebar's part of each row: from the column the line starts at.
-  const col = Array.from((lines[first] as string).slice(0, (lines[first] as string).indexOf('No '))).length;
+  const col = Array.from((lines[first] as string).slice(0, (lines[first] as string).search(BEGINS))).length;
   return { text: rows.map((r) => Array.from(lines[r] as string).slice(col).join('').replace(/│.*$/u, '').trim()).join(' '), rows };
 }
 

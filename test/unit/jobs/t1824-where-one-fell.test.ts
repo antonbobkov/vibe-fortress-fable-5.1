@@ -10,6 +10,7 @@ import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import { TileKind } from '@core/map3d';
 import type { EntityId } from '@core/types';
+import type { BuildingsReader } from '@systems/buildings/reader';
 import type { JobsReader } from '@systems/jobs';
 import { AnnouncementLog } from '@ui/announcements';
 import { fetchKey, leaveKey } from '@ui/death-places';
@@ -62,6 +63,16 @@ const why = (h: ReturnType<typeof lake>, job: ReturnType<ReturnType<typeof lake>
   jobBlockText({ readers: h.w.readers, registry: h.w.game.registry, strings }, job as never).long;
 
 describe('T-1824 where one of us fell', () => {
+  it('play-test 65: buried while the boar was off, with the boar back when the days are over, nobody is said to go now', () => {
+    const h = lake('buried');
+    h.move(90);
+    h.w.until(() => { h.go(5); return h.w.readers.of<BuildingsReader>('14').hallDead().find((d) => d.id === h.unn)?.buried === true; }, 3 * TICKS_PER_DAY);
+    h.move(LAKE + 4);
+    h.go(5 * TICKS_PER_DAY);
+    expect(h.jobs().deathPlaces().find((p) => p.id === h.unn)).toMatchObject({ told: true });
+    expect(h.lines.filter((l) => l.includes('has lain out there'))).toEqual([]);
+  });
+
   it('nobody goes for the body while the boar is about, and the line, the job and the body say why; when it has gone somebody goes', () => {
     const h = lake('waits');
     expect(h.lines[0]).toMatch(/^Unn Hollowroot .*\. Nobody goes for the body while the boar is about there, for 4 days at most\. \[x\] Leave Unn Hollowroot there for now\.$/);

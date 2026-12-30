@@ -2360,11 +2360,11 @@ export function stackName(env: MessageEnv, id: EntityId): string {
  * material (or corpse species), with its first tile: what the miasma line and Mood's `Helps:` line
  * name ("4 rotten sweetroot" in "Farm plot #12"); null when none lies there.
  */
-export function miasmaSource(env: MessageEnv, tiles: readonly TileIndex[]): { what: string; place: string; tile: TileIndex; food: boolean } | null {
+export function miasmaSource(env: MessageEnv, tiles: readonly TileIndex[]): { what: string; place: string; tile: TileIndex; food: boolean; item: EntityId } | null {
   if (!env.readers.has('13')) return null;
   const { readers, registry, strings } = env;
   const items = readers.of<ItemsReader>('13');
-  const groups = new Map<string, { place: string; tile: TileIndex; n: number; material: string; species: string | null }>();
+  const groups = new Map<string, { place: string; tile: TileIndex; n: number; material: string; species: string | null; item: EntityId }>();
   const seen = new Set<number>();
   for (const tile of tiles) {
     for (const id of items.at(tile)) {
@@ -2377,18 +2377,18 @@ export function miasmaSource(env: MessageEnv, tiles: readonly TileIndex[]): { wh
       const material = dishName(readers, id)?.replace(/^rotten /, '') ?? registry.table<NamedRow>('materials').byIndex(it.material)?.name ?? '';
       const place = itemPlace(env, tile);
       const key = `${place}|${species === null ? `m:${material}` : `c:${species}`}`;
-      const g = groups.get(key) ?? { place, tile, n: 0, material, species };
+      const g = groups.get(key) ?? { place, tile, n: 0, material, species, item: id };
       g.n += it.count;
       groups.set(key, g);
     }
   }
-  let best: { place: string; tile: TileIndex; n: number; material: string; species: string | null } | null = null;
+  let best: { place: string; tile: TileIndex; n: number; material: string; species: string | null; item: EntityId } | null = null;
   for (const g of groups.values()) if (best === null || g.n > best.n) best = g;
   if (best === null) return null;
   const what = best.species === null
     ? strings.get('announce.miasma_rotten', { n: best.n, material: best.material })
     : strings.get(best.n === 1 ? 'announce.miasma_corpse' : 'announce.miasma_corpses', { n: best.n, species: best.species });
-  return { what, place: best.place, tile: best.tile, food: best.species === null };
+  return { what, place: best.place, tile: best.tile, food: best.species === null, item: best.item };
 }
 
 /**

@@ -66,4 +66,23 @@ describe('T-1550 miasma-one-line', () => {
     heap(w.index(10, 10, Z), 'boar_meat', 3);
     expect(spread(w.index(11, 10, Z), 100)?.line.text).toMatch(/^Miasma spreads from 3 rotten boar meat in Stockpile #1/);
   });
+
+  it('play-test 65: a goblin that rots in the gate, with a Refuse stockpile and none for corpses, says what takes it away', () => {
+    const { w, log, spread } = rotting();
+    const pile = w.zone('stockpile', [w.index(20, 20, Z)]);
+    w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: pile, filter: 'refuse' });
+    const goblin = w.spawnCreature('gloam_archer', w.index(12, 12, Z), 'hostile:gloam');
+    w.game.world.emit({ type: 'DamageDealt', defenderId: goblin, attackerId: 0, part: 'torso', damageType: 'edge', amount: 400 });
+    w.until(() => (w.step(5), w.game.world.entities.with(C.Corpse).length > 0), 400);
+    w.step(20);
+    const body = w.game.world.entities.with(C.Corpse)[0]!;
+    w.game.world.entities.add(body, C.Item, { ...w.game.world.entities.get(body, C.Item)!, rotStage: 2 });
+    const at = w.game.world.entities.get(body, C.Position)!;
+    const say = (tick: number): string => { spread(w.index(at.x, at.y, at.z), tick); return lineText(log.lines.at(-1)!, strings); };
+    expect(say(100)).toMatch(/^! Miasma spreads from a rotting goblin archer corpse in .+\. No stockpile takes bodies: lay one outdoors, \[z\] \[s\], with the Corpses preset\.$/);
+    // With a stockpile for it there is nothing to add.
+    w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: pile, filter: 'corpses' });
+    w.step(50);
+    expect(say(100 + 20 * TICKS_PER_DAY)).not.toContain('No stockpile takes');
+  });
 });
