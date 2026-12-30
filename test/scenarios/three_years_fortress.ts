@@ -355,9 +355,9 @@ export interface FortressState {
    * T-824: the tunnels sappers dug through (the last tile dug, beside the fortress's), walled up after;
    * T-884: `sealed` once a wall was placed to shut it (none can be, for a tunnel all of stairs with
    * no floor beside its mouth). T-922: `insideEnd`, the index of the route past its inside (`tunnelInside`):
-   * the wall's tile, or the route's length when it is walled beside its mouth.
+   * the wall's tile, or the route's length when it is walled beside its mouth. T-1876: `walledAt`, the tick its walls were placed.
    */
-  tunnels?: { tile: number; into: number; route: number[]; walled: boolean; sealed?: boolean; insideEnd?: number }[];
+  tunnels?: { tile: number; into: number; route: number[]; walled: boolean; sealed?: boolean; insideEnd?: number; walledAt?: number }[];
   /** T-913: the open ground beside a tunnel's stair under the ground (`hollowSides`), being filled. */
   hollowSides?: number[];
   /** T-1876: somebody shut in behind a tunnel's wall or floor is being let out (`letOutOfTunnels`): since when, the tile that comes down, and the pocket he is in. */
@@ -456,8 +456,8 @@ export interface FortressState {
   forgeBuiltDay?: number;
   /** T-663: the cistern under the hearth hall and its well (null where the brook is too far; undefined until planned). */
   cistern?: CisternWork | null;
-  /** T-1857: whether the Hearth alert stood at the last look, whether it named a way in not yet closed, the tick that was last looked at, the way it named, a door hung to close one, the walls built, each with the tick it was last looked at, where a wall shut somebody in (`closeOpenWay`); T-1876: when the ways through tunnels were last looked at, and the days their keepers were waited for (`closeTunnelWay`). */
-  openWay?: { alert: boolean; open: boolean; looked: number; found?: HallWay; door?: number; walls?: { tile: number; looked: number }[]; shutIn?: number[]; tunnels?: { looked: number; waited: number } };
+  /** T-1857: whether the Hearth alert stood at the last look, whether it named a way in not yet closed, the tick that was last looked at, the way it named, a door hung to close one, the walls built, each with the tick it was last looked at, where a wall shut somebody in (`closeOpenWay`); T-1876: when the ways through tunnels were last looked at (`closeTunnelWay`). */
+  openWay?: { alert: boolean; open: boolean; looked: number; found?: HallWay; door?: number; walls?: { tile: number; looked: number }[]; shutIn?: number[]; tunnels?: number };
   /** T-663: false where the script does not bring water inside (the defence fortress); on by default. */
   waterInside?: boolean;
   /** T-835: the gate's gallery for the marksdwarves (three_years_army.ts; null where no site fits, undefined until planned). */
@@ -2869,6 +2869,7 @@ function keepTunnelsWalled(w: TestWorld, state: FortressState): void {
     const end = k > 0 && k < t.route.length - 1 ? k : beside.length > 0 ? t.route.length : t.route.length - 1;
     if (!forbidInside(w, state, insideOf(w, state, t.route, end))) continue;
     t.walled = true;
+    t.walledAt = w.tick;
     t.insideEnd = end;
     const placed = (at >= 0 ? [at] : beside).filter((tile) =>
       command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: tile, orientation: 0, materialChoice: 0, priority: KIT_FIRST }).ok);

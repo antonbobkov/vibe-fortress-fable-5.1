@@ -115,6 +115,11 @@ describe('T-1876 the three-year script closes a way in through a tunnel its keep
     state.tunnels = [{ tile: stair, into, route: [w.index(sx + 6, sy, Z - 2), behind, foot, stair, into], walled: true, sealed: true, insideEnd: 1 }];
     w.step(1);
     const ground = w.index(sx, sy + 3, Z);
+    // Work of its keepers is left there: it is waited for.
+    state.tunnels[0]!.walledAt = w.tick;
+    w.map.setDesignation(foot, Designation.Dig, 5);
+    checkFortressDefense(w, state);
+    expect(buildings.at(into), 'its keepers come first').toBe(0);
     for (let day = 0; day < 6 && buildings.at(into) === 0; day += 1) { checkFortressDefense(w, state); w.step(1200); }
     expect(w.reachable(ground, stair), 'the stair is the outside\'s').toBe(true);
     expect(buildings.get(buildings.at(into))?.typeId, 'the drift is walled where the tunnel broke in').toBe('wall');

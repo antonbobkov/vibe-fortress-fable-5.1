@@ -114,7 +114,7 @@ function shutWay(w: TestWorld, state: OpenWayState, seen: NonNullable<FortressSt
   return hung;
 }
 
-/** The days a tunnel's keepers are waited for before the way through it is closed over what they left undone. */
+/** The days from its walling that a tunnel's keepers are waited for while work of theirs is left on it. */
 const KEEPERS_DAYS = 3;
 
 /**
@@ -127,19 +127,13 @@ export function closeTunnelWay(w: TestWorld, state: OpenWayState & TunnelState):
   const { map, readers } = w;
   const tunnels = (state.tunnels ?? []).filter((t) => t.walled && t.into >= 0);
   const seen = (state.openWay ??= { alert: false, open: false, looked: -TICKS_PER_DAY });
-  if (tunnels.length === 0 || w.tick - (seen.tunnels?.looked ?? -TICKS_PER_DAY) < TICKS_PER_DAY) return;
-  const kept = (seen.tunnels ??= { looked: 0, waited: 0 });
-  kept.looked = w.tick;
+  if (tunnels.length === 0 || w.tick - (seen.tunnels ?? -TICKS_PER_DAY) < TICKS_PER_DAY) return;
+  seen.tunnels = w.tick;
   const buildings = readers.of<BuildingsReader>('14');
   const pending = (t: TileIndex): boolean => {
     const b = buildings.get(buildings.at(t));
     return map.designationAt(t) !== Designation.None || (b !== undefined && b.state !== 'built');
   };
-  if ([...tunnels.flatMap((t) => [...t.route, t.into]), ...(state.hollowSides ?? [])].some((t) => t >= 0 && pending(t)) && kept.waited < KEEPERS_DAYS) {
-    kept.waited += 1;
-    return;
-  }
-  kept.waited = 0;
   const steps = readers.pathing.searchEdges('walker');
   const gx = state.cx + 6, gy = state.cy + 6;
   const gate = w.index(gx, gy, state.z);
@@ -159,6 +153,8 @@ export function closeTunnelWay(w: TestWorld, state: OpenWayState & TunnelState):
   const ground = new Set([w.index(gx, gy - 2, state.z), w.index(gx, gy + 2, state.z)]);
   const foot = new Set([w.index(gx, gy, state.hallZ)]);
   for (const t of tunnels) {
+    // What its keepers have ordered comes first: in `three-years-p4-2` a wall inside the hall on the day a tunnel was walled shut eleven in later.
+    if (w.tick - (t.walledAt ?? 0) < KEEPERS_DAYS * TICKS_PER_DAY && [...t.route, t.into, ...(state.hollowSides ?? [])].some((x) => x >= 0 && pending(x))) continue;
     const last = t.route[t.route.length - 1] === t.into ? t.route[t.route.length - 2] : t.route[t.route.length - 1];
     if (last === undefined || last < 0 || !readers.pathing.passable(last, 'walker') || !readers.pathing.passable(t.into, 'walker')) continue;
     if (!readers.pathing.edges(last, 'walker').some(([to]) => to === t.into)) continue;
