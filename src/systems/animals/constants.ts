@@ -316,8 +316,10 @@ export const PASSAGE_STRAY_TILES = 4;
 export const CRICKET_RADIUS = 3;
 /** `08` § Habits, `smell`: how near where the smell is it finds its meal. */
 export const SMELL_EAT_RADIUS = 3;
-/** `08` § Habits, What is said of a beast: how near a dangerous forager comes to a dwarf outdoors before the hall is told (*unmeasured*). */
-export const BEAST_NEAR_RADIUS = 12;
+/** `08` § Habits, A dwarf in danger: how near a beast that hunts dwarves is to one outdoors when the hall is told. Farther than it sees, or the word comes with the blow. */
+export const BEAST_NEAR_RADIUS = 16;
+/** `08` § Habits, A dwarf in danger: and how many levels up or down of it. */
+export const BEAST_NEAR_LEVELS = 2;
 /** `08` § Habits, What is said of a beast: the most alerts one beast has in a season, its coming among them. */
 export const BEAST_ALERTS_SEASON = 3;
 /** `08` § Habits, What is said of a beast: ticks between two alerts that a dwarf is in danger of it: half a day (*unmeasured*). */

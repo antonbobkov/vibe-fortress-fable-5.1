@@ -8,6 +8,7 @@ import type { Rect } from '@render/cellbuffer';
 import type { ReaderSet } from '@core/readers';
 import type { DwarvesReader, MidwinterView } from '@systems/dwarves';
 import { inputStep } from '../input-step';
+import { drinkGone } from '../larder-days';
 import { capitalize, listText } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
@@ -57,6 +58,15 @@ function moreRows(ctx: Ctx, more: NonNullable<MidwinterView['more']>, guests: nu
   return rows;
 }
 
+/** The drink that is left, and how long it lasts, as the low-drink line counts it: "87 drinks, about 10 days for 25 dwarves". */
+function drinkLeft(ctx: Ctx, n: number): string {
+  const ale = partText(ctx.strings, 'ale', n);
+  const hall = ctx.readers.has('10') ? ctx.readers.of<Partial<DwarvesReader>>('10').list?.().length ?? 0 : 0;
+  if (n === 0 || hall === 0) return ale;
+  const days = Math.round(drinkGone(n, hall));
+  return ctx.strings.get(days === 0 ? 'ui.midwinter.leaves.no_day' : 'ui.midwinter.leaves.days', { ale, days, n: hall });
+}
+
 /** The page's rows in their groups: when it is; what it takes; how it would go. */
 export function midwinterRows(ctx: Ctx, feast: MidwinterView): IdeaRow[][] {
   const s = ctx.strings;
@@ -77,7 +87,7 @@ export function midwinterRows(ctx: Ctx, feast: MidwinterView): IdeaRow[][] {
   }
   // What the hall would have to live on after.
   const left = (part: string): number => feast.parts.reduce((n, p) => n + (p.part === part ? Math.max(0, p.have - p.need) : 0), 0);
-  takes.push({ text: s.get('ui.midwinter.leaves', { ale: partText(s, 'ale', left('ale')), meals: partText(s, 'meals', left('meals')) }), tone: 'text' }, { text: s.get('ui.midwinter.good_meal'), tone: 'dim' }, { text: s.get('ui.midwinter.kept'), tone: 'dim' });
+  takes.push({ text: s.get('ui.midwinter.leaves', { ale: drinkLeft(ctx, left('ale')), meals: partText(s, 'meals', left('meals')) }), tone: 'text' }, { text: s.get('ui.midwinter.good_meal'), tone: 'dim' }, { text: s.get('ui.midwinter.kept'), tone: 'dim' });
   const same = feast.grade === 'great' && feast.more?.met === false;
   const great = feast.grade === 'great' && !same;
   return [

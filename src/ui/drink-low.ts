@@ -180,9 +180,10 @@ const STILL = 'still';
  * Why no more drink is on its way, or that it is, in a sentence: the brew under way, the brew nobody has
  * taken (under a Hearth alert nobody will, which it says), then the first standing brew order's own reason, no order, or no still. `focus` is the still it is about.
  */
-export function brewWords(env: MessageEnv): { text: string; focus: TileIndex | undefined } {
+export function brewWords(env: MessageEnv): { key?: string; text: string; focus: TileIndex | undefined } {
   const { readers, strings } = env;
-  const say = (key: string, still?: EntityId, params: Readonly<Record<string, string | number>> = {}): { text: string; focus: TileIndex | undefined } => ({
+  const say = (key: string, still?: EntityId, params: Readonly<Record<string, string | number>> = {}): { key: string; text: string; focus: TileIndex | undefined } => ({
+    key,
     text: strings.get(`announce.drink_low.${key}`, { still: still === undefined ? '' : buildingName(env, still), ...params }),
     focus: still === undefined ? undefined : readers.of<BuildingsReader>('14').get(still)?.footprint[0],
   });
@@ -225,7 +226,7 @@ function makesDrink(registry: Registry, recipe: RecipeRow): boolean {
 }
 
 /** Water the player has seen under the open sky is frozen: a mere or a brook that the hall drank from. */
-function outsideFrozen(readers: ReaderSet): boolean {
+export function outsideFrozen(readers: ReaderSet): boolean {
   if (!readers.has('04')) return false;
   const { map } = readers;
   const fluids = readers.of<{ isFrozen(i: TileIndex): boolean }>('04');

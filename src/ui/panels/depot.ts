@@ -6,7 +6,7 @@ import type { TradeReader } from '@systems/trade';
 import type { ItemsReader } from '@systems/items';
 import { brokerOnWay, buildingName, caravanUnreachable, civName, materialItemName, ownName, qualityWord, tradeAskedLine, tradeBlocked, tradeWait, unreachableFrom, wrapHang } from '../messages';
 import { DEPOT_OFFER_DAYS, DEPOT_WARNING_ROWS } from '../constants';
-import { depotOffers, dressingsKept, type DepotOffer } from '../depot-offers';
+import { dressingsKept, offerSlots, type OfferSlot } from '../depot-offers';
 import type { Surface } from '../surface';
 import { clampList, CursorHold, cutText, elsewhere, label, type ListState } from '../widgets';
 import { drawIcon, itemIcon } from './building';
@@ -30,6 +30,19 @@ export class DepotPanel {
   readonly list: ListState = { selected: 0, scroll: 0 };
   /** The cursor stays on its goods as others are brought or taken. */
   private readonly hold = new CursorHold<string>();
+  /** The kinds the digits stand for, since the panel was opened. */
+  private digits: readonly OfferSlot[] = [];
+
+  /** The panel is opened, or another game is on the screen: the digits are given out afresh. */
+  opened(): void {
+    this.digits = [];
+  }
+
+  /** The goods to send, by their digits ({@link offerSlots}). */
+  slots(ctx: PanelContext): readonly OfferSlot[] {
+    this.digits = offerSlots(ctx, this.digits);
+    return this.digits;
+  }
 
   select(ctx: PanelContext, id: EntityId): void {
     if (buildings(ctx)?.depots().includes(id)) this.depotId = id;
@@ -81,11 +94,16 @@ export class DepotPanel {
     if (row !== undefined) ctx.submit({ type: 'RemoveFromDepot', depotId: this.selectedDepot(ctx), itemIds: [...row.ids] });
   }
 
-  /** A digit: the goods of that row of {@link depotOffers} go to the depot. False with no such row. */
+  /** A digit: the goods of its kind go to the depot, or, with none left of it, the status line says so. False with no such row. */
   send(ctx: PanelContext, index: number): boolean {
     const depotId = this.selectedDepot(ctx);
-    const offer = depotId === 0 ? undefined : depotOffers(ctx)[index];
-    if (offer === undefined) return false;
+    const slot = depotId === 0 ? undefined : this.slots(ctx)[index];
+    if (slot === undefined) return false;
+    const { offer } = slot;
+    if (offer === null) {
+      ctx.notice?.(ctx.strings.get('ui.depot.offer.none', { goods: slot.name }));
+      return false;
+    }
     ctx.submit({ type: 'MoveToDepot', depotId, itemIds: [...offer.ids] });
     ctx.notice?.(ctx.strings.get('ui.depot.sent', { n: offer.count, goods: offer.name, depot: buildingName(ctx, depotId) }));
     return true;
@@ -145,14 +163,16 @@ export function depotGaps(ctx: PanelContext, depotId: EntityId): { readonly tile
 
 /**
  * The goods to send, over the footer (`panels.md` § Depot): what is on the way, a heading, and a row
- * for each kind with its digit, its count and its worth. Returns the rows it took; none without room
+ * for each kind with its digit, its count and its worth, dim for one of which nothing is left to send. Returns the rows it took; none without room
  * for the goods at the depot above it.
  */
 function drawOffers(s: Surface, col: number, width: number, top: number, bottom: number, panel: DepotPanel, ctx: PanelContext, depotId: EntityId): number {
   const trade = ctx.readers.of<TradeReader>('20');
   const hauls = trade.depotHauls(depotId);
   const room = Math.max(0, bottom - top - DEPOT_GOODS_ROWS);
-  const offers: readonly DepotOffer[] = depotOffers(ctx).slice(0, Math.max(0, room - 2 - (hauls > 0 ? 1 : 0)));
+  const slots = panel.slots(ctx);
+  // With nothing at all to send the digits say nothing either.
+  const offers = (slots.some((slot) => slot.offer !== null) ? slots : []).slice(0, Math.max(0, room - 2 - (hauls > 0 ? 1 : 0)));
   const rows = (hauls > 0 && room > 0 ? 1 : 0) + (offers.length > 0 ? offers.length + 1 : 0);
   if (rows === 0) return 0;
   let row = bottom - rows;
@@ -160,7 +180,13 @@ function drawOffers(s: Surface, col: number, width: number, top: number, bottom:
   if (offers.length === 0) return rows + 1;
   const civ = trade.activeCaravan()?.civ;
   label(s, col, row++, civ === undefined ? ctx.strings.get('ui.depot.offers') : ctx.strings.get('ui.depot.offers.for', { civ: civName(civ, ctx.strings) }), { fg: s.theme.key, width });
-  offers.forEach((offer, k) => {
+  offers.forEach(({ name, offer }, k) => {
+    if (offer === null) {
+      const gone = ctx.strings.get('ui.depot.offer.gone', { key: k + 1, goods: name });
+      label(s, col, row, cutText(gone, width), { fg: s.theme.dim, width });
+      row += 1;
+      return;
+    }
     const value = marks(offer.value);
     const words = { n: offer.count, goods: offer.name };
     const text = ctx.strings.get('ui.depot.offer', { key: k + 1, ...words });

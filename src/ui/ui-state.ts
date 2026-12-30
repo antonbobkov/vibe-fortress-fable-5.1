@@ -12,6 +12,7 @@ import { freshQuiet, readQuiet, type QuietMemory } from './quiet-days';
 import { freshVoices, readVoices, type VoiceMemory } from './voices';
 import type { LogLine, VerminTaken } from './announcements';
 import { LOG_SAVED_LINES } from './constants';
+import { readDire, type DireMemory } from './dire-need';
 import type { DrinkTold, FoodTold } from './drink-low';
 import type { FireTold } from './fire-watch';
 import type { LooseGoods } from './loose-goods';
@@ -67,6 +68,8 @@ export interface UiState {
   quiet: QuietMemory;
   /** 24 § Announcements and the log, Drink runs low: what the drink line told last, or null (saved when told). */
   drinkTold: DrinkTold | null;
+  /** 24 § Announcements and the log, Starving: the dry and the hungry spell as last told of; empty before any (saved when there is one). */
+  dire: DireMemory;
   /** 24 § Announcements and the log, Food a standing order eats: what its line told last, or null (saved when told). */
   foodTold: FoodTold | null;
   /** 05 § Player-facing behavior: the fires that burn; null before the first is looked at (saved while one burns). */
@@ -120,6 +123,7 @@ export interface SavedUiState {
   readonly persons?: PersonsMemory;
   readonly quiet?: QuietMemory;
   readonly drinkTold?: { readonly level: number; readonly tick: number };
+  readonly dire?: DireMemory;
   readonly foodTold?: { readonly food: number; readonly tick: number };
   readonly fires?: readonly FireTold[];
   readonly breaches?: readonly [number, number][];
@@ -128,7 +132,7 @@ export interface SavedUiState {
 
 export function defaultUiState(z: number): UiState {
   return { camX: 0, camY: 0, z, zoom: 1, panel: null, sidebar: true, overlays: ['designations', 'zones'],
-    hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, wealthStood: 0, hallShut: null, hallHole: null, onceTold: [], looseGoods: null, waterFroze: false, cropHarvested: false, verminTaken: [], voices: freshVoices(), persons: freshPersons(), quiet: freshQuiet(), drinkTold: null, foodTold: null, fires: null, breaches: [], cursor: null, mark: null };
+    hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, wealthStood: 0, hallShut: null, hallHole: null, onceTold: [], looseGoods: null, waterFroze: false, cropHarvested: false, verminTaken: [], voices: freshVoices(), persons: freshPersons(), quiet: freshQuiet(), drinkTold: null, dire: {}, foodTold: null, fires: null, breaches: [], cursor: null, mark: null };
 }
 
 /**
@@ -184,6 +188,7 @@ export function toSaved(ui: UiState, log: readonly LogLine[]): SavedUiState {
     ...(ui.quiet.last < 0 ? {} : { quiet: readQuiet(ui.quiet) }),
     ...(ui.persons.begun ? { persons: readPersons(ui.persons) } : {}),
     ...(ui.drinkTold === null ? {} : { drinkTold: { level: ui.drinkTold.level, tick: ui.drinkTold.tick } }),
+    ...(Object.keys(ui.dire).length === 0 ? {} : { dire: readDire(ui.dire) }),
     ...(ui.foodTold === null ? {} : { foodTold: { food: ui.foodTold.food, tick: ui.foodTold.tick } }),
     ...(ui.fires === null || ui.fires.length === 0 ? {} : { fires: ui.fires.map(copyFire) }),
     ...(ui.breaches.length === 0 ? {} : { breaches: ui.breaches.map(([cavern, tile]): [number, number] => [cavern, tile]) }),
@@ -233,6 +238,7 @@ export function fromSaved(ui: UiState, saved: SavedUiState): LogLine[] {
   ui.quiet = readQuiet(saved.quiet);
   const told = saved.drinkTold;
   ui.drinkTold = told !== undefined && (told.level === 0 || told.level === 1 || told.level === 2) && Number.isInteger(told.tick) ? { level: told.level, tick: told.tick } : null;
+  ui.dire = readDire(saved.dire);
   const food = saved.foodTold;
   ui.foodTold = food !== undefined && Number.isInteger(food.food) && Number.isInteger(food.tick) ? { food: food.food, tick: food.tick } : null;
   ui.fires = Array.isArray(saved.fires) ? saved.fires.map(copyFire) : null;

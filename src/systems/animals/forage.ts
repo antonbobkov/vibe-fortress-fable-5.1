@@ -25,7 +25,7 @@ import { FISH_ITEM, FISH_MATERIAL } from '@systems/foraging/constants';
 import type { CombatReader } from '@systems/combat';
 import type { ItemsReader } from '@systems/items';
 import { edgeTile, isDwarf, isEdgeTile, isRestTime, movementClassOf, packOf, tileOf, type BrainHost } from './brain';
-import { BEAST_ALERT_TICKS, BEAST_ALERTS_SEASON, BEAST_NEAR_RADIUS, BEAST_NOTE_DAYS, FORAGE_LOOK_TICKS, FORAGE_MAX_TICKS, FORAGE_TRIES, NEST_RADIUS, SCATTER_TRIES, SMELL_EAT_RADIUS } from './constants';
+import { BEAST_ALERT_TICKS, BEAST_ALERTS_SEASON, BEAST_NEAR_LEVELS, BEAST_NEAR_RADIUS, BEAST_NOTE_DAYS, FORAGE_LOOK_TICKS, FORAGE_MAX_TICKS, FORAGE_TRIES, NEST_RADIUS, SCATTER_TRIES, SMELL_EAT_RADIUS } from './constants';
 import type { ForageTarget, Habit } from './habits';
 
 interface ItemRowLike { readonly id: string; readonly category: string; readonly weight: string }
@@ -48,6 +48,9 @@ export interface ForageDeps {
 
 /** What a forager may set out for: an item, or a building for `metal_door`. */
 interface Candidate { readonly id: EntityId; readonly tile: TileIndex }
+
+/** A beast in one of these is let be and at large, so a dwarf near it is in danger: not one that fights, flees or leaves. */
+const WATCHED_STATES: readonly Wild['state'][] = ['idle', 'wander', 'sleep', 'forage', 'hunt', 'eat'];
 
 /** The season a tick is in, counted from the first. */
 function seasonNumber(tick: number): number {
@@ -325,32 +328,33 @@ export class Foraging {
   }
 
   /**
-   * § What is said of a beast: a dwarf outdoors, and not a soldier on duty, whom a dangerous forager sees
-   * within `BEAST_NEAR_RADIUS` is named in an alert, before the first blow: at most one in `BEAST_ALERT_TICKS`
-   * and `BEAST_ALERTS_SEASON` a season.
+   * § Habits, A dwarf in danger: a dwarf outdoors, and not a soldier on duty, who is within `BEAST_NEAR_RADIUS` of
+   * a beast that hunts dwarves, and where it can come at him, is named in an alert. The beast need not see him, nor
+   * be awake: it hunts from the tick it does, and is on him in a second. At most one in `BEAST_ALERT_TICKS` and
+   * `BEAST_ALERTS_SEASON` a season.
    */
   watch(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): void {
-    if (!['idle', 'wander', 'forage', 'hunt', 'eat'].includes(w.state) || w.nerveLost !== undefined) return;
+    if (!WATCHED_STATES.includes(w.state) || w.nerveLost !== undefined) return;
     if (w.warned?.danger !== undefined && ctx.tick < w.warned.danger + BEAST_ALERT_TICKS) return;
     const species = host.entities.get(id, C.Creature)?.species ?? 0;
-    const habit = host.facts.habitOf(species);
-    if (habit === undefined || !habit.hooks.includes('forage') || !host.facts.huntsDwarves(species) || this.alertsOf(w, ctx.tick) >= BEAST_ALERTS_SEASON) return;
+    if (!host.facts.huntsDwarves(species) || this.alertsOf(w, ctx.tick) >= BEAST_ALERTS_SEASON) return;
     const at = tileOf(host, id);
     if (at < 0) return;
     const soldiers = host.readers.has('16') ? host.readers.of<CombatReader>('16') : null;
+    const cls = movementClassOf(host, id);
     const far = (t: TileIndex): number => Math.max(Math.abs(host.map.xOf(t) - host.map.xOf(at)), Math.abs(host.map.yOf(t) - host.map.yOf(at)));
     let near: EntityId = 0;
     let best = Number.MAX_SAFE_INTEGER;
-    for (const other of host.readers.spatial.onLevel(at, BEAST_NEAR_RADIUS, 'creature')) {
+    for (const other of host.readers.spatial.onLevel(at, BEAST_NEAR_RADIUS, 'creature', BEAST_NEAR_LEVELS)) {
       if (!isDwarf(host, other) || soldiers?.onDuty(other) === true) continue;
       const to = tileOf(host, other);
-      if (to < 0 || !host.map.hasFlag(to, TileFlag.Outdoor) || far(to) >= best || !host.readers.pathing.lineOfSight(at, to)) continue;
+      if (to < 0 || !host.map.hasFlag(to, TileFlag.Outdoor) || far(to) >= best || !host.readers.pathing.reachable(at, to, cls)) continue;
       near = other;
       best = far(to);
     }
     if (near === 0) return;
     this.spoken(host, id, w, ctx.tick, true, ctx.tick);
-    ctx.emit({ type: 'HabitActed', id, species: host.facts.idOf(species), habit: habit.id, act: 'near', count: best, tile: at, dwarfId: near, told: 'danger' });
+    ctx.emit({ type: 'HabitActed', id, species: host.facts.idOf(species), habit: host.facts.habitOf(species)?.id ?? 'hunt', act: 'near', count: best, tile: at, dwarfId: near, told: 'danger' });
   }
 
   private walk(host: BrainHost, ctx: TickContext, id: EntityId, to: TileIndex): 'pending' | 'moving' | 'arrived' | 'unreachable' {

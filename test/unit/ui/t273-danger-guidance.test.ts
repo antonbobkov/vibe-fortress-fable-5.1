@@ -186,7 +186,7 @@ describe('T-273 panels and screens', () => {
     let text = f.draw().join('\n');
     expect(text).toContain('Calm: everyone works.');
     expect(text).toContain('A squad of three with iron spears');
-    expect(text).toContain('and a kill order holds off boars.');
+    expect(text).toContain('and a kill order hold off beasts.');
     f.w.submit({ type: 'SetAlert', level: 'watchful' });
     f.w.step(1);
     text = f.draw().join('\n');
@@ -203,7 +203,7 @@ describe('T-273 panels and screens', () => {
       { embark: () => {}, back: () => {}, now: () => now }, keymap, strings);
     const hint = (): string => { const surf = surface(100, 45); s.draw(surf); return surf.lines().join('\n'); };
     // The hint's lines in the order they turn over (T-716 added the third).
-    const lines = ['Hint: two picks and one axe', 'clubs lose to boars', 'Hint: bring linen'];
+    const lines = ['Hint: two picks and one axe', 'Hint: wild beasts come', 'Hint: bring linen'];
     const which = (text: string): number => lines.findIndex((l) => text.includes(l));
     s.setTab(1);
     s.session.apply({ type: 'SetSupply', entry: 'e_cloth', count: 0 });

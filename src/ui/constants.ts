@@ -84,6 +84,12 @@ export const LOG_BLEEDING_NAMES = 3;
 
 /** The day's line of the starving, or of those dying of thirst, names at most this many; more are counted. */
 export const LOG_STARVING_NAMES = 6;
+/** The starving line stops the game once a spell when one in so many of the hall is dying of the same need, from the least to the most. */
+export const DIRE_ONE_IN = 5;
+export const DIRE_LEAST = 3;
+export const DIRE_MOST = 10;
+/** A dry or a hungry spell is over when nobody has been dying of it for this many days. */
+export const DIRE_SPELL_DAYS = 3;
 
 /**
  * News that a fight, or a bad week, brings to one dwarf after another: the day's of a key are one line that names each dwarf once

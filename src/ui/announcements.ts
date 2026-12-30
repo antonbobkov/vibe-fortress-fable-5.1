@@ -87,6 +87,7 @@ import { ShutInWatch, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
 import { fireNear, fireSays, firesFound, newFire, type FireTold } from './fire-watch';
 import type { MaterialsReader } from '@systems/materials';
+import { direNews, direWords, type DireMemory } from './dire-need';
 import { drinkWords, type DrinkStock, type FoodTold } from './drink-low';
 import { DEATH_WAIT_DAYS } from '@systems/jobs/constants';
 import { deathPlaces, deathWaitWords, leaveOffer } from './death-places';
@@ -351,7 +352,7 @@ export class AnnouncementLog {
   /** The line of the feast or the harvest evening that is on, and the count it gives. */
   private evening: { readonly line: LogLine; came: number; readonly hall: number; readonly enough: boolean } | null = null;
   /** The day's starving line of each need and the dwarves it names (`announceStarving`). */
-  private readonly starving = new Map<string, { line: LogLine; ids: number[]; names: string[]; told: { readonly n: number; readonly tick: number } }>();
+  private readonly starving = new Map<string, { line: LogLine; ids: number[]; names: string[]; told: { readonly n: number; readonly tick: number }; dire: string }>();
   /** The once-per-alert lines of sheltering dwarves locked away from their drink or food (`announceShutIn`; not saved). */
   private readonly shutIn = new ShutInWatch();
   /** 16 § Squads, a foe inside the doors: when the log last told of a soldier called from what he was at. */
@@ -398,7 +399,7 @@ export class AnnouncementLog {
     /** The game's strings, which every line is worded from. */
     readonly strings: Strings,
     private readonly registry: Registry,
-    private readonly history: { miasmaAdvised?: boolean; waterFroze?: boolean; cropHarvested?: boolean; verminTaken?: VerminTaken[]; fires?: FireTold[] | null; voices?: VoiceMemory } = {},
+    private readonly history: { miasmaAdvised?: boolean; waterFroze?: boolean; cropHarvested?: boolean; verminTaken?: VerminTaken[]; fires?: FireTold[] | null; voices?: VoiceMemory; dire?: DireMemory } = {},
     /** The world's seed: where each world begins in a line's wordings (`voices.ts`). */
     seed: () => string = () => '',
   ) {
@@ -2444,6 +2445,8 @@ export class AnnouncementLog {
    * thirst.", "3 dwarves are dying of thirst: Asa, Njal, Liv.", at most `LOG_STARVING_NAMES` of them by
    * name. Its focus is the first dwarf's tile; a new day starts a new line. It is news (a flash, a
    * pause) when it names twice as many as when it was last, or half a day after; else it only grows.
+   * The first time in a spell that several are dying at once ({@link direNews}) it is a danger line, and
+   * says what can be done.
    */
   private announceStarving(event: GameEvent, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced {
     const fields = event as unknown as Record<string, unknown>;
@@ -2452,22 +2455,30 @@ export class AnnouncementLog {
     const name = String(this.params(event, readers)['dwarf'] ?? '');
     if (shutAway(readers, id, need)) return this.announceShutAway(id, name, need, readers, tick, spec);
     const open = this.starving.get(need);
-    if (open !== undefined && this.lines.includes(open.line) && dayIndexOf(open.line.tick) === dayIndexOf(tick)) {
-      if (!open.ids.includes(id)) { open.ids.push(id); open.names.push(name); }
-      const said = this.starvingText(open.names, need, spec);
-      open.line.text = this.underHearth(readers, said.text);
-      open.line.key = said.key;
-      open.line.tick = tick;
-      const news = this.starvingNews(open.told, open.names.length, tick);
-      if (news) open.told = { n: open.names.length, tick };
-      return { line: open.line, severity: open.line.severity, focus: open.line.focus, ...(news ? {} : { folded: true }) };
+    const today = open !== undefined && this.lines.includes(open.line) && dayIndexOf(open.line.tick) === dayIndexOf(tick) ? open : null;
+    if (today !== null && !today.ids.includes(id)) { today.ids.push(id); today.names.push(name); }
+    const { spell, stop } = direNews(readers, need, this.history.dire?.[need], today?.names.length ?? 1, tick);
+    this.history.dire = { ...this.history.dire, [need]: spell };
+    const dire = stop ? direWords({ readers, registry: this.registry, strings: this.strings }, need) : '';
+    const words = (said: Said, what: string): string => this.underHearth(readers, what === '' ? said.text : `${said.text} ${what}`);
+    if (today !== null) {
+      if (stop) { today.dire = dire; today.line.severity = 'danger'; }
+      const said = this.starvingText(today.names, need, spec);
+      today.line.text = words(said, today.dire);
+      today.line.key = said.key;
+      today.line.tick = tick;
+      const news = stop || this.starvingNews(today.told, today.names.length, tick);
+      if (news) today.told = { n: today.names.length, tick };
+      // The line stays red for the day; only the event that stops the game is danger, and what comes after is news as ever.
+      return { line: today.line, severity: stop ? 'danger' : spec.severity, focus: today.line.focus, ...(news ? {} : { folded: true }) };
     }
     const focus = focusOf(event, readers);
     const said = this.starvingText([name], need, spec);
-    const line = this.append(spec.severity, this.underHearth(readers, said.text), tick, focus, spec.category, said.key);
-    const news = open === undefined || this.starvingNews(open.told, 1, tick);
-    this.starving.set(need, { line, ids: [id], names: [name], told: news ? { n: 1, tick } : open.told });
-    return { line, severity: spec.severity, focus, ...(news ? {} : { folded: true }) };
+    const severity = stop ? 'danger' : spec.severity;
+    const line = this.append(severity, words(said, dire), tick, focus, spec.category, said.key);
+    const news = stop || open === undefined || this.starvingNews(open.told, 1, tick);
+    this.starving.set(need, { line, ids: [id], names: [name], told: news ? { n: 1, tick } : open.told, dire });
+    return { line, severity, focus, ...(news ? {} : { folded: true }) };
   }
 
   /** What keeps a hall from its still and its kitchen for weeks after the raiders are gone: "… Under the Hearth alert nobody works: [m] [1] lowers it." */
