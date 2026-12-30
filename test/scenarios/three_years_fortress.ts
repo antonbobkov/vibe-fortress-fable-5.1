@@ -3673,8 +3673,11 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
     keepShaftsFilled(w, state);
     if (calm) closeTunnelWay(w, state);
   }
-  keepSoilLined(w, state);
-  if (state.strongSquad === true) wallFarmUnderside(w, state);
+  // (Nor does the lining put back the wall that came down for somebody, before he is out: T-1876.)
+  if (state.lettingOut === undefined) {
+    keepSoilLined(w, state);
+    if (state.strongSquad === true) wallFarmUnderside(w, state);
+  }
   closeOpenWay(w, state, calm);
 
   // T-518: a gate door a siege's trollkin broke is placed again, as a player rebuilds it.

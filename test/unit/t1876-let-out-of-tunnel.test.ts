@@ -84,6 +84,11 @@ describe('T-1876 the three-year script lets out whoever is shut in a tunnel', ()
     expect(w.readers.pathing.reachable(where(), hearth, 'walker'), 'he can walk to the hearth').toBe(true);
     for (let k = 0; k < 5; k += 1) checkFortressDefense(w, state);
     expect(wallThere(), 'and nothing goes up again before he is out').toBeUndefined();
+    // Nor does the soil's lining, whose tile it is, put it back: in `three-years-p4-1` it did the day after, five times over.
+    Object.assign(state, { strongSquad: true, soilLining: true, soilDug: [into], soilLinedDay: -1 });
+    checkFortressDefense(w, state);
+    expect(wallThere(), 'not by the lining').toBeUndefined();
+    delete state.strongSquad;
     w.game.world.services.movement?.teleport(fallen, w.index(sx - 2, sy, HALL_Z));
     w.step(1);
     checkFortressDefense(w, state);
