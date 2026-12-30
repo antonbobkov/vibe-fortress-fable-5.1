@@ -337,11 +337,11 @@ export class OrdersPanel {
   reader(ctx: PanelContext): WorkshopsReader | null { return ctx.readers.has('12') ? ctx.readers.of<WorkshopsReader>('12') : null; }
   private buildings(ctx: PanelContext): BuildingsReader | null { return ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null; }
 
-  entries(ctx: PanelContext): OrderEntry[] {
+  entries(ctx: PanelContext, scope: EntityId = this.workshopId): OrderEntry[] {
     const reader = this.reader(ctx);
     if (reader === null) return [];
     const indices = new Map<EntityId, number>();
-    return reader.allOrders().filter(({ workshopId }) => this.workshopId === 0 || workshopId === this.workshopId).map(({ workshopId, order }) => {
+    return reader.allOrders().filter(({ workshopId }) => scope === 0 || workshopId === scope).map(({ workshopId, order }) => {
       const index = indices.get(workshopId) ?? 0;
       indices.set(workshopId, index + 1);
       return { workshopId, index, order };
@@ -380,16 +380,27 @@ export class OrdersPanel {
     this.selectAdded = false;
   }
 
-  /** The live orders that have no job and why, as the Orders panel shows them (the Jobs panel's "Orders waiting"). */
-  waiting(ctx: PanelContext): { readonly index: number; readonly text: string }[] {
-    const out: { index: number; text: string }[] = [];
-    this.rows(ctx).forEach((row, index) => {
-      if (row.kind !== 'live') return;
+  /**
+   * The live orders that have no job and why, as the Orders panel shows them (the Jobs panel's "Orders waiting"): the whole
+   * fortress's, whichever workshop's list Orders last showed. `index` is the row {@link showOrder} takes, `key` the order's own.
+   */
+  waiting(ctx: PanelContext): { readonly index: number; readonly text: string; readonly key: string }[] {
+    const out: { index: number; text: string; key: string }[] = [];
+    const entries = this.entries(ctx, 0);
+    const keys = orderKeys(entries);
+    entries.forEach((entry, index) => {
+      const row: OrderRow = { kind: 'live', entry };
       const kind = this.status(ctx, row).kind;
       if (kind === 'in_progress' || kind === 'queued' || kind === 'stocked' || kind === 'done') return;
-      out.push({ index, text: this.rowText(ctx, row) });
+      out.push({ index, text: this.rowText(ctx, row), key: keys[index] as string });
     });
     return out;
+  }
+  /** Every order of the fortress, the cursor on the row `index`. */
+  showOrder(index: number): void {
+    this.workshopId = 0;
+    this.list.selected = index;
+    this.hold.release();
   }
   /** The selected live order. */
   selected(ctx: PanelContext): OrderEntry | undefined {
@@ -1231,7 +1242,7 @@ export class OrdersPanel {
    */
   key(ctx: PanelContext, press: KeyPress): boolean {
     if (press.ctrl || press.alt || press.meta) return false;
-    if (this.materialOpen) { this.materialKey(ctx, press); return true; }
+    if (this.materialOpen) { if (this.materialShowing(ctx)) this.materialKey(ctx, press); return true; }
     if (this.picker.open) return this.pickerKey(ctx, press);
     const k = press.key;
     const up = k === 'ArrowUp' || k === '↑';
@@ -1491,6 +1502,16 @@ export class OrdersPanel {
     return orderMaterials(ctx, recipe, this.picker.asked?.recipeId === recipe.id ? this.picker.asked.material : undefined);
   }
   private materialListed: MaterialOption[] | null = null;
+  /** The order the material list is open for. */
+  private materialFor = '';
+  /** Whether the material list is open and for the order under the cursor: when that one is done and gone, the list closes, for the next is not the one meant. */
+  materialShowing(ctx: PanelContext): boolean {
+    if (this.materialOpen && (this.selected(ctx) === undefined || orderKeys(this.entries(ctx))[this.list.selected] !== this.materialFor)) {
+      this.materialOpen = false;
+      ctx.notice?.(ctx.strings.get('ui.orders.material_order_gone'));
+    }
+    return this.materialOpen;
+  }
   /** A material filter as the panel names it. */
   materialName(ctx: PanelContext, filter: WorkOrder['materialFilter'] | string): string {
     if (filter === null || filter === '') return ctx.strings.get('ui.orders.any_material');
@@ -1518,6 +1539,7 @@ export class OrdersPanel {
     const selected = typeof current === 'number' ? ctx.registry.table('materials').byIndex(current)?.id : current;
     this.materials.selected = Math.max(0, options.findIndex((option) => option.id === (selected ?? '')));
     this.materialListed = options;
+    this.materialFor = orderKeys(this.entries(ctx))[this.list.selected] ?? '';
     this.materialOpen = true;
   }
   materialKey(ctx: PanelContext, key: KeyPress): void {
@@ -1529,6 +1551,7 @@ export class OrdersPanel {
     this.chooseMaterial(ctx, this.materials.selected);
   }
   chooseMaterial(ctx: PanelContext, index: number): void {
+    if (!this.materialShowing(ctx)) return;
     const option = this.materialOptions(ctx)[index];
     this.materialOpen = false;
     if (option !== undefined) this.patch(ctx, { materialFilter: option.id === '' ? null : option.id });
@@ -1948,7 +1971,7 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
   const col = rect.col + 1;
   const gfx = graphics(s);
   if (panel.picker.open) { drawPicker(s, rect, panel, ctx); return; }
-  if (panel.materialOpen) {
+  if (panel.materialShowing(ctx)) {
     // Graphics mode: the order's picture before the title, and each option's before its row: what the
     // order makes, in that material's colour (a class, or any, in its greys).
     const recipe = gfx ? panel.selectedRecipe(ctx) : undefined;

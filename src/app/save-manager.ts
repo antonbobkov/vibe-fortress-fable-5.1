@@ -422,6 +422,20 @@ export function autoSaveId(year: number, season: number): string {
   return `auto-${year}-${season}`;
 }
 
+/**
+ * The autosave id a hall writes to: the season's own, or numbered from the second hall on that comes to the same
+ * season of the same year. A hall that has an autosave of the season already, of a game loaded and played again, writes over it.
+ */
+export async function autoSaveSlot(saves: SaveManager, own: string, hall: Pick<SaveHeader, 'seed' | 'fortress'>): Promise<string> {
+  const held = new Map((await saves.list()).map((s) => [s.id, s.header]));
+  const mine = (id: string): boolean => held.get(id)?.seed === hall.seed && held.get(id)?.fortress === hall.fortress;
+  const again = [...held.keys()].find((id) => (id === own || (id.startsWith(`${own}-`) && /^\d+$/.test(id.slice(own.length + 1)))) && mine(id));
+  if (again !== undefined) return again;
+  let id = own;
+  for (let n = 2; held.has(id); n += 1) id = `${own}-${n}`;
+  return id;
+}
+
 /** `snapshot-<n>`, n rolling 0..3. */
 export function snapshotSaveId(n: number): string {
   return `snapshot-${n}`;

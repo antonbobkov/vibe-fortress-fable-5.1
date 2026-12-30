@@ -244,7 +244,8 @@ export class TestingDraft {
     const rowCount = this.rowCount(ctx.session);
     clampList(ctx.list, rowCount, rowCount);
     const selected = ctx.list.selected;
-    const needle = ctx.filter.value;
+    // The find is over the selected field's choices, no other's.
+    const needleOf = (r: number): string => (r === selected ? ctx.filter.value : '');
     let row = top;
     label(surface, 1, row, s.get('ui.embark.filter'));
     // The note starts one cell after the field's closing bracket.
@@ -266,7 +267,7 @@ export class TestingDraft {
       surface.hit({ col: 1, row: y, cols: 12, rows: 1 }, () => ctx.select(r));
       const c = 14;
       if (r === COUNT) {
-        const w = numberField(surface, c, y, this.count, (delta) => this.adjust(COUNT, delta, needle, ctx.session, ctx.apply), { min: 1, max: EMBARK_TESTING_MAX_COUNT, width: 3 });
+        const w = numberField(surface, c, y, this.count, (delta) => this.adjust(COUNT, delta, '', ctx.session, ctx.apply), { min: 1, max: EMBARK_TESTING_MAX_COUNT, width: 3 });
         button(surface, c + w + 3, y, 'a', s.get('ui.embark.add'), () => ctx.add());
         continue;
       }
@@ -279,10 +280,10 @@ export class TestingDraft {
         continue;
       }
       label(surface, c, y, '◄');
-      surface.hit({ col: c, row: y, cols: 1, rows: 1 }, () => this.adjust(r, -1, needle, ctx.session, ctx.apply));
+      surface.hit({ col: c, row: y, cols: 1, rows: 1 }, () => this.adjust(r, -1, needleOf(r), ctx.session, ctx.apply));
       const n = label(surface, c + 2, y, text, { fg: t.value, width: 36 });
       label(surface, c + 3 + n, y, '►');
-      surface.hit({ col: c + 3 + n, row: y, cols: 1, rows: 1 }, () => this.adjust(r, 1, needle, ctx.session, ctx.apply));
+      surface.hit({ col: c + 3 + n, row: y, cols: 1, rows: 1 }, () => this.adjust(r, 1, needleOf(r), ctx.session, ctx.apply));
       if (r === MATERIAL && !materialFitsNow) label(surface, c + 5 + n, y, s.get('ui.embark.unusual'), { fg: t.dim });
     }
     row += DRAFT_ROWS;

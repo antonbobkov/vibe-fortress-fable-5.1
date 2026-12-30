@@ -1,8 +1,11 @@
 /** The price asked for one of the held (`ui-screens/panels.md` § Our raids, *Held*): what it is, what the hall has of it, and what makes the rest. */
 
 import type { EntityId } from '@core/types';
+import type { WorkOrder } from '@core/components';
 import type { ItemsReader } from '@systems/items/reader';
 import type { HeldDwarf } from '@systems/sorties';
+import { brewByMaterial, recipeInputFilter, type RecipeRow } from '@systems/workshops';
+import { orderMaterials } from '../order-materials';
 import type { PanelContext } from '../panels/context';
 import { placeGoodText } from '../place-lines';
 
@@ -19,22 +22,37 @@ export interface Price {
   readonly order?: { readonly recipeId: string; readonly quantity: number; readonly material: string };
 }
 
-interface MakingRow {
-  readonly id: string;
-  readonly outputs: readonly { readonly item: string; readonly count: number; readonly material: { readonly fixed?: string; readonly from?: string; readonly stage?: string; readonly plantDrink?: boolean } }[];
+/** The choice of an order's material with which the recipe makes a good of `material`: '' where it makes no other, undefined where it never does. */
+function choiceFor(ctx: Pick<PanelContext, 'readers' | 'registry' | 'strings'>, recipe: RecipeRow, good: string, material: string): string | undefined {
+  const { registry } = ctx;
+  // What comes only now and then (the silver in galena) is no way to so many.
+  const rule = recipe.outputs.find((o) => o.item === good && o.permille === undefined)?.material;
+  if (rule === undefined) return undefined;
+  if ('fixed' in rule) return rule.fixed === material ? '' : undefined;
+  if ('alloy' in rule) return rule.alloy === material ? '' : undefined;
+  const makes = (id: string): boolean => ('plantDrink' in rule ? brewByMaterial(registry).get(id) === material
+    : rule.stage === 'next' ? registry.table<{ id: string; nextStage?: string }>('materials').byId(id)?.nextStage === material : id === material);
+  // What the store has most of, of all that can be made into it.
+  const from = orderMaterials(ctx, recipe).filter((o) => registry.table('materials').has(o.id) && makes(o.id));
+  return from.sort((x, y) => (y.have ?? 0) - (x.have ?? 0))[0]?.id;
 }
 
-/** The first recipe that makes a good of a material, and the choice of its material that does. */
-function making(ctx: Pick<PanelContext, 'registry'>, good: string, material: string, units: number): Price['order'] {
-  const materials = ctx.registry.table<{ id: string; nextStage?: string }>('materials').rows;
+/** The recipe that makes a good of a material, and the choice of its material that does: the first the store has the makings of, else the first. */
+function making(ctx: Pick<PanelContext, 'readers' | 'registry' | 'strings'>, good: string, material: string, units: number): Price['order'] {
+  const items = ctx.readers.of<ItemsReader>('13');
+  const ways: { readonly order: NonNullable<Price['order']>; readonly stocked: boolean }[] = [];
   // A retired row leaves a hole.
-  for (const row of ctx.registry.table<MakingRow>('recipes').rows as readonly (MakingRow | undefined)[]) {
-    const out = row?.outputs.find((o) => o.item === good);
-    if (row === undefined || out === undefined || (out.material.fixed !== undefined && out.material.fixed !== material)) continue;
-    const from = out.material.fixed !== undefined ? '' : out.material.stage === 'next' ? materials.find((m) => (m as typeof m | undefined)?.nextStage === material)?.id : material;
-    if (from !== undefined) return { recipeId: row.id, quantity: Math.ceil(units / out.count), material: from };
+  for (const row of ctx.registry.table<RecipeRow>('recipes').rows as readonly (RecipeRow | undefined)[]) {
+    const choice = row === undefined ? undefined : choiceFor(ctx, row, good, material);
+    if (row === undefined || choice === undefined) continue;
+    const order: WorkOrder = { recipe: 0, remaining: 1, mode: 'once', threshold: 0, priority: 5, materialFilter: choice === '' ? null : choice };
+    // The choice binds the input the good takes its material from, the others take what they take (12 § Work orders).
+    const rule = row.outputs[0]?.material;
+    const bound = rule !== undefined && 'from' in rule ? rule.index : 0;
+    ways.push({ order: { recipeId: row.id, quantity: Math.ceil(units / (row.outputs.find((o) => o.item === good)?.count ?? 1)), material: choice },
+      stocked: row.inputs.every((input, k) => items.countAvailable(recipeInputFilter(ctx.registry, input, k === bound ? order : { ...order, materialFilter: null })) >= input.count) });
   }
-  return undefined;
+  return (ways.find((w) => w.stocked) ?? ways[0])?.order;
 }
 
 /** The price asked for him; undefined while none is, or once it is paid. */

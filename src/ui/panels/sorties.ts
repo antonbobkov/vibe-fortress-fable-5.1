@@ -48,6 +48,11 @@ export class SortiesPanel {
   /** Bring the chosen place or line into view at the next draw. */
   follow = false;
 
+  /** The chosen one while he is held still; 0 once he is home or lost. */
+  cage(ctx: Pick<PanelContext, 'readers'>): EntityId {
+    return reader(ctx)?.held().some((h) => h.id === this.captive) === true ? this.captive : 0;
+  }
+
   /** The place that is meant: that of the chosen one of the held or the chosen line, else the chosen one. */
   place(ctx: Pick<PanelContext, 'readers'>): PlaceView | undefined {
     const places = reader(ctx)?.seen() ?? [];
@@ -65,14 +70,15 @@ export class SortiesPanel {
   /** Whose price `[p]` pays: the chosen one of the held; with none chosen the first asked for that the hall can pay, else the first asked for. */
   meant(ctx: PanelContext): Price | undefined {
     const prices = (reader(ctx)?.held() ?? []).flatMap((h) => priceOf(ctx, h) ?? []);
-    return this.captive !== 0 ? prices.find((p) => p.id === this.captive) : prices.find((p) => p.short === 0) ?? prices[0];
+    const cage = this.cage(ctx);
+    return cage !== 0 ? prices.find((p) => p.id === cage) : prices.find((p) => p.short === 0) ?? prices[0];
   }
 
   /** Through the held, the places, then the open lines of the grudge book under them; on the book's page through its lines. */
   private move(ctx: PanelContext, by: number): boolean {
     const places = this.book ? [] : (reader(ctx)?.seen() ?? []).map((p) => ({ place: p.key, grudge: 0, captive: 0 }));
     const held = this.book ? [] : (reader(ctx)?.held() ?? []).map((h) => ({ place: this.chosen, grudge: 0, captive: h.id }));
-    const cage = held.some((h) => h.captive === this.captive) ? this.captive : 0;
+    const cage = this.book ? 0 : this.cage(ctx);
     const lines = grudgeRows(reader(ctx)?.grudges() ?? [], this.book).lines.filter((l) => l.closed === undefined);
     const stops = [...held, ...places, ...lines.map((l) => ({ place: this.chosen, grudge: l.id, captive: 0 }))];
     const now = this.place(ctx)?.key;
@@ -340,7 +346,7 @@ function drawPlaces(s: Surface, col: number, row: number, cols: number, panel: S
   const { strings, registry } = ctx;
   const places = reader(ctx)?.seen() ?? [];
   // A chosen line of the grudge book, or one of the held, opens there, not here.
-  const chosen = panel.grudge === 0 && panel.captive === 0 ? panel.place(ctx) : undefined;
+  const chosen = panel.grudge === 0 && panel.cage(ctx) === 0 ? panel.place(ctx) : undefined;
   const say = (text: string, fg: number, at = 0): void => {
     if (text !== '') row += wrapLabel(s, col + at, row, text, { fg, width: cols - at, keys: false });
   };

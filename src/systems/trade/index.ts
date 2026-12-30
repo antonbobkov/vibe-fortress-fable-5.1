@@ -656,8 +656,9 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     if (cmd.type === 'SetRequests') {
       const civ = cmd['civ']; const entries = cmd['entries'];
       if (!TRADE_CIVS.includes(civ as Civ) || !Array.isArray(entries) || entries.length > REQUEST_MAX || entries.some((r) => !r || typeof r.itemType !== 'string' || (!ctx.registry.table('items').has(r.itemType) && !ctx.registry.table('creatures').has(r.itemType)) || (r.material !== undefined && (typeof r.material !== 'string' || !ctx.registry.table('materials').has(r.material))) || ![1, 2, 3].includes(r.priority))) return reject('bad_setting');
-      // 20 § Never sold: a request for one is refused.
-      if (entries.some((r) => neverSold(r.itemType, r.material, ctx.world.fortress.reputation[civ as Civ] ?? 0))) return reject('not_traded');
+      // 20 § Never sold: a request for one is refused; one that stands from better days (deepsilver) stays, and does not hold up the rest.
+      const stands = (r: TradeRequest): boolean => this.requestsState[civ as Civ]?.some((was) => was.itemType === r.itemType && was.material === r.material) === true;
+      if (entries.some((r) => neverSold(r.itemType, r.material, ctx.world.fortress.reputation[civ as Civ] ?? 0) && !stands(r))) return reject('not_traded');
       this.requestsState[civ as Civ] = entries.map((r) => ({ itemType: r.itemType, ...(r.material ? { material: r.material } : {}), priority: r.priority }));
       return OK;
     }
@@ -693,7 +694,9 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       const items = ctx.readers.of<ItemsReader>('13');
       for (const id of ids) {
         const item = items.get(id);
-        if (!item || (item.flags & (ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden)) !== 0) return reject('not_found');
+        // What is forbidden at the depot can still be taken back from it.
+        const barred = ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | (cmd.type === 'MoveToDepot' ? ItemFlag.Forbidden : 0);
+        if (!item || (item.flags & barred) !== 0) return reject('not_found');
         if (cmd.type === 'RemoveFromDepot' && ((item.flags & ItemFlag.AtDepot) === 0 || item.containerId !== depotId)) return reject('not_at_depot');
         if (cmd.type === 'MoveToDepot' && (item.flags & ItemFlag.AtDepot) !== 0) return reject('precondition_failed');
       }

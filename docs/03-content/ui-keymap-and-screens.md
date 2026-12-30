@@ -149,6 +149,8 @@ The keys of a rectangle dragged with no tool (§ Mouse); `Delete` is the Map con
 | `[S-d]` | dump everything on the selected tiles (confirm) |
 | `[t]` | move the goods on the selected tiles to the depot |
 
+`[t]` passes over artifacts and what cannot go: a good that is forbidden, a dwarf's own, a merchant's or at the depot already.
+
 ### Designate panel
 
 | Key | Action |

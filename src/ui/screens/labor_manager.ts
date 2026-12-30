@@ -46,7 +46,7 @@ import { Strings } from '../strings';
 import type { KeyContext } from '../keymap';
 import type { Surface } from '../surface';
 import type { Rgb } from '@render/palette';
-import { button, clampList, cutText, drawTooltip, label, Marks, separator } from '../widgets';
+import { button, clampList, CursorHold, cutText, drawTooltip, label, Marks, separator } from '../widgets';
 
 export interface LaborManagerHost {
   readonly readers: ReaderSet;
@@ -130,6 +130,8 @@ export class LaborManagerScreen implements Screen {
   templateMenu: number | null = null;
   /** The status line: what the last action did, or why it did nothing. */
   notice: string | null = null;
+  /** The cursor keeps its dwarf while others die, leave or arrive: time runs on under the screen. */
+  private readonly hold = new CursorHold<EntityId>();
   private readonly pending = new Map<string, { on: boolean; tick: number }>();
   private readonly pendingPriority = new Map<string, { value: number; tick: number }>();
   private pointer: { col: number; row: number } | null = null;
@@ -148,6 +150,16 @@ export class LaborManagerScreen implements Screen {
   }
 
   // ---------- what it shows ----------
+
+  /** The dwarves in row order, the cursor brought back to its dwarf's row. */
+  private rows(): EntityId[] {
+    const dwarves = this.dwarves();
+    const at = { selected: this.cursorRow, scroll: this.firstRow };
+    this.hold.follow(at, dwarves);
+    this.cursorRow = at.selected;
+    this.firstRow = at.scroll;
+    return dwarves;
+  }
 
   dwarves(): EntityId[] {
     return this.host.readers.has('10') ? this.host.readers.of<DwarvesReader>('10').list() : [];
@@ -217,7 +229,7 @@ export class LaborManagerScreen implements Screen {
   }
 
   cursorDwarf(): EntityId | undefined {
-    return this.dwarves()[this.cursorRow];
+    return this.rows()[this.cursorRow];
   }
 
   cursorLabor(): LaborRow | undefined {
@@ -246,7 +258,7 @@ export class LaborManagerScreen implements Screen {
 
   /** The marked dwarves, or the cursor's when none is marked: what a template applies to. */
   selection(): EntityId[] {
-    const dwarves = this.dwarves();
+    const dwarves = this.rows();
     if (this.marks.size > 0) return this.marks.list(dwarves);
     const at = dwarves[this.cursorRow];
     return at === undefined ? [] : [at];
@@ -345,7 +357,7 @@ export class LaborManagerScreen implements Screen {
   }
 
   move(dRow: number, dCol: number): void {
-    const rows = this.dwarves().length;
+    const rows = this.rows().length;
     const cols = this.labors().length;
     this.cursorRow = Math.max(0, Math.min(Math.max(0, rows - 1), this.cursorRow + dRow));
     this.cursorCol = Math.max(0, Math.min(Math.max(0, cols - 1), this.cursorCol + dCol));
@@ -454,7 +466,7 @@ export class LaborManagerScreen implements Screen {
     this.settle();
     const t = s.theme;
     const strings = this.strings;
-    const dwarves = this.dwarves();
+    const dwarves = this.rows();
     const labors = this.labors();
     this.marks.prune(dwarves);
     const g = this.grid(s.cols, s.rows, graphics(s));
@@ -716,7 +728,7 @@ export class LaborManagerScreen implements Screen {
       return true;
     }
     this.notice = null;
-    const dwarves = this.dwarves();
+    const dwarves = this.rows();
     const dwarf = dwarves[this.cursorRow];
     const labor = this.cursorLabor();
     const page = Math.max(1, (this.lastGrid?.height ?? 10) - 1);

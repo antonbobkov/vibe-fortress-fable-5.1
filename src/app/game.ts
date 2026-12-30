@@ -54,6 +54,7 @@ import { FrameDriver, InProcessHost, type NewGameSpec, type Speed } from '@app/s
 import {
   SaveManager,
   autoSaveId,
+  autoSaveSlot,
   exportFileName,
   manualSaveId,
   slugify,
@@ -1128,7 +1129,11 @@ export class Game {
     // Both are of one moment: the hall is written out once for the two.
     const blobs = this.host.saveAll(this.savedBeside(), auto ? ['snapshot', 'auto'] : ['snapshot']);
     const snapshotPromise = blobs[0] as Promise<Uint8Array>;
-    if (auto) void this.saveAs('auto', autoSaveId(due.year, due.season), undefined, blobs[1]);
+    if (auto) {
+      const own = autoSaveId(due.year, due.season);
+      // Another hall may have an autosave of the same season of the same year, which stays.
+      void this.saveAs('auto', autoSaveSlot(saves, own, { seed: this.host.world.seed, fortress: this.host.world.fortress.name }), undefined, blobs[1]);
+    }
     const saved = this.savedNow();
     void this.track(
       (async (): Promise<void> => {

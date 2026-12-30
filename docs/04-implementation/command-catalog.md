@@ -77,7 +77,7 @@ Every command, its fields, its owning system, its validation and the events its 
 | `TradeOpen` | `depotId` | 20 | caravan at this depot (`no_caravan`) | `JobCreated` (trade job) |
 | `TradeOffer` | `give[], take[]` | 20 | session open; items are at the depot / merchant's; nothing given is an ill-omened artifact (`ill_omened`, 20 § Party, Old work) | `TradeCompleted` or `TradeRefused`, `ReputationChanged` |
 | `TradeCancel` | — | 20 | session open | — |
-| `SetRequests` | `civ, entries[]` | 20 | at most `REQUEST_MAX`; no entry names a never-sold item type or material, or deepsilver below `DEEPSILVER_SALE_REP` (20 § Never sold; `not_traded`) | — |
+| `SetRequests` | `civ, entries[]` | 20 | at most `REQUEST_MAX`; no entry names a never-sold item type or material, or deepsilver below `DEEPSILVER_SALE_REP` (20 § Never sold; `not_traded`), unless it stands among that people's requests already | — |
 | `SetPopulationCap` | `n` | 21 | integer 20–200; outside range rejects out_of_range without changing the cap | — |
 | `NameAnimal` | `animalId, name` | 08 | tame, not a summon (`not_found`); name 1–24 characters | — |
 | `RenameSquad` | `squadId, name` | 16 | 1–32 characters | — |

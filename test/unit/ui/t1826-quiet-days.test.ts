@@ -6,6 +6,7 @@ import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { EntityId } from '@core/types';
 import type { LogLine } from '@ui/announcements';
 import { QUIET_AGAIN_DAYS, QUIET_EVERY_DAYS, QUIET_HOUR } from '@ui/constants';
+import { freshPersons, Persons } from '@ui/persons';
 import { DayWatch, freshQuiet, QUIET_LINES, quietEvening, quietLinesNow, readQuiet } from '@ui/quiet-days';
 import { QUIET_WORDS } from '@ui/quiet-lines';
 import { TestWorld } from '../../scenarios/test-world';
@@ -72,6 +73,31 @@ describe('what a line says is so', () => {
       if (h < 12) expect(held()).toBe(false);
     }
     expect(held()).toBe(true);
+  });
+
+  it('two with a grudge who worked beside each other "today" did so today, not some days ago', () => {
+    const { w, ids: [a = 0, b = 0], watch, now } = hall('t1826-beside', NAMES);
+    const { entities } = w.game.world;
+    entities.add(a, C.Relationships, { ...entities.get(a, C.Relationships)!, grudges: [{ id: b, untilTick: w.tick + 90 * TICKS_PER_DAY }] });
+    const pairs = (watch as unknown as { pairs: Map<number, Map<string, number>> }).pairs;
+    pairs.set(28, new Map([[`${a}:${b}`, 8]]));
+    expect(now().has('beside_grudge')).toBe(false);
+    pairs.set(30, new Map([[`${a}:${b}`, 8]]));
+    expect(now().get('beside_grudge')).toMatch(/ worked beside .* today/);
+  });
+
+  it('a soldier who has slain a foe has, whatever he is called since', () => {
+    const { w, ids, now } = hall('t1826-slayer', NAMES);
+    w.game.world.calendar.setTick(evening(70));
+    const memory = freshPersons();
+    new Persons(w.game.registry, () => memory, () => ids).attach(w.readers);
+    const [a = 0] = ids;
+    w.game.world.entities.add(a, C.Soldier, { squadId: 1 } as never);
+    memory.of[a] = { came: ['first', 0], deeds: [] };
+    expect(now().get('no_foe_yet')).toContain('Oddvar Coppergate');
+    // The journal has his kill under the name he had; the hall knows it as his.
+    memory.of[a] = { came: ['first', 0], deeds: [['kill', 12, 'goblin']] };
+    expect(now().has('no_foe_yet')).toBe(false);
   });
 });
 
