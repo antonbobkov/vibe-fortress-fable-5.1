@@ -71,7 +71,7 @@ describe('the goods to send of the Depot panel', () => {
     g.fortress.key(press(String(at + 1)));
     g.host.step(1);
     expect(g.host.readers.of<TradeReader>('20').depotHauls(depot)).toBe(hauls);
-    expect(g.fortress.statusRow2()).toContain('There are no more amulets to send.');
+    expect(g.fortress.statusRow2()).toContain('No more amulets to send.');
     expect(digit('ale')).toBe(ale);
     // More of it made comes back to its own digit.
     make('amulet', 'granite', 1, 2);

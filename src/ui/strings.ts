@@ -3355,7 +3355,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.depot.offers.for': 'To send, at {civ} prices',
   'ui.depot.offer': '[{key}] {n} {goods}',
   'ui.depot.offer.gone': '[{key}] {goods}: no more to send',
-  'ui.depot.offer.none': 'There are no more {goods} to send.',
+  'ui.depot.offer.none': 'No more {goods} to send.',
   'ui.depot.offer.help': 'Sends {n} {goods} to {depot}. The hall keeps food and drink for {days} days, {cloth} cloth and bandages for wounds, and what its orders, buildings and wishes wait for.',
   'ui.depot.on_way': '{n|stack|stacks} on the way here.',
   'ui.depot.sent': '{n} {goods} marked for {depot}.',
@@ -5423,7 +5423,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 24 § Announcements and the log, Starving: what can be done, on the line that stops the game once a spell.
   'announce.dire.hunger': 'There is food at hand: {food}.',
   'announce.dire.hunger.none': 'Nothing to eat is at hand: dig down to a cavern, or trade with the next caravan.',
-  'announce.dire.thirst.left': 'There {left|is|are} {left|drink|drinks} in the hall: [u] says what each of them is at instead.',
+  'announce.dire.thirst.left': 'There {left|!is|!are} {left|drink|drinks} in the hall: [u] says what each of them is at instead.',
   'announce.dire.thirst.away': '{away|drink|drinks} cannot be had: locked away, forbidden or at the depot.',
   'announce.dire.thirst.water': 'Water does as well: a well, or a way to a brook or a pool.',
   'announce.dire.thirst.frozen': 'The water outside is frozen, and cut ice makes no drink.',

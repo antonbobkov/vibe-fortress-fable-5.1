@@ -88,6 +88,14 @@ describe('T-1878 several dying at once', () => {
     expect(f.line().text).toContain('Nothing to eat is at hand: dig down to a cavern, or trade with the next caravan.');
   });
 
+  it('with drink in the hall it says how much, and where to look', () => {
+    const f = setup('t1878-drink', 8);
+    f.w.spawnItem('drink', 'ale', f.w.index(13, 14, Z), 7);
+    f.w.step(1);
+    f.dying('thirst', 3, 10);
+    expect(f.line().text).toContain('There are 7 drinks in the hall: [u] says what each of them is at instead.');
+  });
+
   it('follows the settings: with no auto-pause it is told in red and nothing stops', () => {
     const f = setup('t1878-settings', 8);
     f.screen.settings.autoPauseDanger = false;
