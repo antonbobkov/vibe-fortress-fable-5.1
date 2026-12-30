@@ -340,7 +340,7 @@ export class HintEngine {
     const buildings = readers.of<BuildingsReader>('14');
     const shown = (id: string): boolean => this.ui.hintsShown.includes(id);
     const raised = readers.has('16') && readers.of<CombatReader>('16').alert() !== 'calm';
-    if (!(shown('hint_alert') && shown('hint_predator')) && (raised || buildings.alertHatches().length > 0 || buildings.byTag('door').some((id) => buildings.get(id)?.mode === 'lock_on_alert'))) {
+    if (!(shown('hint_alert') && shown('hint_predator')) && (raised || ['door', 'hatch'].some((tag) => buildings.byTag(tag).some((id) => buildings.get(id)?.mode === 'lock_on_alert')))) {
       this.known('hint_alert');
       this.known('hint_predator');
     }
