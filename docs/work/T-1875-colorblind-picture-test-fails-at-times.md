@@ -20,3 +20,5 @@ The test saw it only when its last picture came within half a second of the mini
 
 - `src/ui/graphical/minimap.ts`: the kept picture remembers the palette's version and is drawn anew when it has moved. 24 § The minimap says so.
 - The test holds its own clock and puts the second switch inside the half second, so it fails every time without the mend.
+
+The fifty times: run 52669006983, on a machine of Actions with its cores loaded twice over. The test with its clock held failed 0 of 50, and the same test on the real clock 0 of 50.
