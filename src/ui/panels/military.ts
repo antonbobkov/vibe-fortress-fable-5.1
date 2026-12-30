@@ -27,7 +27,7 @@ import { drillsOnly } from '@systems/combat/ward-call';
 import { type CombatReader, type KitKept, kitKept, type SquadWithId } from '@systems/combat';
 import { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { captionButtons, clampList, HOLD, keyCells, label, Marks, scrolledBody, scrollKey, scrolls, scrollView, separator, table, type ListState, type ScrollView } from '../widgets';
+import { captionButtons, clampList, CursorHold, HOLD, keyCells, label, Marks, scrolledBody, scrollKey, scrolls, scrollView, separator, table, type ListState, type ScrollView } from '../widgets';
 import { accel, confirmThen, type PanelContext } from './context';
 import type { ItemsReader } from '@systems/items';
 import type { ThreatsReader } from '@systems/threats';
@@ -596,7 +596,7 @@ export class MilitaryPanel {
    * The open list under the squad: dwarves to add or members to remove (both multi-select), the
    * leader among the members, or the barracks zone. A barracks row's id is a zone, 0 for "none".
    */
-  memberChoice: { kind: ChoiceKind; selected: number; scroll: number; marks: Marks } | null = null;
+  memberChoice: { kind: ChoiceKind; selected: number; scroll: number; marks: Marks; readonly hold: CursorHold<number> } | null = null;
   /**
    * The selected squad's lines under the squad list, which scroll as a whole when they do not fit
    * (a panel laid over the map ends above the corner boxes: 24 § Fortress screen layout), back at
@@ -821,7 +821,7 @@ export class MilitaryPanel {
       ctx.notice?.(militaryNoSquad(ctx));
       return;
     }
-    this.memberChoice = { kind, selected: kind === 'weapon' || kind === 'armor' ? Math.max(0, this.gearOptions(ctx, kind).indexOf(kind === 'weapon' ? squad.equipment.weaponClass : squad.equipment.armor)) : 0, scroll: 0, marks: new Marks() };
+    this.memberChoice = { kind, selected: kind === 'weapon' || kind === 'armor' ? Math.max(0, this.gearOptions(ctx, kind).indexOf(kind === 'weapon' ? squad.equipment.weaponClass : squad.equipment.armor)) : 0, scroll: 0, marks: new Marks(), hold: new CursorHold() };
     let why: string | null = null;
     if (kind === 'add' && squad.members.length >= SQUAD_MAX_SIZE) why = strings.get('ui.military.squad_full', { squad: squad.name, max: SQUAD_MAX_SIZE });
     else if (kind === 'barracks' && this.barracksZones(ctx).length === 0) why = strings.get('ui.military.no_barracks');
@@ -958,7 +958,14 @@ export class MilitaryPanel {
     });
   }
 
+  /** The open list's rows, its cursor on the one it stood on: a dwarf who dies or comes moves the others. */
   memberCandidates(ctx: PanelContext): number[] {
+    const rows = this.candidates(ctx);
+    if (this.memberChoice !== null) this.memberChoice.hold.follow(this.memberChoice, rows);
+    return rows;
+  }
+
+  private candidates(ctx: PanelContext): number[] {
     const squad = this.selectedSquad(ctx);
     if (!squad || !this.memberChoice) return [];
     if (this.memberChoice.kind === 'remove' || this.memberChoice.kind === 'leader') return [...squad.members];

@@ -28,7 +28,7 @@ import { onlyTraded } from '../workshop-cost';
 import { fullCages, type FullCage } from '../full-cages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { drawnCols, label, separator, type ListState } from '../widgets';
+import { CursorHold, drawnCols, label, separator, type ListState } from '../widgets';
 import { buildings, items, whileWorldStands, type PanelContext } from './context';
 import { rectTiles, type TilePoint } from './designate';
 import { studyOrdered, trialText, wrappedList, type GroupRow } from './orders';
@@ -211,6 +211,8 @@ export class BuildTool {
   /** A building is picked from the open list (`Enter` or a click); until then nothing is placed. */
   private armed = false;
   readonly list: ListState = { selected: 0, scroll: 0 };
+  /** The cursor, and with it the armed building, stays on its row when a study worked out adds a workshop above it. */
+  private readonly hold = new CursorHold<string>();
   orientation = 0;
   width = 1;
   height = 1;
@@ -331,6 +333,7 @@ export class BuildTool {
     if (c === undefined) return false;
     this.category = c.id;
     this.armed = false;
+    this.hold.release();
     this.list.selected = 0;
     this.list.scroll = 0;
     this.resetRow();
@@ -338,7 +341,10 @@ export class BuildTool {
   }
 
   rows(ctx: PanelContext): readonly BuildingRow[] {
-    return this.category === null ? [] : whileWorldStands(ctx, `build-rows:${this.category}`, () => this.rowsNow(ctx));
+    if (this.category === null) return [];
+    const rows = whileWorldStands(ctx, `build-rows:${this.category}`, () => this.rowsNow(ctx));
+    if (this.category === 'workshop') this.hold.follow(this.list, [...rows.map((r) => r.id), ...this.studies(ctx).listed.map((study) => `study:${study.row.id}`)]);
+    return rows;
   }
 
   private rowsNow(ctx: PanelContext): BuildingRow[] {

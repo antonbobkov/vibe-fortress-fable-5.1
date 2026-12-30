@@ -50,7 +50,7 @@ import type { AnimalsReader } from '@systems/animals';
 import { C } from '@core/components';
 import type { Surface } from '../surface';
 import type { Strings } from '../strings';
-import { cutText, drawnCols, keyCells, label, scrolledBody, scrolls, scrollView, separator, toggleNode, wrapLabel, type ScrollView, type TreeNode, type ListState } from '../widgets';
+import { CursorHold, cutText, drawnCols, keyCells, label, scrolledBody, scrolls, scrollView, separator, toggleNode, wrapLabel, type ScrollView, type TreeNode, type ListState } from '../widgets';
 import { acceleratorLabel } from '../keymap';
 import { seasonName } from './calendar';
 import { accel, buildings, items, type PanelContext } from './context';
@@ -162,6 +162,8 @@ export class ZoneTool {
   readonly rooms = new RoomTool();
   ownerOpen = false;
   readonly ownerPick: ListState = { selected: 0, scroll: 0 };
+  /** The picker's cursor stays on its dwarf as others come and go. */
+  private readonly ownerHold = new CursorHold<string>();
   readonly farmMenus: DropdownState[] = Array.from({ length: 4 }, () => ({ open: false, highlighted: 0 }));
   /** The season row the farm plot inspector highlights; it starts on the current season for each plot. */
   farmSeason = 0;
@@ -303,6 +305,7 @@ export class ZoneTool {
     const b = buildings(ctx);
     if (b?.zone(this.selected)?.type === 'sanctum') {
       this.ownerOpen = true;
+      this.ownerHold.release();
       this.ownerPick.selected = 0;
       this.ownerPick.scroll = 0;
       return;
@@ -311,12 +314,20 @@ export class ZoneTool {
     if (b.roomDiagnostics(this.selected)?.missing.includes('bed')) { ctx.notice?.(zoneEditorMessage(ctx, 'no_bed')); return; }
     if (b.room(this.selected) === undefined) { ctx.notice?.(zoneEditorMessage(ctx, 'pending_room')); return; }
     this.ownerOpen = true;
+    this.ownerHold.release();
     const owner = b.ownerOf(this.selected);
     this.ownerPick.selected = owner === 0 ? 0 : Math.max(0, dwarvesOf(ctx).indexOf(owner) + 1);
     this.ownerPick.scroll = 0;
   }
 
+  /** The picker's lines, with its cursor on the dwarf it stood on. */
   ownerLines(ctx: PanelContext): BuildingLine[] {
+    const lines = this.ownerChoices(ctx);
+    this.ownerHold.follow(this.ownerPick, lines.filter((line) => line.run !== undefined).map((line) => line.id));
+    return lines;
+  }
+
+  private ownerChoices(ctx: PanelContext): BuildingLine[] {
     const b = buildings(ctx);
     const zone = b?.zone(this.selected);
     if (b === null || zone === undefined) return [];

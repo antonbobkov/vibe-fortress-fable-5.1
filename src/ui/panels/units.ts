@@ -459,8 +459,8 @@ export class UnitsPanel {
   idleOnly = false;
   /** `Shift+W`: wounded dwarves first. Kept while the fortress is open, not saved. */
   woundedFirst = false;
-  /** The open chooser: the titles, or the squads to add the selection to. */
-  choice: { kind: 'title' | 'squad'; selected: number } | null = null;
+  /** The open chooser: the titles, or the squads to add the selection to, for the dwarf the cursor was on. */
+  choice: { readonly kind: 'title' | 'squad'; readonly dwarfId: EntityId; selected: number } | null = null;
   /** `[v]`: the cursor is in the section of ideas, on this one (10 § Inspiration). */
   ideas: { selected: number } | null = null;
   /** The idea whose page stands in the panel's place, by its number. */
@@ -541,7 +541,7 @@ export class UnitsPanel {
   /** What an action applies to: the marked dwarves when the cursor's row is marked, else the cursor's dwarf. */
   targets(ctx: PanelContext): EntityId[] {
     if (this.tab === 1) return [];
-    const id = this.selectedId(ctx);
+    const id = this.choice?.dwarfId ?? this.selectedId(ctx);
     return this.marks.targets(dwarvesOf(ctx), id === 0 ? undefined : id);
   }
 
@@ -609,7 +609,7 @@ export class UnitsPanel {
 
   /** `Enter` in the title list: give the title to the cursor's dwarf, or take it away when they hold it. */
   assignTitle(ctx: PanelContext, index: number): Command | null {
-    const dwarf = this.selectedId(ctx);
+    const dwarf = this.choice?.dwarfId ?? this.selectedId(ctx);
     const row = this.titleRows(ctx)[index];
     this.choice = null;
     if (dwarf === 0 || row === undefined) return null;
@@ -698,22 +698,30 @@ export class UnitsPanel {
 
   // ---------- keys ----------
 
+  /** The open chooser; it closes when the dwarf it was opened for is gone, and takes no other in his place. */
+  openChoice(ctx: PanelContext): UnitsPanel['choice'] {
+    if (this.choice !== null && !dwarvesOf(ctx).includes(this.choice.dwarfId)) this.choice = null;
+    return this.choice;
+  }
+
   openTitles(ctx: PanelContext): void {
     if (this.tab === 1) ctx.notice?.(ctx.strings.get('ui.units.dwarves_only'));
     else if (this.selectedId(ctx) === 0) ctx.notice?.(ctx.strings.get('ui.units.no_dwarf'));
-    else this.choice = { kind: 'title', selected: 0 };
+    else this.choice = { kind: 'title', dwarfId: this.selectedId(ctx), selected: 0 };
   }
 
   openSquads(ctx: PanelContext): void {
     if (this.tab === 1) ctx.notice?.(ctx.strings.get('ui.units.dwarves_only'));
     else if (this.targets(ctx).length === 0) ctx.notice?.(ctx.strings.get('ui.units.no_dwarf'));
     else if (this.squads(ctx).length === 0) ctx.notice?.(ctx.strings.get('ui.units.no_squads'));
-    else this.choice = { kind: 'squad', selected: 0 };
+    else this.choice = { kind: 'squad', dwarfId: this.selectedId(ctx), selected: 0 };
   }
 
   /** `Enter` or a click in the open chooser. */
   choose(ctx: PanelContext, index: number): void {
-    const command = this.choice?.kind === 'title' ? this.assignTitle(ctx, index) : this.addToSquad(ctx, index);
+    const choice = this.openChoice(ctx);
+    if (choice === null) return;
+    const command = choice.kind === 'title' ? this.assignTitle(ctx, index) : this.addToSquad(ctx, index);
     if (command !== null) ctx.submit(command);
   }
 
@@ -843,12 +851,13 @@ export class UnitsPanel {
     if (press.ctrl || press.alt || press.meta) return false;
     const k = press.key;
     const letter = k.length === 1 ? k.toLowerCase() : '';
-    if (this.choice !== null) {
-      const count = this.choice.kind === 'title' ? TITLE_IDS.length : this.squads(ctx).length;
+    const choice = this.openChoice(ctx);
+    if (choice !== null) {
+      const count = choice.kind === 'title' ? TITLE_IDS.length : this.squads(ctx).length;
       const up = k === '↑' || k === 'ArrowUp';
       const down = k === '↓' || k === 'ArrowDown';
-      if (up || down) this.choice.selected = Math.max(0, Math.min(count - 1, this.choice.selected + (up ? -1 : 1)));
-      else if (k === 'Enter') this.choose(ctx, this.choice.selected);
+      if (up || down) choice.selected = Math.max(0, Math.min(count - 1, choice.selected + (up ? -1 : 1)));
+      else if (k === 'Enter') this.choose(ctx, choice.selected);
       else if (k === 'Backspace') this.choice = null;
       // The chooser is modal within the panel: the list keys under it wait.
       return true;
@@ -972,7 +981,7 @@ function drawChoice(s: Surface, rect: Rect, panel: UnitsPanel, ctx: PanelContext
   const col = rect.col + 1;
   const width = rect.cols - 2;
   const title = choice.kind === 'title'
-    ? strings.get('ui.units.choose_title', { dwarf: nameOf(ctx, panel.selectedId(ctx)) })
+    ? strings.get('ui.units.choose_title', { dwarf: nameOf(ctx, choice.dwarfId) })
     : strings.get('ui.units.choose_squad', { n: panel.targets(ctx).length });
   label(s, col, rect.row, title, { fg: s.theme.key, width, keys: false });
   const lines = choice.kind === 'title'
@@ -1144,7 +1153,7 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   const t = s.theme;
   const strings = ctx.strings;
   panel.marks.prune(dwarvesOf(ctx));
-  if (panel.choice !== null) {
+  if (panel.openChoice(ctx) !== null) {
     drawChoice(s, whole, panel, ctx);
     return;
   }

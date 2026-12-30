@@ -1263,7 +1263,16 @@ export class OrdersPanel {
   // ---------- the workshop panel ----------
 
   /** The workshop's worker picker (`[w]`, `panels.md` § Workshop): open on one workshop, with its selected row. */
-  readonly workerPick = { open: false, workshopId: 0 as EntityId, selected: 0 };
+  readonly workerPick = { open: false, workshopId: 0 as EntityId, selected: 0, scroll: 0 };
+  /** The cursor stays on its dwarf as others die, or learn, or are given other labors. */
+  private readonly workerHold = new CursorHold<EntityId>();
+
+  /** The open picker's rows, its cursor on the dwarf it was put on. */
+  pickRows(ctx: PanelContext, id: EntityId): ReturnType<OrdersPanel['workerRows']> {
+    const rows = this.workerRows(ctx, id);
+    this.workerHold.follow(this.workerPick, rows.map((row) => row.dwarfId));
+    return rows;
+  }
 
   /**
    * The worker picker's rows (`panels.md` § Workshop): "Anyone" first, then every dwarf with a labor
@@ -1309,6 +1318,7 @@ export class OrdersPanel {
     const rows = this.workerRows(ctx, id);
     this.workerPick.open = true;
     this.workerPick.workshopId = id;
+    this.workerHold.release();
     this.workerPick.selected = Math.max(0, rows.findIndex((row) => row.dwarfId === assigned));
   }
 
@@ -1438,7 +1448,7 @@ export class OrdersPanel {
     // The input layer spells the arrows `↑` `↓` (`platform/input.ts`); a test may send the DOM names.
     const up = press.key === '↑' || press.key === 'ArrowUp';
     if (this.workerPick.open && this.workerPick.workshopId === id) {
-      const count = this.workerRows(ctx, id).length;
+      const count = this.pickRows(ctx, id).length;
       if (up || press.key === '↓' || press.key === 'ArrowDown') {
         this.workerPick.selected = Math.max(0, Math.min(count - 1, this.workerPick.selected + (up ? -1 : 1)));
         return true;
@@ -2185,7 +2195,7 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   }
   if (panel.workerPick.open && panel.workerPick.workshopId === id) {
     label(s, col, rect.row + 1, strings.get('ui.workshop.pick.title'), { fg: t.dim, width, keys: false });
-    const rows = panel.workerRows(ctx, id);
+    const rows = panel.pickRows(ctx, id);
     const selected = panel.workerPick.selected;
     const listRect = { col, row: rect.row + 3, cols: width, rows: Math.max(1, rect.rows - 4) };
     // Each row the dwarf's short name, then its skill and level and where else it is busy, wrapped
@@ -2631,7 +2641,7 @@ export function orderTone(kind: OrderStatus['kind']): CardTone {
  */
 function drawWorkerPortraits(s: Surface, rect: Rect, id: EntityId, workshop: Workshop, panel: OrdersPanel, ctx: PanelContext): void {
   const t = s.theme;
-  const rows = panel.workerRows(ctx, id);
+  const rows = panel.pickRows(ctx, id);
   const selected = panel.workerPick.selected;
   // The words under the name wrap under themselves, so a row is two lines tall or more.
   const under = rows.map((row) => wrapHang(row.text.split(' · ').slice(1).join(' · '), rect.cols - 5, 0));

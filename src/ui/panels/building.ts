@@ -36,7 +36,7 @@ import { buildingName, capitalize, jobBlockText, listText, matchName, materialIt
 import { otherBedsFor } from '../other-beds';
 import { carriedArtifacts } from '../raid-lines';
 import type { Surface } from '../surface';
-import { label, type ListState } from '../widgets';
+import { CursorHold, label, type ListState } from '../widgets';
 import { accel, buildings, confirmThen, items, type PanelContext } from './context';
 import { nameSlab, slabNameRows, slabState } from './slab';
 import { dwarvesOf, nameOf } from './units';
@@ -210,10 +210,14 @@ export class BuildingPanel {
   readonly list: ListState = { selected: 0, scroll: 0 };
   /** The cursor of the target and owner choosers. */
   readonly pick: ListState = { selected: 0, scroll: 0 };
+  /** Each cursor stays on its row as others come and go: a dwarf dies, a line of the building's appears. */
+  private readonly holds = { main: new CursorHold<string>(), pick: new CursorHold<string>() };
 
   open(id: EntityId): void {
     this.id = id;
     this.mode = 'main';
+    this.holds.main.release();
+    this.holds.pick.release();
     this.list.selected = 0;
     this.list.scroll = 0;
     this.pick.selected = 0;
@@ -325,6 +329,7 @@ export class BuildingPanel {
     if (view.state !== 'built') { this.say(ctx, 'ui.building.not_built', { building: this.name(ctx) }); return false; }
     if (this.candidates(ctx).length === 0) { this.say(ctx, 'ui.building.link_none', { kinds: this.linkableWords(ctx) }); return false; }
     this.mode = 'link';
+    this.holds.pick.release();
     this.pick.selected = 0;
     this.pick.scroll = 0;
     return true;
@@ -505,6 +510,7 @@ export class BuildingPanel {
     if (tags.includes('coffin') && this.coffinTaken(ctx)) { this.say(ctx, 'ui.building.coffin_taken', { building: this.name(ctx) }); return false; }
     if (tags.includes('sleep') && this.bedroom(ctx) === 0) { this.say(ctx, 'ui.building.no_bedroom', { building: this.name(ctx) }); return false; }
     this.mode = 'owner';
+    this.holds.pick.release();
     const owner = this.owner(ctx);
     this.pick.selected = owner === 0 ? 0 : Math.max(0, dwarvesOf(ctx).indexOf(owner) + 1);
     this.pick.scroll = 0;
@@ -900,6 +906,7 @@ export class BuildingPanel {
     else if (rows.length === 1) nameSlab(ctx, itemId, rows[0]?.dwarfId ?? 0);
     else if (rows.length > 1) {
       this.mode = 'name';
+      this.holds.pick.release();
       this.pick.selected = 0;
       this.pick.scroll = 0;
     }
@@ -1054,6 +1061,13 @@ export class BuildingPanel {
     return this.mode === 'main' ? this.list : this.pick;
   }
 
+  /** The rows of `lines` that can be chosen, with the cursor on the one it stood on. */
+  settle(lines: readonly BuildingLine[]): BuildingLine[] {
+    const rows = this.selectable(lines);
+    this.holds[this.mode === 'main' ? 'main' : 'pick'].follow(this.cursor(), rows.map((line) => line.id));
+    return rows;
+  }
+
   /** The line a test or a key means, by its id. Returns whether it ran. */
   activate(ctx: PanelContext, id: string, takeApart?: (id: EntityId) => void): boolean {
     const line = this.lines(ctx, takeApart).find((l) => l.id === id);
@@ -1067,7 +1081,7 @@ export class BuildingPanel {
     if (press.ctrl || press.alt || press.meta) return false;
     const k = press.key;
     const lines = this.lines(ctx, takeApart);
-    const rows = this.selectable(lines);
+    const rows = this.settle(lines);
     const cursor = this.cursor();
     cursor.selected = Math.max(0, Math.min(rows.length - 1, cursor.selected));
     const up = k === 'ArrowUp' || k === '↑';
@@ -1120,7 +1134,9 @@ const WRAP_ROWS = Infinity;
 
 /** The panel body (the title row is the sidebar's). */
 export function drawBuildingPanel(s: Surface, rect: Rect, panel: BuildingPanel, ctx: PanelContext, takeApart?: (id: EntityId) => void): void {
-  drawBuildingLines(s, rect, panel.lines(ctx, takeApart), panel.mode === 'main' ? panel.list : panel.pick);
+  const lines = panel.lines(ctx, takeApart);
+  panel.settle(lines);
+  drawBuildingLines(s, rect, lines, panel.mode === 'main' ? panel.list : panel.pick);
 }
 
 /** Cells a line's picture takes in graphics mode: the icon and a blank. */

@@ -191,7 +191,7 @@ describe('U-06 units: titles and renames round-trip (M10)', () => {
     f.draw();
     f.screen.key(press('↓'));
     f.screen.key(press('T', { shift: true }));
-    expect(f.screen.units.choice).toEqual({ kind: 'title', selected: 0 });
+    expect(f.screen.units.choice).toMatchObject({ kind: 'title', selected: 0 });
     let text = f.draw().join('\n');
     expect(text).toContain('Title for Dwarf01 Stone');
     expect(text).toMatch(/Thane\s+\(vacant\)/);

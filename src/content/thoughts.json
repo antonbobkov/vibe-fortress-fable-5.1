@@ -1261,7 +1261,7 @@
   {
     "id": "grudge_avenged",
     "name": "grudge avenged",
-    "text": "{name} is answered for.",
+    "text": "That was for {name}.",
     "value": 8,
     "hours": 336,
     "decay": "linear",
@@ -3660,7 +3660,7 @@
     "group": "pride",
     "trigger": {
       "event": "SortieReturned",
-      "target": "with a good that the order named first: each who came home; {item} is the good"
+      "target": "with a good that the order named first: each who came home; {item} is the good, one thing with its article (\"a short sword\")"
     },
     "announce": false
   },

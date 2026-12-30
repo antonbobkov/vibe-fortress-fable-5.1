@@ -25,5 +25,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1864 | [Forty idle hands beside four thousand things that wait for room](work/T-1864-full-stockpiles-idle-hands.md) | [faults in the halls](../reports/audits/2026-12-29-faults-halls.md) | — | open |
 | T-1867 | [Work that was cut off stays "open" for years](work/T-1867-cut-off-work-stays-open.md) | [faults in the rest](../reports/audits/2026-12-29-faults-rest.md) | — | open |
 | T-1868 | [A frightened animal with no way out is gone on the spot](work/T-1868-animals-gone-on-the-spot.md) | [faults in the rest](../reports/audits/2026-12-29-faults-rest.md) | — | open |
+| T-1869 | [No miner is ever proud of a great digging](work/T-1869-a-great-digging.md) | [faults in the last parts](../reports/audits/2026-12-29-faults-last.md) | — | open |
+| T-1870 | [Two things are lost without a question](work/T-1870-asked-before-it-is-lost.md) | [faults in the last parts](../reports/audits/2026-12-29-faults-last.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
