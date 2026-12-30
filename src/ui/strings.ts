@@ -5125,9 +5125,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.brink.color.purple': 'purple',
   'ui.brink.color.violet': 'violet',
   'announce.grove_lit': 'Look at the second cavern: {trees|tree|trees} in it have begun to shine at ({x},{y},z{z}). Nobody did anything.',
-  'announce.grove_seen': '{dwarf} has found what shines in the second cavern: trees. The wood is lanternwood. It shines when it is a chair, too. {trees}',
-  'announce.grove_seen.trees': 'There are {n}, and no young ones.',
-  'announce.grove_seen.last': 'There is one left, and no young one.',
+  'announce.grove_seen': '{dwarf} has found what shines in the second cavern: {trees}. The wood is lanternwood. It shines when it is a chair, too.',
+  'announce.grove_seen.trees': '{n} trees, and no young ones',
+  'announce.grove_seen.last': 'one tree, and no young one',
   // 08 § The pale hart.
   'announce.pyre_lit': 'The pyre is lit: {bodies|body|bodies}.',
   'announce.pyre_lit.great': 'A great pyre is lit: {bodies} bodies. It can be seen from the far hills, and is meant to be.',
