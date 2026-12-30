@@ -12,7 +12,7 @@ import { HintEngine } from '@ui/hints';
 import type { PanelContext } from '@ui/panels/context';
 import { drawJobsPanel, JobsPanel } from '@ui/panels/jobs';
 import { drawUnitsPanel, UnitsPanel } from '@ui/panels/units';
-import { roomWait } from '@ui/room-wait';
+import { roomWait, roomWaitText } from '@ui/room-wait';
 import { defaultUiState } from '@ui/ui-state';
 import { TestWorld } from '../../scenarios/test-world';
 import { strings, surface } from './ui-fixture';
@@ -63,5 +63,24 @@ describe('T-1864 the idle have nothing to carry for want of room', () => {
     w.step(TICKS_PER_HOUR + 20);
     expect(w.readers.of<ItemsReader>('13').wantRoom().n).toBeLessThan(ROOM_WAIT_THINGS);
     expect(units()).not.toContain('things wait for room');
+  });
+
+  it('names bins too when the full stockpiles have none for what goes into them (play-test 64)', () => {
+    const things = ROOM_WAIT_THINGS + 5;
+    const w = new TestWorld({ seed: 't1864-bins', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const pile = w.zone('stockpile', [w.index(30, 30, Z)]);
+    expect(w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: pile, filter: { categories: ['textile'] } })).toEqual({ ok: true });
+    w.spawnItem('cloth', 'wool_cloth', w.index(30, 30, Z));
+    for (let k = 0; k < ROOM_WAIT_IDLE + 2; k += 1) w.spawnDwarf({ at: w.index(20 + k, 20, Z), ageYears: 30 });
+    for (let k = 0; k < things; k += 1) w.spawnItem('cloth', 'flax_cloth', w.index(10 + (k % 20), 40 + Math.floor(k / 20), Z));
+    w.step(10);
+    const says = (): string => roomWaitText(w.readers as never, strings, 'ui.jobs.room_wait', 'ui.jobs.room_wait_bins');
+    expect(roomWait(w.readers as never)).toMatchObject({ kinds: ['textile'], bins: true });
+    expect(says()).toMatch(/Every stockpile that takes them is full, and none has bins: give one some \(Most bins\), or lay another \[z\]\.$/);
+    // One that wants bins already is no news.
+    expect(w.game.world.applyCommand({ type: 'SetStockpileContainers', zoneId: pile, wants: { bin: 1 } })).toEqual({ ok: true });
+    w.step(TICKS_PER_HOUR + 10);
+    expect(roomWait(w.readers as never)?.bins ?? false).toBe(false);
+    expect(says()).not.toContain('bins');
   });
 });

@@ -353,6 +353,9 @@ It is called. The hall is looking at its
 turnips in a new way.
 ──────────────────────────────────────
 It asks for:                 3 missing
+Only what we bring in or make from now
+on counts: nothing in store, and nothing
+bought.
 x 9 turnips                    0 of 9
   From the fields: sow it by Summer 27.
 x 9 bramble berries            4 of 9
@@ -360,10 +363,9 @@ x 9 bramble berries            4 of 9
   Gather plants.
 x 36 drinks of a new kind     0 of 36
   From the still, of a crop that makes
-  another. The cellar had ale.
+  another: bought drink does not count.
+  The cellar had ale.
 √ fresh meat                   3 of 3
-Only what comes in from now on counts,
-not what is in store.
 ──────────────────────────────────────
 It eats all of it, drinks 36 of the 154
 in the cellar and burns 4 logs.
@@ -420,7 +422,7 @@ for seed: …
 
 Since when a job has had no path is the hourly clock of `hint_no_path` (24 § Hints), which leaves out the digs that wait their turn; the clock runs with the hints turned off too. A job blocked for another reason counts from when it was made.
 
-The line under the counts says what the dwarves are at ("Dwarves: 19 at work, 9 on duty, 28 in shelter, 8 idle, 23 resting, 1 hurt"), leaving out what none is; idle is as Units counts it, and resting is any need, meal, talk or sleep. Under it, while many are idle and much waits for room (11 § Hauling), in the alert colour: "3973 things wait for room (most: seed, textile, ammo). Every stockpile that takes them is full: lay another [z]."; the Units panel says the same with the count of the idle, under the filter and the lines of the whim and the feast. The summary over the list counts the stuck jobs by reason and the ones set aside ("Stuck: 19 no path, 3 missing items · 31 set aside"), in the alert colour, or says dimly "Nothing is stuck · 31 set aside". After them it counts the things that want hauling and lie where no dwarf can walk (13 `beyondReachCount`), which make no job ("Stuck: 3 missing items · 122 things lie where nobody can go", T-1790). Under it, while something waits for the player, a rule "Waits for you: 2" and the alerts that stand (24 § Announcements and the log), each wrapped under itself in the alert colour and a button that goes to its place, at most `WANTS_SHOWN` rows ("and 3 more"), then a rule "Jobs" over the list.
+The line under the counts says what the dwarves are at ("Dwarves: 19 at work, 9 on duty, 28 in shelter, 8 idle, 23 resting, 1 hurt"), leaving out what none is; idle is as Units counts it, and resting is any need, meal, talk or sleep. Under it, while many are idle and much waits for room (11 § Hauling), in the alert colour: "3973 things wait for room (most: seed, textile, ammo). Every stockpile that takes them is full: lay another [z].", or, where bins would help and none is wanted, "Every stockpile that takes them is full, and none has bins: give one some (Most bins), or lay another [z]."; the Units panel says the same with the count of the idle, under the filter and the lines of the whim and the feast. The summary over the list counts the stuck jobs by reason and the ones set aside ("Stuck: 19 no path, 3 missing items · 31 set aside"), in the alert colour, or says dimly "Nothing is stuck · 31 set aside". After them it counts the things that want hauling and lie where no dwarf can walk (13 `beyondReachCount`), which make no job ("Stuck: 3 missing items · 122 things lie where nobody can go", T-1790). Under it, while something waits for the player, a rule "Waits for you: 2" and the alerts that stand (24 § Announcements and the log), each wrapped under itself in the alert colour and a button that goes to its place, at most `WANTS_SHOWN` rows ("and 3 more"), then a rule "Jobs" over the list.
 
 The cursor stays on its job, or its batch, as rows come and go above it and when `[p]` moves it, so `[x]` meets the row that was looked at. The list is worked out once for a world's stamp (a tick, or a command applied) and kept for the frames between.
 

@@ -182,7 +182,7 @@ interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush
                   morale?: number /* 18 § Morale, 0 to 100; absent: the purpose's starting morale */; captainLost?: boolean /* the last captain's loss has been taken from morale (once); absent: not yet */;
                   animalCarriers?: Record<EntityId, EntityId>; goalUnreachable?: boolean; walkUnreachable?: boolean; goalIdleSince?: Tick; ambushSprung?: boolean; blowSince?: Tick; foughtSince?: Tick; stalled?: boolean;
                   breakers?: string[]; breach?: Record<string, BreachPlan> /* 18 § Siege breakers: the roles it came with and each role's plan; absent: none */;
-                  loiterHold?: { since: Tick; ticks: number } /* 18 § Siege breakers: breaker work held the loiter begun at since for ticks; absent: none */; loiterResume?: { since: Tick; hold: number } /* the picklock's clock a next loiter goes on with; absent: none */;
+                  loiterHold?: { since: Tick; ticks: number } /* 18 § Siege breakers: breaker work held the loiter begun at since for ticks; absent: none */; loiterResume?: { since: Tick; hold: number } /* the clock a next loiter goes on with, after a picked lock or a door the hall opened; absent: none */; lineOpened?: true /* the hall opened a door during this loiter; absent: no */;
                   firstLoiter?: { since: Tick; hold: number } /* 18 § Party AI, Loiter: its first loiter; absent: none yet */;
                   lineLoiter?: { since: Tick; hold: number; goal: TileIndex } /* 18 § Party AI, Loiter: its last loiter at a goal out of reach, and its loiter tile; absent: none yet */;
                   beast?: BeastVisit /* 18 § Great beasts: the visit; absent: every other purpose */;

@@ -25,8 +25,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1864 | [Forty idle hands beside four thousand things that wait for room](work/T-1864-full-stockpiles-idle-hands.md) | [faults in the halls](../reports/audits/2026-12-29-faults-halls.md) | — | open |
 | T-1869 | [No miner is ever proud of a great digging](work/T-1869-a-great-digging.md) | [faults in the last parts](../reports/audits/2026-12-29-faults-last.md) | — | open |
 | T-1870 | [Two things are lost without a question](work/T-1870-asked-before-it-is-lost.md) | [faults in the last parts](../reports/audits/2026-12-29-faults-last.md) | — | open |
-| T-1871 | [Raiders who wait at a locked door do not notice when the hall opens it](work/T-1871-doors-opened-in-a-raid.md) | [play-test 64](../reports/audits/2026-12-29-playtest-64.md) | — | open |
-| T-1872 | [A long fight outside at Calm does not say how to send help](work/T-1872-a-fight-outside-at-calm.md) | [play-test 64](../reports/audits/2026-12-29-playtest-64.md) | — | open |
 | T-1873 | [The harvest fire can be lit on the ground where the dead get up](work/T-1873-harvest-fire-among-the-dead.md) | [play-test 64](../reports/audits/2026-12-29-playtest-64.md) | — | open |
 | T-1874 | [In Stocks, an order under a filter reaches what the filter hides](work/T-1874-a-filter-and-an-order.md) | [faults in the panels](../reports/audits/2026-12-29-faults-panels.md) | — | open |
 | T-1875 | [The test of the colorblind setting in play fails now and then](work/T-1875-colorblind-picture-test-fails-at-times.md) | [cut-off work](../reports/audits/2026-12-29-cut-off-work.md) | — | open |

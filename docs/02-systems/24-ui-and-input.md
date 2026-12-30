@@ -569,8 +569,10 @@ This entire document.
 | `LOG_DEDUP_TICKS` | 100 | *unmeasured* |
 | `LOG_ENGAGEMENT_TICKS` | 300 | The fortress's engagement line stays open while its blows come within this many ticks of each other (six hours); a blow after a longer quiet opens a new one (*unmeasured*) |
 | `LOG_ENGAGEMENT_SAME_TICKS` | 600 | A blow between two the engagement line already names only refreshes it for this long after its last blow (half a day) (*unmeasured*) |
+| `FIGHT_HELP_TICKS` | 50 | A dwarf's fight outside with no soldier in it, under Calm, says how to send a squad once it has lasted this long (an hour; 16 § Combat log; *unmeasured*) |
 | `ROOM_WAIT_IDLE`, `ROOM_WAIT_THINGS` | 10, 300 | The Units and Jobs panels, and `hint_no_room` once, say that things wait for room with this many dwarves idle and this many things (stacks) waiting (11 § Hauling; *unmeasured*) |
 | `ROOM_WAIT_KINDS` | 3 | The kinds of thing they name, the most first |
+| `ROOM_WAIT_BIN_PERCENT` | 25 | The panels name bins too when this share of the things would go into bins and no stockpile that takes them has any or wants one (*unmeasured*) |
 | `FIGHT_QUIET_TICKS` | 1200 | A fight ends after this many ticks (a day) with no blow of it; its first death pauses and its later ones do not (§ Announcements and the log, Deaths in a fight) (*unmeasured*) |
 | `LIGHTNING_FIRE_TICKS` | 20 | A `FireStarted` within this many ticks (two materials ticks) of a `LightningStrike` on its tile is that strike's fire, which has no line until it spreads (05 § Player-facing behavior) |
 | `LIGHTNING_PLACE_RADIUS` | 30 | A fire's line names the zone or building nearest it within this many tiles; farther, "out in the wilds" (*unmeasured*) |

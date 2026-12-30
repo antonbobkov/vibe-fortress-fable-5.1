@@ -1068,6 +1068,14 @@ export function askWayAgain(P: Party): void {
   if (P.walkUnreachable === true) P.walkUnreachable = false;
 }
 
+/** 18 § Party AI, Loiter: a waiting party has a way to its goal again and comes on; through a door that the hall opened, with the clock it had. */
+export function wayFound(P: Party, ctx: Pick<TickContext, 'tick'>): void {
+  if (P.lineOpened === true) P.loiterResume = { since: P.stateSince, hold: loiterHeld(P) };
+  delete P.lineOpened;
+  P.state = 'approach';
+  P.stateSince = ctx.tick;
+}
+
 /** A leader with nothing to do at its goal: the party loiters; a mindless one looks for the nearest again. */
 function waitAtGoal(P: Party, mindless: boolean, ctx: TickContext): void {
   if (!mindless) {
@@ -1323,8 +1331,7 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
       if (P.goalUnreachable && !P.walkUnreachable) {
         chooseGoal(P, ctx);
         if (!P.goalUnreachable) {
-          P.state = 'approach';
-          P.stateSince = ctx.tick;
+          wayFound(P, ctx);
           break;
         }
       }

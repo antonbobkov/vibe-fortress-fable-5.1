@@ -172,7 +172,7 @@ export interface ItemsReader {
  * stockpile accepts it), `full` (no home: those that accept it have no room), `beyond` (in the set, and no dwarf can walk
  * to it), `none` (it wants no hauling).
  */
-export type RoomWanted = { readonly n: number; readonly kinds: readonly string[] };
+export type RoomWanted = { readonly n: number; readonly kinds: readonly string[]; /** How many of them go into bins, where no stockpile that takes them has a bin or wants one. */ readonly binless: number };
 export type HaulState = 'job' | 'container' | 'wants' | 'no_stockpile' | 'full' | 'beyond' | 'none';
 
 export function makeReader(
@@ -185,7 +185,7 @@ export function makeReader(
   unburiedDead: (tick: number) => boolean = () => false,
   rotOutlook: (id: EntityId) => RotOutlook | null = () => null,
   haulState: (id: EntityId) => HaulState = () => 'none',
-  hauls: { beyond(): number; waitsForRoom(stockpileId: EntityId): boolean; wantRoom(): RoomWanted } = { beyond: () => 0, waitsForRoom: () => false, wantRoom: () => ({ n: 0, kinds: [] }) },
+  hauls: { beyond(): number; waitsForRoom(stockpileId: EntityId): boolean; wantRoom(): RoomWanted } = { beyond: () => 0, waitsForRoom: () => false, wantRoom: () => ({ n: 0, kinds: [], binless: 0 }) },
   bodies: Pick<ItemsReader, 'raisableAt' | 'raisableBodies' | 'bodiesInTheOpen'> = { raisableAt: () => -1, raisableBodies: () => [], bodiesInTheOpen: () => 0 },
   returns: Pick<ItemsReader, 'inGrave' | 'returnable' | 'returnOrdered'> = { inGrave: () => false, returnable: () => false, returnOrdered: () => null },
 ): ItemsReader {
