@@ -199,6 +199,7 @@ class Watch {
     const { core, stockpiles } = this.game.world.scheduler.byId('13') as unknown as { core: { counted(it: unknown): boolean; tileOf(id: number): number }; stockpiles: { stockpileAt(t: number): number } };
     const stock: Record<string, number> = {};
     const loose = { stone: 0, other: 0 };
+    const lying: Record<string, number> = {};
     for (const id of entities.with(C.Item)) {
       const it = entities.get(id, C.Item);
       if (it === undefined || !core.counted(it)) continue;
@@ -206,9 +207,11 @@ class Watch {
       stock[type] = (stock[type] ?? 0) + it.count;
       if (it.containerId !== 0 || it.carriedBy !== 0 || (it.flags & (ItemFlag.Installed | ItemFlag.AtDepot | ItemFlag.Merchant | ItemFlag.Forbidden)) !== 0) continue;
       const tile = core.tileOf(id);
-      if (tile >= 0 && stockpiles.stockpileAt(tile) === 0) loose[type === 'raw_stone' ? 'stone' : 'other'] += 1;
+      if (tile < 0 || stockpiles.stockpileAt(tile) !== 0) continue;
+      loose[type === 'raw_stone' ? 'stone' : 'other'] += 1;
+      lying[type] = (lying[type] ?? 0) + 1;
     }
-    return { stock, loose };
+    return { stock, loose, lying };
   }
 
   private whoStands(): void {
