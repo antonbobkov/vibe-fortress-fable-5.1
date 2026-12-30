@@ -26,6 +26,8 @@ const GAMES = (process.env['W_GAMES'] ?? '').split(',').filter((g) => g !== '');
 const ONE = process.env['W_ONE'] ?? '';
 const OUT = process.env['W_OUT'] ?? resolve('out');
 const FILE = 'test/perf/long_halls.test.ts';
+/** The arms of T-1864 way 2, by the name in a tree's place: this code with none, a quarter of the tiles, and the same packed. */
+const ARMS: Record<string, Record<string, string>> = { new: {}, some: { BINS_TILES: '4' }, packed: { BINS_TILES: '4', BINS_PACK: '1' } };
 const nameOf = (one: string): string => one.replaceAll(/[:/]/g, '_');
 
 const dayOf = (tick: number): number => Math.round((tick / TICKS_PER_DAY + 1) * 100) / 100;
@@ -304,7 +306,7 @@ async function game(one: string): Promise<void> {
 
 /** The folder of a tree: this one, or a commit of the repository fetched beside it with this file put in. */
 function tree(id: string): string {
-  if (id === 'new') return process.cwd();
+  if (id in ARMS) return process.cwd();
   const dir = resolve(`../halls-${id}`);
   if (!existsSync(dir)) {
     execFileSync('git', ['fetch', '--depth', '1', 'origin', id], { stdio: 'inherit' });
@@ -328,7 +330,7 @@ describe('the long halls', () => {
         const t0 = Date.now();
         const code = await new Promise<number | null>((done) => {
           const log = createWriteStream(`${OUT}/${nameOf(name)}.log`);
-          const child = spawn('npx', ['vitest', 'run', '-c', 'vitest.perf.config.ts', FILE, '-t', 'plays W_ONE'], { cwd: dir, env: { ...process.env, W_ONE: name, W_OUT: OUT } });
+          const child = spawn('npx', ['vitest', 'run', '-c', 'vitest.perf.config.ts', FILE, '-t', 'plays W_ONE'], { cwd: dir, env: { ...process.env, W_ONE: name, W_OUT: OUT, ...ARMS[name.split(':')[4] ?? 'new'] } });
           child.stdout.pipe(log, { end: false });
           child.stderr.pipe(log, { end: false });
           child.on('close', (c) => { log.end(); done(c); });
