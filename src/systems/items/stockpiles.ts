@@ -19,7 +19,7 @@ import { HAUL_PRIORITY, HAUL_PRIORITY_FOOD } from '@systems/jobs/constants';
 import { HOSPITAL_DEFAULT_SUPPLIES } from '@systems/health/constants';
 import type { ItemCore } from './api';
 import { categoryUnder } from './facts';
-import { BINS_TILES } from './bins-arm';
+import { BINS_PACK, BINS_TILES } from './bins-arm';
 
 /** The container classes a stockpile can want (`Stockpile.containersWanted`). */
 /** 13 § Stockpiles (T-665): the material tags a stockpile filter may name beside its classes. */
@@ -1048,8 +1048,17 @@ export class StockpileStore {
   }
 
   /** A slot for an empty container being hauled in because the stockpile wants it: an empty tile. */
-  containerSlot(spId: EntityId): Slot | null {
-    const t = this.emptyTile(spId);
+  containerSlot(spId: EntityId, cls = ''): Slot | null {
+    let t = this.emptyTile(spId);
+    // The arm: on a full stockpile a bin is set down where one thing lies that goes into it, and packed (`packBins`).
+    if (t < 0 && BINS_PACK && cls === 'bin') {
+      t = this.tilesOf(spId).find((x) => {
+        const on = this.host.itemsOn(x);
+        const it = on.length === 1 ? this.core.get(on[0] as EntityId) : undefined;
+        return it !== undefined && this.core.container(on[0] as EntityId) === undefined && (it.flags & ItemFlag.Reserved) === 0 && this.core.host.facts.row(it.type).container === 'bin' &&
+          !this.reservations.has(this.tileKey(x)) && this.host.standable(x);
+      }) ?? -1;
+    }
     return t < 0 ? null : { tile: t, container: 0, merge: 0, key: this.tileKey(t) };
   }
 

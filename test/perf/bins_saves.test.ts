@@ -30,7 +30,7 @@ async function play(one: string): Promise<void> {
   const give = (cmd: Record<string, unknown>): { ok: boolean; reason?: string } => world.applyCommand(cmd as never) as never;
   const notes: string[] = [];
   const say = (cmd: Record<string, unknown>): boolean => { const r = give(cmd); if (!r.ok) notes.push(`${String(cmd['type'])}: ${String(r.reason)}`); return r.ok; };
-  type Store = { all(): number[]; stockpile(id: number): { filter: unknown; containersWanted: { bin: number } } | undefined; tilesOf(id: number): readonly number[]; defaultBins(f: unknown, n: number): number; containersPresent(id: number, cls: string): number; isHospital(id: number): boolean; isCompost(id: number): boolean };
+  type Store = { all(): number[]; stockpile(id: number): { filter: unknown; containersWanted: { bin: number } } | undefined; tilesOf(id: number): readonly number[]; defaultBins(f: unknown, n: number): number; containersPresent(id: number, cls: string): number; containerSlot(id: number, cls: string): unknown; isHospital(id: number): boolean; isCompost(id: number): boolean };
   const { stockpiles } = world.scheduler.byId('13') as unknown as { stockpiles: Store };
   const start = game.tick;
   if (arm.startsWith('room')) {
@@ -61,7 +61,7 @@ async function play(one: string): Promise<void> {
   const orders = (): readonly { recipe: number; mode: string; threshold: number }[] => entities.get(shops[0] as never, C.Workshop)?.orders ?? [];
   const keep = (): void => {
     if (!arm.includes('bins') || shops.length === 0) return;
-    const asking = Math.max(1, binned().filter((sp) => (stockpiles.stockpile(sp)?.containersWanted.bin ?? 0) > stockpiles.containersPresent(sp, 'bin')).length);
+    const asking = Math.max(1, binned().filter((sp) => (stockpiles.stockpile(sp)?.containersWanted.bin ?? 0) > stockpiles.containersPresent(sp, 'bin') && stockpiles.containerSlot(sp, 'bin') !== null).length);
     const at = orders().findIndex((o) => o.recipe === recipe && o.mode === 'maintain');
     if (at < 0) {
       if (say({ type: 'AddWorkOrder', workshopId: shops[0], order: { recipeId: 'make_bin', mode: 'maintain', threshold: asking, priority: 5 } }) && orders().length > 1) say({ type: 'ReorderWorkOrder', workshopId: shops[0], from: orders().length - 1, to: 0 });
@@ -99,7 +99,14 @@ async function play(one: string): Promise<void> {
     days.push({ day, idle: Math.round(idle / (2 * TICKS_PER_DAY / 50) * 10) / 10, folk: Math.round(folk / (2 * TICKS_PER_DAY / 50)), ms: Math.round(ms / (2 * TICKS_PER_DAY) * 100) / 100, dead, hauls: done['haul_to_stockpile'] ?? 0, ...binsNow(game), carriedLooks: bins, carriedStackLooks: stacks, done: { ...done }, made: { ...made } });
     idle = 0; folk = 0; ms = 0;
   }
-  writeFileSync(`${OUT}/bins_${one.replaceAll(':', '_')}.json`, JSON.stringify({ game: one, tiles: process.env['BINS_TILES'], pack: process.env['BINS_PACK'], start, notes, binned: binned().map((sp) => [stockpiles.tilesOf(sp).length, stockpiles.stockpile(sp)?.containersWanted.bin]), shops: shops.length, losses: losses[0] ?? {}, days }));
+  /** Where each bin stands at the end: the stockpile (its number among them, tiles, most bins), and what it holds by type. */
+  const where = entities.with(C.Item).filter((id) => entities.get(id, C.Container)?.classId === 'bin').map((id) => {
+    const at = (stockpiles as unknown as { stockpileAt(t: number): number }).stockpileAt((world.scheduler.byId('13') as unknown as { core: { tileOf(id: number): number } }).core.tileOf(id));
+    const held: Record<string, number> = {};
+    for (const x of entities.get(id, C.Container)?.contents ?? []) { const t = game.registry.table<{ id: string }>('items').byIndex(entities.get(x, C.Item)?.type ?? -1)?.id ?? '?'; held[t] = (held[t] ?? 0) + 1; }
+    return [at === 0 ? '-' : `${at % 100000}: ${stockpiles.tilesOf(at).length} tiles, most ${stockpiles.stockpile(at)?.containersWanted.bin}`, held];
+  });
+  writeFileSync(`${OUT}/bins_${one.replaceAll(':', '_')}.json`, JSON.stringify({ game: one, tiles: process.env['BINS_TILES'], pack: process.env['BINS_PACK'], start, notes, binned: binned().map((sp) => [stockpiles.tilesOf(sp).length, stockpiles.stockpile(sp)?.containersWanted.bin]), shops: shops.length, losses: losses[0] ?? {}, where, days }));
 }
 
 describe('a full hall and its bins', () => {

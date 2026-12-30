@@ -2485,13 +2485,13 @@ export function emptyBarrelsWanted(w: TestWorld, wanted: number): number {
 export const BARRELS_AHEAD = 4;
 
 /**
- * The arm of T-1864 way 2: the player keeps as many bins empty as there are stockpiles that may have one more (each keeps
- * one empty), ahead of the barrels, whose order is seldom met.
+ * The arm of T-1864 way 2: the player keeps as many bins empty as there are stockpiles that may have one more and have a place
+ * for it, one at least (each keeps one empty), ahead of the barrels, whose order is seldom met.
  */
 function keepBins(w: TestWorld, carpenter: number, recipe: number, barrels: () => number): void {
   if (BINS_TILES <= 0) return;
-  const { stockpiles } = w.game.world.scheduler.byId('13') as unknown as { stockpiles: { all(): number[]; stockpile(id: number): { containersWanted: { bin: number } } | undefined; containersPresent(id: number, cls: string): number } };
-  const asking = stockpiles.all().filter((sp) => (stockpiles.stockpile(sp)?.containersWanted.bin ?? 0) > stockpiles.containersPresent(sp, 'bin')).length;
+  const { stockpiles } = w.game.world.scheduler.byId('13') as unknown as { stockpiles: { all(): number[]; stockpile(id: number): { containersWanted: { bin: number } } | undefined; containersPresent(id: number, cls: string): number; containerSlot(id: number, cls: string): unknown } };
+  const asking = stockpiles.all().filter((sp) => (stockpiles.stockpile(sp)?.containersWanted.bin ?? 0) > stockpiles.containersPresent(sp, 'bin') && stockpiles.containerSlot(sp, 'bin') !== null).length;
   const orders = (): readonly { recipe: number; mode: string; threshold: number }[] => w.game.world.entities.get(carpenter, C.Workshop)?.orders ?? [];
   const at = orders().findIndex((o) => o.recipe === recipe && o.mode === 'maintain');
   if (at < 0) {

@@ -31,7 +31,7 @@ import type { ItemCore, ItemChange } from './api';
 import { UNRESERVABLE } from './counts';
 import type { RoomWanted } from './reader';
 import { categoryUnder } from './facts';
-import { BINS_PACK, PACK_AN_HOUR } from './bins-arm';
+import { BINS_PACK, BINS_TILES, PACK_AN_HOUR } from './bins-arm';
 import { CHUNK_SIZE, TICKS_PER_DAY } from '@core/constants';
 import { ASIDE_RADIUS, HAUL_JOBS_PER_TICK, HAUL_TURN_TICKS, JOB_KEYS_KEPT, NO_HOME_RETURNS_PER_TICK } from './constants';
 import { HAUL_PRIORITY } from '@systems/jobs/constants';
@@ -1063,6 +1063,8 @@ export class Hauling {
       const spc = this.stockpileCache(cache, sp);
       if (stored && !store.isHospital(sp)) continue;
       if (!this.accepts(spc, sp, id, it, kind)) continue;
+      // The arm: a stockpile that keeps bins takes an empty one only when it asks (`requestContainers`), never as goods.
+      if (BINS_TILES > 0 && holds?.classId === 'bin' && holds.contents.length === 0 && (store.stockpile(sp)?.containersWanted.bin ?? 0) > 0) continue;
       // An item already in this stockpile stays.
       if (store.stockpileAt(tile) === sp) continue;
       accepted = true;
@@ -1667,7 +1669,7 @@ export class Hauling {
       let container = plan.short > 0 ? this.freeContainer(cls, sp, plan.short) : 0;
       if (container === 0 && !plan.rooms.some((r) => r.empty)) container = this.freeContainer(cls, sp, 0);
       if (container === 0) continue;
-      const slot = store.containerSlot(sp);
+      const slot = store.containerSlot(sp, cls);
       if (slot === null) continue;
       store.incomingContainers.set(container, sp);
       this.createHaul(container, sp, slot, jobs);
@@ -1758,7 +1760,7 @@ export class Hauling {
     let room = this.fetchKept.rooms.get(at);
     if (room === undefined) {
       room = -1;
-      if ((store.stockpile(sp)?.containersWanted[cls] ?? 0) > store.containersPresent(sp, cls) && store.containerSlot(sp) !== null) this.eachFree(cls, sp, (id) => { room = Math.max(room as number, this.core.room(id)); });
+      if ((store.stockpile(sp)?.containersWanted[cls] ?? 0) > store.containersPresent(sp, cls) && store.containerSlot(sp, cls) !== null) this.eachFree(cls, sp, (id) => { room = Math.max(room as number, this.core.room(id)); });
       this.fetchKept.rooms.set(at, room);
     }
     return room >= needs;
