@@ -5530,6 +5530,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.rot_surplus_unfarmed': '{n} food will rot within {days|day|days}. The stores hold {food} food, {eating} days\' eating: cook it, or keep it in barrels on a Food stockpile.',
   'announce.miasma_surplus': 'Rotten food spreads miasma: {what} in {place}.',
   'announce.miasma_grows': 'The hall grows more than it eats.',
+  'announce.miasma_body_advice': 'No stockpile takes bodies: lay one outdoors, [z] [s], with the Corpses preset.',
   'announce.miasma_refuse_full': '{zone} is full: make it larger.',
   'announce.vermin_taken': 'The {who} took {what} this season.',
   'announce.animal_spawned': '{a_species_cap} has arrived.',
