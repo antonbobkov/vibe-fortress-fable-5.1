@@ -121,9 +121,9 @@ export function comingRows(ctx: PanelContext): ComingRow[] {
   if (readers.has('10')) {
     // § The harvest evening: while it is offered or called; before that nobody has thought of it.
     const harvest = readers.of<DwarvesReader>('10').harvest?.() ?? null;
-    if (harvest !== null && harvest.state !== 'declined') add(Math.max(0, until(cal.year, 2, HARVEST_DAY)), strings.get('ui.calendar.harvest'));
+    if (harvest !== null && harvest.state !== 'declined') add(Math.max(0, until(cal.year, 2, HARVEST_DAY)), strings.get(harvest.state === 'offered' ? 'ui.calendar.harvest_offered' : 'ui.calendar.harvest'));
     const feast = readers.of<DwarvesReader>('10').midwinter?.() ?? null;
-    if (feast !== null && feast.state !== 'declined') add(feast.days, strings.get('ui.calendar.feast'));
+    if (feast !== null && feast.state !== 'declined') add(feast.days, strings.get(feast.state === 'offered' ? 'ui.calendar.feast_offered' : 'ui.calendar.feast'));
     else if (feast === null && until(cal.year, 3, FEAST_DAY) > 0) add(until(cal.year, 3, FEAST_DAY), strings.get('ui.calendar.feast'));
   }
 

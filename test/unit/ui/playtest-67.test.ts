@@ -10,6 +10,9 @@ import { FIGHT_HELP_TICKS } from '@ui/constants';
 import { inputStep } from '@ui/input-step';
 import { defaultUiState, fromSaved, toSaved } from '@ui/ui-state';
 import { TestWorld } from '../../scenarios/test-world';
+import { comingRows } from '@ui/panels/calendar';
+import type { PanelContext } from '@ui/panels/context';
+import type { ReaderSet } from '@core/readers';
 import { strings } from './ui-fixture';
 
 describe('play-test 67', () => {
@@ -74,5 +77,16 @@ describe('play-test 67', () => {
     log.engage(died(wolf), w.readers, 1100);
     log.engage(died(farmer), w.readers, 1101);
     expect(log.lines[0]?.text).toMatch(/ has fallen in a fight with a wolf\.$/);
+  });
+
+  it('the calendar asks about an evening nobody has answered for, and lists the called one plainly', () => {
+    const w = new TestWorld({ seed: 'p67-calendar', world: 'flat-test', embark: 'none' });
+    const evening = (state: 'offered' | 'called'): string[] => {
+      const dwarves = { ...w.readers.of<object>('10'), harvest: () => ({ state }), midwinter: () => ({ state, days: 9 }) };
+      const readers = new Proxy(w.readers, { get: (t, key) => (key === 'of' ? (id: string) => (id === '10' ? dwarves : t.of(id)) : Reflect.get(t, key)) }) as ReaderSet;
+      return comingRows({ readers, registry: w.game.registry, strings } as unknown as PanelContext).map((r) => r.text);
+    };
+    expect(evening('offered')).toEqual(expect.arrayContaining(['Harvest evening? [u] [f]', 'Midwinter feast? [u] [f]']));
+    expect(evening('called')).toEqual(expect.arrayContaining(['The harvest evening', 'The midwinter feast']));
   });
 });
