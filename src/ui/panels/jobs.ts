@@ -623,7 +623,7 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   // What the hall is doing: its dwarves by what they are at.
   const doingLines = doing === '' ? [] : wrapText(doing, width, 3);
   doingLines.forEach((line, k) => label(s, rect.col + 1, rect.row + counts.length + k, line, { width }));
-  const room = roomWaitText(ctx.readers, strings, 'ui.jobs.room_wait');
+  const room = roomWaitText(ctx.readers, strings, 'ui.jobs.room_wait', 'ui.jobs.room_wait_bins');
   const roomLines = room === '' ? [] : wrapText(room, width, 5);
   roomLines.forEach((line, k) => label(s, rect.col + 1, rect.row + counts.length + doingLines.length + k, line, { fg: t.alert, width }));
   const filterRow = rect.row + counts.length + doingLines.length + roomLines.length;

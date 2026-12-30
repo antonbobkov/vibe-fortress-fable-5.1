@@ -14,6 +14,7 @@ import { C } from '@core/components';
 import { TileKind } from '@core/map3d';
 import type { LogLine } from '@ui/announcements';
 import { GUI_FEED_CARDS, GUI_FEED_SECONDS } from '@ui/constants';
+import { RaidBanner } from '@ui/graphical/banner';
 import { cardKind, NotificationFeed } from '@ui/graphical/feed';
 import { drawLogStrip } from '@ui/panels/log';
 import { statusRow1 } from '@ui/status';
@@ -238,6 +239,24 @@ describe('T-958 the feed over the map', () => {
     const loaded = [line('alert', 'From the save.')];
     feed.observe(loaded, 20000);
     expect(feed.shown(20000)).toEqual([]);
+  });
+
+  it('play-test 65: the line of a raid told by a banner is no news when the next raid\'s banner opens', () => {
+    const feed = new NotificationFeed();
+    const banner = new RaidBanner();
+    const lines: LogLine[] = [line('note', 'A note.')];
+    feed.observe(banner.feedLines(lines), 0);
+    const raid = line('danger', 'A goblin raid has come from the south!');
+    lines.push(raid);
+    banner.open(1, raid);
+    feed.observe(banner.feedLines(lines), 100);
+    // Eleven days later an ambush has the banner: the raid is long over.
+    const trap = line('alert', 'The cage trap has caught a goblin archer.');
+    const ambush = line('danger', 'An ambush has been sprung!');
+    lines.push(trap, ambush);
+    banner.open(2, ambush);
+    feed.observe(banner.feedLines(lines), 900_000);
+    expect(feed.shown(900_000)).toEqual([trap]);
   });
 
   it('draws its cards at the top left of the map in graphics mode only', () => {

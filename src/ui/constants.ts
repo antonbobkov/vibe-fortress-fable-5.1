@@ -42,6 +42,8 @@ export const LOG_DEDUP_TICKS = 100;
 export const LOG_ENGAGEMENT_TICKS = 300;
 /** `24`: And this long a line stays theirs when the same two go on: a blow between two it names already only refreshes it (half a day). */
 export const LOG_ENGAGEMENT_SAME_TICKS = 600;
+/** A civilian's lone fight outside under Calm says how to send help once it has lasted this long (an hour). */
+export const FIGHT_HELP_TICKS = 50;
 /** How near a way just made to a cavern one of ours must be to say a word over it (T-1785). */
 export const WAY_WORD_TILES = 12;
 
@@ -82,6 +84,12 @@ export const LOG_BLEEDING_NAMES = 3;
 
 /** The day's line of the starving, or of those dying of thirst, names at most this many; more are counted. */
 export const LOG_STARVING_NAMES = 6;
+/** The starving line stops the game once a spell when one in so many of the hall is dying of the same need, from the least to the most. */
+export const DIRE_ONE_IN = 5;
+export const DIRE_LEAST = 3;
+export const DIRE_MOST = 10;
+/** A dry or a hungry spell is over when nobody has been dying of it for this many days. */
+export const DIRE_SPELL_DAYS = 3;
 
 /**
  * News that a fight, or a bad week, brings to one dwarf after another: the day's of a key are one line that names each dwarf once
@@ -309,6 +317,11 @@ export const HINT_FOOD_DAYS_PER_ITEM = 4;
 export const ROOM_WAIT_IDLE = 10;
 export const ROOM_WAIT_THINGS = 300;
 export const ROOM_WAIT_KINDS = 3;
+/** They name bins too when this share of the things would go into bins and no stockpile that takes them has any. */
+export const ROOM_WAIT_BIN_PERCENT = 25;
+/** In a small hall fewer do: this share of its dwarves idle, and this many things waiting for each of them. */
+export const ROOM_WAIT_IDLE_SHARE = 1 / 3;
+export const ROOM_WAIT_THINGS_EACH = 6;
 /** The drink line and the stock bar's colour: the hall's drink is below this many days of its drinking. */
 export const DRINK_LOW_DAYS = 5;
 /** Days one drink slakes one dwarf, by the UI's drink line (a drink takes the thirst of two and a half days; 12's kept food counts three). */

@@ -167,7 +167,10 @@ describe('T-1795 ore signs', () => {
       return `${o.sign}. ${o.Ore}, ${o.where}.`;
     };
     expect(say('hematite', 0, 0, -7, false)).toBe('There is rust in the cracks. Hematite, an ore of iron, right under this spot, 7 levels down.');
-    expect(say('malachite', 3, -2, 0, true)).toBe('The rock is green all over here. Malachite, an ore of copper, 3 tiles to the north-east, on this level.');
+    expect(say('malachite', 3, -2, 0, true)).toBe('The rock is green all over here. Malachite, an ore of copper, 3 tiles to the east and 2 to the north, on this level.');
+    // Play-test 65: this was told as "12 tiles to the west", and a tunnel due west went by it six rows off.
+    expect(say('native_copper', -12, 6, 3, true)).toBe('There is a green crust on the rock. Native copper, an ore of copper, 12 tiles to the west and 6 to the south, 3 levels up.');
+    expect(say('native_copper', -12, 6, 3, false)).toContain('somewhere to the west, 3 levels up');
     expect(say('malachite', -1, 0, -9, true)).toBe('There is a green crust on the rock. Malachite, an ore of copper, 1 tile to the west, 9 levels down, as deep as the caverns.');
     expect(say('ruby', 0, 6, 1, true)).toMatch(/^Something glitters in the rubble\. .+, 6 tiles to the south, 1 level up\.$/);
   });

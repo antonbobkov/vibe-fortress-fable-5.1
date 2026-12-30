@@ -75,7 +75,7 @@ describe('T-716 the embark screen says to bring linen', () => {
     };
     expect(shown()).toContain('Hint: two picks and one axe');
     now = 5000;
-    expect(shown()).toContain('Hint: boars, wolves and bears');
+    expect(shown()).toContain('Hint: wild beasts come');
     now = 10_000;
     expect(shown()).toContain('Hint: bring linen. Without cloth or bandages no wound can be bandaged');
     now = 15_000;

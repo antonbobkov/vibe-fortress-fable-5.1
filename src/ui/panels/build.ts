@@ -211,6 +211,8 @@ export class BuildTool {
   /** A building is picked from the open list (`Enter` or a click); until then nothing is placed. */
   private armed = false;
   readonly list: ListState = { selected: 0, scroll: 0 };
+  /** What `PageUp` and `PageDown` move by: the rows the list showed whole at its last drawing, less one. */
+  page = 1;
   /** The cursor, and with it the armed building, stays on its row when a study worked out adds a workshop above it. */
   private readonly hold = new CursorHold<string>();
   orientation = 0;
@@ -1074,16 +1076,19 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
     tool.list.selected = index;
     if (index < rows.length || again) tool.arm(ctx);
   };
+  let shown = 0;
   wrappedList(
     s,
     { col: listCol, row, cols: listCols, rows: height },
     grouped,
     tool.list,
     choose,
-    // Graphics mode: each building's picture two cells square before its row (one row where the list's
+    // Counts the rows, and in graphics mode draws each building's picture two cells square before its row (one row where the list's
     // edge cuts it), the row and its picture on brass when chosen; a click on the picture picks the row.
     // A study has the picture of the workshop it opens.
-    gfx ? (k, cells, selected) => {
+    (k, cells, selected) => {
+      shown += 1;
+      if (!gfx) return;
       const kind = kinds[k];
       if (kind === null || kind === undefined) return;
       const card = { col: cells.col - BUILD_PICTURE, row: cells.row, cols: cells.cols + BUILD_PICTURE, rows: cells.rows };
@@ -1101,8 +1106,9 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
       drawIcon(s, card.col, cells.row, buildingIcon(ctx.registry, id), BUILD_PICTURE, Math.min(BUILD_PICTURE, cells.rows));
       const index = 'building' in kind ? rows.indexOf(kind.building) : rows.length + studies.listed.indexOf(kind.study);
       s.hit({ col: card.col, row: cells.row, cols: BUILD_PICTURE, rows: cells.rows }, () => choose(index));
-    } : undefined,
+    },
   );
+  tool.page = Math.max(1, shown - 1);
   row += height;
   // A study row has no material or footprint: its rows say what working it out takes, and how to order it.
   if (study !== undefined && !tool.active) {

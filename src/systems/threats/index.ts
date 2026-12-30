@@ -18,6 +18,7 @@ import {
 } from '@core/system';
 import type { Edge, EntityId, Tick, TileIndex } from '@core/types';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import type { BuildingsReader } from '@systems/buildings/reader';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import type { ArtifactRecord } from '@systems/items/artifact-list';
 import { ARTIFACT_STREAMS } from '@systems/items/artifacts';
@@ -55,7 +56,7 @@ import { breakerPreview, breakersFor, ROCKGNAW_ROLE } from './breakers';
 import { POWDER_ROLE, powderBlasted, powderHit, powderWatch } from './powder';
 import { ENGINE_ROLE, engineSmashed, watchLadders } from './siege';
 import { OpenHallView } from './open-hall';
-import { animalFelled, lineBroken, watchWrecks } from './wreck';
+import { animalFelled, lineBroken, lineOpened, watchWrecks } from './wreck';
 import { humOfTheHidden } from './hum';
 import { leftInFrost } from './frost';
 import { answerOffer, offerStands, truceStruck } from './shut-in';
@@ -89,6 +90,7 @@ import {
   stepThreatMembers,
   stepThreatParties,
   strikeBackAtTrader,
+  wayFound,
 } from './ai';
 import { AIM_STREAM, breakTruce, chooseAim, isOldHall, type AimHall, type AimPlan, type AimState } from './aims';
 import { answerTo, quietUntil, takenOfLate, winterShuts } from './answer';
@@ -218,6 +220,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     'LockPicked',
     'TunnelBroke',
     'PowderBlown',
+    // 18 § Party AI, Loiter: a door that the hall opens itself.
+    'AlertLocksCleared',
+    'BuildingStateChanged',
     'EntitiesMoved',
     'TilesChanged',
     'CavernBreached',
@@ -1188,6 +1193,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       lineBroken(ctx);
     } else if (event.type === 'LockPicked' || event.type === 'TunnelBroke' || event.type === 'PowderBlown') {
       lineBroken(ctx);
+    } else if (event.type === 'AlertLocksCleared') {
+      lineOpened(ctx);
+    } else if (event.type === 'BuildingStateChanged') {
+      if (this.openedByHall(event['id'] as EntityId, String(event['state']), ctx)) lineOpened(ctx);
     } else if (event.type === 'TilesChanged') {
       // 18 § Cavern monsters: a dug tile that joins a sealed pocket to the halls heralds its monsters.
       heraldReached(ctx, this.monsterInfo, Array.isArray(event['tiles']) ? event['tiles'] as TileIndex[] : []);
@@ -1200,13 +1209,21 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           const previousGoal = P.goalTile;
           chooseGoal(P, ctx);
           if (P.goalTile !== previousGoal) delete P.goalIdleSince;
-          if (P.state === 'loiter' && wasUnreachable && !P.goalUnreachable) {
-            P.state = 'approach';
-            P.stateSince = ctx.tick;
-          }
+          if (P.state === 'loiter' && wasUnreachable && !P.goalUnreachable) wayFound(P, ctx);
         }
       }
     }
+  }
+
+  /**
+   * 18 § Party AI, Loiter: the hall has opened or unlocked a door, a hatch or a floodgate, or let a bridge down. The doors
+   * an alert's end opens come as `AlertLocksCleared`: the `open` that 14 gives each of them says so at a raised alert too.
+   */
+  private openedByHall(id: EntityId, state: string, ctx: TickContext): boolean {
+    if (state !== 'open' && state !== 'no_pets' && state !== 'lock_on_alert' && state !== 'lowered') return false;
+    const b = ctx.world.entities.get(id, C.Building);
+    if (b === undefined || (state === 'open' && b.mode === 'lock_on_alert')) return false;
+    return ctx.readers.of<BuildingsReader>('14').mechanismState(id) !== 'locked';
   }
 
   /** Who is about in cavern `n`: its own monsters, wherever they walk, and those of another cavern that stand in it; none that a trainer has won over. Ascending. */

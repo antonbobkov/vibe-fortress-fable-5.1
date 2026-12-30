@@ -527,7 +527,7 @@
   {
     "context": "zone_inspector",
     "key": "Delete",
-    "action": "remove the stockpile zone (confirm)"
+    "action": "remove the zone, of any kind (confirm)"
   },
   {
     "context": "zone_inspector",

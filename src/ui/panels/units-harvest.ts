@@ -47,7 +47,7 @@ export function harvestRows(ctx: Ctx, harvest: HarvestView): IdeaRow[][] {
   const asks: IdeaRow[] = [{
     text: s.get('ui.harvest.asks'), tone: 'text',
     right: lacking === 0 ? s.get('ui.inspiration.all_here') : s.get('ui.inspiration.missing', { n: lacking }), rightTone: lacking === 0 ? 'good' : 'bad',
-  }];
+  }, { text: s.get('ui.harvest.counted'), tone: 'dim' }];
   for (const want of harvest.wants) {
     const text = harvestWantWord(ctx.registry, s, want);
     const have = Math.min(want.have, want.need);
@@ -57,7 +57,6 @@ export function harvestRows(ctx: Ctx, harvest: HarvestView): IdeaRow[][] {
     const drinks = listText(s, harvest.cellar.map((kind) => (ctx.registry.table<{ id: string; name: string }>('materials').byId(kind)?.name ?? kind).toLowerCase()), 'and');
     asks.push({ text: s.get(want.id === 'crop' && want.wild === true ? 'ui.harvest.how.wild' : want.id === 'brew' && drinks === '' ? 'ui.harvest.how.brew_any' : `ui.harvest.how.${want.id}`, { drinks }), tone: 'dim', indent: 2 });
   }
-  asks.push({ text: s.get('ui.harvest.counted'), tone: 'dim' });
   return [
     [
       { text: s.get('ui.harvest.title'), tone: 'key' },

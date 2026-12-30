@@ -190,7 +190,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BuildingPlaced` | `id, buildingType, tiles[]` | 14 | 03, 12, 13, 19, 20, 22, 24 (milestones), ui |
 | `BuildingCompleted` | `id, buildingType, value` | 14 | 12, 13, 19, 20, 22, 24 (milestones), ui |
 | `BuildingRemoved` | `id, buildingType, value` | 14 | 12, 13, 14 (the remembered), 19, 20, 22, 24 (milestones), ui |
-| `BuildingStateChanged` | `id, state` | 14 | 04, 11, 12, 22, 23 |
+| `BuildingStateChanged` | `id, state` | 14 | 04, 11, 12, 18, 22, 23 |
 | `ZoneChanged` | `zoneId, zoneType, change, tiles[][, left[]]` | 14 | 07, 08, 09, 13, 16, 17 |
 | `RoomPlanShort` | `zoneId, zoneType, tile, missed` | 14 (§ Zones, A room in one order: the digging is done and something of the plan could not be; `missed` is `door`, `piece` or `room`) | ui |
 | `RoomQualityChanged` | `zoneId, tier` | 14 | 15, 10 (thane), ui |
@@ -203,7 +203,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `WallBroken` | `id, tile, material[, by]` (`engine` for a catapult's stone; absent for a ram) | 14 | 18, ui |
 | `FortressShutOut` | `id, doors[], tile` | 14 | ui |
 | `AlertLocksHeld` | `id, doors[], tile` | 14 | ui |
-| `AlertLocksCleared` | `id, doors[], tile` | 14 | ui |
+| `AlertLocksCleared` | `id, doors[], tile` | 14 | 18, ui |
 | `Buried` | `dwarfId, name, coffinId, tombTier` | 14 | 10 (the wake, the lingering), 12 (the orders for a slab in its name go), 14 (the remembered), 15, ui |
 | `SlabNamed` | `itemId, dwarfId, name, where, byId` | 14 (a dead dwarf's name is cut into a blank slab, or a slab made to order with one is finished; `where`: `standing` or `stock`) | ui |
 | `RemainsBuried` | `itemId, kind[, name], coffinId, tombTier, byId` | 14 | 15, 18 (the revenant's skull, a bog body), ui |

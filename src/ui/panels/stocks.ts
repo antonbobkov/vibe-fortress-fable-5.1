@@ -26,7 +26,7 @@ import { categoryIcon, itemIcon, type IconCell } from './building';
 import { stocksCategory, treeCategory } from '../stock-category';
 import { graphics, listIcons } from './gfx';
 import { ArtifactTab, drawArtifactTab, drawStocksTabs } from './stocks-artifacts';
-import { ageNote, agedMaterial, capitalize, corpseWhose, dishName, enchantedName, listText, remainsWhose, rotText, wrapHang } from '../messages';
+import { ageNote, agedMaterial, capitalize, corpseWhose, dishName, enchantedName, listText, materialItemName, remainsWhose, rotText, wrapHang } from '../messages';
 import { cageArtifacts, creatureInCage } from '../full-cages';
 import { creatureNameOf } from '../creature-name';
 import { TICKS_PER_DAY } from '@core/constants';
@@ -74,6 +74,23 @@ const STACKS_ROW = 'stacks:';
 
 /** The category a category's pick for the depot leaves behind unless its row lies under it: rotten food, corpses, skeletons, parts (`panels.md` § Stocks). */
 const DEPOT_SKIPS = 'refuse';
+
+/** The items other works are made of and nobody sets up for themselves: an anvil, a mechanism (`panels.md` § Depot). By registry, worked out once. */
+const worksParts = new WeakMap<object, ReadonlySet<number>>();
+
+function partsOf(ctx: PanelContext): ReadonlySet<number> {
+  const known = worksParts.get(ctx.registry);
+  if (known !== undefined) return known;
+  const table = ctx.registry.table<{ id: string; category?: string }>('items');
+  const rows = ctx.registry.table<{ id: string; category: string; inputs?: readonly { readonly match: string }[] }>('buildings');
+  const takes = (id: string, furniture: boolean): boolean => rows.ids().some((building) => {
+    const row = rows.byId(building);
+    return row !== undefined && (row.category === 'furniture') === furniture && (row.inputs ?? []).some((input) => input.match.split('|').includes(id));
+  });
+  const parts = new Set(table.ids().filter((id) => categoryUnder(table.byId(id)?.category ?? '', 'furniture') && !takes(id, true) && takes(id, false)).map((id) => table.index(id)));
+  worksParts.set(ctx.registry, parts);
+  return parts;
+}
 
 /** Whether a row is a stack or a row of like stacks, which a filter matches only by its material. */
 function isStackRow(id: string): boolean {
@@ -127,6 +144,8 @@ export class StocksPanel {
   readonly depotLeft = new Set<EntityId>();
   /** The seeds a pick kept back for the farm plots' next sowing ("10 seeds kept for the farms"). */
   readonly depotKept = new Set<EntityId>();
+  /** The anvils and mechanisms a pick of a category left behind ("6 parts kept"). */
+  readonly depotParts = new Set<EntityId>();
   private forest: TreeNode[] | null = null;
   private cache: { tick: number; totals: Map<string, NodeTotals>; types: Map<string, number[]>; itemIds: Map<number, EntityId[]>; rot: Map<string, NodeRot> } | null = null;
   private forestCache: { totals: object; query: string; forest: TreeNode[] } | null = null;
@@ -365,6 +384,7 @@ export class StocksPanel {
     this.depotChosen.clear();
     this.depotLeft.clear();
     this.depotKept.clear();
+    this.depotParts.clear();
   }
 
   cancelDepot(): void {
@@ -372,6 +392,7 @@ export class StocksPanel {
     this.depotChosen.clear();
     this.depotLeft.clear();
     this.depotKept.clear();
+    this.depotParts.clear();
   }
 
   /** The stacks under the current tree row that may go to the depot, including a single expanded item row. */
@@ -404,7 +425,7 @@ export class StocksPanel {
    */
   private depotSkips(ctx: PanelContext, id: EntityId): boolean {
     const node = this.selectedNode(ctx);
-    if (node === null || node.startsWith('item:') || node.startsWith(STACKS_ROW) || node.startsWith('type:') || this.folded.has(node)) return false;
+    if (node === null || !this.isCategory(node)) return false;
     if (categoryUnder(node, DEPOT_SKIPS)) return false;
     const reader = items(ctx);
     const rec = reader?.get(id);
@@ -413,9 +434,23 @@ export class StocksPanel {
     return rec.rotStage >= 1 || (category !== undefined && categoryUnder(stocksCategory(category), DEPOT_SKIPS));
   }
 
-  /** Eligible stacks under the current tree row, less the refuse a category's pick leaves behind. */
+  /** Whether a row is a category's, and not one of its goods, nor of a category that is but one type. */
+  private isCategory(node: string): boolean {
+    return !(node.startsWith('item:') || node.startsWith(STACKS_ROW) || node.startsWith('type:') || this.folded.has(node));
+  }
+
+  /** The anvils, mechanisms and the like a pick of the current row leaves behind: under a category's row alone; their own row takes them. */
+  private partsLeft(ctx: PanelContext): EntityId[] {
+    const node = this.selectedNode(ctx);
+    if (node === null || !this.isCategory(node)) return [];
+    const parts = partsOf(ctx);
+    return this.depotEligible(ctx).filter((id) => parts.has(items(ctx)?.get(id)?.type ?? 0));
+  }
+
+  /** Eligible stacks under the current tree row, less the refuse and the parts of works a category's pick leaves behind. */
   depotChoices(ctx: PanelContext): EntityId[] {
-    return this.depotEligible(ctx).filter((id) => !this.depotSkips(ctx, id));
+    const parts = new Set(this.partsLeft(ctx));
+    return this.depotEligible(ctx).filter((id) => !this.depotSkips(ctx, id) && !parts.has(id));
   }
 
   /** Whether a row's goods are picked for the depot: all that may go, some, or none (T-1318). */
@@ -435,7 +470,8 @@ export class StocksPanel {
   toggleDepot(ctx: PanelContext): void {
     const choices = this.depotChoices(ctx);
     const left = this.depotEligible(ctx).filter((id) => this.depotSkips(ctx, id));
-    const add = choices.some((id) => !this.depotChosen.has(id) && !this.depotKept.has(id)) || (choices.length === 0 && left.some((id) => !this.depotLeft.has(id)));
+    const parts = this.partsLeft(ctx);
+    const add = choices.some((id) => !this.depotChosen.has(id) && !this.depotKept.has(id)) || (choices.length === 0 && (left.some((id) => !this.depotLeft.has(id)) || parts.some((id) => !this.depotParts.has(id))));
     const kept = add ? this.seedsKept(ctx, choices) : new Set<EntityId>();
     for (const id of choices) {
       if (add && !kept.has(id)) this.depotChosen.add(id);
@@ -447,8 +483,18 @@ export class StocksPanel {
       if (add) this.depotLeft.add(id);
       else this.depotLeft.delete(id);
     }
+    for (const id of parts) {
+      if (add) this.depotParts.add(id);
+      else {
+        this.depotParts.delete(id);
+        // Picked by their own row before, they go back with the rest of the category.
+        this.depotChosen.delete(id);
+      }
+    }
     const carried = add || choices.length + left.length === 0 ? this.depotCarried(ctx) : 0;
-    if (carried > 0) ctx.notice?.(ctx.strings.get(choices.length + left.length === 0 ? 'ui.stocks.depot_carried_all' : 'ui.stocks.depot_carried', { n: carried }));
+    const said = carried > 0 ? [ctx.strings.get(choices.length + left.length === 0 ? 'ui.stocks.depot_carried_all' : 'ui.stocks.depot_carried', { n: carried })] : [];
+    if (add) said.push(...this.partNotes(ctx));
+    if (said.length > 0) ctx.notice?.(said.join(' '));
   }
 
   /**
@@ -501,8 +547,22 @@ export class StocksPanel {
     });
   }
 
+  /** The parts of works the pick keeps back, for the status line: "Kept 1 anvil and 5 mechanisms, which workshops and traps are made of. …"; none when their own row was picked. */
+  private partNotes(ctx: PanelContext): string[] {
+    const reader = items(ctx);
+    const table = ctx.registry.table<{ id: string; name: string; plural?: string }>('items');
+    const byType = new Map<number, number>();
+    for (const id of this.depotParts) {
+      const rec = reader?.get(id);
+      if (rec !== undefined && !this.depotChosen.has(id)) byType.set(rec.type, (byType.get(rec.type) ?? 0) + rec.count);
+    }
+    if (byType.size === 0) return [];
+    const list = [...byType].sort(([a], [b]) => a - b).map(([type, n]) => `${n} ${materialItemName('', table.byIndex(type) ?? { name: '' }, n)}`);
+    return [ctx.strings.get('ui.stocks.depot_parts_kept', { list: listText(ctx.strings, list, 'and') })];
+  }
+
   /** The pick's count: the units chosen, and the units of rot its categories left behind and nothing chose. */
-  depotUnits(ctx: PanelContext): { n: number; left: number; kept: number } {
+  depotUnits(ctx: PanelContext): { n: number; left: number; kept: number; parts: number } {
     const reader = items(ctx);
     const units = (ids: Iterable<EntityId>): number => {
       let n = 0;
@@ -510,7 +570,8 @@ export class StocksPanel {
       return n;
     };
     return { n: units(this.depotPicked(ctx)), left: units(Array.from(this.depotLeft).filter((id) => !this.depotChosen.has(id))),
-      kept: units(Array.from(this.depotKept).filter((id) => !this.depotChosen.has(id))) };
+      kept: units(Array.from(this.depotKept).filter((id) => !this.depotChosen.has(id))),
+      parts: units(Array.from(this.depotParts).filter((id) => !this.depotChosen.has(id))) };
   }
 
   /** The stacks picked that may still go: time runs on while the player picks, and one may be used up, worn or at the depot by now. */
@@ -533,7 +594,7 @@ export class StocksPanel {
       ctx.submit({ type: 'MoveToDepot', depotId: this.depotSelection, itemIds });
       // What went, by the depot's name (T-1318): "33 goods marked for Trade depot #1."
       // And the seeds it kept for the farm plots: "Kept 10 turnip seeds for Farm plot #1."
-      ctx.notice?.([ctx.strings.get('ui.stocks.depot_sent', { n, depot: buildingName(ctx, this.depotSelection) }), ...this.keptNotes(ctx)].join(' '));
+      ctx.notice?.([ctx.strings.get('ui.stocks.depot_sent', { n, depot: buildingName(ctx, this.depotSelection) }), ...this.keptNotes(ctx), ...this.partNotes(ctx)].join(' '));
     }
     this.cancelDepot();
     ctx.openPanel('depot');
@@ -868,8 +929,8 @@ export function drawStocksPanel(s: Surface, whole: Rect, panel: StocksPanel, ctx
   }
   if (panel.depotSelection) {
     const pick = panel.depotUnits(ctx);
-    const pickKey = pick.kept > 0 ? (pick.left > 0 ? 'ui.stocks.depot_pick_left_kept' : 'ui.stocks.depot_pick_kept') : pick.left > 0 ? 'ui.stocks.depot_pick_left' : 'ui.stocks.depot_pick';
-    const pickText = strings.get(pickKey, pick);
+    const stays = (['left', 'kept', 'parts'] as const).filter((what) => pick[what] > 0).map((what) => strings.get(`ui.stocks.depot_pick.${what}`, { n: pick[what] }));
+    const pickText = stays.length === 0 ? strings.get('ui.stocks.depot_pick', { n: pick.n }) : strings.get('ui.stocks.depot_pick_less', { n: pick.n, list: stays.join(', ') });
     // `Space` marks what the cursor stands on, `Esc` goes back; the goods go to the depot by `t` alone.
     captionButtons(s, rect.col + 1, row, strings.get('ui.stocks.depot_pick_keys'), [() => panel.toggleDepot(ctx), () => { panel.cancelDepot(); ctx.openPanel('depot'); }], { fg: t.key, width: rect.cols - 2 });
     row += 1;

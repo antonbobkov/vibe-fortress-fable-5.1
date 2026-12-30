@@ -524,8 +524,24 @@ export function watchWrecks(ctx: TickContext): void {
 export function lineBroken(ctx: TickContext): void {
   for (const id of ctx.world.entities.with(C.Party)) {
     const P = ctx.world.entities.get(id, C.Party);
-    if (P !== undefined) askWayAgain(P);
-    if (P !== undefined && P.state !== 'gone' && (P.purpose === 'raid' || P.purpose === 'siege')) P.breached = true;
+    if (P === undefined) continue;
+    askWayAgain(P);
+    // A broken line's own rule: a line behind it has a clock of its own.
+    delete P.lineOpened;
+    if (P.state !== 'gone' && (P.purpose === 'raid' || P.purpose === 'siege')) P.breached = true;
+  }
+}
+
+/**
+ * The hall opened a door of its own: every party on the map asks for its way again, as when a line gives (§ Party AI, Loiter).
+ * Nothing was broken, so what is roofed is no more the hall's than before; and one that waits goes on with its clock.
+ */
+export function lineOpened(ctx: TickContext): void {
+  for (const id of ctx.world.entities.with(C.Party)) {
+    const P = ctx.world.entities.get(id, C.Party);
+    if (P === undefined || P.state === 'gone') continue;
+    askWayAgain(P);
+    if (P.state === 'loiter' && P.goalUnreachable === true) P.lineOpened = true;
   }
 }
 

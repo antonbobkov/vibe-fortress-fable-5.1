@@ -178,7 +178,8 @@ export class DeathPlaces {
 
   /**
    * Each hour: a place is forgotten once its days are over and nothing is about there. Those whose days are over with the
-   * beast still about and no word from the player are returned, once each: somebody is about to go.
+   * beast still about and no word from the player are returned, once each: somebody is about to go. One whose body is
+   * in its grave by then, or eaten, has nobody going for it.
    */
   look(): DeathView[] {
     if (this.list.length === 0) return [];
@@ -186,7 +187,14 @@ export class DeathPlaces {
     this.about.tick = -1;
     const due = this.list.filter((p) => p.told !== true && p.how === undefined && this.now >= this.until(p));
     for (const p of due) p.told = true;
-    return due.map((p) => this.seen(p));
+    return due.filter((p) => this.lies(p.id)).map((p) => this.seen(p));
+  }
+
+  /** Whether the body of a dead dwarf still lies somewhere, for somebody to fetch: not buried or burned in the days of waiting, nor eaten. */
+  private lies(dwarfId: EntityId): boolean {
+    if (!this.view.readers.has('14')) return true;
+    const dead = this.view.readers.of<BuildingsReader>('14').hallDead().find((d) => d.id === dwarfId);
+    return dead === undefined || (!dead.buried && this.view.world.entities.alive(dead.corpseId));
   }
 
   load(list: readonly DeathPlace[]): void {

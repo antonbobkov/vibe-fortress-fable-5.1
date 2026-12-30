@@ -96,7 +96,7 @@ describe('T-699 hint_starving names the food at hand', () => {
     f.w.setNeed(f.ids[0] as EntityId, 'hunger', 100);
     f.w.until((w) => w.events('Starving').length > 0, TICKS_PER_DAY);
     const texts = f.log.lines.map((line) => line.text);
-    const line = texts.findIndex((text) => text === 'Dwarf00 Stone is starving.');
+    const line = texts.findIndex((text) => text.startsWith('Dwarf00 Stone is starving.'));
     expect(line).toBeGreaterThanOrEqual(0);
     expect(texts[line + 1]).toMatch(/^☼ Dwarves are starving, and there is food at hand: 1 sheep to slaughter/);
   });

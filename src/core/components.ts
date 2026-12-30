@@ -667,6 +667,8 @@ export interface Party {
    * `since`, with `hold` ticks held; the party's next loiter goes on with that clock. Absent: none.
    */
   loiterResume?: { since: Tick; hold: number };
+  /** 18 § Party AI, Loiter: the hall has opened a door since this loiter at a goal out of reach began, so the way in that it finds buys no new stay; absent: no. */
+  lineOpened?: true;
   /**
    * 18 § Party AI, Loiter (T-861): the party's first loiter, its start and the ticks breaker work
    * held it; a later loiter at a goal the party can reach goes on with it. Absent: no loiter yet.

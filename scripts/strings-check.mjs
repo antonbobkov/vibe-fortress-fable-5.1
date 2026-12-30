@@ -325,7 +325,7 @@ export const LITERAL_ALLOWED = new Map([
   ['src/ui/panels/designate.ts', ['Designate']],
   ['src/ui/panels/rooms.ts', ['Designate']],
   ['src/app/playground.ts', ['Designate']],
-  ['src/ui/screens/fortress.ts', ['Designate', 'Buried', ...SETTING_VALUES]],
+  ['src/ui/screens/fortress.ts', ['Designate', 'Buried', 'Starving', ...SETTING_VALUES]],
   // The end 10 gives a recipe job's activity text, read to find the recipe; never drawn.
   ['src/ui/panels/units.ts', [' (recipe)']],
   // The hospital zone's setting key for its wanted supplies (17), never drawn.

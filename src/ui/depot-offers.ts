@@ -19,6 +19,8 @@ import { whileWorldStands, type PanelContext } from './panels/context';
 
 /** One kind of goods on offer: its stacks, the lowest id first. */
 export interface DepotOffer {
+  /** Its kind: the item type, and for food and drink the material. */
+  readonly kind: string;
   readonly ids: readonly EntityId[];
   readonly name: string;
   readonly count: number;
@@ -112,7 +114,7 @@ function work(ctx: PanelContext): readonly DepotOffer[] {
     }
   });
   const out: DepotOffer[] = [];
-  for (const kind of [...kinds.values()].sort((a, b) => b.value - a.value || a.type - b.type)) {
+  for (const [name, kind] of [...kinds].sort(([, a], [, b]) => b.value - a.value || a.type - b.type)) {
     const row = table.byIndex(kind.type) as ItemRow;
     // Only what the hall does not need itself, whole stacks.
     const ids: EntityId[] = [];
@@ -132,12 +134,44 @@ function work(ctx: PanelContext): readonly DepotOffer[] {
     }
     if (value < DEPOT_OFFER_MIN_VALUE) continue;
     const material = kind.materials.size > 1 ? '' : registry.table<{ id: string; name: string }>('materials').byIndex([...kind.materials][0] ?? 0)?.name ?? '';
-    out.push({ ids, name: materialItemName(material, row, count), count, value });
+    out.push({ kind: name, ids, name: materialItemName(material, row, count), count, value });
   }
-  return out.sort((a, b) => b.value - a.value).slice(0, DEPOT_OFFERS);
+  return out.sort((a, b) => b.value - a.value);
+}
+
+/** All the kinds the hall has to send to a depot now, worth most first. */
+function depotKinds(ctx: PanelContext): readonly DepotOffer[] {
+  return whileWorldStands(ctx, 'depot-offers', () => work(ctx));
 }
 
 /** What the hall has to send to a depot now, at most `DEPOT_OFFERS` kinds, worth most first. */
 export function depotOffers(ctx: PanelContext): readonly DepotOffer[] {
-  return whileWorldStands(ctx, 'depot-offers', () => work(ctx));
+  return depotKinds(ctx).slice(0, DEPOT_OFFERS);
+}
+
+/** A digit of the Depot panel: the kind it stands for, and what there is of it to send now, null for nothing. */
+export interface OfferSlot {
+  readonly kind: string;
+  /** What it was called when there was some. */
+  readonly name: string;
+  readonly offer: DepotOffer | null;
+}
+
+/**
+ * The digits of the Depot panel, which stay with their kinds while it is open: `before` as they stand, each with
+ * what there is of its kind now, and new kinds after them while there are digits. A kind that is sent leaves its
+ * digit empty, so the same key pressed again never sends another.
+ */
+export function offerSlots(ctx: PanelContext, before: readonly OfferSlot[]): OfferSlot[] {
+  const now = new Map(depotKinds(ctx).map((offer) => [offer.kind, offer]));
+  const slots = before.map((slot): OfferSlot => {
+    const offer = now.get(slot.kind) ?? null;
+    return { kind: slot.kind, name: offer?.name ?? slot.name, offer };
+  });
+  const held = new Set(before.map((slot) => slot.kind));
+  for (const offer of now.values()) {
+    if (slots.length >= DEPOT_OFFERS) break;
+    if (!held.has(offer.kind)) slots.push({ kind: offer.kind, name: offer.name, offer });
+  }
+  return slots;
 }

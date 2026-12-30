@@ -1205,7 +1205,7 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   const feast = harvest ?? midwinterOf(ctx.readers);
   const feastRows = feast === null ? [] : wrapText(harvest !== null ? harvestLine(ctx, harvest) : midwinterLine(ctx, feast as MidwinterView), rect.cols - 2, WHIM_ROWS);
   // 11 § Player-facing behavior: many idle while much waits for room.
-  const room = roomWaitText(ctx.readers, strings, 'ui.units.room_wait');
+  const room = roomWaitText(ctx.readers, strings, 'ui.units.room_wait', 'ui.units.room_wait_bins');
   const roomRows = room === '' ? [] : wrapText(room, rect.cols - 2, WHIM_ROWS);
   const top = whimRows.length + feastRows.length + roomRows.length;
   // 10 § Inspiration: the ideas of the inspired, under the dwarves; nothing without one.

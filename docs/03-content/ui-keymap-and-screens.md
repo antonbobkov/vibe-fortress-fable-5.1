@@ -232,7 +232,7 @@ The keys of a selected zone, shown in the menu's place, before the panel letters
 |---|---|---|
 | `[y]` | back to the zones menu | the `[y] zones menu` row |
 | `[x]` | unlink a source of a stockpile, or remove the zone (confirm) | the `[x]` caption |
-| `Delete` | remove the stockpile zone (confirm) | `[Del] remove zone` |
+| `Delete` | remove the zone, of any kind (confirm) | `[Del] remove zone` (a stockpile) |
 | `[e]` | resize the zone | the `[e] resize` caption |
 | `[i]` | link a source stockpile | `[i] link` |
 | `[p]` | open the stockpile preset dropdown | preset header |
@@ -1051,7 +1051,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_deep_cavern` | first cavern 3 breach on a map with deepsilver | "The third cavern lies open. Deepsilver lies within two tiles of magma, at the bottom of the world: the Sea of Fire's rim and the magma pools of the deep caverns." |
 | `hint_haulers` | DayPassed: more than IDLE_HAULER_WARNING items want hauling and fewer than HAULER_WARNING_MIN_WORKERS dwarves have hauling enabled | "Items are waiting to be hauled. Enable hauling for more dwarves in the labors panel." |
 | `hint_no_miners` | a dig designation exists, a grown dwarf of the fortress is on his feet and none has mining enabled; hourly | "No one has mining enabled. Turn it on in Labors [l]." |
-| `hint_shelter` | from day 3 of the first spring, no squad exists | "Wild beasts will come. Dig a hall into rock and put a door on it. Make a squad in [m] and arm it with iron spears: clubs lose to boars. Order a kill when a beast comes." |
+| `hint_shelter` | from day 3 of the first spring, no squad exists | "Wild beasts will come. Dig a hall into rock and put a door on it. Make a squad in [m] and arm it with iron spears, not clubs. Order a kill when a beast comes." |
 | `hint_predator` | first `AnimalSpawned` of a species that hunts dwarves (`animals.huntsDwarves`) while the fortress has a shelter (a hearth hall, a built door or a bedroom zone) | "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert: civilians go to the hearth and the doors set to Lock on alert shut (click a door to set it). [n] then [2] says where it is; a click on its row shows it." |
 | `hint_predator_open` | first `AnimalSpawned` of a species that hunts dwarves while the fortress has no shelter | "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert once your hall has a door: before that there is nowhere to shelter, and the dwarves work on in the open. [n] then [2] says where it is; a click on its row shows it." |
 | `hint_food` | edible items in stock fall below `HINT_FOOD_DAYS` days for the population, hourly | "Food is running low. Check the farm plots' crops [z], order meals at a kitchen, and gather plants [d]." |
@@ -1103,7 +1103,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_master` | from the autumn of Year 2 on, in a hall of 12 dwarves or more in which nobody has level 5 in a making skill (10 § Inspiration), hourly | "Nobody here is on the way to master a craft, and only a dwarf who knows one well has ideas for great works. Work makes a master: a standing order at a workshop, the same craft day after day. [w] on the workshop gives it one worker." |
 | `hint_ore_sign` | the first `OreNoticed`, after its line | "Follow the word: a stair to that level first, then a narrow tunnel to that side. Within three tiles a miner speaks again. [k] on the marked spot repeats the word." |
 | `hint_shallow_farm` | a farm plot in the dark lies where a clear winter night is under what every cave crop bears (2°C) | "A cave farm so near the surface stands still in winter: under 2°C nothing grows. Three levels down it stays warm all year, and a farm there needs soil, or mud from water let in." |
-| `hint_no_room` | DayPassed: at least ROOM_WAIT_IDLE dwarves idle and ROOM_WAIT_THINGS things lying about that every stockpile taking them has no room for, naming the kinds with the most | "{idle} dwarves are idle, and {things} things lie about for want of room (most: {kinds}). Every stockpile that takes them is full. Lay another [z], or let one have bins: a bin holds many things on one tile." |
+| `hint_no_room` | DayPassed: at least ROOM_WAIT_IDLE dwarves idle and ROOM_WAIT_THINGS things lying about (fewer in a small hall, 11 § Hauling) that every stockpile taking them has no room for, naming the kinds with the most | "{idle} dwarves are idle, and {things} things lie about for want of room (most: {kinds}). Every stockpile that takes them is full. Lay another [z], or let one have bins: a bin holds many things on one tile." |
 
 `hint_starving`'s `{food}` is what the fortress could eat now, read when the hint shows, as clauses joined by "; " in this order and only those that hold (`ui.starving_hint.*`, § Announcement strings):
 
