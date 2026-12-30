@@ -13,6 +13,7 @@ import type { EntityId } from '@core/types';
 import { computeLayout } from '@render/cellbuffer';
 import { killCreature } from '@systems/health/tick';
 import type { ItemsReader } from '@systems/items';
+import type { JobsReader } from '@systems/jobs';
 import type { TradeReader } from '@systems/trade';
 import { ArtifactTab } from '@ui/panels/stocks-artifacts';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
@@ -360,6 +361,39 @@ describe('the pasture picker, left open while time runs', () => {
     h.f.key(mark);
     expect(h.cows.map((id) => h.w.game.world.entities.get(id, C.Tame)?.slaughter)).toEqual([false, false, false]);
     expect(new Set(pasture())).toEqual(new Set([h.zones[0]]));
+  });
+});
+
+describe('goods that cannot go to the depot, among those that can', () => {
+  it('a rectangle with a forbidden stone in it: [t] sends the rest', () => {
+    const h = hall('panels-rectangle');
+    h.w.build('trade_depot', h.w.index(50, 30, Z), 'granite');
+    const rings = [0, 1, 2].map((k) => h.w.spawnItem('ring', 'gold', h.w.index(30 + k, 34, Z), 1, 1));
+    const stone = h.w.spawnItem('raw_stone', 'granite', h.w.index(31, 35, Z), 1, 1);
+    const bar = h.w.spawnItem('ring', 'silver', h.w.index(32, 35, Z), 1, 1);
+    h.submit({ type: 'ForbidItem', itemId: stone, on: true });
+    h.sent.length = 0;
+    h.f.selection = { a: { x: 30, y: 34, z: Z }, b: { x: 33, y: 35, z: Z } };
+    h.keys('t');
+    h.w.step(1);
+    expect(h.sent).toEqual([{ type: 'MoveToDepot', itemIds: [...rings, bar] }]);
+    const jobs = h.w.readers.of<JobsReader>('11').list().filter((j) => j.key.startsWith('depot:'));
+    expect(jobs).toHaveLength(4);
+  });
+
+  it('a request that a people no longer grants does not hold up the others', () => {
+    const h = hall('panels-requests');
+    const trade = h.w.readers.of<TradeReader>('20');
+    const ask = (entries: { itemType: string; material?: string; priority: 1 | 2 | 3 }[]): void => h.submit({ type: 'SetRequests', civ: 'mountainhome', entries });
+    h.w.game.world.fortress.reputation.mountainhome = 80;
+    ask([{ itemType: 'bar', material: 'deepsilver', priority: 1 }]);
+    h.w.game.world.fortress.reputation.mountainhome = 60;
+    ask([...trade.requests('mountainhome'), { itemType: 'anvil', priority: 1 }]);
+    expect(trade.requests('mountainhome').map((r) => r.itemType)).toEqual(['bar', 'anvil']);
+    ask([{ itemType: 'anvil', priority: 1 }]);
+    // Taken off, it is not to be had again.
+    ask([{ itemType: 'anvil', priority: 1 }, { itemType: 'bar', material: 'deepsilver', priority: 1 }]);
+    expect(trade.requests('mountainhome').map((r) => r.itemType)).toEqual(['anvil']);
   });
 });
 
