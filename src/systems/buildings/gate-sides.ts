@@ -106,6 +106,59 @@ export function searchGateSides(
   return { gates, layers };
 }
 
+/** What lies beyond the alert's doors: each piece of ground the shut doors part from the hearth and from the others. */
+export interface GateGrounds {
+  /** The piece of ground a tile is in; a tile it does not hold lies on the hearth's side, or no walker comes to it. */
+  readonly ground: ReadonlyMap<TileIndex, number>;
+  /** By door: the pieces whose way to the hearth can lead through it, its outer side's own and all beyond that. */
+  readonly beyond: ReadonlyMap<TileIndex, ReadonlySet<number>>;
+}
+
+/**
+ * The ground beyond each door of `gates`, with every door of `shut` counted locked. The front gate has the
+ * hillside; a door on the stair to a cellar has the cellar, and the cellar is not beyond the front gate: whoever is
+ * down there comes home by the cellar's own door. Null once it has visited `GATE_SEARCH_LIMIT` tiles.
+ */
+export function searchGateGrounds(
+  gates: ReadonlyMap<TileIndex, GateSide>,
+  shut: ReadonlySet<TileIndex>,
+  walkable: (i: TileIndex) => boolean,
+  steps: (i: TileIndex, fn: (to: TileIndex) => void) => void,
+): GateGrounds | null {
+  const ground = new Map<TileIndex, number>();
+  let count = 0;
+  const all = [...gates];
+  for (const [, { outer }] of all) {
+    if (ground.has(outer) || shut.has(outer) || !walkable(outer)) continue;
+    const piece = count;
+    count += 1;
+    ground.set(outer, piece);
+    const queue = [outer];
+    for (let k = 0; k < queue.length; k += 1) {
+      if (ground.size >= GATE_SEARCH_LIMIT) return null;
+      steps(queue[k] as TileIndex, (to) => {
+        if (shut.has(to) || ground.has(to)) return;
+        ground.set(to, piece);
+        queue.push(to);
+      });
+    }
+  }
+  const beyond = new Map<TileIndex, ReadonlySet<number>>();
+  for (const [door, gate] of all) {
+    const pieces = new Set<number>();
+    const own = ground.get(gate.outer);
+    if (own !== undefined) pieces.add(own);
+    // A set grows while it is walked: each piece added brings in what lies beyond its own doors.
+    for (const piece of pieces) for (const [, next] of all) {
+      if (ground.get(next.inner) !== piece) continue;
+      const farther = ground.get(next.outer);
+      if (farther !== undefined) pieces.add(farther);
+    }
+    beyond.set(door, pieces);
+  }
+  return { ground, beyond };
+}
+
 /**
  * The rule for a corridor door the search does not decide (no hearth, a way round the door, or the search's
  * limit): toward the hearth along the corridor when the hearth is on the door's level and off its line, else
