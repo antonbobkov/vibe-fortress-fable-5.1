@@ -237,6 +237,35 @@ describe('a hatch that locks on the alert', () => {
     expect(w.readers.of<DefenseReader>('19').retreatTile(dwarves[0] as EntityId)).toBe(cellarTile(w));
   });
 
+  it('in the floor of a passage shuts what is under it, and not the passage that runs on over it to the open', () => {
+    // An outpost x50..53 with a passage east along y21 to a stair up to the open at x60, and a pit under x56.
+    const outpost = (seed: string, lids: { readonly pit: 'open' | 'lock_on_alert' | 'locked'; readonly head?: boolean }): { readonly shelter: TileIndex; readonly own: TileIndex } => {
+      const { w, dwarves, to } = hall(seed);
+      w.digRoom(50, 20, HALL_Z, 4, 4);
+      w.digRoom(54, 21, HALL_Z, 7, 1);
+      stairs(w, 60, 21, HALL_Z, Z);
+      w.digRoom(56, 21, HALL_Z - 1, 1, 3);
+      w.carve(w.index(56, 21, HALL_Z), TileKind.StairsDown);
+      w.carve(w.index(56, 21, HALL_Z - 1), TileKind.StairsUp);
+      for (let y = 18; y < 26; y += 1) for (let x = 48; x < 62; x += 1) for (const z of [HALL_Z, HALL_Z - 1]) w.discover(w.index(x, y, z));
+      const pit = w.build('hatch', w.index(56, 21, HALL_Z), 'oak');
+      const head = lids.head === true ? w.build('hatch', w.index(60, 21, Z), 'oak') : 0;
+      w.step(1);
+      if (lids.pit !== 'open') mode(w, pit, lids.pit);
+      if (head !== 0) mode(w, head, 'lock_on_alert');
+      const dwarf = dwarves[0] as EntityId;
+      to(dwarf, 51, 21, HALL_Z);
+      alarm(w);
+      w.step(ALERT_LOCK_GRACE_TICKS + 30);
+      expect(w.reachable(at(w, dwarf), w.index(63, 21, Z))).toBe(head === 0);
+      return { shelter: w.readers.of<DefenseReader>('19').retreatTile(dwarf), own: at(w, dwarf) };
+    };
+    for (const pit of ['open', 'lock_on_alert', 'locked'] as const) expect(outpost(`lid-passage-${pit}`, { pit }).shelter, pit).toBe(-1);
+    // With a hatch of the alert's at the stair's head as well, the outpost is shut, and he stays where he is.
+    const shut = outpost('lid-passage-shut', { pit: 'lock_on_alert', head: true });
+    expect(shut.shelter).toBe(shut.own);
+  });
+
   it('shuts the hall to raiders, before it has locked and after', () => {
     const { w, gate } = hall('lid-open-hall', { front: 'hatch', alert: false });
     const way = (): unknown => w.readers.of<ThreatsReader>('18').hallWay();
