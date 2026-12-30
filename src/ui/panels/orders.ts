@@ -427,11 +427,23 @@ export class OrdersPanel {
 
   // ---------- the picker ----------
 
-  /** The built workshops of a type, by id. */
+  /** Whether a building type does a workshop type's work: that type itself, or its magma variant (12 § Workshops). */
+  private doesWorkOf(ctx: PanelContext, typeId: string, type: string): boolean {
+    return typeId === type || ctx.registry.table<{ id: string; magmaVariantOf?: string }>('buildings').byId(typeId)?.magmaVariantOf === type;
+  }
+
+  /** The built workshops of a type, its magma variant's among them, by id. */
   workshopsOfType(ctx: PanelContext, type: string): EntityId[] {
     const b = this.buildings(ctx);
     if (b === null) return [];
-    return whileWorldStands(ctx, `workshops:${type}`, () => (ctx.readers.entities.with(C.Workshop) as EntityId[]).filter((id) => b.get(id)?.typeId === type).sort((x, y) => x - y));
+    return whileWorldStands(ctx, `workshops:${type}`, () => (ctx.readers.entities.with(C.Workshop) as EntityId[]).filter((id) => this.doesWorkOf(ctx, b.get(id)?.typeId ?? '', type)).sort((x, y) => x - y));
+  }
+
+  /** The workshops of a type that are placed, built or not, its magma variant's among them; a ruin's wreck (14 § Wrecks) is none. */
+  private placedOfType(ctx: PanelContext, type: string): EntityId[] {
+    const b = this.buildings(ctx);
+    if (b === null) return [];
+    return b.types().filter((row) => this.doesWorkOf(ctx, row.id, type)).flatMap((row) => b.byType(row.id)).filter((id) => b.get(id)?.state !== 'ruined');
   }
 
   /**
@@ -637,8 +649,7 @@ export class OrdersPanel {
     const workshop = (ctx.registry.table<{ id: string; name: string }>('buildings').byId(recipe.workshop)?.name ?? recipe.workshop.replace(/_/g, ' ')).toLowerCase();
     const rank = this.rank(ctx, recipe);
     if (rank === 2) {
-      // A ruin's wreck (14 § Wrecks) is not a workshop waiting to be built.
-      const placed = (this.buildings(ctx)?.byType(recipe.workshop) ?? []).filter((id) => this.buildings(ctx)?.get(id)?.state !== 'ruined');
+      const placed = this.placedOfType(ctx, recipe.workshop);
       return placed.length > 0 ? this.buildWait(ctx, placed, workshop) : s.get('ui.orders.pick.no_workshop', { workshop });
     }
     const reader = this.reader(ctx);
@@ -955,8 +966,8 @@ export class OrdersPanel {
     const where = workshopId === 0 ? this.workshopsOfType(ctx, recipe.workshop) : [workshopId];
     if (where.length === 0) {
       const workshop = (ctx.registry.table<{ id: string; name: string }>('buildings').byId(recipe.workshop)?.name ?? recipe.workshop.replace(/_/g, ' ')).toLowerCase();
-      // A workshop placed and not yet built is a plan, not a missing workshop (a ruin's wreck is neither).
-      const planned = (this.buildings(ctx)?.byType(recipe.workshop) ?? []).some((id) => this.buildings(ctx)?.get(id)?.state !== 'ruined');
+      // A workshop placed and not yet built is a plan, not a missing workshop.
+      const planned = this.placedOfType(ctx, recipe.workshop).length > 0;
       if (planned) return s.get(ctx.paused?.() === false ? 'ui.orders.added_planned_running' : 'ui.orders.added_planned', { qty, recipe: recipe.name, workshop });
       const host = studyHostOf(ctx.registry, ctx.readers, recipe.workshop, s);
       if (host !== null) return s.get('ui.orders.added_unknown_workshop', { qty, recipe: recipe.name, workshop, host });
