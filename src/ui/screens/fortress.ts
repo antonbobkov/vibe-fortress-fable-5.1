@@ -1047,6 +1047,7 @@ export class FortressScreen implements Screen {
     this.wayHome.reset();
     this.banner.reset();
     this.orders.reset();
+    this.animals.reset();
     this.ui.mark = null;
     // Nor is its last message ("Saved …"): it would hide what the row says of this one.
     this.clearNotice();

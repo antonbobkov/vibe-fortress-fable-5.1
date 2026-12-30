@@ -277,6 +277,8 @@ export class AnimalsPanel {
       : ctx.strings.get('ui.animals.detail.named', { name: creature.name, species });
     confirmThen(ctx, 'c_slaughter_animal', { animal }, () => this.mark(ctx, [id]));
   }
+  /** Another game is on the screen: its animals and pastures are others. */
+  reset(): void { this.pastureWas.clear(); }
   private mark(ctx: PanelContext, ids: readonly EntityId[]): void {
     for (const animalId of ids) {
       this.pastureWas.set(animalId, ctx.readers.entities.get(animalId, C.Tame)?.pastureId ?? 0);

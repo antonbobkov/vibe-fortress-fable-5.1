@@ -904,7 +904,7 @@ The line under the alert row says what the current alert does, wrapped whole ove
 │ [t] train  [d] to the depot       │
 ```
 
-`[S-s]` on a row of several animals asks first how many ("How many of the 6 cows?", typed as the cap is, 1 to all of them), then once for them all (`c_slaughter_herd`); on a row that is marked it takes every mark off, and each animal goes back to the pasture it was marked in (as long as the game has not been closed since, and the pasture is there).
+`[S-s]` on a row of several animals asks first how many ("How many of the 6 cows?", typed as the cap is, 1 to all of them), then once for them all (`c_slaughter_herd`); on a row that is marked it takes every mark off, and each animal goes back to the pasture it was marked in (if no game was loaded since, and the pasture is there).
 
 The three tabs stand on two rows, the same on each tab, the open tab's name in the value colour and the count of known kinds dim. `1` `2` `3` or a click chooses one.
 
