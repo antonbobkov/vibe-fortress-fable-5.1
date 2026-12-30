@@ -625,7 +625,8 @@ export function calmTail(strings: Strings, readers: ReaderSet): string | null {
 /**
  * 16 § Combat log, Help for a lone fight (T-1872): under a Calm alert, with a dwarf among `ours` and no soldier, and nobody
  * on the way or sent at one of `foes`, how to send a squad: a kill order puts it on duty wherever it stands. By what the
- * squads at home are at: their drill, nothing, or a duty too far off. '' with a soldier in it, and in a hall with no squad at home.
+ * squads at home are at: their drill, nothing, or a duty too far off; with every one on Hold, which goes to no kill, that it
+ * must be let go first. '' with a soldier in it, and in a hall with no squad at home.
  */
 export function helpTail(strings: Strings, readers: ReaderSet, ours: readonly EntityId[], foes: readonly EntityId[]): string {
   if (!readers.has('16')) return '';
@@ -637,7 +638,8 @@ export function helpTail(strings: Strings, readers: ReaderSet, ours: readonly En
   if (manned.length === 0) return '';
   const coming = (id: EntityId): boolean => foes.includes(combat.targetOf(id)) || ours.includes(combat.aidOf(id)?.who ?? 0);
   if (manned.some((squad) => squad.members.some(coming) || squad.orders.some((o) => o.kind === 'kill' && foes.includes(o.targetId)))) return '';
-  const mode = manned.some((squad) => squad.mode === 'train') ? 'train' : manned.every((squad) => squad.mode === 'off') ? 'off' : 'far';
+  const free = manned.filter((squad) => squad.stance !== 'hold');
+  const mode = free.length === 0 ? 'hold' : free.some((squad) => squad.mode === 'train') ? 'train' : manned.every((squad) => squad.mode === 'off') ? 'off' : 'far';
   return strings.get(`announce.engagement.help.${mode}`);
 }
 

@@ -14,8 +14,8 @@ An ambush does say what to do: "The alert is Calm: [m] [3] sends the civilians t
 
 ## What was done (2026-12-29)
 
-- The fight's line says it once the fight is an hour old, and is told anew that one time: "Gerd Thunderdelve is fighting a crocodile. The squads are at their drill, too far off to come by themselves: [m] [S-k] sends one to the kill." With all squads off: "No squad is on duty: …". Nothing with a soldier in the fight or on the way, with a kill order given, under a raised alert, in a cavern, or in a hall with no squad at home.
+- The fight's line says it once the fight is an hour old, and is told anew that one time: "Gerd Thunderdelve is fighting a crocodile. The squads are at their drill, too far off to come by themselves: [m] [S-k] sends one to the kill." With all squads off: "No squad is on duty: …". With every squad on Hold: "Every squad is on Hold: [m] [i] lets one go, and [S-k] sends it to the kill." Nothing with a soldier in the fight or on the way, with a kill order given, under a raised alert, in a cavern, or in a hall with no squad at home.
 - The advice is the kill order and not Active: an active squad comes by itself only from within 30 tiles, a kill order sends it from anywhere.
 - "Eighteen times" was one line of the log, which takes the time of its latest blow: the log saved in `s17` holds it once. A unit test holds that ten hours of a fight are one line, told twice.
 - Not done: the Station line of a squad on Train ("On Train they come to a fight near here"). The military panel was not touched.
-- Seen on the save `s16-su7`: the line comes 53 ticks into the fight.
+- Seen on the save `s16-su7`: the line comes 53 ticks into the fight. A kill order then to the three squads at their drill brings them about 80 ticks later, and the crocodile dies 519 ticks sooner; Gerd Thunderdelve, who had bled for an hour, dies all the same. The same order to the squad on Hold brings nobody, which is why Hold has words of its own.

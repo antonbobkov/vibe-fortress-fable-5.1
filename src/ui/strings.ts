@@ -5728,6 +5728,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // T-1872: a civilian who has fought alone for an hour, outside and under Calm: once a fight.
   'announce.engagement.help.train': 'The squads are at their drill, too far off to come by themselves: [m] [S-k] sends one to the kill.',
   'announce.engagement.help.off': 'No squad is on duty: [m] [S-k] sends one to the kill.',
+  'announce.engagement.help.hold': 'Every squad is on Hold: [m] [i] lets one go, and [S-k] sends it to the kill.',
   'announce.engagement.help.far': 'No squad is near enough to come by itself: [m] [S-k] sends one to the kill.',
   // 16 § Combat log: a cavern or Deep foe fighting in the halls, a danger line.
   'announce.engagement.halls.one_one': '{foes} is in the halls! {ours} is fighting it.',

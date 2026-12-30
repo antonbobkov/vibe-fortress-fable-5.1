@@ -65,6 +65,15 @@ describe('T-1872 help for a civilian who fights alone', () => {
     expect(none.text()).not.toContain('[m]');
   });
 
+  it('with every squad on Hold, which goes to no kill, says to let one go first', () => {
+    const held = fight('off');
+    held.cmd({ type: 'SetSquadStance', squadId: held.squad, stance: 'hold' });
+    held.blow(1000);
+    expect(held.blow(1100)).not.toBeNull();
+    expect(held.text()).toContain('Every squad is on Hold: [m] [i] lets one go, and [S-k] sends it to the kill.');
+    expect(held.text()).not.toContain(HELP.off);
+  });
+
   it('nothing with a soldier in the fight, one sent to the kill, or an alert up', () => {
     const joined = fight('train');
     joined.blow(1000);
