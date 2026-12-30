@@ -113,7 +113,7 @@ function doorBetween(readers: ReaderSet, from: TileIndex, to: TileIndex, flies: 
 }
 
 /** How far from a creature nobody comes to the ground they do come to is looked for, in tiles, and in levels. */
-const GROUND_NEAR = 8;
+const GROUND_NEAR = 24;
 const GROUND_LEVELS = 4;
 
 /**
