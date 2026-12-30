@@ -2472,6 +2472,18 @@ export class BuildingStore {
    * `outdoor` cardinal neighbours. A tame animal does not hold the gate open (T-683): one shut out stays out.
    */
   private civilianOutsideDoor(door: Building): boolean {
+    const T = (globalThis as { T_GATE?: { old: boolean; see?(tile: number, was: number[], is: number[]): void } }).T_GATE;
+    if (T === undefined) return this.heldFrom(door, false, []);
+    const was: number[] = [];
+    const is: number[] = [];
+    this.heldFrom(door, true, was);
+    this.heldFrom(door, false, is);
+    T.see?.(door.origin, was, is);
+    return (T.old ? was : is).length > 0;
+  }
+
+  /** Measuring only: whether the door is held, by the old rule or the new; `who` gathers all who hold it. */
+  private heldFrom(door: Building, old: boolean, who: number[]): boolean {
     const map = this.map;
     const tile = door.origin;
     const entities = this.host.entities;
@@ -2483,7 +2495,7 @@ export class BuildingStore {
       if (sides !== undefined && gate !== undefined) {
         const regionOf = this.host.regionOf;
         const outer = regionOf === undefined ? 0 : regionOf(gate.outer);
-        return entities.with(C.Creature, C.Position).some((id) => {
+        return entities.with(C.Creature, C.Position).filter((id) => {
           const pos = entities.get(id, C.Position);
           if (pos === undefined || !holds(id)) return false;
           const at = map.index(pos.x, pos.y, pos.z);
@@ -2492,23 +2504,23 @@ export class BuildingStore {
           // Behind another of the alert's doors: that one is his way home, and he does not hold this one.
           const grounds = this.alertGateGrounds();
           const piece = grounds?.ground.get(at);
-          if (piece !== undefined && grounds?.beyond.get(tile)?.has(piece) !== true) return false;
+          if (!old && piece !== undefined && grounds?.beyond.get(tile)?.has(piece) !== true) return false;
           return at === tile || outer === 0 || regionOf === undefined || regionOf(at) === outer;
-        });
+        }).map((id) => who.push(id)).length > 0;
       }
       const hearth = this.get(this.hearthId);
       const inward = fallbackInwardSign(map, tile, axis, hearth === undefined ? null : hearth.origin);
       if (inward !== 0) {
         const at = axis === 'x' ? map.xOf(tile) : map.yOf(tile);
-        return entities.with(C.Creature, C.Position).some((id) => {
+        return entities.with(C.Creature, C.Position).filter((id) => {
           const pos = entities.get(id, C.Position);
           if (pos === undefined || !holds(id) || pos.z !== map.zOf(tile)) return false;
           const coord = axis === 'x' ? pos.x : pos.y;
           return (coord - at) * inward <= 0;
-        });
+        }).map((id) => who.push(id)).length > 0;
       }
     }
-    return map.neighbors(tile).some((next) => map.hasFlag(next, TileFlag.Outdoor) && this.host.creaturesAt(next).some(holds));
+    return map.neighbors(tile).flatMap((next) => map.hasFlag(next, TileFlag.Outdoor) ? this.host.creaturesAt(next).filter(holds) : []).map((id) => who.push(id)).length > 0;
   }
 
   /** Whether a well has water within `WELL_DEPTH` below (14: "`working` when water is present"). */
