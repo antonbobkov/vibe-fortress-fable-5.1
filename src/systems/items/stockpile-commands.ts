@@ -11,7 +11,7 @@
 
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
 import { PRIORITY_MAX, PRIORITY_MIN } from '@core/constants';
-import { C, type StockpileFilter } from '@core/components';
+import { C, type Stockpile, type StockpileFilter } from '@core/components';
 import type { EntityId, Priority } from '@core/types';
 import { emptyFilter, presetFilter, STOCKPILE_MATERIAL_TAGS, WANTED_CLASSES, type StockpileStore } from './stockpiles';
 import { withCellar, type CellarJudgement } from './cellar';
@@ -95,7 +95,11 @@ export function applySetStockpileFilter(host: StockpileCommandHost, cmd: Command
   const sp = store.stockpile(id);
   // Barrel wants that follow the default for the old filter follow it to the new one (13 § Stockpiles).
   const tiles = store.tilesOf(id).length;
-  const barrels = sp !== undefined && sp.containersWanted.barrel === store.defaultBarrels(sp.filter, tiles) ? { containersWanted: { ...sp.containersWanted, barrel: store.defaultBarrels(filter, tiles) } } : {};
+  const barrels: { containersWanted?: Stockpile['containersWanted'] } = sp !== undefined && sp.containersWanted.barrel === store.defaultBarrels(sp.filter, tiles) ? { containersWanted: { ...sp.containersWanted, barrel: store.defaultBarrels(filter, tiles) } } : {};
+  if (sp !== undefined && sp.containersWanted.bin === store.defaultBins(sp.filter, tiles)) {
+    const wants = barrels.containersWanted ?? sp.containersWanted;
+    barrels.containersWanted = { ...wants, bin: store.defaultBins(filter, tiles) };
+  }
   store.write(id, explicit ? { filter, ...barrels } : { filter, priority: store.defaultPriority(filter), ...barrels });
   host.changed(id);
   return OK;

@@ -18,6 +18,7 @@ import { writeSave } from '@app/save-manager';
 import { C, ItemFlag } from '@core/components';
 import { DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { compressor } from '@platform/compress';
+import { binsNow, meanOf, watchLosses, type BinsDay } from './bins_watch';
 import { watchInvariants, type Finding } from '../scenarios/invariants';
 import { checkFortressCaveFarm, checkFortressDefense, checkFortressRooms, checkFortressWorkOrders, playThreeYears, setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
 
@@ -50,6 +51,8 @@ class Watch {
   readonly tradeYears: { given: number; taken: number; trades: number }[] = [];
   /** By year: the jobs done, by kind. */
   readonly jobsYears: Record<string, number>[] = [];
+  private readonly binDays: BinsDay[][] = [];
+  private readonly losses: ReturnType<typeof watchLosses>;
   private readonly soldiers = new Map<number, number>();
   private readonly seenJobs = new Set<number>();
   private readonly at = new Map<number, { tile: string; since: number; told: number }>();
@@ -82,6 +85,7 @@ class Watch {
       this.tick();
     };
     world.onEvents((batch) => { for (const e of batch) this.see(e as never); });
+    this.losses = watchLosses(game, () => yearOf(game.tick));
     this.nextShadow = game.tick + (beside?.every ?? 0) / 2;
   }
 
@@ -141,6 +145,7 @@ class Watch {
     if (tick % 20 === 0) for (const id of this.game.world.entities.with(C.Soldier)) this.soldiers.set(id, tick);
     if (tick % 250 === 0) this.sample();
     if (tick % TICKS_PER_DAY === 0) this.whatWaits();
+    if (tick % (4 * TICKS_PER_DAY) === 0) (this.binDays[yearOf(tick)] ??= []).push(binsNow(this.game));
   }
 
   /** Where a raid would find the hall open with its alert doors shut (18 § The hall lies open), as the game says it; null for a hall that is shut. */
@@ -266,7 +271,7 @@ class Watch {
 
   figures(): Record<string, unknown> {
     const { deaths, raids, years, events, findings, oldJobs, stood, shadows, sprung, folkYears, madeYears, tradeYears, jobsYears } = this;
-    return { deaths, raids, years, findings: findings.map((f) => ({ inv: f.inv, cls: f.cls, count: f.count, first: f.firstTick, last: f.lastTick, samples: f.samples.slice(0, 3) })), oldJobs, stood, shadows, sprung, folkYears, madeYears, tradeYears, jobsYears, events };
+    return { deaths, raids, years, findings: findings.map((f) => ({ inv: f.inv, cls: f.cls, count: f.count, first: f.firstTick, last: f.lastTick, samples: f.samples.slice(0, 3) })), oldJobs, stood, shadows, sprung, folkYears, madeYears, tradeYears, jobsYears, binYears: this.binDays.map(meanOf), lossYears: this.losses, events };
   }
 }
 

@@ -1,4 +1,5 @@
 /** Player economy for T-M8-06. All changes go through commands and ordinary jobs. */
+import { BINS_TILES } from '@systems/items/bins-arm';
 import { C, ItemFlag, type WorkOrder } from '@core/components';
 import { CAVERN_1_Z_MIN, CAVERN_1_Z_MAX, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
@@ -2484,6 +2485,23 @@ export function emptyBarrelsWanted(w: TestWorld, wanted: number): number {
 export const BARRELS_AHEAD = 4;
 
 /**
+ * The arm of T-1864 way 2: the player keeps as many bins empty as there are stockpiles that may have one more (each keeps
+ * one empty), ahead of the barrels, whose order is seldom met.
+ */
+function keepBins(w: TestWorld, carpenter: number, recipe: number, barrels: () => number): void {
+  if (BINS_TILES <= 0) return;
+  const { stockpiles } = w.game.world.scheduler.byId('13') as unknown as { stockpiles: { all(): number[]; stockpile(id: number): { containersWanted: { bin: number } } | undefined; containersPresent(id: number, cls: string): number } };
+  const asking = stockpiles.all().filter((sp) => (stockpiles.stockpile(sp)?.containersWanted.bin ?? 0) > stockpiles.containersPresent(sp, 'bin')).length;
+  const orders = (): readonly { recipe: number; mode: string; threshold: number }[] => w.game.world.entities.get(carpenter, C.Workshop)?.orders ?? [];
+  const at = orders().findIndex((o) => o.recipe === recipe && o.mode === 'maintain');
+  if (at < 0) {
+    if (asking === 0 || barrels() < 0) return;
+    const added = command(w, { type: 'AddWorkOrder', workshopId: carpenter, order: { recipeId: 'make_bin', mode: 'maintain', threshold: asking, priority: ROUTINE } }, ['unknown_recipe', 'not_known']);
+    if (added.ok) command(w, { type: 'ReorderWorkOrder', workshopId: carpenter, from: orders().length - 1, to: barrels() });
+  } else if (orders()[at]!.threshold !== Math.max(1, asking)) command(w, { type: 'EditWorkOrder', workshopId: carpenter, index: at, patch: { threshold: Math.max(1, asking) } });
+}
+
+/**
  * T-656: the stills wait for barrels while the drink runs out. A brew needs an empty barrel, and the
  * carpenter's barrels stood behind its chairs, tables and beds, with the logs a few at a time and the
  * wood furnace burning them to charcoal: at peril 4 the fortresses of `three-years-p4-4` and
@@ -3190,6 +3208,7 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
     const wanted = day < 2 * 28 ? 20 : Math.min(200, Math.max(20, foodBarrels + Math.ceil(Math.max(items.count('drink'), population0 * 0.77 * DRINK_DAYS) / 20) + 10));
     const threshold = emptyBarrelsWanted(w, wanted);
     if (barrels >= 0 && orders()[barrels]!.threshold !== threshold) command(w, { type: 'EditWorkOrder', workshopId: carpenter, index: barrels, patch: { threshold } });
+    keepBins(w, carpenter, recipes.index('make_bin'), standing);
     // Beds come before barrels until every dwarf and the hospital has one: in a bedroom, or once the
     // bedrooms are spent in a dormitory (T-571).
     const population = w.game.world.entities.with(C.Labors).filter((id) => w.game.world.entities.get(id, C.Creature)?.faction === 'fortress').length;

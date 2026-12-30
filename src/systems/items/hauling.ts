@@ -31,6 +31,7 @@ import type { ItemCore, ItemChange } from './api';
 import { UNRESERVABLE } from './counts';
 import type { RoomWanted } from './reader';
 import { categoryUnder } from './facts';
+import { BINS_PACK, PACK_AN_HOUR } from './bins-arm';
 import { CHUNK_SIZE, TICKS_PER_DAY } from '@core/constants';
 import { ASIDE_RADIUS, HAUL_JOBS_PER_TICK, HAUL_TURN_TICKS, JOB_KEYS_KEPT, NO_HOME_RETURNS_PER_TICK } from './constants';
 import { HAUL_PRIORITY } from '@systems/jobs/constants';
@@ -1071,7 +1072,7 @@ export class Hauling {
       if ('needContainer' in slot) {
         waiting = true;
         const scan = spc.containers.get(cls) ?? store.scanContainers(sp, cls);
-        const asked = store.noneComing(slot, scan) && this.canFetch(sp, 'barrel', this.core.needs(id, cls));
+        const asked = store.noneComing(slot, scan) && this.canFetch(sp, slot.needContainer, this.core.needs(id, cls));
         if (asked) soon = true;
         if (asked || scan.present > scan.lying) {
           spc.centre ??= this.centroid(store.tilesOf(sp));
@@ -1761,6 +1762,32 @@ export class Hauling {
       this.fetchKept.rooms.set(at, room);
     }
     return room >= needs;
+  }
+
+  /** The arm, every hour: what lies loose on a stockpile goes into the bins standing there that have room. */
+  packBins(): void {
+    if (!BINS_PACK) return;
+    const store = this.host.store;
+    const jobs = this.host.jobs();
+    for (const sp of store.all()) {
+      if ((store.stockpile(sp)?.containersWanted.bin ?? 0) <= 0) continue;
+      const rooms = store.scanContainers(sp, 'bin').rooms.map((r) => ({ ...r }));
+      let n = 0;
+      if (!rooms.some((r) => r.room > 0)) continue;
+      for (const t of store.tilesOf(sp)) {
+        for (const id of store.host.itemsOn(t)) {
+          const it = this.core.get(id);
+          if (n >= PACK_AN_HOUR || it === undefined || (it.flags & UNRESERVABLE) !== 0 || it.carriedBy !== 0 || it.containerId !== 0 || this.core.container(id) !== undefined) continue;
+          if (this.core.host.facts.row(it.type).container !== 'bin' || this.hasJob(id) || this.wantsHauling(id) || !store.accepts(sp, id)) continue;
+          const needs = this.core.needs(id, 'bin');
+          const into = rooms.find((r) => r.room >= needs);
+          if (into === undefined) continue;
+          into.room -= needs;
+          this.createHaul(id, sp, { tile: into.tile, container: into.container, merge: 0, key: `c${into.container}:${id}` }, jobs);
+          n += 1;
+        }
+      }
+    }
   }
 
   /** The nearest free container of a class with room for so much. */

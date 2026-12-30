@@ -607,6 +607,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     } else if (event.type === 'HourPassed') {
       compostHour(core, this.stockpiles, ctx);
       this.hauling.restockHospitals();
+      this.hauling.packBins();
       this.hauling.sweepRefuse();
       this.hauling.sweepForeign();
       this.hauling.drawArtifacts();

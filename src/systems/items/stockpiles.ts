@@ -19,6 +19,7 @@ import { HAUL_PRIORITY, HAUL_PRIORITY_FOOD } from '@systems/jobs/constants';
 import { HOSPITAL_DEFAULT_SUPPLIES } from '@systems/health/constants';
 import type { ItemCore } from './api';
 import { categoryUnder } from './facts';
+import { BINS_TILES } from './bins-arm';
 
 /** The container classes a stockpile can want (`Stockpile.containersWanted`). */
 /** 13 § Stockpiles (T-665): the material tags a stockpile filter may name beside its classes. */
@@ -398,6 +399,10 @@ export class StockpileStore {
     const was = this.defaultBarrels(sp.filter, old.length);
     const now = this.defaultBarrels(sp.filter, zone.tiles.length);
     if (sp.containersWanted.barrel === was && now !== was) this.write(id, { containersWanted: { ...sp.containersWanted, barrel: now } });
+    const now2 = this.stockpile(id) as Stockpile;
+    const wasBins = this.defaultBins(sp.filter, old.length);
+    const nowBins = this.defaultBins(sp.filter, zone.tiles.length);
+    if (now2.containersWanted.bin === wasBins && nowBins !== wasBins) this.write(id, { containersWanted: { ...now2.containersWanted, bin: nowBins } });
   }
 
   /** 13 § The compost heap: an item on a tile no heap covers any more loses its count. */
@@ -442,6 +447,16 @@ export class StockpileStore {
   defaultBarrels(filter: StockpileFilter, tiles: number): number {
     const cats = filter.categories;
     return cats.length > 0 && cats.every((c) => categoryUnder(c, 'food') || categoryUnder(c, 'drink')) ? tiles : 0;
+  }
+
+  private binGoods: readonly string[] | null = null;
+
+  /** The arm: the most bins a stockpile may have by default: one for `BINS_TILES` tiles when it takes goods that go into bins, food's tallow and wax apart. */
+  defaultBins(filter: StockpileFilter, tiles: number): number {
+    if (BINS_TILES <= 0) return 0;
+    this.binGoods ??= this.core.host.facts.types.filter((t) => t?.container === 'bin' && !t.category.startsWith('food')).map((t) => t?.category ?? '');
+    const goods = this.binGoods;
+    return filter.categories.some((c) => goods.some((g) => categoryUnder(g, c))) ? Math.ceil(tiles / BINS_TILES) : 0;
   }
 
   /** A filter that selects food only gets `HAUL_PRIORITY_FOOD` by default (13 § Stockpiles). */
@@ -895,12 +910,12 @@ export class StockpileStore {
    * the player sets, is waited for as before.
    */
   waitsInVain(spId: EntityId, itemId: EntityId, slot: Slot | ContainerNeeded, scan: ContainerScan): boolean {
-    return this.noneComing(slot, scan) && this.canFetch?.(spId, 'barrel', this.core.needs(itemId, 'barrel')) !== true;
+    return this.noneComing(slot, scan) && this.canFetch?.(spId, (slot as ContainerNeeded).needContainer, this.core.needs(itemId, (slot as ContainerNeeded).needContainer)) !== true;
   }
 
   /** The item waits for a barrel, and none is on its way to the stockpile. */
   noneComing(slot: Slot | ContainerNeeded, scan: ContainerScan): boolean {
-    return 'needContainer' in slot && slot.needContainer === 'barrel' && scan.present === scan.lying;
+    return 'needContainer' in slot && (slot.needContainer === 'barrel' || (BINS_TILES > 0 && slot.needContainer === 'bin')) && scan.present === scan.lying;
   }
 
   /**
