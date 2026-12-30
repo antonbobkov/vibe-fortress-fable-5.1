@@ -693,7 +693,9 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       const items = ctx.readers.of<ItemsReader>('13');
       for (const id of ids) {
         const item = items.get(id);
-        if (!item || (item.flags & (ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | ItemFlag.Forbidden)) !== 0) return reject('not_found');
+        // What is forbidden at the depot can still be taken back from it.
+        const barred = ItemFlag.Merchant | ItemFlag.Owned | ItemFlag.Installed | (cmd.type === 'MoveToDepot' ? ItemFlag.Forbidden : 0);
+        if (!item || (item.flags & barred) !== 0) return reject('not_found');
         if (cmd.type === 'RemoveFromDepot' && ((item.flags & ItemFlag.AtDepot) === 0 || item.containerId !== depotId)) return reject('not_at_depot');
         if (cmd.type === 'MoveToDepot' && (item.flags & ItemFlag.AtDepot) !== 0) return reject('precondition_failed');
       }

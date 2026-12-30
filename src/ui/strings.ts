@@ -1783,6 +1783,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.trade.farm_sows': 'a farm sows it',
   // 13 § Artifacts: what one does, after the buttons of its row; one no merchant takes has none.
   'ui.trade.ill_omened': 'Ill-omened: no trader will take it.',
+  'ui.trade.forbidden': 'Forbidden: not for sale until it is allowed again.',
   'ui.trade.old_work': 'Old work. {lines}',
   'ui.trade.ends_risings': 'sold, he will not rise here again',
   'ui.trade.seeds_short': 'Leaves {left} {species} {left|!seed|!seeds}: {plot} sows {need} in {season}.',
