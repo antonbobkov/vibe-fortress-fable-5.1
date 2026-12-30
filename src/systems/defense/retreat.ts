@@ -124,28 +124,26 @@ function shutRoom(ctx: InitContext, buildings: BuildingsReader, from: TileIndex)
   for (let cursor = 0; cursor < queue.length; cursor += 1) {
     if (cursor >= RETREAT_SEARCH_LIMIT) return false;
     const at = queue[cursor] as TileIndex;
+    // The doors beside it, and the lids over it and under it: a locked one is no step at all.
     for (const tile of map.neighbors(at)) {
       const crossed = hatchCrossed(map, at, tile);
-      if (hatches.has(crossed)) {
+      if (crossed >= 0) {
         if (lids.has(crossed)) doors += 1;
-        continue;
-      }
-      if (seen.has(tile)) continue;
-      seen.add(tile);
-      if (buildings.doorAt(tile)) {
+      } else if (buildings.doorAt(tile)) {
         // A door counts whether or not the alert has locked it yet; the alert locks only `lock_on_alert`.
         const mode = buildings.mechanismState(buildings.at(tile));
         if (mode !== 'lock_on_alert' && mode !== 'locked') return false;
         doors += 1;
-        continue;
+      } else if (lids.has(tile) && map.kindAt(tile) === TileKind.Open) {
+        // Over a ramp the hatch lies on the hole itself, which nobody walks over: a step to it is the way down.
+        doors += 1;
       }
-      // Over a ramp the hatch lies on the hole itself, which nobody walks over: a step to it is the way down.
-      if (map.kindAt(tile) === TileKind.Open) {
-        if (lids.has(tile)) doors += 1;
-        continue;
-      }
-      if (!path.passable(tile, 'walker') || (!hatches.has(tile) && isShelterBarrier(buildings, tile))) continue;
+    }
+    for (const [tile] of path.edges(at, 'walker')) {
+      if (seen.has(tile) || hatches.has(hatchCrossed(map, at, tile))) continue;
+      if (!hatches.has(tile) && isShelterBarrier(buildings, tile)) continue;
       if (map.hasFlag(tile, TileFlag.Outdoor)) return false;
+      seen.add(tile);
       queue.push(tile);
     }
   }
