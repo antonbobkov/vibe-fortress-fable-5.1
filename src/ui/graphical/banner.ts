@@ -25,6 +25,7 @@ import { bannerPartyText, captainArtifacts, partyLeadTile, raidersShown } from '
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { button, drawnCols, label, wrapHang, wrapLabel } from '../widgets';
+import { drawCrowds } from './crowd-names';
 import { GUI_ALERT_EDGE_CELLS } from './theme';
 
 /**
@@ -56,6 +57,8 @@ export interface BannerScene {
   readonly cellPx: number;
   /** The view's level: the raiders on it are tagged. */
   readonly z: number;
+  /** Throwaway (T-1884): the tile under the pointer. */
+  readonly hover?: TileIndex | null;
   /** Whether the fortress is paused: the pause button is hot. */
   readonly paused: boolean;
   /** The boxes drawn over the map (the minimap and the level gauge): no tag covers them. */
@@ -230,7 +233,8 @@ function stacked(a: Rect, b: Rect): boolean {
 
 /** Draw the tags {@link layTags} lays out. */
 function drawTags(s: Surface, inner: Rect, scene: BannerScene, raiders: readonly EntityId[], covers: readonly Rect[]): void {
-  for (const { text, rect } of layTags(inner, scene, raiders, covers)) {
+  const alone = drawCrowds(s, inner, scene, raiders, covers);
+  for (const { text, rect } of layTags(inner, scene, alone, covers)) {
     s.fill(rect, s.theme.black);
     s.mark({ kind: 'card', rect, tone: 'danger' });
     s.put(rect.col, rect.row, s.glyphs.index('!'), s.theme.danger, s.theme.black);

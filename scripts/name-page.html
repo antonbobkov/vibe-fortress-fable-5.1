@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Names over a fight: four ways</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html { background: #121014; }
+  body { margin: 0; color: #e0e0e0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1860px; margin: 0 auto; padding: 14px 20px 30px; }
+  h1 { font-size: 22px; line-height: 1.25; margin: 0 0 6px; }
+  p { margin: 0 0 8px; max-width: 1100px; }
+  b { color: #fff; }
+  .pick { background: #2a2418; border-left: 3px solid #c9963e; padding: 9px 13px; margin: 10px 0 12px; max-width: 1100px; }
+  .pick p { margin: 0; }
+  .line { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+  button { font: 600 14px/16px inherit; font-family: inherit; color: #e0e0e0; background: #2b2830; border: 1px solid #4a505b; padding: 8px 11px; cursor: pointer; }
+  button:hover { background: #38343f; }
+  button.on { background: #5a4520; border-color: #c9963e; color: #fff; }
+  button:focus-visible, .shot:focus-visible { outline: 2px solid #ffb347; }
+  #about { color: #cfcad3; min-height: 23px; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .card { background: #1c1a20; border: 1px solid #35313b; padding: 10px; }
+  .card.mine { border-color: #c9963e; }
+  .card p { margin: 0 0 7px; min-height: 66px; font-size: 14.5px; }
+  .tag { background: #c9963e; color: #17130a; font-size: 12px; font-weight: 700; padding: 1px 7px; margin-left: 6px; }
+  .shot { display: block; width: 100%; padding: 0; border: 0; background: #000; cursor: zoom-in; }
+  .shot img { display: block; width: 100%; height: auto; }
+  .small { color: #b8b3bc; font-size: 14px; margin-top: 14px; }
+  .small b { color: #e0e0e0; }
+  #big { position: fixed; inset: 0; background: rgba(8, 7, 10, .96); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; cursor: zoom-out; }
+  #big.open { display: flex; }
+  #big img { width: min(96vw, calc((100vh - 110px) * 1.8), 1800px); height: auto; image-rendering: pixelated; }
+  #big .line { justify-content: center; margin: 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Names over a fight: four ways</h1>
+<p>Today every raider wants its name over its head, so in a crowd the names pile up and hide the fight. These are true pictures: each way was built into the game on a trial copy, and each scene is one and the same moment. Nothing in your game has changed.</p>
+<div class="pick"><p><b>My pick is A.</b> It is the only one that says in plain words how many they are and who is dangerous among them, without covering anybody. Its price is that it does not show which one is the captain; for that you rest the pointer on a goblin and read the bottom line, as today.</p></div>
+<div class="line" id="scenes"></div>
+<p id="about"></p>
+<div class="grid" id="grid"></div>
+<div class="small">
+  <p><b>What stays the same in all four.</b> Up to three raiders together keep the names they have today: see the archer or warrior on his own at the right in the last two scenes. Beasts and thieves have no name over them today, and that stays so. The red rings under raiders stay, and so does the small count where many stand on one tile.</p>
+  <p><b>What I would still have to settle in A.</b> The card must stay on its side of the crowd while the fight moves, not hop about. In the battle it kept nearly still over an hour of game time, but I have looked at single moments, not at a running fight.</p>
+  <p>Answer with one letter, or &ldquo;now&rdquo; to leave it as it is.</p>
+</div>
+</main>
+<div id="big"><div class="line" id="bigways"></div><img id="bigimg" alt=""><div id="bigcap"></div></div>
+<script>
+const PICS = /*PICS*/{};
+const SCENES = [
+  ['farm', 'Goblins in the field', 'Year 3: 28 raiders have come in through the field. The worst case for today’s names.'],
+  ['rye', 'The battle by the rye', 'Year 4: the goblins come through the wall one by one, and the dwarves meet them at the door. Most of the horde waits outside on two tiles.'],
+  ['horde', 'The horde in the open', 'Year 4: thirteen of them on their way over the grass at night, and one ahead.'],
+  ['amb', 'A small ambush', 'Year 4: seven goblins in the snow, and one archer on his own.'],
+];
+const WAYS = [
+  ['now', 'Now', 'Every kind has its own name, over the heads.'],
+  ['a', 'A. One card beside the crowd', 'How many they are, then the dangerous ones; the rest are plain warriors. It stands where nobody stands.', true],
+  ['b', 'B. A strip of signs', 'The smallest that still says it all: crown for captain, staff for hexer, keg for powder, pick, bow, axe. You must learn the signs.'],
+  ['c', 'C. Names only under the pointer', 'Nothing over a crowd. The cleanest, but you do not see that there is a hexer until you look for him.'],
+  ['c2', 'C, with the pointer on a tile', 'The white outline is the tile you point at. On a full tile the old pile comes back for as long as you point.'],
+  ['d', 'D. Small names that fade', 'Small letters, fainter where blows fall. You see where each kind stands, but it is hard to read, and still lies over the crowd.'],
+];
+const $ = (id) => document.getElementById(id);
+let scene = 'farm', way = 'now', open = false;
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+function draw() {
+  $('scenes').replaceChildren(...SCENES.map(([k, name]) => el('button', { className: k === scene ? 'on' : '', textContent: name, onclick: () => { scene = k; draw(); } })));
+  $('about').textContent = SCENES.find((s) => s[0] === scene)[2] + ' Click a picture to see it larger.';
+  $('grid').replaceChildren(...WAYS.map(([k, name, words, mine]) => {
+    const p = el('p', {}, el('b', { textContent: name }));
+    if (mine) p.append(el('span', { className: 'tag', textContent: 'my pick' }));
+    p.append(el('br', {}), words);
+    return el('div', { className: mine ? 'card mine' : 'card' }, p,
+      el('button', { className: 'shot', onclick: () => { way = k; show(true); } }, el('img', { src: PICS[`${scene}-${k}`], alt: `${name}: ${words}`, width: 900, height: 500 })));
+  }));
+}
+function show(on) {
+  open = on;
+  $('big').classList.toggle('open', on);
+  if (!on) return;
+  const w = WAYS.find((x) => x[0] === way);
+  $('bigimg').src = PICS[`${scene}-${way}`];
+  $('bigimg').alt = w[1];
+  $('bigcap').textContent = 'Left and right arrows change the way, Esc closes.';
+  $('bigways').replaceChildren(...WAYS.map(([k, name]) => el('button', { className: k === way ? 'on' : '', textContent: name, onclick: (e) => { e.stopPropagation(); way = k; show(true); } })));
+}
+$('big').onclick = () => show(false);
+document.addEventListener('keydown', (e) => {
+  if (!open) return;
+  const at = WAYS.findIndex((w) => w[0] === way);
+  if (e.key === 'Escape') show(false);
+  else if (e.key === 'ArrowRight') { way = WAYS[(at + 1) % WAYS.length][0]; show(true); }
+  else if (e.key === 'ArrowLeft') { way = WAYS[(at + WAYS.length - 1) % WAYS.length][0]; show(true); }
+});
+draw();
+</script>
+</body>
+</html>

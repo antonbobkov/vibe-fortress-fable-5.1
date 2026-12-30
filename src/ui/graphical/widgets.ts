@@ -193,6 +193,31 @@ export function drawMark(scene: MarkScene, m: UiMark): void {
     case 'vignette': break; // drawn on the map's picture before the cells (`GraphicalUiPainter.underlay`)
     case 'cover': scene.ground(m.rect); break;
     case 'tooltip': drawTooltipBox(scene, m.rect); break;
+    case 'leader': {
+      // A line of two px from the box's nearest edge to the foe, stepped so its pixels stay square.
+      const p = pxRect(scene, m.rect);
+      const fx = Math.max(p.x + 4, Math.min(p.x + p.w - 4, m.to.x));
+      const fy = Math.max(p.y + 4, Math.min(p.y + p.h - 4, m.to.y));
+      const n = Math.max(1, Math.floor(Math.max(Math.abs(m.to.x - fx), Math.abs(m.to.y - fy)) / 2));
+      for (let k = 0; k <= n; k += 1) scene.pen.fill(2 * Math.round((fx + ((m.to.x - fx) * k) / n) / 2) - 1, 2 * Math.round((fy + ((m.to.y - fy) * k) / n) / 2) - 1, 4, 4, scene.theme.outline);
+      for (let k = 0; k <= n; k += 1) scene.pen.fill(2 * Math.round((fx + ((m.to.x - fx) * k) / n) / 2), 2 * Math.round((fy + ((m.to.y - fy) * k) / n) / 2), 2, 2, scene.theme.danger);
+      break;
+    }
+    case 'smalltext': {
+      const masks = (globalThis as unknown as { __MASKS: Map<string, Uint8Array> }).__MASKS;
+      m.lines.forEach((line, row) => {
+        const w = line.length * 8 + 4;
+        const x = m.x - Math.floor(w / 2);
+        const y = m.y - (m.lines.length - row) * 10;
+        scene.wash(x, y, w, 10, scene.theme.outline, m.alpha * 0.7);
+        Array.from(line).forEach((ch, k) => {
+          const mask = masks.get(ch);
+          if (mask === undefined) return;
+          for (let q = 0; q < 64; q += 1) if (mask[q] === 1) scene.wash(x + 2 + k * 8 + (q % 8), y + 1 + (q >> 3), 1, 1, scene.theme.text, m.alpha);
+        });
+      });
+      break;
+    }
   }
 }
 

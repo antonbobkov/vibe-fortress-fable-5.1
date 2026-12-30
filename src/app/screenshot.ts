@@ -423,7 +423,7 @@ export function screenshotKey(spec: string | ScreenshotKey): Required<Screenshot
  * The screen a save shows: loaded paused into a whole game, played, centred, keys and clicks. In
  * graphics mode `picture` is the canvas the game drew, at its own pixels (a cell is `cellPx` px).
  */
-export async function screenOfSave(blob: Uint8Array, options: ScreenOptions = {}): Promise<{ cells: CellBuffer; map: Rect; game: Game; picture?: Picture; cellPx: number }> {
+export async function screenOfSave(blob: Uint8Array, options: ScreenOptions = {}): Promise<{ cells: CellBuffer; map: Rect; game: Game; picture?: Picture; cellPx: number; raster: RasterCanvas | null }> {
   let raster: RasterCanvas | null = null;
   let createCanvas: CanvasFactory = nullCanvasFactory;
   if (options.display === 'graphics') {
@@ -473,7 +473,7 @@ export async function screenOfSave(blob: Uint8Array, options: ScreenOptions = {}
   const cells = game.cellBuffer();
   if (cells === null) throw new Error('screenshot: the game drew no screen');
   const cellPx = game.atlas.cellPx;
-  return { cells, map: game.compositor.layout.map, game, cellPx, ...(raster === null ? {} : { picture: raster.picture() }) };
+  return { cells, map: game.compositor.layout.map, game, cellPx, raster, ...(raster === null ? {} : { picture: raster.picture() }) };
 }
 
 /** The most frames {@link renderSettled} draws: a level's layers are built over a few frames of the painter's budget. */

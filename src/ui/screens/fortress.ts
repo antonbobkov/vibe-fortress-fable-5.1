@@ -1992,7 +1992,7 @@ export class FortressScreen implements Screen {
   private bannerScene(): BannerScene {
     const boxes = this.minimap.layout();
     return {
-      readers: this.host.readers, registry: this.host.registry, strings: this.strings, view: this.mapView(), cellPx: this.host.cellPx?.() ?? 0, z: this.ui.z, paused: this.host.speed() === 0,
+      readers: this.host.readers, registry: this.host.registry, strings: this.strings, view: this.mapView(), cellPx: this.host.cellPx?.() ?? 0, z: this.ui.z, hover: this.hoverTile(), paused: this.host.speed() === 0,
       avoid: boxes === null ? [] : [boxes.box, boxes.gauge, ...(boxes.camera === null ? [] : [boxes.camera.box])],
       // The banner draws only in graphics mode, where the feed's cards are drawn just after it.
       cards: (rest) => this.feed.cardRects('graphics', rest, this.banner.feedLines(this.log.lines), this.host.now(), this.strings, this.ctx),

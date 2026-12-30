@@ -111,7 +111,10 @@ export type UiMark =
    * A tooltip box (24 § Input model): a `cover` drawn as a small framed panel, its edge lantern and a
    * shadow under its right and bottom sides; graphics mode writes its words with no brackets.
    */
-  | { readonly kind: 'tooltip'; readonly rect: Rect };
+  | { readonly kind: 'tooltip'; readonly rect: Rect }
+  /** Throwaway (T-1884). */
+  | { readonly kind: 'leader'; readonly rect: Rect; readonly to: { readonly x: number; readonly y: number } }
+  | { readonly kind: 'smalltext'; readonly rect: Rect; readonly x: number; readonly y: number; readonly lines: readonly string[]; readonly alpha: number };
 
 /** A sprite laid over an icon's own (`UiMark` icon's `over`), in its own colour. */
 export interface IconLayer {
