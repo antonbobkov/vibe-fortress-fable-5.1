@@ -1,6 +1,6 @@
 # T-NEW — Soldiers at their posts below hold the front gate open
 
-**Source:** [traps in the first years](../../reports/audits/2026-12-30-traps-in-the-first-years.md), the one thing not followed up · **Kind:** fault · **Severity:** high where it happens · **Size:** S · **Needs:** nothing · **Status:** open
+**Source:** [traps in the first years](../../reports/audits/2026-12-30-traps-in-the-first-years.md), the one thing not followed up · **Kind:** fault · **Severity:** high where it happens · **Size:** S · **Needs:** nothing · **Status:** done
 
 Craghearth (peril 1, 31 dwarves, save `A08-raid-warned` of play-test 53). A raid of eight and its captain comes; the player does what the danger line says, Hearth and every squad on Active. 14 dwarves die (12 to 20). With no squads at all nobody dies.
 
@@ -82,3 +82,19 @@ It passes all four. It acts in three halls out of the 786 fights: Craghearth; Th
 Two games each, so some of the 65 and 106 are chance. **Craghearth's cause is found nowhere else.** In the others it is the squads who die: 43 of the 52 more dead where soldiers outdoors hold the gate in `d`, 68 of 72 in `h`; in the 101 fights after them 190 of 236. Men who are disbanded sit behind the door and live. And where soldiers outdoors hold the gate, 158 and 252 fights in all, those who are not soldiers fare far better with them than without: −8.6 a party (−13.2 to −4.6) and −5.1 (−8.3 to −2.4).
 
 So that is no fault of the door. A squad on Active that sees foes outside goes out to them, by the player's order (16), and 19 waits for every dwarf who is out, a soldier too. The game already says it where the order is given: "Under Hearth {squads} still chases foes outside: [i] holds it at its post." No rule and no word is changed for it.
+
+**The sweep.** Run 52756220690: twelve halls, nine years, with the mend and on 67a18e944. Every hall comes out the same to its last world hash: 169 dead on both sides, the same raids, no rule newly broken (p4-1 has one finding on both sides). The two sides were checked to have played their own code. So the mend never acted in them. The sweep shows that it does no harm to halls built like the script's, and nothing about halls with several alert doors, which the script seldom builds.
+
+## Progress
+
+- [x] The cause, step by step.
+- [x] The mend, with three tests; two of them fail without it.
+- [x] The rule in 19 § Hearth alert retreat.
+- [x] The 786 fights, Craghearth eight times each way, and the sweep.
+
+## Not checked
+
+- Halls with several alert doors, apart from Craghearth, Thunderhome and p2-6: there are no more among the saved fights where it acts.
+- Whether soldiers should come up from their posts to a raider already in the hall. In Craghearth none did. That is what their order says, and with the gate shut in time it does not arise there.
+
+After the sweep one line was changed that no fight can tell: a search that ran into its limit is not made again in the same tick.

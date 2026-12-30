@@ -2458,7 +2458,9 @@ export class BuildingStore {
   private alertGateGrounds(): GateGrounds | null {
     const memo = this.gateMemo;
     if (memo === null || memo.sides.gates.size < 2 || this.host.searchSteps === undefined) return null;
-    return (memo.grounds ??= searchGateGrounds(memo.sides.gates, memo.shut, (i) => this.host.walkable(i), this.host.searchSteps()));
+    // Not `??=`: a search past its limit answers null, and is not made again this tick.
+    if (memo.grounds === undefined) memo.grounds = searchGateGrounds(memo.sides.gates, memo.shut, (i) => this.host.walkable(i), this.host.searchSteps());
+    return memo.grounds;
   }
 
   /**
