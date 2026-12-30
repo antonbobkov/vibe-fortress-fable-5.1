@@ -138,6 +138,9 @@ export function armedLines(ctx: PanelContext, squad: SquadWithId): { readonly te
     const tool = stock.tools[0];
     stockText = wanted === 'any' || tool === undefined ? strings.get('ui.military.no_weapon_but_kept', { weapon: noun, n: stock.kept })
       : strings.get(tool.category === 'tool/axe' ? 'ui.military.kept_axes' : 'ui.military.kept_picks', { n: tool.free, k: tool.lacking });
+  } else if (lacking && stock.free - stock.kept - stock.training <= 0 && wanted === 'any' && !ranged && realWeaponFree(readers, registry, true)) {
+    // Bows and crossbows are a ranged squad's (16 § Equipment): this one leaves them in store, and is told how it would take them.
+    stockText = strings.get('ui.military.only_ranged_stock', { n: weaponStock(readers, registry, 'any', true).free });
   } else if (lacking && stock.free - stock.kept - stock.training <= 0) {
     // Any class is made in too many places to name them: the line then names none.
     const where = wanted === 'any' ? '' : whereWeaponMade(strings, registry, wanted, readers);
@@ -1290,6 +1293,12 @@ export function drawMilitaryPanel(
   scrolledBody(s, detail, panel.detail, (on, all) => drawSquadLines(on, all, squad, panel, ctx, currentAlert, host));
 }
 
+/** A click on `[j] ranged`, or on the `[j]` of a line that names it: as the key. */
+function toggleRanged(ctx: PanelContext, panel: MilitaryPanel): void {
+  const cmd = panel.toggleRanged(ctx);
+  if (cmd) ctx.submit(cmd);
+}
+
 /**
  * The selected squad's lines, from its name's rule down to its stance, drawn from `rect`'s top (its
  * first column the blank cell for pictures); returns the row after the last.
@@ -1385,9 +1394,9 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
       row += 1;
     }
     for (const stock of [...(armed.stock === null ? [] : [armed.stock]), ...armed.ammo]) {
-      // `[Esc] then [o]` is the way to Orders from here (Military binds `o` itself): a click on either opens Orders.
+      // `[Esc] then [o]` is the way to Orders from here (Military binds `o` itself): a click on either opens Orders; `[j]` is the squad's own.
       for (const part of wrapHang(stock, width, 2)) {
-        captionButtons(s, col, row, part, keyCells(s, part, { width }).map(() => () => ctx.openPanel('orders')), { fg: t.alert, width });
+        captionButtons(s, col, row, part, keyCells(s, part, { width }).map((cell) => () => (cell.key === 'j' ? toggleRanged(ctx, panel) : ctx.openPanel('orders'))), { fg: t.alert, width });
         row += 1;
       }
     }
@@ -1416,10 +1425,7 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
   row += 1;
   label(s, col, row, ctx.strings.get('ui.military.ranged', { mark: rangedGlyph }), { width });
   cellIcon(s, col, row, 'icon:skill/bow');
-  s.hit({ col: col + 2, row, cols: width - 2, rows: 1 }, () => {
-    const cmd = panel.toggleRanged(ctx);
-    if (cmd) ctx.submit(cmd);
-  });
+  s.hit({ col: col + 2, row, cols: width - 2, rows: 1 }, () => toggleRanged(ctx, panel));
   row += 1;
   // 16 § Equipment, his own weapon: the choice, and under it who keeps to another kind.
   if (squad.equipment.weaponClass !== 'any') {

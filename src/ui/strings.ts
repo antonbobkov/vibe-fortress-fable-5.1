@@ -4011,6 +4011,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.ranged_weapon_word': 'ranged weapon',
   'ui.military.no_weapon_stock': 'No free {weapon}: order one at {where} ([Esc] then [o]) or buy one.',
   'ui.military.no_weapon_stock_any': 'No free {weapon}: order one ([Esc] then [o]) or buy one.',
+  'ui.military.only_ranged_stock': 'Free in store: only {n|ranged weapon|ranged weapons}. [j] arms the squad with them; else order one ([Esc] then [o]) or buy one.',
   'ui.military.no_weapon_but_kept': 'Only {n|work tool|work tools}: order a {weapon} ([Esc] then [o]) or buy one.',
   'ui.military.kept_axes': '{n|axe lies|axes lie} in store, kept for {k|woodcutter|woodcutters} who {k|!has|!have} none: order more ([Esc] then [o]), or turn Woodcutting off for some.',
   'ui.military.kept_picks': '{n|pick lies|picks lie} in store, kept for {k|miner|miners} who {k|!has|!have} none: order more ([Esc] then [o]), or turn Mining off for some.',
