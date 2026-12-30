@@ -16,7 +16,7 @@ import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import { materialItemName, rejectionText } from '../messages';
 import type { Surface } from '../surface';
-import { button, cutText, label, wrapHang, wrapLabel } from '../widgets';
+import { button, CursorHold, cutText, label, wrapHang, wrapLabel } from '../widgets';
 import { fetchedFor, nobodys } from './look-artifact';
 import type { PanelContext } from './context';
 
@@ -122,6 +122,17 @@ export class BearerChoice {
   /** The artifact it is open for; 0 while it is closed. */
   itemId: EntityId = 0;
   selected = 0;
+  /** The cursor stays on its dwarf as the list re-sorts: one falls, is sent out or takes up arms. */
+  private readonly hold = new CursorHold<EntityId>();
+
+  /** Who may be chosen, the cursor on the one it stood on. */
+  options(ctx: PanelContext): BearerOption[] {
+    const options = bearerOptions(ctx, this.itemId);
+    const at = { selected: this.selected, scroll: 0 };
+    this.hold.follow(at, options.map((o) => o.dwarfId));
+    this.selected = at.selected;
+    return options;
+  }
 
   /** Open on its bearer, or on the first dwarf; with no one to choose the status row says why. */
   open(ctx: PanelContext, itemId: EntityId): void {
@@ -131,6 +142,7 @@ export class BearerChoice {
       return;
     }
     this.itemId = itemId;
+    this.hold.release();
     const now = givenTo(ctx.readers, itemId);
     this.selected = Math.max(0, options.findIndex((o) => o.dwarfId === now));
   }
@@ -146,11 +158,13 @@ export class BearerChoice {
   }
 
   /** The choice made: `SetBearer` with its status line, and the picker closed; one who may not bear it says why, and it stays open. */
-  choose(ctx: PanelContext, index = this.selected): Command[] {
-    const option = bearerOptions(ctx, this.itemId)[index];
+  choose(ctx: PanelContext, index?: number): Command[] {
+    const options = this.options(ctx);
+    const row = index ?? this.selected;
+    const option = options[row];
     if (option === undefined) { this.close(); return []; }
     if (option.refused !== null) {
-      this.selected = index;
+      this.selected = row;
       ctx.notice?.(rejectionText(ctx, { type: 'SetBearer', itemId: this.itemId, dwarfId: option.dwarfId }, option.refused), true);
       return [];
     }
@@ -167,7 +181,7 @@ export class BearerChoice {
   key(ctx: PanelContext, press: KeyPress, submit: (cmds: readonly Command[]) => void): boolean {
     const k = press.key;
     if (k === 'ArrowUp' || k === '↑' || k === 'ArrowDown' || k === '↓') {
-      const n = Math.max(1, bearerOptions(ctx, this.itemId).length);
+      const n = Math.max(1, this.options(ctx).length);
       this.selected = (this.selected + (k === 'ArrowUp' || k === '↑' ? -1 : 1) + n) % n;
       return true;
     }
@@ -190,7 +204,7 @@ export function drawBearerChoice(s: Surface, rect: Rect, ctx: PanelContext, choi
   if (row >= bottom) return;
   label(s, col, row, ctx.strings.get('ui.look.bearer.prompt', { artifact: artifactName(ctx.readers, choice.itemId) }), { fg: t.key, width });
   row += 1;
-  const options = bearerOptions(ctx, choice.itemId);
+  const options = choice.options(ctx);
   const asked = options.find((o) => o.open);
   const numbered = asked !== undefined && (worthOf(ctx, choice.itemId, asked)?.measures.length ?? 0) > 0;
   const heading = ctx.strings.get(numbered ? 'ui.look.bearer.heading_change' : 'ui.look.bearer.heading');

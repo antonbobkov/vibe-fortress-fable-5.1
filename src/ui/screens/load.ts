@@ -246,6 +246,8 @@ export class LoadScreen implements Screen, ScreenPictures {
   translatedKeys(): readonly KeyContext[] { return ['load']; }
   captionKeys(): readonly KeyContext[] { return ['load', 'panel']; }
   selected: string | null = null;
+  /** Where the chosen save stood in the list when last looked at. */
+  private at = 0;
   /** The first entry of the list shown, when there are more than rows. */
   private scroll = 0;
   message: string | null = null;
@@ -274,7 +276,10 @@ export class LoadScreen implements Screen, ScreenPictures {
 
   private current(): SaveListing | null {
     const list = this.ordered();
-    const found = list.find((s) => s.id === this.selected) ?? list[0] ?? null;
+    const at = list.findIndex((s) => s.id === this.selected);
+    // A chosen save that is gone (deleted): the cursor stays where it was, on the save that took its place.
+    this.at = at >= 0 ? at : this.selected === null ? 0 : Math.max(0, Math.min(this.at, list.length - 1));
+    const found = list[this.at] ?? null;
     this.selected = found?.id ?? null;
     return found;
   }

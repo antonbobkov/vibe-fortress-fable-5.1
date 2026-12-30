@@ -12,6 +12,7 @@ import type { BuildingsReader, MemorialDead } from '@systems/buildings';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { JobsReader } from '@systems/jobs';
 import { jobWaitText } from '../job-wait';
+import { CursorHold } from '../widgets';
 import { buildings, type PanelContext } from './context';
 
 /** The item a slab is, and the recipe that makes it. */
@@ -105,6 +106,15 @@ export class SlabNameChoice {
   /** The slab (its item) it is open for; 0 while it is closed. */
   itemId: EntityId = 0;
   readonly list = { selected: 0, scroll: 0 };
+  /** The cursor stays on its name as others are found, buried or named. */
+  private readonly hold = new CursorHold<EntityId>();
+
+  /** The names to choose from, the cursor on the one it stood on. */
+  rows(ctx: SlabContext): SlabNameRow[] {
+    const rows = slabNameRows(ctx);
+    this.hold.follow(this.list, rows.map((row) => row.dwarfId));
+    return rows;
+  }
 
   /** The view's `[b]`: one who can be named is named at once, several are asked for, and an order no dwarf has begun is withdrawn. */
   press(ctx: PanelContext, itemId: EntityId): void {
@@ -116,6 +126,7 @@ export class SlabNameChoice {
     else if (rows.length === 1) nameSlab(ctx, itemId, (rows[0] as SlabNameRow).dwarfId);
     else {
       this.itemId = itemId;
+      this.hold.release();
       this.list.selected = 0;
       this.list.scroll = 0;
     }
@@ -138,7 +149,7 @@ export class SlabNameChoice {
   /** `↑` `↓` move, `Enter` chooses, `Backspace` or `Esc` closes it. Others are left to the screen. */
   key(ctx: PanelContext, press: KeyPress): boolean {
     const k = press.key;
-    const rows = slabNameRows(ctx);
+    const rows = this.rows(ctx);
     if (k === 'ArrowUp' || k === '↑' || k === 'ArrowDown' || k === '↓') {
       this.list.selected = (this.list.selected + (k === 'ArrowUp' || k === '↑' ? -1 : 1) + rows.length) % Math.max(1, rows.length);
       return true;

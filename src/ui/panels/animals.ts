@@ -124,6 +124,8 @@ export class AnimalsPanel {
   tab: 0 | 1 | 2 = 0;
   readonly bestiary = new BestiaryTab();
   readonly name: TextFieldState = { value: '', focused: false, maxLength: 24 };
+  /** The animal the name being typed is for, whatever row the cursor is on by then. */
+  private naming: EntityId = 0;
   trainChoice: { animalId: EntityId; selected: 0 | 1 } | null = null;
   /** A number being typed: the breeding cap of a species, or, with `herd`, how many of these animals to slaughter. */
   capEditor: { species: number; value: number; replace: boolean; herd?: readonly EntityId[] } | null = null;
@@ -375,14 +377,21 @@ export class AnimalsPanel {
       return;
     }
     const def = ctx.readers.of<AnimalsReader>('08').def(creature.species);
+    this.naming = this.selected(ctx);
     this.name.value = named(creature.name, def) ? creature.name : '';
     this.name.focused = true;
   }
-  finishName(ctx: PanelContext): Command | null {
+  finishName(): Command | null {
     this.name.focused = false;
-    const id = this.selected(ctx);
+    const id = this.naming;
     const value = normalizeName(this.name.value);
     return id === 0 || value.length === 0 ? null : { type: 'NameAnimal', animalId: id, name: value };
+  }
+  /** Another row chosen, or none left: a name half typed, a number and a choice of training were for the row before. */
+  closeEditors(): void {
+    this.name.focused = false;
+    this.capEditor = null;
+    this.trainChoice = null;
   }
   startTrain(ctx: PanelContext): void {
     this.capEditor = null;
@@ -595,6 +604,7 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
         { title: str.get('ui.animals.col.where'), width: whereCols }, { title: str.get('ui.animals.col.state'), width: doingCols }],
     cells, panel.list, (i) => {
       // A Wild row goes to its animal, as a click on a dwarf's row in a list chooses it.
+      if (i !== panel.list.selected) panel.closeEditors();
       panel.follow = 0;
       panel.list.selected = i;
       if (panel.tab === 1) panel.goTo(ctx, i);
@@ -616,6 +626,7 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
   for (const line of detail) { label(s, col, row, line, { fg: detailFg, width, keys: false }); row += 1; }
   separator(s, col, row, width); row += 1;
   if (groups.length === 0) {
+    panel.closeEditors();
     const idle = (text: string): void => { label(s, col, row, text, { fg: s.theme.dim, width, keys: false, relabel: true }); row += 1; };
     if (panel.tab === 0) {
       idle(str.get('ui.animals.actions1'));

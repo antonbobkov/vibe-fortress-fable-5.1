@@ -181,7 +181,7 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'saw_death': return s(event, 'faction') === 'fortress' &&
       registry.table<{ id: string; flags?: { summoned?: boolean } }>('creatures').byIndex(n(event, 'species'))?.flags?.summoned !== true;
     case 'masterwork_lost': return n(event, 'quality') === 5 && n(event, 'crafterId') !== 0;
-    case 'was_wounded': return ['serious', 'severe', 'critical'].includes(s(event, 'severity'));
+    case 'was_wounded': return ['serious', 'grievous'].includes(s(event, 'severity'));
     // 18 § Great beasts: how the visit ended.
     case 'beast_went_away': return ['left', 'sated'].includes(s(event, 'outcome')) && n(event, 'killed') === 0;
     case 'beast_driven_off': return s(event, 'outcome') === 'driven_off';
@@ -326,6 +326,12 @@ function workshopCentre(ctx: TickContext, workshopId: number): number {
 /** 10 § The lingering: the thoughts whose `{name}` is the dead dwarf's. */
 const NAMES_THE_DEAD: readonly string[] = ['saw_a_lingerer', 'saw_my_friend_again', 'friend_at_rest', 'talked_at_the_dead', 'slept_by_the_dead'];
 
+/** One thing or animal with its article ("a short sword", "an ox"); what is not counted ("salt") or comes as a pair ("boots") stands bare. */
+function oneOf(row: { readonly name: string; readonly plural?: string }): string {
+  if (row.plural === row.name || (row.plural === undefined && row.name.endsWith('s'))) return row.name;
+  return `${/^[aeiou]/iu.test(row.name) ? 'an' : 'a'} ${row.name}`;
+}
+
 /**
  * A thought's detail, the word its text names: `smelled_smokehouse`'s `{meat}`, the species of the
  * smoked meat ("boar"), or the material's name when it is no species' meat; the dead's name of a wake
@@ -334,8 +340,9 @@ const NAMES_THE_DEAD: readonly string[] = ['saw_a_lingerer', 'saw_my_friend_agai
 export function thoughtDetail(def: ThoughtDef, event: GameEvent, ctx: TickContext): string | undefined {
   if (def.id === 'left_one_there') return (event['left'] as readonly string[]).join(', ').replace(/, ([^,]*)$/u, ' and $1');
   if (def.id === 'went_for_it') {
-    const named = (table: string): string | undefined => ctx.registry.table<{ id: string; name: string }>(table).byId(s(event, 'sought'))?.name;
-    return named('materials') ?? named('creatures') ?? named('items') ?? s(event, 'sought');
+    const named = (table: string): { name: string; plural?: string } | undefined => ctx.registry.table<{ id: string; name: string; plural?: string }>(table).byId(s(event, 'sought'));
+    const thing = named('creatures') ?? named('items');
+    return named('materials')?.name ?? (thing === undefined ? s(event, 'sought') : oneOf(thing));
   }
   if (event.type === 'CaptiveHeld' || (event.type === 'CaptiveReturned' && !HIS_OWN.includes(def.id))) return ctx.world.entities.get(n(event, 'dwarfId'), C.Creature)?.name ?? '';
   if (def.id === 'kept_the_wake') return s(event, 'wake');

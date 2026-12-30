@@ -54,7 +54,7 @@ Typed arrays are written raw with their element type in the section name (`map.k
 - `legends` — key: fortress id; value: the legend record (see 24 UI).
 - `settings` — key: `settings`; value: player settings (the music's on/off and volume, the Intro at launch and Intro style settings, whether the intro has played at a launch and whether the tutorial has been offered among them) and keymap overrides (`{ binding, spec }`, the binding named by its context and action; an override saved under its context and default key, or as `{ index, spec }`, by an earlier version is still read, `02-systems/24-ui-and-input.md` § Settings); key: `loadouts`; value: the saved embark loadouts, a list of `{ name, supplies: [{ entry, count }], skills: [{ <skill id>: level }] }` by content id (`02-systems/02-embark-and-loadout.md` § Loadouts). A loadout without a name, a malformed line and a repeated name are dropped on reading.
 
-Save ids: `manual-<unixMs>`, `auto-<year>-<season>`, `snapshot-<n>`, `final-<fortressSlug>`.
+Save ids: `manual-<unixMs>`, `auto-<year>-<season>`, `snapshot-<n>`, `final-<fortressSlug>`, numbered from the second ended hall of one name on.
 
 ## Autosave and snapshots
 
