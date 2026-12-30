@@ -3,7 +3,7 @@
  * · [a] all on/off") and `11` § Player-facing behavior. Rows are the dwarves, columns the labors of
  * `labors.json` under two-letter heads; the columns that do not fit scroll with `←`/`→` while the
  * panel is open. A click submits `SetLabor`; a shift-click sets the whole column to the opposite of
- * "every dwarf has it"; `[a]` does the same for the selected dwarf's row (D-077).
+ * "every grown dwarf has it"; `[a]` does the same for the selected dwarf's row (D-077).
  *
  * The panel is the quick view; `Enter` (or a click on its last row) opens the labor manager, the
  * full-window screen with every column, the priorities and the templates (UI audit M5, D-246).
@@ -13,9 +13,10 @@
 import type { Command } from '@core/commands';
 import type { EntityId } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
+import type { DwarvesReader } from '@systems/dwarves';
 import type { JobsReader } from '@systems/jobs';
 import type { Surface } from '../surface';
-import { captionButtons, clampList, label, separator, toggleGlyph } from '../widgets';
+import { captionButtons, clampList, CursorHold, label, separator, toggleGlyph } from '../widgets';
 import { ownKeyRun, type PanelContext } from './context';
 import { dwarvesOf, nameOf } from './units';
 import { cellPortrait, cellToggle, graphics, rowMark } from './gfx';
@@ -54,6 +55,23 @@ export class LaborsPanel {
   firstColumn = 0;
   /** The first dwarf row shown; the grid scrolls to keep the selected row in view (Q13). */
   firstRow = 0;
+  /** The cursor keeps its dwarf while others die, leave or arrive. */
+  private readonly hold = new CursorHold<EntityId>();
+
+  /** The dwarves in row order, the cursor brought back to its dwarf's row. */
+  rows(ctx: PanelContext): readonly EntityId[] {
+    const dwarves = dwarvesOf(ctx);
+    const at = { selected: this.selectedRow, scroll: this.firstRow };
+    this.hold.follow(at, dwarves);
+    this.selectedRow = at.selected;
+    this.firstRow = at.scroll;
+    return dwarves;
+  }
+
+  /** The cursor's dwarf. */
+  selected(ctx: PanelContext): EntityId | undefined {
+    return this.rows(ctx)[this.selectedRow];
+  }
 
   labors(ctx: PanelContext): string[] {
     return ctx.registry.table<{ id: string }>('labors').ids().slice();
@@ -70,15 +88,16 @@ export class LaborsPanel {
 
   /** Shift-click: the whole column. */
   toggleColumn(ctx: PanelContext, labor: string): Command[] {
-    const dwarves = dwarvesOf(ctx);
+    // Children take no labors (11 § Labors): they neither hold the column open nor are asked.
+    const dwarves = dwarvesOf(ctx).filter((d) => !isChild(ctx, d));
     const on = !dwarves.every((d) => this.enabled(ctx, d, labor));
     return dwarves.map((d) => ({ type: 'SetLabor', dwarfId: d, labor, on }));
   }
 
   /** `[a]`: every labor of the selected dwarf. */
   toggleRow(ctx: PanelContext): Command[] {
-    const dwarf = dwarvesOf(ctx)[this.selectedRow];
-    if (dwarf === undefined) return [];
+    const dwarf = this.selected(ctx);
+    if (dwarf === undefined || isChild(ctx, dwarf)) return [];
     const labors = this.labors(ctx);
     const on = !labors.every((l) => this.enabled(ctx, dwarf, l));
     return labors.map((labor) => ({ type: 'SetLabor', dwarfId: dwarf, labor, on }));
@@ -92,13 +111,17 @@ export class LaborsPanel {
   }
 
   move(delta: number, ctx: PanelContext): void {
-    const n = dwarvesOf(ctx).length;
+    const n = this.rows(ctx).length;
     this.selectedRow = Math.max(0, Math.min(Math.max(0, n - 1), this.selectedRow + delta));
   }
 
   scroll(delta: number): void {
     this.firstColumn = Math.max(0, this.firstColumn + delta);
   }
+}
+
+function isChild(ctx: PanelContext, dwarf: EntityId): boolean {
+  return ctx.readers.has('10') && ctx.readers.of<DwarvesReader>('10').isChild(dwarf);
 }
 
 /** "Ketil I.": the given name and the family initial. */
@@ -129,7 +152,7 @@ export function drawLaborsPanel(s: Surface, rect: Rect, panel: LaborsPanel, ctx:
       for (const c of panel.toggleColumn(ctx, l)) ctx.submit(c);
     });
   });
-  const dwarves = dwarvesOf(ctx);
+  const dwarves = panel.rows(ctx);
   const height = Math.max(1, rect.rows - 4 - headRows);
   const rows = { selected: panel.selectedRow, scroll: panel.firstRow };
   clampList(rows, dwarves.length, height);
@@ -162,5 +185,5 @@ export function drawLaborsPanel(s: Surface, rect: Rect, panel: LaborsPanel, ctx:
   label(s, rect.col + 1, row + 1, strings.get('ui.labors.help1'), { fg: t.dim, width: rect.cols - 2 });
   captionButtons(s, rect.col + 1, row + 2, strings.get('ui.labors.help2'), [ownKeyRun(ctx, 'a')], { fg: t.dim, width: rect.cols - 2 });
   label(s, rect.col + 1, row + 3, strings.get('ui.labors.manager'), { width: rect.cols - 2 });
-  s.hit({ col: rect.col + 1, row: row + 3, cols: rect.cols - 2, rows: 1 }, () => ctx.laborManager?.({ focus: dwarves[panel.selectedRow] }));
+  s.hit({ col: rect.col + 1, row: row + 3, cols: rect.cols - 2, rows: 1 }, () => ctx.laborManager?.({ focus: panel.selected(ctx) }));
 }

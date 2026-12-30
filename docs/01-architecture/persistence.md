@@ -54,12 +54,12 @@ Typed arrays are written raw with their element type in the section name (`map.k
 - `legends` — key: fortress id; value: the legend record (see 24 UI).
 - `settings` — key: `settings`; value: player settings (the music's on/off and volume, the Intro at launch and Intro style settings, whether the intro has played at a launch and whether the tutorial has been offered among them) and keymap overrides (`{ binding, spec }`, the binding named by its context and action; an override saved under its context and default key, or as `{ index, spec }`, by an earlier version is still read, `02-systems/24-ui-and-input.md` § Settings); key: `loadouts`; value: the saved embark loadouts, a list of `{ name, supplies: [{ entry, count }], skills: [{ <skill id>: level }] }` by content id (`02-systems/02-embark-and-loadout.md` § Loadouts). A loadout without a name, a malformed line and a repeated name are dropped on reading.
 
-Save ids: `manual-<unixMs>`, `auto-<year>-<season>`, `snapshot-<n>`, `final-<fortressSlug>`, numbered from the second ended hall of one name on.
+Save ids: `manual-<unixMs>`, `auto-<year>-<season>` (numbered from the second hall that comes to that season of that year), `snapshot-<n>`, `final-<fortressSlug>`, numbered from the second ended hall of one name on.
 
 ## Autosave and snapshots
 
 - `F5` writes a manual save; `F9`, after confirmation, loads the newest manual save.
-- `SeasonChanged` records an autosave request; `InProcessHost.afterTick` takes it after the tick ends as `auto-<year>-<season>`. Rotation keeps the four written last, whichever fortress they are of, and deletes the others; the rolling snapshots overwrite the one written first.
+- `SeasonChanged` records an autosave request; `InProcessHost.afterTick` takes it after the tick ends as `auto-<year>-<season>`. A hall writes over an autosave of its own of that season only: where another hall (another seed, or another name) holds the id, it takes `auto-<year>-<season>-2`, and so on. Rotation keeps the four written last, whichever fortress they are of, and deletes the others; the rolling snapshots overwrite the one written first.
 - A manual save is never deleted automatically.
 - The Load screen lists manual saves and autosaves separately, with the header thumbnail, date, population and wealth.
 - The autosave of a season and its rolling snapshot are of one moment: their sections are taken and packed once, and the two differ in the header alone.

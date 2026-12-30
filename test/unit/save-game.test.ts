@@ -341,4 +341,25 @@ describe('T-M2-11 app: F5, F9, autosave, Continue', () => {
     expect(loaded.header.thumbnail?.cols).toBe(48);
     expect(loaded.header.thumbnail?.rows).toBe(27);
   }, 120_000);
+
+  it('a second hall in the same season of the same year leaves the first one\'s autosave; the same hall played again writes over its own', async () => {
+    const saves = new SaveManager(new MemoryStorage());
+    const autumn = async (seed: string): Promise<void> => {
+      const game = new Game({ canvas: new MockCanvas(), seed, registry, createCanvas: mockCanvasFactory(), width: 1280, height: 800, saves });
+      await game.start({ embark: 'default' });
+      const { season } = game.host.readers.calendar;
+      for (let n = 0; n < 200_000 && game.host.readers.calendar.season === season; n += 100) game.host.step(100);
+      game.host.step(2);
+      await game.settled();
+    };
+    const autos = async () => (await saves.list()).filter((s) => s.header.kind === 'auto').map((s) => [s.id, s.header.seed]);
+    await autumn('elder');
+    const own = (await autos())[0]?.[0] as string;
+    expect(own).toMatch(/^auto-\d+-\d$/);
+    await autumn('younger');
+    expect(await autos()).toEqual([[own, 'elder'], [`${own}-2`, 'younger']]);
+    await autumn('younger');
+    await autumn('elder');
+    expect(await autos()).toEqual([[own, 'elder'], [`${own}-2`, 'younger']]);
+  }, 240_000);
 });

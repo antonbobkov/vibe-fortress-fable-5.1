@@ -77,4 +77,28 @@ describe('T-1684 two held at one place', () => {
     expect(second).toBeDefined();
     expect(second.material).not.toBe('flax_cloth');
   }, LONG);
+
+  it('the chosen one is home or lost: [p] is for the other from then on, not for nobody', () => {
+    const h = campHall();
+    const [first, second] = h.fighters as [EntityId, EntityId];
+    h.ends({ taken: [first, second], standing: 4 });
+    h.raid('bandit_camp');
+    h.w.spawnItem('cloth', 'flax_cloth', h.w.index(42, 54, Z), 50, 1);
+    h.w.step(1);
+    const keep = (those: readonly EntityId[]): void => {
+      const state = h.system().serialize() as SortiesStateV1;
+      h.system().deserialize({ ...state, held: state.held!.filter((x) => those.includes(x.id)).map((x) => ({ ...x, ransom: { good: 'cloth', material: 'flax_cloth', count: 5, asked: h.w.tick } })) }, undefined as never);
+    };
+    keep([first, second]);
+    const sent: Command[] = [];
+    const panel = new SortiesPanel();
+    const ctx = { ...h.words(), submit: (c: Command) => { sent.push(c); }, notice: () => {}, ownKey: (key: string) => { panel.key(ctx, press(key)); } } as unknown as PanelContext;
+    const s = surface(46, 70);
+    drawSortiesPanel(s, { col: 0, row: 0, cols: 46, rows: 70 }, panel, ctx);
+    panel.key(ctx, press('↑'));
+    expect(panel.captive).toBe(second);
+    keep([first]);
+    panel.key(ctx, press('p'));
+    expect(sent).toEqual([{ type: 'PayRansom', dwarfId: first }]);
+  }, LONG);
 });

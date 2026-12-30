@@ -204,9 +204,11 @@ export class TradeSessionScreen implements Screen {
    */
   private workOut(side: 'merchant' | 'fortress'): GoodsColumn {
     const stacks = this.rawGoods(side);
-    // A stack that has grown less while the screen was hidden, a cloth of it taken for a wound, is offered as it is now.
+    // A stack that has grown less while the screen was hidden, a cloth of it taken for a wound, is offered as it is now; one that is gone, not at all.
     const chosen = side === 'merchant' ? this.take : this.give;
     for (const { id, count } of stacks) if ((chosen.get(id) ?? 0) > count) chosen.set(id, count);
+    const here = new Set(stacks.map((stack) => stack.id));
+    for (const id of [...chosen.keys()]) if (!here.has(id)) chosen.delete(id);
     const groups = new Map<string, GoodsRow & { members: GoodsMember[] }>();
     for (const row of stacks) {
       const group = groups.get(row.key);
@@ -263,11 +265,12 @@ export class TradeSessionScreen implements Screen {
   setQuantity(side: 'merchant' | 'fortress', id: EntityId, value: number): void {
     const row = this.column(side).rowOf.get(id);
     if (!row) return;
+    this.notice = null;
     // 20 § Old work: an ill-omened artifact is never part of an offer.
     if (value > 0 && side === 'fortress' && this.refused(row)) { this.notice = this.strings.get('ui.trade.ill_omened'); return; }
     const quantity = Math.max(0, Math.min(row.count, Math.round(value)));
     // 08 § Pastures and feeding: a grazer that no pasture of ours feeds starves, said when it is taken.
-    if (quantity > 0 && side === 'merchant') this.notice = noGrassText(this.host.readers, this.strings, this.occupantSpecies(id)) ?? this.notice;
+    if (quantity > 0 && side === 'merchant') this.notice = noGrassText(this.host.readers, this.strings, this.occupantSpecies(id));
     const chosen = side === 'merchant' ? this.take : this.give;
     let remaining = quantity;
     for (const member of row.members) {

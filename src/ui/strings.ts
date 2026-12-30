@@ -2497,6 +2497,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.stocks.depot_carried': '{n} carried: what dwarves wear or carry cannot go to the depot.',
   'ui.stocks.depot_carried_all': 'None picked, {n} carried: what dwarves wear or carry cannot go to the depot.',
   'ui.stocks.depot_sent': '{n|good|goods} marked for {depot}.',
+  'ui.stocks.depot_all_gone': 'Nothing goes to the depot: the goods picked are used up or taken.',
+  'ui.stocks.depot_down': 'Nothing goes to the depot: it no longer stands.',
   'ui.stocks.depot_pick_left': '[t] move {n} ({left} rotten left)',
   // 07 § Farm plots: a category's pick keeps the seeds of the farm plots' next sowing.
   'ui.stocks.depot_pick_kept': '[t] move {n} ({kept} {kept|!seed|!seeds} kept)',

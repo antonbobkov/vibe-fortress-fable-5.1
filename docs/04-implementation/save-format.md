@@ -118,7 +118,7 @@ The header's play time is simulated time since embark at 1×: `(tick − embarkT
 
 ## Snapshots and ids
 
-Save ids: `manual-<unixMs>`, `auto-<year>-<season>`, `snapshot-<n>` (n = 0..3 rolling, written on `SeasonChanged` after the autosave), `final-<fortressSlug>` (`final-<fortressSlug>-2` and on when a legend or a save has it: an earlier hall of that name, or the same one resumed and ended again). The Load screen groups by kind. Deleting the four `snapshot-*` entries happens only by rolling; the player deletes manual saves explicitly.
+Save ids: `manual-<unixMs>`, `auto-<year>-<season>` (`auto-<year>-<season>-2` and on while a save of another hall, by seed or name, has it), `snapshot-<n>` (n = 0..3 rolling, written on `SeasonChanged` after the autosave), `final-<fortressSlug>` (`final-<fortressSlug>-2` and on when a legend or a save has it: an earlier hall of that name, or the same one resumed and ended again). The Load screen groups by kind. Deleting the four `snapshot-*` entries happens only by rolling; the player deletes manual saves explicitly.
 
 ## Export file
 

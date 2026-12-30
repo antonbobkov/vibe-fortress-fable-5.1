@@ -5221,7 +5221,7 @@ export class FortressScreen implements Screen {
         if (letter === 'a') return submit(this.labors.toggleRow(ctx));
         // U-06: the labor manager, with the cursor on the selected dwarf.
         if (k === 'Enter') {
-          ctx.laborManager?.({ focus: dwarvesOf(ctx)[this.labors.selectedRow] });
+          ctx.laborManager?.({ focus: this.labors.selected(ctx) });
           return true;
         }
         return false;
