@@ -1252,9 +1252,10 @@ export class AnnouncementLog {
   /**
    * Map an event through the registry and append it; `null` when the event has no row. A blow
    * (`AttackResolved`) is its own line, a note; the fortress's engagement line is {@link engage}'s.
+   * `told` is `UiState.onceTold`: a `once` row joins it, so a loaded hall does not hear it again.
    */
-  announce(event: GameEvent, readers: ReaderSet, tick: number): Announced | null {
-    const done = this.announceLine(event, readers, tick);
+  announce(event: GameEvent, readers: ReaderSet, tick: number, told: string[] = []): Announced | null {
+    const done = this.announceLine(event, readers, tick, told);
     if (done === null) return null;
     // T-679: every line keeps a place to go to and what it names, as far as the event tells them.
     const line = done.line;
@@ -1343,7 +1344,7 @@ export class AnnouncementLog {
     this.history.verminTaken = [];
   }
 
-  private announceLine(event: GameEvent, readers: ReaderSet, tick: number): Announced | null {
+  private announceLine(event: GameEvent, readers: ReaderSet, tick: number, told: string[]): Announced | null {
     const fields = event as unknown as Record<string, unknown>;
     // 16 § Kills and loot: a fortress dwarf's death line that named its killer is the kill's only line.
     if (event.type === 'KillRecorded' && typeof fields['victimId'] === 'number' && this.killsTold.delete(fields['victimId'])) return null;
@@ -1508,8 +1509,9 @@ export class AnnouncementLog {
       if (kind === 'restless_dead' && tick - (this.restlessBlows.get(Number(creatureId)) ?? -Infinity) > LOG_ENGAGEMENT_TICKS) return null;
     }
     if (spec.once === true) {
-      if (this.seen.has(event.type)) return null;
+      if (this.seen.has(event.type) || told.includes(event.type)) return null;
       this.seen.add(event.type);
+      told.push(event.type);
     }
     let key = spec.keyField === undefined ? spec.stringKey : `${spec.stringKey}.${String(fields[spec.keyField])}`;
     // 06 § Registrations: a word of the ice only on a map whose outdoor water froze since the last spring line, and of the river only where one runs (T-1852).
@@ -3722,11 +3724,6 @@ export class AnnouncementLog {
   /** The last `n` lines, oldest first (the strip shows the newest at the bottom). */
   tail(n: number): LogLine[] {
     return this.lines.slice(Math.max(0, this.lines.length - n));
-  }
-
-  /** "The `once` rows already announced", for a load to restore. */
-  markSeen(type: string): void {
-    this.seen.add(type);
   }
 }
 

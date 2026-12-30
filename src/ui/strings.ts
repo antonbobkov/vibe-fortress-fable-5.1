@@ -3116,6 +3116,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.pick.source.wyrmscale': 'from killing a magma wyrm',
   'ui.orders.pick.source.hollow_ichor': 'from killing a hollow stalker',
   'ui.orders.pick.source.blasting_oil': 'from a trader, now and then',
+  'ui.orders.pick.source.nitre': 'from dung and potash in a nitre bed: [b] Special',
+  'ui.orders.pick.source.brightleaf': 'from gathering outdoors',
+  'ui.orders.pick.source.reed': 'from gathering at the water',
+  'ui.orders.pick.source.soil_load': 'from digging clay, sand or peat',
   // A placed workshop whose build has waited more than a day: how long, and why (`src/ui/job-wait.ts`).
   'ui.orders.pick.days.one': '1 day',
   'ui.orders.pick.days.many': '{n} days',
