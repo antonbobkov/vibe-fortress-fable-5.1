@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { regionSpec } from '@app/headless';
 import { C } from '@core/components';
+import { TileKind } from '@core/map3d';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { battlefieldBandTiles } from '@systems/threats/risings';
 import { RESTLESS_LEASH } from '@systems/threats/constants';
@@ -37,5 +38,27 @@ describe('T-1733 a restless dead with a dwarf in reach', () => {
     alone.step(4 * TICKS_PER_HOUR);
     expect(alone.events('RestlessRose').length).toBe(1);
     expect(alone.events('RestlessNear')).toEqual([]);
+  });
+
+  it('says nothing of one who is down in the hall under the field, with rock between (play-test 64)', () => {
+    const w = autumn('t1733-under');
+    const map = w.map;
+    const band = (['n', 's', 'e', 'w'] as const).flatMap((edge) => battlefieldBandTiles(map, edge));
+    const down = 4;
+    const cells = band.filter((_, k) => k % 6 === 0)
+      .map((at) => w.index(map.xOf(at), map.yOf(at), map.zOf(at) - down))
+      .filter((at) => map.kindAt(at) === TileKind.Wall && map.kindAt(at + map.w * map.h) === TileKind.Wall);
+    expect(cells.length).toBeGreaterThan(40);
+    for (const at of cells) {
+      w.digRoom(map.xOf(at), map.yOf(at), map.zOf(at), 1, 1);
+      w.spawnDwarf({ at });
+    }
+    w.step(4 * TICKS_PER_HOUR);
+    const rose = w.events('RestlessRose');
+    expect(rose.length).toBe(1);
+    const first = Number(rose[0]!['tile']);
+    const reach = (at: number): number => Math.max(Math.abs(map.xOf(first) - map.xOf(at)), Math.abs(map.yOf(first) - map.yOf(at)), Math.abs(map.zOf(first) - map.zOf(at)));
+    expect(cells.some((at) => reach(at) <= RESTLESS_LEASH), 'somebody is under it, near enough').toBe(true);
+    expect(w.events('RestlessNear')).toEqual([]);
   });
 });

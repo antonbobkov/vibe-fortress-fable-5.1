@@ -116,6 +116,24 @@ describe('T-NEW what holds a job with no path', () => {
     expect(says(y, 'channel', w.index(52, 50, Z - 2))).toContain('There is air between them: cut a stair down through the rock beside it, [d] [w].');
   });
 
+  it('with air up to the higher level it names both stairs: up stairs alone lead nowhere (play-test 64)', () => {
+    const y = yard('no-way-air-up');
+    const { w } = y;
+    const rock = w.map.materialAt(w.index(0, 0, Z - 2));
+    for (let x = 50; x <= 53; x += 1) { const t = w.index(x, 50, Z + 2); w.carve(t, TileKind.Floor, rock); w.discover(t); }
+    const above = w.index(52, 50, Z + 2);
+    const both = 'There is air between them: build up stairs below and down stairs right over them, [b] Constructions.';
+    expect(says(y, 'channel', above)).toContain(both);
+    // What the line asks for, and the half of it that used to be all it asked for.
+    w.carve(w.index(49, 50, Z), TileKind.StairsUp, rock);
+    w.carve(w.index(49, 50, Z + 1), TileKind.StairsUpDown, rock);
+    w.step(2);
+    expect(w.reachable(w.index(48, 50, Z), above)).toBe(false);
+    w.carve(w.index(49, 50, Z + 2), TileKind.StairsDown, rock);
+    w.step(2);
+    expect(w.reachable(w.index(48, 50, Z), above)).toBe(true);
+  });
+
   it('names a forbidden tile, and keeps the general help when more than two things hold it', () => {
     const y = yard('no-way-forbidden');
     const { w } = y;

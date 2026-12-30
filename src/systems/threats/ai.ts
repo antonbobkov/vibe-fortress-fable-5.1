@@ -36,6 +36,9 @@ import {
   RESTLESS_LEASH,
   RETREAT_LOSS_PERCENT,
   RETREAT_STUCK_TICKS,
+  RETREAT_FOUGHT_DAYS,
+  RETREAT_FOUGHT_NEAR,
+  RETREAT_FOUGHT_TILES,
   RETREAT_GIVE_UP_DAYS,
   RISEN_FOLLOW_TILES,
   RISEN_LOOK_TICKS,
@@ -659,6 +662,26 @@ function leaveBehind(m: EntityId, H: Hostile, P: Party, ctx: TickContext): void 
 }
 
 /**
+ * 18 § Party AI, Retreat: whether the hall is at a party that has no way home (its two days were up, and the
+ * rest of it was gone from under the blows: play-test 64): a dwarf has one of it that is cut off for a quarry,
+ * and stands right by it or has it in sight. For `RETREAT_FOUGHT_DAYS` more at the most.
+ */
+function beset(P: Party, ctx: TickContext): boolean {
+  if (ctx.tick - P.stateSince >= (RETREAT_GIVE_UP_DAYS + RETREAT_FOUGHT_DAYS) * TICKS_PER_DAY) return false;
+  const { entities, services, map } = ctx.world;
+  for (const d of entities.with(C.Brain, C.Position)) {
+    const m = services.combat?.targetOf(d) ?? 0;
+    if (m === 0 || !P.members.includes(m) || !inParty(entities, m) || hasWayOut(m, ctx)) continue;
+    const from = positionOf(d, ctx);
+    const at = positionOf(m, ctx);
+    if (from < 0 || at < 0) continue;
+    const far = chebyshevDist(from, at, map);
+    if (far <= RETREAT_FOUGHT_NEAR || (far <= RETREAT_FOUGHT_TILES && ctx.readers.pathing.lineOfSight(from, at))) return true;
+  }
+  return false;
+}
+
+/**
  * § Party AI, Retreat: its time to leave is over and it never came to the edge: it is gone. From a place with no way out
  * nothing of the hall's goes with it: what it had taken lies where it stood.
  */
@@ -1152,7 +1175,7 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
   // § Shut in: whom the hall's own works keep from the way home has no such end.
   const kept = P.state === 'retreat' && shutInThink(partyId, P, ctx);
   if (entities.get(partyId, C.Party)?.state === 'gone') return;
-  if (P.state === 'retreat' && ctx.tick - P.stateSince >= RETREAT_GIVE_UP_DAYS * TICKS_PER_DAY) {
+  if (P.state === 'retreat' && ctx.tick - P.stateSince >= RETREAT_GIVE_UP_DAYS * TICKS_PER_DAY && !beset(P, ctx)) {
     const remaining = P.members.filter((m) => inParty(entities, m) && !(kept && isShutIn(P, m)));
     if (remaining.length > 0) {
       for (const m of remaining) {
@@ -1507,7 +1530,7 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   const down = senseless(entities, m);
   // A great beast is its whole party: its time to go home begins when it can walk.
   if (down && P?.purpose === 'beast' && P.state === 'retreat') P.stateSince = ctx.tick;
-  if (P?.state === 'retreat' && ctx.tick - P.stateSince >= RETREAT_GIVE_UP_DAYS * TICKS_PER_DAY && inParty(entities, m) && !isShutIn(P, m)) {
+  if (P?.state === 'retreat' && ctx.tick - P.stateSince >= RETREAT_GIVE_UP_DAYS * TICKS_PER_DAY && inParty(entities, m) && !isShutIn(P, m) && !beset(P, ctx)) {
     if (down) leaveBehind(m, H, P, ctx);
     else vanish(m, H.partyId, P, ctx);
     return;

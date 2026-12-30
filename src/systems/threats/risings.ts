@@ -191,7 +191,8 @@ function standUp(host: RisingHost, row: RisingRow, tile: TileIndex): EntityId {
   const p = row.id === RESTLESS && target !== 0 ? ctx.world.entities.get(target, C.Position) : undefined;
   if (p !== undefined) {
     const at = ctx.world.map.index(p.x, p.y, p.z);
-    if (withinLeash({ tile, reach: RESTLESS_LEASH }, at, ctx)) ctx.emit({ type: 'RestlessNear', id, targetId: target, tile: at });
+    // Within its reach and in its sight: it lets go of one behind rock at its first think.
+    if (withinLeash({ tile, reach: RESTLESS_LEASH }, at, ctx) && ctx.readers.pathing.lineOfSight(tile, at)) ctx.emit({ type: 'RestlessNear', id, targetId: target, tile: at });
   }
   return id;
 }
