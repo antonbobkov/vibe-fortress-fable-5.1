@@ -525,11 +525,13 @@ export class TradeSessionScreen implements Screen {
           label(surface, scarceCol, y + 1, this.strings.get(mark, { n: fed ?? 0 }), { fg: t.alert, width: col + width - 1 - scarceCol });
           if (oil || ends || fed !== null) surface.tooltip({ col: scarceCol, row: y + 1, cols: col + width - 1 - scarceCol, rows: 1 }, this.strings.get(mark, { n: fed ?? 0 }));
         }
+        // Its row is the chosen one from then on, for the keys and for a click on `[a] all`.
+        const focus = (): void => { this.side = side; state.selected = i; };
         const cells = keyCells(surface, caption, captionOptions);
         const minus = cells.find((c) => c.key === '-');
         const plus = cells.find((c) => c.key === '+');
-        if (minus !== undefined) surface.hit({ col: col + words + minus.from, row: y + 1, cols: minus.cols, rows: 1 }, () => this.setQuantity(side, row.id, q - 1));
-        if (plus !== undefined) surface.hit({ col: col + words + plus.from, row: y + 1, cols: plus.cols, rows: 1 }, () => this.setQuantity(side, row.id, q + 1));
+        if (minus !== undefined) surface.hit({ col: col + words + minus.from, row: y + 1, cols: minus.cols, rows: 1 }, () => { focus(); this.setQuantity(side, row.id, q - 1); });
+        if (plus !== undefined) surface.hit({ col: col + words + plus.from, row: y + 1, cols: plus.cols, rows: 1 }, () => { focus(); this.setQuantity(side, row.id, q + 1); });
         if (minus !== undefined) {
           const digits = col + words + minus.from + minus.cols + 1;
           surface.hit({ col: digits, row: y + 1, cols: Math.max(1, String(q).length), rows: 1 }, () => {

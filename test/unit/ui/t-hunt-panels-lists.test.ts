@@ -223,6 +223,21 @@ describe('the trade screen, hidden while time runs', () => {
     h.screen.pointerDown({ col: (lines[row] as string).indexOf('[+]') + 1, row, button: 0, shift: false, ctrl: false, alt: false, meta: false });
     expect(h.screen.notice).toBeNull();
   });
+
+  it('a click on [+] chooses its row, so [a] all after it marks that good and not another', () => {
+    const h = session('panels-trade-focus');
+    const lines = h.lines();
+    const rows = lines.flatMap((l, row) => (l.includes('[+]') ? [row] : []));
+    const row = rows[1] as number;
+    h.screen.pointerDown({ col: (lines[row] as string).lastIndexOf('[+]') + 1, row, button: 0, shift: false, ctrl: false, alt: false, meta: false });
+    expect([...h.screen.give.keys()]).toHaveLength(1);
+    h.lines();
+    h.screen.key(press('Home'));
+    expect([...h.screen.give.values()].reduce((a, b) => a + b, 0)).toBe(0);
+    h.screen.key(press('a'));
+    expect(h.screen.take.size).toBe(0);
+    expect([...h.screen.give.values()]).toEqual([1]);
+  });
 });
 
 describe('the orders, while one of them is done', () => {

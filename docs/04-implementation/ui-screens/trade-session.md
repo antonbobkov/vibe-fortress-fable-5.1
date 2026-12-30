@@ -54,6 +54,6 @@ Rules of the display:
 - `Gift` requires the left quantities to be all zero.
 - `Offer`, `Gift` and `Close` are commands that are applied on a tick. The modal keeps the game paused and advances exactly one command tick for each trade action.
 - Keyboard: arrows move within a column, `Tab` switches, `+`/`-` change by 1 (`Shift` by 10), `Home`/`End` set 0/max, `[a]` sets all of the row, or none when all of it is chosen.
-- Mouse: click a row to focus, click `[+]`/`[-]`, drag on the quantity to scrub.
+- Mouse: click a row to focus, click `[+]`/`[-]` (which focus their row too), drag on the quantity to scrub.
 
 The prices and valuations end under the last letter of their heading, so that the figures stand under each other by their units. At 80 columns each heading remains within its own goods column, with a blank cell before the next column. When the right heading's full label does not fit it says "their value"; an abbreviated or clipped heading registers a tooltip containing the full heading and "their valuation". Reduce spacing and then labels to preserve every number. A compact title reserves the trading skill and reputation at the right and clips the broker caption with a full-title tooltip; compact totals keep all three amounts and the margin visible, with the full valuation explanation in a tooltip. Wider screens retain the full labels where they fit.
