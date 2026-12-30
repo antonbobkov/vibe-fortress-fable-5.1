@@ -309,6 +309,9 @@ export const HINT_FOOD_DAYS_PER_ITEM = 4;
 export const ROOM_WAIT_IDLE = 10;
 export const ROOM_WAIT_THINGS = 300;
 export const ROOM_WAIT_KINDS = 3;
+/** In a small hall fewer do: this share of its dwarves idle, and this many things waiting for each of them. */
+export const ROOM_WAIT_IDLE_SHARE = 1 / 3;
+export const ROOM_WAIT_THINGS_EACH = 6;
 /** The drink line and the stock bar's colour: the hall's drink is below this many days of its drinking. */
 export const DRINK_LOW_DAYS = 5;
 /** Days one drink slakes one dwarf, by the UI's drink line (a drink takes the thirst of two and a half days; 12's kept food counts three). */

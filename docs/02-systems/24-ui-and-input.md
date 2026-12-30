@@ -570,6 +570,7 @@ This entire document.
 | `LOG_ENGAGEMENT_TICKS` | 300 | The fortress's engagement line stays open while its blows come within this many ticks of each other (six hours); a blow after a longer quiet opens a new one (*unmeasured*) |
 | `LOG_ENGAGEMENT_SAME_TICKS` | 600 | A blow between two the engagement line already names only refreshes it for this long after its last blow (half a day) (*unmeasured*) |
 | `ROOM_WAIT_IDLE`, `ROOM_WAIT_THINGS` | 10, 300 | The Units and Jobs panels, and `hint_no_room` once, say that things wait for room with this many dwarves idle and this many things (stacks) waiting (11 § Hauling; *unmeasured*) |
+| `ROOM_WAIT_IDLE_SHARE`, `ROOM_WAIT_THINGS_EACH` | 1/3, 6 | The same in a small hall: this share of its dwarves idle, and this many things for each of them, where that is less (play-test 65: 5 of 7 idle beside 99 things, 8 of 15 beside 97) |
 | `ROOM_WAIT_KINDS` | 3 | The kinds of thing they name, the most first |
 | `FIGHT_QUIET_TICKS` | 1200 | A fight ends after this many ticks (a day) with no blow of it; its first death pauses and its later ones do not (§ Announcements and the log, Deaths in a fight) (*unmeasured*) |
 | `LIGHTNING_FIRE_TICKS` | 20 | A `FireStarted` within this many ticks (two materials ticks) of a `LightningStrike` on its tile is that strike's fire, which has no line until it spreads (05 § Player-facing behavior) |
