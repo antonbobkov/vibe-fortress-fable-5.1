@@ -98,3 +98,5 @@ So that is no fault of the door. A squad on Active that sees foes outside goes o
 - Whether soldiers should come up from their posts to a raider already in the hall. In Craghearth none did. That is what their order says, and with the gate shut in time it does not arise there.
 
 After the sweep one line was changed that no fight can tell: a search that ran into its limit is not made again in the same tick.
+
+**Gates.** CI run 52779103940 on fa1e66456, green; e2e: 70 passed. No golden and no world hash changed.
