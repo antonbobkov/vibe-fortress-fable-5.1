@@ -241,7 +241,7 @@ function keepTraps(w: TestWorld, sites: readonly [string, number][], ours: Map<n
 async function hall(seed: string, peril: number, years: number, arm: string): Promise<void> {
   const [gate = '', ...on] = arm.split('+');
   switches(on);
-  const keep = process.env['T_STATES'] === '1';
+  const keep = process.env['T_STATES'] === '1' && on.length === 0;
   mkdirSync(`${OUT}/states`, { recursive: true });
   const w = threeYearsWorld(seed, peril);
   const { game } = w;
