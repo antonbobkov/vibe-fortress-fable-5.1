@@ -20,8 +20,8 @@ import { zoneName, zonesByNumber } from '../messages';
 import type { PastureFeed } from '../pasture';
 import { feedsText, overGrazed, pastureFeed } from '../pasture';
 import type { Surface } from '../surface';
-import { button, label } from '../widgets';
-import { assignPasture } from './animals';
+import { button, CursorHold, label, type ListState } from '../widgets';
+import { assignPasture, groupWords } from './animals';
 import { confirmThen, type PanelContext } from './context';
 
 /** Whether a creature is a tame grazer of the fortress, the one kind `AssignPasture` takes (08 § Pastures and feeding). */
@@ -69,7 +69,11 @@ export class PastureChoice {
   ids: readonly EntityId[] = [];
   /** How the prompt names them ("2 cows"); '' names the one animal as its view does ("the cow"). */
   words = '';
-  selected = 0;
+  /** The choice the cursor is on: it stays on its pasture while others are made or taken away. */
+  private readonly list: ListState = { selected: 0, scroll: 0 };
+  private readonly hold = new CursorHold<EntityId>();
+
+  get selected(): number { return this.list.selected; }
 
   /** The (first) animal it is open for; 0 while it is closed. */
   get animalId(): EntityId { return this.ids[0] ?? 0; }
@@ -84,7 +88,26 @@ export class PastureChoice {
     this.ids = [...ids];
     this.words = words;
     const now = ctx.readers.of<AnimalsReader>('08').pastureOf(this.animalId);
-    this.selected = Math.max(0, pastureOptions(ctx, this.ids).findIndex((o) => o.zoneId === now));
+    this.hold.release();
+    this.list.selected = Math.max(0, pastureOptions(ctx, this.ids).findIndex((o) => o.zoneId === now));
+    this.options(ctx);
+  }
+
+  /**
+   * The choices as they are now, for the animals that can still take one: time runs on while the picker is open, so one that
+   * has died, was sold or went wild is left out, and with none left the picker closes.
+   */
+  options(ctx: PanelContext): PastureOption[] {
+    const ids = this.ids.filter((id) => pastureGrazer(ctx.readers, id));
+    if (ids.length === 0) { this.close(); return []; }
+    if (ids.length !== this.ids.length) {
+      this.ids = ids;
+      if (this.words !== '') this.words = groupWords(ctx, ctx.readers.of<AnimalsReader>('08'), ids);
+    }
+    const options = pastureOptions(ctx, ids);
+    this.hold.follow(this.list, options.map((o) => o.zoneId));
+    this.list.selected = Math.min(this.list.selected, options.length - 1);
+    return options;
   }
 
   close(): void {
@@ -100,8 +123,9 @@ export class PastureChoice {
   }
 
   /** The choice made: `AssignPasture`, with its status line, and the picker closed. */
-  choose(ctx: PanelContext, index = this.selected): Command[] {
-    const option = pastureOptions(ctx, this.ids)[index];
+  choose(ctx: PanelContext, index?: number): Command[] {
+    const options = this.options(ctx);
+    const option = options[index ?? this.selected];
     const ids = this.ids;
     this.close();
     return option === undefined ? [] : assignPasture(ctx, ids, option.zoneId);
@@ -113,10 +137,11 @@ export class PastureChoice {
    */
   key(ctx: PanelContext, press: KeyPress, submit: (cmds: readonly Command[]) => void): boolean {
     const k = press.key;
-    const n = pastureOptions(ctx, this.ids).length;
+    const n = this.options(ctx).length;
+    if (n === 0) return false;
     if (k === 'ArrowUp' || k === '↑' || k === 'ArrowDown' || k === '↓') {
       const step = k === 'ArrowUp' || k === '↑' ? -1 : 1;
-      this.selected = (this.selected + step + n) % n;
+      this.list.selected = (this.selected + step + n) % n;
       return true;
     }
     if (k === 'Enter') { submit(this.choose(ctx)); return true; }
@@ -137,7 +162,8 @@ export function drawPastureChoice(s: Surface, rect: Rect, ctx: PanelContext, cho
   const width = rect.cols - 2;
   const bottom = rect.row + rect.rows;
   let row = rect.row;
-  if (row >= bottom) return;
+  const options = choice.options(ctx);
+  if (row >= bottom || options.length === 0) return;
   const id = choice.animalId;
   const creature = ctx.readers.entities.get(id, C.Creature);
   const species = ctx.readers.of<AnimalsReader>('08').def(creature?.species ?? 0)?.name ?? '';
@@ -145,7 +171,6 @@ export function drawPastureChoice(s: Surface, rect: Rect, ctx: PanelContext, cho
     : !hasOwnName(ctx.registry, creature) || creature === undefined ? ctx.strings.get('ui.look.pasture.the_species', { species }) : creature.name;
   label(s, col, row, ctx.strings.get('ui.look.pasture.prompt', { animal }), { fg: t.key, width });
   row += 1;
-  const options = pastureOptions(ctx, choice.ids);
   // Rows past the space left keep the keys' row in view; the selection is always among those shown.
   const room = Math.max(1, bottom - row - 1);
   const first = Math.max(0, Math.min(choice.selected - room + 1, options.length - room));

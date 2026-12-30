@@ -70,6 +70,7 @@ import { drawSortiesPanel, SortiesPanel } from '../panels/sorties';
 import { drawThreatsPanel, offersOf, ThreatsPanel } from '../panels/threats';
 import { callToAnswer } from '../aim-lines';
 import { CivilizationsPanel, drawCivilizationsPanel } from '../panels/civilizations';
+import { NOT_FOR_DEPOT } from '../depot-offers';
 import { DepotPanel, depotGaps, drawDepotPanel } from '../panels/depot';
 import { C, ItemFlag } from '@core/components';
 import { CHARGE_POWDER, powderWayText, TRAP_POWDER } from '../powder-warning';
@@ -1046,6 +1047,7 @@ export class FortressScreen implements Screen {
     this.wayHome.reset();
     this.banner.reset();
     this.orders.reset();
+    this.animals.reset();
     this.ui.mark = null;
     // Nor is its last message ("Saved …"): it would hide what the row says of this one.
     this.clearNotice();
@@ -1132,9 +1134,11 @@ export class FortressScreen implements Screen {
       return true;
     }
     if (key === 't') {
-      const items = this.host.readers.has('13') ? this.host.readers.of<{ at(i: TileIndex): number[] }>('13') : null;
+      const items = this.host.readers.has('13') ? this.host.readers.of<ItemsReader>('13') : null;
       // 13 § Artifacts: a rectangle passes over an artifact; only its own row in Stocks sends it to the depot.
-      const ids = items === null ? [] : tiles.flatMap((tile) => items.at(tile)).filter((id) => !isArtifact(this.host.readers.entities, id));
+      // It passes over what cannot go too, for which the whole order would be refused: a forbidden stone among fifty rings.
+      const ids = items === null ? [] : tiles.flatMap((tile) => items.at(tile))
+        .filter((id) => !isArtifact(this.host.readers.entities, id) && ((items.get(id)?.flags ?? ItemFlag.Merchant) & NOT_FOR_DEPOT) === 0);
       if (ids.length > 0) this.host.submit({ type: 'MoveToDepot', itemIds: ids });
       else this.notice(this.strings.get('ui.status.no_goods'));
       return true;
@@ -2694,7 +2698,7 @@ export class FortressScreen implements Screen {
 
   /** The Jobs panel's "Orders waiting" rows and the way into Orders on one. */
   private waitingOrders(): WaitingOrders {
-    return { wants: { list: this.wants(), go: (line) => { if (line.focus !== undefined) this.focusLine(line.focus); } }, list: () => this.orders.waiting(this.ctx), open: (index) => { this.openPanel('orders'); this.orders.workshopId = 0; this.orders.list.selected = index; } };
+    return { wants: { list: this.wants(), go: (line) => { if (line.focus !== undefined) this.focusLine(line.focus); } }, list: () => this.orders.waiting(this.ctx), open: (index) => { this.openPanel('orders'); this.orders.showOrder(index); } };
   }
 
   /** What waits for the player now ({@link AnnouncementLog.wants}), asked again each game hour and at every event that may have settled one. */
@@ -5221,7 +5225,7 @@ export class FortressScreen implements Screen {
         if (letter === 'a') return submit(this.labors.toggleRow(ctx));
         // U-06: the labor manager, with the cursor on the selected dwarf.
         if (k === 'Enter') {
-          ctx.laborManager?.({ focus: dwarvesOf(ctx)[this.labors.selectedRow] });
+          ctx.laborManager?.({ focus: this.labors.selected(ctx) });
           return true;
         }
         return false;

@@ -26,7 +26,7 @@
  *           NOISE_RADIUS rolls (louder in metal armour), as does any fight within it (index.ts):
  *           woken so (wakeToNoise), below the flee percent flee the noise, else idle; a heavy
  *           sleeper's noise chances are a tenth
- *   leave:  walk to the nearest edge tile; despawn on arrival (AnimalLeft)
+ *   leave:  walk to the nearest edge tile; despawn on arrival (AnimalLeft), or where it is with no way to one and no dwarf in sight
  *   struck (strikeBack, T-538): an aggressive animal in idle, graze, wander or eat attacks the
  *           striker, defending the striker's tile; below a species flee percent it flees instead
  * ```
@@ -791,7 +791,14 @@ export function thinkWild(host: BrainHost, ctx: TickContext, id: EntityId, w: Wi
       // animal walked to and fro between two edge tiles.
       const walking = host.movement?.walkTarget(id) ?? -1;
       const edge = walking >= 0 && isEdgeTile(host.map, walking) ? walking : edgeTile(host, id);
-      if (edge < 0 || walk(host, ctx, id, edge) === 'arrived' || isEdgeTile(host.map, at)) host.despawn(id);
+      if (edge < 0) {
+        // T-1868: with no way out it is gone where it is, but not before a dwarf's eyes: there it runs from him.
+        const seer = nearestDwarf(host, at, NEAR_DWARF_RADIUS);
+        if (seer === 0) host.despawn(id);
+        else walk(host, ctx, id, fleeTile(host, id, threats.length > 0 ? threats : [seer]));
+        break;
+      }
+      if (walk(host, ctx, id, edge) === 'arrived' || isEdgeTile(host.map, at)) host.despawn(id);
       break;
     }
     default:

@@ -134,7 +134,8 @@ describe('F-17b a job never outputs from inputs it no longer holds', () => {
     // Keep the F-17 stale/foreign-input regression: explicitly release it through the item API.
     w.items.release(stone);
     expect(items.get(stone)?.reservedBy).toBe(0);
-    expect(jobA.state).toBe('open');
+    // (Nobody has the labor any more, and the job says so: T-1867.)
+    expect(jobA).toMatchObject({ state: 'blocked', blockedReason: 'no_worker' });
     expect(jobA.inputs[0]?.delivered).toEqual([stone]);
 
     // Another job, at another workshop with its own worker, reserves the very same stone.
@@ -148,7 +149,7 @@ describe('F-17b a job never outputs from inputs it no longer holds', () => {
 
     // The first job resumes: its delivered stone is no longer its own, and there is no other.
     w.setLabor(first, 'crafts', true);
-    w.until(() => jobA.state === 'blocked', 400);
+    w.until(() => jobA.blockedReason === 'missing_input', 400);
     expect(jobA.blockedReason).toBe('missing_input');
     expect(jobA.inputs[0]?.delivered).toEqual([]);
     expect(jobA.inputs[0]?.reserved).toEqual([]);

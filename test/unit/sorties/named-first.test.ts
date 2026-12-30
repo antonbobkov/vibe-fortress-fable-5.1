@@ -5,6 +5,7 @@ import { Pocket } from '@app/pocket';
 import { sortieRecord } from '@app/sortie-record';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { PlaceView } from '@systems/sorties';
+import { placeBare } from '@ui/place-lines';
 import { SortieDraft } from '@ui/sorties/draft';
 import { answerLines, offerNote, offerText } from '@ui/sorties/send-words';
 import { sortieOnCamp } from '../../scenarios/sortie-camps';
@@ -57,6 +58,11 @@ describe('what they take first', () => {
     expect(offerNote(words, place, 'sneak', 2)).toBe('Only a storm brings their weapons and a wand.');
     const none = (over: Partial<PlaceView>): string => offerNote(words, { ...place, ...over }, 'storm', 0);
     expect(none({ goods: [] })).toBe('Nothing is left there to take.');
+    // Something of the hall's own lies there still: it is not said that nothing does.
+    const ours: PlaceView['ours'] = [{ kind: 'item', type: 'mail_shirt', material: 'iron', quality: 2, worth: 337, count: 1 }];
+    expect(none({ goods: [], ours })).toBe('Nothing else is left there to take.');
+    expect(placeBare(words.strings, { ...place, goods: [], ours })).toBe('Nothing else is left there.');
+    expect(placeBare(words.strings, { ...place, goods: [] })).toBe('Nothing is left there.');
     expect(none({ goods: [{ what: 'products', count: 1, on: 'beast' }] })).toContain('taken last');
     expect(none({ known: 'known', goods: [] })).toBe('Nobody has said what lies there.');
   }, 60_000);

@@ -985,6 +985,31 @@ export class JobBoard implements JobsApi, JobSink {
     }
   }
 
+  /**
+   * § Blocking and retry, *Cut off* (T-1867): an open job that nobody has, and that nobody can come to or do any more, is
+   * blocked and says why. Each is looked at once an hour, at a tick of its own, a few of a hall's hundreds each tick.
+   * Not a hunt, whose quarry walks, nor a job open to some only, which is looked at again of itself.
+   */
+  private setCutOffAside(): void {
+    const turn = this.now % TICKS_PER_HOUR;
+    const due: Job[] = [];
+    for (const id of this.ids) {
+      if (id % TICKS_PER_HOUR !== turn) continue;
+      const job = this.jobs.get(id) as Job;
+      if (job.state !== 'open' || this.now - job.createdTick < TICKS_PER_HOUR || job.data['clearFor'] !== undefined || this.typeId(job) === 'hunt') continue;
+      due.push(job);
+    }
+    if (due.length === 0) return;
+    this.seatsMemo = new Map();
+    try {
+      // (Asked of all before any is blocked: a producer may answer an event by making or dropping jobs.)
+      const cut = due.map((job) => [job, this.openProblem(job)] as const).filter(([, reason]) => reason === 'unreachable' || reason === 'no_worker');
+      for (const [job, reason] of cut) if (this.jobs.get(job.id) === job && job.state === 'open') this.block(job, reason as string);
+    } finally {
+      this.seatsMemo = null;
+    }
+  }
+
   /** Whether a tile shares the label and pocket of one of `laborSeats`'s workers. */
   private seated(seats: ReadonlyMap<number, ReadonlySet<number>>, t: TileIndex): boolean {
     return seats.get(this.readers.pathing.labelOf(t, 'walker'))?.has(this.pocketOf(t)) === true;
@@ -1424,12 +1449,12 @@ export class JobBoard implements JobsApi, JobSink {
     if (this.world.entities.alive(itemId)) this.emit({ type: 'ItemReleased', itemId, jobId });
   }
 
-  /** Undelivered reservations lapse; delivered build/workshop inputs stay with the job. */
+  /** Undelivered reservations of a job that nobody has lapse; delivered build/workshop inputs stay with the job. */
   private lapseReservations(): void {
     for (const id of this.ids) {
       const job = this.jobs.get(id) as Job;
       const until = job.data['reserveUntil'];
-      if (job.state !== 'open' || typeof until !== 'number' || until > this.now) continue;
+      if ((job.state !== 'open' && job.state !== 'blocked') || typeof until !== 'number' || until > this.now) continue;
       this.releaseReservations(job, true);
     }
   }
@@ -3426,6 +3451,7 @@ export class JobBoard implements JobsApi, JobSink {
           if (this.deaths.shut() !== null) this.setAsideKeptOut();
           else this.setDownBelow();
         }
+        this.setCutOffAside();
         this.retryBlocked();
         this.keepForHands();
         this.summonForPatients();

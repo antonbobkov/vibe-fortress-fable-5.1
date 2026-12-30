@@ -509,14 +509,28 @@ export class StocksPanel {
       for (const id of ids) n += reader?.get(id)?.count ?? 0;
       return n;
     };
-    return { n: units(this.depotChosen), left: units(Array.from(this.depotLeft).filter((id) => !this.depotChosen.has(id))),
+    return { n: units(this.depotPicked(ctx)), left: units(Array.from(this.depotLeft).filter((id) => !this.depotChosen.has(id))),
       kept: units(Array.from(this.depotKept).filter((id) => !this.depotChosen.has(id))) };
+  }
+
+  /** The stacks picked that may still go: time runs on while the player picks, and one may be used up, worn or at the depot by now. */
+  private depotPicked(ctx: PanelContext): EntityId[] {
+    const reader = items(ctx);
+    return [...this.depotChosen].filter((id) => ((reader?.get(id)?.flags ?? ItemFlag.Merchant) & NOT_FOR_DEPOT) === 0);
   }
 
   confirmDepot(ctx: PanelContext): void {
     if (this.depotSelection && this.depotChosen.size > 0) {
       const n = this.depotUnits(ctx).n;
-      ctx.submit({ type: 'MoveToDepot', depotId: this.depotSelection, itemIds: [...this.depotChosen] });
+      const itemIds = this.depotPicked(ctx);
+      const stands = buildings(ctx)?.depots().includes(this.depotSelection) === true;
+      if (!stands || itemIds.length === 0) {
+        ctx.notice?.(ctx.strings.get(stands ? 'ui.stocks.depot_all_gone' : 'ui.stocks.depot_down'), true);
+        this.cancelDepot();
+        ctx.openPanel('depot');
+        return;
+      }
+      ctx.submit({ type: 'MoveToDepot', depotId: this.depotSelection, itemIds });
       // What went, by the depot's name (T-1318): "33 goods marked for Trade depot #1."
       // And the seeds it kept for the farm plots: "Kept 10 turnip seeds for Farm plot #1."
       ctx.notice?.([ctx.strings.get('ui.stocks.depot_sent', { n, depot: buildingName(ctx, this.depotSelection) }), ...this.keptNotes(ctx)].join(' '));
@@ -664,7 +678,8 @@ export class StocksPanel {
     const send = (): void => { for (const c of commands) ctx.submit(c); };
     if (kind === 'ForbidItem') {
       // A forbid says what it did, so `f` on a whole category is never silent (`panels.md` § Stocks).
-      const units = this.selectedItems(ctx).filter((id) => !graves.includes(id)).reduce((n, id) => n + (items(ctx)?.get(id)?.count ?? 0), 0);
+      // A type's order goes to all of it, whatever a filter hides of its row.
+      const units = this.covered(ctx, commands).filter((id) => lone !== 0 || !keptInGrave(ctx, id)).reduce((n, id) => n + (items(ctx)?.get(id)?.count ?? 0), 0);
       const on = commands.some((c) => c['on'] === true);
       if (lone !== 0 && keptInGrave(ctx, lone)) {
         confirmThen(ctx, 'c_grave_good', graveGoodDialog(ctx.readers, ctx.strings, ctx.registry, lone), send);
@@ -733,7 +748,10 @@ export class StocksPanel {
       return this.typeCommands(ctx, kind, type, flag);
     }
     const types = this.totals(ctx).types.get(node) ?? [];
-    return types.filter((type) => categoryUnder(stocksCategory(it.categoryOf(type)), node)).flatMap((type) => this.typeCommands(ctx, kind, type, flag));
+    const commands = types.filter((type) => categoryUnder(stocksCategory(it.categoryOf(type)), node)).flatMap((type) => this.typeCommands(ctx, kind, type, flag));
+    // One key does one thing to a whole category: marked while any of it lacks the mark, else cleared.
+    const lacking = commands.some((c) => c['on'] === true);
+    return lacking ? commands.map((c) => ({ ...c, on: true })) : commands;
   }
 
   private isMetal(ctx: PanelContext, material: number): boolean {

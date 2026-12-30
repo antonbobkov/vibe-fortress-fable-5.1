@@ -12,7 +12,7 @@ import { artifactFacts, type ArtifactRecord } from '@systems/items';
 import { buildingName, materialItemName, withArticle, zoneName } from '../messages';
 import { creatureNameOf } from '../creature-name';
 import type { Surface } from '../surface';
-import { drawnCols, label, separator, tabs, type ListState } from '../widgets';
+import { CursorHold, drawnCols, label, separator, tabs, type ListState } from '../widgets';
 import { itemIcon, type IconCell } from './building';
 import { buildings, items, type PanelContext } from './context';
 import { graphics, rowMark, cellIcon } from './gfx';
@@ -113,6 +113,18 @@ export class ArtifactTab {
   /** 0: Goods; 1: Artifacts. */
   tab: 0 | 1 = 0;
   readonly list: ListState = { selected: 0, scroll: 0 };
+  /** The cursor keeps its artifact while others are taken up, laid down, made or lost. */
+  private readonly hold = new CursorHold<string>();
+
+  /** The tab's rows, the cursor brought back to its artifact's. */
+  entries(ctx: PanelContext): { here: ArtifactEntry[]; away: ArtifactEntry[] } {
+    const rows = artifactEntries(ctx);
+    // The window goes by lines, not by rows: only the cursor is held.
+    const at = { selected: this.list.selected, scroll: 0 };
+    this.hold.follow(at, [...rows.here, ...rows.away].map((e) => (e.itemId === 0 ? e.name : String(e.itemId))));
+    this.list.selected = at.selected;
+    return rows;
+  }
 
   /** Whether the Artifacts tab is what the panel shows. */
   shown(ctx: PanelContext): boolean {
@@ -125,13 +137,13 @@ export class ArtifactTab {
   }
 
   move(delta: number, ctx: PanelContext): void {
-    const { here, away } = listed(ctx);
+    const { here, away } = this.entries(ctx);
     this.list.selected = Math.max(0, Math.min(here.length + away.length - 1, this.list.selected + delta));
   }
 
   /** The selected artifact in the hall; undefined for one away, which is neither looked at nor centred on. */
   private selected(ctx: PanelContext): EntityId | undefined {
-    const { here } = artifactEntries(ctx);
+    const { here } = this.entries(ctx);
     return here[this.list.selected]?.itemId;
   }
 
@@ -166,7 +178,7 @@ export function drawStocksTabs(s: Surface, rect: Rect, panel: ArtifactTab, ctx: 
 export function drawArtifactTab(s: Surface, rect: Rect, panel: ArtifactTab, ctx: PanelContext): void {
   const t = s.theme;
   const { strings } = ctx;
-  const { here, away } = artifactEntries(ctx);
+  const { here, away } = panel.entries(ctx);
   const col = rect.col + 1;
   const width = rect.cols - 2;
   const gold = s.color('artifact_gold');

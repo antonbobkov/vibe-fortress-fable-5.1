@@ -25,7 +25,7 @@ import { jobWait, toolLines } from '../job-wait';
 import { byTrouble, jobTrouble, siteOf, type JobPart, type JobTrouble } from '../job-trouble';
 import { inspiredJobText } from '../inspiration';
 import { roomWaitText } from '../room-wait';
-import { captionButtons, clampList, elsewhere, keyCells, label, separator, table, wrapLabel, type ListState } from '../widgets';
+import { captionButtons, clampList, CursorHold, elsewhere, keyCells, label, separator, table, wrapLabel, type ListState } from '../widgets';
 import { buildings, ownKeyRun, tileXyz, type PanelContext } from './context';
 import { dwarvesOf, isIdle } from './units';
 import { listIcons } from './gfx';
@@ -93,6 +93,8 @@ export class JobsPanel {
   focusWaiting = false;
   /** The cursor and window of the "Orders waiting" rows. */
   readonly waitingList: ListState = { selected: 0, scroll: 0 };
+  /** That cursor keeps its order while others start or are done. */
+  private readonly waitingHold = new CursorHold<string>();
   labor = '';
   state: 'all' | 'open' | 'claimed' | 'blocked' = 'all';
   /** Jobs whose batch `Enter` has opened to its rows. Presentation state, not saved. */
@@ -144,7 +146,9 @@ export class JobsPanel {
   /** The waiting orders the Jobs text filter lets through. */
   waitingOf(orders: WaitingOrders | undefined): { readonly index: number; readonly text: string }[] {
     const needle = this.filter.value.toLowerCase();
-    return (orders?.list() ?? []).filter((o) => needle === '' || o.text.toLowerCase().includes(needle));
+    const rows = (orders?.list() ?? []).filter((o) => needle === '' || o.text.toLowerCase().includes(needle));
+    this.waitingHold.follow(this.waitingList, rows.map((o) => o.key ?? o.text));
+    return rows;
   }
 
   /** `Tab`: the cursor goes to the waiting rows and back; false when there are none. */
@@ -600,7 +604,7 @@ function fitCell(text: string, shorter: string, room: number): string {
 export interface WaitingOrders {
   /** What waits for the player (24 § Announcements and the log): the standing alerts of now, and the way to one's place. */
   readonly wants?: { readonly list: readonly LogLine[]; readonly go: (line: LogLine) => void };
-  list(): readonly { readonly index: number; readonly text: string }[];
+  list(): readonly { readonly index: number; readonly text: string; readonly key?: string }[];
   open(index: number): void;
 }
 

@@ -116,10 +116,10 @@ export class DayWatch {
     while (this.days.get(day - n)?.has(id) === true && holds(this.today(id, day - n))) n += 1;
     return n;
   }
-  /** On how many of the last days two worked beside each other for hours. */
-  beside(day: number): [EntityId, EntityId, number][] {
+  /** On how many of the last `back` days, this one the last of them, two worked beside each other for hours. */
+  beside(day: number, back = WATCH_DAYS): [EntityId, EntityId, number][] {
     const count = new Map<string, number>();
-    for (let d = day; d > day - WATCH_DAYS; d -= 1) for (const [key, hours] of this.pairs.get(d) ?? []) if (hours >= 3) count.set(key, (count.get(key) ?? 0) + 1);
+    for (let d = day; d > day - back; d -= 1) for (const [key, hours] of this.pairs.get(d) ?? []) if (hours >= 3) count.set(key, (count.get(key) ?? 0) + 1);
     return [...count].map(([key, n]) => { const [a, b] = key.split(':').map(Number) as [number, number]; return [a, b, n]; });
   }
   /** Those at work at the last midnight. */
@@ -210,8 +210,8 @@ const first = <T>(list: Iterable<T>, find: (x: T) => Said | null): Said | null =
 function* pairsOf(list: readonly EntityId[]): Generator<readonly [EntityId, EntityId]> { for (let i = 0; i < list.length; i += 1) for (let k = i + 1; k < list.length; k += 1) yield [list[i] as EntityId, list[k] as EntityId]; }
 const some = (holds: (e: Evening, id: EntityId) => boolean, params: (e: Evening, id: EntityId) => Record<string, string | number> = () => ({}), of: (e: Evening) => readonly EntityId[] = (e) => e.adults): Find =>
   (e) => { const id = of(e).find((x) => holds(e, x)); return id === undefined ? null : e.one(id, params(e, id)); };
-/** Two who have worked beside each other on so many of the last days, and are such a pair. */
-const beside = (days: number, holds: (e: Evening, a: EntityId, b: EntityId) => boolean): Find => (e) => first(e.watch.beside(e.day), ([a, b, n]) =>
+/** Two who have worked beside each other on so many of the last days (`back` 1: today), and are such a pair. */
+const beside = (days: number, holds: (e: Evening, a: EntityId, b: EntityId) => boolean, back = WATCH_DAYS): Find => (e) => first(e.watch.beside(e.day, back), ([a, b, n]) =>
   (n < days || !e.all.includes(a) || !e.all.includes(b) ? null : holds(e, a, b) ? e.two(a, b, { n }) : holds(e, b, a) ? e.two(b, a, { n }) : null));
 const grudge = (e: Evening, a: EntityId, b: EntityId): boolean => e.ties(a)?.grudges.some((g) => g.id === b && g.untilTick > e.tick) === true;
 
@@ -230,7 +230,7 @@ export const QUIET_LINES: Readonly<Record<string, Find>> = Object.freeze({
   // At work.
   beside: beside(3, (e, a, b) => !e.friends(a).includes(b) && !grudge(e, a, b) && !grudge(e, b, a)),
   beside_friends: beside(3, (e, a, b) => e.friends(a).includes(b)),
-  beside_grudge: beside(1, (e, a, b) => grudge(e, a, b)),
+  beside_grudge: beside(1, (e, a, b) => grudge(e, a, b), 1),
   beside_tidy: beside(2, (e, a, b) => e.trait(a, 'tidy') && e.trait(b, 'messy')),
   alone: some((e, id) => !e.trait(id, 'gregarious') && !e.trait(id, 'solitary') && lonely(e, id) >= 3, (e, id) => ({ n: lonely(e, id) })),
   alone_gregarious: some((e, id) => e.trait(id, 'gregarious') && lonely(e, id) >= 2, (e, id) => ({ n: lonely(e, id) })),
@@ -296,7 +296,8 @@ export const QUIET_LINES: Readonly<Record<string, Find>> = Object.freeze({
   likes: (e) => first(e.adults, (id) => { const m = liked(e, id); const n = m === undefined ? 0 : stock(e, m.index); return m === undefined || n < 5 ? null : e.one(id, { what: m.name, n }); }),
   likes_none: (e) => first(e.adults, (id) => { const m = liked(e, id); return m === undefined || stock(e, m.index) > 0 ? null : e.one(id, { what: m.name }); }),
   // Arms and offices.
-  no_foe_yet: some((e, id) => e.soldier(id) && e.env.readers.has('24') && !e.env.readers.of<LegendReader>('24').kills().some((k) => k.name === e.name(id)) && e.day >= 56 && (e.came(id)?.days ?? 0) >= 28),
+  // The journal knows a slayer by the name he had then, the hall by himself.
+  no_foe_yet: some((e, id) => e.soldier(id) && e.deed(id, 'kill') === undefined && e.env.readers.has('24') && !e.env.readers.of<LegendReader>('24').kills().some((k) => k.name === e.name(id)) && e.day >= 56 && (e.came(id)?.days ?? 0) >= 28),
   timid_soldier: some((e, id) => e.soldier(id) && e.trait(id, 'timid')),
   greedy_broker: some((e, id) => e.trait(id, 'greedy') && e.dwarves.titles(id).includes('broker')),
   kind_medic: some((e, id) => e.trait(id, 'sensitive') && e.dwarves.titles(id).includes('chief_medic')),

@@ -200,7 +200,7 @@ export function offerNote(ctx: SortieWords, place: PlaceView, way: SortieOrder['
   if (worn.length > 0) return strings.get('ui.send_sortie.only_by_storm', { goods: listText(strings, worn, 'and') });
   if (offers > 0) return '';
   if ((place.goods ?? []).length > 0) return strings.get('ui.send_sortie.take_beasts_last');
-  return strings.get(place.known === 'scouted' ? 'ui.send_sortie.take_nothing_left' : 'ui.send_sortie.take_nothing_known');
+  return strings.get(place.known !== 'scouted' ? 'ui.send_sortie.take_nothing_known' : place.ours !== undefined ? 'ui.send_sortie.take_nothing_else' : 'ui.send_sortie.take_nothing_left');
 }
 
 /** Whether a raid of the hall's own has been to a goblin camp before, and is told of. */

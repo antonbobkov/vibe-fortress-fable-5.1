@@ -69,10 +69,15 @@ function leaveGraves(host: ItemCommandHost, cmd: Command, ids: EntityId[], flag:
   return on || flag !== ItemFlag.Forbidden || typeof cmd['itemId'] === 'number' ? ids : ids.filter((id) => host.inGrave?.(id) !== true);
 }
 
+/** § Forbid, dump, melt, claim: a merchant's goods are not the hall's to mark: an order by tiles or by type passes over them. A mark is lifted from any. */
+function passOverMerchants(host: ItemCommandHost, cmd: Command, ids: EntityId[], on: boolean): EntityId[] {
+  return !on || typeof cmd['itemId'] === 'number' ? ids : ids.filter((id) => ((host.core.get(id)?.flags ?? 0) & ItemFlag.Merchant) === 0);
+}
+
 function flagCommand(host: ItemCommandHost, cmd: Command, flag: ItemFlag, on: boolean): CommandResult {
   const all = addressed(host, cmd);
   if (all === null) return reject('precondition_failed');
-  const ids = leaveGraves(host, cmd, passOverArtifacts(host, cmd, all, on), flag, on);
+  const ids = leaveGraves(host, cmd, passOverMerchants(host, cmd, passOverArtifacts(host, cmd, all, on), on), flag, on);
   if (ids.length === 0) return reject('not_found');
   const core = host.core;
   // 16 § Bearing an artifact: what a dwarf bears is taken back before it is given up.

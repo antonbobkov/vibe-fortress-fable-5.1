@@ -1,5 +1,5 @@
 /** The paused, two-column exchange of ui-screens/trade-session.md (T-M7-03). */
-import { C, type Item } from '@core/components';
+import { C, ItemFlag, type Item } from '@core/components';
 import type { Command } from '@core/commands';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
@@ -71,6 +71,8 @@ interface GoodsRow extends GoodsMember { name: string; type: number; material: n
 
 /** One column's goods, valued once: each stack in the reader's order, the display rows, and the row each stack is in. */
 interface GoodsColumn { readonly stacks: readonly GoodsRow[]; readonly rows: readonly GoodsRow[]; readonly rowOf: ReadonlyMap<EntityId, GoodsRow> }
+
+const forbidden = (rec: Pick<Item, 'flags'> | undefined): boolean => ((rec?.flags ?? 0) & ItemFlag.Forbidden) !== 0;
 
 /**
  * What stacks that make one row share (`trade-session.md`): item type, material, quality and state
@@ -147,7 +149,7 @@ export class TradeSessionScreen implements Screen {
       const inner = items.inContainer(id).flatMap((i) => items.get(i) ?? []);
       // A cage is one row per animal kind it holds (T-1315): "2 pine cages of sheep".
       // One whose creature still has an artifact is a row of its own (T-1631).
-      const key = [goodsKey(rec, this.occupantSpecies(id)), ...(this.cagedArtifacts(id).length > 0 ? [`cage:${id}`] : []), ...inner.map((r) => `${goodsKey(r)}x${r.count}`)].join('/');
+      const key = [goodsKey(rec, this.occupantSpecies(id)), ...(side === 'fortress' && forbidden(rec) ? ['forbidden'] : []), ...(this.cagedArtifacts(id).length > 0 ? [`cage:${id}`] : []), ...inner.map((r) => `${goodsKey(r)}x${r.count}`)].join('/');
       return [{ id, count: rec.count, value, name: '', type: rec.type, material: rec.material, quality: rec.quality, key, members: [{ id, count: rec.count, value }] }];
     });
   }
@@ -204,9 +206,11 @@ export class TradeSessionScreen implements Screen {
    */
   private workOut(side: 'merchant' | 'fortress'): GoodsColumn {
     const stacks = this.rawGoods(side);
-    // A stack that has grown less while the screen was hidden, a cloth of it taken for a wound, is offered as it is now.
+    // A stack that has grown less while the screen was hidden, a cloth of it taken for a wound, is offered as it is now; one that is gone, not at all.
     const chosen = side === 'merchant' ? this.take : this.give;
     for (const { id, count } of stacks) if ((chosen.get(id) ?? 0) > count) chosen.set(id, count);
+    const here = new Set(stacks.map((stack) => stack.id));
+    for (const id of [...chosen.keys()]) if (!here.has(id) || (side === 'fortress' && forbidden(this.items().get(id)))) chosen.delete(id);
     const groups = new Map<string, GoodsRow & { members: GoodsMember[] }>();
     for (const row of stacks) {
       const group = groups.get(row.key);
@@ -263,11 +267,13 @@ export class TradeSessionScreen implements Screen {
   setQuantity(side: 'merchant' | 'fortress', id: EntityId, value: number): void {
     const row = this.column(side).rowOf.get(id);
     if (!row) return;
-    // 20 § Old work: an ill-omened artifact is never part of an offer.
-    if (value > 0 && side === 'fortress' && this.refused(row)) { this.notice = this.strings.get('ui.trade.ill_omened'); return; }
+    this.notice = null;
+    // 20 § Old work: an ill-omened artifact is never part of an offer, nor is a good the player has forbidden (§ The session).
+    const why = side === 'fortress' ? this.notForSale(row) : null;
+    if (value > 0 && why !== null) { this.notice = why; return; }
     const quantity = Math.max(0, Math.min(row.count, Math.round(value)));
     // 08 § Pastures and feeding: a grazer that no pasture of ours feeds starves, said when it is taken.
-    if (quantity > 0 && side === 'merchant') this.notice = noGrassText(this.host.readers, this.strings, this.occupantSpecies(id)) ?? this.notice;
+    if (quantity > 0 && side === 'merchant') this.notice = noGrassText(this.host.readers, this.strings, this.occupantSpecies(id));
     const chosen = side === 'merchant' ? this.take : this.give;
     let remaining = quantity;
     for (const member of row.members) {
@@ -278,9 +284,10 @@ export class TradeSessionScreen implements Screen {
     }
   }
 
-  /** A good of ours no merchant takes (20 § Old work). */
-  private refused(row: GoodsRow): boolean {
-    return row.members.some((member) => this.trade().refuses(member.id));
+  /** Why a good of ours is no part of an offer: no merchant takes it (20 § Old work), or it is forbidden; null for one that can be. */
+  private notForSale(row: GoodsRow): string | null {
+    if (row.members.some((member) => this.trade().refuses(member.id))) return this.strings.get('ui.trade.ill_omened');
+    return forbidden(this.items().get(row.id)) ? this.strings.get('ui.trade.forbidden') : null;
   }
 
   /** Every sentence of an artifact, its quirk's last; null for any other good. */
@@ -463,7 +470,8 @@ export class TradeSessionScreen implements Screen {
         const words = graphics(surface) ? 1 + GOOD_PICTURE : 2;
         // 13 § Artifacts: its name in gold, chosen or not; dim when no merchant takes it.
         const art = this.artifactLines(row.id);
-        const refused = side === 'fortress' && this.refused(row);
+        const why = side === 'fortress' ? this.notForSale(row) : null;
+        const refused = why !== null;
         // 20 § Meals: what the whole row would bring, the meals past the first of them halved.
         const worth = side === 'fortress' && this.isMeal(row.id) ? row.value - mealsTired([{ unit: row.value / row.count, count: row.count }], trade.mealsTaken()) : row.value;
         const nameFg = refused ? t.dim : art !== null ? surface.color('artifact_gold') : selected ? t.key : t.text;
@@ -477,8 +485,7 @@ export class TradeSessionScreen implements Screen {
         }
         label(surface, col + width - 9, y, (refused ? '-' : String(Math.round(worth))).padStart(9), { fg: refused ? t.dim : t.value, width: 9, keys: false });
         surface.hit({ col, row: y, cols: width, rows: 1 }, () => { this.side = side; state.selected = i; });
-        if (refused) {
-          const why = this.strings.get('ui.trade.ill_omened');
+        if (why !== null) {
           label(surface, col + words, y + 1, why, { fg: t.bad, width: width - words, keys: false });
           surface.tooltip({ col: col + words, row: y + 1, cols: width - words, rows: 1 }, art === null ? why : `${why} ${art}`);
           surface.hit({ col, row: y + 1, cols: width, rows: 1 }, () => { this.side = side; state.selected = i; });
@@ -522,11 +529,13 @@ export class TradeSessionScreen implements Screen {
           label(surface, scarceCol, y + 1, this.strings.get(mark, { n: fed ?? 0 }), { fg: t.alert, width: col + width - 1 - scarceCol });
           if (oil || ends || fed !== null) surface.tooltip({ col: scarceCol, row: y + 1, cols: col + width - 1 - scarceCol, rows: 1 }, this.strings.get(mark, { n: fed ?? 0 }));
         }
+        // Its row is the chosen one from then on, for the keys and for a click on `[a] all`.
+        const focus = (): void => { this.side = side; state.selected = i; };
         const cells = keyCells(surface, caption, captionOptions);
         const minus = cells.find((c) => c.key === '-');
         const plus = cells.find((c) => c.key === '+');
-        if (minus !== undefined) surface.hit({ col: col + words + minus.from, row: y + 1, cols: minus.cols, rows: 1 }, () => this.setQuantity(side, row.id, q - 1));
-        if (plus !== undefined) surface.hit({ col: col + words + plus.from, row: y + 1, cols: plus.cols, rows: 1 }, () => this.setQuantity(side, row.id, q + 1));
+        if (minus !== undefined) surface.hit({ col: col + words + minus.from, row: y + 1, cols: minus.cols, rows: 1 }, () => { focus(); this.setQuantity(side, row.id, q - 1); });
+        if (plus !== undefined) surface.hit({ col: col + words + plus.from, row: y + 1, cols: plus.cols, rows: 1 }, () => { focus(); this.setQuantity(side, row.id, q + 1); });
         if (minus !== undefined) {
           const digits = col + words + minus.from + minus.cols + 1;
           surface.hit({ col: digits, row: y + 1, cols: Math.max(1, String(q).length), rows: 1 }, () => {
