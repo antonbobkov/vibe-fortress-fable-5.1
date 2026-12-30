@@ -65,6 +65,7 @@ Nothing, unless the player gives the order: 7 and 8 change what an order to forb
 - Reading, each rule in `docs/` beside its code.
 - A browser driven as a player would, in graphics mode with the mouse and with keys: goods picked under a filter, hauled, and traded to a signed offer; labors by click; scouts sent, and a raid of squads with its medic and its question, the order sent held against the screen; the stockpile editor; animals; a new world to its embark and the testing page. The saves were those of the play-tests.
 - Clicks and keys at random while time ran, in eleven runs on three halls and one on the testing page: some 4,500 of them. No error, no broken text.
+- The whole of the tests ran once on the finished code, on GitHub, and passed: 10,201 unit tests and 70 played in a browser.
 
 ## Read and found sound
 
