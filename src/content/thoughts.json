@@ -974,7 +974,8 @@
     "cap": 1,
     "group": "pride",
     "trigger": {
-      "condition": "a dig designation batch of 50+ tiles completes (all miners)"
+      "event": "GreatDiggingDone",
+      "target": "everyone with the mining labor (03 § Digging as a job)"
     },
     "announce": false
   },

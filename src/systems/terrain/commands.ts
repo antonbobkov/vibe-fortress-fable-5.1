@@ -130,6 +130,7 @@ export function applyDesignate(host: CommandHost, cmd: Command): CommandResult {
       if (charge !== undefined) host.core.blastCharges.set(tile, charge);
     }
   }
+  if (kind === Designation.Dig) host.core.orderDig(chosen);
   return OK;
 }
 

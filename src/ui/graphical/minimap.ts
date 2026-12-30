@@ -277,11 +277,13 @@ interface Shown {
   readonly columns: MinimapFrame['columns'];
 }
 
-/** The picture last drawn, kept as a canvas until the level changes or it is `GUI_MINIMAP_REFRESH_MS` old. */
+/** The picture last drawn, kept as a canvas until the level or the palette's colours change or it is `GUI_MINIMAP_REFRESH_MS` old. */
 interface Picture {
   readonly map: MapReader;
   readonly z: number;
   readonly k: number;
+  /** The palette's `version` it was drawn in (the colorblind setting moves it). */
+  readonly colours: number;
   readonly at: number;
   readonly canvas: CanvasLike;
 }
@@ -497,11 +499,12 @@ export class Minimap {
     pen.fill(mx + unit, my + unit, mw - 2 * unit, unit, blend(theme.brass, pal.color('text'), 0.5));
   }
 
-  /** The picture of level `z` at `k` px a tile, drawn anew when the level, the size or the world changes, or it is old. */
+  /** The picture of level `z` at `k` px a tile, drawn anew when the level, the size, the world or the palette's colours change, or it is old. */
   private pictureCanvas(shown: Shown, k: number, o: MinimapPaint): CanvasLike {
     const { map, z, readers } = shown;
     const old = this.picture;
-    if (old !== null && old.map === map && old.z === z && old.k === k && o.now >= old.at && o.now - old.at < GUI_MINIMAP_REFRESH_MS) return old.canvas;
+    const version = o.palette.version;
+    if (old !== null && old.map === map && old.z === z && old.k === k && old.colours === version && o.now >= old.at && o.now - old.at < GUI_MINIMAP_REFRESH_MS) return old.canvas;
     const w = map.w * k;
     const h = map.h * k;
     const canvas = old !== null && old.canvas.width === w && old.canvas.height === h ? old.canvas : o.createCanvas(w, h);
@@ -529,7 +532,7 @@ export class Minimap {
       }
       ctx.putImageData(image, 0, 0);
     }
-    this.picture = { map, z, k, at: o.now, canvas };
+    this.picture = { map, z, k, colours: version, at: o.now, canvas };
     return canvas;
   }
 

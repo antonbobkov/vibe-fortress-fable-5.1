@@ -24,6 +24,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `FossilFound` | `dwarfId, tile` | 03 (the first tile of class `bone` dug in a fortress, once) | 15, ui |
 | `WaterStruck` | `dwarfId, tile` | 03 (a tile dug under a roof lets deep water in) | ui |
 | `WaterOverhead` | `dwarfId, tile` | 03 (a tile dug under a roof below deep water whose bed is whole) | ui |
+| `GreatDiggingDone` | `dug` | 03 (§ Digging as a job, A great digging: nothing of a great order to dig is left to dig) | 15 |
 | `DeepsilverMined` | `tile, minerId` | 03 | 18, ui |
 | `CavernBreached` | `cavern, tile, open` | 03 | 08, 18, 24 (milestone), ui |
 | `CavernOpened` | `cavern, tile, first, hole?` | 03 | 18, ui |
@@ -140,7 +141,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `DwarfBecameAdult` | `id` | 10 | 11, 15, ui |
 | `JobTurnedBack` | `jobId, jobType, danger, times, tile, target[, hostileId]` | 11 | ui |
 | `DeadAwaited` | `id, name, tile, beast, how` | 11 (`id`: the dead dwarf; `how`: `leave`, `now` or `wait` as the player said, or `over`: the days of the wait are over with the beast still about; `beast`: the one that is about, or 0) | ui |
-| `JobCreated` / `JobClaimed` / `JobStarted` / `JobCompleted` / `JobCancelled` / `JobBlocked` / `JobUnblocked` | `jobId, jobType[, workerId, target, reason]` | 11 | producers (03, 07, 08, 09, 12, 13, 14, 17, 19, 20), 10 (xp on completed), 15 (a big dig finished; an item stored, 15 § Likes), ui |
+| `JobCreated` / `JobClaimed` / `JobStarted` / `JobCompleted` / `JobCancelled` / `JobBlocked` / `JobUnblocked` | `jobId, jobType[, workerId, target, reason]` | 11 | producers (03, 07, 08, 09, 12, 13, 14, 17, 19, 20), 10 (xp on completed), 15 (an item stored, 15 § Likes), ui |
 | `ItemReserved` | `itemId, jobId` | 11 | 13 |
 | `ItemReleased` | `itemId, jobId` | 10, 11 | 13 |
 | `ToolEquipped` / `ToolDropped` | `dwarfId, itemId` / `itemId` | 11 | 11 (retry), 16 |

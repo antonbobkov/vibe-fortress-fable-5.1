@@ -471,6 +471,8 @@ export class TerrainProducer implements JobProducer {
     // A channel removes the floor under the worker: it steps off first (`03` § Digging as a job).
     if (kind === Designation.Channel) this.stepOff(worker, tile, ctx);
 
+    // *A great digging* counts the tile before it changes: the change takes the designation, and would let the tile go.
+    if (kind === Designation.Dig) core.dugOut(tile);
     core.writeMany(result.changes);
     // With nowhere to step off to, the worker falls (22 movement helper), and so does every other
     // creature standing on the tile as it opens: nothing is left in the air over the ramp below.

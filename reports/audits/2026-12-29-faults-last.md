@@ -46,7 +46,7 @@ Tests: [menus](../../test/unit/ui/t-hunt-last-menus.test.ts) (1 to 10), [the tut
 
 ## Found and filed
 
-- [T-1869-a-great-digging](../../docs/work/T-1869-a-great-digging.md): the thought "We finished a great digging." is in the rules and can never come. It would lift moods, so it wants a look first.
+- [T-1869-a-great-digging](../../docs/archive/tasks/T-1869-a-great-digging.md): the thought "We finished a great digging." is in the rules and can never come. It would lift moods, so it wants a look first.
 - [T-1870-asked-before-it-is-lost](../../docs/work/T-1870-asked-before-it-is-lost.md): closing the browser tab asks nothing, however much is unsaved; and one key in Settings sets back the player's own keys too. For the owner to say.
 
 ## What changes a whole hall

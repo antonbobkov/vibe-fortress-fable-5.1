@@ -19,7 +19,7 @@ import type { EntityId, Priority, Tick, TileIndex } from '@core/types';
 import { GROVE_CAVERN, groveTiles } from './grove';
 import { goodsBack } from './barrows';
 import { detonate, fuseZone, type BlastOutcome, type BlastSpec } from './blast';
-import { BLAST_CAP_KEGS, CAVERN_HALL_TILES, CAVERN_HOLE_STEPS, OIL_KEGS, VAULT_WATER_LEVEL } from './constants';
+import { BLAST_CAP_KEGS, CAVERN_HALL_TILES, CAVERN_HOLE_STEPS, GREAT_DIGGING_TILES, OIL_KEGS, VAULT_WATER_LEVEL } from './constants';
 import { barrowIndexAt, inBarrowChamber } from './generate/barrows';
 import type { VaultContent } from './generate/vaults';
 import { computeLitLevel, GLASS, nextLight, SKY } from './generate/light';
@@ -28,7 +28,7 @@ import type { TerrainFacts } from './facts';
 import type { FarShore } from './far-shore';
 import { closeOreSigns, type OreSign } from './ore-signs';
 import { constructionItem, floorUnderConstruction, iceDesignationHolds, isStructuralKind, isSupportKind, precondition } from './rules/transitions';
-import { sortedIndexOf, sortedInsert, sortedRemove, type BarrowState, type Engraving, type MereState, type PendingTerrain, type VaultState } from './state';
+import { sortedIndexOf, sortedInsert, sortedRemove, type BarrowState, type Engraving, type GreatDig, type MereState, type PendingTerrain, type VaultState } from './state';
 
 /** The cavern bands of `constants.md`, index 1-3. */
 export const CAVERN_BANDS: readonly (readonly [number, number])[] = [
@@ -180,6 +180,8 @@ export class TerrainCore implements TerrainApi {
   readonly blastKegs = new Map<TileIndex, number>();
   /** `03` § State `blastCharges`: a `blast` designation charged with blasting oil or a burst rune (powder kegs when absent). */
   readonly blastCharges = new Map<TileIndex, BlastCharge>();
+  /** `03` § State `greatDigs`: the orders to dig of `GREAT_DIGGING_TILES` tiles or more, in the order they were given. */
+  readonly greatDigs: GreatDig[] = [];
   /** `03` § State `misfires`: each charge being packed whose roll is made: the progress it goes off at, 0 for none. */
   readonly misfires = new Map<TileIndex, number>();
   /** `03` § State `charges`: the charges packed and waiting for their blast, in the order they were packed. */
@@ -307,6 +309,7 @@ export class TerrainCore implements TerrainApi {
       this.clearDesignation(i);
       return;
     }
+    if (kind !== Designation.Dig) this.letGo(i);
     this.map.setDesignation(i, kind, priority);
     sortedInsert(this.designated, i);
     this.changed.push(i);
@@ -321,10 +324,39 @@ export class TerrainCore implements TerrainApi {
       this.blastCharges.delete(i);
       this.misfires.delete(i);
     }
+    this.letGo(i);
     this.map.setDesignation(i, Designation.None, 0);
     sortedRemove(this.designated, i);
     this.changed.push(i);
     this.designationsVersion += 1;
+  }
+
+  /**
+   * `03` § Digging as a job, *A great digging*: the tiles of one order to dig, `GREAT_DIGGING_TILES` or more of
+   * them, are remembered together. A tile that a great digging still has stays with it when it is marked again.
+   */
+  orderDig(tiles: readonly TileIndex[]): void {
+    const left = Array.from(new Set(tiles)).filter((i) => !this.greatDigs.some((g) => sortedIndexOf(g.left, i) >= 0)).sort((a, b) => a - b);
+    if (left.length >= GREAT_DIGGING_TILES) this.greatDigs.push({ dug: 0, left });
+  }
+
+  /** *A great digging*: a tile of it was dug by its job. */
+  dugOut(i: TileIndex): void {
+    this.leaveDig(i, 1);
+  }
+
+  /** *A great digging*: a tile of it was cancelled, or can't be dug any more. */
+  private letGo(i: TileIndex): void {
+    this.leaveDig(i, 0);
+  }
+
+  private leaveDig(i: TileIndex, dug: 0 | 1): void {
+    const at = this.greatDigs.findIndex((g) => sortedRemove(g.left, i));
+    if (at < 0) return;
+    const dig = this.greatDigs[at] as GreatDig;
+    dig.dug += dug;
+    // Too few are left for it to be a great digging any more: it is forgotten.
+    if (dig.dug + dig.left.length < GREAT_DIGGING_TILES) this.greatDigs.splice(at, 1);
   }
 
   /** Change several tiles as one action (a transition), then settle support once. */

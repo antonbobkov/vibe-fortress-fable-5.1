@@ -23,12 +23,9 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1829 | [What can be made on top](work/T-1829-what-can-be-made-on-top.md) | the owner, 2026-12-27 | — | open |
 | T-1860 | [A standing answer to "nobody goes there until it is gone"](work/T-1860-keep-out-standing-answer.md) | [play-test 63](../reports/audits/2026-12-29-playtest-63.md) | — | open |
 | T-1864 | [Forty idle hands beside four thousand things that wait for room](work/T-1864-full-stockpiles-idle-hands.md) | [faults in the halls](../reports/audits/2026-12-29-faults-halls.md) | — | open |
-| T-1869 | [No miner is ever proud of a great digging](work/T-1869-a-great-digging.md) | [faults in the last parts](../reports/audits/2026-12-29-faults-last.md) | — | open |
 | T-1870 | [Two things are lost without a question](work/T-1870-asked-before-it-is-lost.md) | [faults in the last parts](../reports/audits/2026-12-29-faults-last.md) | — | open |
 | T-1873 | [The harvest fire can be lit on the ground where the dead get up](work/T-1873-harvest-fire-among-the-dead.md) | [play-test 64](../reports/audits/2026-12-29-playtest-64.md) | — | open |
 | T-1874 | [In Stocks, an order under a filter reaches what the filter hides](work/T-1874-a-filter-and-an-order.md) | [faults in the panels](../reports/audits/2026-12-29-faults-panels.md) | — | open |
-| T-1875 | [The test of the colorblind setting in play fails now and then](work/T-1875-colorblind-picture-test-fails-at-times.md) | [cut-off work](../reports/audits/2026-12-29-cut-off-work.md) | — | open |
-| T-1876 | [The script closes a sapper's tunnel with a dwarf inside](work/T-1876-script-tunnel-shut-in.md) | [the new base](../reports/audits/2026-12-29-new-base.md) | — | open |
 | T-1877 | [A hunter goes past two wargs for an elk nobody asked for](work/T-1877-hunter-past-the-wargs.md) | [play-test 65](../reports/audits/2026-12-29-playtest-65.md) | — | open |
 | T-1879 | [In the first two years the traps and the door do it all](work/T-1879-traps-do-it-all-in-the-first-years.md) | [play-test 65](../reports/audits/2026-12-29-playtest-65.md) | — | open |
 
