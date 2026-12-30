@@ -1,14 +1,78 @@
 # Work that was cut off, and animals with no way out
 
 Two small faults (T-1867, T-1868) and a mend for each. This report says how the mends are measured and what decides whether
-they go in. **The plan and the numbers that decide were written and committed before the first run.**
+they go in. **The plan and the numbers that decide were written and committed before the first run;** three more plans followed it, each before its own run.
 
 ## The mends
 
 - **T-1867.** Work that nobody can come to any more, or that nobody has the labor for, is blocked within the hour and says why. It
   opens again as any blocked work does. The hint about work with no way to it is not shown while the alert is above calm.
-- **T-1868.** A frightened animal near the map's edge leaves only by an edge it can come to; any other runs. One whose time is over
-  and that has no way out is gone where it is, as before, but not in sight of a dwarf.
+- **T-1868.** An animal that leaves the map and can come to no edge is gone where it is, as before, but not in sight of a dwarf within
+  20 tiles on its level: there it runs, and is gone once none sees it. (This is the second, smaller mend. The first one stayed out.)
+
+## What came of it
+
+240 games of a year in twelve old halls; differences are means over the halls, with 95% intervals. The plans below were each committed before their runs.
+
+### T-1867 goes in, with two rules on the clock missed on the way
+
+`work` against `before`, 80 courses each (52633296502, 52639762121, 52645872048):
+
+| | Before | With the mend | Difference | Rule |
+|---|---|---|---|---|
+| Cut off for more than a day and still "open", jobs a year | 20.6 | 0 | | met |
+| From the way's return to open | 0 ticks in the middle, 50 in nine of ten | the same | | met |
+| From the way's return to somebody taking it, median | 865 ticks | 882 | +17 | met |
+| Jobs done in a year | 2,232 | 2,268 | +36 [-26, 102] | met |
+| Deaths | 11.96 | 12.10 | +0.15 [-0.23, 0.77] | met |
+| Spirit | 59.3 | 59.3 | -0.1 [-0.4, 0.2] | met |
+
+About 3% of the work whose way came back did not open again before the year ended, with the mend and without it alike (324 of 11,771; 332 of 12,039).
+
+**The clock.** The first rule (hour's tick at most 5% dearer in a hall of Year 5 and one of Year 11) was missed: 0% and 6%. The second (six halls, 5% in the mean,
+10% in any) was missed too: 0.2% in the mean, but 10.3% in `63 s17`. In those runs the two codes play different years. So the same moments were played with the look and without it (52652655165):
+
+| Hall | Hour's tick, median | All other ticks, mean |
+|---|---|---|
+| `63 s17` | -0.0% | -0.8% |
+| `63 a00` | -0.6% | -0.5% |
+| `61 s29` | -0.6% | -0.6% |
+
+The look costs nothing that can be measured, and this last rule is met. What was dearer in `63 s17` was its year: after twelve weeks it had 273 jobs on the board with the mend and 157 without.
+That is not what the mend does as a rule: over the 80 courses the blocked jobs are as many as before (+0.1% [-0.2, 0.6]). **The decision to take it in rests on the third rule, made after two misses.**
+
+**Found on the way:** goods set by for a job stayed set by for ever once the job was blocked. They now lapse as those of an open job do.
+
+### T-1868: the first mend stays out, the smaller goes in
+
+The first mend (only an animal with an edge it can come to leaves; any other runs) against `work`, 40 courses: blows of wild beasts that hit 8.5 -> 12.2 a year,
++42% [8, 89]. Its own rule keeps it out. (The second plan below gives 9.2 and 13.4: ten halls of the twelve.)
+
+The smaller mend against `work`, 80 courses:
+
+| | Without | With the mend | Difference | Rule |
+|---|---|---|---|---|
+| Vanished in sight of a dwarf, vermin aside | 38 in 40 courses | 0 in 80 | | met |
+| Wild beasts on the map | 29.9 | 29.7 | -0.2 [-0.6, 0.0] | met |
+| Blows that hit | 11.3 | 11.8 | +0.6 [-0.5, 1.6]; +5% [-6, 21] | met |
+| Deaths | 12.1 | 12.3 | +0.15 [-0.29, 0.62] | met |
+| Meat | 12.3 | 8.8 | -3.6 [-11.1, 0.6]; -29% | met, see below |
+
+- **Meat is not settled.** The rule asks for an interval clear of zero, and it is not. But the middle is 29% less. Most of it is one course of `63 s17`, with 202 cuts of
+  meat without the mend and 27 with it; the hall's other three are alike. A loss of a quarter can be neither shown nor ruled out here.
+- **Vermin aside** was added in the second plan, after the first run had shown rats going from the larder. With the mend 41 vanished in sight, all of them rats.
+
+- **The clock** (52651711623, a year in three halls) met its rule by the letter and settles little. The median hour's tick was 4% cheaper in `63 s17`, the same in `61 s29`, and half in `59 H5`,
+  whose two years went quite different ways, so the mean of the three means nothing. In `61 s29` the dearest tenth and hundredth of the ordinary ticks rose (1.5 to 1.6 ms; 2.3 to 3.3 ms).
+  The mean tick, which the rule names too, is not among what the script prints. The same moments were not timed with and without this mend. By the code it adds one look for a dwarf, and one step of flight, to an
+  animal that wants to leave and has no edge.
+
+### What this does not say
+
+- **The hint about work with no way to it** never came in these games: every one of these halls had shown it already, and it is shown once in a hall's life. That it does not come under an alert is shown by a unit test only.
+- The halls' runs cannot say what a tick costs (see below), so their times are not given.
+- The commit 62544e5b5 (T-1867 alone) was on a branch for measuring that is gone: its game code is this branch's with the two commits of T-1868 (1cd7e46f1, f917a2484) taken back.
+- The player here is a script. No game was played by hand in a browser with these mends.
 
 ## The plan
 
