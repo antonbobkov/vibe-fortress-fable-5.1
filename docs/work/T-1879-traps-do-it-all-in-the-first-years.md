@@ -21,3 +21,36 @@ Play-test 64 found the same of great hordes at a narrow door in Years 4 and 5. T
 **Then, to choose from:** a picklock comes with the first of the band, not alone; a picklock sees a trap he has walked up to; an ambush whose first goblin is caged waits farther off instead of coming on one after another.
 
 **Check:** `out/t-playtest-65-saves/`: `s10-au2` (a week before the first ambush), `s23-sp11-y2-ambush`, `s27-au2-y2-raid-picklock`, `s28-au13-y2-ambush3`.
+
+## The plan of the measurement
+
+Written on 2026-12-29, before the first run. Nothing in the game changes on `t-traps-measure`; the arms live on `t-traps-arms`, which is never merged.
+
+**What the sweep cannot say.** The script of the sweep and of the long halls builds no trap at all. So neither the base sweep nor the 340 saved fights of T-1858 and T-1871 can answer this alone: they show a hall with doors and soldiers only. The table of the breakers also says that a picklock first comes in Spring of Year 2 at peril 4, in Autumn of Year 2 at peril 3, and later at perils 1 and 2.
+
+**The halls.**
+
+1. *Without traps:* the 57 saved fights of Years 1 and 2 (perils 1 to 3, 24 halls) on `t-open-door-states`, and the script's halls below, untouched.
+2. *With a person's traps:* the script's halls `three-years-p1-1` to `p1-8` and `p2-1`, `p3-1`, `p4-1` to `-12`, two years long. From day 50 on, when the gate stands, a probe sets play-test 65's four traps before each of its two doors (a cage and three stone-falls), and sets a sprung one again each morning on which no armed party is about, as a player's mechanics do. Every ambush, raid and siege is saved on the tick it arrives.
+3. *A person's halls:* the play-test saves of Years 1 and 2 at peril 1 and more (Goldstair, Deepgate, Runehearth, Frostdeep, Wolfgate, Craghearth, Thunderhome, Forgehold, Lanternmere), played on from the last save before each ambush, raid and siege, with their own traps and doors.
+
+**The fights,** each from its save, with combat's chance moved on for each trial: six times in the script's halls, with the script's own orders; eight times in a person's, once with Hearth and every squad on Active (what the danger line says), once with no order at all.
+
+- *Question 3:* as it is; no trap springs; the squads are disbanded; both.
+- *Question 4, the arms:* `first`, the picklock follows his captain until the band waits at the door; `sees`, he springs no trap of the hall's; `waits`, an ambush of which a trap has caught or hit one goes 15 tiles off and waits there for somebody to come out; `nerve`, the simpler one: what a trap does to an ambush weighs half on its morale. `first` and `sees` are played only where a picklock comes, `waits` and `nerve` only in ambushes; elsewhere the fight is the same and counts as no change.
+- *Whole halls:* two years without traps, with traps, with traps and `waits`, with traps and `nerve`; and `first` (with traps and without) and `sees` in the halls where a picklock came.
+
+**What is counted.** A blow of a dwarf: any attack of one of the hall's dwarves on one of the party, hit or miss. A fight is decided by what felled, caged or drove off most of the party before it turned home (traps, dwarves, others); by the clock when it left with its nerve whole; by the hall's own loss when more than half of the hall died. Cost: dwarves dead, buildings and goods outside.
+
+**The numbers that decide.** Every interval is the middle 95 % of 10,000 draws of whole halls.
+
+1. *Is it so?* The first two years are won by the traps if, in the halls with traps, at least half of all ambushes and raids end without a blow of a dwarf, and without the traps more dwarves die (the interval above zero).
+2. *Is a change worth it?* One is recommended only if, in the halls with traps,
+   - fights without a blow fall by 10 in 100 or more, the interval below zero;
+   - the dead rise by less than 0.2 a fight (the upper end);
+   - fights that cost half the hall or more rise by no more than 1 in 100;
+   - over the whole two years no more halls are lost than two of the 44, and the upper end of the dead is below 2 a hall.
+   A change that also touches halls without traps (`first`) must hold the last three there too.
+3. Else the recommendation is to change nothing, or something that is no rule of the fight.
+
+Given apart, deciding nothing: by peril, by kind, by year; the worst fights; the picklocks' ways; the halls of the play-tests against the script's.
