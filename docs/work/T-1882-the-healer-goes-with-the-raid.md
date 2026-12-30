@@ -24,3 +24,5 @@ Two small things of the same screen, from finding 7 of the play-test:
 - [x] The lines, with tests in `test/unit/sorties/send-says.test.ts`; each fails without its mend.
 - [x] `menus-and-world.md` § Sending a raid.
 - [x] Played on `s23` (the healer) and `s18` (winter, `[Enter]`).
+
+**Gates.** CI run 52800012077 on 11270762a, green; e2e: 70 passed. No golden and no world hash changed.

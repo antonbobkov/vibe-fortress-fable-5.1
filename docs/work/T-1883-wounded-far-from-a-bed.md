@@ -23,3 +23,5 @@ The way is measured from the wounded to the bed, one way. A helper who has to co
 - [x] The line, with tests of a near bed, a far one, a hospital with none, and the second wound of a season (`test/unit/ui/far-bed.test.ts`).
 - [x] 17 § Player-facing behavior.
 - [x] Played on `s37`.
+
+**Gates.** CI run 52800012077 on 11270762a, green; e2e: 70 passed. No golden and no world hash changed.

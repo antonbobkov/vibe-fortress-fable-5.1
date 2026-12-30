@@ -19,3 +19,5 @@ The second way. Who finds the grove says how many there are: "Brand Oakeye has f
 - [x] The line, with its test in `test/unit/terrain/t1666-lanternwood-grove.test.ts`.
 - [x] 03 § The lanternwood grove.
 - [x] Played from `s18` until the grove was found.
+
+**Gates.** CI run 52800012077 on 11270762a, green; e2e: 70 passed. No golden and no world hash changed.
