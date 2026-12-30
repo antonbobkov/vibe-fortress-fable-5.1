@@ -140,7 +140,7 @@ const NO_MOVER: MoverOptions = Object.freeze({});
 const FORTRESS = 'fortress';
 
 /** The kinds a diagonal may not cut past and a ramp may lean on. */
-function isSolidObstacle(kind: TileKind): boolean {
+export function isSolidObstacle(kind: TileKind): boolean {
   return (
     kind === K_WALL ||
     kind === K_TREE ||

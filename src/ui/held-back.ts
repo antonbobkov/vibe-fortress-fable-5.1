@@ -11,6 +11,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
+import { hatchEnds } from '@systems/buildings/gate-sides';
 import type { SquadWithId } from '@systems/combat';
 import { classWalksTo, hasShotToHand, rangeOf } from '@systems/combat/threats';
 import { SHUT_DOOR_SEARCH } from '@systems/threats/constants';
@@ -56,7 +57,7 @@ export function heldBack(readers: ReaderSet, registry: Registry, id: EntityId, t
 }
 
 /**
- * The first locked door on the way from `from` to `to`, a walker's steps with locked doors gone through; 0 for a way
+ * The first locked door or hatch on the way from `from` to `to`, a walker's steps with the locked ones gone through; 0 for a way
  * with none, -1 for no way within `SHUT_DOOR_SEARCH` tiles. To one that flies, any open sky is there.
  */
 function doorBetween(readers: ReaderSet, from: TileIndex, to: TileIndex, flies: boolean): EntityId {
@@ -77,6 +78,14 @@ function doorBetween(readers: ReaderSet, from: TileIndex, to: TileIndex, flies: 
     return z === goal.z && Math.max(Math.abs(x - goal.x), Math.abs(y - goal.y)) <= 1;
   };
   const steps = pathing.searchEdges('walker');
+  // A locked hatch parts what lies over it from what lies under it.
+  const lids = new Map<TileIndex, { readonly hatch: EntityId; readonly ends: readonly TileIndex[] }[]>();
+  for (const hatch of buildings?.byTag('hatch') ?? []) {
+    const tile = buildings?.get(hatch)?.origin ?? -1;
+    if (tile < 0 || buildings?.lockedHatchAt(tile) !== true) continue;
+    const ends = hatchEnds(map, tile, (i) => pathing.passable(i, 'walker'));
+    for (const end of ends) lids.set(end, [...(lids.get(end) ?? []), { hatch, ends }]);
+  }
   // Each tile with the first locked door gone through on the way to it.
   const through = new Map<TileIndex, EntityId>([[from, 0]]);
   const queue: TileIndex[] = [from];
@@ -85,12 +94,13 @@ function doorBetween(readers: ReaderSet, from: TileIndex, to: TileIndex, flies: 
     const at = queue[k] as TileIndex;
     const first = through.get(at) ?? 0;
     if (there(at)) { found = first; break; }
-    const push = (i: TileIndex): void => {
+    const push = (i: TileIndex, by = locked(i)): void => {
       if (through.has(i)) return;
-      through.set(i, first !== 0 ? first : locked(i));
+      through.set(i, first !== 0 ? first : by);
       queue.push(i);
     };
-    steps(at, push);
+    steps(at, (i) => push(i));
+    for (const { hatch, ends } of lids.get(at) ?? []) for (const end of ends) push(end, hatch);
     const { x, y, z } = map.unpack(at);
     for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]] as const) {
       if (!map.inBounds(x + dx, y + dy, z)) continue;
@@ -100,6 +110,31 @@ function doorBetween(readers: ReaderSet, from: TileIndex, to: TileIndex, flies: 
   }
   memo.doors.set(key, found);
   return found;
+}
+
+/** How far from a creature nobody comes to the ground they do come to is looked for, in tiles, and in levels. */
+const GROUND_NEAR = 8;
+const GROUND_LEVELS = 4;
+
+/**
+ * How many levels a creature stands over the nearest ground that `goers` walk to: one on a ledge of the cavern they can
+ * walk into is up there, however deep the cavern lies under them. With no such ground near it, over where they stand.
+ */
+function levelsUp(readers: ReaderSet, goers: readonly EntityId[], target: EntityId): number {
+  const { entities, map, pathing } = readers;
+  const t = entities.get(target, C.Position);
+  const spots = goers.flatMap((id) => entities.get(id, C.Position) ?? []);
+  if (t === undefined || spots[0] === undefined) return 0;
+  const labels = new Set(spots.map((p) => pathing.labelOf(map.index(p.x, p.y, p.z), 'walker')).filter((label) => label !== 0));
+  let up = t.z - spots[0].z;
+  let best = Infinity;
+  for (let dz = -GROUND_LEVELS; dz <= GROUND_LEVELS; dz += 1) for (let dy = -GROUND_NEAR; dy <= GROUND_NEAR; dy += 1) for (let dx = -GROUND_NEAR; dx <= GROUND_NEAR; dx += 1) {
+    const far = Math.max(Math.abs(dx), Math.abs(dy)) + Math.abs(dz);
+    if (far >= best || !map.inBounds(t.x + dx, t.y + dy, t.z + dz) || !labels.has(pathing.labelOf(map.index(t.x + dx, t.y + dy, t.z + dz), 'walker'))) continue;
+    best = far;
+    up = -dz;
+  }
+  return up;
 }
 
 /** 16 § Squads, giving ground: whom a squad on hold has got out of the way of, and until when; '' while it keeps its posts. */
@@ -115,18 +150,17 @@ export function gaveGroundText(ctx: { readonly readers: ReaderSet; readonly regi
  */
 export function killHeldText(ctx: { readonly readers: ReaderSet; readonly registry: Registry; readonly strings: Strings }, squad: Pick<SquadWithId, 'name'>, goers: readonly EntityId[], target: EntityId): string | null {
   const { readers, registry, strings } = ctx;
-  const { entities } = readers;
   const all = goers.map((id) => heldBack(readers, registry, id, target));
   const held = all.find((h) => h?.by === 'door') ?? all[0] ?? null;
   if (held === null || all.includes(null)) return null;
   const params = { squad: squad.name, target: theCreature(strings, registry, readers.entities.get(target, C.Creature)) };
   if (held.by === 'no_way') {
     // T-1762: on another level it says what can be done: nobody shoots at what stands higher (16 § Ranged resolution).
-    const higher = (entities.get(target, C.Position)?.z ?? 0) - (entities.get(goers[0] ?? 0, C.Position)?.z ?? 0);
+    const higher = levelsUp(readers, goers, target);
     return strings.get(`ui.military.held.no_way${higher > 0 ? '_up' : higher < 0 ? '_down' : ''}`, params);
   }
   if (held.by !== 'door') return strings.get(`ui.military.held.${held.by}`, params);
   const door = readers.of<BuildingsReader>('14').get(held.door);
-  const face = faceWords(strings, registry, readers, door?.origin ?? 0, 'door', registry.table<{ id: string }>('materials').byIndex(door?.material ?? -1)?.id ?? '');
+  const face = faceWords(strings, registry, readers, door?.origin ?? 0, door?.typeId === 'hatch' ? 'hatch' : 'door', registry.table<{ id: string }>('materials').byIndex(door?.material ?? -1)?.id ?? '');
   return strings.get(door?.mode === 'lock_on_alert' ? 'ui.military.held.door_alert' : 'ui.military.held.door', { ...params, face });
 }

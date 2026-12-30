@@ -9,6 +9,7 @@ import type { EntityStore } from '@core/entities';
 import { TileFlag, type Map3D } from '@core/map3d';
 import type { ReaderSetLike } from '@core/system';
 import type { Edge, EntityId, TileIndex } from '@core/types';
+import { hatchCrossed } from '@systems/buildings/gate-sides';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { CombatReader } from '@systems/combat/reader';
 import { ALERT_LOCK_GRACE_TICKS } from '@systems/defense/constants';
@@ -87,6 +88,8 @@ export function wayTo(readers: ReaderSetLike, map: Map3D, edge: Edge, tick: numb
     const at = door.settings['alertAt'];
     return typeof at !== 'number' || tick - at < ALERT_LOCK_GRACE_TICKS;
   };
+  // The hatches that lock with it, shut whoever stands on them.
+  const lids = new Set(calm ? [] : buildings.alertHatches());
   // From the goals outward, a walker's steps, to the first tile of the raiders' edge.
   const steps = pathing.searchEdges('walker');
   const back = new Map<TileIndex, TileIndex>(goals.map((t) => [t, -1]));
@@ -96,7 +99,7 @@ export function wayTo(readers: ReaderSetLike, map: Map3D, edge: Edge, tick: numb
     const cur = queue[k] as TileIndex;
     if (ends.has(cur)) end = cur;
     else steps(cur, (to) => {
-      if (back.has(to) || shuts(to) || done(to)) return;
+      if (back.has(to) || shuts(to) || done(to) || (lids.size > 0 && lids.has(hatchCrossed(map, cur, to)))) return;
       back.set(to, cur);
       queue.push(to);
     });

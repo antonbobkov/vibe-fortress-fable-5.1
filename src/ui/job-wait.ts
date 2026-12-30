@@ -72,7 +72,7 @@ export function jobWaitText(env: MessageEnv, job: Job): string | null {
 const isShut = (wait: JobWait): boolean => wait.reason === 'sheltering' || (wait.reason === 'away' && wait.shut === true);
 
 /** How many tiles a dwarf walks in an hour, on the ways of a hall. */
-const TILES_AN_HOUR = 8;
+export const TILES_AN_HOUR = 8;
 
 /** The last answer of {@link farDigText}, kept for its hour: Look asks at every frame. */
 const farKept = new WeakMap<ReaderSet, { readonly key: string; readonly text: string }>();

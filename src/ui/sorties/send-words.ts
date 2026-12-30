@@ -17,7 +17,7 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import type { TradeReader } from '@systems/trade';
 import { standingOf } from '../barrows';
 import { BARROW_REP, CARAVAN_BAN_REP } from '@systems/trade/constants';
-import { listText, speciesPlural } from '../messages';
+import { listText, speciesPlural, withArticle } from '../messages';
 import { goodName, placeGoodText, takingsWorth } from '../place-lines';
 import type { Strings } from '../strings';
 import { beastsText, namesOf, sortieDate, sortieTitle, speciesOf, type SortieWords } from './words';
@@ -279,6 +279,22 @@ export function noHealerText(ctx: SortieWords, going: readonly EntityId[]): stri
   const health = readers.of<HealthReader>('17');
   const n = dwarves.list().filter((id) => !going.includes(id) && health.isPatient(id)).length;
   return n === 0 ? strings.get('ui.send_sortie.no_healer') : strings.get('ui.send_sortie.no_healer_wounded', { n });
+}
+
+/** By how many levels the best healer who goes must be above the best who stays, to be told of. */
+const HEALER_ABOVE = 2;
+
+/** That the hall's best healer goes along, and whom the wounded at home will have; '' where one about as good stays, or none does ({@link noHealerText}). */
+export function healerGoesText(ctx: SortieWords, going: readonly EntityId[]): string {
+  const { readers, strings } = ctx;
+  if (!readers.has('10')) return '';
+  const dwarves = readers.of<DwarvesReader>('10');
+  const level = (id: EntityId): number => dwarves.skill(id, 'medicine');
+  const healers = dwarves.list().filter((id) => level(id) > 0).sort((a, b) => level(b) - level(a) || a - b);
+  const [best] = healers;
+  const next = healers.find((id) => !going.includes(id));
+  if (best === undefined || next === undefined || !going.includes(best) || level(best) - level(next) < HEALER_ABOVE) return '';
+  return strings.get('ui.send_sortie.healer_goes', { best: nameOf(ctx, best), next: nameOf(ctx, next), healer: withArticle(strings, strings.get('ui.send_sortie.healer', { tier: dwarves.skillTier(next, 'medicine').toLowerCase() })) });
 }
 
 /** That none of the hands can bind a wound (27 § Coming home: an open one may fester on the way); '' while one can, for scouts, and where nobody is to fight. */

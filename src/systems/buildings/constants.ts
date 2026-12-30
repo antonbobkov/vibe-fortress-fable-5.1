@@ -59,7 +59,7 @@ export const STONE_WORKSHOP_TICKS_PERCENT = 150;
 /** `door` modes (14 § Doors and hatches); `open` is the default. */
 export const DOOR_MODES: readonly string[] = Object.freeze(['open', 'locked', 'no_pets', 'lock_on_alert']);
 /** `hatch` modes (14 § Doors and hatches); `open` is the default. */
-export const HATCH_MODES: readonly string[] = Object.freeze(['open', 'locked']);
+export const HATCH_MODES: readonly string[] = Object.freeze(['open', 'locked', 'lock_on_alert']);
 /**
  * The wagon's container: "capacity unlimited" (`02` § Arrival step 3), held as the largest safe
  * integer so the container's room arithmetic stays exact (D-074).

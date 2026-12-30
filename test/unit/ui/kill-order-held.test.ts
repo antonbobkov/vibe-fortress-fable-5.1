@@ -72,6 +72,27 @@ describe('a kill order that cannot start', () => {
     expect(s.order()).toBe(`The Hearthguard cannot reach the hill giant: ${what}`);
   });
 
+  it('one on a ledge of ground they do walk to is up there, however far under them that ground lies', () => {
+    const s = setUp('hill_giant');
+    const [x, y] = [DOOR.x + 12, DOOR.y - 8];
+    // A pit six levels deep with a stair down into it, and the beast on a ledge two levels over its floor.
+    for (let z = Z - 8; z <= Z - 1; z += 1) for (let dy = -4; dy <= 4; dy += 1) for (let dx = -4; dx <= 4; dx += 1) s.w.carve(s.w.index(x + dx, y + dy, z), TileKind.Wall);
+    for (let dy = -2; dy <= 2; dy += 1) for (let dx = -2; dx <= 2; dx += 1) {
+      s.w.carve(s.w.index(x + dx, y + dy, Z - 6), TileKind.Floor);
+      for (let z = Z - 5; z <= Z - 1; z += 1) s.w.carve(s.w.index(x + dx, y + dy, z), TileKind.Open);
+    }
+    s.w.carve(s.w.index(x - 3, y, Z - 6), TileKind.StairsUp);
+    for (let z = Z - 5; z < Z; z += 1) s.w.carve(s.w.index(x - 3, y, z), TileKind.StairsUpDown);
+    s.w.carve(s.w.index(x - 3, y, Z), TileKind.StairsDown);
+    const ledge = s.w.index(x + 3, y, Z - 4);
+    s.w.carve(ledge, TileKind.Floor);
+    s.w.discover(ledge);
+    s.w.movement.teleport(s.beast.id, ledge);
+    s.w.step(1);
+    expect(s.w.reachable(s.w.index(HALL.x + 6, HALL.y + 4, Z), s.w.index(x, y, Z - 6))).toBe(true);
+    expect(s.order()).toBe('The Hearthguard cannot reach the hill giant: no way leads up there, and nobody shoots upward. A ramp or a stair would do.');
+  });
+
   it('a squad on hold says so, until it is let go', () => {
     const s = setUp('hill_giant');
     s.apply({ type: 'SetSquadStance', squadId: s.squad().id, stance: 'hold' });

@@ -37,7 +37,7 @@ import type { MoverOptions } from '@core/pathfinding';
 import type { CoreServices, JobProducer, TickContext } from '@core/system';
 import { BODY_SLOTS, type EntityId, type Idx, type MovementClass, type TileIndex } from '@core/types';
 import { killCreature } from '@systems/health/tick';
-import { corridorAxis, corridorEnds, fallbackInwardSign, hearthDoorstep, searchGateGrounds, searchGateSides, type GateGrounds, type GateSides } from './gate-sides';
+import { corridorAxis, corridorEnds, fallbackInwardSign, hatchCrossed, hatchEnds, hearthDoorstep, searchGateGrounds, searchGateSides, type GateGrounds, type GateSides } from './gate-sides';
 import { keptDressings, type HospitalZones } from '@systems/health/supplies';
 import type { ItemsReader } from '@systems/items';
 import { CLEAR_PLANT_TICKS } from '@systems/plants/constants';
@@ -2017,9 +2017,9 @@ export class BuildingStore {
     // 19 § Hearth alert retreat: a door that stood `locked`, set to lock on the alert under a `hearth`
     // alert, keeps its lock as the alert's (to `calm`); one whose lock still waits on its doorway takes
     // the alert's when the doorway is clear. It has no grace to wait: nobody was let through it.
-    const keepsLock = isHearth && tag === 'door' && b.mode === 'locked';
+    const keepsLock = isHearth && b.mode === 'locked';
     const settings = mode === 'lock_on_alert' && keepsLock
-      ? { ...b.settings, alertAt: null, outsideClearSince: null, alertLocked: b.settings['lockHeld'] === true, lockHeld: false }
+      ? { ...b.settings, alertAt: null, outsideClearSince: null, alertLocked: tag === 'hatch' || b.settings['lockHeld'] === true, lockHeld: false }
       : mode === 'lock_on_alert'
       ? {
           ...b.settings,
@@ -2107,7 +2107,7 @@ export class BuildingStore {
       const b = this.get(id);
       if (b === undefined || b.state !== 'built') continue;
       const tags = this.row(b.type).tags;
-      if (tags.includes('door') || tags.includes('hatch')) states.push(coming(id) ?? (b.mode === 'locked' || this.doorLocked(b)));
+      if (tags.includes('door') || tags.includes('hatch')) states.push(coming(id) ?? (b.mode === 'locked' || this.doorLocked(b) || this.hatchLocked(b)));
       else if (tags.includes('floodgate') || tags.includes('bridge') || tags.includes('trap:spike')) states.push(coming(id) ?? b.toggled);
       else if (tags.includes('cage')) caged ||= Number(b.settings['occupantId'] ?? 0) !== 0;
     }
@@ -2352,31 +2352,26 @@ export class BuildingStore {
     const walkable = (i: TileIndex): boolean => this.host.walkable(i);
     const inner = new Set<number>();
     const undecided: Building[] = [];
-    let rest: [Building, number, number][] = [];
+    let rest: [Building, readonly number[]][] = [];
     for (const door of doors) {
-      const axis = corridorAxis(map, door.origin);
-      if (axis === null) {
-        undecided.push(door);
-        continue;
-      }
-      const [a, b] = corridorEnds(map, door.origin, axis).map((t) => (t >= 0 && walkable(t) ? regionOf(t) : 0)) as [number, number];
-      rest.push([door, a, b]);
+      const ends = this.gateEnds(door);
+      if (ends === null) undecided.push(door);
+      else rest.push([door, ends.map((t) => (t >= 0 && walkable(t) ? regionOf(t) : 0))]);
     }
     const hearth = this.get(this.hearthId);
     const home = hearth === undefined ? 0 : (hearthDoorstep(map, hearth.origin, walkable).map(regionOf).find((label) => label !== 0) ?? 0);
     const reached = new Set<number>(home === 0 ? [] : [home]);
     while (rest.length > 0 && reached.size > 0) {
-      const later: [Building, number, number][] = [];
+      const later: [Building, readonly number[]][] = [];
       const next: number[] = [];
       for (const entry of rest) {
-        const [door, a, b] = entry;
-        const inA = a !== 0 && reached.has(a);
-        const inB = b !== 0 && reached.has(b);
-        if (inA && inB) undecided.push(door);
-        else if (!inA && !inB) later.push(entry);
+        const [door, labels] = entry;
+        const inside = labels.filter((label) => label !== 0 && reached.has(label));
+        if (inside.length === 0) later.push(entry);
+        else if (inside.length === labels.length) undecided.push(door);
         else {
-          inner.add(inA ? a : b);
-          next.push(inA ? b : a);
+          for (const label of inside) inner.add(label);
+          next.push(...labels.filter((label) => !inside.includes(label)));
         }
       }
       if (later.length === rest.length) break;
@@ -2395,10 +2390,15 @@ export class BuildingStore {
    * The passable tiles of a corridor door's inner side when the regions do not decide it: one step along its passage
    * toward the hearth when the hearth is on the door's level and off its line, else the indoor one when exactly one
    * of the two is indoors; none otherwise (a gate whose two sides are both outdoors, or both indoors, is not judged).
+   * A hatch's, by the levels: {@link hatchInward}.
    */
   private fallbackInner(door: Building): TileIndex[] {
     const map = this.map;
     const tile = door.origin;
+    if (this.isHatch(door)) {
+      const inward = this.hatchInward(door);
+      return inward === 0 ? [] : hatchEnds(map, tile, (t) => this.host.walkable(t)).filter((t) => (map.zOf(t) >= map.zOf(tile) ? 1 : -1) === inward);
+    }
     const axis = corridorAxis(map, tile);
     if (axis === null) return [];
     const next = corridorEnds(map, tile, axis).filter((t) => t >= 0 && this.host.walkable(t));
@@ -2412,6 +2412,31 @@ export class BuildingStore {
     return indoors.length === next.length ? [] : indoors;
   }
 
+  /** Whether the building is a hatch: of the alert's doors, one laid flat. */
+  private isHatch(b: Building): boolean {
+    return this.row(b.type).tags.includes('hatch');
+  }
+
+  /** The tiles on either side of one of the alert's doors: along a door's corridor (null where it stands in none), or over and under a hatch. */
+  private gateEnds(b: Building): readonly TileIndex[] | null {
+    if (this.isHatch(b)) return hatchEnds(this.map, b.origin, (i) => this.host.walkable(i));
+    const axis = corridorAxis(this.map, b.origin);
+    return axis === null ? null : corridorEnds(this.map, b.origin, axis);
+  }
+
+  /**
+   * Which way in is at a hatch whose sides the regions or the search do not decide: 1 up, where the hearth is on its
+   * level or over it, -1 down, where it is under it; with no hearth, away from the one side that lies under the open sky; 0 for neither.
+   */
+  private hatchInward(hatch: Building): -1 | 0 | 1 {
+    const map = this.map;
+    const hearth = this.get(this.hearthId);
+    if (hearth !== undefined) return map.zOf(hearth.origin) >= map.zOf(hatch.origin) ? 1 : -1;
+    const over = map.hasFlag(hatch.origin, TileFlag.Outdoor);
+    const under = map.hasFlag(map.below(hatch.origin), TileFlag.Outdoor);
+    return over === under ? 0 : over ? -1 : 1;
+  }
+
   /**
    * The sides of the alert's doors, `door` among them, from one search over the walker graph from the hearth with
    * those doors counted shut ({@link searchGateSides}); undefined with no hearth or no graph. Kept for the tick, and
@@ -2421,24 +2446,42 @@ export class BuildingStore {
     const hearth = this.get(this.hearthId);
     if (hearth === undefined || this.host.searchSteps === undefined) return undefined;
     const map = this.map;
-    const shut = new Set<TileIndex>(door?.footprint);
+    // A door shuts its tile, a hatch the step through it.
+    const shut = new Set<TileIndex>();
+    const lids = new Set<TileIndex>();
+    const gates = new Map<TileIndex, Building>();
+    const add = (b: Building): void => {
+      for (const t of b.footprint) {
+        (this.isHatch(b) ? lids : shut).add(t);
+        gates.set(t, b);
+      }
+    };
+    if (door !== undefined) add(door);
     for (const id of this.all()) {
       const b = this.get(id) as Building;
-      if (b.mode === 'lock_on_alert' && b.state === 'built') for (const t of b.footprint) shut.add(t);
+      if (b.mode === 'lock_on_alert' && b.state === 'built') add(b);
     }
     const tick = this.host.tick();
-    const key = `${hearth.origin}:${[...shut].sort((a, b) => a - b).join(',')}`;
+    const key = `${hearth.origin}:${[...gates.keys()].sort((a, b) => a - b).join(',')}`;
     const memo = this.gateMemo;
     if (memo !== null && memo.tick === tick && memo.key === key) return memo.sides;
-    const doors = new Map<TileIndex, readonly [TileIndex, TileIndex]>();
-    for (const t of shut) {
-      const axis = corridorAxis(map, t);
-      if (axis !== null) doors.set(t, corridorEnds(map, t, axis));
+    const doors = new Map<TileIndex, readonly TileIndex[]>();
+    for (const [t, b] of gates) {
+      const ends = this.gateEnds(b);
+      if (ends !== null) doors.set(t, ends);
     }
     const walkable = (i: TileIndex): boolean => this.host.walkable(i);
-    const sides = searchGateSides(hearthDoorstep(map, hearth.origin, walkable), doors, shut, walkable, this.host.searchSteps());
-    this.gateMemo = { tick, key, sides, shut };
+    const sides = searchGateSides(hearthDoorstep(map, hearth.origin, walkable), doors, shut, walkable, this.stepsPast(lids));
+    this.gateMemo = { tick, key, sides, shut, lids };
     return sides;
+  }
+
+  /** A walker's steps, but for those through the hatches of `lids`, counted shut. */
+  private stepsPast(lids: ReadonlySet<TileIndex>): (i: TileIndex, fn: (to: TileIndex) => void) => void {
+    const steps = this.host.searchSteps?.() ?? (() => undefined);
+    return lids.size === 0 ? steps : (i, fn) => steps(i, (to) => {
+      if (!lids.has(hatchCrossed(this.map, i, to))) fn(to);
+    });
   }
 
   /**
@@ -2451,15 +2494,23 @@ export class BuildingStore {
     return sides === undefined || sides.gates.size === 0 || sides.layers.size >= GATE_SEARCH_LIMIT ? null : sides.layers;
   }
 
+  /** The tiles of the built hatches that lock with the alert, ascending. */
+  alertHatches(): TileIndex[] {
+    return this.byTag('hatch').flatMap((id) => {
+      const b = this.get(id);
+      return b !== undefined && b.state === 'built' && b.mode === 'lock_on_alert' ? [b.origin] : [];
+    }).sort((a, b) => a - b);
+  }
+
   /** {@link alertGateSides}' search for one tick. Derived, never saved. */
-  private gateMemo: { readonly tick: number; readonly key: string; readonly sides: GateSides; readonly shut: ReadonlySet<TileIndex>; grounds?: GateGrounds | null } | null = null;
+  private gateMemo: { readonly tick: number; readonly key: string; readonly sides: GateSides; readonly shut: ReadonlySet<TileIndex>; readonly lids: ReadonlySet<TileIndex>; grounds?: GateGrounds | null } | null = null;
 
   /** What lies beyond each of the doors {@link alertGateSides} has just judged; null for one door alone, or past the search's limit. */
   private alertGateGrounds(): GateGrounds | null {
     const memo = this.gateMemo;
     if (memo === null || memo.sides.gates.size < 2 || this.host.searchSteps === undefined) return null;
     // Not `??=`: a search past its limit answers null, and is not made again this tick.
-    if (memo.grounds === undefined) memo.grounds = searchGateGrounds(memo.sides.gates, memo.shut, (i) => this.host.walkable(i), this.host.searchSteps());
+    if (memo.grounds === undefined) memo.grounds = searchGateGrounds(memo.sides.gates, memo.shut, (i) => this.host.walkable(i), this.stepsPast(memo.lids));
     return memo.grounds;
   }
 
@@ -2472,19 +2523,22 @@ export class BuildingStore {
    * along the corridor when the hearth is on the door's level, else the side of the corridor whose neighbour is
    * `outdoor` ({@link fallbackInwardSign}), every dwarf on the door's level on it; when neither decides, the
    * `outdoor` cardinal neighbours. A tame animal does not hold the gate open (T-683): one shut out stays out.
+   * A hatch's sides are what lies over it and under it; where the search does not decide it, every dwarf on the
+   * levels of its outer side holds it ({@link hatchInward}).
    */
   private civilianOutsideDoor(door: Building): boolean {
     const map = this.map;
     const tile = door.origin;
     const entities = this.host.entities;
     const holds = (id: EntityId): boolean => entities.get(id, C.Creature)?.faction === 'fortress' && !entities.has(id, C.Tame) && !isBodiless(entities, id);
-    const axis = corridorAxis(map, tile);
-    if (axis !== null) {
+    const hatch = this.isHatch(door);
+    const axis = hatch ? null : corridorAxis(map, tile);
+    if (hatch || axis !== null) {
       const sides = this.alertGateSides(door);
       const gate = sides?.gates.get(tile);
       if (sides !== undefined && gate !== undefined) {
         const regionOf = this.host.regionOf;
-        const outer = regionOf === undefined ? 0 : regionOf(gate.outer);
+        const outer = regionOf === undefined ? [0] : gate.outer.map(regionOf);
         return entities.with(C.Creature, C.Position).some((id) => {
           const pos = entities.get(id, C.Position);
           if (pos === undefined || !holds(id)) return false;
@@ -2495,7 +2549,14 @@ export class BuildingStore {
           const grounds = this.alertGateGrounds();
           const piece = grounds?.ground.get(at);
           if (piece !== undefined && grounds?.beyond.get(tile)?.has(piece) !== true) return false;
-          return at === tile || outer === 0 || regionOf === undefined || regionOf(at) === outer;
+          return at === tile || outer.includes(0) || regionOf === undefined || outer.includes(regionOf(at));
+        });
+      }
+      if (axis === null) {
+        const inward = this.hatchInward(door);
+        return inward !== 0 && entities.with(C.Creature, C.Position).some((id) => {
+          const pos = entities.get(id, C.Position);
+          return pos !== undefined && holds(id) && (pos.z >= map.zOf(tile) ? 1 : -1) !== inward;
         });
       }
       const hearth = this.get(this.hearthId);
@@ -2570,6 +2631,11 @@ export class BuildingStore {
     return b.mode === 'lock_on_alert' && b.settings['alertLocked'] === true;
   }
 
+  /** A hatch's lock as it stands: at once by hand or by a lever, on the alert as a door's ({@link doorLocked}). */
+  hatchLocked(b: Building): boolean {
+    return b.mode === 'locked' || (b.mode === 'lock_on_alert' && b.settings['alertLocked'] === true);
+  }
+
   /**
    * A `lock_on_alert` door under a `hearth` alert should lock now: its outside has been clear for
    * `ALERT_OUTSIDE_CLEAR_TICKS`, or the alert is `ALERT_LOCK_GRACE_TICKS` old, and nobody stands in its
@@ -2578,8 +2644,8 @@ export class BuildingStore {
   private alertLockDue(b: Building): boolean {
     if (b.mode !== 'lock_on_alert' || this.host.alert() !== 'hearth') return false;
     if (b.settings['alertLocked'] === true) return true;
-    // A door does not close on a creature in its doorway: the alert lock waits until it is clear.
-    if (this.occupied(b)) return false;
+    // A door does not close on a creature in its doorway: the alert lock waits until it is clear. Who stands on a hatch stands on its lid.
+    if (!this.isHatch(b) && this.occupied(b)) return false;
     const at = b.settings['alertAt'];
     if (typeof at !== 'number') return true;
     const clear = b.settings['outsideClearSince'];
@@ -2620,10 +2686,10 @@ export class BuildingStore {
     return this.builtAt(i)?.row.tags.includes('door') === true;
   }
 
-  /** 22's `lockedHatchAt(i)` and 14's `blocksFallAt(i)`: a built hatch in `locked` mode. */
+  /** 22's `lockedHatchAt(i)` and 14's `blocksFallAt(i)`: a built hatch that is locked. */
   lockedHatchAt(i: TileIndex): boolean {
     const at = this.builtAt(i);
-    return at !== undefined && at.row.tags.includes('hatch') && at.b.mode === 'locked';
+    return at !== undefined && at.row.tags.includes('hatch') && this.hatchLocked(at.b);
   }
 
   /**

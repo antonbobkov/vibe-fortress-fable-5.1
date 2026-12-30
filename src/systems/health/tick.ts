@@ -262,7 +262,7 @@ function locksHold(ctx: TickContext): boolean {
   if (alert === 'calm') return false;
   const buildings = ctx.readers.of<BuildingsReader>('14');
   return buildings.byTag('door').some((door) => buildings.mechanismState(door) === 'locked' &&
-    (alert === 'hearth' || buildings.get(door)?.mode === 'lock_on_alert'));
+    (alert === 'hearth' || buildings.get(door)?.mode === 'lock_on_alert')) || buildings.alertHatches().some((hatch) => buildings.lockedHatchAt(hatch));
 }
 
 /**

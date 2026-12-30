@@ -150,6 +150,9 @@ export function threatNear(readers: ReaderSetLike, tick: Tick, lair?: string): s
   return hostileParties(readers).find((p) => lair === undefined || p.beast?.species !== lair)?.purpose ?? readers.of<ThreatsReader>('18').coming()[0]?.kind ?? (omen ? OMEN : undefined);
 }
 
+/** Whether a gathering of ravens is all the hall knows of a battle that is coming (08 § Habits, `signal`). */
+export const omenOnly = (readers: ReaderSetLike, tick: Tick): boolean => threatNear(readers, tick) === OMEN;
+
 /** The kind of a party of 18's that a raiding party would walk into at the edge of the map: one that is there, or is there within `COME_IN_TICKS`. */
 export function foesAtTheEdge(readers: ReaderSetLike, tick: Tick): string | undefined {
   if (!readers.has('18')) return undefined;

@@ -59,7 +59,7 @@ export * from './order';
 export type { Departure, Fight, SortiePort } from './port';
 export type { PlaceView, SortiesReader } from './reader';
 export { endOfFilm, packed, unpacked, type PackedInput } from './record';
-export { carries, drinksFor, mealsFor, tripDays } from './rules';
+export { carries, drinksFor, mealsFor, omenOnly, tripDays } from './rules';
 export type { CancelWhy, HeardPlace, HeldDwarf, Knowing, PlaceSource, Sortie, SortiesStateV1 } from './state';
 export { heaped, oursWords, takingWords, writeTale, type TaleFacts, type TaleLine } from './tale';
 export { grudgeKinds, placeHolds, placeKind, placeKinds, type GrudgeKind, type HoldRow, type HoldWhat, type PlaceKindRow } from './tables';
