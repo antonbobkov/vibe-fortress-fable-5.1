@@ -49,3 +49,36 @@ Else it stays off `t-soldiers-door`. If it acts in too few fights to say anythin
 Given apart, and deciding nothing: ambushes, raids and sieges; soldiers and others; the worst fight.
 
 **The sweep**, written down on 2026-12-30 after the fights and before the sweep's first run. The mend acts in one of the script's fights (p2-6, an inner door that locks earlier), so the twelve halls of the base are played nine years on 67a18e944 and with the mend, both in one run, since the base of 12-29 was played by the older script. Halls the mend never reaches come out the same to the last tick. It stops the mend if the change in deaths, over the halls, is above zero with its whole interval, or if a hall breaks a rule or a loaded game goes another way with it and not without.
+
+## What came out
+
+Run 52741965484, on `t-soldiers-measure` (a branch never to be merged): 6,240 games, none failed. Craghearth's eight fights each way were played on this machine.
+
+**The mend.** Craghearth: 9 to 20 dead in eight fights without it, none in eight with it. Nobody who died was a soldier. The gate locks at tick 198 and not at 408, the captain still outside.
+
+| All 786 fights, with the mend less without | `d` | `h` | Allowed |
+|---|---|---|---|
+| Fights where it acts | 3 | 1 | |
+| Dead, a party | −0.02 (−0.06 to 0.00) | 0.00 | upper end below +0.1 |
+| Fights that cost ten or more, in 100 | −0.1 (−0.4 to 0.0) | 0.0 | +1 |
+| Fights that cost half the hall, in 100 | −0.1 (−0.2 to 0.0) | 0.0 | +1 |
+| Dead under the open sky, a party | 0.00 | 0.00 | below +0.05 |
+
+It passes all four. It acts in three halls out of the 786 fights: Craghearth; Thunderhome (17 ticks in, and nothing came of it); and the script's p2-6, where an inner door locks at 259 and not at 529 and as many die. So the average says only that it does no harm; it goes in on Craghearth and on its test.
+
+**How common soldiers cost more than they save.** One dead or more on average than with the squads disbanded:
+
+| | `d` | `h` |
+|---|---|---|
+| Fights | 786 | 764 |
+| Dead a party, with squads and without | 1.3 and 8.4 | 1.2 and 7.3 |
+| Soldiers save one or more | 196 | 161 |
+| Soldiers cost one or more | 65 | 106 |
+| … of these: soldiers below hold the gate (this fault) | 1 | 0 |
+| … soldiers out in the open hold it | 21 | 43 |
+| … soldiers die in the fight, the gate not held by them | 40 | 61 |
+| … ten or more die either way, by chance more with them | 3 | 2 |
+
+Two games each, so some of the 65 and 106 are chance. **Craghearth's cause is found nowhere else.** In the others it is the squads who die: 43 of the 52 more dead where soldiers outdoors hold the gate in `d`, 68 of 72 in `h`; in the 101 fights after them 190 of 236. Men who are disbanded sit behind the door and live. And where soldiers outdoors hold the gate, 158 and 252 fights in all, those who are not soldiers fare far better with them than without: −8.6 a party (−13.2 to −4.6) and −5.1 (−8.3 to −2.4).
+
+So that is no fault of the door. A squad on Active that sees foes outside goes out to them, by the player's order (16), and 19 waits for every dwarf who is out, a soldier too. The game already says it where the order is given: "Under Hearth {squads} still chases foes outside: [i] holds it at its post." No rule and no word is changed for it.
