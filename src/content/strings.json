@@ -339,7 +339,7 @@
   "hint.hint_sapper": "A sapper digs through soil, never rock or anything built: put the gate in rock, dig the moat down to rock, or line the soil with built walls. A tunnel that is heard shows on the map; post a squad at its mouth, and wall it up after.",
   "hint.hint_seeds": "Harvest returns a seed, half the time two. Brewing and cooking do not.",
   "hint.hint_shallow_farm": "A cave farm so near the surface stands still in winter: under 2°C nothing grows. Three levels down it stays warm all year, and a farm there needs soil, or mud from water let in.",
-  "hint.hint_shelter": "Wild beasts will come. Dig a hall into rock and put a door on it. Make a squad in [m] and arm it with iron spears: clubs do little to them. Order a kill when a beast comes.",
+  "hint.hint_shelter": "Wild beasts will come. Dig a hall into rock and put a door on it. Make a squad in [m] and arm it with iron spears, not clubs. Order a kill when a beast comes.",
   "hint.hint_siege": "A siege is more than a squad can meet on open ground. Station the squads inside [m], behind your traps, and bring in what you would miss. [?] Later says more.",
   "hint.hint_skylight": "A glass floor is a skylight: crops below grow in every season, as warm as the rock around them.",
   "hint.hint_spider_ranch": "The spider does not need feeding. Nobody has asked it.",

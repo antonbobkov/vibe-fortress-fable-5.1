@@ -613,7 +613,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.embark.hint': 'Hint: two picks and one axe are the minimum for a working start.',
   // The log's first line on a site where a fortress ended (`ui-screens/menus-and-world.md` § A new embark on the same world).
   'ui.embark.ruin_here': 'The ruins of {fortress} lie somewhere on this site.',
-  'ui.embark.hint_beasts': 'Hint: wild beasts come in the first season. Bring an iron spear for each soldier; clubs do little to them.',
+  'ui.embark.hint_beasts': 'Hint: wild beasts come in the first season. Bring an iron spear for each soldier, not a club.',
   'ui.embark.hint_linen': 'Hint: bring linen. Without cloth or bandages no wound can be bandaged, and a deep cut bleeds to death.',
   'ui.embark.unavailable': 'Not offered here: {condition}.',
   'ui.embark.over_budget': 'Over budget by {n} ☼',
@@ -857,7 +857,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.stance_pursue_for': 'For open ground: they go out to any foe they see, archers too.',
   'ui.military.stance_hold_for': 'For a gate: they meet together whoever comes up to the post, and leave it only for one of the hall attacked close by.',
   'ui.military.no_squads_tip1': 'A squad of three with iron spears',
-  'ui.military.no_squads_tip2': 'and a kill order hold off beasts.',
+  'ui.military.no_squads_tip2': 'and a kill order, against beasts.',
   'ui.threats.active_none': 'Active: none',
   'ui.threats.active_wildlife': 'Active: wildlife',
   'ui.threats.active_named': 'Active: {list}',

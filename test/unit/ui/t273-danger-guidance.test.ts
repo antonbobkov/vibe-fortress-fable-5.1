@@ -186,7 +186,7 @@ describe('T-273 panels and screens', () => {
     let text = f.draw().join('\n');
     expect(text).toContain('Calm: everyone works.');
     expect(text).toContain('A squad of three with iron spears');
-    expect(text).toContain('and a kill order hold off beasts.');
+    expect(text).toContain('and a kill order, against beasts.');
     f.w.submit({ type: 'SetAlert', level: 'watchful' });
     f.w.step(1);
     text = f.draw().join('\n');

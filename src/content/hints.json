@@ -152,7 +152,7 @@
   {
     "id": "hint_shelter",
     "trigger": "from day 3 of the first spring, no squad exists",
-    "text": "Wild beasts will come. Dig a hall into rock and put a door on it. Make a squad in [m] and arm it with iron spears: clubs do little to them. Order a kill when a beast comes."
+    "text": "Wild beasts will come. Dig a hall into rock and put a door on it. Make a squad in [m] and arm it with iron spears, not clubs. Order a kill when a beast comes."
   },
   {
     "id": "hint_predator",
