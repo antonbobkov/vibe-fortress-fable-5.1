@@ -1,6 +1,6 @@
 # T-1871 — Raiders who wait at a locked door do not notice when the hall opens it
 
-**Source:** [play-test 64](../../reports/audits/2026-12-29-playtest-64.md) · **Kind:** fault that makes a raid easier than it should be · **Severity:** medium · **Size:** S, and a paired sweep · **Needs:** the sweep, then the owner's word if raids get clearly harder · **Status:** open
+**Source:** [play-test 64](../../reports/audits/2026-12-29-playtest-64.md) · **Kind:** fault that makes a raid easier than it should be · **Severity:** medium · **Size:** S, and a paired sweep · **Needs:** the sweep, then the owner's word if raids get clearly harder · **Status:** in progress
 
 A horde of 34 stood before the hall with its doors locked (alert Hearth). The player lowered the alert to Calm, and both gate doors ("Lock on alert") stood open. For the rest of the raid nobody came in. Four hours after the doors opened the log said: "The goblins find no way in and turn on what stands outside."
 
@@ -20,3 +20,32 @@ A horde of 34 stood before the hall with its doors locked (alert Hearth). The pl
 **Watch for:** the scripted halls lower the alert too. Measure a pair of sweeps before it goes in.
 
 **Check:** a unit test with a party that waits at a locked door after its walk has failed: the door is unlocked, and it comes in. The save above.
+
+## The rule and the plan of its measurement
+
+Written on 2026-12-29, before the first run.
+
+**The rule.** A door, a hatch or a floodgate opened or unlocked by hand or by a lever, the alert's locks taken off with Calm, and a bridge let down count as a line that gives: every party on the map forgets its failed walk and asks for its way again. Nothing was broken, so the hall's roofed rooms do not become "the hall's" for wrecking. A party that comes on through such a door keeps the clock of the wait it leaves. A door, a hatch or a wall that the hall takes down altogether is not among them (as before).
+
+**The tool** is T-1858's replay, on the branch `t-open-door-measure` as `test/perf/t1871_door_replay.test.ts`: a raid, a siege or an ambush is fought again from the save of the tick it arrives, with the rule and without, with the same moves of combat's chance.
+
+**The states** are T-1858's 340: 179 raids and sieges of twelve halls of nine years, and 161 raids, sieges and ambushes of twelve halls of five years, together on `t-open-door-states`. None is left out and none is added; a job that fails is run again.
+
+**What the script's alerts mean.** In its own games the script keeps the Hearth alert up as long as a raid, a siege or an ambush is on the map (it lowers it in one only when every dwarf is shut outside). So it nearly never opens a door to raiders who wait, and a sweep would show next to nothing whatever the rule does. In a replay its commands come at their old times, so the all-clear can come while the raiders still stand there. That is why there are two ways of playing:
+
+- *As the script did*: all its commands at their old times, the all-clear too. Four fights a state and arm. It stands for a hall that shuts its doors and opens them at an ordinary time.
+- *Opened too early*: the script's orders to its squads, but its all-clear waits until the party has gone; and the alert is lowered to Calm once, when the party has waited shut out for four hours (200 ticks). An hour (50 ticks) after the party has found its way and comes on, the alert is Hearth again, as a player would do who sees them come. Four fights a state and arm. It stands for the slip of play-test 64, made in every raid: the worst case, not the usual one.
+
+A fight in which no party would have noticed anything is the same with the rule and without, and is played once.
+
+**The numbers that decide:** all of the hall who die, with the rule less without it, a party; its interval is the middle 95 % of 10,000 draws of whole halls. And the bad days: fights that cost ten or more. The rule goes in if
+
+1. *as the script did*: the upper end of the interval is below +0.2 (one more death in five parties), and the bad days rise by no more than 1 in 100 fights;
+2. *opened too early*: the upper end is below +1.0 (one more death for each time the player opens the door too early), the bad days rise by no more than 3 in 100 fights, and fights that cost half the hall or more by no more than 1 in 100;
+3. on the save `s40-horde2-4` the raiders come in at the open door.
+
+Else it stays out of `t-open-door`, on a branch of its own, for the owner to pick.
+
+Given apart, and deciding nothing: ambushes, raids and sieges; soldiers and others; how often the rule acts; the worst single fight; foes killed.
+
+**The keg** (the play-test's question, mending nothing): from the fights without the rule, how many parties bring a powder crew, how often the keg goes off at the door, by a fire or by a hand's slip, and how many of its own party stand before and after. Undone by its keg: a blast not at its face that takes half or more of those who stood.
