@@ -233,7 +233,7 @@ gh run download <run id> -D <folder>
 node scripts/halls-compare.mjs <base's folder> new <change's folder> new
 ```
 
-The halls of the base are p0-1, p0-2, p1-1, p1-2, p2-1, p2-2, p2-3, p3-1, p3-2, p4-1, p4-2 and p4-3. Two sweeps of the same seeds part company at the first changed roll, and one lost hall moves the deaths of all twelve by 50 to 100, so the change is given with the middle 95 of 100 of 10,000 draws of whole halls, and an interval that holds zero says that nothing was shown, not that nothing changed. What only a fight decides is measured better by the same fight fought again. Ticks are compared only between games of one run, played in the same jobs.
+The halls of the base are p0-1, p0-2, p1-1, p1-2, p2-1, p2-2, p2-3, p3-1, p3-2, p4-1, p4-2 and p4-3. The base is run 52632014901 on `708284a69` ([2026-12-29](../../reports/audits/2026-12-29-new-base.md)). Two sweeps of the same seeds part company at the first changed roll, and one lost hall moves the deaths of all twelve by 50 to 100, so the change is given with the middle 95 of 100 of 10,000 draws of whole halls, and an interval that holds zero says that nothing was shown, not that nothing changed. What only a fight decides is measured better by the same fight fought again. Ticks are compared only between games of one run, played in the same jobs.
 
 ### The breakers probe
 

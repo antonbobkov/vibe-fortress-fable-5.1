@@ -10,4 +10,4 @@
 
 ## Progress
 
-- 2026-12-29, branch t-new-base: `keepCoal` asks nothing of a smelter that is gone or not finished; the lavish order waits for the kitchen the same way. `rebuildLost` builds a lost workshop again once the alert is Calm and gives it its old orders, so the smelter of day 519, lost as the raid came, was due when the raid had gone. Test: `test/unit/t642-iron-for-steel.test.ts`, which fails without it. The hall itself, five years, is playing in run 52632014901 beside the base; its end is told in the [report](../../reports/audits/2026-12-29-new-base.md).
+- 2026-12-29, branch t-new-base: `keepCoal` asks nothing of a smelter that is gone or not finished; the lavish order waits for the kitchen the same way. `rebuildLost` builds a lost workshop again once the alert is Calm and gives it its old orders, so the smelter of day 519, lost as the raid came, was due when the raid had gone. Test: `test/unit/t642-iron-for-steel.test.ts`, which fails without it. The hall itself played its five years to the end in run 52632014901, on 708284a69: 79 dwarves, 5 dead. See the [report](../../reports/audits/2026-12-29-new-base.md).
