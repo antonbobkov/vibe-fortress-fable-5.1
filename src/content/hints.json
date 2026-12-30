@@ -411,7 +411,7 @@
   },
   {
     "id": "hint_no_room",
-    "trigger": "DayPassed: at least ROOM_WAIT_IDLE dwarves idle and ROOM_WAIT_THINGS things lying about that every stockpile taking them has no room for, naming the kinds with the most",
+    "trigger": "DayPassed: at least ROOM_WAIT_IDLE dwarves idle and ROOM_WAIT_THINGS things lying about (fewer in a small hall, 11 § Hauling) that every stockpile taking them has no room for, naming the kinds with the most",
     "text": "{idle} dwarves are idle, and {things} things lie about for want of room (most: {kinds}). Every stockpile that takes them is full. Lay another [z], or let one have bins: a bin holds many things on one tile."
   }
 ]
