@@ -47,3 +47,5 @@ Written on 2026-12-30, before the first run. Seen before it: the numbers of T-18
 Else it stays off `t-soldiers-door`. If it acts in too few fights to say anything of an average, it goes in on numbers 1, 3 and 4 and on its test, and the report says how few. If it acts in the script's halls at all, a pair of sweeps is played too.
 
 Given apart, and deciding nothing: ambushes, raids and sieges; soldiers and others; the worst fight.
+
+**The sweep**, written down on 2026-12-30 after the fights and before the sweep's first run. The mend acts in one of the script's fights (p2-6, an inner door that locks earlier), so the twelve halls of the base are played nine years on 67a18e944 and with the mend, both in one run, since the base of 12-29 was played by the older script. Halls the mend never reaches come out the same to the last tick. It stops the mend if the change in deaths, over the halls, is above zero with its whole interval, or if a hall breaks a rule or a loaded game goes another way with it and not without.
