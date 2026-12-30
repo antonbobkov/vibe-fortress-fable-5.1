@@ -32,7 +32,7 @@ import { spentTraps } from '../spent-traps';
 import { placeWords } from '../sorties/words';
 import { standsInRooms } from './look-artifact';
 import { dayWords } from './look-lingerer';
-import { bonecallerLines, breakerLines, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
+import { bonecallerLines, breakerLines, breakersAtWork, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
 import { aimComing, aimHere, callToAnswer } from '../aim-lines';
 import { frostLines, waitLines, wreckLines } from '../wreck-lines';
 import { bayView, type BayView } from '../bay-lines';
@@ -487,7 +487,7 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
         // 18 § Siege breakers, Wrecking: no way in, why, and what is lost; § Party AI, Freezing: the frost on them.
         // Where neither those nor a breaker at work says what they are about: that they wait, and go home by themselves (T-1849).
         const outside = [...wreckLines(ctx.strings, ctx.registry, ctx.readers, p), ...frostLines(ctx.strings, p)];
-        const works = outside.length > 0 || breakerLines(ctx.strings, ctx.registry, ctx.readers, p).length > 0 || bayView(ctx.strings, ctx.registry, ctx.readers, p) !== null;
+        const works = outside.length > 0 || breakersAtWork(ctx.strings, ctx.registry, ctx.readers, p) || bayView(ctx.strings, ctx.registry, ctx.readers, p) !== null;
         for (const line of works ? outside : waitLines(ctx.strings, p, ctx.readers.calendar.tick)) {
           for (const part of wrapHang(line, width, 2)) {
             if (row >= rect.row + rect.rows) break;

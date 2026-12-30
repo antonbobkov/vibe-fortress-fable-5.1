@@ -1,0 +1,17 @@
+# T-1881 — One wooden hatch holds a whole siege
+
+**Source:** [play-test 66](../../reports/audits/2026-12-30-playtest-66.md), finding 2 · **Kind:** balance · **Severity:** medium · **Size:** S to M · **Needs:** the owner's word · **Status:** open
+
+Spring 13 to 20 of Year 3, peril 3: a siege of 34 with a ram, ladders and a picklock. They broke the pine door in twelve hours and stood in the cave farm behind it. Below them was a stair with one pine hatch over it: one log, ordered and built while they were at the door. Twenty-nine goblins stood beside it for five days and nothing in the party could open it: the ram and the trollkin take no stair, the ladders only go up, and the picklock had run. They then went home. The hall sat below with nothing to decide for three and a half days of it.
+
+In Year 4 the sappers came round it: they dug into a field, and that was the best battle of the play. So the question is only about the years before sappers.
+
+**To choose from:**
+
+1. Leave it. Two years of trade and a good idea in the middle of a siege should be worth something, and Year 4 answers it.
+2. Warriors who stand by a wooden hatch hew at it, slowly (a day or two for wood, never for stone or metal). It gives the hall a clock and a reason to build a better one.
+3. As 2, but only for a party that carries a ram and has lost the use of it.
+
+**Beside it, small:** a hatch has no "Lock on alert", as a door has. I had to remember it by hand each time.
+
+**Check:** `out/t-playtest-66-saves/s02` and the saves after it (the siege), `s34-su18-the-sappers` (the answer of Year 4).

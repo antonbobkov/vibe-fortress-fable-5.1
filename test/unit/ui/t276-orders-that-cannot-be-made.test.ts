@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
+import { TileKind } from '@core/map3d';
 import { computeLayout } from '@render/cellbuffer';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
 import { defaultUiState } from '@ui/ui-state';
@@ -111,5 +112,26 @@ describe('T-276 orders waiting in Jobs', () => {
     f.screen.pointerDown({ col: (lines[row] as string).indexOf('Door'), row, button: 0, shift: false, ctrl: false, alt: false, meta: false });
     expect(f.screen.ui.panel).toBe('orders');
     expect(f.screen.orders.selectedRow(f.screen.ctx)).toMatchObject({ kind: 'live' });
+  });
+});
+
+describe('a magma variant alone', () => {
+  it('is a workshop of its base type: no order or recipe of the kiln\'s says that there is no kiln', () => {
+    const f = setup('magma-kiln-alone');
+    f.open();
+    const recipe = f.screen.orders.pickerRecipes(f.screen.ctx).find((r) => r.workshop === 'kiln');
+    if (recipe === undefined) throw new Error('no kiln recipe');
+    expect(f.screen.orders.pickerNote(f.screen.ctx, recipe)).toBe('· no kiln');
+    const at = f.w.index(15, 15, z);
+    f.w.carve(f.w.map.below(at), TileKind.Open);
+    f.w.setFluid(f.w.map.below(at), 7, 'magma', true);
+    const kiln = f.w.build('magma_kiln', at, 'granite');
+    f.w.step(1);
+    expect(f.screen.orders.workshopsOfType(f.screen.ctx, 'kiln')).toEqual([kiln]);
+    expect(f.screen.orders.pickerNote(f.screen.ctx, recipe)).not.toContain('no kiln');
+    expect(f.w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: 0, order: { recipeId: recipe.id, mode: 'once', remaining: 1, priority: 5 } } as never)).toMatchObject({ ok: true });
+    const row = f.screen.orders.rows(f.screen.ctx).find((r) => r.kind !== 'done');
+    if (row === undefined) throw new Error('no order');
+    expect(f.screen.orders.status(f.screen.ctx, row).kind).not.toBe('no_workshop');
   });
 });

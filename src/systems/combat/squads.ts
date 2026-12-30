@@ -22,6 +22,7 @@ import { foeAtEnd, foesOnStairs, pastEnd, spreadsOut, stepStairEnd, type Climber
 import { isCreatureHostile, isGuest } from './factions';
 import { attackersOfTheHall, stepRescue } from './rescue';
 import { gathersFor, nearPrey, stepMuster } from './muster';
+import { bringKillForward } from './kill-queue';
 import { goesToComrades, stepToComrades, type ToComrade } from './to-comrade';
 import { goesToFinish, stepFinish } from './finish';
 import { carriesHome, standsBy, stepStandBy } from './stand-by';
@@ -451,6 +452,7 @@ export function squadOrder(
       const soldier = entities.get(m, C.Soldier);
       if (soldier !== undefined && !soldier.onDuty && goesToKill(entities, registry, m, readers)) entities.add(m, C.Soldier, { ...soldier, onDuty: true });
     }
+    bringKillForward(readers, entities, registry, squad);
     const first = squad.orders[0];
     const sent = first?.kind !== 'kill' || squad.stance === 'hold' ? [] : squad.members.filter((m) => entities.get(m, C.Soldier)?.onDuty === true && followsSquad(entities, m));
     if (first?.kind === 'kill' && sent.length > 0) {
@@ -726,6 +728,7 @@ export function stepSquads(
       }
       break;
     }
+    bringKillForward(ctx.readers, entities, ctx.registry, squad);
 
     const currentOrder = orderNow(squad);
 

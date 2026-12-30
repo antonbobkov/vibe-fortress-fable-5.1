@@ -86,7 +86,7 @@ on SquadOrder: a new station/patrol/follow replaces the standing order, preservi
 squadDuties(): for sq in squads: mode = alert != 'calm' ? 'active' : sq.mode
   for m in sq.members: Soldier[m].onDuty = mode != 'off'
     if not onDuty: continue
-    order = sq.orders[0]
+    order = sq.orders[0] // after bringKillForward(sq): the first kill somebody can come at, before those nobody can
     if order.kind == 'kill': if target in perception: setTarget(m, order.targetId) else walkTo(m, tile(target), 'combat') (cleared when dead → orders.shift)
     else if hostile in perception and sight that soldierReaches(m, h): setTarget(m, nearest such) // walk label, or in its launcher's range and line of fire; others do not stop positioning
     else if mode == 'active': goal = order.station ?? sq.station ?? nextPatrolTile(sq, m) ?? barracksTile(sq); walkTo(m, goal, 'job')
