@@ -20,7 +20,8 @@ function render(which: 'stocks' | 'orders' | 'materials'): string[] {
   const rect = { col: 0, row: 0, cols: 36, rows: 32 };
   if (which === 'stocks') drawStocksPanel(s, rect, game.fortress.stocks, game.fortress.ctx);
   else {
-    game.fortress.orders.materialOpen = which === 'materials';
+    game.fortress.orders.materialOpen = false;
+    if (which === 'materials') game.fortress.orders.openMaterials(game.fortress.ctx);
     drawOrdersPanel(s, rect, game.fortress.orders, game.fortress.ctx);
   }
   return s.lines().map((line) => line.trimEnd().replace(/^ /, ''));

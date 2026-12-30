@@ -3124,6 +3124,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.pick.build_wait.trees.many': '· {workshop} not built: {n} trees to fell first',
   'ui.orders.no_recipes': 'No recipes here.',
   'ui.orders.no_selection': 'No order is selected: [n] adds one.',
+  'ui.orders.material_order_gone': 'That order is done: its material is no longer to choose.',
   'ui.orders.nothing_to_repeat': 'There is no order to repeat yet.',
   'ui.orders.count_limit': 'An order is for {min} to {max}.',
   'ui.orders.vanished': 'That order has finished.',

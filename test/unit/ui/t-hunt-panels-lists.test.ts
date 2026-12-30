@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import type { Command } from '@core/commands';
 import { C, ItemFlag } from '@core/components';
+import { TileFlag } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
 import type { TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
@@ -13,6 +14,7 @@ import { computeLayout } from '@render/cellbuffer';
 import { killCreature } from '@systems/health/tick';
 import type { ItemsReader } from '@systems/items';
 import type { TradeReader } from '@systems/trade';
+import { ArtifactTab } from '@ui/panels/stocks-artifacts';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
 import { LaborManagerScreen } from '@ui/screens/labor_manager';
 import { TradeSessionScreen } from '@ui/screens/trade_session';
@@ -220,5 +222,132 @@ describe('the trade screen, hidden while time runs', () => {
     const row = lines.findIndex((l) => l.includes('[+]'));
     h.screen.pointerDown({ col: (lines[row] as string).indexOf('[+]') + 1, row, button: 0, shift: false, ctrl: false, alt: false, meta: false });
     expect(h.screen.notice).toBeNull();
+  });
+});
+
+describe('the orders, while one of them is done', () => {
+  const RECIPES = ['make_door_wood', 'make_table_wood', 'make_chair_wood'];
+  function orders(seed: string) {
+    const h = hall(seed);
+    const shop = h.w.build('carpenter', h.w.index(15, 15, Z));
+    h.w.step(1);
+    for (const recipeId of RECIPES) h.submit({ type: 'AddWorkOrder', workshopId: 0, order: { recipeId, mode: 'once', threshold: 0, remaining: 2, priority: 5 } });
+    h.submit({ type: 'AddWorkOrder', workshopId: shop, order: { recipeId: 'make_bed', mode: 'once', threshold: 0, remaining: 2, priority: 5 } });
+    h.w.step(1);
+    /** The order of a recipe is done, and off its queue. */
+    const done = (recipeId: string): void => {
+      const at = h.f.orders.entries(h.f.ctx, 0).find((e) => h.f.orders.reader(h.f.ctx)?.recipe(e.order.recipe)?.id === recipeId);
+      h.w.game.world.applyCommand({ type: 'RemoveWorkOrder', workshopId: at?.workshopId ?? 0, index: at?.index ?? -1 });
+      h.w.step(1);
+    };
+    const chosen = (): string | undefined => h.f.orders.selectedRecipe(h.f.ctx)?.id;
+    return { ...h, shop, done, chosen };
+  }
+
+  it('the material list of an order closes with it, and Enter gives the next order no material', () => {
+    const h = orders('panels-order-material');
+    h.f.openPanel('orders');
+    h.text();
+    expect(h.chosen()).toBe('make_bed');
+    h.keys('f');
+    expect(h.f.orders.materialOpen).toBe(true);
+    h.keys('ArrowDown');
+    h.done('make_bed');
+    h.sent.length = 0;
+    h.keys('Enter');
+    expect(h.sent).toEqual([]);
+    expect(h.f.orders.materialOpen).toBe(false);
+    expect(h.told.at(-1)).toContain('That order is done');
+    // Drawn, it closes too.
+    h.keys('f');
+    expect(h.f.orders.materialOpen).toBe(true);
+    h.done(RECIPES[0] as string);
+    expect(h.text()).not.toContain('Material for');
+    expect(h.f.orders.materialOpen).toBe(false);
+  });
+
+  it('Orders waiting in Jobs: the cursor keeps its order when the one before it is done', () => {
+    const h = orders('panels-jobs-waiting');
+    h.f.openPanel('jobs');
+    h.keys('Tab', 'ArrowDown');
+    h.text();
+    h.done('make_bed');
+    h.keys('Enter');
+    expect(h.f.ui.panel).toBe('orders');
+    expect(h.chosen()).toBe(RECIPES[0]);
+  });
+
+  it('Orders waiting in Jobs lists the whole fortress after a workshop\'s own orders were shown, and Enter opens the one at the cursor', () => {
+    const h = orders('panels-jobs-workshop');
+    h.f.orders.workshopAction(h.f.ctx, h.shop, 'orders', () => {});
+    h.text();
+    expect(h.chosen()).toBe('make_bed');
+    h.f.openPanel('jobs');
+    expect(h.text()).toContain('Orders waiting (4)');
+    const list = h.f.orders.waiting(h.f.ctx);
+    const at = list.findIndex((o) => o.text.includes('able'));
+    h.keys('Tab', ...Array.from({ length: at }, () => 'ArrowDown'), 'Enter');
+    expect(h.chosen()).toBe('make_table_wood');
+  });
+});
+
+describe('the pasture picker, left open while time runs', () => {
+  function pastures(seed: string) {
+    const h = hall(seed);
+    const zone = (y: number): EntityId => {
+      const tiles = Array.from({ length: 64 }, (_, k) => h.w.index(4 + (k % 32), y + Math.floor(k / 32), Z));
+      for (const tile of tiles) h.w.map.setFlag(tile, TileFlag.Grass, true);
+      return h.w.zone('pasture', tiles);
+    };
+    const zones = [zone(4), zone(10), zone(16)];
+    const cows = [0, 1, 2].map((k) => h.w.spawnTame('cow', h.w.index(40 + k, 40, Z)));
+    h.f.openPanel('animals');
+    h.f.animals.list.selected = h.f.animals.groups(h.f.ctx).findIndex((ids) => ids.includes(cows[0] as EntityId));
+    h.keys('p');
+    return { ...h, zones, cows };
+  }
+
+  it('a pasture taken away above the one at the cursor: Enter is for the one it was put on', () => {
+    const h = pastures('panels-pasture-gone');
+    h.keys('ArrowDown', 'ArrowDown');
+    h.text();
+    h.submit({ type: 'RemoveZone', zoneId: h.zones[0] as EntityId });
+    h.w.step(1);
+    h.sent.length = 0;
+    h.keys('Enter');
+    expect(h.sent.map((c) => [c.type, c['zoneId']])).toEqual(h.cows.map(() => ['AssignPasture', h.zones[1]]));
+  });
+
+  it('a cow that dies meanwhile is neither sent nor counted, and the picker stays for the others', () => {
+    const h = pastures('panels-pasture-dead');
+    expect(h.text()).toContain('Pasture for 3 cows');
+    h.keys('ArrowDown');
+    h.dies(h.cows[0] as EntityId);
+    expect(h.text()).toContain('Pasture for 2 cows');
+    h.sent.length = 0;
+    h.keys('Enter');
+    expect(h.sent.map((c) => c['animalId'])).toEqual(h.cows.slice(1));
+    expect(h.told.at(-1)).toMatch(/^2 cows to Pasture #1/);
+  });
+});
+
+describe('the artifacts in Stocks, while they change hands', () => {
+  it('the cursor keeps its artifact when another is taken up and goes to the top', () => {
+    const h = hall('panels-artifacts');
+    const items = h.w.readers.of<ItemsReader>('13');
+    const ids = [0, 1, 2].map((k) => h.w.spawnItem('axe', 'iron', h.w.index(30 + k, 30, Z), 1, 1));
+    const records = ids.map((itemId, k) => ({ itemId, name: ['Ashbite', 'Brightedge', 'Coldmark'][k], held: true, had: true }));
+    (items as unknown as { artifactList: () => unknown }).artifactList = () => records;
+    const looked: EntityId[] = [];
+    const ctx = Object.assign(Object.create(h.f.ctx) as typeof h.f.ctx, { inspectItem: (id: EntityId) => { looked.push(id); } });
+    const tab = new ArtifactTab();
+    tab.setTab(1);
+    tab.move(1, ctx);
+    tab.look(ctx);
+    // One made since stands before them by its strength; the cursor's is still the one meant.
+    const strength = items.artifactParts.bind(items);
+    (items as unknown as { artifactParts: (id: EntityId) => unknown }).artifactParts = (id) => (id === ids[2] ? { strength: 900 } : strength(id));
+    tab.look(ctx);
+    expect(looked).toEqual([ids[1], ids[1]]);
   });
 });

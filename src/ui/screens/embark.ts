@@ -43,6 +43,7 @@ import type { Surface } from '../surface';
 import {
   bar,
   button,
+  captionButtons,
   clampList,
   dropdown,
   dropdownKey,
@@ -851,7 +852,13 @@ export class EmbarkScreen implements Screen {
     if (this.pendingPreset !== null) {
       const text = this.pendingPreset === START_OVER_OPTION ? s.get('ui.embark.start_over_ask') : s.get('ui.embark.replace', { preset: this.presetName(this.pendingPreset) });
       surface.fill({ col: 0, row: surface.rows - 5, cols, rows: 1 }, t.panelBg);
-      label(surface, 1, surface.rows - 5, text, { bg: t.panelBg, width: cols - 2 });
+      // Modal, as its keys are: a click anywhere but on [y] is a No.
+      const answer = (yes: boolean): void => {
+        if (yes && this.pendingPreset !== null) this.applyChoice(this.pendingPreset);
+        else this.pendingPreset = null;
+      };
+      surface.hit({ col: 0, row: 0, cols, rows: surface.rows }, () => answer(false));
+      captionButtons(surface, 1, surface.rows - 5, text, [() => answer(true), () => answer(false)], { bg: t.panelBg, width: cols - 2 });
     }
     if (this.loadouts?.open === true) {
       // Modal: a click outside the panel closes it.
@@ -1252,6 +1259,8 @@ export class EmbarkScreen implements Screen {
       apply: (cmd) => this.apply(cmd),
       add: () => this.addItem(),
       select: (index) => {
+        // A find is for one field: moving to another drops it, by a click as by a key.
+        if (index !== this.items.selected) this.filter.value = '';
         this.items.selected = index;
         this.setFocus('items');
       },
@@ -1308,6 +1317,11 @@ export class EmbarkScreen implements Screen {
     if (d === undefined) return;
     this.rename.value = d.name;
     this.setFocus('rename');
+  }
+
+  /** A dwarf's name being typed is his: `Enter` keeps it, and so does whatever takes the hand elsewhere; `Esc` alone drops it. */
+  private keepRename(): void {
+    if (this.focus === 'rename') this.apply({ type: 'RenameDwarf', dwarf: this.party.selected, name: normalizeName(this.rename.value) });
   }
 
   reroll(): void {
@@ -1389,9 +1403,7 @@ export class EmbarkScreen implements Screen {
     }
     if (this.focus === 'name' || this.focus === 'rename') {
       if (press.key === 'Enter' || press.key === 'Tab' || press.key === 'Esc') {
-        if (this.focus === 'rename' && press.key !== 'Esc') {
-          this.apply({ type: 'RenameDwarf', dwarf: this.party.selected, name: normalizeName(this.rename.value) });
-        }
+        if (press.key !== 'Esc') this.keepRename();
         if (this.focus === 'name' && this.fortressName.value.trim().length > 0) {
           this.apply({ type: 'SetFortressName', name: normalizeName(this.fortressName.value) });
         }
@@ -1549,6 +1561,10 @@ export class EmbarkScreen implements Screen {
     this.flash = null;
     this.held = null;
     if (p.button !== 2) {
+      if (this.focus === 'rename' && p.button === 0 && (this.last?.hitAt(p.col, p.row) ?? null) !== null) {
+        this.keepRename();
+        this.setFocus('party');
+      }
       clickHit(this.last, p);
       return;
     }
@@ -1569,6 +1585,10 @@ export class EmbarkScreen implements Screen {
   /** The wheel scrolls the list under the pointer, three rows a notch; the selection stays in view. */
   wheel(w: CellWheel): void {
     this.held = null;
+    if (this.focus === 'rename') {
+      this.keepRename();
+      this.setFocus('party');
+    }
     const step = Math.sign(w.dy) * EMBARK_WHEEL_ROWS;
     const scroll = (list: ListState, size: number, page: number): void => {
       list.scroll = Math.max(0, Math.min(Math.max(0, size - page), list.scroll + step));
@@ -1577,7 +1597,10 @@ export class EmbarkScreen implements Screen {
     if (this.tab === 0 && w.col < 30) scroll(this.party, this.session.party.length, this.shown.party);
     else if (this.tab === 0) scroll(this.skills, this.visibleSkills().length, this.shown.skills);
     // The Items tab draws its form and lines whole: the wheel moves the selection.
-    else if (this.tab === 3) this.items.selected = Math.max(0, Math.min(this.draft.rowCount(this.session) - 1, this.items.selected + step));
+    else if (this.tab === 3) {
+      this.items.selected = Math.max(0, Math.min(this.draft.rowCount(this.session) - 1, this.items.selected + step));
+      this.filter.value = '';
+    }
     else scroll(this.items, this.rows().length, this.shown.items);
   }
 }

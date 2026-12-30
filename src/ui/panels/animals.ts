@@ -24,7 +24,7 @@ import { bestiaryCount, BestiaryTab } from './bestiary';
 import { creatureIcon } from './building';
 import { cellIcon, graphics, listIcons, rowMark } from './gfx';
 import { creatureShown } from './look';
-import { drawPastureChoice, PastureChoice, pastureOptions } from './look-pasture';
+import { drawPastureChoice, PastureChoice } from './look-pasture';
 
 /**
  * How fed a tame grazer is, from its condition (08: hunger, 0 fed to 100 starving): 3 (fed) to 0
@@ -237,7 +237,8 @@ export class AnimalsPanel {
    * row says what it did, in the alert colour when the pasture's grass feeds fewer grazers than it will
    * hold ("2 cows to Pasture #1: it feeds 0 of 6 grazers."), and the highlight follows the animals.
    */
-  choosePasture(ctx: PanelContext, index = this.pastureChoice.selected): Command[] {
+  choosePasture(ctx: PanelContext, index?: number): Command[] {
+    this.pastureChoice.options(ctx);
     const id = this.pastureChoice.animalId;
     if (id === 0) return [];
     this.follow = id;
@@ -565,6 +566,7 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
   // The selected tame row in words, under the list: what the columns say, and what they do not.
   const chosen = panel.tab === 0 ? groups[Math.min(panel.list.selected, groups.length - 1)] : undefined;
   // The picker is for the selected row's animals: another row chosen closes it.
+  const pastures = panel.pastureChoice.animalId === 0 ? [] : panel.pastureChoice.options(ctx);
   if (panel.pastureChoice.animalId !== 0 && !(chosen ?? []).includes(panel.pastureChoice.animalId)) panel.pastureChoice.close();
   const unarmed = panel.tab === 1 && groups.length > 0 && ctx.readers.has('09') && !ctx.readers.of<ForagingReader>('09').armed();
   const wildSpecies = panel.tab === 1 ? ctx.readers.entities.get(panel.selected(ctx), C.Creature)?.species : undefined;
@@ -574,7 +576,7 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
   const detailFg = chosen !== undefined && hurtLevel(ctx.readers, chosen[0] ?? 0) === 2 ? s.theme.alert : s.theme.dim;
   // `[p]`'s picker takes the actions' place, with a row for each choice, its prompt and its keys.
   const picking = panel.tab === 0 && panel.pastureChoice.animalId !== 0 && groups.length > 0;
-  const below = picking ? Math.max(8, pastureOptions(ctx, panel.pastureChoice.ids).length + 4) : panel.tab === 0 ? 8 : 7;
+  const below = picking ? Math.max(8, pastures.length + 4) : panel.tab === 0 ? 8 : 7;
   const height = Math.max(2, rect.rows - below - detail.length - (TAB_ROWS - 1));
   const top = rect.row + TAB_ROWS;
   const cells = groups.map((ids) => {

@@ -2694,7 +2694,7 @@ export class FortressScreen implements Screen {
 
   /** The Jobs panel's "Orders waiting" rows and the way into Orders on one. */
   private waitingOrders(): WaitingOrders {
-    return { wants: { list: this.wants(), go: (line) => { if (line.focus !== undefined) this.focusLine(line.focus); } }, list: () => this.orders.waiting(this.ctx), open: (index) => { this.openPanel('orders'); this.orders.workshopId = 0; this.orders.list.selected = index; } };
+    return { wants: { list: this.wants(), go: (line) => { if (line.focus !== undefined) this.focusLine(line.focus); } }, list: () => this.orders.waiting(this.ctx), open: (index) => { this.openPanel('orders'); this.orders.showOrder(index); } };
   }
 
   /** What waits for the player now ({@link AnnouncementLog.wants}), asked again each game hour and at every event that may have settled one. */
