@@ -1,7 +1,7 @@
 /** 16 § Squads, Going together, and 18 § Party AI, Loiter (T-1849): a squad gathers for a raider whose party stands and waits, and the Threats panel says that such a party goes home by itself. */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
-import { C, type Party } from '@core/components';
+import { C, type BreachPlan, type Party } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { EntityId } from '@core/types';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
@@ -9,10 +9,13 @@ import { gathersFor } from '@systems/combat/muster';
 import type { CombatReader } from '@systems/combat/reader';
 import { LOITER_DAYS_RAID } from '@systems/threats/constants';
 import { spawnHostileMember } from '@systems/threats/parties';
+import type { PanelContext } from '@ui/panels/context';
+import { drawThreatsPanel, ThreatsPanel } from '@ui/panels/threats';
 import { Strings } from '@ui/strings';
 import { waitLines } from '@ui/wreck-lines';
 import { TestWorld } from '../../scenarios/test-world';
 import { equip, makeSquad } from '../../scenarios/wild-squad-arena';
+import { surface } from '../ui/ui-fixture';
 
 /** Two bandits who lie in wait at column 70, and three soldiers sent to kill one of them, from the given columns. */
 function scene(state: Party['state'], columns: readonly number[]) {
@@ -77,5 +80,25 @@ describe('T-1849 one by one against a raid that waits', () => {
     expect(at(LOITER_DAYS_RAID - 0.5)).toEqual(['They wait, and hope that somebody comes out. Left alone, they go home by themselves within a day.']);
     party.state = 'engage';
     expect(at(0)).toEqual([]);
+  });
+
+  it('and still says it when the party has a breaker that is out of it, and not while one is at work', () => {
+    const { w, party } = scene('loiter', [20]);
+    const strings = new Strings(w.game.registry);
+    const ctx = { readers: w.readers, registry: w.game.registry, strings, focusOn: () => {} } as unknown as PanelContext;
+    const shown = (): string => {
+      const s = surface(36, 60);
+      drawThreatsPanel(s, { col: 0, row: 0, cols: 36, rows: 60 }, new ThreatsPanel(), ctx, true);
+      return s.lines().map((l) => l.trim()).join(' ').replace(/\s+/g, ' ');
+    };
+    party.breakers = ['ram'];
+    party.breach = { ram: { kind: 'door', tile: -1, targetId: 0, working: false, dropped: true } as BreachPlan };
+    expect(shown()).toContain('Ram dropped');
+    expect(shown()).toContain('They wait, and hope that somebody comes out.');
+    // A ladder on its way to a wall is work.
+    party.breakers = ['ladder'];
+    party.breach = { ladder: { kind: 'wall', tile: w.index(60, 20, Z), targetId: 0, working: false } as BreachPlan };
+    expect(shown()).toContain('Ladder crew making for');
+    expect(shown()).not.toContain('They wait, and hope');
   });
 });
