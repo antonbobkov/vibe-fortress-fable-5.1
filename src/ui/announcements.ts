@@ -24,7 +24,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import type { ItemsReader } from '@systems/items';
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
-import { PLACED_WAIT_DAYS, HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, WAY_WORD_TILES, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, CUT_OFF_MEANT_DAYS, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_SAME_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
+import { FIGHT_HELP_TICKS, PLACED_WAIT_DAYS, HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, WAY_WORD_TILES, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, CUT_OFF_MEANT_DAYS, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_SAME_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { artifactFrom } from './panels/look-artifact';
 import { dayWords, deadNames, grantedWords, lingererTile, seekParams } from './panels/look-lingerer';
@@ -63,7 +63,7 @@ import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
 import { BEAST_PURPOSE, beastGoneText, beastName, beastTookText } from './beast-lines';
 import { aimWarned } from './aim-lines';
-import { bringing, calmTail, civAdjective, civWords, faceWords, beastTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
+import { bringing, calmTail, helpTail, civAdjective, civWords, faceWords, beastTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { wreckSaid } from './wreck-lines';
 import { baySaid } from './bay-lines';
 import { openHallSaid, type HallSays } from './open-hall';
@@ -230,8 +230,12 @@ interface Engagement {
   where: '' | 'cavern' | 'halls';
   /** The cavern of it (`where` cavern). */
   cavern: number;
-  /** What follows the fighters: where a foe on another level stands, and the Calm tail. */
+  /** What follows the fighters: where a foe on another level stands, the Calm tail, and how to send help. */
   tail: string;
+  /** Its first blow. */
+  readonly since: number;
+  /** How to send help has been told of it (T-1872), once a fight. */
+  help?: true;
 }
 
 /** A fortress dwarf's death line, for the titles its death vacates (`announceTitleVacated`; not saved). */
@@ -2015,7 +2019,8 @@ export class AnnouncementLog {
    * halls! 3 dwarves are fighting it. The alert is Calm: …"), on a cavern's ground the cavern's ("A
    * blind stalker is fighting Bera Saltheart in cavern 2."); an open line turns into one at the first
    * such blow, and from the cavern's into the halls'. Ours are the living, with the dead named after
-   * them (T-1783). Returns the line it opened or turned; null when it refreshed one or the blow is none
+   * them (T-1783). A civilian who has fought alone outside for an hour under Calm adds how to send help
+   * ({@link helpTail}), and the line is told anew that once. Returns the line it opened, turned or told anew; null when it refreshed one or the blow is none
    * of the fortress's.
    */
   engage(event: GameEvent, readers: ReaderSet, tick: number): Announced | null {
@@ -2058,7 +2063,7 @@ export class AnnouncementLog {
       return null;
     }
     const focus = focusOf({ type: 'AttackResolved', defenderId: defender, attackerId: attacker } as unknown as GameEvent, readers);
-    const fight: Engagement = open ?? { line: { tick, severity: 'alert', text: '', count: 1 }, ours: [], foes: [], last: tick, where: '', cavern: 0, tail: '' };
+    const fight: Engagement = open ?? { line: { tick, severity: 'alert', text: '', count: 1 }, ours: [], foes: [], last: tick, where: '', cavern: 0, tail: '', since: tick };
     this.enlist(fight.ours, ours, readers);
     this.enlist(fight.foes, foe, readers);
     fight.last = tick;
@@ -2075,7 +2080,11 @@ export class AnnouncementLog {
     // T-1768: a foe up a shaft is looked for in vain on the level of the one it fights.
     const [mine, its] = [readers.entities.get(ours, C.Position), readers.entities.get(foe, C.Position)];
     const at = mine === undefined || its === undefined || mine.z === its.z ? '' : this.strings.get('announce.engagement.foe_at', { x: its.x, y: its.y, z: its.z });
-    fight.tail = [at, fight.where === 'halls' ? calmTail(this.strings, readers) ?? '' : ''].filter((t) => t !== '').join(' ');
+    const help = fight.where === '' && tick - fight.since >= FIGHT_HELP_TICKS ? helpTail(this.strings, readers, fight.ours.filter((f) => f.fallen !== true).map((f) => f.id), fight.foes.map((f) => f.id)) : '';
+    fight.tail = [at, fight.where === 'halls' ? calmTail(this.strings, readers) ?? '' : '', help].filter((t) => t !== '').join(' ');
+    // T-1872: the line is told anew once, when it first says how to send help.
+    const helps = help !== '' && fight.help !== true;
+    if (helps) fight.help = true;
     const said = this.fightText(fight);
     if (open !== null) {
       open.line.text = said.text;
@@ -2083,9 +2092,8 @@ export class AnnouncementLog {
       open.line.tick = tick;
       if (focus !== undefined) open.line.focus = focus;
       open.line.subject = foe;
-      if (!turned) return null;
-      open.line.severity = 'danger';
-      return this.done(open.line);
+      if (turned) open.line.severity = 'danger';
+      return turned || helps ? this.done(open.line) : null;
     }
     const line = this.append(fight.where === '' ? 'alert' : 'danger', said.text, tick, focus, 'combat', said.key);
     line.subject = foe;

@@ -623,6 +623,25 @@ export function calmTail(strings: Strings, readers: ReaderSet): string | null {
 }
 
 /**
+ * 16 § Combat log, Help for a lone fight (T-1872): under a Calm alert, with a dwarf among `ours` and no soldier, and nobody
+ * on the way or sent at one of `foes`, how to send a squad: a kill order puts it on duty wherever it stands. By what the
+ * squads at home are at: their drill, nothing, or a duty too far off. '' with a soldier in it, and in a hall with no squad at home.
+ */
+export function helpTail(strings: Strings, readers: ReaderSet, ours: readonly EntityId[], foes: readonly EntityId[]): string {
+  if (!readers.has('16')) return '';
+  const combat = readers.of<CombatReader>('16');
+  const { entities } = readers;
+  if (combat.alert() !== 'calm' || !ours.some((id) => entities.has(id, C.Labors)) || ours.some((id) => entities.has(id, C.Soldier))) return '';
+  const away = new Set(readers.has('10') ? readers.of<DwarvesReader>('10').away?.() ?? [] : []);
+  const manned = combat.squads().filter((squad) => squad.members.some((id) => !away.has(id)));
+  if (manned.length === 0) return '';
+  const coming = (id: EntityId): boolean => foes.includes(combat.targetOf(id)) || ours.includes(combat.aidOf(id)?.who ?? 0);
+  if (manned.some((squad) => squad.members.some(coming) || squad.orders.some((o) => o.kind === 'kill' && foes.includes(o.targetId)))) return '';
+  const mode = manned.some((squad) => squad.mode === 'train') ? 'train' : manned.every((squad) => squad.mode === 'off') ? 'off' : 'far';
+  return strings.get(`announce.engagement.help.${mode}`);
+}
+
+/**
  * 18 § Registrations: what the arrival of a great beast adds. No squad goes to one that nobody has struck but on a
  * kill order, Active or not, so the raid's advice is none here. One that lets everyone be says so, the black hound in
  * words of its own for the dwarf it wants (`name`); one that minds its ground says that, and under a Calm alert how the

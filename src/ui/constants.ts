@@ -42,6 +42,8 @@ export const LOG_DEDUP_TICKS = 100;
 export const LOG_ENGAGEMENT_TICKS = 300;
 /** `24`: And this long a line stays theirs when the same two go on: a blow between two it names already only refreshes it (half a day). */
 export const LOG_ENGAGEMENT_SAME_TICKS = 600;
+/** A civilian's lone fight outside under Calm says how to send help once it has lasted this long (an hour). */
+export const FIGHT_HELP_TICKS = 50;
 /** How near a way just made to a cavern one of ours must be to say a word over it (T-1785). */
 export const WAY_WORD_TILES = 12;
 
@@ -309,6 +311,8 @@ export const HINT_FOOD_DAYS_PER_ITEM = 4;
 export const ROOM_WAIT_IDLE = 10;
 export const ROOM_WAIT_THINGS = 300;
 export const ROOM_WAIT_KINDS = 3;
+/** They name bins too when this share of the things would go into bins and no stockpile that takes them has any. */
+export const ROOM_WAIT_BIN_PERCENT = 25;
 /** The drink line and the stock bar's colour: the hall's drink is below this many days of its drinking. */
 export const DRINK_LOW_DAYS = 5;
 /** Days one drink slakes one dwarf, by the UI's drink line (a drink takes the thirst of two and a half days; 12's kept food counts three). */

@@ -444,32 +444,36 @@ export class Hauling {
   /** What waits for room, as it stood when first asked in this hour (T-1864). Derived, never saved. */
   private roomAsked: (RoomWanted & { readonly hour: number }) | null = null;
 
-  /** The things without a home that some stockpile takes, and their top categories, the most first. */
+  /** The things without a home that some stockpile takes, their top categories, the most first, and how many of them would go into bins that no such stockpile has or wants. */
   wantRoom(hour: number): RoomWanted {
     if (this.roomAsked?.hour === hour) return this.roomAsked;
     const store = this.host.store;
     const counts = new Map<string, number>();
     // Goods of a kind get one answer: what lies in a link's source or not is let go, this being for the player's eye.
-    const byKind = new Map<number, string | null>();
-    const topOf = (id: EntityId): string | null => {
-      if (this.refuseStays(id) || !store.all().some((sp) => store.accepts(sp, id))) return null;
+    const byKind = new Map<number, { readonly top: string; readonly binless: boolean } | null>();
+    const look = (id: EntityId): { readonly top: string; readonly binless: boolean } | null => {
+      const takers = this.refuseStays(id) ? [] : store.all().filter((sp) => store.accepts(sp, id));
+      if (takers.length === 0) return null;
       const goods = this.core.get(this.core.container(id)?.contents[0] ?? id) ?? this.core.item(id);
-      return store.categoryOf(goods).split('/')[0] ?? '';
+      const binned = this.core.container(id) === undefined && this.core.host.facts.row(goods.type).container === 'bin';
+      return { top: store.categoryOf(goods).split('/')[0] ?? '', binless: binned && !takers.some((sp) => (store.stockpile(sp)?.containersWanted.bin ?? 0) > 0 || store.containersIn(sp, 'bin').length > 0) };
     };
     let n = 0;
+    let binless = 0;
     for (const id of this.noHome) {
       const it = this.core.item(id);
       const kind = (it.flags & ItemFlag.Forbidden) !== 0 ? -1 : this.filterKind(it, this.core.container(id));
-      let top = byKind.get(kind);
-      if (top === undefined || kind < 0) {
-        top = topOf(id);
-        if (kind >= 0) byKind.set(kind, top);
+      let seen = byKind.get(kind);
+      if (seen === undefined || kind < 0) {
+        seen = look(id);
+        if (kind >= 0) byKind.set(kind, seen);
       }
-      if (top === null) continue;
+      if (seen === null) continue;
       n += 1;
-      counts.set(top, (counts.get(top) ?? 0) + 1);
+      if (seen.binless) binless += 1;
+      counts.set(seen.top, (counts.get(seen.top) ?? 0) + 1);
     }
-    this.roomAsked = { hour, n, kinds: [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([kind]) => kind) };
+    this.roomAsked = { hour, n, binless, kinds: [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([kind]) => kind) };
     return this.roomAsked;
   }
 

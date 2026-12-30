@@ -60,6 +60,15 @@ describe('T-1822 the harvest sheet', () => {
     expect(rows(w)).toContain('From the fields: enough of it stands there.');
   });
 
+  it('says before the wants that nothing bought counts, and once more of the drink (play-test 64)', () => {
+    const w = called('t1822-bought', 28 + 16);
+    w.step(5);
+    const page = rows(w);
+    const asks = page.indexOf('It asks for:');
+    expect(page[asks + 1]).toBe('Only what we bring in or make from now on counts: nothing in store, and nothing bought.');
+    expect(page.filter((r) => r.startsWith('From the still'))).toEqual(['From the still, of any crop that makes one. Bought drink does not count.']);
+  });
+
   it('the morning before, the place of the fire is told, or the statue that shuts the way out', () => {
     const say = (w: TestWorld, event: GameEvent): string => {
       const strings = new Strings(w.game.registry);
