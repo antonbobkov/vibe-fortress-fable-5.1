@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+import { C } from '@core/components';
+import { Designation, TileFlag, TileKind } from '@core/map3d';
+import type { TileIndex } from '@core/types';
+import { contentRegistry } from '@content/loader';
+import type { BuildingsReader } from '@systems/buildings';
+import { TestWorld } from '../scenarios/test-world';
+import { HALL_Z, Z, checkFortressDefense, type FortressState } from '../scenarios/three_years_fortress';
+
+/**
+ * T-1876: on `three-years-p1-1` (`708284a69`, run 52632014901) a tunnel of one stair was walled on day 394 at the
+ * hall's tile it broke into and its top channelled on day 395 as a hauler crossed it: he fell onto the stair under it,
+ * the wall beside him built two hours before, and starved there on day 414.
+ */
+const cx = 40;
+const cy = 40;
+const sx = cx + 6;
+const sy = cy + 6;
+
+/** The gatehouse's stair shaft in loam, a drift east off it a level under the ground, and a sapper's stair cut down to the drift's end. */
+function tunnelAtTheDrift(seed: string): { w: TestWorld; state: FortressState; top: TileIndex; stair: TileIndex; into: TileIndex } {
+  const w = new TestWorld({ seed, registry: contentRegistry() });
+  const loam = w.game.registry.table('materials').index('loam');
+  for (let y = sy - 8; y <= sy + 8; y += 1) for (let x = sx - 8; x <= sx + 8; x += 1) {
+    w.carve(w.index(x, y, Z - 1), TileKind.Wall, loam);
+    w.discover(w.index(x, y, Z - 1));
+  }
+  w.carve(w.index(sx, sy, Z), TileKind.StairsDown);
+  for (let z = HALL_Z + 1; z < Z; z += 1) w.carve(w.index(sx, sy, z), TileKind.StairsUpDown, z === Z - 1 ? loam : undefined);
+  w.carve(w.index(sx, sy, HALL_Z), TileKind.StairsUp);
+  w.digRoom(sx - 3, sy - 2, HALL_Z, 3, 5);
+  for (let y = sy - 4; y <= sy + 4; y += 1) for (let x = sx - 6; x <= sx + 6; x += 1) w.discover(w.index(x, y, HALL_Z));
+  for (const [x, y] of [[sx - 1, sy - 1], [sx + 1, sy - 1], [sx - 1, sy], [sx + 1, sy], [sx - 1, sy + 1], [sx + 1, sy + 1]] as const) {
+    w.build('wall', w.index(x, y, Z));
+  }
+  const south = w.build('door', w.index(sx, sy + 1, Z));
+  const north = w.build('door', w.index(sx, sy - 1, Z));
+  w.build('hearth', w.index(sx - 2, sy, HALL_Z));
+  for (let x = sx + 1; x <= sx + 3; x += 1) w.carve(w.index(x, sy, Z - 1), TileKind.Floor, loam);
+  const into = w.index(sx + 3, sy, Z - 1);
+  const stair = w.index(sx + 4, sy, Z - 1);
+  const top = w.index(sx + 4, sy, Z);
+  w.carve(stair, TileKind.StairsUp, loam);
+  w.carve(top, TileKind.StairsDown, loam);
+  w.step(1);
+  const state = {
+    cx, cy, z: Z, hallZ: HALL_Z, placedIds: {}, economy: { phases: new Set(['gate walls']), specialists: {} },
+    gateDoorId: south, gateDoorPlaced: true, gateDoorId2: north, gateDoorPlaced2: true, gateWallLostTick: 0,
+    squadId: 0, answered: '', lastDangerTick: -1, shutOut: false, caveTiles1: [], caveTiles2: [],
+    tunnels: [{ tile: stair, into, route: [top, stair, into], walled: false }],
+  } as unknown as FortressState;
+  return { w, state, top, stair, into };
+}
+
+describe('T-1876 the three-year script lets out whoever is shut in a tunnel', () => {
+  it('takes the wall down for a hauler who fell in as the top opened, and closes the tunnel again behind him', () => {
+    const { w, state, top, stair, into } = tunnelAtTheDrift('t1876-fell');
+    const buildings = w.readers.of<BuildingsReader>('14');
+    const wallThere = (): string | undefined => buildings.get(buildings.at(into))?.typeId;
+    const mason = w.spawnDwarf({ at: w.index(sx - 2, sy - 1, HALL_Z) });
+    for (const name of w.game.registry.table('labors').ids()) w.setLabor(mason, name, name === 'construction' || name === 'masonry' || name === 'mining');
+    w.spawnItem('stone_block', 'granite', w.index(sx - 2, sy + 1, HALL_Z), 5);
+    w.spawnItem('pick', 'iron', w.index(sx - 1, sy + 2, HALL_Z));
+    const fallen = w.spawnDwarf({ at: w.index(sx + 4, sy + 4, Z) });
+    for (const name of w.game.registry.table('labors').ids()) w.setLabor(fallen, name, false);
+    w.step(1);
+    checkFortressDefense(w, state);
+    expect(wallThere()).toBe('wall');
+    expect(w.map.designationAt(top)).toBe(Designation.Channel);
+    const built = (): boolean => buildings.get(buildings.at(into))?.state === 'built';
+    for (let k = 0; k < 40 && !built(); k += 1) { w.step(100); checkFortressDefense(w, state); }
+    expect(built(), 'the wall stands').toBe(true);
+    // The channel opens under him.
+    w.map.setDesignation(top, Designation.None, 0);
+    w.carve(top, TileKind.Open, 0);
+    w.map.setFlag(top, TileFlag.Outdoor, true);
+    w.game.world.services.movement?.teleport(fallen, stair);
+    w.step(1);
+    checkFortressDefense(w, state);
+    expect(state.lettingOut).toMatchObject({ down: into, pocket: [stair] });
+    const where = (): TileIndex => { const p = w.game.world.entities.get(fallen, C.Position)!; return w.index(p.x, p.y, p.z); };
+    const hearth = w.index(sx - 3, sy, HALL_Z);
+    for (let k = 0; k < 60 && !w.readers.pathing.reachable(where(), hearth, 'walker'); k += 1) { w.step(100); checkFortressDefense(w, state); }
+    expect(w.readers.pathing.reachable(where(), hearth, 'walker'), 'he can walk to the hearth').toBe(true);
+    for (let k = 0; k < 5; k += 1) checkFortressDefense(w, state);
+    expect(wallThere(), 'and nothing goes up again before he is out').toBeUndefined();
+    w.game.world.services.movement?.teleport(fallen, w.index(sx - 2, sy, HALL_Z));
+    w.step(1);
+    checkFortressDefense(w, state);
+    expect(state.lettingOut).toBeUndefined();
+    expect(wallThere(), 'walled anew once he is out').toBe('wall');
+    expect(w.readers.pathing.passable(stair, 'walker', { faction: 'fortress' }), 'the stair is forbidden').toBe(false);
+    expect(state.tunnels![0]!.walled).toBe(true);
+  });
+});
+
+describe('T-1876 the three-year script closes a way in through a tunnel its keepers are done with', () => {
+  it('walls the hall\'s own floor when the tunnel\'s last stair lies beside a hollow\'s ramp', () => {
+    const { w, state, top, stair, into } = tunnelAtTheDrift('t1876-hollow');
+    const buildings = w.readers.of<BuildingsReader>('14');
+    const loam = w.game.registry.table('materials').index('loam');
+    // The tunnel came from a level lower and was walled there, behind its last stair; the stair is beside the ramp of a hollow.
+    const foot = w.map.below(stair);
+    w.carve(top, TileKind.Wall, loam);
+    w.carve(stair, TileKind.StairsDown, loam);
+    w.carve(foot, TileKind.StairsUp, loam);
+    const ramp = w.index(sx + 4, sy + 1, Z - 1);
+    w.carve(w.index(sx + 4, sy + 1, Z), TileKind.Open, 0);
+    w.carve(ramp, TileKind.Ramp, loam);
+    w.map.setFlag(ramp, TileFlag.Outdoor, true);
+    const behind = w.index(sx + 5, sy, Z - 2);
+    w.carve(behind, TileKind.Floor, loam);
+    w.discover(behind);
+    w.build('wall', behind);
+    state.tunnels = [{ tile: stair, into, route: [w.index(sx + 6, sy, Z - 2), behind, foot, stair, into], walled: true, sealed: true, insideEnd: 1 }];
+    w.step(1);
+    const ground = w.index(sx, sy + 3, Z);
+    for (let day = 0; day < 6 && buildings.at(into) === 0; day += 1) { checkFortressDefense(w, state); w.step(1200); }
+    expect(w.reachable(ground, stair), 'the stair is the outside\'s').toBe(true);
+    expect(buildings.get(buildings.at(into))?.typeId, 'the drift is walled where the tunnel broke in').toBe('wall');
+    expect(state.openWay?.walls?.map((x) => x.tile), 'and watched, should it shut anybody in').toEqual([into]);
+  });
+
+  it('leaves a tunnel\'s stair that is the only way to a room of the hall', () => {
+    const { w, state, top, stair, into } = tunnelAtTheDrift('t1876-room');
+    const loam = w.game.registry.table('materials').index('loam');
+    // Under the stair a room, reached by it alone; the wall of the tunnel's mouth stands.
+    w.carve(stair, TileKind.StairsUpDown, loam);
+    const foot = w.map.below(stair);
+    w.carve(foot, TileKind.StairsUp, loam);
+    const room = [1, 2, 3].map((k) => w.index(sx + 4 + k, sy, Z - 2));
+    for (const t of room) { w.carve(t, TileKind.Floor, loam); w.discover(t); }
+    w.build('wall', into);
+    state.tunnels = [{ tile: stair, into, route: [top, stair, into], walled: true, sealed: true, insideEnd: 2 }];
+    w.step(1);
+    const zone = w.game.world.applyCommand({ type: 'CreateZone', zoneType: 'stockpile', tiles: room } as never);
+    expect(zone, JSON.stringify(zone)).toMatchObject({ ok: true });
+    checkFortressDefense(w, state);
+    expect(w.map.designationAt(top)).toBe(Designation.None);
+  });
+});

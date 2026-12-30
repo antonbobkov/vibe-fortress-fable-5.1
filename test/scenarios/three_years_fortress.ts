@@ -40,7 +40,7 @@ import { attachThreeYearsMeasurements, note, observeImmigration, stepThreeYears,
 import { keepWaterInside, watchCistern } from './three_years_cistern';
 import type { CisternWork } from './cistern-well';
 import { askGalleryHatch, galleryColumn, galleryFloor, galleryPost, galleryShut, galleryReserved, keepGallery, keepGalleryHatch, type Gallery } from './three_years_army';
-import { closeOpenWay } from './three_years_open_way';
+import { closeOpenWay, closeTunnelWay, letOutOfTunnels, POCKET } from './three_years_open_way';
 import { GATE_JOURNAL, journalGate } from './three_years_gate_journal';
 import { SAPPER_DEPTH, SAPPER_START_RADIUS } from '@systems/threats/constants';
 import { keepMasonStone, stoneInReach } from './three_years_mason';
@@ -360,6 +360,8 @@ export interface FortressState {
   tunnels?: { tile: number; into: number; route: number[]; walled: boolean; sealed?: boolean; insideEnd?: number }[];
   /** T-913: the open ground beside a tunnel's stair under the ground (`hollowSides`), being filled. */
   hollowSides?: number[];
+  /** T-1876: somebody shut in behind a tunnel's wall or floor is being let out (`letOutOfTunnels`): since when, the tile that comes down, and the pocket he is in. */
+  lettingOut?: { since: number; down: number; pocket: number[] };
   /** T-913: the day and the ground beside a tunnel's stair last left unfilled, as the hollow's only way out (noted once). */
   hollowKept?: string;
   /** T-893: the routes of the tunnels heard and not (yet) through, whose stairs from the ground are filled in too. */
@@ -454,8 +456,8 @@ export interface FortressState {
   forgeBuiltDay?: number;
   /** T-663: the cistern under the hearth hall and its well (null where the brook is too far; undefined until planned). */
   cistern?: CisternWork | null;
-  /** T-1857: whether the Hearth alert stood at the last look, whether it named a way in not yet closed, the tick that was last looked at, the way it named, a door hung to close one, the walls built, each with the tick it was last looked at, and where a wall shut somebody in (`closeOpenWay`). */
-  openWay?: { alert: boolean; open: boolean; looked: number; found?: HallWay; door?: number; walls?: { tile: number; looked: number }[]; shutIn?: number[] };
+  /** T-1857: whether the Hearth alert stood at the last look, whether it named a way in not yet closed, the tick that was last looked at, the way it named, a door hung to close one, the walls built, each with the tick it was last looked at, where a wall shut somebody in (`closeOpenWay`); T-1876: when the ways through tunnels were last looked at, and the days their keepers were waited for (`closeTunnelWay`). */
+  openWay?: { alert: boolean; open: boolean; looked: number; found?: HallWay; door?: number; walls?: { tile: number; looked: number }[]; shutIn?: number[]; tunnels?: { looked: number; waited: number } };
   /** T-663: false where the script does not bring water inside (the defence fortress); on by default. */
   waterInside?: boolean;
   /** T-835: the gate's gallery for the marksdwarves (three_years_army.ts; null where no site fits, undefined until planned). */
@@ -3161,13 +3163,31 @@ function keepShaftsFilled(w: TestWorld, state: FortressState): void {
     for (let b = map.below(t); b >= 0 && STAIR_KINDS.includes(map.kindAt(b)); b = map.below(b)) if (standing.has(b)) return true;
     return false;
   };
+  // T-1876: nor one whose stair is the only way out of a room of the hall, or of a pocket with somebody in it; what else
+  // of a pocket lies under it is forbidden with the tunnel's inside, so that nobody goes in before it is filled:
+  // on `three-years-p4-1` (`708284a69`) day 920's channel took the stair from under which a room of the hall was reached,
+  // with a builder and a planter in it, and both starved.
+  const shutsIn = (t: number): boolean => {
+    const from = map.below(t);
+    if (from < 0 || !STAIR_KINDS.includes(map.kindAt(from))) return false;
+    const pocket = new Set([from]);
+    const out = new Set([w.index(state.cx + 6, state.cy + 6, state.z), w.index(state.cx + 6, state.cy + 6, state.hallZ)]);
+    for (const p of pocket) {
+      if (out.has(p) || pocket.size > POCKET) return false;
+      for (const [n] of w.readers.pathing.edges(p, 'walker')) if (n !== t) pocket.add(n);
+    }
+    if ([...pocket].some((p) => standing.has(p) || (map.kindAt(t) === TileKind.StairsDown && buildings.zoneAt(p) !== 0))) return true;
+    const more = [...pocket].filter((p) => !tops.includes(p) && !terrain.isForbidden(p));
+    if (more.length > 0) command(w, { type: 'SetTraffic', tiles: more, mode: 'forbidden' });
+    return false;
+  };
   // T-1471: a top the tunnel's inside was forbidden with (`forbidInside`, before it was a top) is let again: a
   // channel is dug standing on its tile (`jobTypes` workTile `at`), and a forbidden tile is no stand tile. On
   // `three-years-p4-3` at shift 150 the short tunnel's stair, forbidden on day 245, stood designated and undug.
   const terrain = w.readers.of<TerrainReader>('03');
   const unforbid: number[] = [];
   for (const t of tops) {
-    if (occupiedBelow(t)) continue;
+    if (occupiedBelow(t) || shutsIn(t)) continue;
     if (map.kindAt(t) === TileKind.StairsDown) {
       if (terrain.isForbidden(t)) unforbid.push(t);
       if (map.designationAt(t) !== Designation.Channel) channel.push(t);
@@ -3646,11 +3666,15 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   const bSystem = w.game.world.scheduler.byId('14') as BuildingsSystem;
   if (GATE_JOURNAL) journalGate(w, state);
   keepMetalGate(w, state);
-  keepTunnelsWalled(w, state);
-  keepShaftsFilled(w, state);
+  const calm = w.game.world.fortress.alert === 'calm' && !threatOnMap(w);
+  if (!calm || !letOutOfTunnels(w, state)) {
+    keepTunnelsWalled(w, state);
+    keepShaftsFilled(w, state);
+    if (calm) closeTunnelWay(w, state);
+  }
   keepSoilLined(w, state);
   if (state.strongSquad === true) wallFarmUnderside(w, state);
-  closeOpenWay(w, state, w.game.world.fortress.alert === 'calm' && !threatOnMap(w));
+  closeOpenWay(w, state, calm);
 
   // T-518: a gate door a siege's trollkin broke is placed again, as a player rebuilds it.
   // T-846: a gate door broken by breakers, and how long since (counted again from each alert while it
