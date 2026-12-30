@@ -7,6 +7,8 @@
 ```
 tick(ctx):
   for producer in producers: producer.produce(ctx, sink)            // sink.create(key, jobSpec) is idempotent; sink.cancel(key)
+  for job in open jobs with id mod TICKS_PER_HOUR == tick mod TICKS_PER_HOUR, an hour old or more, no hunt, not open to some only:   // 11 § Blocking and retry, Cut off
+    if nobody has the labor: block(job, no_worker); else if no worker with it shares a label and pocket with a stand tile: block(job, unreachable)
   retryBlocked(min(BLOCKED_RETRIES_PER_TICK, blocked.length))
   for job in open jobs for a patient with priority == PATIENT_SUMMON_PRIORITY (creation order):   // stop_bleeding, carry_patient
     if some free w in assignQueue is eligible(job, w): continue

@@ -19,8 +19,8 @@ Each has a test that fails without the mend. **Brought in** is by `git blame`: "
 
 Both change what every hall does, so they want a measurement before they are mended.
 
-- [T-1867-cut-off-work-stays-open](../../docs/work/T-1867-cut-off-work-stays-open.md): work whose way is cut off after it was ordered stays "open" for good, up to 550 days in play-test 63, and is never listed as stuck.
-- [T-1868-animals-gone-on-the-spot](../../docs/work/T-1868-animals-gone-on-the-spot.md): a frightened animal near the map's edge, with no way to it, is gone where it stands: 11 of 16 that left in six saves.
+- [T-1867-cut-off-work-stays-open](../../docs/archive/tasks/T-1867-cut-off-work-stays-open.md): work whose way is cut off after it was ordered stays "open" for good, up to 550 days in play-test 63, and is never listed as stuck.
+- [T-1868-animals-gone-on-the-spot](../../docs/archive/tasks/T-1868-animals-gone-on-the-spot.md): a frightened animal near the map's edge, with no way to it, is gone where it stands: 11 of 16 that left in six saves.
 
 ## What changes a whole hall
 

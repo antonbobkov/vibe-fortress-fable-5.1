@@ -203,7 +203,7 @@ tickAnimal(id): W = Wild[id] or T = Tame[id]
             on AttackResolved against another creature within NOISE_RADIUS of it, same level (T-540): roll noiseChance(NOISE_FIGHT_PERMILLE, dist to the struck creature); woken: wakeToNoise(attacker)
             wakeToNoise(src): blood < fleeBlood (aggressive: its own percent): 'flee' from src; else 'idle' with the ordinary idle wait
             noiseChance(loud, d) = d > NOISE_RADIUS ? 0 : floor(loud * (NOISE_RADIUS + 1 - max(1, d)) / NOISE_RADIUS), divided by HEAVY_SLEEPER_NOISE_DIVISOR for W.heavySleeper; a roll is drawn only when it is above 0
-    leave:  walk to nearest edge tile; on arrival: despawn (AnimalLeft)
+    leave:  walk to nearest edge tile; on arrival: despawn (AnimalLeft); no edge tile it can come to: despawn unless a dwarf on its level sees it within NEAR_DWARF_RADIUS, else run as in flee from the threats, or from him
   moveAlongPath(id)
 ```
 

@@ -57,7 +57,7 @@ describe('T-687 a lapsed delivered input leaves the job', () => {
       quiet(w, dwarf);
       w.step(10);
     }
-    expect(planting.state).toBe('open');
+    expect(planting, 'nobody farms any more (T-1867)').toMatchObject({ state: 'blocked', blockedReason: 'no_worker' });
     expect(items.get(seed)?.reservedBy ?? 0, 'the lapse released the seed').toBe(0);
     expect(planting.inputs[0]!.delivered, 'and the job no longer counts it').toEqual([]);
     expect(planting.inputs[0]!.reserved).toEqual([]);

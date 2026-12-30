@@ -176,7 +176,7 @@
   },
   {
     "id": "hint_no_path",
-    "trigger": "a job remains blocked unreachable for a whole day from first hourly observation, but for a designation other designations lead to (11) and a hunt, whose animal moves by itself",
+    "trigger": "a job remains blocked unreachable for a whole day from first hourly observation, but for a designation other designations lead to (11) and a hunt, whose animal moves by itself; not under an alert above calm",
     "text": "Jobs are blocked: no path. Check for doors, water and undug rock."
   },
   {

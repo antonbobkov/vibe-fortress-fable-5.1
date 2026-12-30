@@ -5,7 +5,7 @@
  *
  *   gh workflow run measure.yml --ref <branch> -f suite=cases -f file=test/perf/slow_ticks_halls.test.ts
  *     -f cases='["SLOW_SAVES=<dir>/a.deepholm,<dir>/b.deepholm SLOW_ARGS=year,{},134400,2"]'
- *   (`SLOW_BASE=<commit>`: that commit's code first, then this one's. `{}` in `SLOW_ARGS` stands for the save.)
+ *   (`SLOW_BASE=<commit>`: that commit's code first, then this one's. `{}` in `SLOW_ARGS` stands for the save. `SLOW_SCRIPT` names another script beside it, as `cut-off-cost.ts`.)
  */
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, symlinkSync } from 'node:fs';
@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest';
 const SAVES = (process.env['SLOW_SAVES'] ?? '').split(',').filter((s) => s !== '');
 const ARGS = (process.env['SLOW_ARGS'] ?? 'time,{},3000,3').split(',');
 const BASE = process.env['SLOW_BASE'] ?? '';
+const SCRIPT = `test/perf/${process.env['SLOW_SCRIPT'] ?? 'slow-ticks.ts'}`;
 const OUT = resolve('out/scratch/slow-ticks');
 const run = (command: string, args: readonly string[], cwd?: string): string =>
   execFileSync(command, [...args], { encoding: 'utf8', maxBuffer: 1 << 28, ...(cwd === undefined ? {} : { cwd }) });
@@ -22,7 +23,7 @@ const run = (command: string, args: readonly string[], cwd?: string): string =>
 /** The script bundled with the code of `root`. */
 function bundle(root: string, name: string): string {
   const file = `${OUT}/${name}.mjs`;
-  run('node_modules/.bin/esbuild', ['test/perf/slow-ticks.ts', '--bundle', '--platform=node', '--format=esm', `--outfile=${file}`, '--log-level=error'], root);
+  run('node_modules/.bin/esbuild', [SCRIPT, '--bundle', '--platform=node', '--format=esm', `--outfile=${file}`, '--log-level=error'], root);
   return file;
 }
 
@@ -33,7 +34,7 @@ function baseTree(commit: string): string {
   run('git', ['fetch', '--depth', '1', 'origin', commit]);
   run('git', ['worktree', 'add', '--detach', root, commit]);
   symlinkSync(resolve('node_modules'), `${root}/node_modules`);
-  copyFileSync('test/perf/slow-ticks.ts', `${root}/test/perf/slow-ticks.ts`);
+  copyFileSync(SCRIPT, `${root}/${SCRIPT}`);
   return root;
 }
 
