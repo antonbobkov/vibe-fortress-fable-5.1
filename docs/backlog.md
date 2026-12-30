@@ -30,7 +30,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1875 | [The test of the colorblind setting in play fails now and then](work/T-1875-colorblind-picture-test-fails-at-times.md) | [cut-off work](../reports/audits/2026-12-29-cut-off-work.md) | — | open |
 | T-1876 | [The script closes a sapper's tunnel with a dwarf inside](work/T-1876-script-tunnel-shut-in.md) | [the new base](../reports/audits/2026-12-29-new-base.md) | — | open |
 | T-1877 | [A hunter goes past two wargs for an elk nobody asked for](work/T-1877-hunter-past-the-wargs.md) | [play-test 65](../reports/audits/2026-12-29-playtest-65.md) | — | open |
-| T-1878 | [Twenty-five dwarves dying of thirst do not stop the clock](work/T-1878-thirst-does-not-stop-the-clock.md) | [play-test 65](../reports/audits/2026-12-29-playtest-65.md) | — | open |
 | T-1879 | [In the first two years the traps and the door do it all](work/T-1879-traps-do-it-all-in-the-first-years.md) | [play-test 65](../reports/audits/2026-12-29-playtest-65.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

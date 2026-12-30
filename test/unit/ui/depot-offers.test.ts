@@ -25,6 +25,8 @@ describe('the goods to send of the Depot panel', () => {
     return s.lines();
   };
 
+  const digit = (goods: string): number => g.fortress.depot.slots(g.fortress.ctx).findIndex((slot) => slot.name.includes(goods));
+
   beforeAll(async () => {
     g = new Game({ canvas: new MockCanvas(), seed: 'depot-offers', registry: loadContent(), createCanvas: mockCanvasFactory(), devicePixelRatio: 1, width: 1280, height: 800 });
     await g.start({ embark: 'default' });
@@ -51,14 +53,37 @@ describe('the goods to send of the Depot panel', () => {
     expect(offers.some((o) => o.name.includes('pick'))).toBe(false);
   });
 
-  it('a digit sends that kind, its row goes, and a line counts what is on the way', () => {
-    const at = depotOffers(g.fortress.ctx).findIndex((o) => o.name === 'amulets');
+  it('a digit sends that kind, its row says so, and a line counts what is on the way', () => {
+    const at = digit('amulets');
     expect(lines().some((l) => l.includes(`[${at + 1}] 12 amulets`))).toBe(true);
     g.fortress.key(press(String(at + 1)));
     g.host.step(1);
     expect(g.host.readers.of<TradeReader>('20').depotHauls(depot)).toBe(12);
     expect(depotOffers(g.fortress.ctx).some((o) => o.name === 'amulets')).toBe(false);
     expect(lines().some((l) => l.includes('12 stacks on the way here.'))).toBe(true);
+  });
+
+  it('while the panel is open the digits stay with their kinds: the same key again sends nothing, and says so', () => {
+    const [at, ale] = [digit('amulets'), digit('ale')];
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(lines().some((l) => l.includes(`[${at + 1}] amulets: no more to send`))).toBe(true);
+    const hauls = g.host.readers.of<TradeReader>('20').depotHauls(depot);
+    g.fortress.key(press(String(at + 1)));
+    g.host.step(1);
+    expect(g.host.readers.of<TradeReader>('20').depotHauls(depot)).toBe(hauls);
+    expect(g.fortress.statusRow2()).toContain('No more amulets to send.');
+    expect(digit('ale')).toBe(ale);
+    // More of it made comes back to its own digit.
+    make('amulet', 'granite', 1, 2);
+    g.host.step(1);
+    expect(digit('amulets')).toBe(at);
+    expect(lines().join('\n')).toContain(`[${at + 1}] 2 granite amulets`);
+    // Opened again the digits are given out afresh, with no empty one.
+    g.fortress.key(press(String(at + 1)));
+    g.host.step(1);
+    g.fortress.openPanel('stocks');
+    g.fortress.openBuilding(depot);
+    expect(digit('amulets')).toBe(-1);
   });
 
   it('offers no cloth while the hall needs it for wounds, one a dwarf and no fewer than its hospitals keep, and says so', () => {
@@ -76,7 +101,7 @@ describe('the goods to send of the Depot panel', () => {
     expect(cloth()).toBeGreaterThan(0);
     expect(items.countAvailable({ category: 'textile/cloth' }) - cloth()).toBeGreaterThanOrEqual(10);
     // Marked and not fetched yet, it is as good as gone: the same key does not send the kept ones after it.
-    const at = depotOffers(g.fortress.ctx).findIndex((o) => o.name.includes('cloth'));
+    const at = digit('cloth');
     g.fortress.key(press(String(at + 1)));
     g.host.step(1);
     expect(cloth()).toBe(0);

@@ -80,14 +80,14 @@ describe('T-608 the log panel wraps each entry', () => {
     expect(focused).toEqual([77]);
     // In a short panel the selected hint scrolls whole into view, and the scrollbar shows.
     view.move(1);
-    s = draw(10);
+    s = draw(9);
     expect(view.scroll).toBe(1);
     expect(s.lines()[2]).toContain('☼ Wild beasts');
-    const bar = s.lines().slice(2, 9).map((line) => Array.from(line)[34]).join('');
-    expect(bar).toBe('│││█│││');
+    const bar = s.lines().slice(2, 8).map((line) => Array.from(line)[34]).join('');
+    expect(bar).toBe('│││█││');
     // A page moves a page of entries less one, never past the oldest.
     view.page(1);
-    s = draw(10);
+    s = draw(9);
     expect(view.selected).toBe(2);
     expect(s.lines()[2]).toContain('Ketil found hematite.');
   });

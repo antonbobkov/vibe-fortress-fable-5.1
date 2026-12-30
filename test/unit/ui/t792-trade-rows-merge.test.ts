@@ -127,11 +127,11 @@ describe('T-792 a category picked for the depot leaves the rot behind', () => {
     f.select('food');
     f.screen.stocks.toggleDepot(f.screen.ctx);
     expect([...f.screen.stocks.depotChosen]).toEqual([f.meal]);
-    expect(f.screen.stocks.depotUnits(f.screen.ctx)).toEqual({ n: 10, left: 6, kept: 0 });
+    expect(f.screen.stocks.depotUnits(f.screen.ctx)).toEqual({ n: 10, left: 6, kept: 0, parts: 0 });
     f.select('refuse');
     f.screen.stocks.toggleDepot(f.screen.ctx);
     expect(f.screen.stocks.depotChosen.has(f.rotten)).toBe(true);
-    expect(strings.get('ui.stocks.depot_pick_left', { n: 10, left: 6 })).toBe('[t] move 10 (6 rotten left)');
+    expect(strings.get('ui.stocks.depot_pick_less', { n: 10, list: strings.get('ui.stocks.depot_pick.left', { n: 6 }) })).toBe('[t] move 10 (6 rotten left)');
   });
 
   it('a type\'s row names its goods: the meal type takes the stale stack too', () => {

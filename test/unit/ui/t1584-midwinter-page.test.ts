@@ -28,7 +28,7 @@ describe('T-1584 the page of the midwinter feast', () => {
     const page = f.read();
     for (const row of ['The midwinter feast', 'At sunset, in 10 days.', 'It takes, for 1:  2 missing', '√ 5 drinks  have 7', 'x 1 good meal  have 0, 1 short', 'x 1 table seat  have 0, 1 short',
       'A chair beside a table, in', 'As things stand: a poor feast,', '[y] Call it', '[x] Let it go  costs nothing', '[Esc] Back']) expect(page).toContain(row);
-    expect(page.join(' ')).toContain('It uses them up, and would leave 2 drinks and 0 good meals.');
+    expect(page.join(' ')).toContain('It uses them up, and would leave 0 good meals and 2 drinks, about 6 days for 1 dwarf.');
     expect(page.join(' ')).toMatch(/Made at a kitchen/i);
 
     f.screen.key(press('y'));

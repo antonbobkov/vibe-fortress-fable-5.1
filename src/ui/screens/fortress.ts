@@ -44,7 +44,7 @@ import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, 
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
-import { type BatchReach, besideDeepWater, besideMagma, boxLevels, boxTiles, type DesignatePlan, DesignateTool, drawDesignatePanel, fortressReach, letsMagmaOut, letsWaterIn, priorityWithWord, rampTopped, rectTiles, stairOverAir, type TilePoint } from '../panels/designate';
+import { type BatchReach, besideDeepWater, besideMagma, boxLevels, boxTiles, type DesignatePlan, DesignateTool, doorsAboutToOpen, drawDesignatePanel, fortressReach, letsMagmaOut, letsWaterIn, priorityWithWord, rampTopped, rectTiles, stairOverAir, type TilePoint } from '../panels/designate';
 import { ideaOf } from '../inspiration';
 import { harvestOf } from '../panels/units-harvest';
 import { midwinterOf } from '../panels/units-midwinter';
@@ -796,7 +796,8 @@ export class FortressScreen implements Screen {
         if (done.severity === 'danger' && done.folded !== true) {
           if (raidArrival(event as Readonly<Record<string, unknown>>)) this.banner.open(Number(event['partyId'] ?? 0), done.line);
           this.pinned = done.line;
-          if (this.settings.autoPauseDanger) this.host.setSpeed(0);
+          // 24 § Announcements and the log, Starving: the day's line paused as an alert, and does no less in red.
+          if (this.settings.autoPauseDanger || (event.type === 'Starving' && this.settings.autoPauseAlert)) this.host.setSpeed(0);
           if (done.focus !== undefined) this.focusLine(done.focus);
         }
       }
@@ -1056,6 +1057,7 @@ export class FortressScreen implements Screen {
     this.build.priority = PRIORITY_DEFAULT;
     this.zones.rooms.reset();
     this.stocks.reset();
+    this.depot.opened();
     this.build.reset();
     this.wantsNow = null;
     this.selection = null;
@@ -2842,6 +2844,8 @@ export class FortressScreen implements Screen {
     this.zones.byClick = false;
     // The log opens on its newest entry, unmarked: a choice holds while the panel stays open (24 § Announcements and the log).
     if (id === 'log' && !backToLog && (id !== this.ui.panel || !this.ui.sidebar)) this.logView.reset();
+    // The depot's digits keep their kinds while it stands open.
+    if (id === 'depot' && (id !== this.ui.panel || !this.ui.sidebar)) this.depot.opened();
     // Stocks opens on its first row, the food (24 § Rot is shown where the food is): its one-key actions never land on the row it was closed on.
     if (id === 'stocks' && (id !== this.ui.panel || !this.ui.sidebar)) this.stocks.openAtTop();
     // Units opens on the dwarves; what opens an idea goes on to its page (10 § Inspiration).
@@ -4108,9 +4112,11 @@ export class FortressScreen implements Screen {
   /**
    * 24 § Input model: the tiles of a batch no fortress dwarf can reach, by 22's walker labels and
    * 03's stand tiles, with every designation already made worked through with it. Null when there
-   * is no `Designate` in it, no dwarf or no pathing to ask.
+   * is no `Designate` in it, no dwarf or no pathing to ask, and while the doors that the Calm alert opens
+   * at the next tick are still shut: what lies behind them is out of reach for that moment only.
    */
   private batchReachOf(commands: readonly Command[]): BatchReach | null {
+    if (doorsAboutToOpen(this.host.readers)) return null;
     return fortressReach(this.host.readers, dwarvesOf(this.ctx), commands);
   }
 
@@ -4144,7 +4150,9 @@ export class FortressScreen implements Screen {
   private reachNotice(plan: DesignatePlan, commands: readonly Command[], a: TilePoint, b: TilePoint): boolean {
     const readers = this.host.readers;
     const reach = this.batchReachOf(commands);
-    this.leftOut.marked([], readers.calendar.tick);
+    // Behind a door about to open a tile may still be out of reach: the log asks again in a day, as of any.
+    const unsure = reach === null && doorsAboutToOpen(readers) ? commands.flatMap((c) => (c.type === 'Designate' ? c['tiles'] as readonly TileIndex[] : [])) : [];
+    this.leftOut.marked(unsure, readers.calendar.tick);
     if (reach === null) return false;
     const first = reach.unreachable[0];
     if (first === undefined) return false;
@@ -4974,6 +4982,10 @@ export class FortressScreen implements Screen {
           this.build.move(up ? -1 : 1, ctx);
           return true;
         }
+        if ((k === 'PageUp' || k === 'PageDown') && this.build.listing && !this.build.active) {
+          this.build.move((k === 'PageUp' ? -1 : 1) * this.build.page, ctx);
+          return true;
+        }
         if (k === 'Enter' && !press.shift && this.build.listing && !this.build.active) return this.build.arm(ctx);
         if (k === 'Backspace' && this.build.active) return this.build.disarm();
         return letter !== '' && letter !== 'r' && letter !== 'x' && this.build.choose(letter);
@@ -4983,7 +4995,7 @@ export class FortressScreen implements Screen {
             if (tile !== null) this.zones.stockpile.pickSource(ctx, tile);
             return true;
           }
-          if (k === 'Delete' && (!this.zones.active || this.zones.resizing) && ctx.readers.has('14') && ctx.readers.of<BuildingsReader>('14').zone(this.zones.selected)?.type === 'stockpile') {
+          if (k === 'Delete' && !this.zones.planning && (!this.zones.active || this.zones.resizing) && ctx.readers.has('14') && ctx.readers.of<BuildingsReader>('14').zone(this.zones.selected) !== undefined) {
             this.removeZone(this.zones.selected); return true;
           }
           if (this.zones.planning) {

@@ -18,6 +18,7 @@ import { C } from '@core/components';
 import type { MapReader, ReaderSet } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import { SEEN_DESIGNATIONS, type TerrainReader } from '@systems/terrain';
+import type { CombatReader } from '@systems/combat';
 import type { Rect } from '@render/cellbuffer';
 import type { TilePoint } from '@render/map-view';
 import { acceleratorLabel } from '../keymap';
@@ -490,6 +491,15 @@ export const DESIGNATION_IDS: Readonly<Partial<Record<Designation, string>>> = {
   [Designation.Ignite]: 'ignite',
   [Designation.Blast]: 'blast',
 };
+
+/** Calm is called and a Lock on alert door has not heard it yet: it opens at the next tick, which a paused game has still to come to (14 § Doors and hatches). */
+export function doorsAboutToOpen(readers: ReaderSet): boolean {
+  if (!readers.has('16') || readers.of<CombatReader>('16').alert() !== 'calm') return false;
+  return readers.entities.with(C.Building).some((id) => {
+    const door = readers.entities.get(id, C.Building);
+    return door?.mode === 'lock_on_alert' && door.state === 'built' && door.settings['alertLocked'] === true;
+  });
+}
 
 /**
  * {@link batchReach} asked of the fortress as it stands: its dwarves' walker labels, 22's steps and

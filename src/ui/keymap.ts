@@ -324,7 +324,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'order the beds or the doors that are short': 'room_order',
   'a bedroom: another like it, beside it': 'room_like',
   'unlink a source of a stockpile, or remove the zone (confirm)': 'unlink_or_remove',
-  'remove the stockpile zone (confirm)': 'remove_stockpile',
+  'remove the zone, of any kind (confirm)': 'remove_stockpile',
   'resize the zone': 'resize',
   'link a source stockpile': 'link_source',
   'open the stockpile preset dropdown': 'preset',

@@ -51,8 +51,8 @@ describe('T-1431 small wording fixes', () => {
   });
 
   it('no depot pick line ends with a bare key', () => {
-    for (const key of ['ui.stocks.depot_pick', 'ui.stocks.depot_pick_left', 'ui.stocks.depot_pick_kept', 'ui.stocks.depot_pick_left_kept']) {
-      const text = strings.get(key, { n: 3, left: 2, kept: 4 });
+    for (const key of ['ui.stocks.depot_pick', 'ui.stocks.depot_pick_less']) {
+      const text = strings.get(key, { n: 3, list: '2 rotten left, 4 seeds kept' });
       expect(text, key).not.toMatch(/\[[^\]]+\]$/);
     }
     expect(strings.get('ui.stocks.depot_pick_keys')).toMatch(/\[Esc\] back$/);
