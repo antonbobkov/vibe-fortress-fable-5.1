@@ -86,3 +86,13 @@ The two years are not the same year, as the mend changes what is done in them, s
 So the same year is timed again with T-1867 as it is now (62544e5b5), in six old halls: `56 s10`, `58 d01`, `59 H5`, `61 s29`,
 `63 a00` and `63 s17`. **It goes in if** the median hour's tick is no more than 5% dearer in the mean of the six, and no more than 10% in any.
 This rule is easier than the first on one hall and asks more halls; the first look stays in the report as a miss.
+
+## The fresh courses on the old code too
+
+Written at 16:28, when both halls' runs were reckoned (T-1867 had met its rules on the first 40 courses, save the hour's tick) and before the run
+of what follows. One fresh course of `61 s29` lost 29 dwarves with T-1867 in, with and without the smaller mend of T-1868. Nobody had played it
+on the old code. So all 40 fresh courses are played on `before`, not only that one, and T-1867 is judged again by the same table on all 80.
+
+The halls' runs cannot say what a tick costs: four games share a machine, and the last ones have it to themselves (7.1 ms against 11.5
+for the same hall and code). Speed is judged by the year on the clock alone, one game at a time. The smaller mend of T-1868 is put on it as well, against
+T-1867 alone, in `59 H5`, `61 s29` and `63 s17`: it has no rule for speed in the plan, and gets that of T-1867 (mean tick 2%, hour's tick 5%, in the mean of the three).
