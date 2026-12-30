@@ -1,6 +1,12 @@
 /** Play-test 67: what a player of the grown hall was told twice, or not told at all. */
 import { describe, expect, it } from 'vitest';
+import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
+import { C } from '@core/components';
+import { TileFlag, TileKind } from '@core/map3d';
+import type { GameEvent } from '@core/events';
+import type { EntityId } from '@core/types';
 import { AnnouncementLog } from '@ui/announcements';
+import { FIGHT_HELP_TICKS } from '@ui/constants';
 import { inputStep } from '@ui/input-step';
 import { defaultUiState, fromSaved, toSaved } from '@ui/ui-state';
 import { TestWorld } from '../../scenarios/test-world';
@@ -27,5 +33,46 @@ describe('play-test 67', () => {
     const loaded = defaultUiState(20);
     fromSaved(loaded, toSaved(ui, first.lines));
     expect(open().announce(cut, w.readers, 3, loaded.onceTold)).toBeNull();
+  });
+
+  const blow = (attackerId: EntityId, defenderId: EntityId) => ({ type: 'AttackResolved', attackerId, defenderId, outcome: 'hit', part: 'torso', damageType: 'edge', amount: 5 }) as unknown as GameEvent;
+  const died = (id: EntityId) => ({ type: 'CreatureDied', id }) as unknown as GameEvent;
+
+  it('a wolf at the farms and a stalker in the halls are two fights, each with its own line and its own dead', () => {
+    const w = new TestWorld({ seed: 'p67-two-fights', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const log = new AnnouncementLog(strings, w.game.registry);
+    log.register(w.game.world.registrations.announcements);
+    const indoor = (x: number) => { const i = w.index(x, 60, Z); w.carve(i, TileKind.Floor); w.game.world.map.setFlag(i, TileFlag.Outdoor, false); return i; };
+    const farmer = w.spawnDwarf({ at: w.index(20, 20, Z) });
+    const miner = w.spawnDwarf({ at: indoor(60) });
+    const wolf = w.spawnCreature('wolf', w.index(21, 20, Z), 'wild');
+    const stalker = w.spawnCreature('blind_stalker', indoor(61), 'hostile:cavern');
+    const name = (id: EntityId) => w.game.world.entities.get(id, C.Creature)?.name ?? '';
+    log.engage(blow(farmer, wolf), w.readers, 1000);
+    log.engage(blow(wolf, farmer), w.readers, 1000);
+    log.engage(blow(stalker, miner), w.readers, 1010);
+    log.engage(blow(wolf, farmer), w.readers, 1020);
+    log.engage(died(farmer), w.readers, 1030);
+    expect(log.lines.map((l) => l.text.split('. The alert')[0])).toEqual([
+      `${name(farmer)} has fallen in a fight with a wolf.`,
+      `A blind stalker is in the halls! ${name(miner)} is fighting it`,
+    ]);
+  });
+
+  it('with the foe dead no line says how to send a squad to the kill', () => {
+    const w = new TestWorld({ seed: 'p67-help', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const log = new AnnouncementLog(strings, w.game.registry);
+    const farmer = w.spawnDwarf({ at: w.index(20, 20, Z), ageYears: 40 });
+    const wolf = w.spawnCreature('wolf', w.index(21, 20, Z), 'wild');
+    const soldier = w.spawnDwarf({ at: w.index(70, 70, Z), ageYears: 30 });
+    expect(w.game.world.applyCommand({ type: 'CreateSquad', name: 'Guard' })).toEqual({ ok: true });
+    const squadId = w.game.world.entities.with(C.Squad)[0] as EntityId;
+    expect(w.game.world.applyCommand({ type: 'SetSquadMembers', squadId, members: [soldier] })).toEqual({ ok: true });
+    log.engage(blow(wolf, farmer), w.readers, 1000);
+    log.engage(blow(wolf, farmer), w.readers, 1000 + FIGHT_HELP_TICKS);
+    expect(log.lines[0]?.text).toContain('sends one to the kill');
+    log.engage(died(wolf), w.readers, 1100);
+    log.engage(died(farmer), w.readers, 1101);
+    expect(log.lines[0]?.text).toMatch(/ has fallen in a fight with a wolf\.$/);
   });
 });
