@@ -54,3 +54,9 @@ Written on 2026-12-29, before the first run. Nothing in the game changes on `t-t
 3. Else the recommendation is to change nothing, or something that is no rule of the fight.
 
 Given apart, deciding nothing: by peril, by kind, by year; the worst fights; the picklocks' ways; the halls of the play-tests against the script's.
+
+## Progress
+
+- 2026-12-29 23:00: the switches of the arms (`src/core/t1879.ts`) and the probe (`test/perf/t1879_traps.test.ts`, its head says how to call it) are on `t-traps-arms`; the saved fights on `t-traps-states`: the 57 of Years 1 and 2 (`new_*`), the play-tests' saves (`Goldstair_p3_*` and so on) and 22 fights of a person's halls, saved as they begin (`hand_*`).
+- The 22 were chosen before any of them was fought: for each ambush, raid and siege that the play-tests met in those years, the last save before it, or the one made as it came. Where a hall had been left alone for more than two days before the fight, the later save was taken: Goldstair of Autumn 2, left alone to Autumn 9, still had the hole that the player closed in those days, and lost 13 of 14 dwarves to its first ambush. That was seen in the trial of the tool at home and is no part of the count.
+- Trial run 52696772088 (the saves above, and four halls). Run 52698774506: 160 halls of two years (without traps, with traps, `waits`, `nerve`), the 22 fights in every arm, the 57 with and without squads.
