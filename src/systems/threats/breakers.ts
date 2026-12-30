@@ -6,6 +6,7 @@
  * and `loiterHeld`.
  */
 
+import { t1879 } from '@core/t1879';
 import { C, type BreachPlan, type Hostile, type Party } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
@@ -540,7 +541,7 @@ export function picklockThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex,
   if (H.role !== PICKLOCK_ROLE || !ctx.readers.has('14')) return false;
   const plans = (P.breach ??= {});
   let plan = plans[PICKLOCK_ROLE];
-  if (P.goalUnreachable !== true || P.state === 'retreat') {
+  if (P.goalUnreachable !== true || P.state === 'retreat' || (t1879().first === true && P.state !== 'loiter')) {
     if (plan !== undefined) plan.working = false;
     return false;
   }

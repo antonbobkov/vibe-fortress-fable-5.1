@@ -2,6 +2,7 @@
  * Threats, Monsters & Raids system: `02-systems/18-threats-monsters-and-raids.md`.
  */
 
+import type { TrapHurt } from '@core/t1879';
 import { seasonOf, yearOf } from '@core/calendar';
 import { C, type BeastTook } from '@core/components';
 import type { CommandType } from '@core/command-types';
@@ -85,7 +86,7 @@ import {
   chooseGoal,
   dropLoot,
   releaseStolenAnimals,
-  springAmbush,
+  waitOff, springAmbush,
   spottedBySentry,
   stepThreatMembers,
   stepThreatParties,
@@ -1129,6 +1130,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           if (P?.purpose === 'ambush') {
             // 19 marks the trap victim spotted before delivering this event.
             springAmbush(H.partyId, P, ctx, cId);
+            (H as TrapHurt).t1879Hurt = true;
+            (ctx.world.entities.get(cId, C.Hostile) as TrapHurt).t1879Hurt = true;
+            if (event['outcome'] === 'hit' || event['outcome'] === 'caged') waitOff(P, ctx.world.entities.get(event['trapId'] as EntityId, C.Building)?.origin ?? P.goalTile, ctx);
           } else if (H.stealthed) {
             H.stealthed = false;
             H.spotted = true;

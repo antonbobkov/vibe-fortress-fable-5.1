@@ -11,6 +11,7 @@
 
 import { C, type Hostile, type Party } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
+import { t1879, type TrapHurt } from '@core/t1879';
 import type { EntityId, Tick } from '@core/types';
 import type { TickContext } from '@core/system';
 import { itemEffect, wieldedItem } from '@systems/items/item-effects';
@@ -82,7 +83,8 @@ export function sawThePyre(partyId: EntityId, P: Party, ctx: TickContext): void 
  * weapon of a kill adds to its weight ({@link killPercent}).
  */
 export function countCasualty(P: Party, H: Hostile, kind: Casualty, tick: Tick, percent = 0): void {
-  const weight = (MORALE_CASUALTY[kind] * (100 + percent)) / 100;
+  const half = t1879().nerve === true && P.purpose === 'ambush' && kind !== 'fled' && (H as TrapHurt).t1879Hurt === true ? 0.5 : 1;
+  const weight = (half * MORALE_CASUALTY[kind] * (100 + percent)) / 100;
   const counted = H.moraleLoss ?? 0;
   if (weight <= counted) return;
   H.moraleLoss = weight;
@@ -100,7 +102,7 @@ export function shakeByTrap(P: Party, ownTrap: EntityId = 0): void {
   const heard = P.wary === true && ownTrap !== 0 && P.trapsMet?.includes(ownTrap) !== true;
   if (heard) (P.trapsMet ??= []).push(ownTrap);
   const share = Math.min(1, MORALE_TRAP_PARTY / Math.max(1, P.members.length));
-  const shock = Math.max(1, (heard ? MORALE_TRAP_HEARD : MORALE_TRAP) * share);
+  const shock = Math.max(1, (heard ? MORALE_TRAP_HEARD : MORALE_TRAP) * share * (t1879().nerve === true && P.purpose === 'ambush' ? 0.5 : 1));
   shake(P, -(share < 1 ? Math.max(0, Math.min(shock, moraleOf(P) - MORALE_TRAP_FLOOR)) : shock));
 }
 

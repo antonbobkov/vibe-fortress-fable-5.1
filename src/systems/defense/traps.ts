@@ -6,6 +6,7 @@ import { resolveMelee, weightedPickPart } from '@systems/combat';
 import { underTruce } from '@systems/threats/shut-in';
 import { CAGE_MAX_SIZE, STONE_FALL_DAMAGE, TRAP_JAM_PERMILLE, TRAP_SKILL } from './constants';
 import type { TrapRecord } from './state';
+import { t1879 } from '@core/t1879';
 
 interface MaterialRow { id: string; density: number }
 interface SpeciesRow { id: string; plan: string }
@@ -37,6 +38,8 @@ function corpseCount(ctx: TickContext, tile: TileIndex): number {
 export function triggerTrap(ctx: TickContext, trapId: EntityId, creatureId: EntityId, trap: TrapRecord): void {
   // A blast trap goes off only by its link (§ Trap kinds), never underfoot.
   if (trap.kind === 'blast' || trap.state !== 'armed' || !trapTargets(ctx, creatureId, trap.mode)) return;
+  if (trap.mode !== 'anyone' && t1879().noTraps === true) return;
+  if (trap.mode !== 'anyone' && t1879().sees === true && ctx.world.entities.get(creatureId, C.Hostile)?.role === 'picklock') return;
   const entities = ctx.world.entities;
   const building = entities.get(trapId, C.Building);
   if (building?.state !== 'built') return;

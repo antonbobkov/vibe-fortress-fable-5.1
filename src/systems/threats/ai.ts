@@ -4,6 +4,7 @@
  * `04-implementation/algorithms/creature-brains.md` § Hostile party AI.
  */
 
+import { t1879, WAITS_OFF, type OffParty } from '@core/t1879';
 import { speciesHas } from '@core/species-flags';
 import { C, type Hostile, type Party } from '@core/components';
 import { effectValue } from '@core/effects';
@@ -975,6 +976,10 @@ export function chooseGoal(P: Party, ctx: TickContext): void {
       P.goalEntity = nearestDwarf;
       P.goalTile = nearestTile;
       P.goalUnreachable = false;
+    } else if ((P as OffParty).t1879Off !== undefined) {
+      P.goalEntity = 0;
+      P.goalTile = (P as OffParty).t1879Off as TileIndex;
+      P.goalUnreachable = true;
     } else {
       setHearthOrWagonGoal(P, leaderPos, buildingsReader, ctx);
     }
@@ -1396,6 +1401,33 @@ function dwarfNear(tile: TileIndex, reach: number, ctx: TickContext): EntityId {
     if (rank < least) { least = rank; best = id; }
   }
   return best;
+}
+
+/** T-1879, arm `waits`: an ambush that has met a trap goes off some way from it, and waits there for whoever comes out. */
+export function waitOff(P: Party, trap: TileIndex, ctx: TickContext): void {
+  if (t1879().waits !== true || P.purpose !== 'ambush' || (P as OffParty).t1879Off !== undefined || P.state === 'retreat' || P.state === 'gone') return;
+  const map = ctx.world.map;
+  const from = positionOf(P.members.find((m) => positionOf(m, ctx) >= 0 && ctx.world.entities.alive(m)) ?? 0, ctx);
+  if (from < 0) return;
+  let best = -1; let least = Infinity;
+  for (let r = WAITS_OFF; r <= WAITS_OFF + 6 && best < 0; r += 1) {
+    for (let dy = -r; dy <= r; dy += 1) for (let dx = -r; dx <= r; dx += 1) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      for (let dz = -3; dz <= 3; dz += 1) {
+        const [x, y, z] = [map.xOf(trap) + dx, map.yOf(trap) + dy, map.zOf(trap) + dz];
+        if (!map.inBounds(x, y, z)) continue;
+        const t = map.index(x, y, z);
+        if (!map.hasFlag(t, TileFlag.Outdoor) || !ctx.readers.pathing.reachable(from, t, 'walker')) continue;
+        const far = chebyshevDist(from, t, map);
+        if (far < least) { least = far; best = t; }
+      }
+    }
+  }
+  if (best < 0) return;
+  (P as OffParty).t1879Off = best;
+  P.state = 'approach';
+  P.stateSince = ctx.tick;
+  chooseGoal(P, ctx);
 }
 
 /** Creature and trap spotting share one saved party-wide reveal. `by`: the member that was seen or stepped on the trap; the event names the dwarf nearest it and the place. */
