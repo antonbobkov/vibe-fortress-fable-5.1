@@ -1905,6 +1905,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 12 § Cloth kept for dressings, Let go.
   'ui.orders.priority_last': '[p] priority {n} (last)',
   'ui.orders.kept_off': '[w] use the kept cloth all the same',
+  'ui.orders.ore_show': '[Enter] go to the {ore}',
   'ui.orders.kept_on': '[w] leave the cloth kept for wounds',
   // 14 § Zones, Another kind of bed (`src/ui/other-beds.ts`).
   'ui.other_beds.waits': 'Its bed waits to be made.',
@@ -3021,6 +3022,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.status.stocked_empty': 'stocked ({n} empty of {all})',
   'ui.orders.status.waiting': 'waiting for {item} ({n})',
   'ui.orders.status.ore_unknown': 'no {ore} known: dig for more',
+  'ui.orders.status.ore_seen': '{ore} seen on level {z}: designate it',
   'ui.orders.status.cloth_kept': 'cloth kept for wounds ({n})',
   'ui.orders.status.food_kept': 'food kept for eating ({n})',
   'ui.orders.status.idea': 'after {name}',
@@ -3734,6 +3736,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.reject.not_found.SetDesignationPriority': 'some of those tiles are no longer designated',
   // A workshop's waiting line (`12` § Operation 3: "waiting for <input>"; D-U4).
   'ui.block.waiting_for': 'Waiting for {item} ({n} available)',
+  'ui.block.ore_seen': 'Waiting for {item} ({n} available). There is {ore} at ({x},{y},z{z}): designate it with Dig [d].',
   'ui.block.ore_unknown': 'Waiting for {item} ({n} available). No {ore} known: dig for more.',
   // T-1443: an input the recipe takes only of some materials (brew: brewable plants).
   // A container its output goes into: a barrel that holds drink is no barrel for the next brew.

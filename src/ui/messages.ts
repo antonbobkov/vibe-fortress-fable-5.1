@@ -51,7 +51,7 @@ import { deathWaitWords } from './death-places';
 import { theBeasts } from './keep-out';
 import { fierceBlock } from './fierce-game';
 import type { ThreatsReader } from '@systems/threats';
-import { unknownOre } from './known-ore';
+import { oreName, oreToMark, unknownOre } from './known-ore';
 import { otherBedsFor } from './other-beds';
 import { bridgeBlocking, joinedToHall } from './bridge-landing';
 import { type Barrier, barriersTo } from './no-way';
@@ -1987,12 +1987,25 @@ export function unitsFor(readers: ReaderSet, registry: Registry, input: NamedInp
  * knows of ("limonite"); null for any other wait.
  */
 export function oreToFind(env: MessageEnv, reason: string | null, recipe: WorkshopRecipe | undefined): string | null {
+  const material = oreWaitedFor(env, reason, recipe);
+  return material === null ? null : unknownOre(env, { match: 'ore', material });
+}
+
+/** The same wait, for an ore that the hall has seen in the rock and nobody has marked to be dug: its name and the nearest tile of it; null for any other. */
+export function oreUnmarked(env: MessageEnv, reason: string | null, recipe: WorkshopRecipe | undefined): { readonly ore: string; readonly tile: TileIndex; readonly x: number; readonly y: number; readonly z: number } | null {
+  const material = oreWaitedFor(env, reason, recipe);
+  const tile = material === null ? -1 : oreToMark(env.readers, env.registry, material);
+  return material === null || tile < 0 ? null : { ore: oreName(env.registry, material), tile, ...env.readers.map.unpack(tile) };
+}
+
+/** The ore an order waits for with none of it on the map, dug, by its material; null for any other wait. */
+function oreWaitedFor(env: MessageEnv, reason: string | null, recipe: WorkshopRecipe | undefined): string | null {
   const input = /^waiting for ore$/.test(reason ?? '') ? recipe?.inputs.find((i) => i.match === 'ore') : undefined;
   if (input?.material === undefined || !env.readers.has('13')) return null;
   const items = env.readers.of<ItemsReader>('13');
   const lying: ItemFilter = { type: env.registry.table('items').index('ore'), materialId: env.registry.table('materials').has(input.material) ? env.registry.table('materials').index(input.material) : -1 };
   // A caravan's ore is not the hall's.
-  return items.countMatching(lying) > items.countMatching({ ...lying, requiredFlags: ItemFlag.Merchant }) ? null : unknownOre(env, { match: input.match, material: input.material });
+  return items.countMatching(lying) > items.countMatching({ ...lying, requiredFlags: ItemFlag.Merchant }) ? null : input.material;
 }
 
 export function inputLack(env: MessageEnv, recipe: WorkshopRecipe, reason: string | null, order?: WorkOrder): InputLack | null {
@@ -2195,6 +2208,8 @@ export function workshopBlockText(env: MessageEnv, reason: string | null, recipe
     const other = lack?.property === undefined ? 0 : (lack.plain ?? 0) - lack.have;
     const ore = oreToFind(env, reason, recipe);
     if (ore !== null) return s.get('ui.block.ore_unknown', { item: waiting.item, n: lack?.have ?? waiting.n, ore });
+    const seen = oreUnmarked(env, reason, recipe);
+    if (seen !== null) return s.get('ui.block.ore_seen', { item: waiting.item, n: lack?.have ?? waiting.n, ore: seen.ore, x: seen.x, y: seen.y, z: seen.z });
     const text = (waiting.inUse ?? 0) > 0 ? s.get('ui.block.waiting_for_container', { item: waiting.item, n: waiting.inUse ?? 0 }) : lack?.mixed !== undefined ? s.get('ui.block.one_material', { what: lack.units(lack.need), list: lack.mixed.join(', ') })
       : lack?.property !== undefined && other > 0
         ? s.get('ui.block.waiting_for_property', { item: lackItemName(env, lack), n: lack.have, other, others: matchName(env.registry, waiting.match, other, s), property: propertyWord(s, lack.property) })
