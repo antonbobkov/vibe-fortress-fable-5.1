@@ -4,7 +4,7 @@
 
 ## The answer
 
-1. **Whoever pressed Continue as soon as the menu was up waited 2.7 to 2.9 seconds for the hall, and 4.5 to 4.8 on a slower machine. It is 1.2 to 1.3 now, and 2.0 on the slower one.** The game used to draw all its 13,000 pictures before it was ready. A hall's first view needs about a hundred.
+1. **Whoever pressed Continue as soon as the menu was up waited 2.7 to 2.9 seconds for the hall, and 4.5 to 4.8 on a slower machine. It is 1.2 to 1.3 now, and 2.0 on the slower one.** The game used to draw all its 13,000 pictures before it was ready. A hall's first view needs about a hundred. So the art was about half of the wait, 1.5 of 2.8 seconds, and what is drawn of it once the game is ready is now 0.07.
 2. **Whoever looks at the menu for some seconds first notices nothing.** The wait was hidden behind the menu, and the hall comes in 0.7 seconds (1.2 on the slower machine) as before.
 3. **Not a pixel is different.** All 25,258 pictures were compared with the old ones, drawn in order and drawn in a shuffled order.
 4. **The art went over its budget because there is more of it,** nearly all creatures. Nothing in the drawing had become slower.
@@ -40,14 +40,14 @@ Hardly by the art. On the menu it was drawn in short pieces, so the menu went on
 
 - **A picture is drawn when something first wants it.** What wants it gets it in the same frame, so nothing is ever shown missing.
 - **The rest is drawn when there is time:** on the menu while the game is still loading, then at the end of each frame until that frame has taken 8 ms. A frame that took longer draws none.
-- **All the art together is about 13% less work:** 1.17 to 1.20 s where the base takes 1.35 to 1.36 on the same machine. The light of pixels hidden behind others is no longer worked out, and mirrored pictures are copied faster.
+- **All the art together is about 13% less work:** 1.16 to 1.20 s where the base takes 1.35 to 1.36 on the same machine. The light of pixels hidden behind others is no longer worked out, and mirrored pictures are copied faster.
 
 **No stutter came of it.** The hall was turned four times and taken three levels down and up right after its first picture. The most art drawn in one frame was 14.4 ms, once; 7 to 10 ms is usual. Long frames are as many as before. The frame measurements of the graphics suite are no worse, and the art takes 2 MB more memory (50 instead of 48).
 
 ## What is not better
 
 - **`F6` stops the game for longer in one piece.** The picture comes in 0.6 s instead of 3.2, but the longest stop is 0.51 to 0.58 s where it was 0.39 to 0.42. It happens once, at the first switch in a page.
-- **The rest takes longer to finish.** After a click at once, some pictures are still being drawn 20 seconds into the hall, because only spare time is used. One that is wanted sooner is drawn then.
+- **The rest takes longer to finish.** After a click at once, some pictures were still not drawn 17 seconds into the hall, because only spare time is used. One that is wanted sooner is drawn then.
 
 ## The budget
 
