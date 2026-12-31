@@ -135,7 +135,7 @@ Panel `population` (population, cap editor, hall spirit, eligibility reasons, la
 | `HUNTER_TILES` / `HUNTER_LEVELS` | 20 / 4 | How near the way in, on open ground, it counts (*unmeasured*) |
 | `WAVE_SHUT_OUT_TICKS` | 600 | How long a wave finds no way in before it says so (§ Arrival) |
 | `FEAST_WORD_SPIRIT` | 5 | Less spirit asked in the spring after a great midwinter feast, so that a feast to remember is not undone by a point (*unmeasured*) |
-| `FEAST_WORD_SIZE` | 2 | Added to the size of the wave in the spring after a great midwinter feast (measured with a chance of 900 in place of a sure wave, T-1574, twelve halls an arm: 6.2 came with no feast, 9.1 after a great one, and no hall ran short of drink or food) |
+| `FEAST_WORD_SIZE` | 2 | Added to the size of the wave in the spring after a great midwinter feast (measured with a chance of 900 in place of a sure wave, T-1574, twelve halls an arm: 6.2 came with no feast, 9.1 after a great one, and no hall ran short of drink or food). That the wave is sure, against a chance of 900: 41 halls that the draw would have failed, each played both ways, had 10.4 dwarves more a season later [9.5 to 11.2] and 7.9 more after two years [5.4 to 10.7]; 13.6 units of food a dwarf less in that first season [8.6 to 21.8] and 4.5 less after two years [0.6 to 8.7]; deaths +0.3 a hall [−2.2 to +2.2] |
 | `COVERAGE_SKILL` | 5 | *unmeasured* |
 | `UNCOVERED_WEIGHT` | 2 | *unmeasured* |
 | `PEASANT_PERMILLE` | 200 | *unmeasured* |
