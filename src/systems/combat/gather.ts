@@ -5,6 +5,7 @@
 import { C, type Squad } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import { mayMind, tilesApart } from '@core/keeper';
+import type { MapReader } from '@core/readers';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
@@ -20,9 +21,11 @@ type Posts = (point: TileIndex, count: number) => TileIndex[];
 interface Sent { readonly squadId: EntityId; readonly squad: Squad }
 
 /** Whether a creature stands on the level of a tile and at most `GATHER_TILES` from it. */
-export function gatheredAt(entities: Pick<EntityStore, 'get'>, map: Pick<TickContext['world']['map'], 'xOf' | 'yOf' | 'zOf'>, id: EntityId, tile: TileIndex): boolean {
+export function gatheredAt(entities: Pick<EntityStore, 'get'>, map: Pick<MapReader, 'unpack'>, id: EntityId, tile: TileIndex): boolean {
   const p = entities.get(id, C.Position);
-  return p !== undefined && p.z === map.zOf(tile) && Math.max(Math.abs(p.x - map.xOf(tile)), Math.abs(p.y - map.yOf(tile))) <= GATHER_TILES;
+  if (p === undefined || tile < 0) return false;
+  const { x, y, z } = map.unpack(tile);
+  return p.z === z && Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= GATHER_TILES;
 }
 
 /** Whether one of the hall who is not of the party is in danger from the creature: it is awake, and he is in its sight or lies near it. */

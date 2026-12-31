@@ -4015,6 +4015,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // A kill order whose squad is far apart (16 § Squads).
   'ui.military.one_by_one': 'They come one by one: the last is about {steps} steps behind the first. To gather them first: a post [s] and Hold [i], and Pursue when all are there.',
   'ui.military.one_by_one.squads': 'The {n} squads sent there come one by one: the last is about {steps} steps behind the first. To gather them first, each: a post [s] and Hold [i], and Pursue when all are there.',
+  // A kill order for a monster of the caverns (16 § Squads, Gathering first).
+  'ui.military.gathers_first': 'They gather first, then go in together.',
   'ui.military.gave_ground': '{squad} is out of the way of {target}, which nobody in it can strike from the post. It goes back when it can, or when {target} is out of sight.',
   'ui.military.now.on_raid': '{n} on our raid',
   'ui.military.now.at_post': '{n} at post',
@@ -4027,6 +4029,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.now.holding': '{n} on hold',
   'ui.military.now.waiting': '{n} waiting',
   'ui.military.now.gathering': '{n} near it, waiting for the others',
+  'ui.military.now.gathered': '{n} gathered, waiting for the others',
+  'ui.military.now.to_gather': '{n} on the way to gather',
   'ui.military.now.on_the_way': '{n} on the way',
   'ui.military.now.no_way': '{n} with no way there',
   'ui.far_dig.far': 'It is some {hours} hours\' walk from the hall.',
@@ -6058,6 +6062,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.ambush_sprung.raiders_out': 'An ambush has been sprung on our raiders, on their way out, at ({x},{y},z{z})!',
   'announce.ambush_sprung.scouts_home': 'An ambush has been sprung on our scouts, coming home, at ({x},{y},z{z})!',
   'announce.ambush_sprung.scouts_out': 'An ambush has been sprung on our scouts, on their way out, at ({x},{y},z{z})!',
+  'announce.ambush_sprung.door_open': 'The front door is open.',
   'announce.raid_calm_tail': 'The alert is Calm: [m] [3] sends the civilians to shelter.',
   'announce.raid_calm_tail.squads': 'The alert is Calm: [m] [3] sends the civilians to shelter, Active [v] wakes the squads and sends them at those they see.',
   'announce.raid_calm_tail.no_squad': 'The alert is Calm: [m] [3] sends the civilians to shelter; [m] [+] makes a squad.',
