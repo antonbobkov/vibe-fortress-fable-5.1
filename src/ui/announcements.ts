@@ -87,7 +87,7 @@ import { placeCalled, placeGoodText, placeHeldBy, placeRoad, placeTitle, rareWor
 import { calledNames, musterPlace } from './sorties/muster-words';
 import { awayWarned, placeWords } from './sorties/words';
 import { grudgeSubject, struckText, thingsText, writtenText } from './sorties/grudge-words';
-import { ShutInWatch, shutAway } from './shut-in';
+import { ShutInWatch, forbiddenBefore, shutAway } from './shut-in';
 import { HeatWatch } from './farm-heat';
 import { fireNear, fireSays, firesFound, newFire, type FireTold } from './fire-watch';
 import type { MaterialsReader } from '@systems/materials';
@@ -2622,12 +2622,14 @@ export class AnnouncementLog {
   /**
    * 24 § Announcements and the log: a starving dwarf that the fortress's food (drink) is out of reach
    * of ({@link shutAway}) has a line of its own, which says where it is shut in and focuses there:
-   * "Lida Crageye is starving, shut in at (10,13,z14) with no way to food." A standing alert, one per
+   * "Lida Crageye is starving, shut in at (10,13,z14) with no way to food." Shut in by forbidden traffic it names that
+   * tile and what to do ({@link forbiddenBefore}). A standing alert, one per
    * dwarf: the day after, it folds into its line ("… (14 days)").
    */
   private announceShutAway(id: number, name: string, need: 'hunger' | 'thirst', readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced {
-    const key = need === 'thirst' ? 'announce.thirsting_shut_in' : 'announce.starving_shut_in';
-    const p = readers.entities.get(id, C.Position);
+    const gate = forbiddenBefore(readers, id, need);
+    const key = `announce.${need === 'thirst' ? 'thirsting' : 'starving'}_${gate < 0 ? 'shut_in' : 'forbidden'}`;
+    const p = gate < 0 ? readers.entities.get(id, C.Position) : readers.map.unpack(gate);
     const at = p === undefined ? { x: 0, y: 0, z: 0 } : p;
     const focus = p === undefined ? undefined : readers.map.index(p.x, p.y, p.z);
     // T-1827: dying of thirst behind a wall is a life lost unless the player acts, so it stops the clock, for the first of them in a day.

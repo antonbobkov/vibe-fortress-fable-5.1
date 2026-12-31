@@ -144,9 +144,12 @@ describe('the three-year script lets out whoever its lining of the soil walled i
     for (const name of w.game.registry.table('labors').ids()) { w.setLabor(miner, name, false); w.setLabor(mason, name, name === 'construction' || name === 'masonry' || name === 'mining'); }
     w.spawnItem('pick', 'iron', w.index(sx - 1, sy + 2, HALL_Z));
     Object.assign(state, { tunnels: [], soilDug: [mouth] });
+    // One more ordered where he stands, as in `three-years-p2-1` on day 970: it would shut him in anew.
+    expect(w.game.world.applyCommand({ type: 'PlaceBuilding', buildingType: 'wall', origin: into } as never)).toMatchObject({ ok: true });
     w.step(1);
     checkFortressDefense(w, state);
     expect(state.lettingOut).toMatchObject({ down: mouth });
+    expect(w.readers.of<BuildingsReader>('14').at(into), 'the wall ordered inside').toBe(0);
     const where = (): TileIndex => { const p = w.game.world.entities.get(miner, C.Position)!; return w.index(p.x, p.y, p.z); };
     const hearth = w.index(sx - 3, sy, HALL_Z);
     for (let k = 0; k < 60 && !w.readers.pathing.reachable(where(), hearth, 'walker'); k += 1) { w.step(100); checkFortressDefense(w, state); }

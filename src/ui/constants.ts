@@ -188,6 +188,8 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.unburied.free': [],
   'announce.starving_shut_in': ['dwarf'],
   'announce.thirsting_shut_in': ['dwarf'],
+  'announce.starving_forbidden': ['dwarf'],
+  'announce.thirsting_forbidden': ['dwarf'],
   'announce.unburied.order': [],
   'announce.unburied.shut': [],
   'announce.unburied.shut_coffin': [],
@@ -209,6 +211,7 @@ export const LOG_STANDING_AGAIN_DAY = 3;
 export const LOG_DAILY_ALERTS: readonly string[] = Object.freeze([
   'announce.animal_starving', 'announce.animal_starving.pasture', 'announce.animal_starving.spare', 'announce.animal_starving.shut', 'announce.animal_starving.shut_none',
   'announce.animal_starving.shut_waits', 'announce.animal_starving.pasture_spare', 'announce.starving_shut_in', 'announce.thirsting_shut_in',
+  'announce.starving_forbidden', 'announce.thirsting_forbidden',
 ]);
 
 /** Some standing alerts come and go (rot with every heap, an empty barrel with every brew) or come once a week (a body out of reach): days without one end its run only when they are more than this. */
