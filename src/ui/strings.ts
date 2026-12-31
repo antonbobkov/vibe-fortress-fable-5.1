@@ -1977,6 +1977,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.build.any': 'any',
   'ui.build.any_but': 'any but {material}',
   'ui.build.material': 'Material: [x] {material} ({n})',
+  'ui.build.material_alone': 'Material: [x] {material}',
   // 14 § Cages: a Cage is chosen by who sits in it: "Caged: [x] goblin captain (1)".
   'ui.build.caged': 'Caged: [x] {creature} ({n})',
   'ui.look.under_fire': 'In a raider\'s line of fire: dwarves keep out of it while they can.',

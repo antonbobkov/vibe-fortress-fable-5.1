@@ -1127,7 +1127,9 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
   const byCreature = ctx.playground === undefined && tool.current(ctx)?.tags.includes('cage') === true;
   const materialLine = byCreature ? strings.get('ui.build.caged', { creature: choice?.caged?.name ?? matName, n: choice?.count ?? 0 })
     : strings.get(ctx.playground === undefined ? 'ui.build.material' : 'ui.build.material_free', { material: matName, n: choice?.count ?? 0 });
-  label(s, rect.col + 1, row, materialLine, { width: rect.cols - 2 });
+  // "any but deepsilver" leaves no room for the count, which the row above has.
+  const materialFits = byCreature || materialLine.length <= rect.cols - 2 ? materialLine : strings.get('ui.build.material_alone', { material: matName });
+  label(s, rect.col + 1, row, materialFits, { width: rect.cols - 2 });
   s.hit({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, () => tool.cycleMaterial(ctx));
   row += 1;
   for (const line of under) {
