@@ -61,7 +61,7 @@ export interface TerrainApi {
   clearPlant?(i: TileIndex, ripe: boolean): void;
   /**
    * `18` § Siege breakers, the ram (T-822): break a constructed wall or fortification. It becomes a
-   * floor of the tile below's material where that is a wall, else open; its item drops as rubble
+   * floor of the tile below's material where that is a wall, else the floor it was built on, else open; its item drops as rubble
    * and creatures on an open tile fall. False, changing nothing, for any other tile. Optional as
    * the M0 core has no items.
    */
