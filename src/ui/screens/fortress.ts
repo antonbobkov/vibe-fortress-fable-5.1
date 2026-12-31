@@ -45,6 +45,7 @@ import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
 import { type BatchReach, besideDeepWater, besideMagma, boxLevels, boxTiles, type DesignatePlan, DesignateTool, doorsAboutToOpen, drawDesignatePanel, fortressReach, letsMagmaOut, letsWaterIn, priorityWithWord, rampTopped, rectTiles, stairOverAir, type TilePoint } from '../panels/designate';
+import { marksOn, takeBack, trafficOn, UndoHistory } from '../undo';
 import { ideaOf } from '../inspiration';
 import { harvestOf } from '../panels/units-harvest';
 import { midwinterOf } from '../panels/units-midwinter';
@@ -350,6 +351,10 @@ export class FortressScreen implements Screen {
   private wantsNow: { hour: number; list: readonly LogLine[] } | null = null;
   readonly id = 'fortress' as const;
   readonly tool = new DesignateTool();
+  /** What `Ctrl+Z` takes back, newest last ({@link UndoHistory}). */
+  readonly history = new UndoHistory();
+  /** `Ctrl+Z` came before the tick that places the last thing: it is taken back when that tick has run. */
+  private undoDue = false;
   readonly build = new BuildTool();
   readonly zones = new ZoneTool();
   readonly stocks = new StocksPanel();
@@ -854,6 +859,7 @@ export class FortressScreen implements Screen {
     // T-684: a line naming a stack that merged names the stack it joined.
     if (merges.size > 0) this.log.followMerges(merges);
     this.hints.onEvents(events, readers, this.hintsOn);
+    if (this.undoDue) this.undo();
   }
 
   /**
@@ -1685,7 +1691,7 @@ export class FortressScreen implements Screen {
     }
     const readers = this.host.readers;
     const ctx = this.ctx;
-    if (panel.id === 'designate') drawDesignatePanel(surface, body, this.tool, this.strings, () => this.reprioritize(), () => this.undoDesignation(), () => this.clearTool(), (dz) => this.changeLevel(dz));
+    if (panel.id === 'designate') drawDesignatePanel(surface, body, this.tool, this.strings, () => this.reprioritize(), () => this.undo(), () => this.clearTool(), (dz) => this.changeLevel(dz));
     else if (panel.id === 'build') drawBuildPanel(surface, body, this.build, ctx, { key: this.ordersCaptionKey(), run: () => void this.orderMissing() });
     else if (panel.id === 'zones') drawZonesPanel(surface, body, this.zones, ctx, () => this.removeZone(this.zones.selected), (id) => this.openListedZone(id), this.roomActions());
     else if (panel.id === 'stocks') drawStocksPanel(surface, body, this.stocks, ctx);
@@ -3597,12 +3603,13 @@ export class FortressScreen implements Screen {
     if (z !== this.ui.z || x0 < view.x0 || x1 > view.x1 || y0 < view.y0 || y1 > view.y1) this.focusOn(sketch.tiles[sketch.tiles.length >> 1] as TileIndex);
   }
 
-  /** `[x]` and undo: the chosen planned room, or the last one given, is taken back. */
-  private takeBackRoom(): boolean {
-    const plan = this.zones.rooms.takeBack(this.ctx);
+  /** `[x]` and `Ctrl+Z`: the planned room asked for, else the chosen one, else the last one given, is taken back. */
+  private takeBackRoom(planId?: TileIndex): boolean {
+    const plan = this.zones.rooms.takeBack(this.ctx, planId);
     if (plan === null) { this.notice(this.strings.get('ui.room.nothing_back')); return false; }
     this.host.submit({ type: 'CancelRoomPlan', planId: plan.id });
     this.zones.rooms.takenBack(plan.id);
+    this.history.dropRoom(plan.id);
     this.notice(this.strings.get(plan.waiting < plan.digs.length ? 'ui.room.back_cut' : 'ui.room.back', { n: plan.digs.length - plan.waiting }));
     return true;
   }
@@ -3629,6 +3636,7 @@ export class FortressScreen implements Screen {
       if (letsWaterIn(this.host.readers.map, commands) > 0) this.hints.show('hint_water', this.host.readers.calendar.tick, this.hintsOn);
       for (const c of commands) this.host.submit(c);
       this.zones.rooms.remember(this.ctx, sketch);
+      this.history.add({ kind: 'room', planId: sketch.tiles[0] as TileIndex });
       this.notice(this.strings.get('ui.room.given', { text }));
       return commands;
     };
@@ -3671,6 +3679,8 @@ export class FortressScreen implements Screen {
     const create = commands.length > 0 && type !== '' && commands[0]?.type === 'CreateZone';
     const reader = this.host.readers.has('14') ? this.host.readers.of<import('@systems/buildings').BuildingsReader>('14') : null;
     const known = new Set(reader?.zonesOfType(type) ?? []);
+    const resizedZone = commands[0]?.type === 'ResizeZone' ? reader?.zone(Number(commands[0]['zoneId'])) : undefined;
+    if (resizedZone !== undefined) this.history.add({ kind: 'resized', zoneId: resizedZone.id, tiles: resizedZone.tiles });
     if (create) this.pendingZone = { ...this.zoneOutcome(type, a, b, ((commands[0] as Command)['tiles'] as readonly number[]).length), known };
     for (const c of commands) this.host.submit(c);
     this.zones.anchor = null;
@@ -3687,6 +3697,7 @@ export class FortressScreen implements Screen {
     const made = this.pendingZone;
     if (made === null) return;
     this.pendingZone = null;
+    this.history.add({ kind: 'zone', zoneId });
     const name = zoneName(this.ctx, zoneId);
     this.notice(made.left === 0 ? this.strings.get('ui.status.zone_made', { name, n: made.made }) : this.strings.get('ui.status.zone_made_left', { name, n: made.made, left: made.left, reasons: made.reasons }));
     this.zones.selected = zoneId;
@@ -3779,6 +3790,7 @@ export class FortressScreen implements Screen {
         if (stock !== '') text = `${text} · ${stock}`;
         this.notice(text, sealed !== null || powder !== '');
         this.build.rememberPlacement(ghost.tiles, text);
+        this.history.add({ kind: 'buildings', name: this.build.name(ctx), type: String(cmd['buildingType']), tiles: ghost.tiles.slice(0, 1), tick: ctx.readers.calendar.tick });
       }
       this.host.submit(cmd);
     } else this.notice(this.strings.get('ui.status.off_map'));
@@ -3839,6 +3851,7 @@ export class FortressScreen implements Screen {
     if (stock !== '') text = `${text} · ${stock}`;
     this.notice(text, sealed !== null || powder !== '');
     this.build.rememberPlacement(plan.ok, text);
+    if (n > 0) this.history.add({ kind: 'buildings', name: tool, type: String(commands[0]?.['buildingType']), tiles: plan.ok, tick: ctx.readers.calendar.tick });
     for (const c of commands) this.host.submit(c);
     return commands;
   }
@@ -4031,8 +4044,7 @@ export class FortressScreen implements Screen {
       this.host.confirm('c_first_ignite', {}, (yes) => {
         if (yes) {
           this.host.submit({ type: 'ConfirmIgnite' });
-          for (const c of commands) this.host.submit(c);
-          this.tool.remember(commands);
+          this.sendMarks(commands);
         }
       });
       this.tool.anchor = null;
@@ -4043,8 +4055,7 @@ export class FortressScreen implements Screen {
       this.host.confirm('c_deepsilver', {}, (yes) => {
         if (yes) {
           this.host.submit({ type: 'ConfirmDeepsilver' });
-          for (const c of commands) this.host.submit(c);
-          this.tool.remember(commands);
+          this.sendMarks(commands);
         }
       });
       this.tool.anchor = null;
@@ -4058,8 +4069,7 @@ export class FortressScreen implements Screen {
       this.host.confirm('c_barrow', barrowDialog(this.host.readers, this.strings, opens.size), (yes) => {
         const sent = yes ? commands : sparingBarrows(this.host.readers, commands);
         if (yes) this.host.submit({ type: 'ConfirmBarrow' });
-        for (const c of sent) this.host.submit(c);
-        this.tool.remember(sent);
+        this.sendMarks(sent);
       });
       this.tool.anchor = null;
       this.tool.end = null;
@@ -4091,11 +4101,24 @@ export class FortressScreen implements Screen {
     // 24 § Hints: the first dig that lets water in says how far it runs.
     if (letsWaterIn(map, commands) > 0) this.hints.show('hint_water', this.host.readers.calendar.tick, this.hintsOn);
     this.tool.rememberBox(map, this.tool.name(this.strings), a, b, commands);
-    for (const c of commands) this.host.submit(c);
-    this.tool.remember(commands);
+    this.sendMarks(commands);
     this.tool.anchor = null;
     this.tool.end = null;
     return commands;
+  }
+
+  /** Send a box's commands, and keep what `Ctrl+Z` takes back of them: its marks, the traffic there was, or the marks it clears. */
+  private sendMarks(commands: readonly Command[]): void {
+    const tilesOf = (types: readonly string[]): TileIndex[] => commands.filter((c) => types.includes(c.type)).flatMap((c) => c['tiles'] as TileIndex[]);
+    const name = this.tool.name(this.strings);
+    const { tick } = this.host.readers.calendar;
+    const marked = tilesOf(['Designate', 'DesignateHarvest']);
+    const cleared = marksOn(this.ctx, tilesOf(['UndoDesignation']));
+    const traffic = tilesOf(['SetTraffic']);
+    if (marked.length > 0) this.history.add({ kind: 'marks', name, tiles: marked, tick });
+    if (cleared.length > 0) this.history.add({ kind: 'cleared', marks: cleared });
+    if (traffic.length > 0) this.history.add({ kind: 'traffic', name, were: trafficOn(this.ctx, traffic) });
+    for (const c of commands) this.host.submit(c);
   }
 
   /**
@@ -4419,12 +4442,49 @@ export class FortressScreen implements Screen {
       if (menu) this.host.gameMenu?.();
   }
 
-  private undoDesignation(): void {
-    // With the bedroom tool the last order is a room.
-    if (this.ui.panel === 'zones' && this.zones.planning && this.zones.rooms.takeBack(this.ctx) !== null) { this.takeBackRoom(); return; }
-    const cmd = this.tool.undo();
-    if (cmd !== null) this.host.submit(cmd);
+  /**
+   * `Ctrl+Z` (24 § Input model, Taking back): the last thing done with a map tool is taken back, as far as no work has begun
+   * on it, and the status row names it. What is not on the map any more (cancelled or removed by hand) is passed over.
+   */
+  private undo(): void {
+    const waited = this.undoDue;
+    this.undoDue = false;
+    const paused = this.host.speed() === 0;
+    // With the bedroom tool the room chosen in its list comes first, as `[x]` takes it.
+    if (this.ui.panel === 'zones' && this.zones.planning && this.zones.rooms.chosen(this.ctx) !== null) { this.takeBackRoom(); return; }
+    if (this.pendingZone !== null && !paused && !waited) { this.undoDue = true; return; }
+    for (let deed = this.history.pop(); deed !== null; deed = this.history.pop()) {
+      if (deed.kind === 'room') {
+        if (this.zones.rooms.takeBack(this.ctx, deed.planId) !== null) this.takeBackRoom(deed.planId);
+        else this.notice(this.strings.get('ui.undo.room_made'));
+        return;
+      }
+      const done = takeBack(this.ctx, deed, paused, (i, k) => this.host.precondition(i, k));
+      if (done === 'gone') continue;
+      if (done === 'not_yet') { this.history.add(deed); this.undoDue = true; return; }
+      const send = (): void => {
+        for (const c of done.commands) this.host.submit(c);
+        this.notice(done.text);
+      };
+      if (deed.kind === 'buildings' && done.buildings !== undefined) this.build.takenBack(this.ctx, deed.type, done.buildings);
+      if (deed.kind !== 'zone') { send(); return; }
+      const { zoneId } = deed;
+      const remove = (): void => { if (this.zones.selected === zoneId) this.zones.selected = 0; send(); };
+      // Crops in it or goods on it: it is asked about as its removal is.
+      const ask = removalConfirm(this.ctx, zoneId);
+      if (ask === null) remove();
+      else confirmThen(this.ctx, ask.id, { n: ask.n }, remove);
+      return;
+    }
+    if (this.ui.panel === 'zones' && this.zones.planning && this.zones.rooms.takeBack(this.ctx) !== null) this.takeBackRoom();
     else this.notice(this.strings.get('ui.status.nothing_to_undo'));
+  }
+
+  /** Another world, or the fortress left: there is nothing of it to take back. */
+  clearHistory(): void {
+    this.history.clear();
+    this.undoDue = false;
+    this.tool.lastBox = null;
   }
 
   /** `+`/`-`: the next speed. While paused the game stays paused and the speed it resumes at changes (Q10). */
@@ -4645,7 +4705,7 @@ export class FortressScreen implements Screen {
           this.togglePanel('debug');
           return true;
         case 'undo': {
-          this.undoDesignation();
+          this.undo();
           return true;
         }
         default:

@@ -1717,7 +1717,7 @@ export class Game {
 
   /** The loaded game on screen: its `ui` section restored, the log tail back, paused. */
   enterLoaded(loaded: LoadedGame): void {
-    this.fortress.tool.clearHistory();
+    this.fortress.clearHistory();
     this.sidebarWas = null;
     this.sidebarCamera = null;
     this.layoutPending = true;
@@ -1938,7 +1938,7 @@ export class Game {
 
   /** Replace the whole stack with one screen. */
   resetTo(screen: Screen | 'fortress'): void {
-    if (screen !== FORTRESS) this.fortress.tool.clearHistory();
+    if (screen !== FORTRESS) this.fortress.clearHistory();
     // Leaving the fortress, a load or a new game ends the tutorial (§ Tutorial, The end).
     this.tutorial = null;
     this.stack.length = 0;
@@ -1949,7 +1949,7 @@ export class Game {
   async start(spec: { seed?: string; embark?: NewGameSpec['embark'] } = {}): Promise<void> {
     await this.host.newGame({ seed: spec.seed ?? this.seed, ...(spec.embark === undefined ? {} : { embark: spec.embark }) });
     this.neverSaved();
-    this.fortress.tool.clearHistory();
+    this.fortress.clearHistory();
     this.fortress.resetSession();
     this.fortress.resetHints();
     this.subscribe();
@@ -2286,7 +2286,7 @@ export class Game {
 
   /** Switch to the fortress screen, paused, centered on the wagon (arrival step 8). */
   enterFortress(): void {
-    this.fortress.tool.clearHistory();
+    this.fortress.clearHistory();
     this.busy = null;
     this.tradeHidden = false;
     this.tradeScreen = null;

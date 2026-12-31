@@ -934,6 +934,17 @@ export class BuildTool {
     return { match: first.match, have: this.units(ctx, first.match), waiting: Math.ceil(units / per), itemId, recipeId, workshops, advice: source.advice };
   }
 
+  /** `n` buildings of a type were taken back: what they lacked waits for no order any more, and their tiles are free again. */
+  takenBack(ctx: PanelContext, type: string, n: number): void {
+    this.clearPlacement();
+    const row = this.current(ctx);
+    if (row?.id !== type) return;
+    const input = this.offerInput(ctx, row);
+    if (this.short !== null && input !== undefined) this.short = Math.max(0, this.short - n * input.count) || null;
+    this.tally = null;
+    this.given = { tick: -1, ids: new Set() };
+  }
+
   /** The offer was taken (`[o] order N`): nothing placed so far waits for an order any more. */
   clearOffer(): void {
     this.short = null;

@@ -599,7 +599,7 @@ test('panels-act', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect.poll(panel).toBeNull();
 
-  // Press Ctrl+Z to undo last designation batch
+  // Ctrl+Z takes back the last thing marked: the box
   await page.keyboard.press('Control+z');
   await expect.poll(async () => {
     return page.evaluate((tile) => {
