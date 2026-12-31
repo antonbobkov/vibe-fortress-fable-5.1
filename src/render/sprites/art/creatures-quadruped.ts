@@ -340,19 +340,19 @@ interface Light {
 /** Lay a part: its top rows lit at 1, its end at its light, its underside a step darker, the rest its flank. */
 function lay(s: Sheet, m: Mask, l: Light): void {
   const tone = l.tone ?? 1;
-  for (let y = 0; y < m.h; y += 1) {
-    for (let x = 0; x < m.w; x += 1) {
-      if (!m.has(x, y)) continue;
-      let light = l.flank;
-      let top = false;
-      for (let k = 1; k <= l.band; k += 1) if (!m.has(x, y - k)) top = true;
-      let end = false;
-      if (l.end !== undefined) for (let k = 1; k <= l.end.depth; k += 1) if (!m.has(x + l.end.side * k, y)) end = true;
-      if (top) light = 1;
-      else if (end && l.end !== undefined) light = l.end.light;
-      else if (!m.has(x, y + 1)) light = l.flank * 0.8;
-      s.set(x, y, light * tone);
-    }
+  const w = m.w;
+  for (let at = m.m.indexOf(1); at >= 0; at = m.m.indexOf(1, at + 1)) {
+    const x = at % w;
+    const y = (at - x) / w;
+    let light = l.flank;
+    let top = false;
+    for (let k = 1; k <= l.band; k += 1) if (!m.has(x, y - k)) top = true;
+    let end = false;
+    if (l.end !== undefined) for (let k = 1; k <= l.end.depth; k += 1) if (!m.has(x + l.end.side * k, y)) end = true;
+    if (top) light = 1;
+    else if (end && l.end !== undefined) light = l.end.light;
+    else if (!m.has(x, y + 1)) light = l.flank * 0.8;
+    s.set(x, y, light * tone);
   }
 }
 

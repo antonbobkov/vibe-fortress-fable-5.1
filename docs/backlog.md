@@ -34,7 +34,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1897 | [Ctrl+Z takes back the last marking, not the last thing the player did](work/T-1897-ctrl-z-takes-back-the-last-thing.md) | reports/audits/2026-12-31-playtest-69.md | — | open |
 | T-1898 | [After a feast to remember nobody came, and nothing said why](work/T-1898-a-great-feast-brings-somebody.md) | reports/audits/2026-12-31-playtest-69.md | — | open |
 | T-1899 | [A vein is worked out, and the hall is not told](work/T-1899-the-vein-is-worked-out.md) | reports/audits/2026-12-31-playtest-69.md | — | open |
-| T-1901 | [Drawing the art at the start is over its budget again](work/T-1901-atlas-build-over-budget.md) | reports/audits/2026-12-31-changing-level.md | — | open |
 | T-1902 | [A kill order against a beast in its cave sends them in one by one](work/T-1902-gather-before-it-sees-you.md) | reports/audits/2026-12-31-playtest-70.md | — | open |
 | T-1903 | [One crossbow in the squad goes to whoever comes first, not to who can shoot](work/T-1903-the-crossbow-to-who-can-shoot.md) | reports/audits/2026-12-31-playtest-70.md | — | open |
 | T-1904 | [A post in the line of the door is a post in the archer's line](work/T-1904-a-post-beside-the-door.md) | reports/audits/2026-12-31-playtest-70.md | — | open |

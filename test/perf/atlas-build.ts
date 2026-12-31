@@ -136,10 +136,8 @@ function subset(keys: readonly string[]): SpriteRegistry {
 
 function timed(name: string, sprites: SpriteRegistry, d: AtlasBuildDeps): { figure: BuildFigure; atlas: SpriteAtlas } {
   const t0 = d.now();
-  let atlas = SpriteAtlas.build(d.registry, d.palette, d.factory, { masks: d.masks, sprites });
-  for (let k = 1; k < (d.repeat ?? 1); k += 1) atlas = SpriteAtlas.build(d.registry, d.palette, d.factory, { masks: d.masks, sprites });
-  // The pages' canvases are part of the build in the browser: the canvas backend blits from them.
-  if (d.factory !== null) atlas.canvases();
+  let atlas = SpriteAtlas.build(d.registry, d.palette, d.factory, { masks: d.masks, sprites }).drawAll();
+  for (let k = 1; k < (d.repeat ?? 1); k += 1) atlas = SpriteAtlas.build(d.registry, d.palette, d.factory, { masks: d.masks, sprites }).drawAll();
   const ms = d.now() - t0;
   return { figure: { name, sprites: sprites.size, frames: atlas.stats.frames, pages: atlas.stats.pages, ms }, atlas };
 }

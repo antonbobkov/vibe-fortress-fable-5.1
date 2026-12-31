@@ -42,7 +42,7 @@ const packed: Raster[] = rules.map((rule, n) => {
   return r;
 });
 const frames: FrameRef[] = rules.map((_, n) => ({ id: n, page: 0, x: n * SIDE, y: 0, w: SIDE, h: SIDE, anchor: { x: 2, y: 4 }, cut: { x: 0, y: 0, w: SIDE, h: SIDE }, flip: false }));
-const atlas = { canvases: () => [page], packedPixels: (f: FrameRef) => packed[f.id] as Raster } as unknown as SpriteAtlas;
+const atlas = { pageOf: () => page, packedPixels: (f: FrameRef) => packed[f.id] as Raster } as unknown as SpriteAtlas;
 
 const sprite = (f: number, x: number, y: number): DrawOp => ({ kind: 'sprite', frame: frames[f] as FrameRef, x, y, tint: null, alpha: 1 });
 
@@ -104,7 +104,7 @@ describe('T-1160 a creature drawn as one picture', () => {
     };
     const extra = new Map<number, Raster>();
     const all: FrameRef[] = [...frames, odd(10, 9, 2, 4, 3, (i) => (i % 3 === 0 ? 120 : i % 3 === 1 ? 255 : 0)), odd(11, 2, 7, 1, 5, (_, j) => (j < 3 ? 80 : 255))];
-    const both = { canvases: () => [page], packedPixels: (f: FrameRef) => extra.get(f.id) ?? (packed[f.id] as Raster) } as unknown as SpriteAtlas;
+    const both = { pageOf: () => page, packedPixels: (f: FrameRef) => extra.get(f.id) ?? (packed[f.id] as Raster) } as unknown as SpriteAtlas;
     const seqs: FrameRef[][] = [];
     for (const a of all) for (const b of all) for (const c of all) seqs.push([a], [a, b], [a, b, c]);
     const asked = new RunJoins(both);

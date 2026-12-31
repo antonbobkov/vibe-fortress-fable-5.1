@@ -70,7 +70,7 @@ So one frame of a far jump can be longer than before: 191 ms at the worst, zoome
 ## Found on the way
 
 - **The graphics measurements on GitHub had not run since 2026-12-26.** They stopped at one import that only the game's own build understood. Mended here.
-- **With them running again, drawing the art at the start is over its budget:** 1.5 s allowed, 1.66 to 1.95 s in three runs without my change. It is not from the level change. See [the task](../../docs/work/T-1901-atlas-build-over-budget.md).
+- **With them running again, drawing the art at the start is over its budget:** 1.5 s allowed, 1.66 to 1.95 s in three runs without my change. It is not from the level change. See [the task](../../docs/archive/tasks/T-1901-atlas-build-over-budget.md).
 
 ## What I did not check
 

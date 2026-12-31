@@ -882,8 +882,7 @@ export class CanvasBackend {
     const dx = at.ox + (left + i0) * z;
     const dy = at.oy + (top + j0) * z;
     if (tint === null && rim === null && !f.flip) {
-      const page = this.atlas.canvases()[f.page];
-      ctx.drawImage(page, f.x + i0, f.y + j0, i1 - i0, j1 - j0, dx, dy, (i1 - i0) * z, (j1 - j0) * z);
+      ctx.drawImage(this.atlas.pageOf(f), f.x + i0, f.y + j0, i1 - i0, j1 - j0, dx, dy, (i1 - i0) * z, (j1 - j0) * z);
     } else {
       const color = tint ?? 0xffffff;
       // On its page, made there now (and put at once) if it was not made before the drawing; else on a canvas of its own.

@@ -155,7 +155,8 @@ beforeAll(() => {
   palette = new Palette(registry);
   const font = new Uint8Array(readFileSync(resolve('src/assets/unscii-8.ttf')));
   atlas = SpriteAtlas.build(registry, palette, null, { masks: fontGlyphMasks(font, glyphChars(registry)) });
-  canvasAtlas = SpriteAtlas.build(registry, palette, factory, { masks: fontGlyphMasks(font, glyphChars(registry)) });
+  // On one sheet, so that a frame of the one is the same frame of the other.
+  canvasAtlas = SpriteAtlas.build(registry, palette, factory, { masks: fontGlyphMasks(font, glyphChars(registry)), art: atlas.art });
 });
 
 const Z = FLAT_TEST_SURFACE_Z;

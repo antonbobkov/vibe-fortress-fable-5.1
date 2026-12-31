@@ -41,7 +41,10 @@ export const ATLAS_COLOR_CACHE = 128;
 // Graphical mode: sprites
 
 /** The side, in pixels, of one square page of the sprite atlas. */
-export const SPRITE_PAGE_PX = 1024;
+export const SPRITE_PAGE_PX = 512;
+/** Pictures nobody has asked for yet are drawn at the end of a frame until it has taken this long, ms; a frame of a hidden page, the second. */
+export const ART_FRAME_MS = 8;
+export const ART_HIDDEN_FRAME_MS = 100;
 
 /** Material-tinted frames kept in the LRU, one per (frame, colour). */
 export const SPRITE_TINT_CACHE = 2048;

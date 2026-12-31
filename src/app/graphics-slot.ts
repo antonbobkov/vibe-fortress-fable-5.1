@@ -8,7 +8,7 @@
 
 import type { IsoMapPainter } from '@render/iso/painter';
 import type { IsoMapView } from '@render/iso/map-view-iso';
-import type { drawAhead, SpriteAtlas } from '@render/sprites/atlas';
+import type { ArtSheet } from '@render/sprites/atlas';
 import type { GraphicalUiPainter } from '@ui/graphical/painter';
 import { loadPart } from './parts';
 
@@ -17,10 +17,8 @@ export interface GraphicsKit {
   readonly IsoMapPainter: typeof IsoMapPainter;
   readonly IsoMapView: typeof IsoMapView;
   readonly GraphicalUiPainter: typeof GraphicalUiPainter;
-  /** The art drawn a frame at a time, before the painter that wants it is made. */
-  readonly drawAhead: typeof drawAhead;
-  /** The sprite atlas made a step at a time (`SpriteAtlas.steps`). */
-  readonly atlasSteps: typeof SpriteAtlas.steps;
+  /** The page's art: what has been drawn of it, before the game and in it. */
+  readonly art: ArtSheet;
 }
 
 let kit: GraphicsKit | null = null;
