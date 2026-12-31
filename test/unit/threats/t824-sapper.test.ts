@@ -230,7 +230,26 @@ describe('T-824 the sapper', () => {
     expect(close?.severity).toBe('danger');
     w.until((tw) => tw.events('TunnelBroke').length > 0, 3000);
     const broke = log.announce(w.events('TunnelBroke')[0]!, w.readers, w.tick);
-    expect(broke?.line.text).toBe('The goblins have tunnelled in, north of the hearth!');
+    expect(broke?.line.text).toBe('The goblins have tunneled in, north of the hearth!');
     expect(breakerLines(strings, w.game.registry, w.readers, party(w, partyId))).toEqual(['Tunnel open: north of the hearth.']);
+  });
+
+  it('a raid that ends with its tunnel open says where the hole is, and not once it is walled up (play-test 71)', () => {
+    const w = new TestWorld({ world: 'flat-test', seed: 't824-lines', embark: 'none' });
+    fort(w, 'granite');
+    w.spawnDwarf({ at: w.index(24, 25, Z) });
+    const { partyId } = raid(w);
+    w.until((tw) => tw.events('TunnelBroke').length > 0, 6000);
+    const into = Number(w.events('TunnelBroke')[0]!['into']);
+    const said = (): string[] => {
+      const log = new AnnouncementLog(new Strings(w.game.registry), w.game.registry);
+      log.register(w.game.world.registrations.announcements);
+      log.announce({ type: 'RaidEnded', partyId, outcome: 'repelled' } as never, w.readers, w.tick);
+      return log.lines.map((l) => l.text).filter((text) => text.includes('tunnel into the hall'));
+    };
+    const { x, y, z } = w.map.unpack(into);
+    expect(said()).toEqual([`Their tunnel into the hall is still open, at (${x},${y},z${z}): a wall there, or on the tile inside it, shuts it.`]);
+    w.carve(into, TileKind.Wall);
+    expect(said()).toEqual([]);
   });
 });

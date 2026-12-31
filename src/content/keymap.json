@@ -1232,7 +1232,7 @@
   {
     "context": "log_panel",
     "key": "Enter",
-    "action": "go to the entry's place: centre, mark, its tile list"
+    "action": "go to the entry's place: center, mark, its tile list"
   },
   {
     "context": "log_panel",

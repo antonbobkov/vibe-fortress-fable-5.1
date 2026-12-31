@@ -66,7 +66,7 @@ import type { PlantsReader } from '@systems/plants';
 import { BEAST_PURPOSE, beastGoneText, beastName, beastTookText } from './beast-lines';
 import { aimWarned } from './aim-lines';
 import { aboutTime } from './hollow-lines';
-import { bringing, calmTail, helpTail, civAdjective, civWords, faceWords, beastTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
+import { bringing, calmTail, helpTail, civAdjective, civWords, faceWords, beastTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, tunnelLeftOpen, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { wreckSaid } from './wreck-lines';
 import { baySaid } from './bay-lines';
 import { openHallSaid, type HallSays } from './open-hall';
@@ -955,7 +955,8 @@ export class AnnouncementLog {
       const spiritWords = { min: Number(e['asked'] ?? IMMIGRATION_SPIRIT_MIN), spirit, tier: moodTierName(this.strings, tierOf(spirit)) };
       const keyOf = (code: string): string => event.type === 'ImmigrationSkipped' ? `announce.immigration_skipped.reason.${code}` : `announce.reputation_changed.reason.${code}`;
       // A wealth skip names the fortress's wealth and the bar the wave asked (21 § Player-facing behavior).
-      const figures = { wealth: markFigure(Number(e['wealth'] ?? 0)), need: markFigure(Number(e['need'] ?? 0)) };
+      const figures = { wealth: markFigure(Number(e['wealth'] ?? 0)), need: markFigure(Number(e['need'] ?? 0)),
+        cap: readers.has('21') ? readers.of<ImmigrationReader>('21').cap() : 0 };
       // The dead that linger are part of a low spirit (10 § The lingering): the line names them.
       const dead = reason === 'spirit' && event.type === 'ImmigrationSkipped' ? deadNames(readers, this.strings) : '';
       if (dead !== '') out['reason'] = this.strings.get(keyOf('spirit_dead'), { ...spiritWords, dead });
@@ -2440,7 +2441,8 @@ export class AnnouncementLog {
    * raid is over: 6 raiders fled with 14 goods, 3 fell."), an alert when it escaped with loot. When
    * no other raid is left and the alert is still up, an alert says it can come down ("The goblin raid is
    * gone: [m] [1] lowers the alert."), or, while a warned party is still to come, what comes and to
-   * keep the alert (`raidGoneLine`).
+   * keep the alert (`raidGoneLine`). A tunnel its diggers broke through and nobody has shut since has
+   * an alert of its own (`tunnelLeftOpen`).
    */
   private announceRaidEnded(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
     this.drove = { tick, by: fields };
@@ -2452,6 +2454,11 @@ export class AnnouncementLog {
     // A thief that got away with something was told by its theft line.
     const told = said === null ? this.say(spec.stringKey) : { key: said.key, text: this.voices.say(said.key, said.text, {}) };
     const line = said === null && purpose === 'thief' ? null : this.append(severity, told.text, tick, undefined, spec.category, told.key);
+    const hole = tunnelLeftOpen(readers, partyId);
+    if (hole !== null) {
+      const at = readers.map.unpack(hole);
+      this.append('alert', this.strings.get('announce.tunnel_left_open', { x: at.x, y: at.y, z: at.z }), tick, hole, undefined, 'announce.tunnel_left_open');
+    }
     const goneLine = raidGone(readers, partyId) ? raidGoneLine(this.strings, this.registry, readers, partyId) : null;
     const gone = goneLine === null ? null : this.append('alert', goneLine.text, tick, undefined, undefined, goneLine.key);
     const shown = gone ?? line;

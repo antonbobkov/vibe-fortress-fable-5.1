@@ -2383,8 +2383,8 @@
   },
   {
     "id": "goose",
-    "name": "grey goose",
-    "plural": "grey geese",
+    "name": "gray goose",
+    "plural": "gray geese",
     "plan": "bird",
     "size": 8,
     "speed": 150,

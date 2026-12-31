@@ -79,6 +79,18 @@ describe('T-117 dwarf death uses CreatureDied for every consumer', () => {
     expect(announced?.focus).toBe(event['tile']);
   });
 
+  it('a dwarf guard of a caravan is no loss of the hall: his death grants neither grief', () => {
+    const w = world('playtest-71-guard-death');
+    const ours = w.spawnDwarf({ at: w.index(10, 10, 32), ageYears: 25 });
+    // Spawned as the caravans are: a dwarf of Mountainhome, whose age nobody set.
+    const guard = w.spawnCreature('dwarf', w.index(11, 10, 32), 'civ:mountainhome');
+    w.step(2);
+    kill(w, guard);
+    const thoughts = w.readers.of<MoraleReader>('15').thoughts(ours).map((t) => t.id);
+    expect(thoughts).not.toContain('dwarf_died');
+    expect(thoughts).not.toContain('child_died');
+  });
+
   it('an animal death grants neither dwarf nor child grief, and keeps its ordinary creature announcement', () => {
     const w = world('t117-animal-death');
     const adult = w.spawnDwarf({ at: w.index(10, 10, 32), ageYears: 25 });

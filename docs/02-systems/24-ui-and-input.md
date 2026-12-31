@@ -739,7 +739,7 @@ This entire document.
 | `START_SITE_HARD_BIOMES` | `wetland`, `desert`, `tundra`, `alpine` | The biomes of a hard start, which the starting cursor takes after every other (*unmeasured*) |
 | `SITE_SURVEY_REST_MS` | 300 | How long the world map's cursor rests on a site before its map is looked at for bat roosts, ms (02 § Site summary; *unmeasured*) |
 | `SITE_LABEL_COLS` | 9 | Width of the site summary's row labels, cells |
-| `COMES_LABEL_COLS` | 20 | Width of the row labels of the region panel's Who comes here and Neighbours, cells |
+| `COMES_LABEL_COLS` | 20 | Width of the row labels of the region panel's Who comes here and Neighbors, cells |
 | `SETTINGS_VOLUME_STEP` | 10 | Step of the music and sound volumes |
 | `TUTORIAL_WORLD_SEED` | tutorial-vale | The seed of the tutorial's world (standard size) |
 | `TUTORIAL_BOX_COLS` | 44 | Width of the tutorial's box, cells (*unmeasured*) |

@@ -234,6 +234,21 @@ function tunnelLine(strings: Strings, readers: ReaderSet, plan: BreachPlan): str
 }
 
 /**
+ * 18 § Player-facing behavior, the end of a raid: the tile inside the hall that a party's tunnel came
+ * out on, while neither it nor the tunnel's last tile has been walled up or has a door or a hatch;
+ * null for a party that broke no tunnel through.
+ */
+export function tunnelLeftOpen(readers: ReaderSet, partyId: number): number | null {
+  const breach = readers.has('18') ? readers.of<ThreatsReader>('18').party(partyId)?.breach : undefined;
+  const b = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
+  for (const plan of Object.values(breach ?? {})) {
+    const ends = plan.broke === true ? (plan.route ?? []).slice(-2) : [];
+    if (ends.length > 0 && !ends.some((t) => readers.map.kindAt(t) === TileKind.Wall || (b !== null && b.at(t) !== 0 && b.mechanismState(b.at(t)) !== ''))) return ends[ends.length - 1] as number;
+  }
+  return null;
+}
+
+/**
  * 18 § Siege breakers: the Threats panel's lines for a party's breakers, under its makeup: "Ram at
  * the north door (granite): 40% broken.", "Ram making for the north door (granite).", "Ram
  * dropped."; "Picklock at the north door (oak): 40% picked.", "Picklock out of it: …". One line a

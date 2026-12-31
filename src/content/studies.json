@@ -685,7 +685,7 @@
   },
   {
     "id": "leather_armour",
-    "name": "Leather armour",
+    "name": "Leather armor",
     "at": "leatherworks",
     "skill": [
       "leatherworking"
@@ -707,7 +707,7 @@
   },
   {
     "id": "leather_scale",
-    "name": "Scale armour",
+    "name": "Scale armor",
     "at": "leatherworks",
     "skill": [
       "leatherworking"
@@ -808,7 +808,7 @@
   },
   {
     "id": "rune_armor",
-    "name": "Armour settings",
+    "name": "Armor settings",
     "at": "runeforge",
     "skill": [
       "runesmithing"

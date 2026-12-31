@@ -24,7 +24,7 @@ describe('T-1729 the Legend says what the colours mean', () => {
   const mark = (id: string): readonly Cell[] => rows.find((r) => r.cells !== undefined && r.text.trim() === strings.get(`ui.help.legend.mark.${id}`))?.cells ?? [];
 
   it('has the heading on top, a row for each mark and the overlays in their colours', () => {
-    expect(rows[0]).toMatchObject({ heading: true, text: 'Colours and marks' });
+    expect(rows[0]).toMatchObject({ heading: true, text: 'Colors and marks' });
     for (const { id, cells } of LEGEND_MARKS) expect(mark(id), id).toHaveLength(cells.length);
     const overlays = rows.filter((r) => r.category === 'Overlays' && r.heading !== true);
     expect(overlays).toHaveLength(OVERLAY_ROWS.length + 3);

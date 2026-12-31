@@ -111,6 +111,9 @@ describe('T-1665 the small lines', () => {
   it('Help has a tab for later, with five subjects', () => {
     const rows = helpLaterRows(strings);
     expect(rows.filter((r) => r.heading === true).map((r) => r.text)).toEqual(['Shutting the hall', 'When a siege comes', 'Metal', 'Caverns', 'Water']);
-    expect(rows).toHaveLength(24);
+    // Play-test 71: what comes through a metal door, said before it comes.
+    const text = rows.map((r) => r.text).join(' ');
+    for (const what of ['Sappers tunnel under a door', 'A powder crew blows any door, metal too', 'A catapult breaks doors and walls from afar']) expect(text).toContain(what);
+    expect(rows).toHaveLength(26);
   });
 });
