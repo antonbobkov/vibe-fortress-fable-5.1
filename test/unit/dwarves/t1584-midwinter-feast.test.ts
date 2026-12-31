@@ -76,7 +76,7 @@ function hold(seed: string, has: Stock): { w: TestWorld; ids: EntityId[]; feast:
 
 describe('T-1584 the midwinter feast', () => {
   it('prepared in full it is a great one: offered ten days ahead, used up, thought of and saved', () => {
-    const { w, ids } = world('t1584-great');
+    const { w, ids } = world('t1584-great', {}, 2);
     expect(answer(w, 'yes')).toEqual({ ok: false, reason: 'no_feast' });
     wait(w, ids, () => w.events('MidwinterOffered').length > 0, 2);
     expect(dayOfSeasonOf(w.tick)).toBe(4);
@@ -104,7 +104,7 @@ describe('T-1584 the midwinter feast', () => {
     for (const id of ids) expect(thoughts(w, id)).toContain('midwinter_great');
     expect(reader(w).midwinter()).toBeNull();
     // Its word goes round the next spring, and no other season.
-    expect([[0, 2], [1, 2], [0, 1], [0, 3]].map(([season, year]) => reader(w).feastWord(season!, year!))).toEqual([true, false, false, false]);
+    expect([[0, 3], [1, 3], [0, 2], [0, 4]].map(([season, year]) => reader(w).feastWord(season!, year!))).toEqual([true, false, false, false]);
   });
 
   it('the hall is called at sunset, hours before it is told how it went', () => {
@@ -117,8 +117,22 @@ describe('T-1584 the midwinter feast', () => {
     expect(w.events('MidwinterCalled')).toHaveLength(1);
   });
 
+  it('a hall in its first year is offered it in the last week of autumn, and in its second ten days ahead', () => {
+    const { w, ids } = world('t1895-first', {}, 1, -7);
+    wait(w, ids, () => w.events('MidwinterOffered').length > 0, 1);
+    expect([dayOfSeasonOf(w.tick), w.readers.calendar.season]).toEqual([22, 2]);
+    expect(w.events('MidwinterOffered')).toEqual([expect.objectContaining({ days: 20 })]);
+    expect(answer(w, 'yes')).toEqual({ ok: true });
+    wait(w, ids, () => w.events('MidwinterFeast').length > 0, 22);
+    expect([dayOfSeasonOf(w.tick), w.readers.calendar.season]).toEqual([14, 3]);
+    expect(w.events('MidwinterFeast')).toHaveLength(1);
+    const second = world('t1895-second', {}, 2, -7);
+    wait(second.w, second.ids, () => second.w.events('MidwinterOffered').length > 0, 12);
+    expect([dayOfSeasonOf(second.w.tick), second.w.readers.calendar.season]).toEqual([4, 3]);
+  });
+
   it('a hall of more than thirty is offered it in the last week of autumn, and it is held in winter', () => {
-    const { w, ids } = world('t1804-large', { ale: 0, meals: 0 }, 1, -7);
+    const { w, ids } = world('t1804-large', { ale: 0, meals: 0 }, 2, -7);
     const hall = [...ids, ...Array.from({ length: 27 }, (_, k) => w.spawnDwarf({ at: w.index(15 + k, 25, Z), ageYears: 40 }))];
     wait(w, hall, () => w.events('MidwinterOffered').length > 0, 1);
     expect(w.events('MidwinterOffered')).toEqual([expect.objectContaining({ days: 20 })]);

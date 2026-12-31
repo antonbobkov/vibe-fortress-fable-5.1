@@ -8,7 +8,7 @@ import { FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFlag, TileKind 
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
-import { FREEZE_C, THAW_C } from '@systems/fluids/constants';
+import { FREEZE_C } from '@systems/fluids/constants';
 import type { ItemFilter, ItemsReader, SearchOptions } from '@systems/items';
 import { isAvailable } from '@systems/items/counts';
 import { Z_DISTANCE_WEIGHT } from '@systems/jobs/constants';
@@ -589,15 +589,13 @@ function waterUnder(map: Ground['world']['map'], well: TileIndex): TileIndex {
 
 /**
  * Whether the winter's frost takes the water of a tile (04 § Freezing and thawing): water under the open sky that is no
- * warm spring, where a clear winter day begins below freezing and does not thaw by noon. Water under a roof or the
- * ground never freezes.
+ * warm spring, where the coldest hour of a clear winter day freezes it. Water under a roof or the ground never freezes.
  */
 export function freezesInWinter(ctx: Ground, tile: TileIndex): boolean {
   if (!ctx.readers.has('05') || !ctx.world.map.hasFlag(tile, TileFlag.Outdoor)) return false;
   const materials = ctx.readers.of<MaterialsReader>('05');
   if (materials.isWarmSpring(tile)) return false;
-  const [low, high] = materials.seasonTempRangeAt(tile, WINTER);
-  return low < FREEZE_C && high <= THAW_C;
+  return materials.seasonTempRangeAt(tile, WINTER)[0] < FREEZE_C;
 }
 
 function standBeside(ctx: Ground, from: TileIndex, source: TileIndex): TileIndex {
