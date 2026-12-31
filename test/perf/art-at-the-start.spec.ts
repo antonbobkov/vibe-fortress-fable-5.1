@@ -9,6 +9,7 @@
  * Each time: when the menu was up, from the choice to the hall's first picture, the art's part of it (`spriteAtlas().ms`),
  * the longest stop of the page before and after that picture, and the frames of the `AFTER_MS` that follow, in which the
  * camera is turned round and three levels are gone down and up: the art drawn in each, and how many were long.
+ * And in a hall played in glyphs, `F6` pressed for graphics the first time: how long until the picture, and the longest stop.
  * With `ART_START_OUT` set, the figures are written there.
  */
 
@@ -22,8 +23,8 @@ const FIXTURE = process.env['ART_START_FIXTURE'] ?? 'reference-fortress.deepholm
 const RUNS = Number(process.env['ART_START_RUNS'] ?? 5);
 const LOOKED_MS = 6000;
 const AFTER_MS = 6000;
-/** The art drawn before the hall's first picture, at most, and in one frame once it is up, ms (performance-budget.md § Rendering budget). */
-const ART_FIRST_PICTURE_MS = 400;
+/** The art drawn from the game being ready to the hall's first picture, at most, and in one frame once it is up, ms (performance-budget.md § Rendering budget). */
+const ART_FIRST_PICTURE_MS = 150;
 const ART_FRAME_WORST_MS = 16;
 
 interface Seen {
@@ -102,6 +103,37 @@ const CASES: readonly Case[] = [
   { name: 'after a while, cached', cached: true, slow: false, wait: LOOKED_MS },
 ];
 
+/** `F6` in a hall played in glyphs: ms to the first frame drawn in graphics, and the longest stop of the page until a second after it. */
+test('T-1901 graphics wanted for the first time, in a hall played in glyphs', async ({ browser }) => {
+  test.setTimeout(600_000);
+  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+  await keep(await context.newPage());
+  const times: number[] = [];
+  const stops: number[] = [];
+  for (let k = 0; k < RUNS; k += 1) {
+    const page = await context.newPage();
+    await page.addInitScript(watch, 1000);
+    await page.goto(`${URL}/?display=glyphs`);
+    await page.waitForFunction(() => (window as unknown as { __seen: Seen }).__seen.picture > 0, undefined, { timeout: 60_000 });
+    await page.waitForTimeout(2000);
+    const got = await page.evaluate(() => new Promise<{ took: number; stop: number }>((done) => {
+      const w = window as unknown as { __seen: Seen; __deepholm: { display(): string } };
+      const from = performance.now();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F6', bubbles: true }));
+      const loop = (): void => {
+        if (w.__deepholm.display() !== 'graphics') { requestAnimationFrame(loop); return; }
+        const took = performance.now() - from;
+        setTimeout(() => done({ took, stop: Math.max(0, ...w.__seen.stops.filter((s) => s.at >= from).map((s) => s.took)) }), 1000);
+      };
+      requestAnimationFrame(loop);
+    }));
+    times.push(got.took);
+    stops.push(got.stop);
+    await page.close();
+  }
+  console.log(`F6 from glyphs, the first time: the picture in ${middle(times).toFixed(0)} ms (${times.map((x) => x.toFixed(0)).join(', ')}); the longest stop ${middle(stops).toFixed(0)} ms (${stops.map((x) => x.toFixed(0)).join(', ')})`);
+});
+
 test('T-1901 the art at the start, as a player has it', async ({ browser }) => {
   test.setTimeout(1_200_000);
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
@@ -146,7 +178,8 @@ test('T-1901 the art at the start, as a player has it', async ({ browser }) => {
   expect(errors).toEqual([]);
   if ((process.env['ART_START_JUDGE'] ?? '1') === '0') return;
   for (const { name, runs } of all) {
-    expect(middle(runs.map((r) => r.artPicture)), `${name}: the art drawn before the first picture`).toBeLessThanOrEqual(name.startsWith('at once, nothing cached, 1 MB') || name.startsWith('after') ? Infinity : ART_FIRST_PICTURE_MS);
+    // A player who has looked at the menu waited for none of it: it was drawn meanwhile.
+    if (name.startsWith('at once')) expect(middle(runs.map((r) => r.artPicture - r.artReady)), `${name}: the art drawn for the first picture`).toBeLessThanOrEqual(ART_FIRST_PICTURE_MS);
     expect(middle(runs.map((r) => most(r.frames.map((x) => x.art)))), `${name}: the art drawn in one frame`).toBeLessThanOrEqual(ART_FRAME_WORST_MS);
   }
 });
