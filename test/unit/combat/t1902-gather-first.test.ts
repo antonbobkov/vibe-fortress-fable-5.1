@@ -78,12 +78,10 @@ describe('T-1902 a party sent to a monster of the caverns gathers first', () => 
     for (let k = 0; k < 4 && f.squad().gather?.closed !== true; k += 1) { lies.conscious = false; f.w.step(1); }
     expect(f.squad().gather?.closed).toBe(true);
     // One who cannot come in time: they go in when it is out.
-    const late = cave('t1902-late', [[41, 39, 12]], { station: 40 });
-    const [, , last] = late.members as [EntityId, EntityId, EntityId];
-    const hold = (): void => { const p = late.ent.get(last, C.Position)!; Object.assign(p, { x: 12, y: ROW, z: DEEP }); };
-    hold();
+    const late = cave('t1902-late', [[68, 67, 10]]);
     late.w.step(2);
-    while (late.squad().gather?.closed !== true && late.w.tick - late.from < 2 * GATHER_WAIT_TICKS) { hold(); late.w.step(1); }
+    expect(late.squad().gather?.tile).toBe(late.w.index(68, ROW, DEEP));
+    late.w.until(() => late.squad().gather?.closed === true, 2 * GATHER_WAIT_TICKS);
     expect(late.w.tick - late.from).toBeGreaterThanOrEqual(GATHER_WAIT_TICKS);
     expect(late.w.tick - late.from).toBeLessThanOrEqual(GATHER_WAIT_TICKS + 3);
   });
