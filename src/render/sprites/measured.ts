@@ -7,7 +7,7 @@
  * writes the table when it is asked to. A figure the table does not know is measured as it is read in.
  */
 
-import table from './measured.json';
+import table from './measured.json' with { type: 'json' };
 
 /** A frame's size and the tile's top centre in it. */
 export interface Measured {
