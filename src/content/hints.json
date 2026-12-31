@@ -386,7 +386,7 @@
   },
   {
     "id": "hint_ore",
-    "trigger": "the first workshop idle for want of ore (WorkshopBlocked; a smelter, or the mason's workshop that works the smelter out), after its line, or the first search in Orders that says ore is needed, or a day from summer of Year 1 on (its first look at midnight) in a hall that has dug rock, has seen no ore of iron or copper and has been told of none; {seen} names, of the rocks seen so far, those that may hold iron and copper (the hosts of [minerals-and-metals.md](minerals-and-metals.md) § Ores), or says that none does",
+    "trigger": "the first workshop idle for want of ore (WorkshopBlocked; a smelter, or the mason's workshop that works the smelter out), after its line, or the first search in Orders that says ore is needed, or a day from summer of Year 1 on (its first look at midnight) in a hall that has dug rock, has seen no ore of iron or copper (a boulder of it on the grass does not count) and has been told of none; {seen} names, of the rocks seen so far, those that may hold iron and copper (the hosts of [minerals-and-metals.md](minerals-and-metals.md) § Ores), or says that none does",
     "text": "Ore runs in veins, and in a wall it shows in a colour of its own; [k] names it. {seen} Cut a stair four levels down and a narrow tunnel from it to each side: a miner notices iron and copper some ten tiles off, says which way, and marks the spot. Some levels farther down lie the caverns: [t] says how deep."
   },
   {
