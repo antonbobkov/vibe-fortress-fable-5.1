@@ -99,6 +99,18 @@ It had not shown in sieges: twelve saves fought again with twelve rolls each, wi
 **The code handed over has not been played in the long halls.** The sweep above holds the mend that was taken out. Each mend that stays was tried alone in ambushes, but for three:
 the hospital's splint, the bed behind forbidden tiles, and the work on ground kept out of. Neither the halls' script nor the ambushes ever keep out of a cavern by order.
 
+## Do the mends that stay cost lives in ambushes?
+
+Written before anything was played. The halls of the code handed over (run 53015111417) showed 12.3 dead in ambushes for 9.25, +3.00 (0.00 to +6.75), against a parent
+without the newer master. Two halls of twelve, p4-2 and p1-1, make 29 of the 36 dead. What is compared, all against `438b4ec1c`, the master the branch stands on:
+
+1. **Forced ambushes**, 16 saves, ten rolls, with and without the alert, 320 pairs an arm: all the mends that stay (`b4982e619`), and alone the splint, the bed, and the work on ground
+   kept out of. Asked: dead civilians and dead soldiers a run. An arm that changes no run is cleared; one whose interval lies above 0 is guilty until played again with other rolls.
+2. **Each mend alone in ten halls of two years** (perils 1 to 4): which of them changes a hall at all, and when.
+3. **p1-1, p3-2, p4-1 and p4-2 played again**, the same game as before on both trees: who died, a soldier or not, out of doors or in, doing what as the ambush sprang, how far from a door;
+   and civilians out of doors by the hour while no foe is on the map.
+4. **Fresh halls**, seeds never looked at, both trees, once 1 to 3 have said which mends stay. This decides: dead in ambushes a hall, by whole halls.
+
 ## Not looked at
 
 - Beasts and wild animals that wander: they have nowhere to get to.
