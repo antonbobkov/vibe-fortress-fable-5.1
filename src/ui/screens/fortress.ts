@@ -3639,7 +3639,7 @@ export class FortressScreen implements Screen {
       if (letsWaterIn(this.host.readers.map, commands) > 0) this.hints.show('hint_water', this.host.readers.calendar.tick, this.hintsOn);
       for (const c of commands) this.host.submit(c);
       this.zones.rooms.remember(this.ctx, sketch);
-      this.history.add({ kind: 'room', planId: sketch.tiles[0] as TileIndex });
+      this.history.add({ kind: 'room', planId: sketch.tiles[0] as TileIndex, tick: this.host.readers.calendar.tick });
       this.notice(this.strings.get('ui.room.given', { text }));
       return commands;
     };
@@ -4458,8 +4458,11 @@ export class FortressScreen implements Screen {
     if (this.pendingZone !== null && !paused && !waited) { this.undoDue = true; return; }
     for (let deed = this.history.pop(); deed !== null; deed = this.history.pop()) {
       if (deed.kind === 'room') {
-        if (this.zones.rooms.takeBack(this.ctx, deed.planId) !== null) this.takeBackRoom(deed.planId);
-        else this.notice(this.strings.get('ui.undo.room_made'));
+        if (this.zones.rooms.takeBack(this.ctx, deed.planId) !== null) { this.takeBackRoom(deed.planId); return; }
+        if (deed.tick === this.host.readers.calendar.tick && !paused) { this.history.add(deed); this.undoDue = true; return; }
+        // Dug and furnished, it is a room like any other; refused or taken down since, it is passed over.
+        if (buildings(this.ctx)?.zoneAt(deed.planId) === 0) continue;
+        this.notice(this.strings.get('ui.undo.room_made'));
         return;
       }
       const done = takeBack(this.ctx, deed, paused, (i, k) => this.host.precondition(i, k));

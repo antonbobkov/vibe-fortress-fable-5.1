@@ -25,7 +25,7 @@ export type Deed =
   | { readonly kind: 'buildings'; readonly name: string; readonly type: string; readonly tiles: readonly TileIndex[]; readonly tick: Tick }
   | { readonly kind: 'zone'; readonly zoneId: EntityId; /** Goods that lay on it when it was drawn. */ readonly held: number }
   | { readonly kind: 'resized'; readonly zoneId: EntityId; readonly tiles: readonly TileIndex[] }
-  | { readonly kind: 'room'; readonly planId: TileIndex };
+  | { readonly kind: 'room'; readonly planId: TileIndex; readonly tick: Tick };
 
 export class UndoHistory {
   private deeds: Deed[] = [];
