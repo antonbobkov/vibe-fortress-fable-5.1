@@ -38,3 +38,5 @@ Dead more than without the rule, five moments of one hall (Goldstair), three pla
 | Maw only | not played | +0.3 [-2.6, 3.7] | not played | the same: no alert |
 
 The rule as it is now, six plays each (run 52900522209): -2.0 [-5.2, -0.3] at level 2 and -0.7 [-1.9, 0.2] at level 4. In all 66 plays with it the hall was told that the door holds them, and no door was struck.
+
+The long halls (run 52900549102, twelve halls, nine years): not one of them wakes the Deep. Eleven end on the world hash of the base (run 52756220690); the twelfth, p4-2, ends on the hash of the commit this branch started from, played beside it (run 52910408596).
