@@ -11,6 +11,7 @@ import { inputStep } from '@ui/input-step';
 import { defaultUiState, fromSaved, toSaved } from '@ui/ui-state';
 import { TestWorld } from '../../scenarios/test-world';
 import { comingRows } from '@ui/panels/calendar';
+import { OrdersPanel } from '@ui/panels/orders';
 import type { PanelContext } from '@ui/panels/context';
 import type { ReaderSet } from '@core/readers';
 import { strings } from './ui-fixture';
@@ -88,5 +89,17 @@ describe('play-test 67', () => {
     };
     expect(evening('offered')).toEqual(expect.arrayContaining(['Harvest evening? [u] [f]', 'Midwinter feast? [u] [f]']));
     expect(evening('called')).toEqual(expect.arrayContaining(['The harvest evening', 'The midwinter feast']));
+  });
+
+  it('a thing an order waits for finds the recipes that make it: "rune vial"', () => {
+    const w = new TestWorld({ seed: 'p67-vial', world: 'flat-test', embark: 'none' });
+    w.build('alchemist', w.index(15, 15, Z), 'granite');
+    const orders = new OrdersPanel();
+    const ctx = { readers: w.readers, registry: w.game.registry, strings, submit: () => {}, notice: () => {} } as unknown as PanelContext;
+    orders.openPicker(ctx, {});
+    const found = (filter: string): string[] => { orders.picker.filter = filter; return orders.pickerRecipes(ctx).map((r) => r.id); };
+    expect(found('rune vial')).toEqual(expect.arrayContaining(['grind_glowstone', 'render_ichor']));
+    expect(found('vial')).toContain('grind_glowstone');
+    expect(found('ial')).not.toContain('grind_glowstone');
   });
 });

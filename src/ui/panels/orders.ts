@@ -150,6 +150,14 @@ function makesNamed(ctx: PanelContext, recipe: RecipeRow, needle: string): boole
   });
 }
 
+/** Whether the filter begins a word of the name of a thing this recipe makes: "rune vial" for "Grind glowstone", as an order that waits names it (play-test 67). */
+function makesItem(ctx: PanelContext, recipe: RecipeRow, needle: string): boolean {
+  const wanted = needle.trim();
+  if (wanted.length < ORE_HINT_LETTERS) return false;
+  const table = ctx.registry.table<{ id: string; name: string }>('items');
+  return recipe.outputs.some((o) => ` ${(table.byId(o.item)?.name ?? '').toLowerCase()}`.includes(` ${wanted}`));
+}
+
 /** The "Add order" picker's state (`ui-screens/panels.md` § Add order). */
 export class OrderPicker {
   open = false;
@@ -497,7 +505,7 @@ export class OrdersPanel {
 
   private pickerRowsNow(ctx: PanelContext): PickerRow[] {
     const needle = this.picker.filter;
-    const match = (r: RecipeRow): boolean => recipeFound(r.name, needle) || meansRecipe(ctx, r, needle) || makesNamed(ctx, r, needle);
+    const match = (r: RecipeRow): boolean => recipeFound(r.name, needle) || meansRecipe(ctx, r, needle) || makesNamed(ctx, r, needle) || makesItem(ctx, r, needle);
     // Within a filter's matches: what a built workshop can make now, then what lacks an input, then what has no workshop.
     const ranked = (rows: RecipeRow[]): RecipeRow[] => (needle === '' ? rows
       : rows.map((r, k) => ({ r, k, rank: this.rank(ctx, r) })).sort((a, b) => a.rank - b.rank || a.k - b.k).map((x) => x.r));
