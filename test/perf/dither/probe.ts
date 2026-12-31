@@ -63,6 +63,7 @@ A.cancel = function (ctx: any, id: number) {
   if (p !== undefined) {
     const r = caller();
     if (x?.plan === p) { need.delete(id); drop(x, r); }
+    else if (r.includes('leaveShelterForNeed')) plus('floor of the shelter looked at');
     else drop({ who: id, kind: `need:${p.need}`, key: `need:${p.need}`, from: tileOf(id), to: p.target, t0: tick, gain: 0 }, r);
   }
   return cancel.call(this, ctx, id);
@@ -73,6 +74,24 @@ let claiming = false;
 B.claim = function (id: number, j: any) {
   const x = jobErrand(this, id, j); claiming = true; const r = claim.call(this, id, j); claiming = false;
   plus(`claim ${r}`); if (r) job.set(id, x); else drop(x, `not taken: ${j.blockedReason ?? j.state}`);
+  return r;
+};
+/** Why one who is told there is work gets none: the tests that turn down the jobs of his labors that he walks to. */
+const assignOne = B.assignOne; const refused = new Map<string, { n: number; who: Set<number>; eg: string }>();
+B.assignOne = function (id: number) {
+  const was = this.hasWork(id); const r = assignOne.call(this, id);
+  if (r !== 0 || !was || !this.hasWork(id)) return r;
+  const why = new Set<string>(); const t = this.workerTile(id);
+  const tests: [string, (j: any) => boolean][] = [['keptOut', (j) => this.keptOut(j)], ['careCutOff', (j) => this.careCutOff(j, id)], ['digger', (j) => this.keptForDigger(j.id, id)], ['sheltered', (j) => this.shelteredFrom(j, id)],
+    ['heldByParty', (j) => this.heldByParty(j, id)], ['nearFire', (j) => this.nearFire(j, id)], ['underFire', (j) => this.underFire(j, id)], ['standsUp', (j) => !this.standsUp(j, id)], ['toolElsewhere', (j) => this.toolHeldElsewhere(j, id, this.jobLabor(j))],
+    ['otherWeapon', (j) => j.tool === 'ranged' && this.items.wieldsOtherWeapon?.(id) === true], ['noStand', (j) => !this.hasReachableStand(j, id)], ['leftToWhoFetches', (j) => this.leftToWhoFetches(j, id)]];
+  for (const jid of this.ids) {
+    const j = this.jobs.get(jid); if (j.state !== 'open' || this.jobLabor(j) === 0 || !this.meantFor(j, id)) continue;
+    if (!this.standTiles(j).some((s: number) => this.readers.pathing.labelOf(s, 'walker') === this.readers.pathing.labelOf(t, 'walker'))) continue;
+    const by = tests.find(([, f]) => f(j)); why.add(`${this.typeId(j)}:${by?.[0] ?? 'taken by none?'}`);
+  }
+  const k = [...why].map((x) => x.split(':')[1]).filter((x, n, a) => a.indexOf(x) === n).sort().join('+') || 'none seen';
+  let e0 = refused.get(k); if (e0 === undefined) refused.set(k, (e0 = { n: 0, who: new Set(), eg: `${id} at ${xyz(t)} t${tick - start0}: ${[...why].slice(0, 6).join(' ')}` })); e0.n += 1; e0.who.add(id);
   return r;
 };
 const free = B.freeWorker;
@@ -150,7 +169,7 @@ for (let k = 0; k < Number(ticksArg); k += 1) {
   }
   if (k % 100 === 99) {
     for (const [id, s] of paces) if (s.steps >= 20 && s.tiles.size <= 5) add(`paces: ${label(id)}`, id, 100, `${id} at ${xyz(s.at)} t${tick - start0 - 100}: ${s.steps} steps on ${s.tiles.size} tiles`);
-    for (const [id, s] of goals) if (s.n >= 8 && s.seen.size <= 4) add(`goals to and fro: ${label(id)}`, id, 100, `${id} at ${xyz(tileOf(id))} t${tick - start0 - 100}: ${s.n} changes of ${s.seen.size} goals ${[...s.seen.keys()].map(xyz).join(' | ')}`);
+    for (const [id, s] of goals) if (s.n >= 8 && s.seen.size <= 4 && !/^wild|cavern_monster .* (wander|lair)/.test(label(id))) add(`goals to and fro: ${label(id)}`, id, 100, `${id} at ${xyz(tileOf(id))} t${tick - start0 - 100}: ${s.n} changes of ${s.seen.size} goals ${[...s.seen.keys()].map(xyz).join(' | ')}`);
     paces.clear(); goals.clear();
   }
 }
@@ -161,7 +180,7 @@ const top = (r: Map<string, number>): string => [...r].sort((a, b) => b[1] - a[1
 const story = closed.filter((c) => c.n >= 3 && c.gain <= 0);
 const row = {
   side, save: basename(path, '.deepholm'), mode, ticks: tick - start0, dwarfTicks, dwarves: e.with(C.Labors).length, alert: was, alarms, kept, failed, ms: Math.round(performance.now() - began),
-  count: Object.fromEntries(count),
+  count: Object.fromEntries(count), refused: [...refused].map(([k, r]) => ({ k, runs: r.n, ticks: r.n, who: r.who.size, eg: [r.eg] })).sort((a, b) => b.ticks - a.ticks),
   groups: [...groups.values()].map((r) => ({ ...r, who: r.who.size })).sort((a, b) => b.ticks - a.ticks || b.drops - a.drops),
   chains: story.map((c) => ({ kind: c.kind, reason: top(c.reasons), n: c.n, ticks: c.ticks, who: c.who.size, span: c.last - c.first, eg: c.eg })).sort((a, b) => b.ticks - a.ticks).slice(0, 400),
   loops: [...loops].map(([k, r]) => ({ k, runs: r.runs, ticks: r.ticks, who: r.who.size, eg: r.eg })).sort((a, b) => b.ticks - a.ticks),
