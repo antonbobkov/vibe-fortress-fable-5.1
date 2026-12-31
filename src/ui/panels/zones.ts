@@ -240,7 +240,7 @@ export class ZoneTool {
     const all = zoneList(ctx);
     const text = this.filter.value.trim().toLowerCase();
     if (text === '') return all;
-    return all.filter((id) => zoneListName(ctx, id).toLowerCase().includes(text));
+    return all.filter((id) => zoneListName(ctx, id).toLowerCase().includes(text) || sleepers(ctx, id).some((name) => name.toLowerCase().includes(text)));
   }
 
   /** The filter's text changed: the focus goes to the first zone it keeps, at the top of the list. */
@@ -671,6 +671,15 @@ export function zoneList(ctx: PanelContext): EntityId[] {
 export function zoneListName(ctx: PanelContext, id: EntityId): string {
   const env = { readers: ctx.readers, strings: ctx.strings };
   return buildings(ctx)?.zone(id)?.type === 'stockpile' ? stockpileName(env, id) : zoneTitle(env, id);
+}
+
+/** Whose bedroom a zone is, as the menu's filter matches it: the names of those who sleep there, and "Thane" for the Thane's. */
+function sleepers(ctx: PanelContext, id: EntityId): string[] {
+  const b = buildings(ctx);
+  if (b?.zone(id)?.type !== 'bedroom') return [];
+  const thane = ctx.readers.has('10') ? ctx.readers.of<DwarvesReader>('10').holder('thane') : 0;
+  return dwarvesOf(ctx).filter((d) => b.bedroomOf(d) === id)
+    .map((d) => `${ctx.readers.entities.get(d, C.Creature)?.name ?? ''}${d === thane ? ` ${ctx.strings.get('ui.title.thane')}` : ''}`);
 }
 
 /**

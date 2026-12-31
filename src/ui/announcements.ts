@@ -978,7 +978,9 @@ export class AnnouncementLog {
     if (e['byId'] === e['thaneId']) { params['item'] = finePiece(this.registry, item, this.strings); return 'announce.thane_whim_met_own'; }
     params['maker'] = maker.split(' ')[0] as string;
     params['item'] = qualityNamed(this.strings, item.quality, this.registry.table<NamedRow>('items').byIndex(item.type)?.name.toLowerCase() ?? '');
-    return 'announce.thane_whim_met_made';
+    // A Thane away with a raid has seen nothing of it.
+    const away = readers.has('10') && readers.of<DwarvesReader>('10').away().includes(Number(e['thaneId']));
+    return away ? 'announce.thane_whim_met_away' : 'announce.thane_whim_met_made';
   }
 
   /**

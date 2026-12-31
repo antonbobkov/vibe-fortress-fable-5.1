@@ -39,14 +39,14 @@ export function numberWord(strings: Strings, n: number): string {
 }
 
 /** The words of a scene's `what`: "goblin captain", "mason's workshop", "a smooth bedroom". */
-function whatWords(registry: Registry, strings: Strings, k: string, what: string): { one: string; many: string } {
+function whatWords(registry: Registry, strings: Strings, k: string, what: string): { one: string; many: string; /** Not counted: "cloth", "rotten food". */ mass?: true } {
   const table = (MOMENT_WHAT as Readonly<Record<string, string>>)[k as MomentKind] ?? '';
   const row = (name: string): NamedRow | undefined => registry.table<NamedRow>(name).byId(what);
   const plain = what.replace(/_/g, ' ');
   switch (table) {
     case 'species': return { one: (row('creatures')?.name ?? plain).toLowerCase(), many: speciesPlural(row('creatures')) };
     case 'civ': return { one: civName(what, strings), many: civName(what, strings) };
-    case 'item': return { one: itemName(registry, strings, what), many: itemName(registry, strings, what, 2) };
+    case 'item': return { one: itemName(registry, strings, what), many: itemName(registry, strings, what, 2), ...(row('items')?.plural === row('items')?.name ? { mass: true } : {}) };
     case 'material': { const name = (row('materials')?.name ?? plain).toLowerCase(); return { one: name, many: name }; }
     case 'building': { const name = (row('buildings')?.name ?? plain).toLowerCase(); return { one: name, many: name }; }
     case 'plant': { const name = (row('plants')?.name ?? plain).toLowerCase(); return { one: name, many: name }; }
@@ -76,7 +76,7 @@ export function carvingText(readers: ReaderSet, registry: Registry, strings: Str
 
 /** The words of a scene for a sentence about it. */
 export function sceneWords(registry: Registry, strings: Strings, scene: NonNullable<CarvingLike['scene']>, by: string): Record<string, string | number> {
-  const what = scene.what === undefined ? { one: strings.get('ui.carving.metal_word'), many: '' } : whatWords(registry, strings, scene.k, scene.what);
+  const what: ReturnType<typeof whatWords> = scene.what === undefined ? { one: strings.get('ui.carving.metal_word'), many: '' } : whatWords(registry, strings, scene.k, scene.what);
   const n = scene.n ?? 0;
   const foeKey = `ui.carving.foes.${scene.what ?? ''}`;
   const folk = strings.get(strings.has(foeKey) ? foeKey : 'ui.carving.foes.other', { n: n === 0 ? 2 : n });
@@ -88,7 +88,7 @@ export function sceneWords(registry: Registry, strings: Strings, scene: NonNulla
   return {
     by, who: who === '' ? strings.get('ui.carving.nobody') : who, pet, pet_kind: animal?.name ?? who,
     what: what.one, whats: what.many, a_what: withArticle(strings, what.one),
-    civ: what.one, goods: n > 1 ? `${numberWord(strings, n)} ${what.many}` : withArticle(strings, what.one),
+    civ: what.one, goods: what.mass === true ? strings.get(n > 1 ? 'ui.carving.goods.lot' : 'ui.carving.goods.some', { goods: what.one }) : n > 1 ? `${numberWord(strings, n)} ${what.many}` : withArticle(strings, what.one),
     foes, count: n, n: numberWord(strings, n), newcomers: strings.get(n === 1 ? 'ui.carving.newcomer' : 'ui.carving.newcomers', { n: numberWord(strings, n) }),
   };
 }

@@ -4067,7 +4067,7 @@ export class FortressScreen implements Screen {
     }
     if (commands.length === 0) {
       this.notice(plan.already > 0 && plan.skipped.length === 0 ? this.strings.get('ui.status.stairs_already')
-        : plan.skipped.some((r) => r.reason === OUT_OF_REACH) ? this.skippedText(plan) : this.emptyRectText() + (this.levelBelow(a, b) || this.groundBelowBox(a, b)));
+        : plan.skipped.some((r) => r.reason === OUT_OF_REACH) ? this.skippedText(plan) : this.emptyRectText(a, b) + (this.levelBelow(a, b) || this.groundBelowBox(a, b)));
     }
     let said: string | null = null;
     if (commands.length > 0 && !this.reachNotice(plan, commands, a, b)) {
@@ -4263,7 +4263,13 @@ export class FortressScreen implements Screen {
   }
 
   /** §4.2: why a designation rectangle sent nothing ("No tile here can be dug: …"). */
-  private emptyRectText(): string {
+  private emptyRectText(a: TilePoint, b: TilePoint): string {
+    // A building in a Remove box is taken down from its own panel.
+    if (this.tool.kind === 'remove' && !this.tool.clearing && this.host.readers.has('14')) {
+      const buildings = this.host.readers.of<BuildingsReader>('14');
+      const id = boxTiles(this.host.readers.map, a, b).map((i) => buildings.at(i)).find((at) => at !== 0);
+      if (id !== undefined) return this.strings.get('ui.status.none.remove_building', { building: buildingName(this.ctx, id) });
+    }
     const key = this.tool.clearing ? 'ui.status.none.clear' : `ui.status.none.${this.tool.kind ?? ''}`;
     return this.strings.has(key) ? this.strings.get(key) : this.strings.get('ui.status.none.any');
   }
