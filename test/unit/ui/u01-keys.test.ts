@@ -77,9 +77,9 @@ describe('U-01 embark opens with Balanced and asks before a start without a pick
 });
 
 describe('U-01 every confirmation defaults to the safe answer (D-U9, S5)', () => {
-  it('no row of the confirmations table defaults to Yes but "Embark now?", which asks before every embark (T-1190)', () => {
+  it('no row of the confirmations table defaults to Yes but "Embark now?", which asks before every embark (T-1190), and "Is this your first fortress?", asked once, whose Yes harms nothing (T-1892)', () => {
     const table = registry.table<ConfirmRow>('confirmations');
-    for (const id of table.ids()) expect(table.byId(id)?.default, id).toBe(id === 'c_embark' ? 'yes' : 'no');
+    for (const id of table.ids()) expect(table.byId(id)?.default, id).toBe(id === 'c_embark' || id === 'c_tutorial' ? 'yes' : 'no');
   });
 });
 

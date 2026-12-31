@@ -123,8 +123,8 @@ describe('play-test 68', () => {
   });
 
   it('winter is as far off as the hint says, and the hint on blocked jobs says where to look', () => {
-    // Shown on day 20 of spring: the rest of spring, then summer and autumn.
-    expect(strings.get('hint.hint_winter')).toContain(`in ${DAYS_PER_SEASON - 20 + 2 * DAYS_PER_SEASON + 1} days`);
+    // Shown on day 20 of spring: the rest of spring, then summer and autumn (t1892-hints-after-the-lesson.test.ts shows it).
+    expect(strings.get('hint.hint_winter', { days: DAYS_PER_SEASON - 20 + 2 * DAYS_PER_SEASON + 1 })).toContain('in 65 days');
     expect(strings.get('hint.hint_no_path')).toContain('[j]');
   });
 });

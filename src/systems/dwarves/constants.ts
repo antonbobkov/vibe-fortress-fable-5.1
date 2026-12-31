@@ -262,9 +262,10 @@ export const WISH_REMIND_DAYS = 7;
 /** `10` § The midwinter feast: the day of winter it is offered, and the last on which a hall that was not calm still hears of it. */
 export const FEAST_OFFER_DAY = 4;
 export const FEAST_OFFER_LAST_DAY = 9;
-/** `10` § The midwinter feast: a hall of more dwarves than this is offered it from this day of autumn on: it has the more to lay in. */
+/** `10` § The midwinter feast: a hall of more dwarves than this has the more to lay in, and is offered it early. */
 export const FEAST_LARGE_HALL = 30;
-export const FEAST_LARGE_OFFER_DAY = 22;
+/** `10` § The midwinter feast: the day of autumn from which a large hall is offered it, and any hall in its first year, which has a study, seats and a brew still to see to. */
+export const FEAST_EARLY_OFFER_DAY = 22;
 /** `10` § The midwinter feast: the day of winter it is held, and the last to which an alarm puts it off. */
 export const FEAST_DAY = 14;
 export const FEAST_LAST_DAY = 18;

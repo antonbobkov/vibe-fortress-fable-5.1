@@ -4,7 +4,7 @@
  * the site rule, the box and its keys, and the app: the main menu entry, the first New world's
  * offer and a tutorial fortress that ticks as any other.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Game } from '@app/game';
 import { SettingsStore } from '@app/settings-store';
 import { WORLD_SIZE_STANDARD } from '@core/constants';
@@ -45,6 +45,7 @@ function facts(over: Partial<{
     logs: () => over.logs ?? 5,
     chopDesignations: () => over.chop ?? 0,
     beds: () => over.beds ?? { stand: 0, placed: 0 },
+    doorWanted: () => false,
     hearth: () => over.hearth ?? null,
   };
 }
@@ -347,11 +348,20 @@ describe('T-439 tutorial: the app', () => {
     g.handleKey(press('n'));
     expect(g.screen).toBe('confirm');
     expect(g.textRows().join('\n')).toContain('Is this your first fortress?');
-    // The default is No: world generation.
+    // T-1892: the default is Yes, the tutorial; No is world generation.
+    const asked = g as unknown as { startTutorial: () => Promise<void> };
+    const start = vi.spyOn(asked, 'startTutorial').mockResolvedValue(undefined);
     g.handleKey(press('Enter'));
-    expect(g.screen).toBe('world_gen');
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(g.screen).not.toBe('world_gen');
     await settle(g);
     expect((await store.load())?.preferences.tutorialOffered).toBe(true);
+    const declines = game({ offer: true, store: new SettingsStore(new MemoryStorage()) });
+    await declines.loadSettings('glyphs');
+    await declines.showMainMenu();
+    declines.handleKey(press('n'));
+    declines.handleKey(press('n'));
+    expect(declines.screen).toBe('world_gen');
 
     const again = game({ offer: true, store });
     await again.loadSettings('glyphs');

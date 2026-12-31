@@ -7,11 +7,14 @@
 import '@app/graphics-kit';
 import { describe, expect, it } from 'vitest';
 import { Game } from '@app/game';
+import { TICKS_PER_DAY } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import { SaveManager } from '@app/save-manager';
 import { SettingsStore } from '@app/settings-store';
 import { MemoryStorage } from '@platform/storage';
 import type { BuildingsReader } from '@systems/buildings';
+import type { DwarvesReader } from '@systems/dwarves';
+import type { JobsReader } from '@systems/jobs';
 import type { WorkshopsReader } from '@systems/workshops';
 import { TUTORIAL_BOX_COLS, TUTORIAL_LOGS } from '@ui/constants';
 import { Keymap } from '@ui/keymap';
@@ -27,10 +30,10 @@ function game(): Game {
 }
 
 /** Facts of the last three steps; the others' are not read by them. */
-function late(over: Partial<{ logs: number; chop: number; stand: number; placed: number; hearth: ReturnType<TutorialFacts['hearth']>; speed: 0 | 1 }>): TutorialFacts {
+function late(over: Partial<{ logs: number; chop: number; stand: number; placed: number; door: boolean; hearth: ReturnType<TutorialFacts['hearth']>; speed: 0 | 1 }>): TutorialFacts {
   return {
     speed: over.speed ?? 1, logs: () => over.logs ?? 5, chopDesignations: () => over.chop ?? 0,
-    beds: () => ({ stand: over.stand ?? 0, placed: over.placed ?? 0 }), hearth: () => over.hearth ?? null,
+    beds: () => ({ stand: over.stand ?? 0, placed: over.placed ?? 0 }), doorWanted: () => over.door ?? false, hearth: () => over.hearth ?? null,
   } as unknown as TutorialFacts;
 }
 
@@ -45,14 +48,14 @@ describe('T-1697 the last three steps wait for the thing to stand', () => {
     const t = at('trees');
     // A workshop placed over a tree had marked one already: the step's text still shows.
     expect(t.update(late({ chop: 1 }))).toBe(0);
-    expect(t.text()).toContain('Wood is next.');
+    expect(t.text()).toContain('Beds, barrels and the hearth take wood.');
     t.update(late({ chop: 9, logs: 7 }));
     expect(t.text()).toBe(`Trees are being felled: wood 7 of ${TUTORIAL_LOGS}.`);
     t.update(late({ chop: 9, logs: 7, speed: 0 }));
     expect(t.text()).toBe('Time stands still: [Space] runs it.');
     // Every marked tree is down and the logs are too few: the text comes back.
     t.update(late({ chop: 1, logs: 10 }));
-    expect(t.text()).toContain('Wood is next.');
+    expect(t.text()).toContain('Beds, barrels and the hearth take wood.');
     expect(t.update(late({ logs: TUTORIAL_LOGS }))).toBe(1);
     expect(t.step?.id).toBe('beds');
   });
@@ -60,7 +63,11 @@ describe('T-1697 the last three steps wait for the thing to stand', () => {
   it('beds and hearth: ordered is not done; the last box comes with the lit hearth, and a skipped hearth is not said to burn', () => {
     const t = at('beds');
     expect(t.update(late({ placed: 1 }))).toBe(0);
-    expect(t.text()).toBe('The beds are being set up.');
+    expect(t.text()).toBe('The bedroom is being made.');
+    t.update(late({ placed: 1, door: true }));
+    expect(t.text()).toBe('It wants a door: [o] in Zones orders it.');
+    t.update(late({ placed: 1, door: true, speed: 0 }));
+    expect(t.text(), 'paused too: it is still to be ordered').toBe('It wants a door: [o] in Zones orders it.');
     expect(t.update(late({ stand: 1 }))).toBe(1);
     expect(t.text()).toContain('Now the heart of the hall.');
     t.update(late({ stand: 1, hearth: 'blocks' }));
@@ -77,7 +84,7 @@ describe('T-1697 the last three steps wait for the thing to stand', () => {
   });
 
   it('every waiting line fits the box on one line', () => {
-    for (const [check, wait] of [['trees_felled', late({ chop: 3, logs: 11 })], ['trees_felled', late({ chop: 3, speed: 0 })], ['beds_stand', late({ placed: 1 })],
+    for (const [check, wait] of [['trees_felled', late({ chop: 3, logs: 11 })], ['trees_felled', late({ chop: 3, speed: 0 })], ['beds_stand', late({ placed: 1 })], ['beds_stand', late({ placed: 1, door: true })],
       ...(['order', 'stone', 'blocks', 'log', 'building'] as const).map((hearth) => ['hearth_lit', late({ hearth })] as const)] as const) {
       const key = tutorialWait(check, wait, {});
       expect(key).not.toBeNull();
@@ -150,8 +157,8 @@ describe('T-1697 the tutorial, followed to the letter', () => {
     // 6 and 7: a stockpile that takes everything, the mason's workshop, and a room at the shaft's foot.
     keys('>', '>', '>', '>', 'z', 's');
     const free = (x: number, y: number): boolean => { const i = map.index(x, y, z); return buildings.zoneTileQualifies('stockpile', i) && buildings.at(i) === 0; };
-    const pile = Array.from({ length: 22 * 16 }, (_, k) => ({ x: 34 + (k % 22), y: 40 + Math.floor(k / 22) })).find((p) => every(p.x, p.y, 3, 2, free)) as { x: number; y: number };
-    box(pile.x, pile.y, 3, 2);
+    const pile = Array.from({ length: 30 * 24 }, (_, k) => ({ x: 34 + (k % 30), y: 40 + Math.floor(k / 30) })).find((p) => Array.from({ length: 60 }, (_, k) => free(p.x + (k % 10), p.y + Math.floor(k / 10))).filter(Boolean).length >= 50) as { x: number; y: number };
+    box(pile.x, pile.y, 10, 6);
     keys('p', '↑', 'Enter');
     expect(step()).toBe('workshop');
     keys('Esc', 'Esc', 'b', 'w', '↓', '↓', 'Enter');
@@ -172,7 +179,14 @@ describe('T-1697 the tutorial, followed to the letter', () => {
     box(41, 36, 3, 3);
     keys('Enter', '↓', 'Enter');
     expect(step()).toBe('labors');
-    keys('l', { shift: 'A' }, { shift: 'A' });
+    // As the step says: all but mining and chopping are on, and the column it names is in the panel as it opens.
+    const labors = registry.table('labors').ids();
+    const jobs = g.host.readers.of<JobsReader>('11');
+    const crew = g.host.readers.of<DwarvesReader>('10').list();
+    expect(labors.filter((id) => !crew.every((d) => jobs.laborEnabled(d, id)))).toEqual(['mining', 'woodcutting']);
+    keys('l');
+    expect(g.textRows().some((row) => row.includes(' But '))).toBe(true);
+    keys({ shift: 'A' }, { shift: 'A' });
     expect(step()).toBe('save');
     keys('F5');
     for (let k = 0; k < 100 && step() === 'save'; k += 1) { await new Promise((resolve) => setTimeout(resolve, 20)); looked.tutorialCheckedAt = 0; g.render(); }
@@ -186,20 +200,35 @@ describe('T-1697 the tutorial, followed to the letter', () => {
     for (let k = 0; k < 40 && step() === 'trees'; k += 1) run(100);
     expect(step()).toBe('beds');
 
-    // 14: the wagon's beds in the first room, a bedroom over one.
+    // 14: the bedroom tool: a box of two by two in the rock beside the first room, a tile of rock between (T-1892), and its door.
     for (let k = 0; k < 20 && !every(room.x, room.y, 5, 3, open); k += 1) run(100);
     const pick = (label: string): void => {
       for (let k = 0; k < 40; k += 1) { if (g.fortress.build.current(g.fortress.ctx)?.id === label) break; keys('↓'); }
       keys('Enter');
     };
-    keys('b', 'f'); pick('bed');
-    for (const dx of [1, 2, 3]) { goto(room.x + dx, room.y + 1); keys('Enter'); }
-    close();
     keys('z', 'b');
-    box(room.x + 1, room.y + 1, 1, 1);
+    box(room.x - 3, room.y + 1, 2, 2);
+    g.host.step(1);
+    expect(buildings.roomPlans()).toHaveLength(1);
+    // Its door opens into the first room, not on the slope as near on its other side.
+    expect(buildings.roomPlans()[0]!.pieces.find((piece) => piece.buildingType === 'door')?.origin).toBe(map.index(room.x - 1, room.y + 1, z));
+    looked.tutorialCheckedAt = 0;
+    g.host.setSpeed(1);
+    g.render();
+    expect(g.textRows().join('\n')).toContain('It wants a door: [o] in Zones orders it.');
+    keys('o');
+    g.host.step(1);
     close();
+    looked.tutorialCheckedAt = 0;
+    g.host.setSpeed(1);
+    g.render();
+    expect(g.textRows().join('\n')).toContain('The bedroom is being made.');
     for (let k = 0; k < 40 && step() === 'beds'; k += 1) run(100);
     expect(step()).toBe('hearth');
+    // T-1892: no hint has broken into the lesson; they wait for its end.
+    const hints = (): string[] => g.fortress.log.lines.map((line) => line.text).filter((text) => text.startsWith('☼'));
+    expect(hints()).toEqual([]);
+    expect(g.ui.hintHold).not.toBeNull();
 
     // 15: the hearth, and time.
     keys('b', 's'); pick('hearth');
@@ -208,6 +237,12 @@ describe('T-1697 the tutorial, followed to the letter', () => {
     for (let k = 0; k < 200 && step() === 'hearth'; k += 1) run(100);
     expect(step()).toBeNull();
     expect(buildings.get(buildings.hearth())?.state).toBe('built');
+    run(TICKS_PER_DAY);
+    expect(hints().length, 'one a day after it').toBeGreaterThan(0);
+    // T-1892: who has followed the lesson has a bedroom with its walls and its door.
+    const [bedroom] = buildings.zonesOfType('bedroom');
+    for (let k = 0; k < 40 && buildings.roomScore(bedroom!)?.enclosed !== true; k += 1) run(100);
+    expect(buildings.roomScore(bedroom!)).toMatchObject({ enclosed: true, requirementsMet: true });
     expect(g.host.readers.calendar.dayOfSeason, 'within the first ten days').toBeLessThanOrEqual(10);
     g.render();
     expect(g.textRows().join('\n')).toContain('Tutorial · done');

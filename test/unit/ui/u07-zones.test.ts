@@ -179,6 +179,7 @@ describe('U-07 room panel and stockpile announcements (M9, §4.4)', () => {
     expect(f.b.roomScore(room)?.enclosed).toBe(false);
     f.w.map.setKind(gap, TileKind.Fortification, 1);
     expect(f.b.roomDiagnostics(room)?.openBorder).toEqual([]);
+    expect(f.b.roomDiagnostics(room)?.corners).toEqual([]);
     const doorAt = f.w.index(31, 29, zz);
     f.w.discover(doorAt);
     f.w.map.setKind(doorAt, TileKind.Floor, 1);

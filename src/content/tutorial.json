@@ -33,7 +33,7 @@
     "id": "stockpile",
     "check": "stockpile_made",
     "highlight": "zones",
-    "text": "Hauled goods need a place. Go back up with [>], open Zones with [z], choose a stockpile with [s], and drag a rectangle over open floor. A new stockpile takes nothing: choose its Preset with [p] (Everything will do)."
+    "text": "Goods want a place of their own. Go back up with [>], open Zones with [z], choose a stockpile with [s], and drag a big rectangle, ten by six or so, over open ground near the wagon: the first room is for the hearth. A new stockpile takes nothing: choose its Preset with [p] (Everything will do)."
   },
   {
     "id": "workshop",
@@ -63,7 +63,7 @@
     "id": "labors",
     "check": "labors_changed",
     "highlight": "labors",
-    "text": "A dwarf works only at the labors that are on. Open Labors with [l]: ↑↓ choose a dwarf, a click on a cell turns that labor on or off, and [a] turns the whole row."
+    "text": "At first every dwarf does every labor but mining and chopping, which take a pick or an axe. Open Labors with [l]: a click on a cell turns that labor on or off. Turn butchery (But) off for one dwarf: the others do it, and that one has more time for the rest."
   },
   {
     "id": "save",
@@ -75,18 +75,18 @@
     "id": "trees",
     "check": "trees_felled",
     "highlight": "designate",
-    "text": "Wood is next. In Designate ([d]), [t] chooses Chop trees: drag a box over the nearest wood. Fell until the bar at the top reads Wood 12, with time running."
+    "text": "Beds, barrels and the hearth take wood. In Designate ([d]), [t] chooses Chop trees: drag a box over the nearest wood. Fell until the bar at the top reads Wood 12, with time running."
   },
   {
     "id": "beds",
     "check": "beds_stand",
-    "highlight": "build",
-    "text": "Nobody likes to sleep on the ground. The wagon brought 3 beds: in Build ([b]), [f] lists the furniture; set them in your first room. Then draw a bedroom over one with [z] and [b]: the Thane takes it. Beds with no bedroom are for anyone."
+    "highlight": "zones",
+    "text": "Your dwarves sleep on the floor. Press [z], then [b] for a bedroom, and draw a box over the {undug} beside your first room: two by two, with one tile of rock left between them. It is dug and gets a bed from the wagon by itself. Then [o] orders its door. [r] adds another like it."
   },
   {
     "id": "hearth",
     "check": "hearth_lit",
     "highlight": "build",
-    "text": "Now the heart of the hall. In Build ([b]), [s] lists the hearth: set it in the middle of a room, with space to sit around it. It takes 3 blocks and a log."
+    "text": "Now the heart of the hall. Dwarves meet and rest at the hearth. In Build ([b]), [s] lists the hearth: set it in the middle of your first room, with space to sit around it. It takes 3 blocks and a log."
   }
 ]

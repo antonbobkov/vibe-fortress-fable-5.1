@@ -1196,6 +1196,9 @@ function drawRoomSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
   const parts = { tiles: Math.floor(p.tiles), walls: Math.floor(p.walls), furniture: Math.floor(p.furniture), size: p.size, mult };
   row += wrapLabel(s, col, row, strings.get(score.enclosed ? 'ui.zone.room_parts_enclosed' : 'ui.zone.room_parts', parts), { width, indent: 2, fg: s.theme.dim });
   row += wrapLabel(s, col, row, strings.get(!score.enclosed ? 'ui.zone.open' : diagnostics.view > 0 ? 'ui.zone.enclosed_view' : 'ui.zone.enclosed', { n: diagnostics.openBorder.length }), { width, indent: 2, fg: score.enclosed ? s.theme.good : s.theme.bad });
+  if (!score.enclosed && diagnostics.corners.length > 0) {
+    row += wrapLabel(s, col, row, strings.get(diagnostics.corners.length === 1 ? 'ui.zone.open_corner' : 'ui.zone.open_corners', { n: diagnostics.corners.length }), { width, indent: 2, fg: s.theme.bad });
+  }
   if (!score.enclosed && diagnostics.openBorder.length > 0) {
     label(s, col, row, `${acceleratorLabel('g', ctx.shiftLetters)} ${strings.get('ui.zone.open_key')}`, { width });
     s.hit({ col, row: row++, cols: width, rows: 1 }, () => { tool.toOpenBorder(ctx); });

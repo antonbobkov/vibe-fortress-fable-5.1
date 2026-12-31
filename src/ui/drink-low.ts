@@ -6,7 +6,8 @@
  * The hall is the walker region (22) most of the living dwarves stand in. Its drink is the units lying
  * there that it may drink: not those behind a locked door or a wall, forbidden, or at the trade depot. A
  * hall with water to drink in reach (a working well, a brook that has not frozen) is low only when none
- * is left: ale is then a comfort, and its want a walk to the water and no danger.
+ * is left: ale is then a comfort, and its want a walk to the water and no danger. Late in autumn water that
+ * winter freezes is no such water: the hall is told while there is still time to brew.
  */
 import { C, ItemFlag, type WorkOrder } from '@core/components';
 import { DAYS_PER_SEASON, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
@@ -20,7 +21,7 @@ import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
 import type { RecipeRow, WorkshopsReader } from '@systems/workshops';
-import { DRINK_LOW_DAYS, HINT_FOOD_DAYS } from './constants';
+import { DRINK_FROST_DAY, DRINK_LOW_DAYS, HINT_FOOD_DAYS } from './constants';
 import { drinkFor, drinkGone, foodFor } from './larder-days';
 import { buildingName, inputLack, lackItemName, matchName, waitingFor, workshopBlockText, type MessageEnv } from './messages';
 import type { Strings } from './strings';
@@ -33,7 +34,12 @@ export interface DrinkStock {
   readonly dwarves: number;
   /** Where the hall drinks water instead, and how far that is; absent with no water in reach. */
   readonly water?: { readonly at: TileIndex; readonly tiles: number };
+  /** The water in reach freezes in winter, and winter is near: the drink has to last. */
+  readonly freezes?: true;
 }
+
+/** The season's index. */
+const AUTUMN = 2;
 
 /** The units `DRINK_LOW_DAYS` days of drinking take. */
 function drinkMark(dwarves: number): number {
@@ -80,14 +86,14 @@ export function drinkStock(readers: ReaderSet): DrinkStock | null {
   return { left, away, dwarves: list.length };
 }
 
-/** The water the hall has to drink in reach: from the hearth (the wagon), when it stands with the hall, or from where a dwarf of it is; null for none. */
-function hallWater(readers: ReaderSet): DrinkStock['water'] | null {
+/** The water the hall has to drink in reach: from the hearth (the wagon), when it stands with the hall, or from where a dwarf of it is; null for none. `inWinter`: only water that does not freeze then. */
+function hallWater(readers: ReaderSet, inWinter = false): DrinkStock['water'] | null {
   const dwarves = readers.of<DwarvesReader>('10');
   const hall = hallOf(readers, dwarves.list());
   if (hall === null) return null;
   const { map } = readers;
   const waterFrom = (from: TileIndex): DrinkStock['water'] | null => {
-    const at = dwarves.drinkingWater(from);
+    const at = dwarves.drinkingWater(from, inWinter);
     if (at < 0) return null;
     const [a, b] = [map.unpack(from), map.unpack(at)];
     return { at, tiles: Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) + Math.abs(a.z - b.z) };
@@ -124,6 +130,8 @@ export function lowStocks(readers: ReaderSet): LowStocks {
   if (stock === null || stock.left >= drinkMark(stock.dwarves)) return { food, drink: null };
   const water = hallWater(readers);
   if (water === null || water === undefined) return { food, drink: stock };
+  const { season, dayOfSeason } = readers.calendar;
+  if (season === AUTUMN && dayOfSeason >= DRINK_FROST_DAY && hallWater(readers, true) === null) return { food, drink: { ...stock, freezes: true, ...(stock.left === 0 ? { water } : {}) } };
   return { food, drink: stock.left === 0 ? { ...stock, water } : null };
 }
 
@@ -159,7 +167,7 @@ export interface DrinkTold {
 /**
  * What the drink line has to tell now, given what it told last: once that the drink runs low, once more when
  * none is left, and then nothing until the hall has held twice the mark, or a season has gone by. A hall with
- * water in reach is told once, when none is left; should its water go, the other two are still news.
+ * water in reach is told once, when none is left; should its water go, or be about to freeze, the other two are still news.
  */
 export function drinkNews(readers: ReaderSet, low: LowStocks, told: DrinkTold | null): { told: DrinkTold | null; tell: DrinkStock | null } {
   const tick = readers.calendar.tick;
@@ -168,7 +176,8 @@ export function drinkNews(readers: ReaderSet, low: LowStocks, told: DrinkTold | 
     const stock = drinkStock(readers);
     return { told: stock !== null && stock.left >= 2 * drinkMark(stock.dwarves) ? null : told, tell: null };
   }
-  const level = low.drink.water !== undefined ? 0 : low.drink.left === 0 ? 2 : 1;
+  const { water, freezes, left } = low.drink;
+  const level = freezes === true ? 1 : water !== undefined ? 0 : left === 0 ? 2 : 1;
   if (told !== null && level <= told.level && tick - told.tick < DAYS_PER_SEASON * TICKS_PER_DAY) return { told, tell: null };
   return { told: { level, tick }, tell: low.drink };
 }
@@ -251,5 +260,6 @@ export function drinkWords(env: MessageEnv, stock: DrinkStock): { text: string; 
   const place = water === undefined ? {} : { ...env.readers.map.unpack(water.at), tiles: water.tiles };
   const head = s.get(key, { left: stock.left, days, n: stock.dwarves, ...place });
   const away = stock.away === 0 ? '' : ` ${s.get('announce.drink_low.away', { away: stock.away })}`;
-  return { text: `${head}${away}${brew.text === '' ? '' : ` ${brew.text}`}`, key, focus: brew.focus ?? water?.at };
+  const frost = stock.freezes === true ? ` ${s.get('announce.drink_low.freezes')}` : '';
+  return { text: `${head}${frost}${away}${brew.text === '' ? '' : ` ${brew.text}`}`, key, focus: brew.focus ?? water?.at };
 }

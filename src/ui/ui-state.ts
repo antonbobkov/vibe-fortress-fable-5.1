@@ -15,6 +15,7 @@ import { LOG_SAVED_LINES } from './constants';
 import { readDire, type DireMemory } from './dire-need';
 import type { DrinkTold, FoodTold } from './drink-low';
 import type { FireTold } from './fire-watch';
+import type { HintHold } from './hints';
 import type { LooseGoods } from './loose-goods';
 
 export interface UiState {
@@ -29,6 +30,8 @@ export interface UiState {
   /** 24 § Hints: once-only presentation state. */
   hintsShown: string[];
   hintPending: string[];
+  /** 24 § Hints, The lesson: the hints held back for it; null when none are. */
+  hintHold: HintHold | null;
   hintBareSince: [number, number][];
   hintUnreachableSince: [number, number][];
   /**
@@ -104,6 +107,7 @@ export interface SavedUiState {
   readonly overlays: readonly string[];
   readonly hintsShown: readonly string[];
   readonly hintPending: readonly string[];
+  readonly hintHold?: { readonly last: number; readonly waiting: readonly { readonly id: string; readonly text?: string }[] };
   readonly hintBareSince: readonly [number, number][];
   readonly hintUnreachableSince?: readonly [number, number][];
   readonly hintWalks?: { readonly beds?: readonly number[]; readonly food?: readonly number[] };
@@ -132,7 +136,7 @@ export interface SavedUiState {
 
 export function defaultUiState(z: number): UiState {
   return { camX: 0, camY: 0, z, zoom: 1, panel: null, sidebar: true, overlays: ['designations', 'zones'],
-    hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, wealthStood: 0, hallShut: null, hallHole: null, onceTold: [], looseGoods: null, waterFroze: false, cropHarvested: false, verminTaken: [], voices: freshVoices(), persons: freshPersons(), quiet: freshQuiet(), drinkTold: null, dire: {}, foodTold: null, fires: null, breaches: [], cursor: null, mark: null };
+    hintsShown: [], hintPending: [], hintHold: null, hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, wealthStood: 0, hallShut: null, hallHole: null, onceTold: [], looseGoods: null, waterFroze: false, cropHarvested: false, verminTaken: [], voices: freshVoices(), persons: freshPersons(), quiet: freshQuiet(), drinkTold: null, dire: {}, foodTold: null, fires: null, breaches: [], cursor: null, mark: null };
 }
 
 /**
@@ -169,6 +173,7 @@ export function toSaved(ui: UiState, log: readonly LogLine[]): SavedUiState {
     overlays: [...ui.overlays],
     hintsShown: [...ui.hintsShown],
     hintPending: [...ui.hintPending],
+    ...(ui.hintHold === null ? {} : { hintHold: { last: ui.hintHold.last, waiting: ui.hintHold.waiting.map((one) => ({ ...one })) } }),
     hintBareSince: ui.hintBareSince.map(([id, tick]) => [id, tick]),
     ...(ui.hintUnreachableSince.length === 0 ? {} : { hintUnreachableSince: ui.hintUnreachableSince.map(([id, tick]): [number, number] => [id, tick]) }),
     ...(ui.hintWalks.beds.length === 0 && ui.hintWalks.food.length === 0 ? {} : { hintWalks: { beds: [...ui.hintWalks.beds], food: [...ui.hintWalks.food] } }),
@@ -216,6 +221,8 @@ export function fromSaved(ui: UiState, saved: SavedUiState): LogLine[] {
   ui.overlays = [...saved.overlays];
   ui.hintsShown = [...(saved.hintsShown ?? [])];
   ui.hintPending = [...(saved.hintPending ?? [])];
+  const hold = saved.hintHold;
+  ui.hintHold = hold !== undefined && Number.isInteger(hold.last) && Array.isArray(hold.waiting) ? { last: hold.last, waiting: hold.waiting.map((one) => ({ ...one })) } : null;
   ui.hintBareSince = (saved.hintBareSince ?? []).map(([id, tick]) => [id, tick]);
   ui.hintUnreachableSince = (saved.hintUnreachableSince ?? []).map(([id, tick]) => [id, tick]);
   const walks = (list: readonly number[] | undefined): number[] => Array.isArray(list) ? list.filter((n) => typeof n === 'number' && Number.isFinite(n)) : [];
