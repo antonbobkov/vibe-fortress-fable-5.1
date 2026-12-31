@@ -26,4 +26,4 @@ Nobody saw it, because the whole `graphics` suite of `measure.yml` stopped at it
 
 ## Progress
 
-Done. The code is `src/render/sprites/art-sheet.ts` (`ArtSheet.frame`, `rest`), `atlas.ts` (`pageOf`, `ahead`) and `Game.drawArtAhead`; the tests are `t1901-art-when-wanted.test.ts` and `t1901-art-in-the-frames.test.ts`.
+Done. The code is `src/render/sprites/art-sheet.ts` (`ArtSheet.frame`, `rest`), `atlas.ts` (`pageOf`, `ahead`) and `Game.drawArtAhead`; the tests are `t1901-art-when-wanted.test.ts` and `t1901-art-in-the-frames.test.ts`. CI run 52974240563 and the graphics suite's run 52974244307 are green on the finished code.
