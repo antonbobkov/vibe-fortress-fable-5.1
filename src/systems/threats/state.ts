@@ -91,6 +91,8 @@ export interface ThreatsStateV1 {
   owed?: OwedRaid[];
   /** 18 § The answer: a camp of theirs is taken, and none of their raids comes by the schedule before `until`; absent: no. */
   lull?: { place: string; until: number };
+  /** 18 § Schedule, After a siege: until when no raid is warned of, once a siege is over; absent: no siege ended lately. */
+  siegeRest?: number;
   /** 18 § Cavern monsters, Keep out: the caverns nobody goes to until what is about there is gone, ascending, each with the tiles that shuts off as runs `[first, how many]`; absent: none. */
   keptOut?: [number, [number, number][]][];
   /** 18 § The answer: when the hall took a camp of theirs, those of the last year, the first first; absent: none. */

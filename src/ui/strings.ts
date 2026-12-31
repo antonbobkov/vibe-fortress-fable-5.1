@@ -922,6 +922,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.threats.coming_cause': '{coming} They come because of {place}.',
   'ui.threats.owed': 'Owed for {place}: one goblin raid, not before {date}.',
   'ui.threats.lull': '{place} is taken. No goblin raid comes before {date}. An ambush, a siege, thieves or bandits still may.',
+  'ui.threats.rest': 'The siege is over. No goblin raid comes before {date}. An ambush, thieves or bandits still may.',
   'ui.threats.coming_siege': 'Coming: a {civ} siege, {band}, from the {edge}{with}, {when}.',
   // 18 § Mist nights.
   'ui.threats.night_tomorrow': 'Coming tomorrow night:',

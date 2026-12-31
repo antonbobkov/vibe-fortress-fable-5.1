@@ -48,6 +48,7 @@ import {
   ENGINE_MIN_SIZE,
   REPRISAL_WARNING_DAYS,
   LULL_DAYS,
+  SIEGE_REST_DAYS,
 } from './constants';
 import { captainArtifact, captainArtSeen, rollCaptainArt, type CaptainArt } from './captain-art';
 import { calculateGearTier } from './gear';
@@ -114,6 +115,7 @@ export * from './beast-schedule';
 export type { HallWay, OpenHall } from './open-hall';
 
 import { TileFlag, type Map3D } from '@core/map3d';
+import type { EntityReader } from '@core/readers';
 import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
 import { CAVERN_BANDS, cavernAt } from '@systems/terrain/api';
@@ -289,6 +291,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   /** 18 § The answer: the raids that will come for what the hall did abroad, and the quiet a camp taken brought. */
   private owed: OwedRaid[] = [];
   private lull: ThreatsStateV1['lull'];
+  /** 18 § Schedule, After a siege: until when no raid is warned of. */
+  private siegeRest: Tick | undefined;
   /** When the hall took a camp of the goblins', within the last year. */
   private taken: Tick[] = [];
   private pendingSpawns: PendingSpawnState[] = [];
@@ -360,6 +364,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.trades = [];
     this.owed = [];
     this.lull = undefined;
+    this.siegeRest = undefined;
     this.taken = [];
     this.mist = null;
     this.beasts = null;
@@ -401,14 +406,14 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       () => mistSeen(this.mist, ctx.world.entities),
       (art) => captainArtSeen(ctx.registry, art, artifactRecords(ctx)),
       () => beastOutlook(this.beasts, this.hall(ctx.readers), ctx.world.calendar.tick, ctx.registry),
-      (days) => this.dueWithin(days, ctx.world.calendar.tick),
+      (days) => this.dueWithin(days, ctx.world.calendar.tick, ctx.world.entities),
       () => hiddenEyes(ctx.world.entities, ctx.world.map, ctx.readers, ctx.registry),
       (partyId) => this.pendingSpawns.filter((s) => s.partyId === partyId).length,
       (now) => openHall.get(ctx.world.calendar.tick, now),
       () => markedOut(this.beasts, ctx.readers, ctx.world),
       () => beastAfterHerd(this.beasts, ctx.world.entities, ctx.world.calendar.tick, ctx.registry),
       () => openHall.way(ctx.world.calendar.tick),
-      () => ({ owed: this.owed.map(({ place, notBefore }) => ({ place, notBefore })), ...(this.lull === undefined || this.lull.until <= ctx.world.calendar.tick ? {} : { lull: { ...this.lull } }), ifTaken: (tick) => quietUntil(this.taken, this.lull?.until, tick) }),
+      () => ({ owed: this.owed.map(({ place, notBefore }) => ({ place, notBefore })), ...(this.lull === undefined || this.lull.until <= ctx.world.calendar.tick ? {} : { lull: { ...this.lull } }), ...(this.siegeRest === undefined || this.siegeRest <= ctx.world.calendar.tick ? {} : { rest: this.siegeRest }), ifTaken: (tick) => quietUntil(this.taken, this.lull?.until, tick) }),
       this.keepOutReader(ctx),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
@@ -656,12 +661,12 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   }
 
   /** 08 § Habits: `ThreatsReader.dueWithin`. A kind goes out on the first day at or after its `nextTick`. */
-  private dueWithin(days: number, now: Tick): DueParty[] {
+  private dueWithin(days: number, now: Tick, entities: Pick<EntityReader, 'get'>): DueParty[] {
     const out: DueParty[] = [];
     for (const kind of ['raid', 'siege', 'ambush']) {
       const entry = this.schedule.get(kind);
       if (entry === undefined || entry.earliestTick < 0 || entry.pendingSpawnTick > 0) continue;
-      const tick = Math.ceil(entry.nextTick / TICKS_PER_DAY) * TICKS_PER_DAY;
+      const tick = Math.ceil((kind === 'raid' ? Math.max(entry.nextTick, this.raidsRestUntil(entities)) : entry.nextTick) / TICKS_PER_DAY) * TICKS_PER_DAY;
       if (tick <= now || tick > now + days * TICKS_PER_DAY) continue;
       // The passes are closed in winter (§ Schedule peril): nobody comes, whatever the schedule says.
       if (kind !== 'ambush' && this.peril <= 2 && seasonOf(tick + (entry.warningDays > 0 ? WARNING_DAYS * TICKS_PER_DAY : 0)) === 3) continue;
@@ -740,8 +745,24 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.aims.slayers = [...(this.aims.slayers ?? []).filter((id) => id !== by), by];
   }
 
-  /** The same: a road that nobody came out to is held again. */
+  /**
+   * 18 § Schedule, After a siege: the tick before which no raid is warned of, 0 for none: `SIEGE_REST_DAYS` from the last siege's end,
+   * and from the coming of one that is warned of or at the hall, so that one shut in for good keeps no raid away.
+   */
+  private raidsRestUntil(entities: Pick<EntityReader, 'get'>): Tick {
+    const rest = SIEGE_REST_DAYS * TICKS_PER_DAY;
+    let until = this.siegeRest ?? 0;
+    for (const coming of this.pendingArrivals) if (coming.kind === 'siege') until = Math.max(until, coming.arrivalTick + rest);
+    for (const id of this.readerRef?.activeParties() ?? []) {
+      const party = entities.get(id, C.Party);
+      if (party?.purpose === 'siege') until = Math.max(until, party.arrivedTick + rest);
+    }
+    return until;
+  }
+
+  /** The same: a road that nobody came out to is held again. And a siege that is over keeps the raids off for a while. */
   private raidOver(event: GameEvent, ctx: TickContext): void {
+    if (ctx.world.entities.get(event['partyId'] as EntityId, C.Party)?.purpose === 'siege') this.siegeRest = ctx.tick + SIEGE_REST_DAYS * TICKS_PER_DAY;
     if (ctx.world.entities.get(event['partyId'] as EntityId, C.Party)?.aim?.kind !== 'road' || (event['outcome'] !== 'withdrew' && event['outcome'] !== 'looted')) return;
     this.aims.next = 'road';
     this.aims.easy = true;
@@ -750,9 +771,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   /** 18 § The answer: the first raid owed is warned of when its day has come and nobody else is about. */
   private owedDay(ctx: TickContext): void {
     if (this.lull !== undefined && ctx.tick >= this.lull.until) this.lull = undefined;
+    if (this.siegeRest !== undefined && ctx.tick >= this.siegeRest) this.siegeRest = undefined;
     const next = this.owed[0];
     const arrivalTick = ctx.tick + REPRISAL_WARNING_DAYS * TICKS_PER_DAY + 1;
-    if (next === undefined || ctx.tick < next.notBefore || winterShuts(this.peril, arrivalTick) || this.pendingArrivals.length > 0 || (this.readerRef?.activeParties() ?? []).length > 0) return;
+    if (next === undefined || ctx.tick < Math.max(next.notBefore, this.raidsRestUntil(ctx.world.entities)) || winterShuts(this.peril, arrivalTick) || this.pendingArrivals.length > 0 || (this.readerRef?.activeParties() ?? []).length > 0) return;
     this.owed.shift();
     const edge = (this.spec?.civEdges?.gloam ?? 'n') as Edge;
     const schedulePeril = this.peril + this.renownStep;
@@ -853,6 +875,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         if (entry.earliestTick < 0) continue;
         if (entry.pendingSpawnTick > 0) continue;
         if (ctx.tick < entry.nextTick) continue;
+        // § Schedule, After a siege: it stays due, and comes once the days are over.
+        if (kind === 'raid' && ctx.tick < this.raidsRestUntil(ctx.world.entities)) continue;
         if (kind === 'bandits' && ctx.readers.has('20') &&
           ctx.readers.of<TradeReader>('20').reputation('hillfolk') >= BANDIT_REPUTATION_LIMIT) continue;
 
@@ -1477,6 +1501,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       namedCaptains: [],
       ...(this.owed.length > 0 ? { owed: this.owed.map((o) => ({ ...o })) } : {}),
       ...(this.lull === undefined ? {} : { lull: { ...this.lull } }),
+      ...(this.siegeRest === undefined ? {} : { siegeRest: this.siegeRest }),
       ...(this.taken.length > 0 ? { taken: [...this.taken] } : {}),
       ...(this.keptOut.size > 0 ? { keptOut: [...this.keptOut].sort((a, b) => a[0] - b[0]).map(([c, tiles]): [number, [number, number][]] => [c, runsOf([...tiles])]) } : {}),
       pendingArrivals: [...this.pendingArrivals],
@@ -1527,6 +1552,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     if (quiet) this.pendingArrivals = this.pendingArrivals.filter((a) => a.kind === 'thief' || a.cause !== undefined);
     this.owed = (state.owed ?? []).map((o) => ({ ...o }));
     this.lull = state.lull === undefined ? undefined : { ...state.lull };
+    this.siegeRest = state.siegeRest;
     // A save from before the goblins grew used to it: the quiet that runs was bought by the one camp it names.
     this.taken = [...(state.taken ?? (state.lull === undefined ? [] : [state.lull.until - (LULL_DAYS[0] as number) * TICKS_PER_DAY]))];
     this.renownEarned = state.renownEarned ?? 0;
