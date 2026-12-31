@@ -110,8 +110,8 @@ export interface DwarvesReader {
   setAside(): SetAside | null;
   /** Who carries the embers of the old hearth to the new one now, and who walks behind; null when none do (`14` § Carry the hearth). */
   embers(): EmbersView | null;
-  /** The tile a dwarf standing on `from` would drink water from, beside a working well or open water (`10` § Eating and drinking), or -1. A search of the map: ask it seldom. */
-  drinkingWater(from: TileIndex): TileIndex;
+  /** The tile a dwarf standing on `from` would drink water from, beside a working well or open water (`10` § Eating and drinking), or -1. With `inWinter`, only from water that the winter's frost leaves. A search of the map: ask it seldom. */
+  drinkingWater(from: TileIndex, inWinter?: boolean): TileIndex;
 }
 
 /** `dwarves.whim()`: the whim of the season as the units panel's Thane line reads it. */

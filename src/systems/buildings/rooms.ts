@@ -35,6 +35,7 @@ import { QUALITY_TIER_COUNT } from '@core/constants';
 import { ENCLOSED_PERCENT, HEARTH_HALL_SIDE, ROOM_SIZE_CAP } from './constants';
 import { lowerBound, sortedInsert } from './state';
 import type { ZoneStore } from './zones';
+import { onRuleHolds } from './constructions';
 
 /** The room types of 14 § Concepts (the zone types whose `room` column is yes). */
 export const ROOM_TYPES: readonly string[] = Object.freeze(['bedroom', 'dining_hall', 'hearth_hall', 'hospital', 'barracks', 'tomb', 'sanctum']);
@@ -92,6 +93,8 @@ export interface RoomScore {
 /** Read-only facts for the room inspector; never stored in a Room component. */
 export interface RoomDiagnostics {
   readonly openBorder: readonly TileIndex[];
+  /** Those of them that are a way out only over a corner, where a wall fits and no door does. */
+  readonly corners: readonly TileIndex[];
   /** Border tiles that are a cavern's air over a drop: they close the room, and one sees out of it. */
   readonly view: number;
   readonly missing: readonly ('bed' | 'table_chair' | 'hearth' | 'chest' | 'coffin' | 'rune_circle')[];
@@ -271,6 +274,18 @@ export class RoomStore {
 
   // ---------- scoring ----------
 
+  /**
+   * An open border tile that touches the room at a corner only, with the border closed on both sides of
+   * the corner: free floor, where a wall can stand, and with no two walls across it for a door.
+   */
+  private cornerGap(tile: TileIndex, inside: ReadonlySet<TileIndex>, open: ReadonlySet<TileIndex>): boolean {
+    const map = this.map;
+    if (!onRuleHolds(map, 'floor', tile) || onRuleHolds(map, 'floor_between_walls', tile) || map.buildingAtTile(tile) !== 0) return false;
+    if (([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).some(([dx, dy]) => inside.has(map.offset(tile, dx, dy, 0)))) return false;
+    return ([[1, 1], [1, -1], [-1, 1], [-1, -1]] as const).every(([dx, dy]) =>
+      !inside.has(map.offset(tile, dx, dy, 0)) || !(open.has(map.offset(tile, dx, 0, 0)) || open.has(map.offset(tile, 0, dy, 0))));
+  }
+
   /** U-07 M9: the same border and built-furniture requirements used by scoring. */
   diagnostics(tiles: readonly TileIndex[], typeId: string): RoomDiagnostics {
     const inside = new Set(tiles);
@@ -307,7 +322,8 @@ export class RoomStore {
     if (typeId === 'hospital' && !within.some((id) => this.host.buildings.typeIdOf(id) === 'chest')) missing.push('chest');
     if (typeId === 'tomb' && this.tagged(within, 'coffin').length === 0) missing.push('coffin');
     if (typeId === 'sanctum' && this.tagged(within, 'rune_circle').length === 0) missing.push('rune_circle');
-    return { openBorder, view, missing, ...surface };
+    const open = new Set(openBorder);
+    return { openBorder, corners: openBorder.filter((tile) => this.cornerGap(tile, inside, open)), view, missing, ...surface };
   }
 
   /**

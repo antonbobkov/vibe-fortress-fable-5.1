@@ -330,6 +330,8 @@ export const ROOM_WAIT_IDLE_SHARE = 1 / 3;
 export const ROOM_WAIT_THINGS_EACH = 6;
 /** The drink line and the stock bar's colour: the hall's drink is below this many days of its drinking. */
 export const DRINK_LOW_DAYS = 5;
+/** 24 § Announcements and the log, Drink runs low: the day of autumn from which water that freezes in winter no longer counts as water in reach. */
+export const DRINK_FROST_DAY = 14;
 /** Days one drink slakes one dwarf, by the UI's drink line (a drink takes the thirst of two and a half days; 12's kept food counts three). */
 export const DRINK_DAYS_PER_ITEM = 3;
 /** 13 § Rot: the stocks panel counts, and the alert warns of, food that rots within this many days (24 § Panels). */

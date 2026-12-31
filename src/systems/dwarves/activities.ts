@@ -8,9 +8,11 @@ import { FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFlag, TileKind 
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
+import { FREEZE_C, THAW_C } from '@systems/fluids/constants';
 import type { ItemFilter, ItemsReader, SearchOptions } from '@systems/items';
 import { isAvailable } from '@systems/items/counts';
 import { Z_DISTANCE_WEIGHT } from '@systems/jobs/constants';
+import type { MaterialsReader } from '@systems/materials';
 import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, ECSTATIC_SOCIAL_BONUS, FINE_MEAL_JOY, THANE_SOCIAL_BONUS, DRINK_SEARCH_LEVELS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NAMES_RADIUS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, GRAVE_VISIT_TICKS, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
 import { foeGroundOf, partyGroundOf, WayRoundFoe } from './foe-ground';
 import { CRITICAL, WANT, type NeedName } from './needs';
@@ -19,6 +21,9 @@ import type { ActivityPlan } from './state';
 import { talkedTogether } from './ties';
 import { TileMarks } from './tile-marks';
 import type { EntityStore } from '@core/entities';
+
+/** The season's index. */
+const WINTER = 3;
 
 interface SeatTarget { tile: TileIndex; tier: number }
 interface ActivityTargets {
@@ -410,7 +415,7 @@ const standsJudged = new TileMarks();
  * or every level of the map for the wide search). The scan reads the fluid bytes of each row
  * directly, so a search with no water in reach costs one pass over the bytes (T-416); the
  * pruning only drops tiles strictly farther than the best found, so the choice is the same in any
- * scan order. Exported for its unit test.
+ * scan order. `keeps`, when given, says which water tiles count. Exported for its unit test.
  *
  * T-1395: `searched`, the levels up or down a search from the same tile, with the same `allowed`, has
  * already found no stand on this tick; they are not read again. A stand is reachable when it shares the
@@ -420,7 +425,7 @@ const standsJudged = new TileMarks();
  * would all lie in such chunks is not read, nor the stands of a water tile in them (a lake it cannot
  * get to).
  */
-export function water(ctx: Ground, from: TileIndex, allowed: (tile: TileIndex) => boolean, levels: number = DRINK_SEARCH_LEVELS, searched = -1): TileIndex {
+export function water(ctx: Ground, from: TileIndex, allowed: (tile: TileIndex) => boolean, levels: number = DRINK_SEARCH_LEVELS, searched = -1, keeps?: (water: TileIndex) => boolean): TileIndex {
   const m = ctx.world.map;
   if (!m.validIndex(from)) return -1;
   const pathing = ctx.readers.pathing;
@@ -503,6 +508,7 @@ export function water(ctx: Ground, from: TileIndex, allowed: (tile: TileIndex) =
         // Every standing tile is at most one cell closer than its water tile. Keep equal
         // distances so the original lowest-tile tie remains eligible.
         if (Math.max(Math.abs(dx), Math.abs(dy)) - 1 + near * Z_DISTANCE_WEIGHT > bestDistance) continue;
+        if (keeps !== undefined && !keeps(at)) continue;
 
         // The bank one level up reaches the water only through open air over it (as fishing's bank, 09).
         const over = z + 1 < m.d ? m.index(wx, wy, z + 1) : -1;
@@ -558,17 +564,40 @@ export function besideWater(map: Ground['world']['map'], area: ReadonlySet<TileI
 /**
  * Where a dwarf standing on `from` would drink water (10 § Eating and drinking): the nearest tile it reaches
  * beside a working well, else a stand tile by drinkable water, near or however deep; -1 for none. Reads only:
- * 24's drink line asks it of a hall short of drink, at most once a game hour.
+ * 24's drink line asks it of a hall short of drink, at most once a game hour. `inWinter`: only water that the
+ * winter leaves (`freezesInWinter`) counts, a well's too.
  */
-export function drinkingWater(ctx: Ground, from: TileIndex): TileIndex {
+export function drinkingWater(ctx: Ground, from: TileIndex, inWinter = false): TileIndex {
   if (from < 0) return -1;
   const map = ctx.world.map;
   const br = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null;
-  const wells = (br?.wells() ?? []).filter((id) => br?.wellWorking(id) === true).map((id) => standBeside(ctx, from, br?.get(id)?.origin ?? -1));
+  const keeps = inWinter ? (tile: TileIndex): boolean => !freezesInWinter(ctx, tile) : undefined;
+  const wells = (br?.wells() ?? []).filter((id) => br?.wellWorking(id) === true).map((id) => br?.get(id)?.origin ?? -1)
+    .filter((well) => keeps === undefined || keeps(waterUnder(map, well))).map((well) => standBeside(ctx, from, well));
   const well = nearest(ctx, from, wells);
   if (well >= 0) return well;
-  const near = water(ctx, from, () => true);
-  return near >= 0 ? near : water(ctx, from, () => true, map.d, DRINK_SEARCH_LEVELS);
+  const near = water(ctx, from, () => true, DRINK_SEARCH_LEVELS, -1, keeps);
+  return near >= 0 ? near : water(ctx, from, () => true, map.d, DRINK_SEARCH_LEVELS, keeps);
+}
+
+/** The first tile with a fluid under a well, or the well's own with none. */
+function waterUnder(map: Ground['world']['map'], well: TileIndex): TileIndex {
+  const level = map.w * map.h;
+  for (let t = well - level; t >= 0; t -= level) if (map.fluidLevelAt(t) > 0) return t;
+  return well;
+}
+
+/**
+ * Whether the winter's frost takes the water of a tile (04 § Freezing and thawing): water under the open sky that is no
+ * warm spring, where a clear winter day begins below freezing and does not thaw by noon. Water under a roof or the
+ * ground never freezes.
+ */
+export function freezesInWinter(ctx: Ground, tile: TileIndex): boolean {
+  if (!ctx.readers.has('05') || !ctx.world.map.hasFlag(tile, TileFlag.Outdoor)) return false;
+  const materials = ctx.readers.of<MaterialsReader>('05');
+  if (materials.isWarmSpring(tile)) return false;
+  const [low, high] = materials.seasonTempRangeAt(tile, WINTER);
+  return low < FREEZE_C && high <= THAW_C;
 }
 
 function standBeside(ctx: Ground, from: TileIndex, source: TileIndex): TileIndex {

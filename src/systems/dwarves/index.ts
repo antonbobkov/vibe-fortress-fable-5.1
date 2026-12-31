@@ -644,7 +644,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
         midwinter: () => this.midwinter.view(ctx.world.entities, ctx.registry, ctx.readers, this.reader(), ctx.world.calendar.tick), feasting: () => this.midwinter.feasting(), feastWord: (season, year) => this.midwinter.word(season, year),
         harvest: () => this.harvest.view(ctx, this.reader(), ctx.world.calendar.tick), harvestFire: () => this.harvest.fire(), goodSeed: (kind) => this.harvest.goodSeed(kind, ctx.world.calendar.tick),
         setAside: () => this.midwinter.setAside(ctx.world.entities, ctx.registry, ctx.readers, ctx.world.calendar.tick, () => this.reader()),
-        embers: () => this.embers.view(), drinkingWater: (from) => drinkingWater(ctx, from) },
+        embers: () => this.embers.view(), drinkingWater: (from, inWinter) => drinkingWater(ctx, from, inWinter) },
       () => this.whimBedView());
     this.inspirations.init(ctx);
     const jobTypes = ctx.registry.table<JobTypeRow>('jobTypes');

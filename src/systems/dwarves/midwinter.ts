@@ -22,7 +22,7 @@ import type { WeatherReader } from '@systems/weather';
 import type { Activities } from './activities';
 import { hasHostileInSight } from './brain';
 import {
-  FEAST_ALE_EACH, FEAST_CALL_TICKS, FEAST_DAY, FEAST_FAIR_PERCENT, FEAST_HOURS, FEAST_LARGE_HALL, FEAST_LARGE_OFFER_DAY, FEAST_LAST_DAY, FEAST_MOURN_DAYS, FEAST_NEW_DRINKS, FEAST_OFFER_DAY,
+  FEAST_ALE_EACH, FEAST_CALL_TICKS, FEAST_DAY, FEAST_FAIR_PERCENT, FEAST_HOURS, FEAST_LARGE_HALL, FEAST_EARLY_OFFER_DAY, FEAST_LAST_DAY, FEAST_MOURN_DAYS, FEAST_NEW_DRINKS, FEAST_OFFER_DAY,
   FEAST_OFFER_LAST_DAY, FEAST_SEATS_MAX, FEAST_TIPSY_TICKS, FEAST_TOLD_HOURS, FEAST_TOLD_LAST_HOURS, HARVEST_TOLD_HOURS, HARVEST_TOLD_LAST_HOURS, MIST_JOY, NEED_DEFER_PRIORITY, SIT_TICKS,
 } from './constants';
 import type { HarvestIndoors } from './harvest';
@@ -311,13 +311,14 @@ export class Midwinter {
     return season === SPRING && this.feast?.great === year - 1;
   }
 
-  /** `DayPassed`: the offer, on the first calm day from `FEAST_OFFER_DAY` on, or from `FEAST_LARGE_OFFER_DAY` of autumn to a large hall, with its hearth lit. */
+  /** `DayPassed`: the offer, on the first calm day from `FEAST_OFFER_DAY` on, or from `FEAST_EARLY_OFFER_DAY` of autumn to a large hall and to any hall in its first year, with its hearth lit. */
   day(ctx: TickContext, dwarves: DwarvesReader): void {
     const season = seasonOf(ctx.tick);
     if (season !== WINTER && season !== AUTUMN) return;
     const day = Midwinter.winterDay(ctx.tick);
     const year = yearOf(ctx.tick);
-    const from = dwarves.list().length > FEAST_LARGE_HALL ? FEAST_LARGE_OFFER_DAY - DAYS_PER_SEASON : FEAST_OFFER_DAY;
+    const early = year === 1 || dwarves.list().length > FEAST_LARGE_HALL;
+    const from = early ? FEAST_EARLY_OFFER_DAY - DAYS_PER_SEASON : FEAST_OFFER_DAY;
     if (day < from || day > FEAST_OFFER_LAST_DAY || this.feast?.year === year) return;
     // The last harvest evening goes on past midnight: the hall is asked when it is over.
     if (this.feast?.evening !== undefined) return;
