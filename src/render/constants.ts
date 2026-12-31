@@ -273,6 +273,12 @@ export const ISO_HELD_BUILD_OPS_PER_FRAME = 1600;
 export const ISO_HELD_BUILD_MS = 5;
 
 /**
+ * How far the view's centre moves in one frame, tiles, for a change of level with it to be a jump (an
+ * alert, `Home`): the new view is drawn at once, whole. An arrow held or a drag moves it less.
+ */
+export const ISO_JUMP_TILES = 3;
+
+/**
  * What beginning a layer's build for a held view counts for in a frame's ISO_LAYER_BUILD_OPS_PER_FRAME
  * (its set-up costs about as much as drawing this many ops): those builds are not counted against
  * ISO_LAYER_REDRAWS_PER_FRAME, since their canvases are drawn over the frames after.
