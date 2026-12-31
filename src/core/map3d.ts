@@ -219,6 +219,11 @@ export class Map3D {
    * current while the count stands (13's tiles out of the way). Derived, never saved.
    */
   readonly chunkWrites: Uint32Array;
+  /**
+   * Counts whatever changes where a walker may go or what lies outdoors, on the whole map: a tile's kind, a chunk marked
+   * for the paths, the `outdoor` flag. A search kept while the count stands would find the same again. Derived, never saved.
+   */
+  wayWrites = 0;
 
   readonly chunksPerRow: number;
   readonly chunksPerCol: number;
@@ -384,6 +389,7 @@ export class Map3D {
     this.material[i] = material;
     const c = this.chunkOf(i);
     this.chunkWrites[c] = (this.chunkWrites[c] as number) + 1;
+    this.wayWrites += 1;
     const rec = this.chunks[c];
     if (rec !== undefined) {
       rec.dirtyRender = true;
@@ -438,12 +444,14 @@ export class Map3D {
     const after = value ? before | flag : before & ~flag & 0xffff;
     if (after === before) return;
     this.flags[i] = after;
+    if (((before ^ after) & TileFlag.Outdoor) !== 0) this.wayWrites += 1;
     const rec = this.chunks[this.chunkOf(i)];
     if (rec !== undefined) rec.dirtyRender = true;
   }
 
   clearFlags(i: TileIndex): void {
     this.flags[i] = 0;
+    this.wayWrites += 1;
   }
 
   // ---------- designations ----------
@@ -543,7 +551,10 @@ export class Map3D {
     const rec = this.chunks[this.chunkOf(i)];
     if (rec === undefined) return;
     if (render) rec.dirtyRender = true;
-    if (path) rec.dirtyPath = true;
+    if (path) {
+      rec.dirtyPath = true;
+      this.wayWrites += 1;
+    }
   }
 
   /** Clear every `dirtyRender` flag; the compositor calls this after a full redraw. */
@@ -617,6 +628,7 @@ export class Map3D {
     this.flags.fill(0);
     this.tempOverride.fill(0);
     this.buildingAt.clear();
+    this.wayWrites += 1;
     for (let c = 0; c < this.chunkWrites.length; c += 1) this.chunkWrites[c] = (this.chunkWrites[c] as number) + 1;
     for (let c = 0; c < this.chunks.length; c += 1) {
       const rec = this.chunks[c];

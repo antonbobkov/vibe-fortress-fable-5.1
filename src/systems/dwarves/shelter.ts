@@ -30,6 +30,9 @@ export type ShelterArea = ((tile: TileIndex) => boolean) & { shared?: true; tile
 /** The last hearth hall's area, by its tiles: the same tiles give the same function. Derived; not saved. */
 let hallMemo: { tiles: readonly TileIndex[]; set: ReadonlySet<TileIndex>; inside: ShelterArea } | null = null;
 
+/** The areas round the shelters outside the hearth hall, by their tiles, while the map's `wayWrites` stand: a dwarf in one asks each tick. Derived; not saved. */
+const areas = new WeakMap<Map3D, { writes: number; readonly byShelter: Map<TileIndex, ShelterArea> }>();
+
 /**
  * The tiles a civilian sheltering at `shelter` is sheltered by: the hearth hall when `shelter` is
  * one of its tiles, else the indoor tiles around `shelter` that a dwarf walks to along the walker
@@ -50,6 +53,10 @@ export function shelterArea(map: Map3D, readers: ReaderSetLike, shelter: TileInd
     hallMemo = { tiles: hallTiles, set, inside };
     if (set.has(shelter)) return inside;
   }
+  let kept = areas.get(map);
+  if (kept === undefined || kept.writes !== map.wayWrites) areas.set(map, (kept = { writes: map.wayWrites, byShelter: new Map() }));
+  const before = kept.byShelter.get(shelter);
+  if (before !== undefined) return before;
   const barrier = (tile: TileIndex): boolean => isShelterBarrier(buildings, tile);
   const area = new Set<TileIndex>([shelter]);
   const queue = [shelter];
@@ -62,6 +69,7 @@ export function shelterArea(map: Map3D, readers: ReaderSetLike, shelter: TileInd
   }
   const inside: ShelterArea = (tile) => area.has(tile);
   inside.tiles = area;
+  kept.byShelter.set(shelter, inside);
   return inside;
 }
 
