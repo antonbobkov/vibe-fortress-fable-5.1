@@ -31,5 +31,9 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1884 | [The names hide the fight](work/T-1884-names-over-the-fight.md) | [play-test 66](../reports/audits/2026-12-30-playtest-66.md) | — | open |
 | T-1887 | [One shut door holds the Deep](work/T-1887-the-deep-behind-a-shut-door.md) | [play-test 67](../reports/audits/2026-12-30-playtest-67.md) | — | open |
 | T-1891 | [The tick after an alarm, in a very old hall](work/T-1891-the-tick-after-an-alarm.md) | reports/audits/2026-12-30-speed-again.md | — | open |
+| T-1892 | [The lesson never shows the room tool, and sends the beds into the stockpile](work/T-1892-the-lesson-and-the-room-tool.md) | reports/audits/2026-12-30-playtest-68.md | — | open |
+| T-1893 | [The hall is told that its drink is gone when the brook freezes, not before](work/T-1893-drink-before-the-frost.md) | reports/audits/2026-12-30-playtest-68.md | — | open |
+| T-1894 | [Two rooms that touch at a corner are open to each other, and no door fits there](work/T-1894-rooms-that-touch-at-a-corner.md) | reports/audits/2026-12-30-playtest-68.md | — | open |
+| T-1895 | [A first-year hall hears of the midwinter feast when it is too late](work/T-1895-the-first-midwinter.md) | reports/audits/2026-12-30-playtest-68.md | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

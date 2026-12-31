@@ -3234,6 +3234,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.study.only_here': 'The {civ} caravan has one now.',
   'ui.study.can_build': 'The hall can now build one.',
   'ui.study.can_build_with': 'The hall can build one once it has {items}.',
+  'ui.study.input_first': '{item} needs research first: {study} at the {workshop}.',
   'ui.study.takes': 'Takes about {need}; {have} in stock.',
   'ui.study.explain': 'A trial uses {stuff} and adds {points|!one point|# points}. {dwarf} would need {n|!one more trial|# more trials}.',
   'ui.study.explain_nobody': 'A trial uses {stuff}. Nobody has {labor} enabled.',
@@ -6541,6 +6542,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.thane_whim_back.any': ' A better craftsman, or a caravan with one to sell, would bring it back.',
   'announce.thane_whim_how.made': ' Made at {where}.',
   // A wish for any masterwork met by the one just made (T-1611).
+  'announce.thane_whim_made': '{dwarf} has made {item}, as the Thane wished. [u] [p] places it.',
   'announce.thane_whim_met_made': 'The Thane has seen {maker}\'s {item}. It will do: the wish was met.',
   'announce.thane_whim_met_own': 'The Thane has made {item}, and is content with it: the wish was met.',
   'announce.thane_whim_how.elsewhere': ' Not counted: {thing} at ({x},{y},z{z}), outside {place}.',

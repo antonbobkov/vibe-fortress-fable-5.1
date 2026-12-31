@@ -70,6 +70,7 @@ import { bringing, calmTail, helpTail, civAdjective, civWords, faceWords, beastT
 import { wreckSaid } from './wreck-lines';
 import { baySaid } from './bay-lines';
 import { openHallSaid, type HallSays } from './open-hall';
+import { wishMade } from './wish-made';
 import { canBuildText } from './workshop-cost';
 import { newcomersHungry, wealthFell } from './wealth-mark';
 import type { ImmigrationReader } from '@systems/immigration/reader';
@@ -2758,6 +2759,14 @@ export class AnnouncementLog {
     return firstMetal(events, { readers, registry: this.registry, strings: this.strings }, told).map(({ key, text, itemId, workshopId }) => {
       const focus = entityTile(readers, itemId) ?? entityTile(readers, workshopId);
       return { line: this.append('alert', text, tick, focus, undefined, key), severity: 'alert', focus };
+    });
+  }
+
+  /** The piece a wish of the Thane's waits for, made (10 § The Thane's whim): its focus the thing. */
+  wishMadeAlerts(events: readonly GameEvent[], readers: ReaderSet, tick: number): Announced[] {
+    return wishMade(events, readers, this.registry, this.strings).map(({ text, itemId }) => {
+      const focus = entityTile(readers, itemId);
+      return { line: this.append('alert', text, tick, focus, undefined, 'announce.thane_whim_made'), severity: 'alert', focus };
     });
   }
 
