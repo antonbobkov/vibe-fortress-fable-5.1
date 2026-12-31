@@ -314,6 +314,7 @@ The Orders panel's keys, beside the accelerators it shows (`ui-screens/panels.md
 | `[p]` | the order's priority |
 | `[f]` | the order's material |
 | `[w]` | an order that waits for the cloth kept for wounds: take it, or leave it again |
+| `Enter` | an order that waits for an ore seen and not marked: go to it on the map |
 | `Shift+↑` `Shift+↓` | move the order in its queue |
 
 The count keys take precedence over the speed keys only while an order is selected; with no order selected the order keys say "No order is selected: [n] adds one." and the count keys are the speed keys. In "Add order", a text field, letters, `Space` and `Backspace` edit the recipe filter, `0`–`9` type the quantity, `+` `=` `-` change it, `Tab` / `Shift+Tab` move between the fields, `←` `→` change the focused one, `Enter` adds the order and `Esc` closes it. The filter finds a recipe whose name holds its letters run together ("brewdr" finds Brew drink), case, apostrophes and hyphens aside; a space in it matches a break between words only, so "brew d" and "easy m" find Brew drink and Easy meal and "ew dr" finds Brew drink too. A space is typed one at a time and never first, and like every key the field takes it never reaches the pause key, so typing a recipe's name does not run a paused fortress. The material list uses the list keys of § Panels.
@@ -947,6 +948,8 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.thirsting_many` | "{n} dwarves are dying of thirst: {names}." |
 | `announce.starving_shut_in` | "{dwarf} is starving, shut in at ({x},{y},z{z}) with no way to food." |
 | `announce.thirsting_shut_in` | "{dwarf} is dying of thirst, shut in at ({x},{y},z{z}) with no way to drink." |
+| `announce.starving_forbidden` | "{dwarf} is starving: traffic is forbidden at ({x},{y},z{z}), the only way to food. Paint it normal: [d], Traffic." |
+| `announce.thirsting_forbidden` | "{dwarf} is dying of thirst: traffic is forbidden at ({x},{y},z{z}), the only way to drink. Paint it normal: [d], Traffic." |
 | `announce.shut_in.thirst` | "The drink is outside the locked doors: {n\|dwarf is\|dwarves are} thirsty. [m] [1] opens them; drink kept inside the hall, or a well, keeps them drinking." |
 | `announce.shut_in.hunger` | "The food is outside the locked doors: {n\|dwarf is\|dwarves are} hungry. [m] [1] opens them; food kept inside the hall keeps them eating." |
 | `announce.crop_heat` | "{zone}: the heat has stopped the {name} ({n} of {m} crops over {max}°C all day on average). It grows again when the heat breaks; rock 3 levels below the surface stays mild all year." |

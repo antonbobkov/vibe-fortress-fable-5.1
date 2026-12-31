@@ -13,7 +13,7 @@ import type { Command } from '@core/commands';
 import { PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, TICKS_PER_DAY } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import type { Registry } from '@core/registry';
-import type { EntityId } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 import { workshopHasWork } from '@core/workshop-use';
 import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
@@ -31,7 +31,7 @@ import { inputStep } from '../input-step';
 import { anyMaterialText, materialOptionText, orderMaterials, type MaterialOption } from '../order-materials';
 import { jobLabor, jobWait } from '../job-wait';
 import { buildCostText, onlyTraded, tradedText } from '../workshop-cost';
-import { alternativesName, inputWords, trialInput, unitsFor, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, lackItemName, jobBlockText, keepCounts, listText, lackHeld, lackText, materialKept, oreToFind, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
+import { alternativesName, inputWords, trialInput, unitsFor, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, lackItemName, jobBlockText, keepCounts, listText, lackHeld, lackText, materialKept, oreToFind, oreUnmarked, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
@@ -95,6 +95,8 @@ export interface OrderStatus {
   readonly long: string;
   /** It waits for the cloth kept for wounds alone (`[w]` lets it take it). */
   readonly clothKept?: true;
+  /** The ore it waits for that is seen and not marked to be dug (`[Enter]` goes there). */
+  readonly seen?: { readonly ore: string; readonly tile: TileIndex };
 }
 
 export type PickerField = 'recipe' | 'memorial' | 'quantity' | 'mode' | 'material' | 'where';
@@ -1258,6 +1260,15 @@ export class OrdersPanel {
     return this.status(ctx, row).clothKept === true ? ctx.strings.get('ui.orders.kept_off') : '';
   }
 
+  /** Go to the ore the selected order waits for, seen and not marked to be dug; false for any other order. */
+  showOre(ctx: PanelContext): boolean {
+    const row = this.selectedRow(ctx);
+    const seen = row === undefined ? undefined : this.status(ctx, row).seen;
+    if (seen === undefined) return false;
+    ctx.focusOn(seen.tile);
+    return true;
+  }
+
   /**
    * The order list's keys (the picker and the material list first). `+`/`-` reach here only
    * through the screen, which sends them before the game-speed keys while a row is selected (Q2).
@@ -1290,6 +1301,7 @@ export class OrdersPanel {
     if (letter === 'p') { this.nextPriority(ctx); return true; }
     if (letter === 'f') { this.openMaterials(ctx); return true; }
     if (letter === 'w') return this.toggleKept(ctx);
+    if (k === 'Enter') return this.showOre(ctx);
     return false;
   }
 
@@ -1666,6 +1678,8 @@ export class OrdersPanel {
     if (lack !== null && (lack.have > 0 || lackHeld(lack))) return { kind: 'waiting', short: lackText(s, lack), long };
     const ore = oreToFind(ctx, reason, recipe);
     if (ore !== null) return { kind: 'waiting', short: s.get('ui.orders.status.ore_unknown', { ore }), long };
+    const seen = oreUnmarked(ctx, reason, recipe);
+    if (seen !== null) return { kind: 'waiting', short: s.get('ui.orders.status.ore_seen', { ore: seen.ore, z: seen.z }), long, seen };
     const waiting = waitingFor(ctx, reason, recipe);
     if (waiting !== null) return { kind: 'waiting', short: s.get('ui.orders.status.waiting', { item: lack === null ? waiting.item : lackItemName(ctx, lack), n: figure(lack?.have ?? waiting.n) }), long };
     if (reason === 'missing_input') return plain('fuel', long);
@@ -2090,6 +2104,10 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
     const kept = panel.keptLine(ctx, selected);
     if (kept !== '' && row + 7 <= end) {
       captionButtons(s, col, row + 2, kept, [() => void panel.toggleKept(ctx)], { width });
+      row += 1;
+    }
+    if (status.seen !== undefined && row + 7 <= end) {
+      captionButtons(s, col, row + 2, strings.get('ui.orders.ore_show', { ore: status.seen.ore }), [() => void panel.showOre(ctx)], { width });
       row += 1;
     }
     const study = selected.kind === 'live' ? panel.studyOf(ctx, selected.entry.order.recipe) : undefined;

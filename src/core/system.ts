@@ -24,6 +24,14 @@ import type { FortressState, Item, ItemEnchant } from './components';
 /** A system number from `02-systems/README.md` (`'03'`, `'21'`), or `'core'`. */
 export type SystemId = string;
 
+/** The floors constructions stand on, with 14's record of each construction. */
+export interface ConstructionFloors {
+  /** The material of the floor the construction on `tile` was built on; -1 for none. */
+  at(tile: TileIndex): number;
+  /** The rock under the construction on `tile` is dug away, and its floor of `material` stays. */
+  keep(tile: TileIndex, material: number): void;
+}
+
 /** `data-model.md` § Terrain API: ordinary calls that validate and mutate immediately. */
 export interface TerrainApi {
   setKind(i: TileIndex, kind: TileKind, material: number): void;
@@ -40,13 +48,20 @@ export interface TerrainApi {
    */
   setConstructionItemSource?(source: ((tile: TileIndex) => string | null) | null): void;
   /**
+   * 14 keeps the floor a construction stands on where no wall is under it (a room dug beneath), so that floor comes back
+   * when the construction goes (`03` § Tile transitions, `remove`). Optional: without it such a tile opens.
+   */
+  setConstructionFloors?(floors: ConstructionFloors | null): void;
+  /** The material of the floor the construction on `i` leaves when it goes; -1 where the tile opens. */
+  floorUnder?(i: TileIndex): number;
+  /**
    * 14 § Placement step 4: uproot a sapling or shrub. The tile becomes floor (grass if soil); a shrub
    * that is `ripe` drops what `gather` would (`07` § Shrubs). Optional as the M0 core has no plants.
    */
   clearPlant?(i: TileIndex, ripe: boolean): void;
   /**
    * `18` § Siege breakers, the ram (T-822): break a constructed wall or fortification. It becomes a
-   * floor of the tile below's material where that is a wall, else open; its item drops as rubble
+   * floor of the tile below's material where that is a wall, else the floor it was built on, else open; its item drops as rubble
    * and creatures on an open tile fall. False, changing nothing, for any other tile. Optional as
    * the M0 core has no items.
    */

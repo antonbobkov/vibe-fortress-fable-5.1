@@ -315,6 +315,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'back to the zones menu': 'zone_types',
   'an order that waits for the cloth kept for wounds: take it, or leave it again': 'kept_cloth',
   'a build that waits for the cloth kept for wounds: take it, or leave it again': 'kept_cloth',
+  'an order that waits for an ore seen and not marked: go to it on the map': 'show_ore',
   'another room like the last one, beside it': 'room_again',
   'the kind of bed': 'room_bed',
   'one bed, two or none': 'room_beds',

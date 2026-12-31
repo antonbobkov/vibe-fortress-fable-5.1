@@ -20,6 +20,8 @@ import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
 import { CRITICAL } from '@systems/dwarves/needs';
 import type { ItemsReader } from '@systems/items';
+import { STAND_POCKET_TILES } from '@systems/jobs/constants';
+import type { TerrainReader } from '@systems/terrain';
 
 /** The two needs a locked door can keep from a dwarf. */
 export type ShutNeed = 'thirst' | 'hunger';
@@ -85,13 +87,57 @@ export function cutOff(readers: ReaderSet, need: ShutNeed): EntityId[] {
 /**
  * 10 § Needs, the starving line (24 § Announcements and the log): the fortress stores something for
  * `need` that a dwarf could take (13's `countAvailable`), and none of it lies on the dwarf's walker
- * label (22): a wall, a coffin, a cave-in or a locked door shuts it in. False with no pathing or
+ * label (22): a wall, a coffin, a cave-in or a locked door shuts it in. Forbidden traffic does too,
+ * which the labels do not know ({@link forbiddenBefore}). False with no pathing or
  * items to ask, and for a dwarf not on the map.
  */
 export function shutAway(readers: ReaderSet, id: EntityId, need: ShutNeed): boolean {
   if (!readers.has('13') || !readers.has('pathing')) return false;
   const tile = tileOf(readers, id);
-  return tile >= 0 && storeOutOfReach(readers, tile, need);
+  return tile >= 0 && (storeOutOfReach(readers, tile, need) || forbiddenBefore(readers, id, need) >= 0);
+}
+
+/** The ground forbidden traffic closes around a tile, and the nearest forbidden tile beside it; kept until the ways change. */
+interface Pocket { readonly tiles: ReadonlySet<TileIndex>; readonly gate: TileIndex }
+const pockets = new WeakMap<ReaderSet, { revision: number; readonly of: Map<TileIndex, Pocket | null> }>();
+
+/** The pocket of `from` as a dwarf walks (03 § Restricted traffic), or null when he comes out, or no forbidden tile is what closes it. */
+function pocketOf(readers: ReaderSet, from: TileIndex): Pocket | null {
+  const terrain = readers.of<TerrainReader>('03');
+  if (terrain.forbiddenTiles().length === 0) return null;
+  const { pathing } = readers;
+  const revision = pathing.connectivityRevision();
+  let kept = pockets.get(readers);
+  if (kept === undefined || kept.revision !== revision) { kept = { revision, of: new Map() }; pockets.set(readers, kept); }
+  const known = kept.of.get(from);
+  if (known !== undefined) return known;
+  const tiles = new Set<TileIndex>([from]);
+  let gate = -1;
+  let open = false;
+  for (const at of tiles) {
+    if (gate < 0) gate = pathing.edges(at, 'walker').find(([t]) => terrain.isForbidden(t))?.[0] ?? -1;
+    for (const [next] of pathing.edges(at, 'walker', { faction: 'fortress' })) tiles.add(next);
+    if (tiles.size > STAND_POCKET_TILES) { open = true; break; }
+  }
+  const pocket = open || gate < 0 ? null : { tiles, gate };
+  for (const t of open ? [from] : tiles) kept.of.set(t, pocket);
+  return pocket;
+}
+
+/**
+ * The forbidden tile that keeps a dwarf from what the fortress stores for `need`, or -1: the labels join him to it, but he
+ * stands in ground that forbidden traffic closes (22), with none of it, and for thirst no water, inside.
+ */
+export function forbiddenBefore(readers: ReaderSet, id: EntityId, need: ShutNeed): TileIndex {
+  if (!readers.has('03') || !readers.has('13') || !readers.has('pathing')) return -1;
+  const from = tileOf(readers, id);
+  const pocket = from < 0 ? null : pocketOf(readers, from);
+  if (pocket === null) return -1;
+  const items = readers.of<ItemsReader>('13');
+  if (items.countAvailable(FILTER[need]) <= 0 || storeOutOfReach(readers, from, need)) return -1;
+  if (items.findItem(FILTER[need], from, 'walker', { reservable: true, allowedTile: (t) => pocket.tiles.has(t) }) !== 0) return -1;
+  if (need === 'thirst' && pocket.tiles.has(readers.of<DwarvesReader>('10').drinkingWater(from))) return -1;
+  return pocket.gate;
 }
 
 /** The fortress stores something for `need`, and none of it lies on the walker label of `from`. */

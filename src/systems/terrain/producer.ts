@@ -458,7 +458,7 @@ export class TerrainProducer implements JobProducer {
     const mines =
       (kind === Designation.Dig && map.kindAt(tile) !== TileKind.Ramp) || kind === Designation.Ramp ||
       ((kind === Designation.StairsUp || kind === Designation.StairsUpDown) && map.kindAt(tile) === TileKind.Wall);
-    const raw = transition(map, tile, kind, facts, this.rolls(), (m) => facts.isMetal(m));
+    const raw = transition(map, tile, kind, facts, this.rolls(), (m) => facts.isMetal(m), (_, i) => core.floorUnder(i));
     // `remove` returns the item 14 recorded the construction was built from (D-050, T-M2-05).
     const result =
       kind === Designation.Remove

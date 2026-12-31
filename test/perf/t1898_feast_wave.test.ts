@@ -22,6 +22,7 @@ import type { ItemsReader } from '@systems/items';
 import type { MoraleReader } from '@systems/morale/reader';
 import { checkFortressCaveFarm, checkFortressDefense, checkFortressRooms, checkFortressWorkOrders, playThreeYears, setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
 import { TestWorld } from '../scenarios/test-world';
+import { watchNeeds } from './need-watch';
 
 const CASES = (process.env['T1898_CASES'] ?? '').split(',').filter((c) => c !== '');
 const ROLLS = Number(process.env['T1898_ROLLS'] ?? 0);
@@ -72,11 +73,13 @@ function lend(w: TestWorld): () => void {
   return () => { (buildings as { diningSeats: () => EntityId[] }).diningSeats = own; };
 }
 
-function play(seed: string, peril: number, years: number, arm: string): void {
+async function play(seed: string, peril: number, years: number, arm: string): Promise<void> {
   const t0 = Date.now();
+  mkdirSync('out', { recursive: true });
   const lost: number[] = [];
   const restore = withDraw(arm === 'draw', (year) => { lost.push(year); });
   const w = threeYearsWorld(seed, peril);
+  const needs = watchNeeds(w.game, `${seed}-${arm}`);
   const items = w.readers.of<ItemsReader>('13');
   const ent = w.game.world.entities;
   const day = (): number => Math.floor(w.tick / TICKS_PER_DAY) + 1;
@@ -133,7 +136,7 @@ function play(seed: string, peril: number, years: number, arm: string): void {
     }
   } catch (error) { failed = error instanceof Error ? error.message : String(error); }
   restore();
-  mkdirSync('out', { recursive: true });
+  await needs();
   appendFileSync('out/t1898.jsonl', `${JSON.stringify({ seed, peril, years, arm, lost, feasts, waves, seasons, deaths, hash: w.hash(), ...(failed === undefined ? {} : { failed }), ms: Date.now() - t0 })}\n`);
   console.log(`T1898 ${seed}:${arm} lost ${JSON.stringify(lost)} living ${living()} dead ${deaths.length} (${Math.round((Date.now() - t0) / 1000)} s)`);
 }
@@ -141,7 +144,7 @@ function play(seed: string, peril: number, years: number, arm: string): void {
 describe('T-1898 a sure wave after a great feast', () => {
   for (const one of CASES) {
     const p = one.split(':');
-    it(`plays ${one}`, () => { play(p[0]!, Number(p[1]), Number(p[2]), p[3]!); }, LONG);
+    it(`plays ${one}`, async () => { await play(p[0]!, Number(p[1]), Number(p[2]), p[3]!); }, LONG);
   }
   it.runIf(ROLLS > 0)('prints the spring draws', () => {
     for (let peril = 0; peril <= 4; peril += 1) for (let n = 1; n <= ROLLS; n += 1) {
