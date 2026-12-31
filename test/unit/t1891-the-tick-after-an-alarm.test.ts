@@ -12,6 +12,7 @@ import { TileGraph } from '@core/pathfinding';
 import type { EntityId, TileIndex } from '@core/types';
 import { retreatTile } from '@systems/defense/retreat';
 import { CIVILIAN_FLEE_NODE_LIMIT } from '@systems/dwarves/constants';
+import type { DwarvesSystem } from '@systems/dwarves';
 import { WayRoundFoe } from '@systems/dwarves/foe-ground';
 import { isShelterBarrier, shelterArea } from '@systems/dwarves/shelter';
 import { ItemSearch } from '@systems/items';
@@ -367,6 +368,30 @@ describe('T-1891 a room that several shelter in', () => {
     const edge = Array.from(first.tiles!).find((t) => w.map.neighbors(t).some((n) => w.map.zOf(n) === Z && w.map.kindAt(n) === TileKind.Floor && !first.tiles!.has(n)))!;
     const beyond = w.map.neighbors(edge).find((n) => w.map.kindAt(n) === TileKind.Floor && !first.tiles!.has(n))!;
     expect(shelterArea(w.map, w.readers, edge).tiles!.has(beyond)).toBe(true);
+  });
+});
+
+describe('T-1891 water in a shelter', () => {
+  it('is looked for in the shelter, not over the map', () => {
+    const { w, west, at } = rooms('water');
+    const id = w.spawnDwarf({ at: west });
+    w.setNeed(id, 'thirst', 60);
+    const { activities } = w.game.world.scheduler.byId('10') as DwarvesSystem;
+    const ctx = (w.game.world as unknown as { tickContext(s: unknown): never }).tickContext(w.game.world.scheduler.byId('10'));
+    const [inside, chunks] = [shelterArea(w.map, w.readers, west), vi.spyOn(w.readers.pathing, 'chunkReaches')];
+    const goes = (): TileIndex => {
+      activities.cancel(ctx, id);
+      activities.retryUntil.clear();
+      const brain = { ...w.game.world.entities.get(id, C.Brain)! };
+      return activities.start(ctx, id, 'thirst', brain, -1, [id], inside) ? brain.targetTile : -1;
+    };
+    w.setFluid(at(24, 21), 2);
+    expect(w.map.fluidLevelAt(at(24, 21))).toBe(2);
+    expect(goes()).toBe(at(23, 22));
+    w.setFluid(at(24, 21), 0);
+    expect(goes()).toBe(-1);
+    expect(chunks, 'what the search over the map asks first').not.toHaveBeenCalled();
+    chunks.mockRestore();
   });
 });
 

@@ -183,7 +183,7 @@ When a command has dirtied connectivity and its normal pass has not run, a save 
 - `pathing.passable(i, class, mover?)`, `pathing.cost(i, class, mover?)`
 - `pathing.cornerBlocks(i, class, mover?)` — whether a diagonal step may not cut past the tile (§ Edges); with no mover, the labels' answer
 - `pathing.edges(i, class, mover?)` — a fresh list of legal `[to, cost]` steps, horizontal then vertical, using the same mover restrictions as the pathfinder; at most the adjacent stair, ramp and horizontal edges
-- `pathing.searchEdges(class, mover?)` — for one breadth-first search, a function giving each tile's legal steps' far tiles, the same as `edges` and in its order, without a copy; it keeps each tile's answers, so it serves one search while nothing the graph reads changes and is not kept (T-1395)
+- `pathing.searchEdges(class, mover?)` — for one breadth-first search, a function giving each tile's legal steps' far tiles, the same as `edges` and in its order, without a copy; it keeps each tile's answers, so it serves one search, or several one after another, only while nothing the graph reads changes (`Map3D.wayWrites`). The searches with a mover and those without keep their answers apart, so that one of each may take turns (T-1395)
 - `pathing.chunkReaches(from, chunk, class)` — whether one of the chunk's components carries `from`'s label: when not, no tile of the chunk is reachable from `from`, so a search may pass over the chunk (T-1395)
 - `pathing.lineOfSight(a, b)`, `pathing.lineOfFire(a, b)`, `pathing.labelOf(i, class)` (debug)
 - `pathing.labelSize(i, class)` — how many tiles carry the tile's label, counted once for the labels as they are: a search from it that may visit as many is never cut short
