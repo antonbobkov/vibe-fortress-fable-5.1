@@ -65,6 +65,7 @@ import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
 import { BEAST_PURPOSE, beastGoneText, beastName, beastTookText } from './beast-lines';
 import { aimWarned } from './aim-lines';
+import { aboutTime } from './hollow-lines';
 import { bringing, calmTail, helpTail, civAdjective, civWords, faceWords, beastTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { wreckSaid } from './wreck-lines';
 import { baySaid } from './bay-lines';
@@ -1479,6 +1480,7 @@ export class AnnouncementLog {
       }
     }
     if (event.type === 'MonsterEmerged') return this.announceEmerged(fields, readers, tick, spec);
+    if (event.type === 'HollowAtDoor') return this.announceHollowDoor(fields, readers, tick, spec);
     const creatureId = fields['id'];
     const dwarfDeath = event.type === 'CreatureDied' && typeof creatureId === 'number' &&
       (readers.entities.has(creatureId, C.Brain) ||
@@ -2399,6 +2401,16 @@ export class AnnouncementLog {
     const tile = fields['tile'];
     const ids = Array.isArray(fields['ids']) ? (fields['ids'] as unknown[]).filter((id): id is number => typeof id === 'number') : [];
     if (typeof tile !== 'number' || tile < 0 || ids.length === 0) return null;
+    const monsters = this.kindsWords(ids, readers);
+    if (monsters === '') return null;
+    const at = readers.map.unpack(tile);
+    const said = this.say(ids.filter((id) => readers.entities.has(id, C.Creature)).length === 1 ? 'announce.monster_emerged' : 'announce.monster_emerged_many', { monsters, x: at.x, y: at.y, z: at.z });
+    const line = this.append(spec.severity, said.text, tick, tile, spec.category, said.key);
+    return { line, severity: spec.severity, focus: tile };
+  }
+
+  /** Creatures counted by species, in the order they come: "2 hollow stalkers and 3 hollow crawlers", "a hollow stalker"; '' for none. */
+  private kindsWords(ids: readonly number[], readers: ReaderSet): string {
     const counts = new Map<number, number>();
     for (const id of ids) {
       const species = readers.entities.get(id, C.Creature)?.species;
@@ -2408,14 +2420,22 @@ export class AnnouncementLog {
     const parts = Array.from(counts, ([species, n]) => n === 1
       ? creatureWords(this.strings, this.registry, undefined, species)
       : `${n} ${speciesPlural(table.byIndex(species))}`);
-    if (parts.length === 0) return null;
-    const monsters = parts.length === 1 ? parts[0] as string
+    return parts.length <= 1 ? parts[0] ?? ''
       : this.strings.get('announce.list_and', { list: parts.slice(0, -1).join(', '), last: parts[parts.length - 1] as string });
-    const at = readers.map.unpack(tile);
-    const total = Array.from(counts.values()).reduce((a, b) => a + b, 0);
-    const said = this.say(total === 1 ? 'announce.monster_emerged' : 'announce.monster_emerged_many', { monsters, x: at.x, y: at.y, z: at.z });
-    const line = this.append(spec.severity, said.text, tick, tile, spec.category, said.key);
-    return { line, severity: spec.severity, focus: tile };
+  }
+
+  /** 18 § The Deep, Behind a shut door: which door the Hollow-born break and about how long it holds, an alert; or that it keeps out those there, a note. Its focus is the door. */
+  private announceHollowDoor(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
+    const tile = Number(fields['tile'] ?? -1);
+    const held = fields['how'] === 'held';
+    const who = this.kindsWords(Array.isArray(fields['ids']) ? fields['ids'] as number[] : [], readers);
+    if (tile < 0 || who === '') return null;
+    const said = this.say(held ? 'announce.hollow_at_door_held' : 'announce.hollow_at_door', {
+      face: faceWords(this.strings, this.registry, readers, tile, 'door', String(fields['material'] ?? '')), who, time: aboutTime(this.strings, Number(fields['ticks'] ?? 0)),
+    });
+    const severity = held ? 'note' : spec.severity;
+    const line = this.append(severity, said.text, tick, tile, spec.category, said.key);
+    return { line, severity, focus: tile };
   }
 
   /**

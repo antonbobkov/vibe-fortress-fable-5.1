@@ -33,6 +33,7 @@ import { spentTraps } from '../spent-traps';
 import { placeWords } from '../sorties/words';
 import { standsInRooms } from './look-artifact';
 import { dayWords } from './look-lingerer';
+import { hollowDoorLines } from '../hollow-lines';
 import { bonecallerLines, breakerLines, breakersAtWork, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
 import { aimComing, aimHere, callToAnswer } from '../aim-lines';
 import { frostLines, waitLines, wreckLines } from '../wreck-lines';
@@ -795,9 +796,22 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
         }
         row += 1;
       }
+      // Shut out: the door they stand at and how long it holds.
+      for (const line of hollowDoorLines(ctx.strings, ctx.registry, ctx.readers, hollowSeen(threats))) {
+        for (const part of wrapHang(line, width - 2, 2)) {
+          if (row >= rect.row + rect.rows) break;
+          label(s, col + 2, row, part, { fg: t.alert, width: width - 2, keys: false });
+          row += 1;
+        }
+      }
     }
   }
   return row;
+}
+
+/** The Hollow-born the hall can know of: a stalker that hides and is not yet spotted is not told. */
+function hollowSeen(threats: ThreatsReader | null): EntityId[] {
+  return (threats?.hollowBorn() ?? []).filter((id) => threats === null || !threats.isStealthed(id) || threats.isSpotted(id));
 }
 
 /**
@@ -886,8 +900,7 @@ export function vaultText(ctx: PanelContext, v: VaultSeen): string {
  * below; else "… in the halls". Null with none.
  */
 export function hollowText(ctx: PanelContext, threats: ThreatsReader | null): { text: string; first: number | null } | null {
-  // A stalker that hides and is not yet spotted is not told.
-  const ids = (threats?.hollowBorn() ?? []).filter((id) => threats === null || !threats.isStealthed(id) || threats.isSpotted(id));
+  const ids = hollowSeen(threats);
   if (ids.length === 0) return null;
   const base = threats?.emergenceBase() ?? -1;
   const at = base < 0 ? null : ctx.readers.map.unpack(base);
