@@ -5,7 +5,7 @@
  *
  *   bot:<seed>:<peril>:<years>:<tree>   on the code of `tree`: `new` (this one), or the full id of a pushed commit
  *
- * `W_BESIDE=1`: every 41 days the game is saved, loaded and played beside itself for 1,500 ticks, which must come out the same.
+ * `W_NEEDS=1`: who goes without food or drink, and why (`need-watch.ts`). `W_BESIDE=1`: every 41 days the game is saved, loaded and played beside itself for 1,500 ticks, which must come out the same.
  * Each writes `out/bot_*.json`; `node scripts/halls-compare.mjs <folder> <tree> <folder> <tree>` sets two trees side by side.
  */
 import { execFileSync, spawn } from 'node:child_process';
@@ -20,11 +20,13 @@ import { DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { compressor } from '@platform/compress';
 import { watchInvariants, type Finding } from '../scenarios/invariants';
 import { checkFortressCaveFarm, checkFortressDefense, checkFortressRooms, checkFortressWorkOrders, playThreeYears, setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
+import { watchNeeds } from './need-watch';
 
 const GAMES = (process.env['W_GAMES'] ?? '').split(',').filter((g) => g !== '');
 const ONE = process.env['W_ONE'] ?? '';
 const OUT = process.env['W_OUT'] ?? resolve('out');
 const FILE = 'test/perf/long_halls.test.ts';
+const WATCH = 'test/perf/need-watch.ts';
 const nameOf = (one: string): string => one.replaceAll(/[:/]/g, '_');
 
 const dayOf = (tick: number): number => Math.round((tick / TICKS_PER_DAY + 1) * 100) / 100;
@@ -273,6 +275,7 @@ class Watch {
 async function bot(seed: string, peril: number, years: number): Promise<Record<string, unknown>> {
   const w = threeYearsWorld(seed, peril);
   const watch = new Watch(w.game, process.env['W_BESIDE'] === '1' ? { every: 41 * TICKS_PER_DAY, ticks: 1500 } : null, true);
+  const needs = watchNeeds(w.game, seed, OUT);
   const state = setupThreeYearsFortress(w);
   let failed: string | undefined;
   try {
@@ -289,6 +292,7 @@ async function bot(seed: string, peril: number, years: number): Promise<Record<s
       if (watch.folk().length === 0) break;
     }
   } catch (e) { failed = `${dayOf(w.tick)}: ${String((e as Error).stack).slice(0, 1500)}`; }
+  await needs();
   return { peril, end: w.tick, hash: w.game.hash(), ...(failed === undefined ? {} : { failed }), ...watch.figures() };
 }
 
@@ -306,6 +310,7 @@ function tree(id: string): string {
     execFileSync('git', ['worktree', 'add', '--detach', dir, 'FETCH_HEAD'], { stdio: 'inherit' });
     symlinkSync(resolve('node_modules'), `${dir}/node_modules`);
     copyFileSync(FILE, `${dir}/${FILE}`);
+    copyFileSync(WATCH, `${dir}/${WATCH}`);
   }
   return dir;
 }

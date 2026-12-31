@@ -44,7 +44,7 @@ describe('T-1765 what the deep is good for', () => {
     expect(use('stalk_fern', TileKind.Tree)).toBe('Wood, as any tree gives: fell it [d] [t].');
     expect(use('lanternwood', TileKind.Tree)).toBe('Its wood shines, and so does a chair or a door made of it. Felled, it is gone: none grows again.');
     expect(use('dimcap_patch', TileKind.Shrub)).toBe('Food: gather it [d] [g]. Now and then its seed comes with it, for a farm plot that wants no sun.');
-    expect(use('sporecloth_patch', TileKind.Shrub)).toMatch(/^Fibre for cloth/);
+    expect(use('sporecloth_patch', TileKind.Shrub)).toMatch(/^Fiber for cloth/);
     expect(use('oak', TileKind.Tree)).toBeNull();
   });
 

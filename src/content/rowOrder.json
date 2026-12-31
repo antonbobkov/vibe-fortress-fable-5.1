@@ -4406,5 +4406,9 @@
   {
     "table": "confirmations",
     "id": "c_sortie_artifacts"
+  },
+  {
+    "table": "hints",
+    "id": "hint_thief"
   }
 ]

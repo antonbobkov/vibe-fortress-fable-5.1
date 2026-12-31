@@ -34,7 +34,7 @@ import type { GameEvent } from '@core/events';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { MoverOptions } from '@core/pathfinding';
-import type { CoreServices, JobProducer, TickContext } from '@core/system';
+import type { ConstructionFloors, CoreServices, JobProducer, TickContext } from '@core/system';
 import { BODY_SLOTS, type EntityId, type Idx, type MovementClass, type TileIndex } from '@core/types';
 import { killCreature } from '@systems/health/tick';
 import { corridorAxis, corridorEnds, fallbackInwardSign, hatchCrossed, hatchEnds, hearthDoorstep, searchGateGrounds, searchGateSides, type GateGrounds, type GateSides } from './gate-sides';
@@ -1665,7 +1665,9 @@ export class BuildingStore {
     const mat = linkedRec?.material ?? used[0]?.material ?? (material !== 0 ? material : b.material);
     // 14 § Carry the hearth: a new hearth stands cold till the embers of the old one are laid in it.
     const cold = id === this.nextHearthId;
-    this.write(id, { state: cold ? 'ruined' : 'built', itemId, material: mat as Idx<'MaterialDef'>, settings: { ...b.settings, inputs: used, ...(cold ? { cold: 'waits' } : {}), ...(trap ? { trapLoaded } : {}), ...(row.tags.includes('cage') ? { occupantId: linkedRec?.occupantId ?? 0 } : {}) } });
+    // 14 § Constructions: the floor it stands on over a room, given back when it goes (03 § Tile transitions, `remove`).
+    const floor = CONSTRUCTION_KIND[row.id] === undefined ? -1 : this.floorOverRoom(b.origin);
+    this.write(id, { state: cold ? 'ruined' : 'built', itemId, material: mat as Idx<'MaterialDef'>, settings: { ...b.settings, inputs: used, ...(floor >= 0 ? { floor } : {}), ...(cold ? { cold: 'waits' } : {}), ...(trap ? { trapLoaded } : {}), ...(row.tags.includes('cage') ? { occupantId: linkedRec?.occupantId ?? 0 } : {}) } });
     const kind = CONSTRUCTION_KIND[row.id];
     if (kind !== undefined) {
       const terrain = this.host.services.terrain;
@@ -2632,12 +2634,33 @@ export class BuildingStore {
 
   /** The item a construction on a tile was built from (03's `remove` and collapse return it; D-050). */
   constructionItemAt(tile: TileIndex): string | null {
-    const id = this.covered.get(tile) ?? this.map.buildingAtTile(tile);
-    const b = id === 0 ? undefined : this.get(id);
-    if (b === undefined || b.state !== 'built' || this.row(b.type).category !== 'construction') return null;
-    const inputs = b.settings['inputs'] as { type: string }[] | undefined;
+    const inputs = this.constructionAt(tile)?.b.settings['inputs'] as { type: string }[] | undefined;
     return inputs?.[0]?.type ?? null;
   }
+
+  /** The material of a floor nobody built that has no wall under it (a room was dug beneath), or -1. */
+  private floorOverRoom(tile: TileIndex): number {
+    const { map } = this;
+    if (map.kindAt(tile) !== TileKind.Floor || map.hasFlag(tile, TileFlag.Constructed)) return -1;
+    const below = map.below(tile);
+    return below >= 0 && map.kindAt(below) === TileKind.Wall ? -1 : map.materialAt(tile);
+  }
+
+  /** The built construction that holds a tile, or undefined. */
+  private constructionAt(tile: TileIndex): { id: EntityId; b: Building } | undefined {
+    const id = this.covered.get(tile) ?? this.map.buildingAtTile(tile);
+    const b = id === 0 ? undefined : this.get(id);
+    return b === undefined || b.state !== 'built' || this.row(b.type).category !== 'construction' ? undefined : { id, b };
+  }
+
+  /** The floors constructions stand on where no wall is under them (03's `remove`, a break, a fire, a melt and a blast give them back). */
+  readonly floors: ConstructionFloors = {
+    at: (tile) => (this.constructionAt(tile)?.b.settings['floor'] as number | undefined) ?? -1,
+    keep: (tile, material) => {
+      const on = this.constructionAt(tile);
+      if (on !== undefined) this.write(on.id, { settings: { ...on.b.settings, floor: material } });
+    },
+  };
 
   /**
    * A construction whose tile was removed or collapsed is gone (`TilesChanged`). What stood on a built floor over a drop

@@ -31,7 +31,7 @@ describe('T-1570 who comes here', () => {
     const rest = block.slice(3 + beasts.length).join('\n');
     expect(rest).toMatch(/^Dangerous animals {3}\S/);
     expect(rest).toMatch(/\nOther animals {7}\S/);
-    expect(rest).toContain('\nBelow               not known\n\nNeighbours\nMountainhome        ');
+    expect(rest).toContain('\nBelow               not known\n\nNeighbors\nMountainhome        ');
     expect(lines.join('\n')).toContain('\nHow many raiders come, how soon, and which great beasts.\n');
     expect(lines.join('\n')).not.toMatch(/Wildlife|Gloam/);
   });

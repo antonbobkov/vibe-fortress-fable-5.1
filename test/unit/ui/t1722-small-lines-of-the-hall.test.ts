@@ -51,6 +51,12 @@ describe('T-1722 small lines of the hall', () => {
     expect(spring(49, true)).toEqual([['spirit'], 'No immigrants this season: hall spirit must reach 50 (now 49, Fine).']);
   });
 
+  it('a season without immigrants for the cap names the cap and the key that raises it (play-test 71)', () => {
+    const { w, say } = world('pt71-cap');
+    const cap = w.readers.of<ImmigrationReader>('21').cap();
+    expect(say({ type: 'ImmigrationSkipped', reason: 'cap' } as never)).toBe(`No immigrants this season: the population cap of ${cap} is reached: [p] raises it.`);
+  });
+
   it('says that a mule would starve where the grass lies under snow, or there is none', () => {
     const { w } = world('t1722-mule');
     const { map } = w;

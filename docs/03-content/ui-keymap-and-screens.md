@@ -314,6 +314,7 @@ The Orders panel's keys, beside the accelerators it shows (`ui-screens/panels.md
 | `[p]` | the order's priority |
 | `[f]` | the order's material |
 | `[w]` | an order that waits for the cloth kept for wounds: take it, or leave it again |
+| `Enter` | an order that waits for an ore seen and not marked: go to it on the map |
 | `Shift+↑` `Shift+↓` | move the order in its queue |
 
 The count keys take precedence over the speed keys only while an order is selected; with no order selected the order keys say "No order is selected: [n] adds one." and the count keys are the speed keys. In "Add order", a text field, letters, `Space` and `Backspace` edit the recipe filter, `0`–`9` type the quantity, `+` `=` `-` change it, `Tab` / `Shift+Tab` move between the fields, `←` `→` change the focused one, `Enter` adds the order and `Esc` closes it. The filter finds a recipe whose name holds its letters run together ("brewdr" finds Brew drink), case, apostrophes and hyphens aside; a space in it matches a break between words only, so "brew d" and "easy m" find Brew drink and Easy meal and "ew dr" finds Brew drink too. A space is typed one at a time and never first, and like every key the field takes it never reaches the pause key, so typing a recipe's name does not run a paused fortress. The material list uses the list keys of § Panels.
@@ -454,7 +455,7 @@ The building panel's keys (`ui-screens/panels.md` § Building). The panel opens 
 | Key | Action |
 |---|---|
 | `1` `2` `3` | log filter tabs |
-| `Enter` | go to the entry's place: centre, mark, its tile list |
+| `Enter` | go to the entry's place: center, mark, its tile list |
 | `[v]` | the view of the creature or item the entry names |
 
 A click on an entry chooses it and centres the map on its place, marked; a click on the chosen entry goes there as `Enter` does; a click on a creature's name in it inspects that creature (24 § Inspection, § Announcements and the log).
@@ -947,6 +948,8 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.thirsting_many` | "{n} dwarves are dying of thirst: {names}." |
 | `announce.starving_shut_in` | "{dwarf} is starving, shut in at ({x},{y},z{z}) with no way to food." |
 | `announce.thirsting_shut_in` | "{dwarf} is dying of thirst, shut in at ({x},{y},z{z}) with no way to drink." |
+| `announce.starving_forbidden` | "{dwarf} is starving: traffic is forbidden at ({x},{y},z{z}), the only way to food. Paint it normal: [d], Traffic." |
+| `announce.thirsting_forbidden` | "{dwarf} is dying of thirst: traffic is forbidden at ({x},{y},z{z}), the only way to drink. Paint it normal: [d], Traffic." |
 | `announce.shut_in.thirst` | "The drink is outside the locked doors: {n\|dwarf is\|dwarves are} thirsty. [m] [1] opens them; drink kept inside the hall, or a well, keeps them drinking." |
 | `announce.shut_in.hunger` | "The food is outside the locked doors: {n\|dwarf is\|dwarves are} hungry. [m] [1] opens them; food kept inside the hall keeps them eating." |
 | `announce.crop_heat` | "{zone}: the heat has stopped the {name} ({n} of {m} crops over {max}°C all day on average). It grows again when the heat breaks; rock 3 levels below the surface stays mild all year." |
@@ -1044,7 +1047,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_troll` | first `ThreatWarning` that names a ram or trollkin (a siege's, or a party's with a ram), with the warning | "Trollkin break doors, and a siege's ram breaks built walls too; raised bridges and rock hold. A metal door holds longest." |
 | `hint_siege` | first `ThreatWarning` of a siege, with the warning | "A siege is more than a squad can meet on open ground. Station the squads inside [m], behind your traps, and bring in what you would miss. [?] Later says more." |
 | `hint_picklock` | first `LockPicked` | "A picked lock is open, not broken: lock the door again. No picklock opens a metal door, and a war dog by the gate scares it off." |
-| `hint_sapper` | first `TunnelBroke` | "A sapper digs through soil, never rock or anything built: put the gate in rock, dig the moat down to rock, or line the soil with built walls. A tunnel that is heard shows on the map; post a squad at its mouth, and wall it up after." |
+| `hint_sapper` | first `ThreatWarning` that names sappers, with the warning; else the first `TunnelBroke` | "A sapper digs through soil, never rock or anything built: put the gate in rock, dig the moat down to rock, or line the soil with built walls. A tunnel that is heard shows on the map; post a squad at its mouth. When they are gone, build a wall on the tile inside it: it stays open till then." |
 | `hint_rockgnaw` | first `TunnelHeard` by a rockgnaw | "A rockgnaw gnaws through rock, but never through anything built. Its driver walks behind it: kill the driver and the beast turns on the goblins. Post a squad and an archer at the tunnel's mouth on the map, and keep a second line locked inside." |
 | `hint_deep` | first `VeinFound` deepsilver | "Deepsilver lies beside the Sea of Fire. Taking it wakes the Hollow. The threats panel shows the Deep gauge." |
 | `hint_magma` | first magma seen (`TilesDiscovered`) | "A forge over channeled magma needs no fuel. Build it of magma-safe stone." |
@@ -1098,12 +1101,13 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_born` | the fortress's first `AnimalBorn` (08 § Breeding), counting the young of its kind born that tick | "The hall's first young: {young}. Animals with a mate breed by themselves. [n] lists them." |
 | `hint_carving` | the first engraving finished (`JobCompleted` of an `engrave` job) | "A carving shows something that happened here: [k] on it reads it." |
 | `hint_stone` | the first workshop idle for want of a stone (`WorkshopBlocked`) while the fortress has none, after its line | "Not every tile of rock gives a stone: about three in ten do. Dig on." |
-| `hint_ore` | the first workshop idle for want of ore (`WorkshopBlocked`; a smelter, or the mason's workshop that works the smelter out), after its line, or the first search in Orders that says ore is needed, or a day from summer of Year 1 on (its first look at midnight) in a hall that has dug rock, has seen no ore of iron or copper (a boulder of it on the grass does not count) and has been told of none; `{seen}` names, of the rocks seen so far, those that may hold iron and copper (the hosts of [minerals-and-metals.md](minerals-and-metals.md) § Ores), or says that none does | "Ore runs in veins, and in a wall it shows in a colour of its own; [k] names it. {seen} Cut a stair four levels down and a narrow tunnel from it to each side: a miner notices iron and copper some ten tiles off, says which way, and marks the spot. Some levels farther down lie the caverns: [t] says how deep." |
+| `hint_ore` | the first workshop idle for want of ore (`WorkshopBlocked`; a smelter, or the mason's workshop that works the smelter out), after its line, or the first search in Orders that says ore is needed, or a day from summer of Year 1 on (its first look at midnight) in a hall that has dug rock, has seen no ore of iron or copper (a boulder of it on the grass does not count) and has been told of none; `{seen}` names, of the rocks seen so far, those that may hold iron and copper (the hosts of [minerals-and-metals.md](minerals-and-metals.md) § Ores), or says that none does | "Ore runs in veins, and in a wall it shows in a color of its own; [k] names it. {seen} Cut a stair four levels down and a narrow tunnel from it to each side: a miner notices iron and copper some ten tiles off, says which way, and marks the spot. Some levels farther down lie the caverns: [t] says how deep." |
 | `hint_anvil` | from day 20 of winter until the Mountainhome's caravan is due (spring, before `CARAVAN_DAY_MIN`, from year 2), in a hall with no forge, no anvil and none asked for | "A forge wants an anvil, and an anvil is made only at a forge. The hall has none. The Mountainhome's caravan comes early in spring, and no other brings one: [c] asks for it before they set out." |
 | `hint_master` | from the autumn of Year 2 on, in a hall of 12 dwarves or more in which nobody has level 5 in a making skill (10 § Inspiration), hourly | "Nobody here is on the way to master a craft, and only a dwarf who knows one well has ideas for great works. Work makes a master: a standing order at a workshop, the same craft day after day. [w] on the workshop gives it one worker." |
 | `hint_ore_sign` | the first `OreNoticed`, after its line | "Follow the word: a stair to that level first, then a narrow tunnel to that side. Within three tiles a miner speaks again. [k] on the marked spot repeats the word." |
 | `hint_shallow_farm` | a farm plot in the dark lies where a clear winter night is under what every cave crop bears (2°C) | "A cave farm so near the surface stands still in winter: under 2°C nothing grows. Three levels down it stays warm all year, and a farm there needs soil, or mud from water let in." |
 | `hint_no_room` | DayPassed: at least ROOM_WAIT_IDLE dwarves idle and ROOM_WAIT_THINGS things lying about (fewer in a small hall, 11 § Hauling) that every stockpile taking them has no room for, naming the kinds with the most | "{idle} dwarves are idle, and {things} things lie about for want of room (most: {kinds}). Every stockpile that takes them is full. Lay another [z], or let one have bins: a bin holds many things on one tile." |
+| `hint_thief` | first `ThiefEscaped` of a thief (not of raiders or bandits), after its line | "A dwarf sees a thief only 6 tiles off, a dog trained for war or the hunt 10. Keep such a dog at the gate, or lock the door: a locked door stops a thief." |
 
 `hint_starving`'s `{food}` is what the fortress could eat now, read when the hint shows, as clauses joined by "; " in this order and only those that hold (`ui.starving_hint.*`, § Announcement strings):
 

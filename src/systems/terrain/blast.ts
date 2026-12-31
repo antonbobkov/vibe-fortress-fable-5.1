@@ -45,7 +45,7 @@ import {
   MISFIRE_SKILL_CAP,
   MISFIRE_SLAB_PERMILLE,
 } from './constants';
-import { burnableTile, floorUnderConstruction } from './rules/transitions';
+import { burnableTile } from './rules/transitions';
 import type { ItemsReader } from '@systems/items';
 
 /** The rng stream every blast and misfire roll draws on, so digging draws the same numbers as before. */
@@ -472,7 +472,7 @@ export function detonate(core: TerrainCore, request: BlastSpec, ctx: TickContext
     // The lowest level becomes floor: of the tile's own rock, or of the ground under what stood on
     // it (a plant, a construction). A built floor over open air goes with the blast.
     let floorMaterial = material;
-    if (plant || built) floorMaterial = floorUnderConstruction(map, t);
+    if (plant || built) floorMaterial = core.floorUnder(t);
     // A stair down on the lowest level keeps its way down: a blast opens what is above the stairwell
     // and fills nothing in (a gatehouse's stair to the halls survives a charge at its door).
     if (map.zOf(t) === bottom && (kind === TileKind.StairsDown || kind === TileKind.StairsUpDown)) changes.push({ tile: t, kind: TileKind.StairsDown, material, clear });

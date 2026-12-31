@@ -233,6 +233,8 @@ gh run download <run id> -D <folder>
 node scripts/halls-compare.mjs <base's folder> new <change's folder> new
 ```
 
+With `W_NEEDS=1` a hall also writes down who goes without drink or food and what they can reach (`needs-<hall>.jsonl`, `test/perf/need-watch.ts`), and keeps the saves of the fourteen days before a death of thirst or hunger; `W_NEEDS_SAVES=410-440` keeps those of the days named.
+
 The halls of the base are p0-1, p0-2, p1-1, p1-2, p2-1, p2-2, p2-3, p3-1, p3-2, p4-1, p4-2 and p4-3. The base is run 52756220690 (2026-12-30), tree `67a18e944`; its other tree played the same worlds to the last hash. Against the base before it, run 52632014901 on `708284a69` ([2026-12-29](../../reports/audits/2026-12-29-new-base.md)), nothing moved that a sweep can show: 14.1 dead a hall against 14.5 (-6.7 to +4.0). The older one was played with the script before it let out whoever is shut in a sapper's tunnel, so a change on the newer script is not set against it. A commit plays the script it holds itself; to play an older commit with the newer script, lay the newer `test/scenarios/` over it on a branch of its own and name that commit in `W_GAMES`. Two sweeps of the same seeds part company at the first changed roll, and one lost hall moves the deaths of all twelve by 50 to 100, so the change is given with the middle 95 of 100 of 10,000 draws of whole halls, and an interval that holds zero says that nothing was shown, not that nothing changed. What only a fight decides is measured better by the same fight fought again. Ticks are compared only between games of one run, played in the same jobs.
 
 ### The breakers probe

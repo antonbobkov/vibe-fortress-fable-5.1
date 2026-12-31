@@ -174,7 +174,7 @@ export class Fire {
     const kind = map.kindAt(i);
     const terrain = ctx.terrain;
     if (map.hasFlag(i, TileFlag.Constructed)) {
-      const floor = floorUnderConstruction(map, i);
+      const floor = terrain.floorUnder?.(i) ?? floorUnderConstruction(map, i);
       terrain.setFlag(i, TileFlag.Constructed, false);
       if (floor >= 0) terrain.setKind(i, TileKind.Floor, floor);
       else terrain.setKind(i, TileKind.Open, 0);

@@ -243,7 +243,7 @@ describe('08 § Habits, signal', () => {
     w.step(1);
     expect(w.events('SentryCalled')[0]).toMatchObject({ species: 'goose', cause: 'hidden', targetId: thief });
     expect(w.game.world.entities.get(thief, C.Hostile)?.spotted).toBe(true);
-    expect(said(log)).toMatch(/alert: The grey geese are honking by .*: something hides there\./u);
+    expect(said(log)).toMatch(/alert: The gray geese are honking by .*: something hides there\./u);
     killCreature(health(w), thief, 'killed');
     w.step(620);
     const before = w.events('SentryCalled').length;
@@ -251,7 +251,7 @@ describe('08 § Habits, signal', () => {
     w.step(1);
     const call = w.events('SentryCalled').slice(before).find((e) => e['cause'] === 'stranger')!;
     expect(call).toMatchObject({ who: 'caravan', civ: 'hillfolk' });
-    expect(said(log)).toContain('note: The grey geese are honking. It is the Hillfolk caravan.');
+    expect(said(log)).toContain('note: The gray geese are honking. It is the Hillfolk caravan.');
     const woken = registry.table<ThoughtDef>('thoughts').byId('woken_by_geese') as ThoughtDef;
     expect(eventPredicate(woken, call, registry)).toBe(true);
     const sleeper = w.spawnDwarf({ at: w.index(22, 22, Z) });

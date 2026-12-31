@@ -188,8 +188,8 @@ Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `st
 | `guest_at_the_grave` | "They came all that way to sit by one of ours." | +3 | 168 | linear | 1 | social | (no thought: of a save with a visitor) |
 | `guest_took_the_dead` | "They had to come and fetch their own dead." | −3 | 168 | linear | 1 | grief | (no thought: of a save with a visitor) |
 | `guest_robbed_us` | "We gave them supper, and they took it with them." | −3 | 120 | linear | 1 | social | (no thought: of a save with a visitor) |
-| `guest_feast_great` | "The neighbours found nothing to say." | +5 | 336 | linear | 1 | pride | (no thought: of a save with a visitor) |
-| `guest_feast_poor` | "The neighbours were very polite about it." | −3 | 168 | linear | 1 | pride | (no thought: of a save with a visitor) |
+| `guest_feast_great` | "The neighbors found nothing to say." | +5 | 336 | linear | 1 | pride | (no thought: of a save with a visitor) |
+| `guest_feast_poor` | "The neighbors were very polite about it." | −3 | 168 | linear | 1 | pride | (no thought: of a save with a visitor) |
 | `guest_fought` | "They put down the cup and stood with us." | +5 | 336 | linear | 1 | social | (no thought: of a save with a visitor) |
 | `guest_died` | "They came as a guest, and died here." | −3 | 96 | linear | 1 | social | (no thought: of a save with a visitor) |
 | `goblin_said_thanks` | "She said thank you. That made it worse." | −1 | 72 | linear | 1 | none | (no thought: of a save with a visitor) |
@@ -232,11 +232,11 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 
 | id | text | value | hours | decay | cap | group | trigger |
 |---|---|---|---|---|---|---|---|
-| `dwarf_died` | "One of us died." | −5 | 168 | halflife | 3 | loss | `CreatureDied` (everyone) |
+| `dwarf_died` | "One of us died." | −5 | 168 | halflife | 3 | loss | `CreatureDied` of a fortress dwarf (everyone) |
 | `friend_died` | "My friend is dead." | −15 | 336 | halflife | 2 | loss | `CreatureDied` friend (10 source) |
 | `they_raised_my_friend` | "They got {name} up again. That was not {name}." | −4 | 48 | halflife | 1 | loss | `Raised` a dead dwarf, friends of the dead |
 | `pet_died` | "My pet died." | −10 | 168 | halflife | 1 | loss | `CreatureDied` pet owner |
-| `child_died` | "A child died." | −10 | 336 | halflife | 1 | loss | `CreatureDied` child (everyone) |
+| `child_died` | "A child died." | −10 | 336 | halflife | 1 | loss | `CreatureDied` of a fortress child (everyone) |
 | `saw_death` | "Watched someone die." | −4 | 72 | halflife | 2 | fear | `CreatureDied` within 8 tiles and line of sight, fortress creature |
 | `shot_one_of_ours` | "I shot one of ours." | −4 | 72 | halflife | 2 | loss | `AttackResolved` a missile gone astray that hurt a dwarf of the hall, the shooter |
 | `killed_one_of_ours` | "It was my shot that killed {name}." | −12 | 504 | halflife | 2 | loss | `KillRecorded` with `mistake`, a dwarf, the shooter |

@@ -124,7 +124,7 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
     // T-1729: "Colours and marks" stands on top; the terrain comes after it.
     const all = surface(40, 400);
     drawHelpPanel(all, { col: 0, row: 0, cols: 40, rows: 400 }, game.fortress.help);
-    expect(rowsOf(all.lines())[2]).toBe('Colours and marks');
+    expect(rowsOf(all.lines())[2]).toBe('Colors and marks');
     const terrain = rowsOf(all.lines()).indexOf('Terrain') - 2;
     game.fortress.help.scroll = terrain;
     drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 31 }, game.fortress.help);

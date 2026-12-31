@@ -70,6 +70,9 @@ describe('a kill order that cannot start', () => {
     s.w.movement.teleport(s.beast.id, at);
     s.w.step(1);
     expect(s.order()).toBe(`The Hearthguard cannot reach the hill giant: ${what}`);
+    // No door holds them: they are not shut in (play-test 71).
+    s.w.step(2);
+    expect(now(s)).toBe('Now: 2 with no way there');
   });
 
   it('one on a ledge of ground they do walk to is up there, however far under them that ground lies', () => {

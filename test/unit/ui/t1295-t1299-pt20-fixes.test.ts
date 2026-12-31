@@ -14,6 +14,7 @@ import type { ReaderSet } from '@core/readers';
 import { computeLayout } from '@render/cellbuffer';
 import type { CombatReader } from '@systems/combat';
 import type { ComingParty, ThreatsReader } from '@systems/threats';
+import { SPOT_RADIUS, SPOT_RADIUS_DOG } from '@systems/threats/constants';
 import { AnnouncementLog } from '@ui/announcements';
 import { HintEngine } from '@ui/hints';
 import type { PanelContext } from '@ui/panels/context';
@@ -106,6 +107,38 @@ describe('T-1295 a fortification says its rule', () => {
     warn('siege');
     warn('siege');
     expect(log.lines.filter((l) => l.text.includes('more than a squad can meet on open ground'))).toHaveLength(1);
+  });
+
+  it('play-test 71: a warning that names sappers says what stops them, a day before the first tunnel', () => {
+    const w = new TestWorld({ seed: 'pt71-sapper-hint', embark: 'none' });
+    const log = new AnnouncementLog(strings, w.game.registry, defaultUiState(0));
+    const ui = defaultUiState(0);
+    const hints = new HintEngine(w.game.registry, ui, log);
+    const warn = (breakers: string[]): void => hints.onEvents([{ type: 'ThreatWarning', kind: 'raid', civ: 'gloam', sizeBand: 'horde', edge: 'east', breakers } as unknown as GameEvent], w.readers);
+    warn(['picklock']);
+    expect(ui.hintsShown).not.toContain('hint_sapper');
+    warn(['sapper']);
+    warn(['sapper']);
+    expect(log.lines.filter((l) => l.text.includes('A sapper digs through soil, never rock'))).toHaveLength(1);
+  });
+});
+
+describe('play-test 71 the first theft', () => {
+  it('says what sees a thief and what stops it, with the radii the rule has; raiders\' loot says nothing of it', () => {
+    const hinted = (purpose: string): string[] => {
+      const w = new TestWorld({ seed: 'pt71-thief-hint', embark: 'none' });
+      const log = new AnnouncementLog(strings, w.game.registry, defaultUiState(0));
+      const hints = new HintEngine(w.game.registry, defaultUiState(0), log);
+      const partyId = w.game.world.entities.create('party');
+      w.game.world.entities.add(partyId, C.Party, {
+        civ: 'gloam', purpose, members: [], leaderId: 0, state: 'gone', goalTile: 0, goalEntity: 0, arrivedTick: 0, stateSince: 0, loot: [], edge: 'n', size: 1,
+      } as unknown as Party);
+      hints.onEvents([{ type: 'ThiefEscaped', id: 0, partyId, itemId: 0, itemType: 'ring', material: 'gold', count: 1 }, { type: 'HourPassed', hour: 0 }] as unknown as GameEvent[], w.readers);
+      return log.lines.map((l) => l.text).filter((text) => text.includes('sees a thief'));
+    };
+    expect(hinted('thief')).toHaveLength(1);
+    expect(hinted('thief')[0]).toContain(`${SPOT_RADIUS} tiles off, a dog trained for war or the hunt ${SPOT_RADIUS_DOG}.`);
+    expect(hinted('raid')).toEqual([]);
   });
 });
 
