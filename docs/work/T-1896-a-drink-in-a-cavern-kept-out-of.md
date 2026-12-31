@@ -1,4 +1,4 @@
-# T-NEW — A thirsty dwarf in shelter sets out for water in a cavern that is kept out of, again and again
+# T-1896 — A thirsty dwarf in shelter sets out for water in a cavern that is kept out of, again and again
 
 **Source:** [the tick after an alarm](../../reports/audits/2026-12-31-the-tick-after-an-alarm.md) · **Kind:** fault · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
 

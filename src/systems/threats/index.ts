@@ -529,7 +529,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       severity: 'danger',
       stringKey: 'announce.monster_emerged',
     });
-    ctx.register.announcement('HollowAtDoor', { severity: 'alert', stringKey: 'announce.hollow_at_door' });
+    ctx.register.announcement('HollowAtDoor', { severity: 'danger', stringKey: 'announce.hollow_at_door' });
     ctx.register.announcement('BarrowUnkept', { severity: 'note', stringKey: 'announce.barrow.unkept' });
     ctx.register.announcement('RestlessRose', {
       severity: 'alert',

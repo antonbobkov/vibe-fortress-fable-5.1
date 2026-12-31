@@ -32,7 +32,7 @@ import { MINING_STONE_DROP_PERMILLE } from '@systems/terrain/constants';
 import { brewByMaterial, cheapestMaterials, CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, KEPT_FOR_NAME, leaveNamed, qualityForRoll, recipeInputFilter, TRIAL_PREFIX, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
 import type { ItemFilter } from '@systems/items/search';
 import { keptDressings } from '@systems/health/supplies';
-import { type ItemsReader, leaveByName, type RotOutlook, STOCKPILE_PRESETS } from '@systems/items';
+import { type ItemsReader, leaveByName, leftByName, type RotOutlook, STOCKPILE_PRESETS } from '@systems/items';
 import type { TradeReader } from '@systems/trade';
 import type { JobsReader } from '@systems/jobs';
 import type { DwarvesReader } from '@systems/dwarves';
@@ -68,8 +68,9 @@ export function chainText(strings: Strings, parts: readonly string[], conjunctio
   return parts.reduce((rest, last, i) => (i === 0 ? last : strings.get(`ui.list.${conjunction}`, { rest, last })), '');
 }
 
-/** A lower-case noun with its indefinite article: "an ember newt" (`ui.article.an`, before a vowel), "a boar" (`ui.article.a`). */
+/** A lower-case noun with its indefinite article: "an ember newt" (`ui.article.an`, before a vowel), "a boar" (`ui.article.a`); "the Hollow Maw" has its own. */
 export function withArticle(strings: Strings, noun: string): string {
+  if (/^the /i.test(noun)) return noun;
   return strings.get(/^[aeiou]/i.test(noun) ? 'ui.article.an' : 'ui.article.a', { noun });
 }
 
@@ -647,7 +648,7 @@ export function whimOrder(registry: Registry, whimId: string, readers: ReaderSet
   const pieces: WhimOrder['pieces'][number][] = [];
   let ordered = 0;
   for (const item of [row.item, row.also]) {
-    if (item === undefined || !items.has(item) || (row.kind === 'room' && whimInPlace(whimId, item, readers))) continue;
+    if (item === undefined || !items.has(item) || (row.kind === 'room' && (whimInPlace(whimId, item, readers) || whimPlanned(registry, whimId, item, readers)))) continue;
     if (readers.has('13') && readers.of<ItemsReader>('13').countAvailable({ type: items.index(item), minQuality: quality }) > 0) continue;
     const makes = (recipe: WorkshopRecipe | undefined): boolean => recipe?.outputs.some((o) => o.item === item) === true;
     if (orders.allOrders().some(({ order }) => order.forWish !== undefined && makes(orders.recipe(order.recipe)))) { ordered += 1; continue; }
@@ -793,7 +794,7 @@ export function whimToPlace(registry: Registry, whimId: string, strings: Strings
   const items = registry.table('items');
   const parts: string[] = [];
   for (const id of [row.item, row.also]) {
-    if (id === undefined || !items.has(id)) continue;
+    if (id === undefined || !items.has(id) || whimPlanned(registry, whimId, id, readers)) continue;
     const n = readers.of<ItemsReader>('13').countAvailable({ type: items.index(id), ...(row.quality === undefined ? {} : { minQuality: row.quality }),
       ...(row.material === undefined ? {} : { materialId: registry.table('materials').index(row.material) }) });
     // Of a quality, the pieces themselves: "a fine yew table", so the player knows which of the tables it is.
@@ -803,15 +804,22 @@ export function whimToPlace(registry: Registry, whimId: string, strings: Strings
   return listText(strings, parts, 'and');
 }
 
+/** What a `room` wish still waits for, each as the stock counts it: the pieces neither in place nor set down already; none for another wish, or a bed made up. */
+export function whimWaitsFor(registry: Registry, whimId: string, readers: ReaderSet): { readonly item: string; readonly type: number; readonly minQuality?: number; readonly materialId?: number }[] {
+  const row = whimRow(registry, whimId);
+  if (row === undefined || row.kind !== 'room' || row.bedding !== undefined) return [];
+  const items = registry.table('items');
+  return [row.item, row.also].flatMap((item) => (item === undefined || !items.has(item) || whimInPlace(whimId, item, readers) || whimPlanned(registry, whimId, item, readers) ? [] : [{
+    item, type: items.index(item), ...(row.quality === undefined ? {} : { minQuality: row.quality }),
+    ...(row.material === undefined ? {} : { materialId: registry.table('materials').index(row.material) }),
+  }]));
+}
+
 /** The first item {@link whimToPlace} names, with the material the wish asks for (0: any), for the Units list's `[p]`; null for none. */
 export function whimPlaceItem(registry: Registry, whimId: string, readers: ReaderSet): { readonly item: string; readonly material: number } | null {
-  const row = whimRow(registry, whimId);
-  if (row === undefined || row.kind !== 'room' || row.bedding !== undefined || !readers.has('13')) return null;
-  const items = registry.table('items');
-  const material = row.material === undefined ? 0 : registry.table('materials').index(row.material);
-  const item = [row.item, row.also].find((id) => id !== undefined && items.has(id) && !whimInPlace(whimId, id, readers) &&
-    readers.of<ItemsReader>('13').countAvailable({ type: items.index(id), ...(row.quality === undefined ? {} : { minQuality: row.quality }), ...(material === 0 ? {} : { materialId: material }) }) > 0);
-  return item === undefined ? null : { item, material };
+  if (!readers.has('13')) return null;
+  const next = whimWaitsFor(registry, whimId, readers).find(({ item: _item, ...filter }) => readers.of<ItemsReader>('13').countAvailable(filter) > 0);
+  return next === undefined ? null : { item: next.item, material: next.materialId ?? 0 };
 }
 
 /** Where a `room` wish wants its piece: a free tile of that room, the nearest to its middle; -1 for no such room. */
@@ -862,6 +870,21 @@ function whimInPlace(whimId: string, item: string, readers: ReaderSet): boolean 
   return view?.id === whimId && view.pieces?.some((piece) => piece.item === item && piece.inPlace >= view.count) === true;
 }
 
+/** What the season's `room` wish asks of a building type is set down already, planned or being built: a piece of the quality and the material asked for. */
+function whimPlanned(registry: Registry, whimId: string, item: string, readers: ReaderSet): boolean {
+  const row = whimRow(registry, whimId);
+  if (row === undefined || !readers.has('13') || !readers.has('14')) return false;
+  const buildings = readers.of<BuildingsReader>('14');
+  const material = row.material === undefined ? 0 : registry.table('materials').index(row.material);
+  const planned = buildings.byType(item).filter((id) => {
+    const view = buildings.get(id);
+    if (view === undefined || (view.state !== 'planned' && view.state !== 'constructing')) return false;
+    const piece = readers.of<ItemsReader>('13').get(Number(view.settings['pieceId'] ?? 0) as EntityId);
+    return (row.quality === undefined || (piece?.quality ?? 0) >= row.quality) && (material === 0 || (piece?.material ?? view.settings['materialChoice']) === material);
+  });
+  return planned.length >= row.count;
+}
+
 /**
  * What is in the way of a `room` wish though it stands: a piece that would answer it outside the zone it counts in,
  * as the line says it: `thing` "a fine yew table", where it stands, `place` "the dining hall and the hearth's room". Null for none.
@@ -900,7 +923,7 @@ export function whimToMake(registry: Registry, whimId: string, readers: ReaderSe
   const view = readers.has('10') ? readers.of<DwarvesReader>('10').whim() : null;
   if (row?.kind !== 'room' || row.bedding !== undefined || view === null || view.id !== whimId || view.pieces === undefined || !readers.has('13')) return true;
   const items = registry.table('items');
-  return view.pieces.some((p) => p.inPlace < view.count && p.elsewhere.length === 0 && items.has(p.item) && readers.of<ItemsReader>('13').countAvailable({ type: items.index(p.item),
+  return view.pieces.some((p) => p.inPlace < view.count && p.elsewhere.length === 0 && items.has(p.item) && !whimPlanned(registry, whimId, p.item, readers) && readers.of<ItemsReader>('13').countAvailable({ type: items.index(p.item),
     ...(row.quality === undefined ? {} : { minQuality: row.quality }), ...(row.material === undefined ? {} : { materialId: registry.table('materials').index(row.material) }) }) === 0);
 }
 
@@ -1060,12 +1083,12 @@ export function cagedInStock(readers: ReaderSet, material = 0): number {
 }
 
 /** Units of a building input in stock, every alternative counted (13 `countAvailable`). */
-export function inputUnits(readers: ReaderSet, match: string): number {
+export function inputUnits(readers: ReaderSet, registry: Registry, match: string): number {
   const b = buildingsOf(readers);
   const it = readers.has('13') ? readers.of<ItemsReader>('13') : null;
   if (b === null || it === null) return 0;
   const types = b.inputTypes(match);
-  return types.length === 0 ? 0 : it.countAvailable({ types });
+  return types.length === 0 ? 0 : it.countAvailable(leaveByName(registry, it, { types }));
 }
 
 /** The soil depth of each site spec, from the site summary the world map shows (03 stage 3). */
@@ -1185,7 +1208,7 @@ export function sourceOf(env: MessageEnv, itemIds: readonly string[]): { where: 
     b !== null && (row.inputs ?? []).some((input) => b.inputTypes(input.match).some((t) => wantedTypes.has(t)));
   const built = (row: BuildingInputsRow): boolean => b !== null && b.byType(row.id).some((id) => b.get(id)?.state === 'built');
   const buildable = (row: BuildingInputsRow): boolean =>
-    (row.inputs ?? []).every((input) => inputUnits(env.readers, input.match) >= (input.count === 'tiles' ? 1 : input.count));
+    (row.inputs ?? []).every((input) => inputUnits(env.readers, env.registry, input.match) >= (input.count === 'tiles' ? 1 : input.count));
   const listed = buildingRows.ids().filter((id) => makers.has(id)).map((id) => buildingRows.byId(id))
     .filter((row): row is BuildingInputsRow => row !== undefined && (!takes(row) || built(row) || buildable(row)));
   const stone = itemIds.some((id) => /^stone\/(raw|block)$/.test(items.byId(id)?.category ?? ''));
@@ -1428,6 +1451,16 @@ function filterItemIds(registry: Registry, filter: Readonly<Record<string, unkno
   const category = filter['category'];
   if (ids.length === 0 && typeof category === 'string') return registry.table<{ id: string; category?: string }>('items').ids().filter((id) => registry.table<{ id: string; category?: string }>('items').byId(id)?.category === category);
   return ids.map((i) => items.byIndex(i)?.id ?? '').filter((id) => id !== '');
+}
+
+/** 12 § Scarce materials, Only by name: the materials in stock that a filter would take, and leaves because it does not name them. */
+function byNameInStock(registry: Registry, items: ItemsReader, filter: ItemFilterLike): string[] {
+  const left = filter.excludeMaterialIds;
+  if (left === undefined) return [];
+  const all: ItemFilterLike = { ...filter };
+  delete all.excludeMaterialIds;
+  const materials = registry.table<NamedRow>('materials');
+  return leftByName(registry, items, all).filter((m) => left.includes(m)).map((m) => materials.byIndex(m)?.name ?? '');
 }
 
 /** An item filter as 13's `countAvailable` takes it. */
@@ -1698,7 +1731,9 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): JobBlockText {
             : source.where === '' ? text : s.get('ui.block.order_at', { text, where: source.where });
           // 14 § Zones, Another kind of bed: one is to be made, and others lie in stock.
           const beds = job.target?.kind === 'building' ? otherBedsFor(env, job.target.ref) : null;
-          return beds === null ? made : `${made.replace(/\.$/, '')}. ${beds.text}`;
+          const said = beds === null ? made : `${made.replace(/\.$/, '')}. ${beds.text}`;
+          const named = it === null ? [] : byNameInStock(env.registry, it, filter as ItemFilterLike);
+          return named.length === 0 ? said : s.get('ui.jobs.reason.by_name', { text: said.replace(/\.$/, ''), material: listText(s, named, 'and') });
         },
       };
     }

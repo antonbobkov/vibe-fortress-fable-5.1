@@ -52,11 +52,13 @@ export const WAY_WORD_TILES = 12;
  * blow of it has come for this many ticks (a day); its first death pauses, the later ones do not.
  */
 export const FIGHT_QUIET_TICKS = 1200;
-/** `24`: A blow this many tiles or fewer (a level counting two) from a fight's last one is of that fight; one farther off, by a foe of no party in it, is a fight of its own. */
+/** `24`: The tiles a level counts for how far a blow lies from another, or a soldier from his post: sight reaches 14 tiles, or two levels (16 § Targeting). */
+export const FIGHT_LEVEL_TILES = 7;
+/** `24`: A blow this many tiles or fewer (a level counting `FIGHT_LEVEL_TILES`) from a fight's last one is of that fight; one farther off, by a foe of no party in it, is a fight of its own. */
 export const FIGHT_NEAR_TILES = 28;
 /** `16` § Squads: The military panel says that a kill order's squad comes one by one when its last is this many steps behind its first. */
 export const ONE_BY_ONE_STEPS = 24;
-/** `24`: A soldier on duty this near his squad's station (a level counting two) fights at his post: his sight. */
+/** `24`: A soldier on duty this near his squad's station (a level counting `FIGHT_LEVEL_TILES`) fights at his post: his sight. */
 export const GUARD_TILES = 14;
 
 /** A `FireStarted` within this many ticks of a `LightningStrike` on its tile is that strike's fire (two materials ticks). */
@@ -330,6 +332,8 @@ export const ROOM_WAIT_IDLE_SHARE = 1 / 3;
 export const ROOM_WAIT_THINGS_EACH = 6;
 /** The drink line and the stock bar's colour: the hall's drink is below this many days of its drinking. */
 export const DRINK_LOW_DAYS = 5;
+/** 24 § Announcements and the log, Drink runs low: the day of autumn from which water that freezes in winter no longer counts as water in reach. */
+export const DRINK_FROST_DAY = 14;
 /** Days one drink slakes one dwarf, by the UI's drink line (a drink takes the thirst of two and a half days; 12's kept food counts three). */
 export const DRINK_DAYS_PER_ITEM = 3;
 /** 13 § Rot: the stocks panel counts, and the alert warns of, food that rots within this many days (24 § Panels). */

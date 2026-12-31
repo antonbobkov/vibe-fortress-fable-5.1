@@ -24,6 +24,8 @@ export interface RoomSite {
   taken(i: TileIndex): boolean;
   /** Open ground that the dwarves can come to, or that is still to be opened. */
   reached(i: TileIndex): boolean;
+  /** Ground under the open sky. */
+  sky?(i: TileIndex): boolean;
   /** Digging it lets deep water or magma in. */
   wet(i: TileIndex): boolean;
   /** Floor that may bear the zone and has no zone yet. */
@@ -184,7 +186,11 @@ function chooseDoor(site: RoomSite, r: RoomRect, choice: RoomChoice): RoomDoor |
   for (const side of ROOM_SIDES) {
     const door = doorOn(site, r, side, middleOf(r, side), false);
     if (door === null) continue;
-    const cost = (door.hung ? 0 : 1000) + (door.way ? 0 : 100) + door.passage.length * 10 + Math.abs(door.offset - middleOf(r, side));
+    // Of two ways as short, the one into the hall before the one out of doors.
+    const [dx, dy] = STEP[side];
+    const from = site.map.unpack(door.tile);
+    const way = at(site.map, from.x + dx * (door.passage.length + 1), from.y + dy * (door.passage.length + 1), r.z);
+    const cost = (door.hung ? 0 : 1000) + (door.way ? 0 : 100) + door.passage.length * 10 + (way >= 0 && site.sky?.(way) === true ? 5 : 0) + Math.abs(door.offset - middleOf(r, side));
     if (best === null || cost < best.cost) best = { door, cost };
   }
   if (best !== null) return best.door;

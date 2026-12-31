@@ -1,7 +1,7 @@
 # The tick after an alarm
 
 The tick after a Hearth alarm in the Year 12 hall takes 34 ms where it took 60: 43% less. The aim of
-[T-1891](../../docs/work/T-1891-the-tick-after-an-alarm.md) was half, so it is just missed. The 300 ticks that follow take 18% less. The world is the same to the hash.
+[T-1891](../../docs/archive/tasks/T-1891-the-tick-after-an-alarm.md) was half, so it is just missed. The 300 ticks that follow take 18% less. The world is the same to the hash.
 
 ## Before and after
 

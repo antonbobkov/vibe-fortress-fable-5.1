@@ -304,7 +304,8 @@ test('T-439 tutorial: offered on the first New world, skipped and ended by the b
   await page.keyboard.press('n');
   await expect.poll(() => screenOf(page)).toBe('confirm');
   await expect.poll(() => textOf(page)).toContain('Is this your first fortress?');
-  await page.keyboard.press('y');
+  // T-1892: Yes is lit, so Enter plays it.
+  await page.keyboard.press('Enter');
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
   await expect.poll(() => step(page)).toBe('view');
   // A click on the box's skip button, then the skip key.

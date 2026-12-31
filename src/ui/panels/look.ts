@@ -202,21 +202,21 @@ export type { LookTarget } from './look-links';
 /** Where a click on a tile stops (24 § Inspection, the click ladder): one thing, the tile list, or the bare tile. */
 export type LookRung = LookTarget | { readonly kind: 'list' } | { readonly kind: 'tile' };
 
-/** The buildings one comes to work, not to look at: a click finds them under the goods that lie on them. */
+/** The buildings one comes to work, not to look at, as every workshop is: a click finds them under the goods that lie on them, which the graphical map hides. */
 const WORKED: readonly string[] = ['door', 'hatch', 'lever', 'pressure_plate'];
 
-/** The built door, hatch, lever or plate of a tile the fortress has seen, else 0. */
+/** The built door, hatch, lever, plate or workshop of a tile the fortress has seen, else 0. */
 function workedAt(readers: ReaderSet, i: TileIndex): EntityId {
   if (!has(readers, '14') || !discovered(readers, i)) return 0;
   const b = readers.of<BuildingsReader>('14');
   const id = b.at(i);
   const view = id === 0 ? undefined : b.get(id);
-  return view?.state === 'built' && WORKED.includes(view.typeId) ? id : 0;
+  return view?.state === 'built' && (WORKED.includes(view.typeId) || readers.entities.has(id, C.Workshop)) ? id : 0;
 }
 
 /**
  * The click ladder of 24 § Inspection: the creature the map shows there (several: the tile list),
- * else a door, hatch, lever or plate, else the loose item (several: the tile list), else any other
+ * else a door, hatch, lever, plate or workshop, else the loose item (several: the tile list), else any other
  * building, else the zone, else the bare tile. An undiscovered tile is bare: it gives nothing away.
  */
 export function clickRung(readers: ReaderSet, i: TileIndex): LookRung {

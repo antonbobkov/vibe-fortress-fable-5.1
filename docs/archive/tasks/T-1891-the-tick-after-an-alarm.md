@@ -1,6 +1,8 @@
 # T-1891 — The tick after an alarm, in a very old hall
 
-**Source:** [the speed of large halls again](../../reports/audits/2026-12-30-speed-again.md) · **Kind:** speed · **Severity:** low · **Size:** M · **Needs:** nothing · **Status:** done
+**Closed:** 2026-12-31.
+
+**Source:** [the speed of large halls again](../../../reports/audits/2026-12-30-speed-again.md) · **Kind:** speed · **Severity:** low · **Size:** M · **Needs:** nothing · **Status:** done
 
 A hall of Year 12 with 106 dwarves (save `s32-sp2-y12` of play-test 63) stands still for a moment when Hearth is sounded. Most of that is
 mended. What is left is the tick after it, and it is as old as the rule it comes from.
@@ -24,7 +26,7 @@ all the saves of the report, and a test counts the looking.
 
 ## Progress
 
-Done on 2026-12-31, on the branch `t-tick-after-alarm`: [the report](../../reports/audits/2026-12-31-the-tick-after-an-alarm.md). The tick
+Done on 2026-12-31, on the branch `t-tick-after-alarm`: [the report](../../../reports/audits/2026-12-31-the-tick-after-an-alarm.md). The tick
 after the alarm fell from 60 to 34 ms (−43%, by pairs −41 to −47), the 300 ticks after it by 18% a tick. That is just short of the half asked for;
 what is left is many small things, and the report says what. The hashes are the same in 24 plays of all eight saves.
 

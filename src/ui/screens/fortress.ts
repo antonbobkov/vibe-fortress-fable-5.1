@@ -822,7 +822,7 @@ export class FortressScreen implements Screen {
     const shut = this.shutOut.check(events, readers);
     const line = shut === null ? null : this.log.shutOutAlert(readers, shut, readers.calendar.tick);
     // The same section, Cut off from the post: one line for an alarm (T-1888).
-    const posts = this.posts.check(events, readers, () => this.log.lines.some((l) => l.key?.startsWith('announce.post_cut_off.') === true));
+    const posts = this.posts.check(events, readers, () => this.log.postCutOffTold());
     const post = posts === null ? null : this.log.postCutOffAlert(readers, posts, readers.calendar.tick);
     // The same section, No way home: asked each game hour. Whom it names, Cut off leaves to it.
     const stuck = this.wayHome.check(events, readers, this.host.registry, (ids) => this.log.noWayHomeTold(ids, readers.calendar.tick));
@@ -836,6 +836,8 @@ export class FortressScreen implements Screen {
     if (open !== null) this.log.openHallAlert(readers, open.open, readers.calendar.tick, open.says, open.set);
     // The great moments: the hall's first bar and first forged piece flash and offer the way there, and never pause.
     if (this.log.firstMetalAlerts(events, readers, this.ui.onceTold, readers.calendar.tick).length > 0) this.flashUntil = this.host.now() + ALERT_FLASH_MS;
+    // 10 § The Thane's whim: the piece the wish waits for is made, and only has to be placed.
+    if (this.log.wishMadeAlerts(events, readers, readers.calendar.tick).length > 0) this.flashUntil = this.host.now() + ALERT_FLASH_MS;
     // 17 § Player-facing behavior, a bed too far off: a flash beside the wounded's own line, which pauses if the player will have it.
     if (this.log.farBedAlert(events, readers, this.ui.onceTold, readers.calendar.tick) !== null) this.flashUntil = this.host.now() + ALERT_FLASH_MS;
     if (line !== null || cut !== null || open !== null || (post !== null && post.folded !== true)) {
@@ -3167,8 +3169,9 @@ export class FortressScreen implements Screen {
       this.selecting = at;
       return;
     }
-    // A second click on a door, a lever: the tile list, with what lies on it.
-    const again = rung.kind === 'building' && this.ui.panel === 'building' && this.ui.sidebar && this.building.id === rung.id;
+    // A second click on a door, a lever, a workshop: the tile list, with what lies on it.
+    const again = rung.kind === 'building' && this.ui.sidebar
+      && ((this.ui.panel === 'building' && this.building.id === rung.id) || (this.ui.panel === 'workshop' && this.workshopId === rung.id));
     if (rung.kind === 'building' && !(again && looseItemsAt(this.host.readers, tile).length > 0)) {
       // 14 § Player-facing behavior: "Clicking a building opens its panel"; a drag from it still selects.
       this.openBuilding(rung.id);

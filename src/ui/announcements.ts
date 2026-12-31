@@ -70,6 +70,7 @@ import { bringing, calmTail, helpTail, civAdjective, civWords, faceWords, beastT
 import { wreckSaid } from './wreck-lines';
 import { baySaid } from './bay-lines';
 import { openHallSaid, type HallSays } from './open-hall';
+import { wishMade } from './wish-made';
 import { canBuildText } from './workshop-cost';
 import { newcomersHungry, wealthFell } from './wealth-mark';
 import type { ImmigrationReader } from '@systems/immigration/reader';
@@ -380,6 +381,8 @@ export class AnnouncementLog {
   private calledTold = -Infinity;
   /** The same for one of theirs who is fought, by the foe's kind, and `post` for a foe near the station (16 § Squads). */
   private readonly ownCalled = new Map<number | 'post', number>();
+  /** 18 § The Deep, Behind a shut door: each of the Hollow-born at a door, with the tick at which theirs last stopped the game. */
+  private readonly deepAtDoor = new Map<EntityId, number>();
   /** The once-a-season lines of farm plots whose crops the heat has stopped (`announceHeat`; not saved). */
   private heat = new HeatWatch();
   /** The day's line of each kind of news that comes to one dwarf after another (`LOG_CROWDS`) and the dwarves it names (`announceCrowd`; not saved). */
@@ -445,7 +448,7 @@ export class AnnouncementLog {
     this.calledTold = -Infinity;
     this.shutIn.reset();
     this.heat = new HeatWatch();
-    for (const told of [this.killsTold, this.tradersFallen, this.seen, this.frostLines, this.restlessBlows, this.theftLines, this.starving, this.ownCalled, this.crowds, this.masterworks,
+    for (const told of [this.killsTold, this.tradersFallen, this.seen, this.frostLines, this.restlessBlows, this.theftLines, this.starving, this.ownCalled, this.deepAtDoor, this.crowds, this.masterworks,
       this.thoughtLines, this.partyTiles, this.monsterLines, this.deaths, this.strikes, this.drivenOff, this.filling]) told.clear();
   }
 
@@ -2492,16 +2495,23 @@ export class AnnouncementLog {
       : this.strings.get('announce.list_and', { list: parts.slice(0, -1).join(', '), last: parts[parts.length - 1] as string });
   }
 
-  /** 18 § The Deep, Behind a shut door: which door the Hollow-born break and about how long it holds, an alert; or that it keeps out those there, a note. Its focus is the door. */
+  /**
+   * 18 § The Deep, Behind a shut door: which door the Hollow-born break and about how long it holds, a danger line, and an alert for a
+   * further door of the same ones within a day; or that it keeps out those there, a note. Its focus is the door.
+   */
   private announceHollowDoor(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
     const tile = Number(fields['tile'] ?? -1);
     const held = fields['how'] === 'held';
-    const who = this.kindsWords(Array.isArray(fields['ids']) ? fields['ids'] as number[] : [], readers);
+    const ids = Array.isArray(fields['ids']) ? fields['ids'] as EntityId[] : [];
+    const who = this.kindsWords(ids, readers);
     if (tile < 0 || who === '') return null;
     const said = this.say(held ? 'announce.hollow_at_door_held' : 'announce.hollow_at_door', {
       face: faceWords(this.strings, this.registry, readers, tile, 'door', String(fields['material'] ?? '')), who, time: aboutTime(this.strings, Number(fields['ticks'] ?? 0)),
     });
-    const severity = held ? 'note' : spec.severity;
+    const stopped = Math.max(...ids.map((id) => this.deepAtDoor.get(id) ?? -Infinity));
+    const later = !held && tick - stopped < TICKS_PER_DAY;
+    if (!held) for (const id of ids) this.deepAtDoor.set(id, later ? stopped : tick);
+    const severity = held ? 'note' : later ? 'alert' : spec.severity;
     const line = this.append(severity, said.text, tick, tile, spec.category, said.key);
     return { line, severity, focus: tile };
   }
@@ -2641,6 +2651,12 @@ export class AnnouncementLog {
     return done;
   }
 
+  /** Whether the log has the line of the alarm that stands: one told since the last alarm's doors opened. */
+  postCutOffTold(): boolean {
+    const last = (key: string): number => this.lines.reduce((tick, line) => (line.key?.startsWith(key) === true ? Math.max(tick, line.tick) : tick), -1);
+    return last('announce.post_cut_off.') > last('announce.alert_locks_cleared');
+  }
+
   /**
    * 24 § Announcements and the log, Cut off from the post: the squads that the alert's locked doors keep from their posts, and the doors: "The Cold Bolts and
    * The Iron Shields cannot get to their posts: the south hatch is locked. [m] [1] opens it." One line for an alarm: a squad cut off later joins it where it stands.
@@ -2758,6 +2774,14 @@ export class AnnouncementLog {
     return firstMetal(events, { readers, registry: this.registry, strings: this.strings }, told).map(({ key, text, itemId, workshopId }) => {
       const focus = entityTile(readers, itemId) ?? entityTile(readers, workshopId);
       return { line: this.append('alert', text, tick, focus, undefined, key), severity: 'alert', focus };
+    });
+  }
+
+  /** The piece a wish of the Thane's waits for, made (10 § The Thane's whim): its focus the thing. */
+  wishMadeAlerts(events: readonly GameEvent[], readers: ReaderSet, tick: number): Announced[] {
+    return wishMade(events, readers, this.registry, this.strings).map(({ text, itemId }) => {
+      const focus = entityTile(readers, itemId);
+      return { line: this.append('alert', text, tick, focus, undefined, 'announce.thane_whim_made'), severity: 'alert', focus };
     });
   }
 
@@ -3434,11 +3458,11 @@ export class AnnouncementLog {
   /**
    * 24 § Announcements and the log, Drink runs low: the hall's drink in units and days, and why no more
    * is on its way ({@link drinkWords}). Its focus is the still it names. A note, not an alert, for a hall
-   * that has water to drink. The caller asks each game hour and tells it when it is news (`drinkNews`).
+   * that has water to drink, unless winter is about to freeze it. The caller asks each game hour and tells it when it is news (`drinkNews`).
    */
   drinkAlert(readers: ReaderSet, stock: DrinkStock, tick: number): Announced {
     const { text, key, focus } = drinkWords({ readers, registry: this.registry, strings: this.strings }, stock);
-    const severity = stock.water === undefined ? 'alert' : 'note';
+    const severity = stock.water === undefined || stock.freezes === true ? 'alert' : 'note';
     return { line: this.append(severity, text, tick, focus, undefined, key), severity, focus };
   }
 
