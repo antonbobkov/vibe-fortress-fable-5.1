@@ -18,7 +18,7 @@ The orchestrator decided: as proposed. The rule is 16 § Equipment, *Who shoots*
 
 - In a squad that shoots with fewer launchers than members the best shots look first. Those alike keep the squad's order, which is what "as now" was.
 - A better shot who joins later is given the crossbow with its bolts, unless one of the two is in a fight.
-- Whoever gets none takes the best blade there is. Before, he went unarmed. An axe or a pick kept for the workers stays in store.
+- Whoever gets none takes the best real blade there is, after the soldiers of the other squads (mended before the merge, see below). Before, he went unarmed. An axe or a pick kept for the workers stays in store.
 
 **Measured** (`test/perf/t1903_who_shoots_arena.test.ts`: the Warband's three fighters, one crossbow, 25 bolts, two axes, the members in each of the six orders; 400 fights a row, run 52979751335 with the old rule, 52979748161 with the new; dwarves dead of 3, with 95% intervals):
 
@@ -67,3 +67,20 @@ Dead a hall over the twelve new halls, four years, with the middle 95 of 100:
 
 1. The twelve halls again with the mended rule, alone and with T-1902, against the same base games (a game plays the same to the last hash every time).
 2. **Is p4-1 chance?** p4-1 for nine years, eight times on the base and eight times on the mended code, each time with 1 to 8 rolls of the dice thrown away on day 125, where the arms parted. Nothing else differs between the eight. If the base alone comes to such numbers as 15 and 49, the difference is chance; and the means of the two eights show whether the rule costs lives in this hall.
+
+### The answer (run 53028131217, 41 games, all whole)
+
+**p4-1 is chance.** Nine years, eight games on the base and eight with the mended rule, between which only 1 to 8 rolls on day 125 differ:
+
+| p4-1, dead | Base, 8 games | Mended rule, 8 games | Difference (95 of 100) |
+|---|---|---|---|
+| all | 34.5 (22 to 46, standard deviation 8.5) | 29.0 (17 to 44) | -5.5 (-13.4 to +2.6) |
+| by those who came against the hall | 30.9 (20 to 41) | 27.5 (17 to 40) | -3.4 (-10.2 to +3.9) |
+| ... soldiers | 14.1 | 13.9 | -0.2 (-5.0 to +4.2) |
+| ... others | 16.8 | 13.6 | -3.1 (-7.0 to +0.5) |
+
+The base's 15 in the sweep was the luckiest of its nine games, and the 49 lies three above its unluckiest. The hall loses about 34 whichever rule it plays by.
+
+**The twelve halls with the mended rule**, four years: dead a hall 16.83 on the base and 17.42, +0.58 (0.00 to +1.25); by those who came against the hall 15.58 and 16.25, +0.67 (0.00 to +1.42), soldiers +0.75 (0.00 to +1.83), others -0.08 (-0.67 to +0.33); by the caverns none. With T-1902 the same to the last dwarf. Seven halls played the same as the base and two more lost as many. Three lost more: p3-4 28 for 26, p3-6 10 for 7, p4-4 18 for 16. The interval touches zero, so who died was looked at, as written down before: of the additional dead none is a shooter with a blade, and none a soldier who lacked one. They are guards with sword, spear or mace in hand and dwarves in flight, in raids of other days. A harm of up to one dwarf a hall in four years is not ruled out by these twelve; the eight games of p4-1 point the other way.
+
+The sweep of nine years above was played with the rule before the mend and was not repeated: one hall moves by 8.5 (standard deviation) when a few rolls change, so twelve halls cannot show an effect of this size.
