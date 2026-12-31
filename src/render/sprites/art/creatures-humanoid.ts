@@ -147,10 +147,16 @@ function paint(r: Raster, f: Figure, colorOf: (role: Role) => Rgb | null): void 
 
 /** The outline of `mine` where it borders nothing of `solid` (four-neighbour), drawn into `r`. */
 function outlineOf(r: Raster, mine: (x: number, y: number) => boolean, solid: (x: number, y: number) => boolean): void {
+  const edge = (x: number, y: number): void => {
+    if (!solid(x, y)) r.set(x, y, OUTLINE_COLOR);
+  };
   for (let y = 0; y < r.height; y += 1) {
     for (let x = 0; x < r.width; x += 1) {
-      if (solid(x, y)) continue;
-      if (mine(x - 1, y) || mine(x + 1, y) || mine(x, y - 1) || mine(x, y + 1)) r.set(x, y, OUTLINE_COLOR);
+      if (!mine(x, y)) continue;
+      edge(x - 1, y);
+      edge(x + 1, y);
+      edge(x, y - 1);
+      edge(x, y + 1);
     }
   }
 }

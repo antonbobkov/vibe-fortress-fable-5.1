@@ -334,6 +334,11 @@ function shadowOf(v: View, m: Model): { x: number; y: number; rx: number; ry: nu
   return { x: (x0 + x1) / 2, y: (y0 + y1) / 2 + 0.5, rx, ry: Math.min(Math.max(1.2, (y1 - y0) / 2 + 0.5), rx * 0.45) };
 }
 
+/** Whether pixel `j` is another part's than pixel `i`, and so much nearer that a seam is drawn on `i`. */
+function nearer(cv: Canvas, i: number, j: number): boolean {
+  return (cv.light[j] as number) >= 0 && cv.part[j] !== cv.part[i] && (cv.depth[j] as number) > (cv.depth[i] as number) + SEAM_DEPTH;
+}
+
 /** Cast a model onto a raster with its ground origin at `anchor`; its painted parts go into the accent and glow layers `ctx` gives. */
 function cast(r: Raster, model: Model, v: View, anchor: Point, ctx: SpriteDrawContext): void {
   const cv = new Canvas(r.width, r.height);
@@ -384,10 +389,14 @@ function cast(r: Raster, model: Model, v: View, anchor: Point, ctx: SpriteDrawCo
         if (d <= (cv.depth[py * cv.w + px] as number)) continue;
         let light = p.tone;
         if (!p.glow) {
-          const u: V3 = [o0 + t * dd[0], o1 + t * dd[1], o2 + t * dd[2]];
-          const n = apply(NT, u);
-          const len = Math.hypot(n[0], n[1], n[2]) || 1;
-          light = p.tone * faceLight([n[0] / len, n[1] / len, n[2] / len], v.back);
+          const u0 = o0 + t * dd[0];
+          const u1 = o1 + t * dd[1];
+          const u2 = o2 + t * dd[2];
+          const n0 = NT[0] * u0 + NT[1] * u1 + NT[2] * u2;
+          const n1 = NT[3] * u0 + NT[4] * u1 + NT[5] * u2;
+          const n2 = NT[6] * u0 + NT[7] * u1 + NT[8] * u2;
+          const len = Math.sqrt(n0 * n0 + n1 * n1 + n2 * n2) || 1;
+          light = p.tone * faceLight([n0 / len, n1 / len, n2 / len], v.back);
         }
         cv.put(px, py, d, light, p.part, p.paint);
       }
@@ -399,16 +408,7 @@ function cast(r: Raster, model: Model, v: View, anchor: Point, ctx: SpriteDrawCo
     for (let x = 0; x < cv.w; x += 1) {
       const i = y * cv.w + x;
       if ((cv.light[i] as number) < 0) continue;
-      const d = cv.depth[i] as number;
-      const part = cv.part[i] as number;
-      let seam = false;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-        const nx = x + dx;
-        const ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= cv.w || ny >= cv.h) continue;
-        const j = ny * cv.w + nx;
-        if ((cv.light[j] as number) >= 0 && cv.part[j] !== part && (cv.depth[j] as number) > d + SEAM_DEPTH) seam = true;
-      }
+      const seam = (x + 1 < cv.w && nearer(cv, i, i + 1)) || (x > 0 && nearer(cv, i, i - 1)) || (y + 1 < cv.h && nearer(cv, i, i + cv.w)) || (y > 0 && nearer(cv, i, i - cv.w));
       if (seam) out[i] = (out[i] as number) * SEAM_LIGHT;
     }
   }
@@ -430,12 +430,13 @@ function cast(r: Raster, model: Model, v: View, anchor: Point, ctx: SpriteDrawCo
     }
   }
   // The painted parts over their greys, in their own colours.
-  cv.paint.forEach((paint, i) => {
-    if (paint === undefined) return;
+  for (let i = 0; i < cv.paint.length; i += 1) {
+    const paint = cv.paint[i];
+    if (paint === undefined) continue;
     const was = setPaint(ctx, paint.shines === true ? 'glow' : 'accent');
     r.set(i % cv.w, Math.floor(i / cv.w), shade(paint.color, Math.min(1, out[i] as number)));
     setPaint(ctx, was);
-  });
+  }
 }
 
 /** The screen extent of a cast model relative to its anchor, outline and shadow included. */
