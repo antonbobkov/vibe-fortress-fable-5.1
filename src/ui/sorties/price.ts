@@ -2,7 +2,7 @@
 
 import type { EntityId } from '@core/types';
 import type { WorkOrder } from '@core/components';
-import type { ItemsReader } from '@systems/items/reader';
+import { type ItemsReader, leaveByName } from '@systems/items';
 import type { HeldDwarf } from '@systems/sorties';
 import { brewByMaterial, recipeInputFilter, type RecipeRow } from '@systems/workshops';
 import { orderMaterials } from '../order-materials';
@@ -50,7 +50,7 @@ function making(ctx: Pick<PanelContext, 'readers' | 'registry' | 'strings'>, goo
     const rule = row.outputs[0]?.material;
     const bound = rule !== undefined && 'from' in rule ? rule.index : 0;
     ways.push({ order: { recipeId: row.id, quantity: Math.ceil(units / (row.outputs.find((o) => o.item === good)?.count ?? 1)), material: choice },
-      stocked: row.inputs.every((input, k) => items.countAvailable(recipeInputFilter(ctx.registry, input, k === bound ? order : { ...order, materialFilter: null })) >= input.count) });
+      stocked: row.inputs.every((input, k) => items.countAvailable(leaveByName(ctx.registry, items, recipeInputFilter(ctx.registry, input, k === bound ? order : { ...order, materialFilter: null }))) >= input.count) });
   }
   return (ways.find((w) => w.stocked) ?? ways[0])?.order;
 }

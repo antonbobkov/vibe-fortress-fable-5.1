@@ -16,7 +16,7 @@ import { RngStream } from '@core/rng';
 import type { InitContext, JobProducer, TickContext } from '@core/system';
 import type { EntityId, Quality, Tick, TileIndex } from '@core/types';
 import { LESSER } from '@content/artifacts';
-import { artifactFacts, ARTIFACT_STREAMS, artifactValue, type ArtifactParts, type ItemFilter, type ItemsReader } from '@systems/items';
+import { artifactFacts, ARTIFACT_STREAMS, artifactValue, type ArtifactParts, type ItemFilter, type ItemsReader, leaveByName } from '@systems/items';
 import { INSPIRE_FLOOR_PERCENT } from '@systems/items/constants';
 import type { BuildingsReader } from '@systems/buildings';
 import type { Job, JobSink } from '@systems/jobs';
@@ -360,7 +360,8 @@ export class Inspirations {
 
   private filterOf(need: Pick<InspireNeed, 'match' | 'material' | 'count'>): ItemFilter {
     const { match, material, count } = need;
-    return { ...recipeInputFilter(this.registry, { match, count, ...(material === undefined ? {} : { material }) }, NO_ORDER), noArt: true };
+    // 12 § Scarce materials, Only by name: what the design does not name leaves the deepsilver.
+    return leaveByName(this.registry, this.items, { ...recipeInputFilter(this.registry, { match, count, ...(material === undefined ? {} : { material }) }, NO_ORDER), noArt: true });
   }
 
   /** The item types a filter takes, by type, alternatives or tag. */
@@ -378,7 +379,7 @@ export class Inspirations {
     const filter = this.filterOf(need);
     const types = this.typesOf(filter);
     const answers = (it: Item): boolean => types.includes(it.type) && it.art === undefined && it.carriedBy === 0 && (it.flags & NOT_LYING) === 0 &&
-      (filter.materialId === undefined || it.material === filter.materialId);
+      (filter.materialId === undefined || it.material === filter.materialId) && filter.excludeMaterialIds?.includes(it.material) !== true;
     let units = 0;
     for (const id of this.items.ofTypes(types)) {
       const it = this.items.get(id);

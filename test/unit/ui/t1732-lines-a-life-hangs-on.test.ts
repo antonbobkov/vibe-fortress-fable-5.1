@@ -1,6 +1,6 @@
 /**
  * T-1732 (play-test 50): three lines on which a life hung went by like any other. The wounded shut outside is a danger line and
- * stops the clock, once for each dwarf; the stranger's knock stops it once; an ambush says on whom and where. The player's two
+ * stops the clock, once in a fight for each alert; the stranger's knock stops it once; an ambush says on whom and where. The player's two
  * auto-pause settings rule all of them. T-1733: the restless dead of an old battlefield are told of on the first night of an autumn.
  */
 import { describe, expect, it } from 'vitest';
@@ -37,7 +37,7 @@ const event = (e: Record<string, unknown>): GameEvent => e as unknown as GameEve
 
 describe('T-1732 the wounded shut outside', () => {
   /** A dwarf out in the open behind a wall across the map, whose one door is then locked. */
-  function shut(seed: string, danger = true) {
+  function shut(seed: string, danger = true, more: readonly string[] = []) {
     const f = setup(seed);
     const { w } = f;
     const granite = w.game.registry.table('materials').index('granite');
@@ -46,17 +46,18 @@ describe('T-1732 the wounded shut outside', () => {
     const still = (id: EntityId): EntityId => { w.game.world.entities.add(id, C.Brain, { ...w.game.world.entities.get(id, C.Brain)!, behavior: 'idle' }); return id; };
     still(w.spawnDwarf({ at: w.index(38, 12, Z), name: 'Asa Forgehall' }));
     const jarl = still(w.spawnDwarf({ at: w.index(50, 40, Z), name: 'Jarl Stormfist' }));
+    const others = more.map((name, k) => still(w.spawnDwarf({ at: w.index(54 + 2 * k, 40, Z), name })));
     const door = w.build('door', w.index(40, 20, Z), 'oak');
     w.step(1);
     f.screen.settings.autoPauseDanger = danger;
     w.game.world.onEvents((batch) => f.screen.onEvents(batch));
-    const step = (n: number): void => { for (let k = 0; k < n; k += 1) { w.game.movement.teleport(jarl, w.index(50, 40, Z)); w.step(1); } };
+    const step = (n: number): void => { for (let k = 0; k < n; k += 1) { w.game.movement.teleport(jarl, w.index(50, 40, Z)); others.forEach((id, i) => { w.game.movement.teleport(id, w.index(54 + 2 * i, 40, Z)); }); w.step(1); } };
     w.submit({ type: 'SetDoorMode', buildingId: door, mode: 'locked' });
     step(12);
     const told = f.state.speed;
     w.game.world.emit(event({ type: 'DamageDealt', defenderId: jarl, attackerId: 0, part: 'left_arm', damageType: 'edge', amount: 9 }));
     step(60);
-    return { ...f, step, jarl, told, line: f.screen.log.lines.filter((l) => l.key === 'announce.shut_out.wounded') };
+    return { ...f, step, jarl, others, told, line: f.screen.log.lines.filter((l) => l.key === 'announce.shut_out.wounded') };
   }
 
   it('unhurt he is an alert and the clock runs on; wounded he is told of again, in red, and it stops, once', () => {
@@ -70,6 +71,22 @@ describe('T-1732 the wounded shut outside', () => {
     f.w.game.world.emit(event({ type: 'PatientAdmitted', id: f.jarl }));
     f.step(4);
     expect(f.state.speed).toBe(4);
+  });
+
+  it('in a fight the first of them stops it and the others go to the log, until the alert changes (T-1889)', () => {
+    const f = shut('t1732-fight', true, ['Dain Pinehammer', 'Orm Ashbrow', 'Lida Deepdelve']);
+    const beast = f.w.spawnCreature('blind_stalker', f.w.index(100, 60, Z), 'hostile:cavern');
+    f.screen.onEvents([event({ type: 'AttackResolved', attackerId: beast, defenderId: f.jarl, part: 0, damageType: 'cut', amount: 1, outcome: 'hit' })]);
+    const wounded = (id: EntityId | undefined): number => {
+      f.state.speed = 4;
+      f.screen.onEvents([event({ type: 'PatientAdmitted', id })]);
+      return f.state.speed;
+    };
+    expect(wounded(f.others[0])).toBe(0);
+    expect(wounded(f.others[1])).toBe(4);
+    expect(f.screen.log.lines.filter((l) => l.severity === 'danger' && l.text.startsWith('Orm Ashbrow is wounded and shut outside'))).toHaveLength(1);
+    f.screen.onEvents([event({ type: 'AlertChanged', from: 'calm', to: 'hearth' })]);
+    expect(wounded(f.others[2])).toBe(0);
   });
 
   it('with auto-pause on danger off the line is there and the clock runs on', () => {

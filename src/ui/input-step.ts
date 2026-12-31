@@ -7,7 +7,7 @@
 
 import type { WorkOrder } from '@core/components';
 import { siteWoods } from '@systems/embark/site';
-import type { ItemsReader } from '@systems/items';
+import { type ItemsReader, leaveByName } from '@systems/items';
 import type { TerrainReader } from '@systems/terrain/reader';
 import { everBrings, TRADE_CIVS, type TradeReader } from '@systems/trade';
 import { leaveNamed, recipeInputFilter, type RecipeRow, type WorkshopsReader } from '@systems/workshops';
@@ -118,7 +118,7 @@ function makerNeeds(env: MessageEnv, maker: RecipeRow): string[] {
   const itemTable = registry.table<Named>('items');
   const materials = registry.table<Named>('materials');
   return maker.inputs.filter((input) => input.match.split('|').some((part) => itemTable.has(part)) &&
-    items.countAvailable(leaveNamed(items, maker, input, recipeInputFilter(registry, input, NO_ORDER))) < input.count,
+    items.countAvailable(leaveByName(registry, items, leaveNamed(items, maker, input, recipeInputFilter(registry, input, NO_ORDER)))) < input.count,
   ).map((input) => {
     const one = input.match.split('|');
     const material = input.material === undefined || !materials.has(input.material) ? undefined : materials.byId(input.material)?.name;

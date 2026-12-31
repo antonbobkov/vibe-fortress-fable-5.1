@@ -84,7 +84,7 @@ export function isSquadEffectiveActive(squad: Squad, alert: Alert): boolean {
 }
 
 /** The order a squad carries out: the first; on `hold` the first that is no kill, which sends nobody from his post (16 § Squads, T-1679). */
-function orderNow(squad: Squad): SquadOrder | undefined {
+export function orderNow(squad: Squad): SquadOrder | undefined {
   return squad.stance === 'hold' ? squad.orders.find((order) => order.kind !== 'kill') : squad.orders[0];
 }
 

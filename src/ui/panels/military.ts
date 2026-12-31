@@ -20,7 +20,8 @@ import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { Rect } from '@render/cellbuffer';
 import { CARELESS_SAFE_SKILL } from '@systems/combat/constants';
 import { ownWeaponClass } from '@systems/combat/equipment';
-import { nearPrey } from '@systems/combat/muster';
+import { gathersFor, nearPrey } from '@systems/combat/muster';
+import { orderNow } from '@systems/combat/squads';
 import { carriesHome, standsBy } from '@systems/combat/stand-by';
 import { waitsAtStair } from '@systems/combat/stair-end';
 import { drillsOnly } from '@systems/combat/ward-call';
@@ -41,7 +42,7 @@ import { gaveGroundText, heldBack, killHeldText } from '../held-back';
 import { squadToolsText } from '../job-wait';
 import { listText, militaryNoSquad, wrapHang, wrapText, zoneName, zonesByNumber } from '../messages';
 import { chiefMedicJoins } from '../wounded-wait';
-import { SQUAD_NAME_MAX_CHARS } from '../constants';
+import { ONE_BY_ONE_STEPS, SQUAD_NAME_MAX_CHARS } from '../constants';
 import { shelterCloth } from '../shelter-cloth';
 import { cutOff, SHUT_NEEDS, type ShutNeed } from '../shut-in';
 import type { BuildingsReader } from '@systems/buildings';
@@ -400,6 +401,36 @@ function killHeld(ctx: PanelContext, squad: SquadWithId): string {
   return first?.kind === 'kill' ? killHeldText(ctx, squad, killers(ctx, squad), first.targetId) ?? '' : '';
 }
 
+/**
+ * 16 § Squads, one by one: that those a kill order sends will come to its creature one at a time, by the steps between the first and the
+ * last of them, and how to gather them first. '' for a squad that gathers by itself there (`gathersFor`), on hold, or near enough together. Other squads
+ * sent at the same creature, or at another of its party, count with it: "The 4 squads sent there come one by one: …".
+ */
+function oneByOne(ctx: PanelContext, squad: SquadWithId): string {
+  const { readers, strings } = ctx;
+  const { entities, map } = readers;
+  const preyOf = (s: SquadWithId): EntityId => (s.orders[0]?.kind === 'kill' ? s.orders[0].targetId : 0);
+  const prey = preyOf(squad);
+  const party = entities.get(prey, C.Hostile)?.partyId ?? 0;
+  if (prey === 0 || squad.stance === 'hold' || !readers.has('pathing') || gathersFor(entities, prey)) return '';
+  const same = (id: EntityId): boolean => id === prey || (id !== 0 && party !== 0 && entities.get(id, C.Hostile)?.partyId === party);
+  const sent = readers.of<CombatReader>('16').squads().filter((s) => s.stance !== 'hold' && same(preyOf(s)));
+  const steps: number[] = [];
+  const squads = new Set<EntityId>();
+  for (const s of sent) for (const id of killers(ctx, s)) {
+    // One in his sickbed, or in flight, is not on the way.
+    if (['patient', 'flee', 'retreat'].includes(entities.get(id, C.Brain)?.behavior ?? '')) continue;
+    const [a, b] = [entities.get(id, C.Position), entities.get(preyOf(s), C.Position)];
+    const way = a === undefined || b === undefined ? -1 : readers.pathing.wayLength(map.index(a.x, a.y, a.z), map.index(b.x, b.y, b.z), 'walker');
+    if (way < 0) continue;
+    steps.push(way);
+    squads.add(s.id);
+  }
+  const behind = Math.max(...steps) - Math.min(...steps);
+  if (steps.length < 2 || !squads.has(squad.id) || behind < ONE_BY_ONE_STEPS) return '';
+  return strings.get(squads.size === 1 ? 'ui.military.one_by_one' : 'ui.military.one_by_one.squads', { n: squads.size, steps: Math.round(behind / 10) * 10 });
+}
+
 const ALERT_RANK: Readonly<Record<Alert, number>> = { calm: 0, watchful: 1, hearth: 2 };
 
 /**
@@ -492,43 +523,51 @@ export function modeText(strings: Strings, alert: Alert, mode: SquadWithId['mode
 
 /**
  * The point a squad on duty stands at by its station: a `station` order's point, else the squad's
- * station while it has no other order (16 § Squads, `fixedPost`); null with neither, and for a squad
+ * station while it carries out no other order (16 § Squads, `fixedPost`: a kill order waits on hold); null with neither, and for a squad
  * that is not on duty (off, or training, under a calm alert).
  */
 function stationPoint(squad: SquadWithId, alert: Alert): TileIndex | null {
   if (alert === 'calm' && squad.mode !== 'active') return null;
-  const order = squad.orders[0];
+  const order = orderNow(squad);
   if (order !== undefined) return order.kind === 'station' ? order.tile : null;
   return squad.station;
+}
+
+/** Whether the squad's members can walk to its station ({@link stationWay}). */
+export function stationReach(ctx: Pick<PanelContext, 'readers'>, squad: SquadWithId): 'reach' | 'locked' | 'none' {
+  return stationWay(ctx, squad).reach;
 }
 
 /**
  * Whether the squad's members can walk to its station (`ui-screens/panels.md` § Military): `reach`
  * when they can, or there is no station or nobody standing; `locked` when the alert's locked Lock on
  * alert doors stand between (the station would be reachable with those locks ignored); `none`
- * otherwise. Read from the walker connectivity labels where most members stand, not by a search:
+ * otherwise; with a tile most of them stand by, and the station. Read from the walker connectivity labels where most members stand, not by a search:
  * the regions the locked doors border are joined across them.
  */
-export function stationReach(ctx: PanelContext, squad: SquadWithId): 'reach' | 'locked' | 'none' {
+export function stationWay(ctx: Pick<PanelContext, 'readers'>, squad: SquadWithId): { readonly reach: 'reach' | 'locked' | 'none'; readonly from: TileIndex; readonly to: TileIndex } {
   const { readers } = ctx;
-  if (!readers.has('16')) return 'reach';
-  const point = stationPoint(squad, readers.of<CombatReader>('16').alert());
-  if (point === null) return 'reach';
+  const point = readers.has('16') ? stationPoint(squad, readers.of<CombatReader>('16').alert()) : null;
+  if (point === null) return { reach: 'reach', from: -1, to: -1 };
   const map = readers.map;
-  const counts = new Map<number, number>();
+  const counts = new Map<number, { n: number; readonly tile: TileIndex }>();
   for (const id of squad.members) {
     if (isDown(ctx, id)) continue;
     const p = readers.entities.get(id, C.Position);
-    const label = p === undefined ? 0 : readers.pathing.labelOf(map.index(p.x, p.y, p.z), 'walker');
-    if (label !== 0) counts.set(label, (counts.get(label) ?? 0) + 1);
+    const tile = p === undefined ? -1 : map.index(p.x, p.y, p.z);
+    const label = p === undefined ? 0 : readers.pathing.labelOf(tile, 'walker');
+    if (label === 0) continue;
+    const count = counts.get(label) ?? { n: 0, tile };
+    count.n += 1;
+    counts.set(label, count);
   }
   let from = 0;
   let most = 0;
-  for (const [label, n] of counts) if (n > most) { from = label; most = n; }
-  if (from === 0) return 'reach';
+  for (const [label, { n }] of counts) if (n > most) { from = label; most = n; }
+  const way = { from: counts.get(from)?.tile ?? -1, to: point };
   const to = readers.pathing.labelOf(point, 'walker');
-  if (to === from) return 'reach';
-  if (to === 0 || !readers.has('14')) return 'none';
+  if (from === 0 || to === from) return { reach: 'reach', ...way };
+  if (to === 0 || !readers.has('14')) return { reach: 'none', ...way };
   // Join the regions on either side of each alert-locked door (and doors that touch one another).
   const parent = new Map<number, number>();
   const find = (k: number): number => {
@@ -564,7 +603,7 @@ export function stationReach(ctx: PanelContext, squad: SquadWithId): 'reach' | '
     const [first = 0, ...others] = hatchEnds(map, t, (i) => readers.pathing.labelOf(i, 'walker') !== 0).map((i) => readers.pathing.labelOf(i, 'walker'));
     for (const label of others) join(first, label);
   }
-  return find(from) === find(to) ? 'locked' : 'none';
+  return { reach: find(from) === find(to) ? 'locked' : 'none', ...way };
 }
 
 /**
@@ -1507,7 +1546,9 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
     }
     // Why nobody goes for the kill: a locked door, the stance.
     const held = killHeld(ctx, squad);
-    for (const part of held === '' ? [] : wrapHang(held, width, 2)) {
+    // Or that they go, but far apart from each other.
+    const said = held === '' ? oneByOne(ctx, squad) : held;
+    for (const part of said === '' ? [] : wrapHang(said, width, 2)) {
       label(s, col, row, part, { fg: t.alert, width });
       row += 1;
     }

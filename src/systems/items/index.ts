@@ -53,6 +53,7 @@ import { ItemSearch } from './search';
 import type { ItemsStateV1 } from './state';
 
 export { ItemCore, type ItemChange, type ItemListener } from './api';
+export { BY_NAME_MATERIALS, leaveByName, leftByName } from './by-name';
 export { ItemFacts, categoryUnder, type ItemTypeRow } from './facts';
 export { artifactValue, isCraftCategory, itemValue, qualityPermille } from './value';
 export { isAvailable } from './counts';

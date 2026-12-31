@@ -8,7 +8,7 @@ import type { EntityStore } from '@core/entities';
 import type { EntityId, TileIndex } from '@core/types';
 import type { Job, JobBoard, JobSink, ItemFilter } from '@systems/jobs';
 import type { JobsReader } from '@systems/jobs';
-import type { ItemsReader } from '@systems/items';
+import { BY_NAME_MATERIALS, type ItemsReader, leftByName } from '@systems/items';
 import { HALF_FUELS_PER_JOB, MAGMA_POWER_LEVEL, METAL_MADE_AS } from './constants';
 import { MELT_RETURN_PERCENT, ORDER_AHEAD_TICKS, OUT_OF_REACH_RETRY_TICKS } from './constants';
 import { MAGMA_C } from '@systems/fluids/constants';
@@ -328,6 +328,8 @@ export const FOOD_KEPT = 'food_kept';
 export const MATERIAL_KEPT = 'material_kept';
 /** The keeper `MATERIAL_KEPT` names for a held idea of an inspired dwarf (10 § Inspiration), before its id. */
 export const KEPT_FOR_IDEA = 'inspiration:';
+/** The keeper `MATERIAL_KEPT` names for a material taken only by an order that names it (§ Scarce materials, Only by name). */
+export const KEPT_FOR_NAME = 'by_name';
 /** The order a recipe input's own filter is read with: no material filter, no target. */
 const NO_ORDER: WorkOrder = { recipe: 0, remaining: 1, mode: 'once', threshold: 0, priority: 5, materialFilter: null };
 /** The category of cloth, and of the bandages that are dressings beside it (17 § Bandages first). */
@@ -500,14 +502,20 @@ export class WorkshopOperator {
         // § Materials kept for orders: one that the units kept for another order would fill names them.
         const whole = this.inputFilter(recipe, input, order, false);
         if (whole === null || this.items.countAvailable(whole) < input.count) return `waiting for ${input.match}`;
-        const kept = filter?.excludeMaterialIds;
-        if (filter !== null && kept !== undefined) {
-          const unkept = { ...filter };
+        // Units of one material, and the only one with enough of them is spent by name alone: asked of all of them.
+        const all = input.sameMaterial === true ? this.inputFilter(recipe, input, order, true, false) : null;
+        const byName = all?.excludeMaterialIds?.some((m) => BY_NAME_MATERIALS.includes(this.ctx.registry.table<MaterialRow>('materials').byIndex(m)?.id ?? '')) === true;
+        const loose = byName ? all : filter;
+        const kept = loose?.excludeMaterialIds;
+        if (loose !== null && kept !== undefined) {
+          const unkept = { ...loose };
           delete unkept.excludeMaterialIds;
           if (this.items.countAvailable(unkept) >= input.count) {
             const material = kept.find((m) => this.items.countAvailable({ ...unkept, materialId: m }) > 0) ?? kept[0] as number;
-            const keeper = this.keptMaterials(recipe, whole, order).get(material)?.recipe ?? '';
             const materialId = this.ctx.registry.table<MaterialRow>('materials').byIndex(material)?.id ?? '';
+            const keeper = this.keptMaterials(recipe, whole, order).get(material)?.recipe ?? (BY_NAME_MATERIALS.includes(materialId) ? KEPT_FOR_NAME : '');
+            // Too little of it to do with it alone: naming it would not help.
+            if (keeper === KEPT_FOR_NAME && this.items.countAvailable({ ...unkept, materialId: material }) < input.count) return `waiting for ${input.match}`;
             return `${MATERIAL_KEPT} ${input.match} ${materialId} ${keeper}`;
           }
         }
@@ -701,12 +709,17 @@ export class WorkshopOperator {
         filter.types = others;
       }
       // § Materials kept for orders: an input that names no material leaves the units another order names.
-      if (filter.materialId === undefined && filter.materialIds === undefined && filter.materialClass === undefined) {
-        const excluded: number[] = [];
+      const unnamed = filter.materialId === undefined && filter.materialIds === undefined && filter.materialClass === undefined;
+      const excluded: number[] = [];
+      if (unnamed) {
         for (const [material, kept] of this.keptMaterials(recipe, filter, order)) {
           if (this.items.countAvailable({ ...filter, materialId: material }) - input.count < kept.units) excluded.push(material);
         }
-        if (excluded.length > 0) filter.excludeMaterialIds = excluded;
+      }
+      // § Scarce materials, Only by name: nor does one take what is spent by name alone.
+      excluded.push(...leftByName(registry, this.items, filter).filter((m) => !excluded.includes(m)));
+      if (excluded.length > 0) filter.excludeMaterialIds = excluded;
+      if (unnamed) {
         // A stone is set into the best piece there is, whatever it is made of.
         const scarce = recipe.transform === true && inputIndex === 0 ? [] : this.scarceLeft(filter, input, oneMaterial, from);
         if (scarce.length > 0) filter.excludeMaterialIds = [...excluded, ...scarce];

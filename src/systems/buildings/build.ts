@@ -25,7 +25,7 @@
 import { isBodiless } from '@core/species-flags';
 import { C, ItemFlag, type Building } from '@core/components';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
-import { FLUID_MAX_LEVEL, PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, TICKS_PER_YEAR } from '@core/constants';
+import { FLUID_MAX_LEVEL, PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
 import { Designation, FluidType, TileFlag, TileKind, isSolidBottomed, type Map3D } from '@core/map3d';
 import { MAGMA_C } from '@systems/fluids/constants';
 import { MAGMA_POWER_LEVEL } from '@systems/workshops/constants';
@@ -39,7 +39,7 @@ import { BODY_SLOTS, type EntityId, type Idx, type MovementClass, type TileIndex
 import { killCreature } from '@systems/health/tick';
 import { corridorAxis, corridorEnds, fallbackInwardSign, hatchCrossed, hatchEnds, hearthDoorstep, searchGateGrounds, searchGateSides, type GateGrounds, type GateSides } from './gate-sides';
 import { keptDressings, type HospitalZones } from '@systems/health/supplies';
-import type { ItemsReader } from '@systems/items';
+import { type ItemFilter, type ItemsReader, leaveByName, leftByName } from '@systems/items';
 import { CLEAR_PLANT_TICKS } from '@systems/plants/constants';
 import { nextNumber, numberUnnumbered } from './numbers';
 import { tilesWithWayHome } from './way-home';
@@ -107,7 +107,7 @@ interface ItemRow {
 
 /** What the build producer reads of 11's sink: a job by key, and its cancel (12 § Cloth kept for dressings). */
 interface BuildSink {
-  byKey(key: string): { readonly workerId: EntityId; readonly data: Readonly<Record<string, unknown>>; readonly inputs: readonly { readonly reserved: readonly EntityId[]; readonly delivered: readonly EntityId[] }[] } | undefined;
+  byKey(key: string): { readonly workerId: EntityId; readonly data: Readonly<Record<string, unknown>>; readonly inputs: readonly { readonly filter: ItemFilter; readonly count: number; readonly reserved: readonly EntityId[]; readonly delivered: readonly EntityId[] }[] } | undefined;
   cancelKey(key: string, reason: string): void;
 }
 
@@ -666,6 +666,40 @@ export class BuildingStore {
           ? { materialIds: ['iron', 'steel'].map((id) => this.host.registry.table('materials').index(id)) } : {}) },
       count: input.count === 'tiles' ? tiles : input.count,
     }));
+  }
+
+  /** 12 § Scarce materials, Only by name, for a build of any material: narrows `inputs` in place; true when it narrowed one. */
+  private leaveByName(ctx: TickContext, inputs: { filter: Record<string, unknown>; count: number }[]): boolean {
+    if (!ctx.readers.has('13')) return false;
+    const items = ctx.readers.of<ItemsReader>('13');
+    let narrowed = false;
+    for (const input of inputs) {
+      const filter = leaveByName(this.host.registry, items, input.filter);
+      if (filter === input.filter) continue;
+      input.filter = filter as Record<string, unknown>;
+      narrowed = true;
+    }
+    return narrowed;
+  }
+
+  /**
+   * The same for builds ordered before the deepsilver came, asked each game hour: one of any material that nobody has begun to
+   * supply is asked for anew, without it.
+   */
+  private leaveByNameLate(ctx: TickContext, sink: BuildSink | undefined): void {
+    if (sink === undefined || !ctx.readers.has('13')) return;
+    const { registry } = this.host;
+    const types = ['bar', 'stone_block'].flatMap((id) => (registry.table('items').has(id) ? [registry.table('items').index(id)] : []));
+    if (leftByName(registry, ctx.readers.of<ItemsReader>('13'), { types }).length === 0) return;
+    for (const id of this.host.entities.with(C.Building)) {
+      const b = this.get(id);
+      if (b === undefined || (b.state !== 'planned' && b.state !== 'constructing') || ((b.settings['materialChoice'] as number | undefined) ?? 0) !== 0) continue;
+      const made = sink.byKey(buildKey(id));
+      if (made === undefined || made.workerId !== 0 || made.inputs.some((input) => input.reserved.length > 0 || input.delivered.length > 0)) continue;
+      if (!this.leaveByName(ctx, made.inputs.map((input) => ({ filter: { ...input.filter }, count: input.count })))) continue;
+      sink.cancelKey(buildKey(id), 'by_name');
+      this.addPending(id);
+    }
   }
 
   /**
@@ -1324,6 +1358,7 @@ export class BuildingStore {
   }
 
   private produce(ctx: TickContext, sink?: BuildSink): void {
+    if (ctx.tick % TICKS_PER_HOUR === 0) this.leaveByNameLate(ctx, sink);
     if (this.pending.length === 0) return;
     const jobs = ctx.jobs;
     const waiting: EntityId[] = [];
@@ -1370,6 +1405,7 @@ export class BuildingStore {
           if (pledged.length > 0) for (const input of inputs) input.filter['excludeIds'] = pledged;
         }
         const clothKept = this.keepCloth(ctx, b, inputs);
+        this.leaveByName(ctx, inputs);
         const leaves = row.tags.includes('memorial') ? this.slabsToLeave(material) : [];
         for (const input of leaves.length > 0 ? inputs : []) input.filter['excludeIds'] = leaves;
         const piece = typeof b.settings['pieceId'] === 'number' && this.chosenItem(b) !== 0;
