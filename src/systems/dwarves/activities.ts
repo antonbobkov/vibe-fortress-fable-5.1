@@ -541,24 +541,49 @@ export function water(ctx: Ground, from: TileIndex, allowed: (tile: TileIndex) =
   return best;
 }
 
-/**
- * Whether some tile of an area is a stand tile {@link water} may take, by the water alone: drinkable water beside it, or
- * beside it one level down (a bank). False: no search allowed only these tiles finds water (T-1796).
- */
-export function besideWater(map: Ground['world']['map'], area: ReadonlySet<TileIndex>): boolean {
+/** A tile of an area, and a drinkable water tile it may be drunk from: beside it, or beside it one level down under open air (a bank). */
+type WaterStand = readonly [stand: TileIndex, water: TileIndex];
+
+/** Every {@link WaterStand} of an area, but for the tiles in water a dwarf would leave. */
+export function waterStands(map: Ground['world']['map'], area: ReadonlySet<TileIndex>): WaterStand[] {
+  const drinkable = (i: TileIndex): boolean => {
+    const f = map.fluid[i] as number;
+    return (f & FLUID_LEVEL_MASK) !== 0 && (f & (FLUID_TYPE_BIT | FLUID_FROZEN_BIT)) === 0;
+  };
+  const found: WaterStand[] = [];
   for (const t of area) {
-    const z = map.zOf(t);
-    for (let wz = z; wz >= Math.max(0, z - 1); wz -= 1) {
-      for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
-        const x = map.xOf(t) + dx;
-        const y = map.yOf(t) + dy;
-        if ((dx === 0 && dy === 0) || !map.inBounds(x, y, wz)) continue;
-        const f = map.fluid[map.index(x, y, wz)] as number;
-        if ((f & FLUID_LEVEL_MASK) !== 0 && (f & (FLUID_TYPE_BIT | FLUID_FROZEN_BIT)) === 0) return true;
+    if (map.fluidLevelAt(t) >= FLUID_WADE_LEVEL) continue;
+    const [tx, ty, z] = [map.xOf(t), map.yOf(t), map.zOf(t)];
+    for (let y = Math.max(0, ty - 1); y <= Math.min(map.h - 1, ty + 1); y += 1) {
+      for (let x = Math.max(0, tx - 1); x <= Math.min(map.w - 1, tx + 1); x += 1) {
+        if (x === tx && y === ty) continue;
+        const beside = map.index(x, y, z);
+        if (drinkable(beside)) found.push([t, beside]);
+        if (z > 0 && drinkable(map.below(beside)) && map.kindAt(beside) === TileKind.Open && map.fluidLevelAt(beside) === 0) found.push([t, map.below(beside)]);
       }
     }
   }
-  return false;
+  return found;
+}
+
+/** What {@link water} finds where `allowed` takes none but tiles of the area these are the stands of: the nearest of them, without going over the map (T-1796). */
+export function waterAmong(ctx: Ground, from: TileIndex, stands: readonly WaterStand[], allowed: (tile: TileIndex) => boolean, levels: number = DRINK_SEARCH_LEVELS, searched = -1): TileIndex {
+  const m = ctx.world.map;
+  const { pathing } = ctx.readers;
+  if (stands.length === 0 || !m.validIndex(from) || !pathing.reachable(from, from, 'walker')) return -1;
+  const [fx, fy, fz] = [m.xOf(from), m.yOf(from), m.zOf(from)];
+  let best = -1;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const [t, w] of stands) {
+    const dz = Math.abs(m.zOf(w) - fz);
+    if (dz > levels || dz <= searched || Math.abs(m.xOf(w) - fx) > DRINK_SEARCH_RADIUS || Math.abs(m.yOf(w) - fy) > DRINK_SEARCH_RADIUS) continue;
+    const d = Math.max(Math.abs(m.xOf(t) - fx), Math.abs(m.yOf(t) - fy)) + Math.abs(m.zOf(t) - fz) * Z_DISTANCE_WEIGHT;
+    if (d > bestDistance || (d === bestDistance && t >= best)) continue;
+    if (!pathing.reachable(from, t, 'walker') || !pathing.passable(t, 'walker') || !allowed(t)) continue;
+    best = t;
+    bestDistance = d;
+  }
+  return best;
 }
 
 /**
@@ -1032,7 +1057,8 @@ export class Activities {
    * shelter's), what does not lie in it, or water no tile of it stands beside, is not searched for (T-1796).
    */
   private source(ctx: TickContext, from: TileIndex, need: 'hunger' | 'thirst', allowed: (tile: TileIndex) => boolean,
-    searchOptions: SearchOptions, byPath?: EntityId, way?: WayRoundFoe, area?: ReadonlySet<TileIndex>): { item: EntityId; target: TileIndex; plant?: boolean } | null {
+    searchOptions: SearchOptions, byPath?: EntityId, way?: WayRoundFoe, area?: ReadonlySet<TileIndex>,
+    stands: () => readonly WaterStand[] = () => waterStands(ctx.world.map, area as ReadonlySet<TileIndex>)): { item: EntityId; target: TileIndex; plant?: boolean } | null {
     const its = items(ctx);
     const stocked = its !== null && ctx.world.services.items !== null ? its : null;
     const pick = (choices: readonly TileIndex[]): number => (choices.length === 0 ? -1 : way !== undefined ? way.nearest(choices)
@@ -1079,15 +1105,16 @@ export class Activities {
       const target = ranked.length === 0 ? -1 : byPath === undefined ? nearest(ctx, from, ranked) : ranked[pick(ranked)] ?? -1;
       if (target >= 0) return { item: 0, target };
     }
-    const dry = area !== undefined && !besideWater(ctx.world.map, area);
-    const w = dry ? -1 : water(ctx, from, allowed);
+    const banks = area === undefined ? null : stands();
+    const drinkAt = (levels?: number, searched?: number): TileIndex => (banks === null ? water(ctx, from, allowed, levels, searched) : waterAmong(ctx, from, banks, allowed, levels, searched));
+    const w = drinkAt();
     if (w >= 0 && (way === undefined || pick([w]) === 0)) return { item: 0, target: w };
     // D-120: alcohol out of any barrel is still drinkable when no barrel, well or water exists.
     const any = stocked === null ? null : placed(find({ drinkable: true }, searchOptions));
     if (any !== null) return any;
     // 10 § Eating and drinking: with no drink in the near search, any water the dwarf can reach, however deep
     // (a cavern lake under a dry site), before a plant. The near search's levels held none (T-1395).
-    const deep = dry ? -1 : water(ctx, from, allowed, ctx.world.map.d, DRINK_SEARCH_LEVELS);
+    const deep = drinkAt(ctx.world.map.d, DRINK_SEARCH_LEVELS);
     if (deep >= 0 && (way === undefined || pick([deep]) === 0)) return { item: 0, target: deep };
     if (stocked === null) return null;
     // 10 § Eating and drinking: after every drink source, a plant whose material is `drinkable` (a cactus).
@@ -1139,10 +1166,13 @@ export class Activities {
     const area = (allowTarget as ShelterArea | undefined)?.tiles;
     const hall = activityTargets(ctx).hallSet;
     const party = this.partyAbout(ctx);
+    // Looked at once for the searches one after another here.
+    let banks: readonly WaterStand[] | undefined;
+    const stands = (): readonly WaterStand[] => (banks ??= waterStands(ctx.world.map, area as ReadonlySet<TileIndex>));
     const indoors = (t: TileIndex): boolean => !party || !ctx.world.map.hasFlag(t, TileFlag.Outdoor) || hall.has(t);
     const within = (test: (t: TileIndex) => boolean, way?: WayRoundFoe): { item: EntityId; target: TileIndex; plant?: boolean } | null => {
       const allowed = (t: TileIndex): boolean => t >= 0 && (allowTarget === undefined || allowTarget(t)) && test(t);
-      return this.source(ctx, from, need, allowed, { reservable: true, allowedTile: allowed }, way === undefined && critical ? undefined : id, way, area);
+      return this.source(ctx, from, need, allowed, { reservable: true, allowedTile: allowed }, way === undefined && critical ? undefined : id, way, area, stands);
     };
     const inIt = foe.has(from);
     const way = inIt ? undefined : new WayRoundFoe(ctx, id, from, foe);

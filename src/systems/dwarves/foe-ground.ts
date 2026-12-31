@@ -78,20 +78,27 @@ const NOWHERE = new Int32Array(0);
 /** So many walks to a single place are made on one way (`leadsTo`). */
 const SINGLE_WALKS = 2;
 
+/** The tiles known to have a way to a place, in the order they were come to; from the first `gone` of them the search has gone on. Once it has from all, no other tile has a way there. */
+interface Round { readonly on: Set<TileIndex>; readonly queue: TileIndex[]; gone: number }
 /**
- * What was found round one foe's ground, which is drawn anew every tick: the tiles of ways that lead to a place, by the
- * place, and what each search came to that found no way. Derived; not saved.
+ * What was found round one foe's ground, which is drawn anew every tick, for the walkers of one faction while no way of the
+ * map changes (`Map3D.wayWrites`): the ground round each place asked for, and what each search came to that found no way.
+ * `edges`: the steps, whose memo of the ground they share too. Derived; not saved.
  */
-interface Found { readonly ways: Map<TileIndex, Set<TileIndex>>; readonly lost: Int32Array[] }
+interface Found { readonly writes: number; readonly edges: (i: TileIndex, fn: (to: TileIndex) => void) => void; readonly ways: Map<TileIndex, Round>; readonly lost: Int32Array[] }
 const foundOf = new WeakMap<ReadonlySet<TileIndex>, Map<string | undefined, Found>>();
 
-function foundRound(foe: ReadonlySet<TileIndex>, faction: string | undefined): Found {
+function foundRound(view: GroundView, foe: ReadonlySet<TileIndex>, faction: string | undefined): Found {
+  const writes = view.world.map.wayWrites;
   let all = foundOf.get(foe);
   if (all === undefined) foundOf.set(foe, all = new Map());
   let found = all.get(faction);
-  if (found === undefined) all.set(faction, found = { ways: new Map(), lost: [] });
+  if (found === undefined || found.writes !== writes) all.set(faction, found = { writes, edges: view.readers.pathing.searchEdges('walker', { faction }), ways: new Map(), lost: [] });
   return found;
 }
+
+/** An array of the whole map, all 0, for one short walk: to make one afresh for each cost more than the walk. */
+let blank = NOWHERE;
 
 /**
  * The ways a creature of the fortress has from `from` that do not lead over the foe's ground: breadth first by legal
@@ -114,7 +121,7 @@ export class WayRoundFoe {
 
   constructor(private readonly view: GroundView, id: EntityId, private readonly from: TileIndex, private readonly foe: ReadonlySet<TileIndex>) {
     this.faction = view.world.entities.get(id, C.Creature)?.faction;
-    this.edges = view.readers.pathing.searchEdges('walker', { faction: this.faction });
+    this.edges = foundRound(view, foe, this.faction).edges;
     this.tiles = view.world.map.tileCount;
     this.near?.set(from, 1);
     this.frontier = [from];
@@ -123,23 +130,40 @@ export class WayRoundFoe {
   /**
    * Whether a way leads to a tile. How far it is does not matter where there is no other to choose, so the way goes
    * towards it first, and to all the rest only when none does: a hall whose one barrel stands below had each thirsty
-   * dwarf walk over ten thousand tiles. Asked only where `RAID_PATH_NODE_LIMIT` cuts no way short. Null once
+   * dwarf walk over ten thousand tiles. The place's own ground is gone over at the same pace, for whoever asks next too: a
+   * place that a foe shuts in is found to be so after a few hundred. (Between two tiles that may be stood on every step can be
+   * taken back.) Asked only where `RAID_PATH_NODE_LIMIT` cuts no way short. Null once
    * `SINGLE_WALKS` of these walks are made: one who asks of place after place is better served by the way that keeps them all.
    */
   private leadsTo(to: TileIndex): boolean | null {
     if (this.stepsTo(to) > 0) return true;
     if (this.foe.has(to) || this.frontier.length === 0) return false;
-    const found = foundRound(this.foe, this.faction);
-    if (found.lost.some((seen) => seen[this.from] !== 0 && seen[to] === 0)) return false;
-    const on = found.ways.get(to) ?? new Set([to]);
+    const { map } = this.view.world;
+    const stands = (t: TileIndex): boolean => !this.foe.has(t) && this.view.readers.pathing.passable(t, 'walker', { faction: this.faction });
+    if (!stands(to)) return false;
+    // One on a tile that shuts behind him (a fire, a fuse zone, the foe's ground) may walk off it, and no way leads back.
+    const back = stands(this.from);
+    const found = foundRound(this.view, this.foe, this.faction);
+    if (found.lost.some((seen) => (seen[this.from] !== 0 ? seen[to] === 0 : back && seen[to] !== 0))) return false;
+    let round = found.ways.get(to);
+    if (round === undefined) found.ways.set(to, round = { on: new Set([to]), queue: [to], gone: 0 });
+    const { on, queue } = round;
+    const { edges } = found;
     if (on.has(this.from)) return true;
+    if (back && round.gone === queue.length) return false;
     if (this.singles >= SINGLE_WALKS) return null;
     this.singles += 1;
-    const { map } = this.view.world;
     const [x, y, z] = [map.xOf(to), map.yOf(to), map.zOf(to)];
     // Two more than the tile before; 1 where the way begins.
-    const seen = new Int32Array(this.tiles);
+    const seen = blank.length === this.tiles ? blank : new Int32Array(this.tiles);
+    blank = NOWHERE;
     seen[this.from] = 1;
+    const came: TileIndex[] = [this.from];
+    const ends = (leads: boolean): boolean => {
+      for (const t of came) seen[t] = 0;
+      blank = seen;
+      return leads;
+    };
     // The tiles come to and not gone on from, by how far off the place they lie.
     const open: TileIndex[][] = [];
     let least = Infinity;
@@ -148,17 +172,32 @@ export class WayRoundFoe {
     const come = (t: TileIndex): void => {
       if (seen[t] !== 0 || this.foe.has(t)) return;
       seen[t] = at + 2;
+      came.push(t);
       if (on.has(t)) met = t;
       const off = Math.max(Math.abs(map.xOf(t) - x), Math.abs(map.yOf(t) - y)) + Math.abs(map.zOf(t) - z);
       (open[off] ??= []).push(t);
       if (off < least) least = off;
     };
+    const spread = (t: TileIndex): void => {
+      if (on.has(t) || this.foe.has(t)) return;
+      on.add(t);
+      queue.push(t);
+      if (seen[t] !== 0) met = t;
+    };
     for (;;) {
-      this.edges(at, come);
+      edges(at, come);
+      if (met < 0 && back) {
+        if (round.gone === queue.length) return ends(false);
+        edges(queue[round.gone] as TileIndex, spread);
+        round.gone += 1;
+      }
       if (met >= 0) {
-        for (let t = met; t >= 0; t = (seen[t] as number) - 2) on.add(t);
-        found.ways.set(to, on);
-        return true;
+        for (let t = met; t >= 0; t = (seen[t] as number) - 2) {
+          if (on.has(t)) continue;
+          on.add(t);
+          if (back || t !== this.from) queue.push(t);
+        }
+        return ends(true);
       }
       while (least < open.length && (open[least]?.length ?? 0) === 0) least += 1;
       if (least >= open.length) break;

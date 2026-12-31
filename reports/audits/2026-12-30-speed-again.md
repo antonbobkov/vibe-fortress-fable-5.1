@@ -61,7 +61,7 @@ before and mended: the world's hash at the end is the same in all eight. It is t
 ## What is left
 
 - **The tick after an alarm** in the Year 12 hall, about 50 ms: every thirsty or hungry dwarf looks for a drink by a way round
-  the foe. As old as that rule. [T-1891](../../docs/work/T-1891-the-tick-after-an-alarm.md) says how it could be mended.
+  the foe. As old as that rule. [T-1891](../../docs/archive/tasks/T-1891-the-tick-after-an-alarm.md) says how it could be mended.
 - **Choosing a squad's station** is about 0.5 ms a frame dearer than on 12-29 in all three halls (`s46`: 9.3, now 9.9). The cause was not
   looked for.
 - **The slowest key** in some of Military's sub-pages took up to 12 ms longer in `s46` and `s45` (armor in `s46`: 38, then 48), and not in

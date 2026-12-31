@@ -45,6 +45,35 @@ function groundOf(map: Map3D): Ground {
   return ground;
 }
 
+/** The hearth hall's tiles on which no creature stands that holds its tile (`free`), and, of the others, those with one alone, by who it is. */
+interface HallPlaces { readonly key: string; readonly hall: readonly TileIndex[]; readonly free: readonly TileIndex[]; readonly own: ReadonlyMap<EntityId, TileIndex> }
+
+/** By map, kept while no creature moves, comes, goes or changes and the hall is the same: a full hall is asked by every dwarf who shelters elsewhere. Derived, never saved. */
+const places = new WeakMap<Map3D, HallPlaces>();
+
+function hallPlaces(ctx: InitContext, hall: readonly TileIndex[]): HallPlaces {
+  const { entities, map } = ctx.world;
+  const key = `${entities.revision(C.Position)}|${entities.revision(C.Creature)}`;
+  const kept = places.get(map);
+  if (kept?.key === key && kept.hall.length === hall.length && kept.hall.every((t, k) => t === hall[k])) return kept;
+  const free: TileIndex[] = [];
+  const own = new Map<EntityId, TileIndex>();
+  for (const tile of hall) {
+    let who = 0;
+    let n = 0;
+    ctx.readers.spatial.eachAt(tile, (id) => {
+      if (!entities.has(id, C.Creature) || isBodiless(entities, id)) return;
+      who = id;
+      n += 1;
+    });
+    if (n === 0) free.push(tile);
+    else if (n === 1) own.set(who, tile);
+  }
+  const found = { key, hall, free, own };
+  places.set(map, found);
+  return found;
+}
+
 /**
  * The tile a civilian shelters at (19 § Hearth alert retreat). `kept` is the tile it sheltered at
  * so far: with no hall reachable it is kept while the dwarf still reaches it. A tile `underFire` (in a
@@ -68,13 +97,14 @@ function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, under
   // The nearest hall tile (ties by index) that is out of the fire, reached, and held by no other creature:
   // the tiles in that order, the first that passes (T-1434; the tests are the costly part).
   const hall = buildings.hearthHallTiles();
-  const order = new Float64Array(hall.length);
-  for (let k = 0; k < hall.length; k += 1) order[k] = distance(hall[k] as TileIndex) * TILE_KEY + (hall[k] as TileIndex);
+  const { free, own } = hallPlaces(ctx, hall);
+  const mineAlone = own.get(dwarfId);
+  const open = mineAlone === undefined ? free : [...free, mineAlone];
+  const order = Float64Array.from(open, (tile) => distance(tile) * TILE_KEY + tile);
   order.sort();
-  const other = (id: EntityId): boolean => id !== dwarfId && ctx.readers.entities.has(id, C.Creature) && !isBodiless(ctx.readers.entities, id);
   for (const key of order) {
     const tile = key % TILE_KEY;
-    if (!underFire(tile) && !ctx.readers.spatial.someAt(tile, other) && path.passable(tile, 'walker') && path.reachable(from, tile, 'walker')) return tile;
+    if (!underFire(tile) && path.passable(tile, 'walker') && path.reachable(from, tile, 'walker')) return tile;
   }
   if (kept >= 0 && map.validIndex(kept) && !underFire(kept) && path.passable(kept, 'walker') && !map.hasFlag(kept, TileFlag.Outdoor) &&
     !isShelterBarrier(buildings, kept) && path.reachable(from, kept, 'walker')) return kept;

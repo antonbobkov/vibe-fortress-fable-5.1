@@ -30,8 +30,12 @@ export type ShelterArea = ((tile: TileIndex) => boolean) & { shared?: true; tile
 /** The last hearth hall's area, by its tiles: the same tiles give the same function. Derived; not saved. */
 let hallMemo: { tiles: readonly TileIndex[]; set: ReadonlySet<TileIndex>; inside: ShelterArea } | null = null;
 
-/** The areas round the shelters outside the hearth hall, by their tiles, while the map's `wayWrites` stand: a dwarf in one asks each tick. Derived; not saved. */
-const areas = new WeakMap<Map3D, { writes: number; readonly byShelter: Map<TileIndex, ShelterArea> }>();
+/**
+ * The areas round the shelters outside the hearth hall, by their tiles, while the map's `wayWrites` stand: a dwarf in one asks
+ * each tick. `rooms`: by each of its tiles, an area that ends before the limit: it is the same from all of them, since
+ * every step in it can be taken back. Derived; not saved.
+ */
+const areas = new WeakMap<Map3D, { writes: number; readonly byShelter: Map<TileIndex, ShelterArea>; readonly rooms: Map<TileIndex, ShelterArea> }>();
 
 /**
  * The tiles a civilian sheltering at `shelter` is sheltered by: the hearth hall when `shelter` is
@@ -54,22 +58,26 @@ export function shelterArea(map: Map3D, readers: ReaderSetLike, shelter: TileInd
     if (set.has(shelter)) return inside;
   }
   let kept = areas.get(map);
-  if (kept === undefined || kept.writes !== map.wayWrites) areas.set(map, (kept = { writes: map.wayWrites, byShelter: new Map() }));
-  const before = kept.byShelter.get(shelter);
+  if (kept === undefined || kept.writes !== map.wayWrites) areas.set(map, (kept = { writes: map.wayWrites, byShelter: new Map(), rooms: new Map() }));
+  const before = kept.byShelter.get(shelter) ?? kept.rooms.get(shelter);
   if (before !== undefined) return before;
   const barrier = (tile: TileIndex): boolean => isShelterBarrier(buildings, tile);
   const area = new Set<TileIndex>([shelter]);
   const queue = [shelter];
-  for (let cursor = 0; cursor < queue.length && area.size < CIVILIAN_FLEE_NODE_LIMIT; cursor += 1) {
-    for (const [next] of readers.pathing.edges(queue[cursor] as TileIndex, 'walker')) {
-      if (area.has(next) || map.hasFlag(next, TileFlag.Outdoor) || barrier(next)) continue;
-      area.add(next);
-      queue.push(next);
-    }
-  }
+  const steps = readers.pathing.searchEdges('walker');
+  const visit = (next: TileIndex): void => {
+    if (area.has(next) || map.hasFlag(next, TileFlag.Outdoor) || barrier(next)) return;
+    area.add(next);
+    queue.push(next);
+  };
+  for (let cursor = 0; cursor < queue.length && area.size < CIVILIAN_FLEE_NODE_LIMIT; cursor += 1) steps(queue[cursor] as TileIndex, visit);
   const inside: ShelterArea = (tile) => area.has(tile);
   inside.tiles = area;
   kept.byShelter.set(shelter, inside);
+  // A shelter that is itself no such tile (under the sky, a doorway, one that nobody may step onto) is in its own area alone.
+  if (area.size < CIVILIAN_FLEE_NODE_LIMIT && !map.hasFlag(shelter, TileFlag.Outdoor) && !barrier(shelter) && readers.pathing.passable(shelter, 'walker')) {
+    for (const tile of area) kept.rooms.set(tile, inside);
+  }
   return inside;
 }
 
