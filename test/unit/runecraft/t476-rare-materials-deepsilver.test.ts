@@ -42,12 +42,12 @@ function corpseOf(w: TestWorld, id: EntityId): EntityId {
 }
 
 /** Run one order at a workshop of `type` by a worker with `skill`, with `stock` on the floor. */
-function work(w: TestWorld, type: string, recipeId: string, skill: string, stock: [string, string, number][]): EntityId {
+function work(w: TestWorld, type: string, recipeId: string, skill: string, stock: [string, string, number][], materialFilter?: string): EntityId {
   const ws = w.build(type, w.index(12, 12, Z), 'granite');
   w.spawnDwarf({ at: w.index(16, 16, Z), skills: { [skill]: 5 } });
   for (const [item, material, count] of stock) w.spawnItem(item, material, w.index(16, 14, Z), count);
   w.step(1);
-  expect(w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: ws, order: { recipeId, mode: 'once', remaining: 1, priority: 5 } }).ok).toBe(true);
+  expect(w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: ws, order: { recipeId, mode: 'once', remaining: 1, priority: 5, ...(materialFilter === undefined ? {} : { materialFilter }) } }).ok).toBe(true);
   w.until((x) => x.events('WorkOrderCompleted').some((e) => e['recipeId'] === recipeId), 4000);
   w.step(2);
   return ws;
@@ -191,7 +191,7 @@ describe('T-476 deepsilver pressure', () => {
 
   it('a deepsilver staff and a deep setting at the runeforge raise it by 10 each; an iron staff raises nothing', () => {
     const staff = arena('t476-staff');
-    work(staff, 'runeforge', 'make_staff_garnet', 'runesmithing', [['log', 'oak', 1], ['cut_gem', 'garnet', 1], ['bar', 'deepsilver', 1]]);
+    work(staff, 'runeforge', 'make_staff_garnet', 'runesmithing', [['log', 'oak', 1], ['cut_gem', 'garnet', 1], ['bar', 'deepsilver', 1]], 'deepsilver');
     expect(worked(staff)).toEqual([10]);
     expect(pressure(staff)).toBe(10);
     const setting = arena('t476-setting');
@@ -206,7 +206,7 @@ describe('T-476 deepsilver pressure', () => {
 
   it('a forge working a deepsilver bar raises nothing', () => {
     const w = arena('t476-forge');
-    work(w, 'forge', 'forge_dagger', 'weaponsmithing', [['bar', 'deepsilver', 1], ['charcoal_bar', 'charcoal', 1]]);
+    work(w, 'forge', 'forge_dagger', 'weaponsmithing', [['bar', 'deepsilver', 1], ['charcoal_bar', 'charcoal', 1]], 'deepsilver');
     expect(w.events('ItemCrafted').some((e) => e['recipeId'] === 'forge_dagger')).toBe(true);
     expect(worked(w)).toEqual([]);
     expect(pressure(w)).toBe(0);

@@ -23,4 +23,4 @@ Done on `t-fight-words` (2026-12-30). The rule is in 12 § Scarce materials, *On
 - Said where the player reads it: "any material but deepsilver" on the order and in Add order, "deepsilver (2) · only by name" in the list, "any but deepsilver" in the build menu.
 - An order that names deepsilver takes it, also one from an old save. An order of any material from an old save leaves it from now on. An idea whose own design is of deepsilver still takes it. Finished things (a squad's arms, a door) are used as before.
 
-**The long halls.** Being measured: run 52891907429, the four of the twelve that ever hold deepsilver bars (p0-1, p0-2, p1-1, p3-1), against `8ac7a30d7`.
+**The long halls.** No sweep is needed: the scripted halls never spend deepsilver by "any material". Of the twelve only p0-1, p0-2, p1-1 and p3-1 ever hold a bar of it. Those four were played nine years with the rule and without, side by side (run 52891907429, against `8ac7a30d7`): each pair ends on the same world hash. The other eight hold none, and without it every filter stays as it was.

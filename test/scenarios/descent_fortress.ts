@@ -581,6 +581,7 @@ export function runDescent(w: TestWorld): void {
     workshopId: surfaceForge,
     order: {
       recipeId: 'forge_dagger',
+      materialFilter: 'deepsilver',
       mode: 'once',
       remaining: 1,
       priority: 5,
@@ -742,6 +743,7 @@ export function runDescent(w: TestWorld): void {
     workshopId: magmaForgeId,
     order: {
       recipeId: 'forge_dagger',
+      materialFilter: 'deepsilver',
       mode: 'once',
       remaining: 1,
       priority: 5,
