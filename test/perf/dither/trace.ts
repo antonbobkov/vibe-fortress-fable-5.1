@@ -7,8 +7,21 @@ const g = (await loadGame(readFileSync(path))).game; const e = g.world.entities;
 const xyz = (t: number): string => (t < 0 ? '-' : `${m.xOf(t)},${m.yOf(t)},${m.zOf(t)}`);
 const send = (c: object): any => g.world.applyCommand(c as never);
 const abouts = g.world.readers.has('18') ? g.world.readers.of<any>('18') : null; const c16 = g.world.readers.of<any>('16'); const B = g.world.services.jobs as any;
+/** Mode `shut`: every third door locked, the ground of every fifth door forbidden, every fourth loose thing forbidden, every squad on duty. */
+let shut = 0;
+const shutUp = (): void => {
+  const b = g.world.readers.of<any>('14'); const table = g.registry.table<any>('buildings');
+  const doors = e.with(C.Building).filter((id) => { const row = table.byIndex((e.get(id, C.Building) as any).type); return /door/.test(String(row?.id)) && b.mechanismState(id) !== undefined; });
+  doors.forEach((id, n) => {
+    if (n % 3 === 0 && send({ type: 'SetDoorMode', buildingId: id, mode: 'locked' }).ok) shut += 1;
+    if (n % 5 === 1) { if (send({ type: 'SetTraffic', tiles: (e.get(id, C.Building) as any).footprint, mode: 'forbidden' }).ok) shut += 1; }
+  });
+  e.with(C.Item).filter((id) => { const it = e.get(id, C.Item) as any; return it.carriedBy === 0 && it.containerId === 0; }).forEach((id, n) => { if (n % 4 === 0 && send({ type: 'ForbidItem', itemId: id, on: true }).ok) shut += 1; });
+  for (const id of e.with(C.Squad)) if (send({ type: 'SetSquadMode', squadId: id, mode: 'active' }).ok) shut += 1;
+};
 for (let k = 0; k < Number(from) + Number(n); k += 1) {
-  if (mode !== 'plain' && k === 100) send({ type: 'SetAlert', level: 'hearth' });
+  if (mode === 'shut' && k === 10) shutUp();
+  if (mode !== 'plain' && mode !== 'shut' && k === 100) send({ type: 'SetAlert', level: 'hearth' });
   if ((mode === 'hearth' && k === 1300) || (mode === 'keep' && k === 700)) send({ type: 'SetAlert', level: 'calm' });
   if (mode === 'keep' && k % 50 === 10) for (const c of [1, 2, 3]) if (abouts?.aboutInCavern?.(c).length > 0 && !abouts.keptOutOf().includes(c)) send({ type: 'KeepOutOfCavern', cavern: c, on: true });
   g.step(1); if (k < Number(from)) continue;
