@@ -11,6 +11,7 @@ import { TICKS_PER_DAY } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { EntityId } from '@core/types';
 import { LOITER_DAYS_RAID } from '@systems/threats/constants';
+import type { BuildingsSystem } from '@systems/buildings';
 import { spawnHostileMember } from '@systems/threats/parties';
 import { TestWorld } from '../../scenarios/test-world';
 
@@ -107,6 +108,22 @@ describe('T-1871 raiders at a locked door notice when the hall opens it', () => 
     w.game.world.emit({ type: 'BuildingStateChanged', id: bridge, state: 'lowered' });
     w.step(2);
     expect(P.walkUnreachable).toBe(false);
+  });
+
+  it('comes in where the hall takes the locked door away, with the clock it had', () => {
+    const { w, P, door } = shutOut('t1871-apart', (x, d) => { mode(x, d, 'locked'); });
+    const buildings = (w.game.world.scheduler.byId('14') as BuildingsSystem).buildings;
+    // A bed taken away is no way in.
+    const bed = w.build('bed', w.index(10, 40, Z), 'oak');
+    buildings.remove(bed);
+    w.step(3);
+    expect(P.walkUnreachable).toBe(true);
+    const first = P.stateSince;
+    buildings.remove(door);
+    w.until(() => P.state === 'approach', 100);
+    expect(P.loiterResume?.since).toBe(first);
+    expect(P.breached, 'nothing was broken').toBeUndefined();
+    w.until(() => inside(w, P), 400);
   });
 
   it('asks no way of a door that a raised alert has yet to lock', () => {

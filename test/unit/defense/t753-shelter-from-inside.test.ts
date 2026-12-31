@@ -118,6 +118,40 @@ describe('T-753 a civilian already inside a room the alert shuts shelters where 
     expect(sorted(f.w.readers.of<DwarvesReader>('10').unsheltered())).toEqual(sorted(f.inside));
   });
 
+  it('the room is what he walks to: a ramp up into the open is a way out, and what lies under its floor is another room', () => {
+    // A room dug out under the grass, x50..53, with a closet behind a locked door to the east.
+    const dug = (seed: string, how: { readonly ramp?: boolean; readonly under?: boolean }): number[] => {
+      const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+      w.digRoom(50, 20, z - 1, 4, 4);
+      w.digRoom(54, 22, z - 1, 4, 1);
+      if (how.ramp === true) {
+        // It leans on the rock to the west, and leads up onto the grass.
+        w.carve(w.index(50, 21, z - 1), TileKind.Ramp);
+        w.carve(w.index(50, 21, z), TileKind.Open);
+      }
+      if (how.under === true) {
+        w.digRoom(50, 20, z - 2, 4, 4);
+        w.digRoom(54, 22, z - 2, 4, 1);
+      }
+      for (const y of [z - 1, z - 2]) for (let k = 0; k < 120; k += 1) w.discover(w.index(48 + (k % 12), 18 + Math.floor(k / 12), y));
+      const door = w.build('door', w.index(54, 22, z - 1), 'oak');
+      expect(w.game.world.applyCommand({ type: 'SetDoorMode', buildingId: door, mode: 'locked' }).ok).toBe(true);
+      // The one below has a door that never locks.
+      if (how.under === true) w.build('door', w.index(54, 22, z - 2), 'oak');
+      const id = w.spawnDwarf({ at: w.index(52, 21, z - 1), name: 'Asa Below' });
+      w.step(1);
+      expect(w.reachable(tileOf(w, id), w.index(45, 21, z))).toBe(how.ramp === true);
+      expect(w.game.world.applyCommand({ type: 'SetAlert', level: 'hearth' }).ok).toBe(true);
+      w.step(1);
+      return [retreatOf(w, id), w.index(52, 21, z - 1)];
+    };
+    const [plain, own] = dug('t753-dug', {});
+    expect(plain).toBe(own);
+    expect(dug('t753-dug-ramp', { ramp: true })[0], 'raiders walk in by the ramp').toBe(-1);
+    const [under, there] = dug('t753-dug-under', { under: true });
+    expect(under, 'the open door below is not his').toBe(there);
+  });
+
   it('a dwarf under a roof with no door anywhere has no shelter', () => {
     const w = new TestWorld({ seed: 't753-roof', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
     for (let y = 14; y < 20; y += 1) for (let x = 34; x < 47; x += 1) w.game.world.services.terrain.setFlag(w.index(x, y, z), TileFlag.Outdoor, false);
