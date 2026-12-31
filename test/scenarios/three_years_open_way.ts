@@ -20,7 +20,7 @@ import type { FortressState } from './three_years_fortress';
 import type { TestWorld } from './test-world';
 
 type OpenWayState = Pick<FortressState, 'cx' | 'cy' | 'z' | 'openWay' | 'cistern' | 'tunnels' | 'heardTunnels'>;
-type TunnelState = Pick<FortressState, 'cx' | 'cy' | 'z' | 'hallZ' | 'tunnels' | 'heardTunnels' | 'hollowSides' | 'lettingOut'>;
+type TunnelState = Pick<FortressState, 'cx' | 'cy' | 'z' | 'hallZ' | 'tunnels' | 'heardTunnels' | 'hollowSides' | 'soilDug' | 'lettingOut'>;
 
 /** The most tiles of a pocket somebody is shut in behind a tunnel's walls; anything larger is no pocket of theirs. */
 export const POCKET = 400;
@@ -202,14 +202,15 @@ function letOut(w: TestWorld, seen: NonNullable<FortressState['openWay']>): void
  * empty. Then the pocket is forbidden, so no builder stands in it, and the tunnel's keepers close it anew. In
  * `three-years-p1-1` (`708284a69`) a hauler crossed a tunnel's top on day 395 as its channel opened, fell onto the stair
  * under it, behind the wall built two hours before, and starved there on day 414; in `three-years-p4-1` two starved so
- * on days 940 and 941. True while somebody is on the way out: the tunnels' keepers wait.
+ * on days 940 and 941. In `three-years-p3-12` the lining of the shaft's soil walled up the mouth of a drift with its
+ * miner inside, who starved on day 327. True while somebody is on the way out: the tunnels' keepers wait.
  */
 export function letOutOfTunnels(w: TestWorld, state: TunnelState): boolean {
   const { map, readers } = w;
   const { pathing } = readers;
   const { entities } = w.game.world;
   const routes = [...(state.tunnels ?? []).map((t) => [...t.route, t.into]), ...(state.heardTunnels ?? [])];
-  if (routes.length === 0) return false;
+  if (routes.length === 0 && (state.soilDug ?? []).length === 0) return false;
   const buildings = readers.of<BuildingsReader>('14');
   const gx = state.cx + 6, gy = state.cy + 6;
   const free = new Set([w.index(gx, gy, state.hallZ), w.index(gx, gy - 2, state.z), w.index(gx, gy + 2, state.z)]
@@ -237,8 +238,8 @@ export function letOutOfTunnels(w: TestWorld, state: TunnelState): boolean {
     return false;
   }
   if (free.size === 0) return false;
-  // What the keepers build on: the routes, the sides of their mouths and of their stairs.
-  const ours = new Set(state.hollowSides ?? []);
+  // What the keepers build on: the routes, the sides of their mouths and of their stairs, and the soil dug for the lining.
+  const ours = new Set([...(state.hollowSides ?? []), ...(state.soilDug ?? [])]);
   for (const route of routes) for (const t of route) if (t >= 0) for (const n of [t, ...map.neighbors8(t)]) ours.add(n);
   const wallOn = (t: TileIndex): number => {
     const b = ours.has(t) ? buildings.get(buildings.at(t)) : undefined;

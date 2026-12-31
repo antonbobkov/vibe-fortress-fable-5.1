@@ -128,6 +128,30 @@ describe('T-1876 the three-year script lets out whoever is shut in a tunnel', ()
   });
 });
 
+describe('the three-year script lets out whoever its lining of the soil walled in', () => {
+  // `three-years-p3-12` (run 52990571504): the lining went up across the mouth of a drift off the shaft on day 305, and the miner in it starved on day 327.
+  it('takes the wall across the drift\'s mouth down while no sapper has come', () => {
+    const { w, state, top, stair, into } = tunnelAtTheDrift('lining-over-a-drift');
+    const loam = w.game.registry.table('materials').index('loam');
+    w.carve(top, TileKind.Wall, loam);
+    w.carve(stair, TileKind.Wall, loam);
+    const mouth = w.index(sx + 1, sy, Z - 1);
+    w.build('wall', mouth);
+    const miner = w.spawnDwarf({ at: into });
+    const mason = w.spawnDwarf({ at: w.index(sx - 2, sy - 1, HALL_Z) });
+    for (const name of w.game.registry.table('labors').ids()) { w.setLabor(miner, name, false); w.setLabor(mason, name, name === 'construction' || name === 'masonry' || name === 'mining'); }
+    w.spawnItem('pick', 'iron', w.index(sx - 1, sy + 2, HALL_Z));
+    Object.assign(state, { tunnels: [], soilDug: [mouth] });
+    w.step(1);
+    checkFortressDefense(w, state);
+    expect(state.lettingOut).toMatchObject({ down: mouth });
+    const where = (): TileIndex => { const p = w.game.world.entities.get(miner, C.Position)!; return w.index(p.x, p.y, p.z); };
+    const hearth = w.index(sx - 3, sy, HALL_Z);
+    for (let k = 0; k < 60 && !w.readers.pathing.reachable(where(), hearth, 'walker'); k += 1) { w.step(100); checkFortressDefense(w, state); }
+    expect(w.readers.pathing.reachable(where(), hearth, 'walker'), 'he can walk to the hearth').toBe(true);
+  });
+});
+
 describe('T-1876 the three-year script closes a way in through a tunnel its keepers are done with', () => {
   it('walls the hall\'s own floor when the tunnel\'s last stair lies beside a hollow\'s ramp', () => {
     const { w, state, top, stair, into } = tunnelAtTheDrift('t1876-hollow');
