@@ -1702,6 +1702,13 @@ export class Hauling {
     const facts = this.core.host.facts;
     const plans = new Map<string, ContainerPlan>();
     const cache = this.cache();
+    // Nothing is laid down or taken here, so a stockpile has an empty tile for all of the goods or for none: read once.
+    const empty = new Map<EntityId, boolean>();
+    const hasEmpty = (sp: EntityId): boolean => {
+      let has = empty.get(sp);
+      if (has === undefined) empty.set(sp, (has = store.emptyTile(sp) >= 0));
+      return has;
+    };
     for (const id of this.wants) {
       const it = this.core.get(id);
       if (it === undefined) continue;
@@ -1735,7 +1742,7 @@ export class Hauling {
         }
         if (at !== 0) continue;
         if (this.canFetch(sp, cls, needs)) at = sp;
-        else if (loose && store.emptyTile(sp) >= 0) break;
+        else if (loose && hasEmpty(sp)) break;
       }
       if (laid || at === 0) continue;
       const plan = this.planOf(plans, at, cls);

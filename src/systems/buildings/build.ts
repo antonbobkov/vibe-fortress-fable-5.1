@@ -2475,8 +2475,9 @@ export class BuildingStore {
 
   /**
    * The sides of the alert's doors, `door` among them, from one search over the walker graph from the hearth with
-   * those doors counted shut ({@link searchGateSides}); undefined with no hearth or no graph. Kept for the tick, and
-   * for the same doors and hearth: derived, never saved, and a game loaded between ticks searches afresh.
+   * those doors counted shut ({@link searchGateSides}); undefined with no hearth or no graph. Kept for the same doors
+   * and hearth, for the tick and as long after it as nothing changes where a walker may go (`Map3D.wayWrites`): while the doors
+   * of a large hall wait to lock, the same answer is asked for forty times. Derived, never saved, and a game loaded between ticks searches afresh.
    */
   private alertGateSides(door?: Building): GateSides | undefined {
     const hearth = this.get(this.hearthId);
@@ -2500,7 +2501,10 @@ export class BuildingStore {
     const tick = this.host.tick();
     const key = `${hearth.origin}:${[...gates.keys()].sort((a, b) => a - b).join(',')}`;
     const memo = this.gateMemo;
-    if (memo !== null && memo.tick === tick && memo.key === key) return memo.sides;
+    if (memo !== null && memo.key === key && (memo.tick === tick || memo.writes === map.wayWrites)) {
+      memo.tick = tick;
+      return memo.sides;
+    }
     const doors = new Map<TileIndex, readonly TileIndex[]>();
     for (const [t, b] of gates) {
       const ends = this.gateEnds(b);
@@ -2508,7 +2512,7 @@ export class BuildingStore {
     }
     const walkable = (i: TileIndex): boolean => this.host.walkable(i);
     const sides = searchGateSides(hearthDoorstep(map, hearth.origin, walkable), doors, shut, walkable, this.stepsPast(lids));
-    this.gateMemo = { tick, key, sides, shut, lids };
+    this.gateMemo = { tick, writes: map.wayWrites, key, sides, shut, lids };
     return sides;
   }
 
@@ -2538,16 +2542,21 @@ export class BuildingStore {
     }).sort((a, b) => a - b);
   }
 
-  /** {@link alertGateSides}' search for one tick. Derived, never saved. */
-  private gateMemo: { readonly tick: number; readonly key: string; readonly sides: GateSides; readonly shut: ReadonlySet<TileIndex>; readonly lids: ReadonlySet<TileIndex>; grounds?: GateGrounds | null } | null = null;
+  /** {@link alertGateSides}' last search: the tick it was last good for, and the map's `wayWrites` as it was made; `grounds` with the tick it was asked in. Derived, never saved. */
+  private gateMemo: {
+    tick: number; readonly writes: number; readonly key: string; readonly sides: GateSides; readonly shut: ReadonlySet<TileIndex>; readonly lids: ReadonlySet<TileIndex>;
+    grounds?: { tick: number; readonly found: GateGrounds | null };
+  } | null = null;
 
-  /** What lies beyond each of the doors {@link alertGateSides} has just judged; null for one door alone, or past the search's limit. */
+  /** What lies beyond each of the doors {@link alertGateSides} has just judged; null for one door alone, or past the search's limit. Kept as they are. */
   private alertGateGrounds(): GateGrounds | null {
     const memo = this.gateMemo;
     if (memo === null || memo.sides.gates.size < 2 || this.host.searchSteps === undefined) return null;
-    // Not `??=`: a search past its limit answers null, and is not made again this tick.
-    if (memo.grounds === undefined) memo.grounds = searchGateGrounds(memo.sides.gates, memo.shut, (i) => this.host.walkable(i), this.stepsPast(memo.lids));
-    return memo.grounds;
+    if (memo.grounds === undefined || (memo.grounds.tick !== memo.tick && memo.writes !== this.map.wayWrites)) {
+      memo.grounds = { tick: memo.tick, found: searchGateGrounds(memo.sides.gates, memo.shut, (i) => this.host.walkable(i), this.stepsPast(memo.lids)) };
+    }
+    memo.grounds.tick = memo.tick;
+    return memo.grounds.found;
   }
 
   /**
