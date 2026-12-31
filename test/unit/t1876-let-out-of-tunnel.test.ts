@@ -130,12 +130,14 @@ describe('T-1876 the three-year script lets out whoever is shut in a tunnel', ()
 
 describe('the three-year script lets out whoever its lining of the soil walled in', () => {
   // `three-years-p3-12` (run 52990571504): the lining went up across the mouth of a drift off the shaft on day 305, and the miner in it starved on day 327.
-  it('takes the wall across the drift\'s mouth down while no sapper has come', () => {
+  // `three-years-p3-4` and `three-years-p2-1`: the tile the wall stood on was forbidden before, and nobody stepped on it.
+  it.each([false, true])('takes the wall across the drift\'s mouth down while no sapper has come (its tile forbidden: %s)', (forbidden) => {
     const { w, state, top, stair, into } = tunnelAtTheDrift('lining-over-a-drift');
     const loam = w.game.registry.table('materials').index('loam');
     w.carve(top, TileKind.Wall, loam);
     w.carve(stair, TileKind.Wall, loam);
     const mouth = w.index(sx + 1, sy, Z - 1);
+    if (forbidden) expect(w.game.world.applyCommand({ type: 'SetTraffic', tiles: [mouth], mode: 'forbidden' } as never)).toEqual({ ok: true });
     w.build('wall', mouth);
     const miner = w.spawnDwarf({ at: into });
     const mason = w.spawnDwarf({ at: w.index(sx - 2, sy - 1, HALL_Z) });
@@ -149,6 +151,7 @@ describe('the three-year script lets out whoever its lining of the soil walled i
     const hearth = w.index(sx - 3, sy, HALL_Z);
     for (let k = 0; k < 60 && !w.readers.pathing.reachable(where(), hearth, 'walker'); k += 1) { w.step(100); checkFortressDefense(w, state); }
     expect(w.readers.pathing.reachable(where(), hearth, 'walker'), 'he can walk to the hearth').toBe(true);
+    expect(w.readers.pathing.passable(mouth, 'walker', { faction: 'fortress' }), 'and may').toBe(true);
   });
 });
 

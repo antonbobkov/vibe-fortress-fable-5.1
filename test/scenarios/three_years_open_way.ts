@@ -261,7 +261,8 @@ export function letOutOfTunnels(w: TestWorld, state: TunnelState): boolean {
     // One that leaves a floor before one over open air.
     const down = shut.find((t) => map.kindAt(map.below(t)) === TileKind.Wall) ?? shut[0];
     if (down === undefined || !exemptCommand(w, { type: 'DeconstructBuilding', buildingId: wallOn(down) }).ok) continue;
-    traffic([...pocket], 'normal');
+    // The wall's own tile too: kept forbidden, it held two in on `three-years-p3-4` through four walls taken down (day 896).
+    traffic([...pocket, down], 'normal');
     state.lettingOut = { since: w.tick, down, pocket: [...pocket].sort((a, b) => a - b) };
     note('three_years_tunnel_let_out', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, down: [map.xOf(down), map.yOf(down), map.zOf(down)], from: [map.xOf(at), map.yOf(at), map.zOf(at)], pocket: pocket.size });
     return true;
