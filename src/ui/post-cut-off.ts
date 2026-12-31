@@ -20,8 +20,8 @@ export interface PostCutOff {
 }
 
 export class PostWatch {
-  /** What this alarm has told; null for nothing yet. */
-  private told: PostCutOff | null = null;
+  /** The squads this alarm has told of; null for none yet. */
+  private told: readonly EntityId[] | null = null;
   /** The alarm may be one that stood as the fortress was loaded: its line is in the log then. */
   private loaded = true;
 
@@ -31,7 +31,10 @@ export class PostWatch {
     this.loaded = true;
   }
 
-  /** The squads cut off, when some are whom the alarm's line does not name yet; `first` when it has no line yet. `had`: the log of a loaded fortress holds its line. */
+  /**
+   * The squads cut off, when some are whom the alarm's line has not named yet; `first` when it has no line yet. One named before that
+   * has got to its post by now is left out. `had`: the log of a loaded fortress holds this alarm's line.
+   */
   check(events: readonly GameEvent[], readers: ReaderSet, had: () => boolean): (PostCutOff & { readonly first: boolean }) | null {
     const asked = events.some((event) => event.type === 'HourPassed' || (event.type === 'BuildingStateChanged' && event['state'] === 'locked'));
     const raised = events.some((event) => event.type === 'AlertChanged' && event['from'] === 'calm');
@@ -51,12 +54,8 @@ export class PostWatch {
       if (door > 0 && buildings.get(door)?.mode === 'lock_on_alert') doors.add(door);
     }
     const before = this.told;
-    if (squads.every((id) => before?.squads.includes(id) === true)) return null;
-    const all = {
-      squads: [...new Set([...(before?.squads ?? []), ...squads])].filter((id) => combat.squad(id) !== undefined).sort((a, b) => a - b),
-      doors: [...new Set([...(before?.doors ?? []), ...doors])].sort((a, b) => a - b),
-    };
-    this.told = all;
-    return before === null && this.loaded && had() ? null : { ...all, first: before === null };
+    if (squads.every((id) => before?.includes(id) === true)) return null;
+    this.told = [...new Set([...(before ?? []), ...squads])];
+    return before === null && this.loaded && had() ? null : { squads: squads.sort((a, b) => a - b), doors: [...doors].sort((a, b) => a - b), first: before === null };
   }
 }

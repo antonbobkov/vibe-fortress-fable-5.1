@@ -822,7 +822,7 @@ export class FortressScreen implements Screen {
     const shut = this.shutOut.check(events, readers);
     const line = shut === null ? null : this.log.shutOutAlert(readers, shut, readers.calendar.tick);
     // The same section, Cut off from the post: one line for an alarm (T-1888).
-    const posts = this.posts.check(events, readers, () => this.log.lines.some((l) => l.key?.startsWith('announce.post_cut_off.') === true));
+    const posts = this.posts.check(events, readers, () => this.log.postCutOffTold());
     const post = posts === null ? null : this.log.postCutOffAlert(readers, posts, readers.calendar.tick);
     // The same section, No way home: asked each game hour. Whom it names, Cut off leaves to it.
     const stuck = this.wayHome.check(events, readers, this.host.registry, (ids) => this.log.noWayHomeTold(ids, readers.calendar.tick));

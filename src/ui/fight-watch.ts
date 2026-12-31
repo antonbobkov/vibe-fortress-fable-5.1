@@ -14,7 +14,7 @@ import type { ReaderSet } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import type { CombatReader } from '@systems/combat';
 import { orderNow } from '@systems/combat/squads';
-import { FIGHT_QUIET_TICKS, GUARD_TILES } from './constants';
+import { FIGHT_LEVEL_TILES, FIGHT_QUIET_TICKS, GUARD_TILES } from './constants';
 
 /** The causes of death a fight deals (17's `CreatureDied { cause }`): a blow, or the bleeding of its wounds. */
 const FIGHT_CAUSES: ReadonlySet<string> = new Set(['killed', 'bled_out']);
@@ -35,10 +35,10 @@ export function hostileOnMap(readers: ReaderSet): boolean {
   return found;
 }
 
-/** How far two tiles lie from each other: the larger horizontal offset, and two for each level. */
+/** How far two tiles lie from each other: the larger horizontal offset, and `FIGHT_LEVEL_TILES` for each level. */
 export function tilesApart(readers: ReaderSet, a: TileIndex, b: TileIndex): number {
   const [p, q] = [readers.map.unpack(a), readers.map.unpack(b)];
-  return Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) + 2 * Math.abs(p.z - q.z);
+  return Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) + FIGHT_LEVEL_TILES * Math.abs(p.z - q.z);
 }
 
 export function onDuty(readers: ReaderSet, id: EntityId): boolean {

@@ -17,6 +17,7 @@ import { TestWorld } from '../../scenarios/test-world';
 
 const Y = 26;
 const DOOR_X = 16;
+const NO_WAY = 'They find no way in. Rock, walls, locked hatches, raised bridges and closed floodgates hold them.';
 
 /** Underground: a room (10..15, 10..14) with a dwarf in it, a door at (16,12), a passage (17..25) and a den (26..30, 10..14). */
 function hall(seed: string, material: string | null = 'granite', mode = 'locked'): { w: TestWorld; dwarf: EntityId; door: EntityId; den: TileIndex } {
@@ -162,7 +163,7 @@ describe('T-1887 the Deep behind a shut door', () => {
     expect(struck(w)).toBe(0);
     expect(hostile(w, id).way?.door).toBe(0);
     expect(w.events('HollowAtDoor')).toHaveLength(0);
-    expect(hollowDoorLines(strings, w.game.registry, w.readers, [id])).toEqual(['They find no way in. Rock, walls and locked hatches hold them.']);
+    expect(hollowDoorLines(strings, w.game.registry, w.readers, [id])).toEqual([NO_WAY]);
   });
 
   it('a locked hatch over their stair holds them, and is a way again once it is unlocked', () => {
@@ -230,5 +231,69 @@ describe('T-1887 the Deep behind a shut door', () => {
     for (let k = 0; k < 300; k += 1) { w.step(1); game.step(); }
     expect(game.hash()).toBe(w.hash());
     expect(game.world.entities.alive(door)).toBe(true);
+  });
+
+  it.each([['oak', 1200], ['granite', 2400], ['iron', 4800]])('the magma wyrm breaks a door of %s in the %i ticks the alert and the panel tell, and goes in', (material, need) => {
+    const { w, dwarf, door, den } = hall(`t1887-wyrm-${material}`, material);
+    const id = hollow(w, 'magma_wyrm', den);
+    const came = play(w, dwarf, () => hostile(w, id).breakingDoorId === door, 600);
+    expect(came).toBeLessThan(600);
+    const told = w.events('HollowAtDoor');
+    expect(told).toMatchObject([{ how: 'breaks', doorId: door, ids: [id], ticks: need }]);
+    expect(hollowDoorLines(strings, w.game.registry, w.readers, [id])[0]).toMatch(new RegExp(`^They are breaking the \\w+ door \\(${material}\\): \\d+% broken\\.`));
+    const took = play(w, dwarf, () => !stands(w, door), need + 100);
+    expect(Math.abs(took - need)).toBeLessThan(10);
+    w.step(1);
+    expect(w.events('DoorBroken')).toHaveLength(1);
+    expect(w.events('HollowAtDoor')).toHaveLength(1);
+    play(w, dwarf, () => !w.game.world.entities.alive(dwarf), 600);
+    expect(w.game.world.entities.alive(dwarf)).toBe(false);
+  });
+
+  it('the wyrm and the Maw at one door: a load in the middle plays on, and the door goes in half the time', () => {
+    const { w, dwarf, door, den } = hall('t1887-wyrm-load', 'oak');
+    const ids = [hollow(w, 'magma_wyrm', den), hollow(w, 'hollow_maw', den)];
+    play(w, dwarf, () => ids.every((id) => hostile(w, id).breakingDoorId === door), 600);
+    const from = w.tick;
+    w.step(200);
+    const { game } = roundTrip(w.game);
+    while (stands(w, door) && w.tick - from < 800) {
+      expect(game.world.entities.alive(door)).toBe(true);
+      w.step(1);
+      game.step();
+    }
+    expect(w.tick - from).toBeLessThan(610);
+    expect(game.world.entities.alive(door)).toBe(false);
+    expect(game.hash()).toBe(w.hash());
+    expect(w.events('HollowAtDoor')).toHaveLength(1);
+  });
+
+  it('a closed floodgate holds the wyrm, and the panel names it', () => {
+    const { w, dwarf, den } = hall('t1887-gate', null);
+    const gate = w.build('floodgate_building', w.index(DOOR_X, 12, Y), 'granite');
+    const id = hollow(w, 'magma_wyrm', den);
+    play(w, dwarf, () => false, 700);
+    expect([struck(w), stands(w, gate), w.events('HollowAtDoor').length]).toEqual([0, true, 0]);
+    expect(hollowDoorLines(strings, w.game.registry, w.readers, [id])).toEqual([NO_WAY]);
+  });
+
+  it('the next that comes to a door after the first is dead is told of, also when a crawler stands there still', () => {
+    const { w, dwarf, door, den } = hall('t1887-next', 'granite');
+    hollow(w, 'hollow_crawler', den);
+    const first = hollow(w, 'hollow_maw', den);
+    play(w, dwarf, () => hostile(w, first).breakingDoorId === door, 600);
+    const breaks = (): number => w.events('HollowAtDoor').filter((e) => e['how'] === 'breaks').length;
+    expect(breaks()).toBe(1);
+    w.step(100);
+    w.game.world.entities.destroy(first);
+    w.step(120);
+    const second = hollow(w, 'hollow_maw', den);
+    play(w, dwarf, () => hostile(w, second).breakingDoorId === door, 600);
+    w.step(2);
+    expect(stands(w, door)).toBe(true);
+    expect(breaks()).toBe(2);
+    // What the first broke stays broken.
+    const [line] = hollowDoorLines(strings, w.game.registry, w.readers, [second]);
+    expect(Number(/: (\d+)% broken/.exec(line ?? '')?.[1])).toBeGreaterThan(2);
   });
 });

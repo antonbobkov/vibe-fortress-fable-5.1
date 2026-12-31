@@ -37,7 +37,7 @@ function rowOf(env: CostEnv, workshop: string): BuildingRow | undefined {
 function shortOf(env: CostEnv, workshop: string): { readonly match: string; readonly count: number }[] {
   return (rowOf(env, workshop)?.inputs ?? []).flatMap((input) => {
     const count = input.count === 'tiles' ? 1 : input.count;
-    return inputUnits(env.readers, input.match) >= count ? [] : [{ match: input.match, count }];
+    return inputUnits(env.readers, env.registry, input.match) >= count ? [] : [{ match: input.match, count }];
   });
 }
 
@@ -114,7 +114,7 @@ export function buildCostText(env: CostEnv, workshop: string): string {
   const cost = capitalize(strings.get('ui.study.built_of', { workshop: withArticle(strings, row.name.toLowerCase()), inputs: listText(strings, parts, 'and') }));
   const only = onlyTraded(env, workshop);
   if (only !== null) return `${cost} ${strings.get('ui.study.lacks', { item: alternativesName(env.registry, only.match, 1, strings) })} ${tradedText(env, only)}`;
-  const none = shortOf(env, workshop).filter(({ match }) => inputUnits(env.readers, match) === 0).map(({ match, count }) => matchName(env.registry, match, count, strings));
+  const none = shortOf(env, workshop).filter(({ match }) => inputUnits(env.readers, env.registry, match) === 0).map(({ match, count }) => matchName(env.registry, match, count, strings));
   return none.length === 0 ? cost : `${cost} ${strings.get('ui.study.lacks', { item: listText(strings, none, 'or') })}${researchFirst(env, workshop)}`;
 }
 

@@ -144,4 +144,50 @@ describe('T-1889 one stop for a fight', () => {
     watch.alertChanged();
     expect(watch.first('shut_out', f.w.readers, 100, 90)).toBe(true);
   });
+
+  it('a beast far above or below the first is a fight of its own', () => {
+    const f = setup('t1889-below');
+    const deep = Z - 5;
+    f.w.digRoom(78, 58, deep, 6, 6);
+    const low = f.w.spawnDwarf({ at: f.w.index(80, 60, deep), name: 'Miner02 Stone', ageYears: 40 });
+    const [one, two] = [f.beast(80, 61), f.w.spawnCreature('blind_stalker', f.w.index(80, 61, deep), 'hostile:cavern')];
+    expect(f.stops(f.blow(one, f.far))).toBe(true);
+    expect(f.stops(f.blow(two, low))).toBe(true);
+    expect(f.screen.log.lines.filter((l) => l.key?.startsWith('announce.engagement'))).toHaveLength(2);
+    expect(f.stops(f.died(f.far, one))).toBe(true);
+    expect(f.stops(f.died(low, two))).toBe(true);
+    // The level below is in sight: the same fight.
+    const g = setup('t1889-stair');
+    g.w.digRoom(78, 58, Z - 1, 6, 6);
+    const near = g.w.spawnDwarf({ at: g.w.index(80, 60, Z - 1), name: 'Miner02 Stone', ageYears: 40 });
+    expect(g.stops(g.blow(g.beast(80, 61), g.far))).toBe(true);
+    expect(g.stops(g.blow(g.w.spawnCreature('blind_stalker', g.w.index(80, 61, Z - 1), 'hostile:cavern'), near))).toBe(false);
+  });
+
+  it('the first door that the Deep begins to break stops the game, a later one of the same day does not', () => {
+    const f = setup('t1889-door');
+    const [maw, next] = [70, 72].map((x) => f.w.spawnCreature('hollow_maw', f.w.index(x, 61, Z), 'deep')) as [EntityId, EntityId];
+    const breaks = (k: number, id: EntityId) => ({ type: 'HollowAtDoor', how: 'breaks', ids: [id], doorId: 900 + k, tile: f.w.index(30 + 10 * k, 30, Z), material: 'granite', ticks: 2400 });
+    const severities = () => f.screen.log.lines.filter((l) => l.key === 'announce.hollow_at_door').map((l) => l.severity);
+    expect(f.stops(breaks(0, maw))).toBe(true);
+    f.clock.tick += 600;
+    expect(f.stops(breaks(1, maw))).toBe(false);
+    expect(severities()).toEqual(['danger', 'alert']);
+    // Another that comes is news, and so is the first a day later.
+    expect(f.stops(breaks(2, next))).toBe(true);
+    expect(f.stops(breaks(3, maw))).toBe(false);
+    f.clock.tick += 1300;
+    expect(f.stops(breaks(3, maw))).toBe(true);
+    // One that only holds them stops nothing, and the player's own setting rules.
+    expect(f.stops({ ...breaks(0, next), how: 'held', ticks: 0 })).toBe(false);
+    f.clock.tick += 1300;
+    f.screen.settings.autoPauseDanger = false;
+    expect(f.stops(breaks(0, maw))).toBe(false);
+  });
+
+  it('the Hollow Maw has an article of its own', () => {
+    const f = setup('t1889-maw');
+    f.stops(f.blow(f.w.spawnCreature('hollow_maw', f.w.index(80, 61, Z), 'deep'), f.far));
+    expect(f.screen.log.lines.find((l) => l.key?.startsWith('announce.engagement'))?.text).toMatch(/^The Hollow Maw is in the halls! /);
+  });
 });
