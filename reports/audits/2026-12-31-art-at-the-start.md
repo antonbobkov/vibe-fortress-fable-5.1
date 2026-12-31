@@ -17,7 +17,7 @@
 | After six seconds on the menu | 0.73 and 0.74 s | 0.73 and 0.74 s | 1.24 and 1.23 s | 1.25 and 1.28 s |
 | `F6` from glyphs, the first time | not measured | not measured | 3.26 and 3.24 s | 0.64 and 0.56 s |
 
-Each number is the middle of three pages, one for each round. The faster machine is an AMD EPYC 9V74, the slower an AMD EPYC 7763. The faster machine ran the change before its last trims of the drawing.
+Each number is the middle of three pages, one for each round. The faster machine is an AMD EPYC 9V74, the slower an AMD EPYC 7763. Both ran the change before its last trims of the drawing, which can only have made it quicker.
 
 ## Which art grew
 
@@ -40,7 +40,7 @@ Hardly by the art. On the menu it was drawn in short pieces, so the menu went on
 
 - **A picture is drawn when something first wants it.** What wants it gets it in the same frame, so nothing is ever shown missing.
 - **The rest is drawn when there is time:** on the menu while the game is still loading, then at the end of each frame until that frame has taken 8 ms. A frame that took longer draws none.
-- **All the art together is about 13% less work:** 1.16 to 1.20 s where the base takes 1.35 to 1.36 on the same machine. The light of pixels hidden behind others is no longer worked out, and mirrored pictures are copied faster.
+- **All the art together is 16 to 18% less work,** timed at one go in turns with the base on four kinds of machine. The light of pixels hidden behind others is no longer worked out, and lighting and outlining go over the drawn pixels alone instead of the whole frame.
 
 **No stutter came of it.** The hall was turned four times and taken three levels down and up right after its first picture. The most art drawn in one frame was 14.4 ms, once; 7 to 10 ms is usual. Long frames are as many as before. The frame measurements of the graphics suite are no worse, and the art takes 2 MB more memory (50 instead of 48).
 
@@ -51,7 +51,9 @@ Hardly by the art. On the menu it was drawn in short pieces, so the menu went on
 
 ## The budget
 
-The 1.5 s stays for all the art drawn at one go, as a check on how much work it is. What a player waits for has its own limit now: 150 ms of art between the game being ready and the hall's first picture (measured: 67 to 73 ms, and 93 to 104 on the slower machine), and never more than 16 ms in a frame after it. `test/perf/art-at-the-start.spec.ts` checks both.
+The 1.5 s stays for all the art drawn at one go, as a check on how much work it is. The base missed it 7 times out of 16, the change never. But on the EPYC 7763 it is close: 1.46 to 1.53 s, and it passes partly because the limit grows when that machine is having a slow moment. The mean on each machine, before and after: 1.80 and 1.49 s (EPYC 7763), 1.69 and 1.39 (Xeon 8573C), 1.36 and 1.15 (EPYC 9V74), 1.21 and 1.01 (Xeon 6975P-C).
+
+**What remains is the art itself:** some 13,000 pictures at about a tenth of a millisecond each, with no single costly step left. A few hundred more pictures will bring the check over the limit on that machine again. The limit should then be raised, because no player waits for this any more. What a player waits for has its own limit now: 150 ms of art between the game being ready and the hall's first picture (measured: 66 to 73 ms, and 93 to 118 on slow machines), and never more than 16 ms in a frame after it. `test/perf/art-at-the-start.spec.ts` checks both.
 
 ## Not checked
 
