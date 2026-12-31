@@ -4267,7 +4267,8 @@ export class FortressScreen implements Screen {
     // A building in a Remove box is taken down from its own panel.
     if (this.tool.kind === 'remove' && !this.tool.clearing && this.host.readers.has('14')) {
       const buildings = this.host.readers.of<BuildingsReader>('14');
-      const id = boxTiles(this.host.readers.map, a, b).map((i) => buildings.at(i)).find((at) => at !== 0);
+      const { map } = this.host.readers;
+      const id = boxTiles(map, a, b).filter((i) => (map.flagsAt(i) & TileFlag.Discovered) !== 0).map((i) => buildings.at(i)).find((at) => at !== 0);
       if (id !== undefined) return this.strings.get('ui.status.none.remove_building', { building: buildingName(this.ctx, id) });
     }
     const key = this.tool.clearing ? 'ui.status.none.clear' : `ui.status.none.${this.tool.kind ?? ''}`;

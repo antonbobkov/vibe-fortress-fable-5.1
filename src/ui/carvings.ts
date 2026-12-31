@@ -46,7 +46,7 @@ function whatWords(registry: Registry, strings: Strings, k: string, what: string
   switch (table) {
     case 'species': return { one: (row('creatures')?.name ?? plain).toLowerCase(), many: speciesPlural(row('creatures')) };
     case 'civ': return { one: civName(what, strings), many: civName(what, strings) };
-    case 'item': return { one: itemName(registry, strings, what), many: itemName(registry, strings, what, 2), ...(row('items')?.plural === row('items')?.name ? { mass: true } : {}) };
+    case 'item': return { one: itemName(registry, strings, what), many: itemName(registry, strings, what, 2), ...(row('items') !== undefined && row('items')?.plural === row('items')?.name ? { mass: true } : {}) };
     case 'material': { const name = (row('materials')?.name ?? plain).toLowerCase(); return { one: name, many: name }; }
     case 'building': { const name = (row('buildings')?.name ?? plain).toLowerCase(); return { one: name, many: name }; }
     case 'plant': { const name = (row('plants')?.name ?? plain).toLowerCase(); return { one: name, many: name }; }
