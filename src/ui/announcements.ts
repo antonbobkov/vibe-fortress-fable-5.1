@@ -60,6 +60,7 @@ import { calledDead, lastOfFirst } from './persons';
 import { fineStoneNews } from './fine-stone';
 import { freshVoices, remember, Voices, whenOf, type VoiceMemory } from './voices';
 import { midwinterLacks, midwinterOf } from './panels/units-midwinter';
+import { groundHelp } from './archers';
 import { habitParams } from './habits';
 import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
@@ -605,6 +606,8 @@ export class AnnouncementLog {
     if (event.type === 'SquadGaveGround') {
       out['squad'] = readers.entities.get(Number(e['squadId'] ?? 0), C.Squad)?.name ?? '';
       out['foe'] = theCreature(this.strings, this.registry, readers.entities.get(Number(e['targetId'] ?? 0), C.Creature));
+      const squad = readers.entities.get(Number(e['squadId'] ?? 0), C.Squad);
+      out['help'] = squad === undefined ? '' : groundHelp(readers, this.registry, this.strings, squad, Number(e['targetId'] ?? 0));
     }
     if (event.type === 'TrainingIdle' || event.type === 'SquadHoldsStair') out['squad'] = readers.entities.get(Number(e['squadId'] ?? 0), C.Squad)?.name ?? '';
     if (event.type === 'SquadsStoodDown') {

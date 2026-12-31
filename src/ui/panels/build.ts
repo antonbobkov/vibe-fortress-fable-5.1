@@ -16,6 +16,7 @@ import { PRIORITY_DEFAULT } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import type { Rgb } from '@render/palette';
 import type { Rect } from '@render/cellbuffer';
+import { materialRank } from '@systems/buildings/any-material';
 import { buildTicksOf, inputsOf, LAMP_BUILDING, LAMP_MATERIAL, linksItem, mayBeOfBlocks, onRuleOf, type BuildGhost, type BuildingRow } from '@systems/buildings';
 import type { StudyRow, StudyView, WorkshopsReader } from '@systems/workshops';
 import { keptDressings } from '@systems/health/supplies';
@@ -262,7 +263,7 @@ export class BuildTool {
   /** Units placed on this tick that the stock covers: the count does not know of them yet. */
   private tally: { tick: number; covered: number } | null = null;
   /** The choices of a type on a tick, and its free pieces of fine quality or better, the finest first. */
-  private cache: { key: string; materials: MaterialChoice[]; fine: readonly { readonly id: EntityId; readonly material: number }[] } | null = null;
+  private cache: { key: string; cheapest: number; materials: MaterialChoice[]; fine: readonly { readonly id: EntityId; readonly material: number }[] } | null = null;
   /** The fine pieces that placements of this tick were given: no planned building names them yet. */
   private given: { tick: number; ids: Set<EntityId> } = { tick: -1, ids: new Set() };
   /** The studies the list offers, taken again on a new tick or when a study is ordered or done (a paused game's orders). */
@@ -643,6 +644,8 @@ export class BuildTool {
       }
     }
     const fine: { id: EntityId; material: number; quality: number }[] = [];
+    // 14 § Placement 2, Any material: of any, the finest of the cheapest there is.
+    let cheapest = Number.POSITIVE_INFINITY;
     const but = leftByName(ctx.registry, it, { types: [...types] });
     for (const id of ctx.readers.entities.with(C.Item)) {
       const rec = it.get(id as EntityId);
@@ -654,11 +657,15 @@ export class BuildTool {
       if (rec.art !== undefined) { pieces.push({ material: rec.material, count: 1, piece: { ...rec, id: id as EntityId } }); continue; }
       per.set(rec.material, (per.get(rec.material) ?? 0) + rec.count);
       if (!but.includes(rec.material)) total += rec.count;
+      if (!named.has(id)) cheapest = Math.min(cheapest, materialRank(ctx.registry, rec.material));
       if (rec.quality < BUILD_BEST_QUALITY || it.def(rec.type)?.quality !== true || named.has(id)) continue;
       fine.push({ id: id as EntityId, material: rec.material, quality: rec.quality });
-      for (const m of [0, rec.material]) if (rec.quality > (best.get(m)?.quality ?? -1)) best.set(m, rec);
+      if (rec.quality > (best.get(rec.material)?.quality ?? -1)) best.set(rec.material, rec);
     }
-    const finest = (m: number): { best?: Item } => { const found = best.get(m); return found === undefined ? {} : { best: found }; };
+    fine.sort((a, b) => b.quality - a.quality || a.id - b.id);
+    const first = fine.find((f) => materialRank(ctx.registry, f.material) === cheapest);
+    const anyBest = first === undefined ? undefined : it.get(first.id);
+    const finest = (m: number): { best?: Item } => { const found = m === 0 ? anyBest : best.get(m); return found === undefined ? {} : { best: found }; };
     const out: MaterialChoice[] = [{ material: 0, count: total, ...finest(0), ...(but.length > 0 ? { but } : {}) }];
     for (const m of Array.from(per.keys()).sort((a, b) => (per.get(b) as number) - (per.get(a) as number) || a - b)) {
       out.push({ material: m, count: per.get(m) as number, ...finest(m) });
@@ -670,7 +677,7 @@ export class BuildTool {
     }
     // The named ones first after "any": there are few, and they were made to be set up.
     if (linksItem(row)) out.splice(1, 0, ...pieces);
-    this.cache = { key, materials: out, fine: fine.sort((a, b) => b.quality - a.quality || a.id - b.id) };
+    this.cache = { key, cheapest, materials: out, fine };
     return out;
   }
 
@@ -715,7 +722,7 @@ export class BuildTool {
 
   /**
    * The very piece a placement is built of (`fortress-screen.md` § Build tool): the one chosen by its
-   * name, else, of furniture, the finest free piece of the chosen material while there is one of fine
+   * name, else, of furniture, the finest free piece of the chosen material (of any: of the cheapest there are) while there is one of fine
    * quality or better. Each placement takes the next.
    */
   private takePiece(ctx: PanelContext): { pieceId?: EntityId } {
@@ -725,7 +732,7 @@ export class BuildTool {
     const tick = ctx.readers.calendar.tick;
     if (this.given.tick !== tick) this.given = { tick, ids: new Set() };
     const material = this.material(ctx);
-    const next = this.cache?.fine.find((f) => (material === 0 || f.material === material) && !this.given.ids.has(f.id));
+    const next = this.cache?.fine.find((f) => (material === 0 ? materialRank(ctx.registry, f.material) === this.cache?.cheapest : f.material === material) && !this.given.ids.has(f.id));
     if (next === undefined) return {};
     this.given.ids.add(next.id);
     return { pieceId: next.id };

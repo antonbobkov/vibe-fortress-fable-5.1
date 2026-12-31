@@ -38,6 +38,7 @@ import type { KeyPress } from '@platform/input';
 import type { FortressHost } from '../screens/fortress';
 import { creaturesAt } from './look';
 import { creatureWords } from '../announcements';
+import { archersAlone, clubs, clubWords } from '../archers';
 import { gaveGroundText, heldBack, killHeldText } from '../held-back';
 import { squadToolsText } from '../job-wait';
 import { listText, militaryNoSquad, wrapHang, wrapText, zoneName, zonesByNumber } from '../messages';
@@ -200,7 +201,7 @@ function readyToKill(ctx: PanelContext, id: EntityId): boolean {
 }
 
 /** What a member of a squad on duty is doing, in the order the status line counts them. */
-const SQUAD_STATES = ['on_raid', 'duel', 'at_post', 'standing', 'in_cover', 'fighting', 'at_foot', 'at_head', 'shut_in', 'holding', 'waiting', 'gathering', 'standing_by', 'carrying', 'with_wounded', 'to_comrade', 'too_few', 'on_the_way', 'no_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'in_shelter', 'down', 'fled'] as const;
+const SQUAD_STATES = ['on_raid', 'duel', 'at_post', 'standing', 'in_cover', 'fighting', 'clubbing', 'at_foot', 'at_head', 'shut_in', 'holding', 'waiting', 'gathering', 'standing_by', 'carrying', 'with_wounded', 'to_comrade', 'too_few', 'on_the_way', 'no_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'in_shelter', 'down', 'fled'] as const;
 type SquadState = typeof SQUAD_STATES[number];
 
 /** What a member that its kill order cannot send is doing, by what holds it back ({@link heldBack}). */
@@ -251,7 +252,7 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   if (held !== null && first?.kind === 'kill' && (combat.targetOf(id) === 0 || combat.targetOf(id) === first.targetId)) return HELD_STATES[held.by];
   // 16 § Squads, giving ground: one whose post is under a fire the squad cannot answer.
   if (squad.cover?.tiles.some(([m, at, tile]) => m === id && at !== tile) === true) return 'in_cover';
-  if (combat.targetOf(id) !== 0) return 'fighting';
+  if (combat.targetOf(id) !== 0) return clubs(readers, ctx.registry, id, combat.targetOf(id)) ? 'clubbing' : 'fighting';
   // 16 § Squads, to a comrade: on the way to one of the hall who is fought, or too few to go.
   const aid = combat.aidOf(id);
   if (aid !== null) return aid.few ? 'too_few' : 'to_comrade';
@@ -293,7 +294,7 @@ export function squadStatus(ctx: PanelContext, squad: SquadWithId): { readonly t
   const name = (id: EntityId): string => shortDwarfName(ctx.readers.entities.get(id, C.Creature)?.name ?? '');
   const parts = SQUAD_STATES.filter((state) => counts.has(state)).map((state) => {
     const ids = counts.get(state) ?? [];
-    return strings.get(`ui.military.now.${state}`, { n: ids.length, names: ids.map(name).join(', '), who: state === 'carrying' ? name(carriedHome(ctx, squad, ids[0] as EntityId))
+    return strings.get(`ui.military.now.${state}${state === 'clubbing' && ids.length === 1 ? '_one' : ''}`, { n: ids.length, names: ids.map(name).join(', '), ...(state === 'clubbing' ? { weapons: clubWords(ctx.readers, ctx.registry, strings, ids) } : {}), who: state === 'carrying' ? name(carriedHome(ctx, squad, ids[0] as EntityId))
       : state === 'to_comrade' || state === 'too_few' ? name(ctx.readers.of<CombatReader>('16').aidOf(ids[0] as EntityId)?.who ?? 0) : name(squad.standBy?.memberId ?? 0) });
   });
   const list = parts.join(' · ');
@@ -1526,6 +1527,11 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
       label(s, col, row, part, { fg: t.alert, width });
       row += 1;
     }
+  }
+  // 16 § Squads: archers with nobody before them strike with their bows once a foe is at hand.
+  if (!panel.settingStation && archersAlone(ctx.readers, ctx.registry, squad, ctx.readers.of<CombatReader>('16').squads())) for (const part of wrapHang(ctx.strings.get('ui.military.archers_alone'), width, 2)) {
+    label(s, col, row, part, { fg: t.dim, width });
+    row += 1;
   }
 
   // Patrol line
