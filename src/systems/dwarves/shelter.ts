@@ -64,13 +64,13 @@ export function shelterArea(map: Map3D, readers: ReaderSetLike, shelter: TileInd
   const barrier = (tile: TileIndex): boolean => isShelterBarrier(buildings, tile);
   const area = new Set<TileIndex>([shelter]);
   const queue = [shelter];
-  for (let cursor = 0; cursor < queue.length && area.size < CIVILIAN_FLEE_NODE_LIMIT; cursor += 1) {
-    for (const [next] of readers.pathing.edges(queue[cursor] as TileIndex, 'walker')) {
-      if (area.has(next) || map.hasFlag(next, TileFlag.Outdoor) || barrier(next)) continue;
-      area.add(next);
-      queue.push(next);
-    }
-  }
+  const steps = readers.pathing.searchEdges('walker');
+  const visit = (next: TileIndex): void => {
+    if (area.has(next) || map.hasFlag(next, TileFlag.Outdoor) || barrier(next)) return;
+    area.add(next);
+    queue.push(next);
+  };
+  for (let cursor = 0; cursor < queue.length && area.size < CIVILIAN_FLEE_NODE_LIMIT; cursor += 1) steps(queue[cursor] as TileIndex, visit);
   const inside: ShelterArea = (tile) => area.has(tile);
   inside.tiles = area;
   kept.byShelter.set(shelter, inside);

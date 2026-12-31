@@ -1537,9 +1537,8 @@ export class PathingCore {
   readonly graph: TileGraph;
   readonly connectivity: Connectivity;
   readonly pathfinder: Pathfinder;
-  /** `searchEdges`' memo and the search that holds it; derived scratch, never saved. */
-  private searchMemo: EdgeMemo | undefined;
-  private searchOwner: object | undefined;
+  /** `searchEdges`' memos and the search that holds each: one for the searches with no mover (the labels' graph), one for the others; derived scratch, never saved. */
+  private readonly searchMemos: { memo?: EdgeMemo; owner?: object }[] = [{}, {}];
 
   /**
    * `labels: false` leaves the first full labelling to the caller: a loaded game labels its map
@@ -1563,13 +1562,14 @@ export class PathingCore {
    * after it takes the memo; this one, asked again, begins it afresh, so each answers only from its own class and mover.
    */
   private searchEdges(cls: MovementClass, mover: MoverOptions): (i: TileIndex, fn: (to: TileIndex) => void) => void {
-    const memo = (this.searchMemo ??= new EdgeMemo(this.graph.map.tileCount));
+    const held = this.searchMemos[mover === NO_MOVER ? 0 : 1] as { memo?: EdgeMemo; owner?: object };
+    const memo = (held.memo ??= new EdgeMemo(this.graph.map.tileCount));
     const search = {};
-    this.searchOwner = search;
+    held.owner = search;
     memo.begin();
     return (i, fn) => {
-      if (this.searchOwner !== search) {
-        this.searchOwner = search;
+      if (held.owner !== search) {
+        held.owner = search;
         memo.begin();
       }
       this.graph.forEachEdgeMemo(i, cls, fn, mover, memo, false);

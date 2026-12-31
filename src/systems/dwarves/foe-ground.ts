@@ -83,18 +83,22 @@ interface Round { readonly on: Set<TileIndex>; readonly queue: TileIndex[]; gone
 /**
  * What was found round one foe's ground, which is drawn anew every tick, for the walkers of one faction while no way of the
  * map changes (`Map3D.wayWrites`): the ground round each place asked for, and what each search came to that found no way.
- * Derived; not saved.
+ * `edges`: the steps, whose memo of the ground they share too. Derived; not saved.
  */
-interface Found { readonly writes: number; readonly ways: Map<TileIndex, Round>; readonly lost: Int32Array[] }
+interface Found { readonly writes: number; readonly edges: (i: TileIndex, fn: (to: TileIndex) => void) => void; readonly ways: Map<TileIndex, Round>; readonly lost: Int32Array[] }
 const foundOf = new WeakMap<ReadonlySet<TileIndex>, Map<string | undefined, Found>>();
 
-function foundRound(foe: ReadonlySet<TileIndex>, faction: string | undefined, writes: number): Found {
+function foundRound(view: GroundView, foe: ReadonlySet<TileIndex>, faction: string | undefined): Found {
+  const writes = view.world.map.wayWrites;
   let all = foundOf.get(foe);
   if (all === undefined) foundOf.set(foe, all = new Map());
   let found = all.get(faction);
-  if (found === undefined || found.writes !== writes) all.set(faction, found = { writes, ways: new Map(), lost: [] });
+  if (found === undefined || found.writes !== writes) all.set(faction, found = { writes, edges: view.readers.pathing.searchEdges('walker', { faction }), ways: new Map(), lost: [] });
   return found;
 }
+
+/** An array of the whole map, all 0, for one short walk: to make one afresh for each cost more than the walk. */
+let blank = NOWHERE;
 
 /**
  * The ways a creature of the fortress has from `from` that do not lead over the foe's ground: breadth first by legal
@@ -117,7 +121,7 @@ export class WayRoundFoe {
 
   constructor(private readonly view: GroundView, id: EntityId, private readonly from: TileIndex, private readonly foe: ReadonlySet<TileIndex>) {
     this.faction = view.world.entities.get(id, C.Creature)?.faction;
-    this.edges = view.readers.pathing.searchEdges('walker', { faction: this.faction });
+    this.edges = foundRound(view, foe, this.faction).edges;
     this.tiles = view.world.map.tileCount;
     this.near?.set(from, 1);
     this.frontier = [from];
@@ -139,19 +143,27 @@ export class WayRoundFoe {
     if (!stands(to)) return false;
     // One on a tile that shuts behind him (a fire, a fuse zone, the foe's ground) may walk off it, and no way leads back.
     const back = stands(this.from);
-    const found = foundRound(this.foe, this.faction, map.wayWrites);
+    const found = foundRound(this.view, this.foe, this.faction);
     if (found.lost.some((seen) => (seen[this.from] !== 0 ? seen[to] === 0 : back && seen[to] !== 0))) return false;
     let round = found.ways.get(to);
     if (round === undefined) found.ways.set(to, round = { on: new Set([to]), queue: [to], gone: 0 });
     const { on, queue } = round;
+    const { edges } = found;
     if (on.has(this.from)) return true;
     if (back && round.gone === queue.length) return false;
     if (this.singles >= SINGLE_WALKS) return null;
     this.singles += 1;
     const [x, y, z] = [map.xOf(to), map.yOf(to), map.zOf(to)];
     // Two more than the tile before; 1 where the way begins.
-    const seen = new Int32Array(this.tiles);
+    const seen = blank.length === this.tiles ? blank : new Int32Array(this.tiles);
+    blank = NOWHERE;
     seen[this.from] = 1;
+    const came: TileIndex[] = [this.from];
+    const ends = (leads: boolean): boolean => {
+      for (const t of came) seen[t] = 0;
+      blank = seen;
+      return leads;
+    };
     // The tiles come to and not gone on from, by how far off the place they lie.
     const open: TileIndex[][] = [];
     let least = Infinity;
@@ -160,6 +172,7 @@ export class WayRoundFoe {
     const come = (t: TileIndex): void => {
       if (seen[t] !== 0 || this.foe.has(t)) return;
       seen[t] = at + 2;
+      came.push(t);
       if (on.has(t)) met = t;
       const off = Math.max(Math.abs(map.xOf(t) - x), Math.abs(map.yOf(t) - y)) + Math.abs(map.zOf(t) - z);
       (open[off] ??= []).push(t);
@@ -172,10 +185,10 @@ export class WayRoundFoe {
       if (seen[t] !== 0) met = t;
     };
     for (;;) {
-      this.edges(at, come);
+      edges(at, come);
       if (met < 0 && back) {
-        if (round.gone === queue.length) return false;
-        this.edges(queue[round.gone] as TileIndex, spread);
+        if (round.gone === queue.length) return ends(false);
+        edges(queue[round.gone] as TileIndex, spread);
         round.gone += 1;
       }
       if (met >= 0) {
@@ -184,7 +197,7 @@ export class WayRoundFoe {
           on.add(t);
           if (back || t !== this.from) queue.push(t);
         }
-        return true;
+        return ends(true);
       }
       while (least < open.length && (open[least]?.length ?? 0) === 0) least += 1;
       if (least >= open.length) break;

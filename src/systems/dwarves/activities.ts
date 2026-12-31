@@ -1005,7 +1005,8 @@ export class Activities {
    * shelter's), what does not lie in it, or water no tile of it stands beside, is not searched for (T-1796).
    */
   private source(ctx: TickContext, from: TileIndex, need: 'hunger' | 'thirst', allowed: (tile: TileIndex) => boolean,
-    searchOptions: SearchOptions, byPath?: EntityId, way?: WayRoundFoe, area?: ReadonlySet<TileIndex>): { item: EntityId; target: TileIndex; plant?: boolean } | null {
+    searchOptions: SearchOptions, byPath?: EntityId, way?: WayRoundFoe, area?: ReadonlySet<TileIndex>,
+    noWater: () => boolean = () => area !== undefined && !besideWater(ctx.world.map, area)): { item: EntityId; target: TileIndex; plant?: boolean } | null {
     const its = items(ctx);
     const stocked = its !== null && ctx.world.services.items !== null ? its : null;
     const pick = (choices: readonly TileIndex[]): number => (choices.length === 0 ? -1 : way !== undefined ? way.nearest(choices)
@@ -1052,7 +1053,7 @@ export class Activities {
       const target = ranked.length === 0 ? -1 : byPath === undefined ? nearest(ctx, from, ranked) : ranked[pick(ranked)] ?? -1;
       if (target >= 0) return { item: 0, target };
     }
-    const dry = area !== undefined && !besideWater(ctx.world.map, area);
+    const dry = noWater();
     const w = dry ? -1 : water(ctx, from, allowed);
     if (w >= 0 && (way === undefined || pick([w]) === 0)) return { item: 0, target: w };
     // D-120: alcohol out of any barrel is still drinkable when no barrel, well or water exists.
@@ -1112,10 +1113,13 @@ export class Activities {
     const area = (allowTarget as ShelterArea | undefined)?.tiles;
     const hall = activityTargets(ctx).hallSet;
     const party = this.partyAbout(ctx);
+    // Looked at once for the searches one after another here.
+    let dry: boolean | undefined;
+    const noWater = (): boolean => (dry ??= area !== undefined && !besideWater(ctx.world.map, area));
     const indoors = (t: TileIndex): boolean => !party || !ctx.world.map.hasFlag(t, TileFlag.Outdoor) || hall.has(t);
     const within = (test: (t: TileIndex) => boolean, way?: WayRoundFoe): { item: EntityId; target: TileIndex; plant?: boolean } | null => {
       const allowed = (t: TileIndex): boolean => t >= 0 && (allowTarget === undefined || allowTarget(t)) && test(t);
-      return this.source(ctx, from, need, allowed, { reservable: true, allowedTile: allowed }, way === undefined && critical ? undefined : id, way, area);
+      return this.source(ctx, from, need, allowed, { reservable: true, allowedTile: allowed }, way === undefined && critical ? undefined : id, way, area, noWater);
     };
     const inIt = foe.has(from);
     const way = inIt ? undefined : new WayRoundFoe(ctx, id, from, foe);

@@ -212,44 +212,69 @@ export class ItemCore implements ItemsApi {
    * particular order: read from the chunks the area lies in, not from the whole stock. A carried item may be among them.
    */
   forEachWithin(types: readonly number[], area: ReadonlySet<TileIndex>, visit: (id: EntityId) => boolean): void {
+    for (const id of this.lyingWithin(types, area)) if (!visit(id)) return;
+  }
+
+  /**
+   * {@link forEachWithin}'s items, kept by area and types while no thing comes to lie elsewhere ({@link lieKey}): what the
+   * dwarves who shelter in one room look for lies in the same few barrels for all of them, or nowhere.
+   */
+  private lyingWithin(types: readonly number[], area: ReadonlySet<TileIndex>): readonly EntityId[] {
     this.ensureSearchIndex();
+    const key = this.lieKey();
+    let kept = this.lying.get(area);
+    if (kept === undefined || kept.key !== key) this.lying.set(area, (kept = { key, byTypes: new Map() }));
+    const known = kept.byTypes.get(types);
+    if (known !== undefined) return known;
     let chunks = this.areaChunks.get(area);
     if (chunks === undefined) {
       chunks = new Set(Array.from(area, (t) => this.map.chunkOf(t)));
       this.areaChunks.set(area, chunks);
     }
+    const ids: EntityId[] = [];
     const stride = this.host.facts.typeCount + 1;
     for (const type of types) {
       const has = this.typeChunks.get(type);
       if (has === undefined) continue;
       for (const chunk of chunks) {
         if (!has.has(chunk)) continue;
-        for (const id of this.locations.get(chunk * stride + type) ?? []) if (area.has(this.positionTile(id)) && !visit(id)) return;
+        for (const id of this.locations.get(chunk * stride + type) ?? []) if (area.has(this.positionTile(id))) ids.push(id);
       }
     }
-    for (const [tile, ids] of this.holdersPlaced(types)) {
-      if (!area.has(tile)) continue;
-      for (const id of ids) if (!visit(id)) return;
-    }
+    for (const [tile, held] of this.holdersPlaced(types)) if (area.has(tile)) ids.push(...held);
+    kept.byTypes.set(types, ids);
+    return ids;
   }
+
+  private readonly lying = new WeakMap<ReadonlySet<TileIndex>, { readonly key: string; readonly byTypes: Map<readonly number[], readonly EntityId[]> }>();
 
   /**
    * The tile of each of the {@link holdersOf} these types, with the items in it: containers move independently of their
-   * children, and what is in one lies on its tile, read by the first of them. Kept while nothing that `tileOf` reads is
-   * written (a position, an item, a building), so that the dwarves who look for a drink in one tick read it once.
+   * children, and what is in one lies on its tile, read by the first of them. Kept as {@link lyingWithin} is.
    */
   private holdersPlaced(types: readonly number[]): readonly (readonly [TileIndex, readonly EntityId[]])[] {
-    const holders = this.holdersOf(types);
-    const e = this.entities;
-    const key = `${e.revision(C.Position)}|${e.revision(C.Item)}|${e.revision(C.Building)}`;
-    const kept = this.placedKept.get(holders);
+    const key = this.lieKey();
+    const kept = this.placedKept.get(types);
     if (kept?.key === key) return kept.list;
-    const list = holders.map(([, ids]) => [this.tileOf(ids[0] as EntityId), ids] as const);
-    this.placedKept.set(holders, { key, list });
+    const list = this.holdersOf(types).map(([, ids]) => [this.tileOf(ids[0] as EntityId), ids] as const);
+    this.placedKept.set(types, { key, list });
     return list;
   }
 
-  private readonly placedKept = new WeakMap<readonly (readonly [EntityId, readonly EntityId[]])[], { readonly key: string; readonly list: readonly (readonly [TileIndex, readonly EntityId[]])[] }>();
+  private readonly placedKept = new WeakMap<readonly number[], { readonly key: string; readonly list: readonly (readonly [TileIndex, readonly EntityId[]])[] }>();
+
+  /**
+   * Changes whenever {@link tileOf} or the search index may answer otherwise for some item: one is made, destroyed, moved,
+   * put in or taken out, taken up, installed or of another type; whoever or whatever has a `Position` moves; a building is
+   * written. Not when an item is reserved, forbidden or counted anew: who reads what lies somewhere asks that of each.
+   */
+  private lieKey(): string {
+    const e = this.entities;
+    return `${this.placeNotices}|${this.lieWrites}|${this.typeChanges}|${this.holdChanges}|${e.revision(C.Position)}|${e.revision(C.Building)}`;
+  }
+
+  /** Counts the writes of what holds an item (container, carrier, `Installed`), the items indexed under another place, and the entities gone. Derived, never saved. */
+  private lieWrites = 0;
 
   /** The chunks of each area {@link forEachWithin} was asked of: an area's tiles never change. */
   private readonly areaChunks = new WeakMap<ReadonlySet<TileIndex>, ReadonlySet<number>>();
@@ -440,6 +465,7 @@ export class ItemCore implements ItemsApi {
     update(this.locations, old?.location, location);
     const stride = this.host.facts.typeCount + 1;
     if (old?.location !== location) {
+      this.lieWrites += 1;
       if (old !== undefined && old.location !== 0 && !this.locations.has(old.location)) {
         this.typeChunks.get(old.location % stride)?.delete(Math.floor(old.location / stride));
       }
@@ -467,6 +493,7 @@ export class ItemCore implements ItemsApi {
     host.entities.onDestroy((id) => {
       this.setPortable(id, null);
       this.occupied.delete(id);
+      this.lieWrites += 1;
     });
   }
 
@@ -733,6 +760,7 @@ export class ItemCore implements ItemsApi {
     const after: Item = { ...before, ...patch };
     this.account(id, before, -1);
     this.entities.add(id, C.Item, after);
+    if (before.containerId !== after.containerId || before.carriedBy !== after.carriedBy || ((before.flags ^ after.flags) & ItemFlag.Installed) !== 0) this.lieWrites += 1;
     this.account(id, after, 1);
     if (drawnChanged(before, after)) {
       this.markDrawn(id, before);
