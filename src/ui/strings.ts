@@ -774,6 +774,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.population.word': 'Word of the {tier} {room}: {less} ☼ less',
   'ui.population.word_whose': "Word of {name}'s {tier} {room}: {less} ☼ less",
   'ui.population.word_feast': 'Word of the feast: no wealth asked this spring, and a spirit of {min} will do',
+  // The spring after a great feast in a hall that nothing keeps newcomers from.
+  'ui.population.word_feast_sure': 'Word of the feast: newcomers will come this spring, whatever the wealth',
   'ui.population.would_come': 'About {n} would come. The food lasts {days|day|days} for {mouths}.',
   'ui.population.wealth_bar': 'Next wave asks {need} ☼ of wealth (now {wealth} ☼)',
   'ui.status.help': '[?] help',
@@ -5533,6 +5535,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.immigration_skipped.reason.winter': 'winter here is too harsh to travel',
   'announce.immigration_skipped.reason.cap': 'the population cap is reached',
   'announce.immigration_skipped.reason.luck': 'no one set out this time',
+  // The wealth asked was there, and the draw kept them away.
+  'announce.immigration_skipped.reason.luck_met': 'the hall is wealthy enough ({wealth} of {need} ☼), but no one set out. They may come another season',
   'announce.immigration_skipped.reason.raid': 'raiders are on the map',
   'announce.immigration_skipped.reason.no_population': 'no one lives here',
   'announce.immigration_skipped.reason.other': 'no one came',

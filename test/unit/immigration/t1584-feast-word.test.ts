@@ -1,10 +1,10 @@
-/** T-1584, 21 § Evaluation: word of a great midwinter feast makes the spring's wave likelier and larger. */
+/** T-1584, 21 § Evaluation: word of a great midwinter feast makes the spring's wave larger; T-1898: and sure to come. */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { TICKS_PER_YEAR } from '@core/constants';
 import type { DwarvesSystem } from '@systems/dwarves';
 import type { MoraleSystem } from '@systems/morale';
-import { FEAST_WORD_PERMILLE, FEAST_WORD_SIZE, IMMIGRATION_PERMILLE } from '@systems/immigration/constants';
+import { FEAST_WORD_SIZE, IMMIGRATION_PERMILLE } from '@systems/immigration/constants';
 import { seasonRoll } from '@systems/immigration/waves';
 import { AnnouncementLog } from '@ui/announcements';
 import { Strings } from '@ui/strings';
@@ -23,7 +23,6 @@ function spring(seed: string, great: boolean): { count: number; text: string } {
   if (great) (w.game.world.scheduler.byId('10') as DwarvesSystem).midwinter.restore({ year: 1, state: 'held', great: 1 });
   w.until(() => w.events('ImmigrantsArrived').length > 0 || w.events('ImmigrationSkipped').length > 0, 600);
   const event = w.events('ImmigrantsArrived')[0];
-  if (event === undefined) console.log(w.events('ImmigrationSkipped'), w.tick);
   if (event === undefined) return { count: 0, text: '' };
   const log = new AnnouncementLog(new Strings(w.game.registry), w.game.registry);
   log.register(w.game.world.registrations.announcements);
@@ -43,8 +42,8 @@ describe('T-1584 word of the feast', () => {
     expect(plain.text).not.toContain('feast');
     expect(heard.text).toMatch(/ have come to join the hall\. They had heard of the feast\.$/);
 
-    const near = seeds.find((seed) => roll(seed) >= IMMIGRATION_PERMILLE && roll(seed) < IMMIGRATION_PERMILLE + FEAST_WORD_PERMILLE)!;
-    expect(spring(near, false).count).toBe(0);
-    expect(spring(near, true).count).toBeGreaterThan(FEAST_WORD_SIZE);
+    const unlucky = seeds.find((seed) => roll(seed) >= IMMIGRATION_PERMILLE)!;
+    expect(spring(unlucky, false).count).toBe(0);
+    expect(spring(unlucky, true).count).toBeGreaterThan(FEAST_WORD_SIZE);
   });
 });
