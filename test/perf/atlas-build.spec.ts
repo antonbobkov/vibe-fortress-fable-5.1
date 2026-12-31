@@ -1,11 +1,12 @@
 /**
- * T-978: the sprite atlas's build in Chromium (performance-budget.md § Rendering budget: drawn once
- * at startup in ≤ 1.5 s), run by measure.yml's `graphics` suite through `playwright.perf.config.ts`:
+ * T-978: the drawing of all the art in Chromium (performance-budget.md § Rendering budget: ≤ 1.5 s
+ * in all), run by measure.yml's `graphics` suite through `playwright.perf.config.ts`:
  *
  * - in the release build (the test build, as `vite build` makes it, served by `vite preview`): the
- *   game started in graphics mode, and once all of the art has been drawn, in what the frames left, the art sheet's own
- *   timing of its drawing (the hook's `spriteAtlas()`), in three fresh pages; the middle one is held to the budget scaled
- *   by the runner's speed, the runner probe timed in a blank page (`atlasPageBudget`, T-1330);
+ *   game started in graphics mode, and what no frame has drawn yet drawn at one go (the hook's `spriteAtlas(true)`), by the
+ *   art sheet's own timing, in three fresh pages; the middle one is held to the budget scaled by the runner's speed, the
+ *   runner probe timed in a blank page (`atlasPageBudget`, T-1330). No player waits for it: what one waits for is
+ *   `art-at-the-start.spec.ts`'s;
  * - by art batch, in a fresh page of the Vite dev server that loads no game (`blank.html`):
  *   `atlas-build-page.ts`, the whole cold and warm and each batch alone, with the page canvases.
  *
@@ -63,10 +64,10 @@ test('T-978 the atlas build in the release build, cold', async ({ page }) => {
     await page.goto(`${RELEASE}/?start=flat-test&display=graphics`);
     await page.waitForFunction(() => (window as unknown as { __deepholm?: unknown }).__deepholm !== undefined);
     await expect.poll(() => call<string>(page, 'return h.screen();')).toBe('fortress');
-    // All of it: at the end of each frame a little more.
-    await expect.poll(() => call<boolean | undefined>(page, 'return h.spriteAtlas()?.whole;'), { timeout: 60_000 }).toBe(true);
-    const stats = await call<AtlasStats | null>(page, 'return h.spriteAtlas();');
-    runs.push(stats as AtlasStats);
+    // At one go: a little at the end of each frame is the same work, slower by what an idle processor slows down.
+    const stats = (await call<AtlasStats | null>(page, 'return h.spriteAtlas(true);')) as AtlasStats;
+    expect(stats.whole).toBe(true);
+    runs.push(stats);
   }
   // The runner's speed, timed in a blank page of the same browser after the three builds (no game running beside it).
   await page.goto('about:blank');

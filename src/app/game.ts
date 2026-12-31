@@ -2893,9 +2893,11 @@ export class Game {
     return top instanceof TaleScreen ? top.settled() : this.mapPainter?.settled() ?? true;
   }
 
-  /** What building the sprite atlas cost (built now if no frame has built it yet), for the perf hook; null in glyph mode. */
-  spriteAtlasStats(): AtlasStats | null {
-    return this.mapPainter?.spriteAtlas().stats ?? null;
+  /** What drawing the art has cost so far, for the perf hook; `all`: with what no frame has drawn yet, drawn now. Null in glyph mode. */
+  spriteAtlasStats(all = false): AtlasStats | null {
+    const sprites = this.mapPainter?.spriteAtlas() ?? null;
+    if (all) sprites?.drawAll();
+    return sprites?.stats ?? null;
   }
 
   /** The graphics camera for the e2e hook, in canvas-local CSS px; null in glyph mode or before a world. */
@@ -3027,8 +3029,8 @@ export interface TestHook {
   display(): DisplayMode;
   /** The graphics camera and its picking, in graphics mode; null in glyph mode. */
   isoView(): IsoViewState | null;
-  /** What building the sprite atlas cost, in graphics mode (built on this call if no frame has yet); null in glyph mode. */
-  spriteAtlas(): AtlasStats | null;
+  /** What drawing the art has cost so far, in graphics mode; `all`: with what no frame has drawn yet, drawn now. Null in glyph mode. */
+  spriteAtlas(all?: boolean): AtlasStats | null;
 }
 
 /**
@@ -3141,7 +3143,7 @@ export function testHook(game: Game): TestHook {
       game.drawOwedFrame();
       return game.isoViewState();
     },
-    spriteAtlas: () => game.spriteAtlasStats(),
+    spriteAtlas: (all) => game.spriteAtlasStats(all),
   };
 }
 
