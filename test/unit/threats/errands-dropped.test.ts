@@ -132,6 +132,34 @@ describe('work that is open and that he is not given', () => {
   });
 });
 
+describe('a load let fall in a cavern that is kept out of', () => {
+  it('is work that counts for nobody, and says within the hour why nobody comes', () => {
+    const { w, beast } = hallOverCavern();
+    const id = w.spawnDwarf({ at: w.index(12, 12, TOP) });
+    w.step(1);
+    beast(57, 1, true);
+    const cmd = (c: object): void => { expect(w.game.world.applyCommand(c as never)).toMatchObject({ ok: true }); };
+    cmd({ type: 'KeepOutOfCavern', cavern: 1, on: true });
+    w.step(1);
+    const helm = w.spawnItem('helm', 'iron', w.index(30, 12, TOP));
+    cmd({ type: 'SetStockpileFilter', zoneId: w.zone('stockpile', [w.index(14, 12, TOP)]), filter: { categories: ['armor'] } });
+    const board = w.game.world.services.jobs as JobBoard;
+    const haul = () => board.ids.map((j) => board.jobs.get(j)!).find((j) => j.target.ref === helm);
+    w.until(() => w.game.world.entities.get(helm, C.Item)!.carriedBy === id, 200);
+    // He is down there with it when he lets it fall.
+    w.movement.teleport(id, w.index(12, 12, G));
+    board.interrupt(id, true);
+    expect(haul()?.state).toBe('open');
+    let told = 0;
+    for (let k = 0; k < 2 * TICKS_PER_HOUR + 5; k += 1) { w.step(1); if (board.hasWork(id)) told += 1; }
+    expect(told).toBe(0);
+    expect([haul()?.state, haul()?.blockedReason]).toEqual(['blocked', 'kept_out']);
+    cmd({ type: 'KeepOutOfCavern', cavern: 1, on: false });
+    w.step(3);
+    expect(haul()?.state).not.toBe('blocked');
+  });
+});
+
 describe('a medic at her drill while the wounded wait and a foe is in the halls', () => {
   it('stays with her squad: she is not sent to and fro between the two, tick by tick', () => {
     const w = new TestWorld({ seed: 'errands-medic', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
