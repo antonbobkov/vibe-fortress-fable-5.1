@@ -1020,7 +1020,6 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.threats.who.bandits': 'Hillfolk turned robber. Their people would rather have them caged than killed.',
   'ui.threats.who.thief': 'A snatcher is a thief. It wants the dearest thing it can carry, or a small animal, and no children.',
   'ui.threats.thieves': 'Thieves {when}',
-  'ui.threats.thieves_seen': 'A dwarf sees a thief {dwarf} tiles off, a trained dog {dog}. A locked door stops it.',
   'ui.threats.breakers': 'Breakers: {list}.',
   'ui.threats.breaker_group': '{roles} {when}',
   'ui.threats.breaker_renown': '{role} (renown {renown})',

@@ -26,7 +26,7 @@ import { othersWell } from './small-lines';
 import { HINT_CHECK_HOURS, HINT_FOOD_DAYS, QUALITY_HINT_TIER, THANE_HINT_DWARVES, WALK_HINT_ERRANDS, WALK_HINT_TILES } from './constants';
 import { foodFor } from './larder-days';
 import { itemName, qualityNamed, speciesPlural, studyHostOf, withArticle } from './messages';
-import { raidArrival, withRam } from './raid-lines';
+import { raidArrival, theftKey, withRam } from './raid-lines';
 import { DESIGNATION_IDS, fortressReach } from './panels/designate';
 import { foodAtHand } from './food-at-hand';
 import { roomWaitText } from './room-wait';
@@ -59,7 +59,7 @@ export interface HintFacts {
   hearthMissing: boolean; hasDiningHall: boolean; bedrooms: number; containersMissing: boolean;
   fuelBlocked: boolean; barrelBlocked: boolean; hunterReady: boolean; farmRejected: boolean; harvested: boolean;
   bareRoomDays: number; threatWarned: boolean; seriousWound: boolean;
-  immigrationSkipped: boolean; raidEnded: boolean; cageTrapBuilt: boolean; ramWarned: boolean; siegeWarned?: boolean; lockPicked: boolean; tunnelBroke?: boolean; rockgnawHeard?: boolean;
+  immigrationSkipped: boolean; raidEnded: boolean; cageTrapBuilt: boolean; ramWarned: boolean; siegeWarned?: boolean; lockPicked: boolean; thiefGone?: boolean; tunnelBroke?: boolean; rockgnawHeard?: boolean;
   deepsilverFound: boolean; magmaSeen: boolean;
   haulingPressure?: boolean;
   /** Many idle while much waits for room (`roomWait`; shown on `DayPassed`, T-1864). */
@@ -201,6 +201,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_troll': return f.ramWarned;
     case 'hint_siege': return f.siegeWarned === true;
     case 'hint_picklock': return f.lockPicked;
+    case 'hint_thief': return f.thiefGone === true;
     case 'hint_sapper': return f.tunnelBroke === true;
     case 'hint_rockgnaw': return f.rockgnawHeard === true;
     case 'hint_deep': return f.deepsilverFound;
@@ -600,6 +601,8 @@ export class HintEngine {
     if (((event.type === 'WorkshopBlocked' && fields['reason'] === 'cloth_kept') || (event.type === 'BuildingPlaced' && fields['buildingType'] === 'pallet')) && !this.palletMaterials(readers)) this.markId('hint_straw');
     // 18 § Siege breakers, the picklock (T-823): the first lock it picks.
     if (event.type === 'LockPicked') this.markId('hint_picklock');
+    // 18 § Stealth: the first theft by a thief: what would have seen it (play-test 71).
+    if (event.type === 'ThiefEscaped' && theftKey(readers, fields['partyId']) === 'announce.thief_escaped') this.markId('hint_thief');
     // 18 § Siege breakers, the sapper (T-824): the first tunnel that breaks through.
     if (event.type === 'TunnelBroke' && fields['digger'] === undefined) this.markId('hint_sapper');
     // 18 § Siege breakers, the rockgnaw (T-825): the first time the rock rings.
@@ -918,7 +921,7 @@ export class HintEngine {
       threatWarned: this.pending('hint_alert'),
       seriousWound: this.pending('hint_hospital') && zones('hospital').length === 0,
       immigrationSkipped: this.pending('hint_immigration'), raidEnded: this.pending('hint_gate'),
-      cageTrapBuilt: this.pending('hint_cage'), ramWarned: this.pending('hint_troll'), siegeWarned: this.pending('hint_siege'), lockPicked: this.pending('hint_picklock'), tunnelBroke: this.pending('hint_sapper'), rockgnawHeard: this.pending('hint_rockgnaw'),
+      cageTrapBuilt: this.pending('hint_cage'), ramWarned: this.pending('hint_troll'), siegeWarned: this.pending('hint_siege'), lockPicked: this.pending('hint_picklock'), thiefGone: this.pending('hint_thief'), tunnelBroke: this.pending('hint_sapper'), rockgnawHeard: this.pending('hint_rockgnaw'),
       deepsilverFound: this.pending('hint_deep'), magmaSeen: this.pending('hint_magma'),
       cavernThreeBreached: this.pending('hint_deep_cavern'),
       glowcapSeeds,

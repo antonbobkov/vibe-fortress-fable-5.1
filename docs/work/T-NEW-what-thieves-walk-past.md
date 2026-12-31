@@ -6,7 +6,7 @@ Six thefts in five seasons (a sword, a warhammer, rings, a mail shirt, cut gems)
 
 The lines around it are among the funniest in the game, and the grudge book makes a goal of it ("Frost's Jaw has it"). So a thief who gets away now and then is right. What is dull is that nothing the player does seems to matter.
 
-**To find out first:** where a thief goes unseen past a squad on hold: asleep, on a break, looking at another level, or a rule at fault. Threats now says what sees a thief (play-test 71).
+**To find out first:** where a thief goes unseen past a squad on hold: asleep, on a break, looking at another level, or a rule at fault. A tip says what sees a thief, after the first theft (play-test 71).
 
 **To choose from:** soldiers on duty at a post see farther than a busy dwarf (say 9 tiles); or leave it, if the finding is that nobody stood there at that hour.
 
