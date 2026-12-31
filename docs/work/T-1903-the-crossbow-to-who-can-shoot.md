@@ -30,3 +30,7 @@ The orchestrator decided: as proposed. The rule is 16 § Equipment, *Who shoots*
 | 2 cave crawlers | 1.20 | 0.88 | -0.32 ± 0.06 |
 
 The crossbow was with the marksman in a third of the fights before, in all after; two of three were armed before, all three after. Where the marksman had it before too, the blade for the third alone is worth -0.42 ± 0.13 against the ambush of 3.
+
+**The paired sweep** (T-1902 and T-1903 together, run 52996081075, the twelve long halls of nine years, base `a5cb10735` and this branch in the same jobs): six halls played to the last hash the same, six parted. Dead a hall 15.1 before and 17.0 after, +1.92 (-2.92 to 8.58): nothing is shown, and harm is not ruled out. The rise is one hall, p4-1 (15 to 49 dead, spread over the raids of eight years); the other eleven went from 15.1 to 14.1. No hall was lost. Dwarves at the end 79.3 and 79.3, wealth in Year 9 339 and 321 thousand (-49.6 to +8.0), tick the same. One broken rule after and two before, all of the known kind (`dwarf.frozen-2d`, Work of inspiration).
+
+The script gives its strong halls a squad with crossbows, so the sweep does meet this rule; it was not measured which of the two rules parted a hall.
