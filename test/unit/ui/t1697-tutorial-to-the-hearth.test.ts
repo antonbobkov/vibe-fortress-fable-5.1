@@ -12,6 +12,8 @@ import { SaveManager } from '@app/save-manager';
 import { SettingsStore } from '@app/settings-store';
 import { MemoryStorage } from '@platform/storage';
 import type { BuildingsReader } from '@systems/buildings';
+import type { DwarvesReader } from '@systems/dwarves';
+import type { JobsReader } from '@systems/jobs';
 import type { WorkshopsReader } from '@systems/workshops';
 import { TUTORIAL_BOX_COLS, TUTORIAL_LOGS } from '@ui/constants';
 import { Keymap } from '@ui/keymap';
