@@ -74,9 +74,9 @@ function play(w: TestWorld, dwarf: EntityId, done: () => boolean, most: number):
 }
 
 describe('T-1887 the Deep behind a shut door', () => {
-  it.each([['oak', 1200], ['granite', 2400], ['iron', 4800]])('a hollow stalker comes to a locked door of %s and breaks it alone in %i ticks', (material, need) => {
+  it.each([['oak', 1200], ['granite', 2400], ['iron', 4800]])('the Hollow Maw comes to a locked door of %s and breaks it alone in %i ticks', (material, need) => {
     const { w, dwarf, door, den } = hall(`t1887-${material}`, material);
-    const id = hollow(w, 'hollow_stalker', den, true);
+    const id = hollow(w, 'hollow_maw', den, true);
     const came = play(w, dwarf, () => hostile(w, id).breakingDoorId === door, 600);
     expect(came).toBeLessThan(600);
     expect(hostile(w, id).way).toEqual({ stand: w.index(DOOR_X + 1, 12, Y), door });
@@ -95,12 +95,12 @@ describe('T-1887 the Deep behind a shut door', () => {
   it('two at one door take half the time, and the hall is told once, with the door and about how long', () => {
     const { w, dwarf, door, den } = hall('t1887-two');
     const log = logOf(w);
-    const ids = [hollow(w, 'hollow_stalker', den), hollow(w, 'hollow_stalker', den)];
+    const ids = [hollow(w, 'hollow_maw', den), hollow(w, 'hollow_maw', den)];
     play(w, dwarf, () => ids.every((id) => hostile(w, id).breakingDoorId === door), 600);
     const told = w.events('HollowAtDoor');
     expect(told).toHaveLength(1);
     expect(told[0]).toMatchObject({ how: 'breaks', doorId: door, ids, material: 'granite', ticks: TICKS_PER_DAY });
-    expect(log.announce(told[0]!, w.readers, w.tick)?.line.text).toMatch(/^The \w+ door \(granite\) is being broken by 2 hollow stalkers\. It will hold for about 24 hours\.$/);
+    expect(log.announce(told[0]!, w.readers, w.tick)?.line.text).toMatch(/^The \w+ door \(granite\) is being broken by 2 Hollow Maws\. It will hold for about 24 hours\.$/);
     const [line] = hollowDoorLines(strings, w.game.registry, w.readers, ids);
     expect(line).toMatch(/^They are breaking the \w+ door \(granite\): \d+% broken\. It holds for about 2[34] hours more\.$/);
     const took = play(w, dwarf, () => !stands(w, door), 1300);
@@ -125,18 +125,31 @@ describe('T-1887 the Deep behind a shut door', () => {
     expect(hollowDoorLines(strings, w.game.registry, w.readers, [id])[0]).toMatch(/holds them: their kind breaks no doors\.$/);
   });
 
-  it('crawlers that come first say nothing while the stalker that breaks the door is on its way', () => {
+  it('hollow stalkers break none either; one that hides at the door is told of when crawlers stand there, and not named', () => {
+    const { w, dwarf, door, den } = hall('t1887-stalker', 'oak');
+    const log = logOf(w);
+    const id = hollow(w, 'hollow_stalker', den, true);
+    play(w, dwarf, () => false, 1500);
+    expect(tileOf(w, id)).toBe(w.index(DOOR_X + 1, 12, Y));
+    expect([struck(w), stands(w, door), hostile(w, id).stealthed]).toEqual([0, true, true]);
+    expect(w.events('HollowAtDoor')).toHaveLength(0);
+    hollow(w, 'hollow_crawler', den);
+    play(w, dwarf, () => w.events('HollowAtDoor').length > 0, 600);
+    expect(log.announce(w.events('HollowAtDoor')[0]!, w.readers, w.tick)?.line.text).toMatch(/^The \w+ door \(oak\) keeps out a hollow crawler: their kind breaks no doors\.$/);
+  });
+
+  it('crawlers that come first say nothing while the Maw that breaks the door is on its way', () => {
     const { w, dwarf, door, den } = hall('t1887-both', 'oak');
     hollow(w, 'hollow_crawler', w.index(20, 12, Y));
-    const stalker = hollow(w, 'hollow_stalker', den);
-    play(w, dwarf, () => hostile(w, stalker).breakingDoorId === door, 600);
+    const maw = hollow(w, 'hollow_maw', den);
+    play(w, dwarf, () => hostile(w, maw).breakingDoorId === door, 600);
     expect(w.events('HollowAtDoor').map((e) => e['how'])).toEqual(['breaks']);
   });
 
   it('a door that is shut and not locked is broken too', () => {
     const { w, dwarf, door, den } = hall('t1887-unlocked', 'oak', 'closed');
     w.game.world.entities.get(dwarf, C.Brain);
-    const id = hollow(w, 'hollow_stalker', den);
+    const id = hollow(w, 'hollow_maw', den);
     play(w, dwarf, () => hostile(w, id).breakingDoorId === door, 600);
     expect(hostile(w, id).breakingDoorId).toBe(door);
   });
@@ -144,7 +157,7 @@ describe('T-1887 the Deep behind a shut door', () => {
   it('a built wall holds them: they strike nothing, and the panel says they find no way in', () => {
     const { w, dwarf, den } = hall('t1887-wall', null);
     w.build('wall', w.index(DOOR_X, 12, Y), 'granite');
-    const id = hollow(w, 'hollow_stalker', den);
+    const id = hollow(w, 'hollow_maw', den);
     play(w, dwarf, () => false, 1000);
     expect(struck(w)).toBe(0);
     expect(hostile(w, id).way?.door).toBe(0);
@@ -152,7 +165,7 @@ describe('T-1887 the Deep behind a shut door', () => {
     expect(hollowDoorLines(strings, w.game.registry, w.readers, [id])).toEqual(['They find no way in. Rock, walls and locked hatches hold them.']);
   });
 
-  it('a locked hatch over their stair holds them, as it holds every breaker', () => {
+  it('a locked hatch over their stair holds them, and is a way again once it is unlocked', () => {
     const w = new TestWorld({ seed: 't1887-hatch', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
     w.digRoom(10, 10, Y + 1, 6, 5);
     w.digRoom(10, 10, Y - 1, 6, 5);
@@ -177,7 +190,7 @@ describe('T-1887 the Deep behind a shut door', () => {
 
   it('a door taken away under its claws is an open way', () => {
     const { w, dwarf, door, den } = hall('t1887-gone');
-    const id = hollow(w, 'hollow_stalker', den);
+    const id = hollow(w, 'hollow_maw', den);
     play(w, dwarf, () => hostile(w, id).breakingDoorId === door, 600);
     w.game.world.emit({ type: 'DoorBreakAttempt', id: 0, doorId: door, eaten: true } as unknown as GameEvent);
     play(w, dwarf, () => hostile(w, id).way === undefined, 5);
@@ -187,7 +200,7 @@ describe('T-1887 the Deep behind a shut door', () => {
 
   it('whoever stands on their side of the door comes first: they leave it for him', () => {
     const { w, dwarf, door, den } = hall('t1887-ours');
-    const id = hollow(w, 'hollow_stalker', den);
+    const id = hollow(w, 'hollow_maw', den);
     play(w, dwarf, () => hostile(w, id).breakingDoorId === door, 600);
     const other = w.spawnDwarf({ at: w.index(30, 14, Y) });
     play(w, dwarf, () => w.readers.of<CombatReader>('16').targetOf(id) === other, 60);
@@ -197,7 +210,7 @@ describe('T-1887 the Deep behind a shut door', () => {
 
   it('with nobody left to go for it stands, and leaves the door be', () => {
     const { w, dwarf, door, den } = hall('t1887-nobody');
-    const id = hollow(w, 'hollow_stalker', den);
+    const id = hollow(w, 'hollow_maw', den);
     play(w, dwarf, () => hostile(w, id).breakingDoorId === door, 600);
     w.game.world.entities.destroy(dwarf);
     w.step(60);
@@ -209,7 +222,7 @@ describe('T-1887 the Deep behind a shut door', () => {
 
   it('a load in the middle of it plays on as the unbroken game', () => {
     const { w, dwarf, door, den } = hall('t1887-load');
-    const id = hollow(w, 'hollow_stalker', den);
+    const id = hollow(w, 'hollow_maw', den);
     play(w, dwarf, () => hostile(w, id).breakingDoorId === door, 600);
     w.step(130);
     const { game } = roundTrip(w.game);

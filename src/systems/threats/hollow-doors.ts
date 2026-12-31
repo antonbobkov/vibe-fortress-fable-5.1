@@ -150,10 +150,12 @@ function tell(ctx: TickContext, door: EntityId, tile: TileIndex, how: HollowDoor
   const breakers = at.filter((id) => breaksDoors(ctx, id));
   // The slower ones that will break it are still on their way: nothing holds them.
   if (how === 'held' && breakers.length > 0) return;
+  const ids = how === 'held' ? at.filter((id) => entities.get(id, C.Hostile)?.stealthed !== true) : breakers;
+  // Only hidden ones stand there: the hall knows of nobody yet.
+  if (ids.length === 0) return;
   told.set(door, how);
   const buildings = buildingsOf(ctx);
   const work = buildings?.breakProgress(door) ?? null;
-  const ids = how === 'held' ? at.filter((id) => entities.get(id, C.Hostile)?.stealthed !== true) : breakers;
   ctx.emit({
     type: 'HollowAtDoor', how, ids, doorId: door, tile,
     material: ctx.registry.table<{ id: string }>('materials').byIndex(buildings?.get(door)?.material ?? -1)?.id ?? '',

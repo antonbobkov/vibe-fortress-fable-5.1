@@ -189,7 +189,7 @@ The fliers that live in a bat roost ([08](../02-systems/08-animals-and-domestica
 | id | name | plan | size | speed | class | attacks | armor | flags | glyph | fg |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `hollow_crawler` | hollow crawler | crawler | 55 | 0.225 | walker | bite edge 16 size 3; claw edge 10 size 2 | 4 | M N | `H` | `hollow_violet` |
-| `hollow_stalker` | hollow stalker | humanoid | 80 | 0.195 | walker | claw edge 20 size 3; bite edge 14 size 3 | 6 | S M N D | `H` | `hollow_violet` |
+| `hollow_stalker` | hollow stalker | humanoid | 80 | 0.195 | walker | claw edge 20 size 3; bite edge 14 size 3 | 6 | S M N | `H` | `hollow_violet` |
 | `hollow_maw` | the Hollow Maw | amorphous | 250 | 0.075 | large | engulf edge 50 size 12; crush blunt 40 size 10 | 15 | M D | `H` | `hollow_violet` |
 
 ## Goblins, Hillfolk bandits, the restless dead (owned by 18)
@@ -411,6 +411,7 @@ More than one of a species is named by the plural of its name's last word: a wor
 | `musk_ox` | musk oxen |
 | `aurochs` | aurochs |
 | `saiga` | saiga |
+| `hollow_maw` | Hollow Maws |
 
 ## Fish pools
 
