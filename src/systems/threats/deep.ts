@@ -400,6 +400,17 @@ export function stepHollowBorn(
       H.breakingDoorId = 0;
       continue;
     }
+    // Measurement only: of those once shut out by a door, the kinds that break none stay on their side of it.
+    const few = (globalThis as unknown as { T1887?: { few?: Set<EntityId> } }).T1887?.few;
+    if (few !== undefined && !breaksDoors(ctx, id)) {
+      if (H.way !== undefined && H.way.door !== 0) few.add(id);
+      if (few.has(id) && (H.way === undefined || !doorStands(ctx, H.way.door))) {
+        const foe = besideIt(ctx, myTile);
+        if (foe !== 0) combat?.setTarget(id, foe);
+        else if ((combat?.targetOf(id) ?? 0) !== 0) combat?.clearTarget(id);
+        continue;
+      }
+    }
     if (H.way !== undefined) {
       const foe = besideIt(ctx, myTile);
       if (foe !== 0 || (H.way.door !== 0 && !doorStands(ctx, H.way.door))) {
