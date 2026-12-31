@@ -60,7 +60,7 @@ export function heldBack(readers: ReaderSet, registry: Registry, id: EntityId, t
  * The first locked door or hatch on the way from `from` to `to`, a walker's steps with the locked ones gone through; 0 for a way
  * with none, -1 for no way within `SHUT_DOOR_SEARCH` tiles. To one that flies, any open sky is there.
  */
-function doorBetween(readers: ReaderSet, from: TileIndex, to: TileIndex, flies: boolean): EntityId {
+export function doorBetween(readers: ReaderSet, from: TileIndex, to: TileIndex, flies: boolean): EntityId {
   const { map, pathing } = readers;
   let memo = memos.get(readers);
   if (memo === undefined || memo.revision !== pathing.connectivityRevision()) memos.set(readers, memo = { revision: pathing.connectivityRevision(), doors: new Map() });

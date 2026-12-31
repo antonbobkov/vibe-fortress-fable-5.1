@@ -7,7 +7,7 @@ import type { Registry } from '@core/registry';
 import type { ReaderSetLike } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
-import type { ItemFilter, ItemsReader } from '@systems/items';
+import { type ItemFilter, type ItemsReader, leaveByName } from '@systems/items';
 import { C, ItemFlag, type Item, type WorkOrder } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import { TileKind } from '@core/map3d';
@@ -436,13 +436,13 @@ function inStock(hand: Hand, input: RecipeInput): boolean {
 }
 
 function lookInStock(hand: Hand, input: RecipeInput): boolean {
-  const filter = recipeInputFilter(hand.registry, input, NO_ORDER);
+  const filter = leaveByName(hand.registry, hand.items, recipeInputFilter(hand.registry, input, NO_ORDER));
   if (input.sameMaterial !== true) return hand.items.countAvailable(filter) >= input.count;
   const materials = hand.registry.table('materials');
   const ids = filter.materialIds ?? (filter.materialId !== undefined ? [filter.materialId] : materials.ids().map((id) => materials.index(id)));
   const one: ItemFilter = { ...filter };
   delete one.materialIds;
-  return ids.some((m) => hand.items.countAvailable({ ...one, materialId: m }) >= input.count);
+  return ids.some((m) => filter.excludeMaterialIds?.includes(m) !== true && hand.items.countAvailable({ ...one, materialId: m }) >= input.count);
 }
 
 /** The material ids an item filter takes (its material, materials or class), or null for any. */

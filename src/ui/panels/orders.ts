@@ -216,7 +216,7 @@ function missingNote(ctx: PanelContext, reason: string | null, recipe?: RecipeRo
   if (reason === CLOTH_KEPT) return ctx.strings.get('ui.orders.pick.cloth_kept');
   if (reason === FOOD_KEPT) return ctx.strings.get('ui.orders.pick.food_kept');
   const kept = materialKept(ctx, reason);
-  if (kept !== null) return ctx.strings.get('ui.orders.pick.material_kept', { material: kept.material, recipe: kept.recipe });
+  if (kept !== null) return ctx.strings.get(kept.byName === true ? 'ui.orders.pick.material_by_name' : 'ui.orders.pick.material_kept', { material: kept.material, recipe: kept.recipe });
   const far = outOfReach(ctx, reason, recipe);
   if (far !== null) return ctx.strings.get('ui.orders.pick.out_of_reach', { item: far.item });
   const lack = lackWords(ctx, reason, recipe);
@@ -1659,7 +1659,7 @@ export class OrdersPanel {
     if (reason === CLOTH_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.cloth_kept', { n: figure(clothInStock(ctx)) }), long, clothKept: true };
     if (reason === FOOD_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.food_kept', { n: figure(foodInStock(ctx)) }), long };
     const kept = materialKept(ctx, reason);
-    if (kept !== null) return { kind: 'waiting', short: s.get('ui.orders.status.material_kept', { material: kept.material, recipe: kept.recipe }), long };
+    if (kept !== null) return { kind: 'waiting', short: s.get(kept.byName === true ? 'ui.orders.status.material_by_name' : 'ui.orders.status.material_kept', { material: kept.material, recipe: kept.recipe }), long };
     // What is short, by the order's own material filter: "needs 5 iron or steel bars, 3 in stock".
     const lack = inputLack(ctx, recipe, reason, order);
     if (lack !== null && (lack.have > 0 || lackHeld(lack))) return { kind: 'waiting', short: lackText(s, lack), long };

@@ -79,6 +79,7 @@ import { CutOffWatch } from '../cut-off';
 import { rampsCut } from '../dig-ways';
 import { WayHomeWatch } from '../way-home';
 import { LeftOut } from '../left-out';
+import { PostWatch } from '../post-cut-off';
 import { ShutOutWatch } from '../shut-out';
 import { openHallNews } from '../open-hall';
 import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, looseItemsAt, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
@@ -442,6 +443,7 @@ export class FortressScreen implements Screen {
   private readonly lowWatch = new StockWatch();
   /** The dwarves shut outside as a way in closes (24 § Announcements and the log, Shut outside). */
   private readonly shutOut = new ShutOutWatch();
+  private readonly posts = new PostWatch();
   private readonly leftOut = new LeftOut();
   /** Those kept from the drink or the food by something built, shut or dug away (24 § Announcements and the log, Cut off). */
   private readonly cutOff = new CutOffWatch();
@@ -784,7 +786,8 @@ export class FortressScreen implements Screen {
           }
         }
         // T-741: a standing alert folded into its line of the day before is no news: no flash, no pause.
-        if (done.severity === 'alert' && done.folded !== true) {
+        // T-1889: a fight that has stopped the game before, or that guards hold at their post, does what an alert does.
+        if ((done.severity === 'alert' && done.folded !== true) || done.held === true) {
           this.flashUntil = this.host.now() + ALERT_FLASH_MS;
           if (this.settings.autoPauseAlert) this.host.setSpeed(0);
         }
@@ -793,7 +796,7 @@ export class FortressScreen implements Screen {
           this.flashUntil = this.host.now() + ALERT_FLASH_MS;
           continue;
         }
-        if (done.severity === 'danger' && done.folded !== true) {
+        if (done.severity === 'danger' && done.folded !== true && done.held !== true) {
           if (raidArrival(event as Readonly<Record<string, unknown>>)) this.banner.open(Number(event['partyId'] ?? 0), done.line);
           this.pinned = done.line;
           // 24 § Announcements and the log, Starving: the day's line paused as an alert, and does no less in red.
@@ -818,6 +821,9 @@ export class FortressScreen implements Screen {
     // 24 § Announcements and the log, Shut outside: read once the batch is over, when the labels know of every lock.
     const shut = this.shutOut.check(events, readers);
     const line = shut === null ? null : this.log.shutOutAlert(readers, shut, readers.calendar.tick);
+    // The same section, Cut off from the post: one line for an alarm (T-1888).
+    const posts = this.posts.check(events, readers, () => this.log.lines.some((l) => l.key?.startsWith('announce.post_cut_off.') === true));
+    const post = posts === null ? null : this.log.postCutOffAlert(readers, posts, readers.calendar.tick);
     // The same section, No way home: asked each game hour. Whom it names, Cut off leaves to it.
     const stuck = this.wayHome.check(events, readers, this.host.registry, (ids) => this.log.noWayHomeTold(ids, readers.calendar.tick));
     if (stuck !== null) this.log.noWayHomeNote(readers, stuck, readers.calendar.tick);
@@ -832,12 +838,13 @@ export class FortressScreen implements Screen {
     if (this.log.firstMetalAlerts(events, readers, this.ui.onceTold, readers.calendar.tick).length > 0) this.flashUntil = this.host.now() + ALERT_FLASH_MS;
     // 17 § Player-facing behavior, a bed too far off: a flash beside the wounded's own line, which pauses if the player will have it.
     if (this.log.farBedAlert(events, readers, this.ui.onceTold, readers.calendar.tick) !== null) this.flashUntil = this.host.now() + ALERT_FLASH_MS;
-    if (line !== null || cut !== null || open !== null) {
+    if (line !== null || cut !== null || open !== null || (post !== null && post.folded !== true)) {
       this.flashUntil = this.host.now() + ALERT_FLASH_MS;
       if (this.settings.autoPauseAlert) this.host.setSpeed(0);
     }
-    // T-1732: a dwarf bleeding before a locked door is a danger line like any other.
-    if (line?.severity === 'danger') {
+    // T-1732: a dwarf bleeding before a locked door is a danger line like any other; in a fight the first of an alert is, and the others go to the log (T-1889).
+    if (events.some((event) => event.type === 'AlertChanged')) this.fights.alertChanged();
+    if (line?.severity === 'danger' && this.fights.first('shut_out', readers, readers.calendar.tick, this.log.lastBlow)) {
       this.pinned = line.line;
       if (this.settings.autoPauseDanger) this.host.setSpeed(0);
       if (line.focus !== undefined) this.focusLine(line.focus);
@@ -937,7 +944,9 @@ export class FortressScreen implements Screen {
    */
   private laterFightDeath(event: GameEvent, line: LogLine): boolean {
     const readers = this.host.readers;
-    const death = this.fights.death(event['cause'], readers, readers.calendar.tick, this.log.lastBlow);
+    const tick = readers.calendar.tick;
+    const fight = this.log.fightOf(Number(event['id'] ?? 0), Number(event['killerId'] ?? 0), readers, tick);
+    const death = this.fights.death(event['cause'], readers, tick, this.log.lastBlow, fight);
     if (death.kind !== 'later') return false;
     if (this.settings.autoPauseDanger) this.log.countFallen(line, 'announce.fallen_since_pause', death.fallen);
     else this.log.countFallen(line, 'announce.fallen_in_fight', death.fallen + 1);
@@ -1046,6 +1055,7 @@ export class FortressScreen implements Screen {
     this.fights.reset();
     this.days = new DayWatch();
     this.shutOut.reset();
+    this.posts.reset();
     this.cutOff.reset();
     this.wayHome.reset();
     this.banner.reset();

@@ -23,6 +23,7 @@ import type { Registry } from '@core/registry';
 import { workshopHasWork } from '@core/workshop-use';
 import { BUILD_MAGMA_NAMED } from '../constants';
 import { acceleratorLabel } from '../keymap';
+import { leaveByName, leftByName } from '@systems/items';
 import { alternativesName, unitsFor, blockedText, buildingName, cagedInStock, capitalize, finePiece, itemName, listText, sourceOf, waitingFor, withArticle, wrapHang, wrapText } from '../messages';
 import { onlyTraded } from '../workshop-cost';
 import { fullCages, type FullCage } from '../full-cages';
@@ -170,6 +171,8 @@ export interface MaterialChoice {
   /** 0: any; {@link OF_BLOCKS}: of blocks. */
   readonly material: number;
   readonly count: number;
+  /** Of "any": the materials in stock it leaves, taken only by name (12 § Scarce materials). */
+  readonly but?: readonly number[];
   /** The finest item of them, of fine quality or better: the list tells them apart by material alone. */
   readonly best?: Item;
   /** 14 § Placement 2: one artifact, chosen by its name. */
@@ -497,7 +500,7 @@ export class BuildTool {
     if (known !== undefined) return known;
     const it = items(ctx);
     const types = buildings(ctx)?.inputTypes(match) ?? [];
-    const n = it === null || types.length === 0 ? 0 : it.countAvailable({ types });
+    const n = it === null || types.length === 0 ? 0 : it.countAvailable(leaveByName(ctx.registry, it, { types }));
     this.counts.byRow.set(match, n);
     return n;
   }
@@ -640,6 +643,7 @@ export class BuildTool {
       }
     }
     const fine: { id: EntityId; material: number; quality: number }[] = [];
+    const but = leftByName(ctx.registry, it, { types: [...types] });
     for (const id of ctx.readers.entities.with(C.Item)) {
       const rec = it.get(id as EntityId);
       if (rec === undefined || !types.has(rec.type)) continue;
@@ -649,20 +653,20 @@ export class BuildTool {
       // An artifact is used only when it is picked by name (13 § Artifacts, What it is never).
       if (rec.art !== undefined) { pieces.push({ material: rec.material, count: 1, piece: { ...rec, id: id as EntityId } }); continue; }
       per.set(rec.material, (per.get(rec.material) ?? 0) + rec.count);
-      total += rec.count;
+      if (!but.includes(rec.material)) total += rec.count;
       if (rec.quality < BUILD_BEST_QUALITY || it.def(rec.type)?.quality !== true || named.has(id)) continue;
       fine.push({ id: id as EntityId, material: rec.material, quality: rec.quality });
       for (const m of [0, rec.material]) if (rec.quality > (best.get(m)?.quality ?? -1)) best.set(m, rec);
     }
     const finest = (m: number): { best?: Item } => { const found = best.get(m); return found === undefined ? {} : { best: found }; };
-    const out: MaterialChoice[] = [{ material: 0, count: total, ...finest(0) }];
+    const out: MaterialChoice[] = [{ material: 0, count: total, ...finest(0), ...(but.length > 0 ? { but } : {}) }];
     for (const m of Array.from(per.keys()).sort((a, b) => (per.get(b) as number) - (per.get(a) as number) || a - b)) {
       out.push({ material: m, count: per.get(m) as number, ...finest(m) });
     }
     if (mayBeOfBlocks(row)) {
       const b = buildings(ctx);
       const blocks = b === null ? [] : b.inputTypes('stone_block');
-      out.push({ material: OF_BLOCKS, count: blocks.length === 0 ? 0 : it.countAvailable({ types: blocks }) });
+      out.push({ material: OF_BLOCKS, count: blocks.length === 0 ? 0 : it.countAvailable(leaveByName(ctx.registry, it, { types: blocks })) });
     }
     // The named ones first after "any": there are few, and they were made to be set up.
     if (linksItem(row)) out.splice(1, 0, ...pieces);
@@ -1115,9 +1119,11 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
     drawStudyHelp(s, { col: rect.col + 1, row, cols: rect.cols - 2, rows: rect.rows - (row - rect.row) }, tool, study, ctx);
     return;
   }
+  const materialNamed = (m: number): string => ctx.registry.table<{ id: string; name: string }>('materials').byIndex(m)?.name ?? '';
   const matName = choice?.piece !== undefined ? choice.piece.name ?? ''
+    : choice?.but !== undefined ? strings.get('ui.build.any_but', { material: listText(strings, choice.but.map(materialNamed), 'and') })
     : choice === undefined || choice.material === 0 ? strings.get('ui.build.any')
-    : choice.material === OF_BLOCKS ? strings.get('ui.build.blocks') : ctx.registry.table<{ id: string; name: string }>('materials').byIndex(choice.material)?.name ?? '';
+    : choice.material === OF_BLOCKS ? strings.get('ui.build.blocks') : materialNamed(choice.material);
   const byCreature = ctx.playground === undefined && tool.current(ctx)?.tags.includes('cage') === true;
   const materialLine = byCreature ? strings.get('ui.build.caged', { creature: choice?.caged?.name ?? matName, n: choice?.count ?? 0 })
     : strings.get(ctx.playground === undefined ? 'ui.build.material' : 'ui.build.material_free', { material: matName, n: choice?.count ?? 0 });

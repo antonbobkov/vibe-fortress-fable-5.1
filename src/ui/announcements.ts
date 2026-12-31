@@ -24,7 +24,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import type { ItemsReader } from '@systems/items';
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
-import { FIGHT_HELP_TICKS, PLACED_WAIT_DAYS, HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, WAY_WORD_TILES, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, CUT_OFF_MEANT_DAYS, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_SAME_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
+import { FIGHT_HELP_TICKS, FIGHT_NEAR_TILES, FIGHT_QUIET_TICKS, GUARD_TILES, PLACED_WAIT_DAYS, HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, WAY_WORD_TILES, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, CUT_OFF_MEANT_DAYS, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_SAME_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { artifactFrom } from './panels/look-artifact';
 import { dayWords, deadNames, grantedWords, lingererTile, seekParams } from './panels/look-lingerer';
@@ -93,10 +93,12 @@ import { direNews, direWords, type DireMemory } from './dire-need';
 import { drinkWords, type DrinkStock, type FoodTold } from './drink-low';
 import { DEATH_WAIT_DAYS } from '@systems/jobs/constants';
 import { deathPlaces, deathWaitWords, leaveOffer } from './death-places';
+import { atPost, onDuty, tilesApart } from './fight-watch';
 import { cutOffBelow, keepOutOffer, keepOutView, shutBehind, theBeasts, theKeptBeasts } from './keep-out';
 import { foodFor, foodGone } from './larder-days';
 import type { CutOff } from './cut-off';
 import type { NoWayHome } from './way-home';
+import type { PostCutOff } from './post-cut-off';
 import type { ShutOut } from './shut-out';
 import { huntAmmo } from './hunt-ammo';
 import { isRisenDwarf } from './creature-name';
@@ -239,6 +241,16 @@ interface Engagement {
   readonly since: number;
   /** How to send help has been told of it (T-1872), once a fight. */
   help?: true;
+  /** The tile of its last blow: a blow far from it is another fight. */
+  at: TileIndex | null;
+  /** The raiding parties its foes are of: a raid is one fight, however wide. */
+  readonly parties: Set<EntityId>;
+  /** The fight whose dead are counted together ({@link AnnouncementLog.fightOf}): a line opened anew for the same foe or party within a day is the same one. */
+  readonly fight: number;
+  /** The tile where guards at their post last struck or were struck, while they hold it (T-1889); null once others are drawn in. */
+  guarded: TileIndex | null;
+  /** What of the fight has been told as a danger, over every line of it: its beginning, and that it is in the halls. */
+  readonly told: { begun?: true; halls?: true };
 }
 
 /** Whether a faction is the caverns' or the Deep's. */
@@ -270,6 +282,8 @@ export interface Announced {
   readonly focus: TileIndex | undefined;
   /** No news: a standing alert folded into its line of the day before (T-741), or a day's line that only grew. It neither flashes the strip nor pauses. */
   readonly folded?: true;
+  /** A fight that has stopped the game before, or that guards hold at their post (T-1889): it does no more than an alert does. */
+  readonly held?: true;
 }
 
 /** An event field's list of names. */
@@ -331,6 +345,7 @@ function causeOf(readers: ReaderSet, place: string): 'cause' | 'cause_dead' | 'c
 export class AnnouncementLog {
   /** The fortress's engagements with a line each while their blows keep coming (presentation state, not saved). */
   private engagements: Engagement[] = [];
+  private fights = 0;
   /** Fortress dwarves whose death line named the killer: their `KillRecorded` makes no line. */
   private readonly killsTold = new Set<number>();
   /** One of a caravan's people whose death was told, by id, until its `KillRecorded` names it too. */
@@ -2034,8 +2049,10 @@ export class AnnouncementLog {
    * blind stalker is fighting Bera Saltheart in cavern 2."); an open line turns into one at the first
    * such blow, and from the cavern's into the halls'. Ours are the living, with the dead named after
    * them (T-1783). A civilian who has fought alone outside for an hour under Calm adds how to send help
-   * ({@link helpTail}), and the line is told anew that once. Returns the line it opened, turned or told anew; null when it refreshed one or the blow is none
-   * of the fortress's.
+   * ({@link helpTail}), and the line is told anew that once. It is news once as it begins and once as it comes into the halls,
+   * however many lines it takes: any other is `held`, and so is one that only guards at their post are in ({@link atPost}), until a dwarf who
+   * is no soldier on duty is drawn in or it is fought in the halls away from the post (T-1889). Returns the line it opened, turned or told
+   * anew; null when it refreshed one or the blow is none of the fortress's.
    */
   engage(event: GameEvent, readers: ReaderSet, tick: number): Announced | null {
     const fields = event as unknown as Record<string, unknown>;
@@ -2073,7 +2090,13 @@ export class AnnouncementLog {
       return null;
     }
     const focus = focusOf({ type: 'AttackResolved', defenderId: defender, attackerId: attacker } as unknown as GameEvent, readers);
-    const fight: Engagement = open ?? { line: { tick, severity: 'alert', text: '', count: 1 }, ours: [], foes: [], last: tick, where: '', cavern: 0, tail: '', since: tick };
+    const party = readers.entities.get(foe, C.Hostile)?.partyId ?? 0;
+    const guard = atPost(readers, ours) ? focus ?? null : null;
+    const before = open === null ? this.fightWith(foe, party, tick) : undefined;
+    const fight: Engagement = open ?? { line: { tick, severity: 'alert', text: '', count: 1 }, ours: [], foes: [], last: tick, where: '', cavern: 0, tail: '', since: tick,
+      at: null, parties: new Set(), fight: before?.fight ?? (this.fights += 1), told: before?.told ?? {}, guarded: guard };
+    if (party !== 0) fight.parties.add(party);
+    if (focus !== undefined) fight.at = focus;
     this.enlist(fight.ours, ours, readers);
     this.enlist(fight.foes, foe, readers);
     fight.last = tick;
@@ -2086,6 +2109,15 @@ export class AnnouncementLog {
       turned = where !== fight.where;
       fight.where = where;
       if (cavern !== 0) fight.cavern = cavern;
+    }
+    // T-1889: what guards hold at their post is let run; whoever else is drawn in, or the halls away from the post, stops the game as a fight that begins.
+    let broken = false;
+    if (guard !== null && fight.guarded !== null) fight.guarded = guard;
+    else if (open !== null && open.guarded !== null) {
+      const duty = onDuty(readers, ours);
+      const beside = duty && focus !== undefined && tilesApart(readers, open.guarded, focus) <= GUARD_TILES;
+      broken = !beside && (fight.where === 'halls' || (readers.entities.has(ours, C.Brain) && !duty));
+      if (broken) fight.guarded = null;
     }
     // T-1768: a foe up a shaft is looked for in vain on the level of the one it fights.
     const [mine, its] = [readers.entities.get(ours, C.Position), readers.entities.get(foe, C.Position)];
@@ -2103,12 +2135,36 @@ export class AnnouncementLog {
       if (focus !== undefined) open.line.focus = focus;
       open.line.subject = foe;
       if (turned) open.line.severity = 'danger';
-      return turned || helps ? this.done(open.line) : null;
+      return broken || turned || helps ? this.fightDone(open) : null;
     }
     const line = this.append(fight.where === '' ? 'alert' : 'danger', said.text, tick, focus, 'combat', said.key);
     line.subject = foe;
-    this.engagements = [...this.engagements.filter((f) => tick - f.last <= LOG_ENGAGEMENT_SAME_TICKS), { ...fight, line }];
-    return this.done(line);
+    const opened: Engagement = { ...fight, line };
+    this.engagements = [...this.engagements.filter((f) => tick - f.last <= FIGHT_QUIET_TICKS), opened];
+    return this.fightDone(opened);
+  }
+
+  private fightDone(fight: Engagement): Announced {
+    const { told } = fight;
+    const inside = fight.where === 'halls';
+    const news = fight.line.severity === 'danger' && fight.guarded === null && (inside ? told.halls : told.begun) !== true;
+    if (news) told.begun = true;
+    if (news && inside) told.halls = true;
+    return { ...this.done(fight.line), ...(news || fight.line.severity !== 'danger' ? {} : { held: true as const }) };
+  }
+
+  /** The latest engagement of the last day with a foe, or with one of its party; undefined without one. */
+  private fightWith(foe: number, party: EntityId, tick: number): Engagement | undefined {
+    return this.engagements.filter((f) => tick - f.last <= FIGHT_QUIET_TICKS && ((party !== 0 && f.parties.has(party)) || f.foes.some((x) => x.id === foe))).pop();
+  }
+
+  /**
+   * The fight a dwarf of ours died in (24 § Announcements and the log, Deaths in a fight), by its number: the latest of the last day that names it, else
+   * the one its killer is in; null for none.
+   */
+  fightOf(id: number, killer: number, readers: ReaderSet, tick: number): number | null {
+    const own = this.engagements.filter((f) => tick - f.last <= FIGHT_QUIET_TICKS && f.ours.some((x) => x.id === id)).pop();
+    return (own ?? this.fightWith(killer, readers.entities.get(killer, C.Hostile)?.partyId ?? 0, tick))?.fight ?? null;
   }
 
   /** One of the open engagement has died: its line counts the living and names the dead (T-1783). */
@@ -2124,8 +2180,9 @@ export class AnnouncementLog {
   }
 
   /**
-   * The fight a blow belongs to: the latest that either of the two is in, else the latest of its kind. A beast of the
-   * caverns or the Deep and a wolf at the farms are two fights with a line each: one line would put the wolf in the halls.
+   * The fight a blow belongs to: the latest that the foe or one of its party is in, else, within `FIGHT_NEAR_TILES` of its last blow, the latest that
+   * the one of ours is in, else the latest of its kind there. A beast of the caverns or the Deep and a wolf at the farms are two
+   * fights with a line each: one line would put the wolf in the halls. So are two foes far from each other (T-1889): the second is news.
    */
   private openFight(attacker: number, defender: number, readers: ReaderSet, tick: number): Engagement | null {
     const named = (f: Engagement, id: number): boolean => [...f.ours, ...f.foes].some((x) => x.id === id);
@@ -2133,8 +2190,13 @@ export class AnnouncementLog {
     const open = this.engagements.filter((f) => this.lines.includes(f.line)
       && tick - f.last <= (named(f, attacker) && named(f, defender) ? LOG_ENGAGEMENT_SAME_TICKS : LOG_ENGAGEMENT_TICKS));
     const latest = (of: readonly Engagement[]): Engagement | null => of.reduce<Engagement | null>((best, f) => (best === null || f.last >= best.last ? f : best), null);
-    const deep = [attacker, defender].some((id) => ofTheDeep(readers.entities.get(id, C.Creature)?.faction));
-    return latest(open.filter((f) => named(f, attacker) || named(f, defender))) ?? latest(open.filter((f) => f.foes.some((x) => x.deep) === deep));
+    const both = [attacker, defender];
+    const deep = both.some((id) => ofTheDeep(readers.entities.get(id, C.Creature)?.faction));
+    const parties = both.map((id) => readers.entities.get(id, C.Hostile)?.partyId ?? 0).filter((p) => p !== 0);
+    const at = focusOf({ type: 'AttackResolved', defenderId: defender, attackerId: attacker } as unknown as GameEvent, readers);
+    const near = open.filter((f) => f.at === null || at === undefined || tilesApart(readers, f.at, at) <= FIGHT_NEAR_TILES);
+    return latest(open.filter((f) => f.foes.some((x) => both.includes(x.id)) || parties.some((p) => f.parties.has(p))))
+      ?? latest(near.filter((f) => both.some((id) => named(f, id)))) ?? latest(near.filter((f) => f.foes.some((x) => x.deep) === deep));
   }
 
   /**
@@ -2551,6 +2613,33 @@ export class AnnouncementLog {
       done = { line, severity: 'alert', focus };
     }
     return done;
+  }
+
+  /**
+   * 24 § Announcements and the log, Cut off from the post: the squads that the alert's locked doors keep from their posts, and the doors: "The Cold Bolts and
+   * The Iron Shields cannot get to their posts: the south hatch is locked. [m] [1] opens it." One line for an alarm: a squad cut off later joins it where it stands.
+   */
+  postCutOffAlert(readers: ReaderSet, cut: PostCutOff & { readonly first: boolean }, tick: number): Announced {
+    const s = this.strings;
+    const buildings = readers.of<BuildingsReader>('14');
+    const faces = cut.doors.flatMap((id) => {
+      const door = buildings.get(id);
+      return door === undefined ? [] : [s.get('announce.post_cut_off.door', { face: faceWords(s, this.registry, readers, door.origin, door.typeId === 'hatch' ? 'hatch' : 'door', '') })];
+    });
+    const names = cut.squads.map((id) => readers.entities.get(id, C.Squad)?.name ?? '');
+    const doors = [...new Set(faces)];
+    const key = names.length === 1 ? 'announce.post_cut_off.one' : 'announce.post_cut_off.many';
+    // Two doors of one side read as one name: then they are "the doors".
+    const locked = s.get(faces.length === 1 ? 'announce.post_cut_off.locked' : 'announce.post_cut_off.locked_many',
+      { doors: doors.length === 0 || doors.length < faces.length ? s.get('announce.post_cut_off.doors') : listText(s, doors, 'and') });
+    const text = s.get(key, { squads: listText(s, names, 'and'), locked });
+    const told = cut.first ? undefined : this.lines.filter((line) => line.key?.startsWith('announce.post_cut_off.') === true).pop();
+    if (told !== undefined) {
+      told.text = text;
+      told.key = key;
+      return { ...this.done(told), folded: true };
+    }
+    return this.done(this.append('alert', text, tick, cut.doors[0] === undefined ? undefined : buildings.get(cut.doors[0])?.origin, undefined, key));
   }
 
   /**

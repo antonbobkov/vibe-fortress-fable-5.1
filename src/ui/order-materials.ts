@@ -5,9 +5,9 @@
  */
 import type { Registry } from '@core/registry';
 import type { WorkOrder } from '@core/components';
-import type { ItemFilter, ItemsReader } from '@systems/items';
+import { type ItemFilter, type ItemsReader, leftByName } from '@systems/items';
 import { brewByMaterial, recipeInputFilter, type RecipeRow, type WorkshopsReader } from '@systems/workshops';
-import type { MessageEnv } from './messages';
+import { listText, type MessageEnv } from './messages';
 import type { Strings } from './strings';
 import { sortByWords } from './words-order';
 
@@ -19,6 +19,8 @@ export interface MaterialOption {
   readonly have?: number;
   /** A material the site lacks, left by an order for any material for the rest of the store (12 § Scarce materials). */
   readonly scarce?: true;
+  /** A material whose bars and blocks an order takes only when it names it (12 § Scarce materials, Only by name). */
+  readonly byName?: true;
 }
 
 interface MaterialRow { readonly id: string; readonly name: string; readonly class: string; readonly tags?: readonly string[]; readonly nextStage?: string }
@@ -107,9 +109,10 @@ export function orderMaterials(env: MessageEnv, recipe: RecipeRow, asked?: strin
   const lacked = env.readers.has('12') ? env.readers.of<WorkshopsReader>('12').scarceMaterials() : new Set<number>();
   const scarce = (id: string): boolean => lacked.has(materials.index(id));
   // With nothing but what is scarce in the store an order takes that, and there is nothing to say.
-  const leaves = Array.from(stock.keys()).some((id) => !scarce(id));
+  const named = new Set(env.readers.has('13') ? leftByName(registry, env.readers.of<ItemsReader>('13'), filter).map((m) => materials.byIndex(m)?.id) : []);
+  const leaves = Array.from(stock.keys()).some((id) => !scarce(id) && !named.has(id));
   const option = (m: MaterialRow): MaterialOption => ({ id: m.id, name: m.name, have: stock.get(m.id) ?? 0,
-    ...(leaves && stock.has(m.id) && scarce(m.id) ? { scarce: true as const } : {}) });
+    ...(named.has(m.id) ? { byName: true as const } : leaves && stock.has(m.id) && scarce(m.id) ? { scarce: true as const } : {}) });
   return [any, ...several.map((id) => ({ id, name: strings.get('ui.orders.material_class', { class: id }) })),
     ...sorted.filter((m) => stock.has(m.id)).map(option), ...sorted.filter((m) => !stock.has(m.id)).map(option)];
 }
@@ -117,12 +120,17 @@ export function orderMaterials(env: MessageEnv, recipe: RecipeRow, asked?: strin
 /** An option as a list shows it: "lanternwood (12)", "dolomite (5) · scarce here", and the bare name of one there is none of. */
 export function materialOptionText(strings: Strings, option: MaterialOption): string {
   return (option.have ?? 0) === 0 ? option.name
-    : strings.get(option.scarce === true ? 'ui.orders.material_scarce' : 'ui.orders.material_have', { name: option.name, n: option.have as number });
+    : strings.get(option.byName === true ? 'ui.orders.material_by_name' : option.scarce === true ? 'ui.orders.material_scarce' : 'ui.orders.material_have', { name: option.name, n: option.have as number });
 }
 
-/** The filter of an order that names no material, by its options: "any material but dolomite" while it leaves what is scarce here for the rest of the store. */
+/** The filter of an order that names no material, by its options: "any material but dolomite" while it leaves what is scarce here for the rest of the store, or what is taken only by name. */
 export function anyMaterialText(strings: Strings, options: readonly MaterialOption[]): string {
   const scarce = options.filter((o) => o.scarce === true);
+  const named = options.filter((o) => o.byName === true).map((o) => o.name);
+  if (named.length > 0) {
+    const rest = scarce.length === 0 ? [] : [scarce.length === 1 ? scarce[0]?.name ?? '' : strings.get('ui.orders.the_scarce')];
+    return strings.get('ui.orders.any_material_but', { material: listText(strings, [...named, ...rest], 'and') });
+  }
   if (scarce.length === 0) return strings.get('ui.orders.any_material');
   return scarce.length === 1 ? strings.get('ui.orders.any_material_but', { material: scarce[0]?.name ?? '' }) : strings.get('ui.orders.any_material_but_scarce');
 }

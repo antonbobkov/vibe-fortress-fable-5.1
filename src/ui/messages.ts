@@ -29,11 +29,10 @@ import type { BuildGhost, BuildingsReader } from '@systems/buildings';
 import type { StudyRow, WorkshopsReader } from '@systems/workshops';
 import { MAGMA_POWER_LEVEL } from '@systems/workshops/constants';
 import { MINING_STONE_DROP_PERMILLE } from '@systems/terrain/constants';
-import { brewByMaterial, cheapestMaterials, CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, leaveNamed, qualityForRoll, recipeInputFilter, TRIAL_PREFIX, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
+import { brewByMaterial, cheapestMaterials, CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, KEPT_FOR_NAME, leaveNamed, qualityForRoll, recipeInputFilter, TRIAL_PREFIX, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
 import type { ItemFilter } from '@systems/items/search';
 import { keptDressings } from '@systems/health/supplies';
-import type { ItemsReader, RotOutlook } from '@systems/items';
-import { STOCKPILE_PRESETS } from '@systems/items';
+import { type ItemsReader, leaveByName, type RotOutlook, STOCKPILE_PRESETS } from '@systems/items';
 import type { TradeReader } from '@systems/trade';
 import type { JobsReader } from '@systems/jobs';
 import type { DwarvesReader } from '@systems/dwarves';
@@ -1933,8 +1932,8 @@ export function inputNamed(env: MessageEnv, match: string, recipes: readonly (Wo
  */
 export function trialInput(readers: ReaderSet, registry: Registry, input: WorkshopRecipe['inputs'][number]): WorkshopRecipe['inputs'][number] {
   if (!readers.has('13') || input.material !== undefined || input.materials !== undefined || input.match.includes('|') || !registry.table('items').has(input.match)) return input;
-  const filter = recipeInputFilter(registry, input, { recipe: 0 as WorkOrder['recipe'], remaining: 1, mode: 'once', threshold: 0, priority: 5, materialFilter: null });
   const items = readers.of<ItemsReader>('13');
+  const filter = leaveByName(registry, items, recipeInputFilter(registry, input, { recipe: 0 as WorkOrder['recipe'], remaining: 1, mode: 'once', threshold: 0, priority: 5, materialFilter: null }));
   if (items.availableByMaterial(filter).size < 2) return input;
   const [first] = cheapestMaterials(registry, items, filter, input.count);
   return first === undefined ? input : { ...input, material: registry.table<NamedRow>('materials').byIndex(first)?.id ?? '' };
@@ -1943,7 +1942,8 @@ export function trialInput(readers: ReaderSet, registry: Registry, input: Worksh
 /** The units in stock an input takes, of the materials it names. */
 export function unitsFor(readers: ReaderSet, registry: Registry, input: NamedInput): number {
   if (!readers.has('13')) return 0;
-  return readers.of<ItemsReader>('13').countAvailable(recipeInputFilter(registry, input, { recipe: 0 as WorkOrder['recipe'], remaining: 1, mode: 'once', threshold: 0, priority: 5, materialFilter: null }));
+  const items = readers.of<ItemsReader>('13');
+  return items.countAvailable(leaveByName(registry, items, recipeInputFilter(registry, input, { recipe: 0 as WorkOrder['recipe'], remaining: 1, mode: 'once', threshold: 0, priority: 5, materialFilter: null })));
 }
 
 export function inputLack(env: MessageEnv, recipe: WorkshopRecipe, reason: string | null, order?: WorkOrder): InputLack | null {
@@ -1966,7 +1966,7 @@ export function inputLackOf(env: MessageEnv, recipe: WorkshopRecipe, input: Work
   const first = recipe.outputs[0];
   const target = first !== undefined && 'from' in first.material ? first.material.index : 0;
   const bound = recipe.inputs.indexOf(input) === target ? of : { ...of, materialFilter: null };
-  const filter = leaveNamed(items, recipe, input, recipeInputFilter(env.registry, input, bound));
+  const filter = leaveByName(env.registry, items, leaveNamed(items, recipe, input, recipeInputFilter(env.registry, input, bound)));
   // The name gives the materials the recipe or the order names, not those a property picks (brewable, flux).
   const { materialProperty: _property, ...plainInput } = input;
   const named = recipeInputFilter(env.registry, input.material === 'flux' ? { ...plainInput, material: 'any' } : plainInput, bound);
@@ -2065,13 +2065,14 @@ export function outOfReach(env: MessageEnv, reason: string | null, recipe?: Work
  * an order whose input's units are all kept for another order): "rough gem", "glowstone", "Glowstone
  * lamp", or an idea of 10 § Inspiration by its name; null for any other reason.
  */
-export function materialKept(env: MessageEnv, reason: string | null): { item: string; material: string; recipe: string; idea?: true; study?: true } | null {
+export function materialKept(env: MessageEnv, reason: string | null): { item: string; material: string; recipe: string; idea?: true; study?: true; byName?: true } | null {
   const kept = reason === null ? null : /^material_kept (\S+) (\S+) (\S*)$/.exec(reason);
   if (kept === null) return null;
   const material = env.registry.table<NamedRow>('materials').byId(kept[2] as string)?.name ?? (kept[2] as string);
   const item = matchName(env.registry, kept[1] as string, 1, env.strings);
   // 10 § Inspiration: kept for an idea, which goes by its name.
   const keeper = kept[3] as string;
+  if (keeper === KEPT_FOR_NAME) return { item, material, recipe: '', byName: true };
   if (keeper.startsWith(KEPT_FOR_IDEA)) {
     const id = Number(keeper.slice(KEPT_FOR_IDEA.length));
     const idea = env.readers.has('10') ? env.readers.of<DwarvesReader>('10').inspirations().find((i) => i.id === id) : undefined;
@@ -2123,7 +2124,7 @@ export function workshopBlockText(env: MessageEnv, reason: string | null, recipe
   const far = outOfReach(env, reason, recipe);
   if (far !== null) return s.get('ui.block.out_of_reach', { item: far.item });
   const kept = materialKept(env, reason);
-  if (kept !== null) return s.get(kept.idea === true ? 'ui.block.material_kept_idea' : kept.study === true ? 'ui.block.material_kept_study' : 'ui.block.material_kept', { item: kept.item, material: kept.material, recipe: kept.recipe });
+  if (kept !== null) return s.get(kept.byName === true ? 'ui.block.material_by_name' : kept.idea === true ? 'ui.block.material_kept_idea' : kept.study === true ? 'ui.block.material_kept_study' : 'ui.block.material_kept', { item: kept.item, material: kept.material, recipe: kept.recipe });
   // 12 § Cloth kept for dressings: the cloth there is, and how many dressings the fortress keeps.
   if (reason === CLOTH_KEPT) {
     const kept = keptDressings(env.readers.has('14') ? env.readers.of<BuildingsReader>('14') : null);

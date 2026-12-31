@@ -16,7 +16,7 @@ import { bringWorkshops, fortressDwarves } from './bring';
 export { meanQuality, qualityForRoll, rollQuality } from './quality';
 export { civilianProfession, isWeaponSkill, militaryTitle } from './professions';
 export { mealName } from './meals';
-export { brewByMaterial, cheapestMaterials, CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, leaveNamed, MATERIAL_KEPT, recipeInputFilter, outputFilter, resolveMaterial, resolveOutputMaterial, WorkshopOperator, type RecipeRow } from './operate';
+export { brewByMaterial, cheapestMaterials, CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, KEPT_FOR_NAME, leaveNamed, MATERIAL_KEPT, recipeInputFilter, outputFilter, resolveMaterial, resolveOutputMaterial, WorkshopOperator, type RecipeRow } from './operate';
 export type { WorkshopsReader, StudyView } from './reader';
 export { TRIAL_PREFIX, bringsOf, startingWorkshops, type StudyRow } from './studies';
 
