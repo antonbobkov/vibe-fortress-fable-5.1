@@ -648,7 +648,7 @@ export function whimOrder(registry: Registry, whimId: string, readers: ReaderSet
   const pieces: WhimOrder['pieces'][number][] = [];
   let ordered = 0;
   for (const item of [row.item, row.also]) {
-    if (item === undefined || !items.has(item) || (row.kind === 'room' && whimInPlace(whimId, item, readers))) continue;
+    if (item === undefined || !items.has(item) || (row.kind === 'room' && (whimInPlace(whimId, item, readers) || whimPlanned(registry, whimId, item, readers)))) continue;
     if (readers.has('13') && readers.of<ItemsReader>('13').countAvailable({ type: items.index(item), minQuality: quality }) > 0) continue;
     const makes = (recipe: WorkshopRecipe | undefined): boolean => recipe?.outputs.some((o) => o.item === item) === true;
     if (orders.allOrders().some(({ order }) => order.forWish !== undefined && makes(orders.recipe(order.recipe)))) { ordered += 1; continue; }
@@ -794,7 +794,7 @@ export function whimToPlace(registry: Registry, whimId: string, strings: Strings
   const items = registry.table('items');
   const parts: string[] = [];
   for (const id of [row.item, row.also]) {
-    if (id === undefined || !items.has(id)) continue;
+    if (id === undefined || !items.has(id) || whimPlanned(registry, whimId, id, readers)) continue;
     const n = readers.of<ItemsReader>('13').countAvailable({ type: items.index(id), ...(row.quality === undefined ? {} : { minQuality: row.quality }),
       ...(row.material === undefined ? {} : { materialId: registry.table('materials').index(row.material) }) });
     // Of a quality, the pieces themselves: "a fine yew table", so the player knows which of the tables it is.
@@ -804,15 +804,22 @@ export function whimToPlace(registry: Registry, whimId: string, strings: Strings
   return listText(strings, parts, 'and');
 }
 
+/** What a `room` wish still waits for, each as the stock counts it: the pieces neither in place nor set down already; none for another wish, or a bed made up. */
+export function whimWaitsFor(registry: Registry, whimId: string, readers: ReaderSet): { readonly item: string; readonly type: number; readonly minQuality?: number; readonly materialId?: number }[] {
+  const row = whimRow(registry, whimId);
+  if (row === undefined || row.kind !== 'room' || row.bedding !== undefined) return [];
+  const items = registry.table('items');
+  return [row.item, row.also].flatMap((item) => (item === undefined || !items.has(item) || whimInPlace(whimId, item, readers) || whimPlanned(registry, whimId, item, readers) ? [] : [{
+    item, type: items.index(item), ...(row.quality === undefined ? {} : { minQuality: row.quality }),
+    ...(row.material === undefined ? {} : { materialId: registry.table('materials').index(row.material) }),
+  }]));
+}
+
 /** The first item {@link whimToPlace} names, with the material the wish asks for (0: any), for the Units list's `[p]`; null for none. */
 export function whimPlaceItem(registry: Registry, whimId: string, readers: ReaderSet): { readonly item: string; readonly material: number } | null {
-  const row = whimRow(registry, whimId);
-  if (row === undefined || row.kind !== 'room' || row.bedding !== undefined || !readers.has('13')) return null;
-  const items = registry.table('items');
-  const material = row.material === undefined ? 0 : registry.table('materials').index(row.material);
-  const item = [row.item, row.also].find((id) => id !== undefined && items.has(id) && !whimInPlace(whimId, id, readers) &&
-    readers.of<ItemsReader>('13').countAvailable({ type: items.index(id), ...(row.quality === undefined ? {} : { minQuality: row.quality }), ...(material === 0 ? {} : { materialId: material }) }) > 0);
-  return item === undefined ? null : { item, material };
+  if (!readers.has('13')) return null;
+  const next = whimWaitsFor(registry, whimId, readers).find(({ item: _item, ...filter }) => readers.of<ItemsReader>('13').countAvailable(filter) > 0);
+  return next === undefined ? null : { item: next.item, material: next.materialId ?? 0 };
 }
 
 /** Where a `room` wish wants its piece: a free tile of that room, the nearest to its middle; -1 for no such room. */
@@ -863,6 +870,21 @@ function whimInPlace(whimId: string, item: string, readers: ReaderSet): boolean 
   return view?.id === whimId && view.pieces?.some((piece) => piece.item === item && piece.inPlace >= view.count) === true;
 }
 
+/** What the season's `room` wish asks of a building type is set down already, planned or being built: a piece of the quality and the material asked for. */
+function whimPlanned(registry: Registry, whimId: string, item: string, readers: ReaderSet): boolean {
+  const row = whimRow(registry, whimId);
+  if (row === undefined || !readers.has('13') || !readers.has('14')) return false;
+  const buildings = readers.of<BuildingsReader>('14');
+  const material = row.material === undefined ? 0 : registry.table('materials').index(row.material);
+  const planned = buildings.byType(item).filter((id) => {
+    const view = buildings.get(id);
+    if (view === undefined || (view.state !== 'planned' && view.state !== 'constructing')) return false;
+    const piece = readers.of<ItemsReader>('13').get(Number(view.settings['pieceId'] ?? 0) as EntityId);
+    return (row.quality === undefined || (piece?.quality ?? 0) >= row.quality) && (material === 0 || (piece?.material ?? view.settings['materialChoice']) === material);
+  });
+  return planned.length >= row.count;
+}
+
 /**
  * What is in the way of a `room` wish though it stands: a piece that would answer it outside the zone it counts in,
  * as the line says it: `thing` "a fine yew table", where it stands, `place` "the dining hall and the hearth's room". Null for none.
@@ -901,7 +923,7 @@ export function whimToMake(registry: Registry, whimId: string, readers: ReaderSe
   const view = readers.has('10') ? readers.of<DwarvesReader>('10').whim() : null;
   if (row?.kind !== 'room' || row.bedding !== undefined || view === null || view.id !== whimId || view.pieces === undefined || !readers.has('13')) return true;
   const items = registry.table('items');
-  return view.pieces.some((p) => p.inPlace < view.count && p.elsewhere.length === 0 && items.has(p.item) && readers.of<ItemsReader>('13').countAvailable({ type: items.index(p.item),
+  return view.pieces.some((p) => p.inPlace < view.count && p.elsewhere.length === 0 && items.has(p.item) && !whimPlanned(registry, whimId, p.item, readers) && readers.of<ItemsReader>('13').countAvailable({ type: items.index(p.item),
     ...(row.quality === undefined ? {} : { minQuality: row.quality }), ...(row.material === undefined ? {} : { materialId: registry.table('materials').index(row.material) }) }) === 0);
 }
 

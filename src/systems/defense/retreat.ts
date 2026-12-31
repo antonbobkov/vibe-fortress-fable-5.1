@@ -1,5 +1,5 @@
 import { C } from '@core/components';
-import { TileFlag, TileKind } from '@core/map3d';
+import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import { isBodiless } from '@core/species-flags';
 import type { InitContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
@@ -12,6 +12,38 @@ const NO_FIRE = (): boolean => false;
 const NOT_TAKEN = (): boolean => false;
 /** A sort key of (distance, tile index) in one number: above every tile index of a map (2^30). */
 const TILE_KEY = 2 ** 30;
+
+/**
+ * The ground {@link shelterTile} searches, by tile: which of its six face neighbours a walker may stand on (a bit each, in the
+ * order of `Map3D.neighbors`, and `BESIDE_KNOWN`), and the search that last came to it. `steps`: from a tile to each of the six.
+ */
+interface Ground {
+  writes: number;
+  readonly beside: Uint8Array;
+  readonly seen: Uint32Array;
+  readonly steps: readonly number[];
+  search: number;
+}
+const BESIDE_KNOWN = 0x80;
+
+/**
+ * By map, kept while its `wayWrites` stand: at the start of an alarm every dwarf of a hall whose hearth hall is full searches the
+ * same ground, in one tick. Derived, never saved.
+ */
+const grounds = new WeakMap<Map3D, Ground>();
+
+function groundOf(map: Map3D): Ground {
+  let ground = grounds.get(map);
+  if (ground === undefined) grounds.set(map, (ground = {
+    writes: map.wayWrites, beside: new Uint8Array(map.tileCount), seen: new Uint32Array(map.tileCount), steps: [-1, 1, -map.w, map.w, -map.w * map.h, map.w * map.h], search: 0,
+  }));
+  if (ground.writes !== map.wayWrites) {
+    ground.beside.fill(0);
+    ground.writes = map.wayWrites;
+  }
+  ground.search += 1;
+  return ground;
+}
 
 /**
  * The tile a civilian shelters at (19 § Hearth alert retreat). `kept` is the tile it sheltered at
@@ -46,8 +78,11 @@ function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, under
   }
   if (kept >= 0 && map.validIndex(kept) && !underFire(kept) && path.passable(kept, 'walker') && !map.hasFlag(kept, TileFlag.Outdoor) &&
     !isShelterBarrier(buildings, kept) && path.reachable(from, kept, 'walker')) return kept;
-  const visited = new Set<TileIndex>([from]);
-  const queue: { tile: TileIndex; doors: number }[] = [{ tile: from, doors: 0 }];
+  const ground = groundOf(map);
+  const { beside, seen, steps, search } = ground;
+  seen[from] = search;
+  const queue: TileIndex[] = [from];
+  const doorsTo: number[] = [0];
   let best = -1;
   let bestDistance = Infinity;
   // The hall is reached but has no tile for the dwarf, shot into from end to end or full: a tile near it out of
@@ -79,18 +114,29 @@ function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, under
   const lids = new Set(buildings.alertHatches());
   const through = (a: TileIndex, b: TileIndex): boolean => buildings.doorAt(b) || (lids.size > 0 && lids.has(hatchCrossed(map, a, b)));
   for (let cursor = 0; cursor < queue.length && cursor < RETREAT_SEARCH_LIMIT; cursor += 1) {
-    const node = queue[cursor] as { tile: TileIndex; doors: number };
-    if ((hallReached || (node.doors > 0 && node.tile !== from)) && !map.hasFlag(node.tile, TileFlag.Outdoor) && !isShelterBarrier(buildings, node.tile) &&
-        !underFire(node.tile) && (region === 0 || path.labelOf(node.tile, 'walker') === region) && notFartherOut(node.tile)) {
-      const d = distance(node.tile);
-      if (node.doors > 0 && node.tile !== from && (d < bestDistance || (d === bestDistance && node.tile < best))) { best = node.tile; bestDistance = d; }
-      const key = (taken(node.tile) ? 2 ** 20 : 0) + d;
-      if (hallReached && (key < nearKey || (key === nearKey && node.tile < near))) { near = node.tile; nearKey = key; }
+    const at = queue[cursor] as TileIndex;
+    const doors = doorsTo[cursor] as number;
+    // The costly tests are made only of a tile that would be nearer than the one found (company puts a tile off, never forward).
+    const d = distance(at);
+    const nearer = doors > 0 && at !== from && (d < bestDistance || (d === bestDistance && at < best));
+    if ((nearer || (hallReached && (d < nearKey || (d === nearKey && at < near)))) && !map.hasFlag(at, TileFlag.Outdoor) && !isShelterBarrier(buildings, at) &&
+        !underFire(at) && (region === 0 || path.labelOf(at, 'walker') === region) && notFartherOut(at)) {
+      if (nearer) { best = at; bestDistance = d; }
+      const key = (taken(at) ? 2 ** 20 : 0) + d;
+      if (hallReached && (key < nearKey || (key === nearKey && at < near))) { near = at; nearKey = key; }
     }
-    for (const tile of map.neighbors(node.tile)) {
-      if (visited.has(tile) || !path.passable(tile, 'walker') || map.kindAt(tile) === TileKind.Open) continue;
-      visited.add(tile);
-      queue.push({ tile, doors: node.doors + (through(node.tile, tile) ? 1 : 0) });
+    let open = beside[at] as number;
+    if (open === 0) {
+      open = BESIDE_KNOWN;
+      for (const tile of map.neighbors(at)) if (path.passable(tile, 'walker') && map.kindAt(tile) !== TileKind.Open) open |= 1 << steps.indexOf(tile - at);
+      beside[at] = open;
+    }
+    for (let k = 0; k < 6; k += 1) {
+      const tile = at + (steps[k] as number);
+      if ((open & (1 << k)) === 0 || seen[tile] === search) continue;
+      seen[tile] = search;
+      queue.push(tile);
+      doorsTo.push(doors + (through(at, tile) ? 1 : 0));
     }
   }
   if (best >= 0) return best;
