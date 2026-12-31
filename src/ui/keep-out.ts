@@ -101,6 +101,14 @@ export function keepOutKey(readers: ReaderSet): readonly { readonly cavern: numb
   return open.length > 0 ? open.map((k) => ({ cavern: k.cavern, on: true })) : all.map((k) => ({ cavern: k.cavern, on: false }));
 }
 
+/** What the key has done, at once: "Nobody goes into cavern 1 until the cave crawler is gone.", or that whoever works there goes back. */
+export function keepOutAnswer(readers: ReaderSet, registry: Registry, strings: Strings, order: { readonly cavern: number; readonly on: boolean }): string {
+  const { cavern, on } = order;
+  if (!on) return strings.get('announce.cavern_freed.lifted', { cavern });
+  const { beasts } = keepOutView(readers, cavern);
+  return strings.get(beasts.length === 1 ? 'announce.cavern_kept_out' : 'announce.cavern_kept_out_many', { cavern, beasts: theBeasts(readers, registry, strings, beasts) });
+}
+
 /** What would be out of reach with the cavern: `drink` or `food` when every unit of it the hall has lies there, `water` when it has no drink at all and the water nearest the hearth is there. */
 export function onlyBelow(readers: ReaderSet, cavern: number): readonly ('drink' | 'water' | 'food')[] {
   if (!readers.has('13') || !readers.has('10')) return [];

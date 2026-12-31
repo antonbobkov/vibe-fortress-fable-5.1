@@ -3151,10 +3151,19 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.pick.build_wait.tool_held': '· {workshop} not built: waiting {days} for a tool another dwarf holds',
   'ui.orders.pick.build_wait.tool_short': '· {workshop} not built: waiting {days} for a tool another dwarf holds',
   'ui.orders.pick.build_wait.ahead': '· {workshop} not built: waiting {days} behind more urgent jobs',
+  'ui.orders.pick.build_wait.nearer': '· {workshop} not built: waiting {days} behind nearer jobs',
   'ui.orders.pick.build_wait.busy': '· {workshop} not built: waiting {days} for a builder',
   'ui.orders.pick.build_wait.unreachable': '· {workshop} not built: waiting {days}, no builder can reach it',
   'ui.orders.pick.build_wait.needs': '· {workshop} not built: waiting {days} for a builder',
   'ui.orders.pick.build_wait.not_taken': '· {workshop} not built: waiting {days} for a builder',
+  'ui.orders.pick.build_wait.maimed': '· {workshop} not built: waiting {days}, its builders can work no more',
+  'ui.orders.pick.build_wait.kept_by_threat': '· {workshop} not built: waiting {days}, its builders keep clear of danger',
+  'ui.orders.pick.build_wait.hand': '· {workshop} not built: waiting {days} for its best builder',
+  // What holds no builder back (a sickbed, a hunt, a lever), or is said another way: never a bare key.
+  'ui.orders.pick.build_wait.party': '· {workshop} not built: waiting {days} for a builder',
+  'ui.orders.pick.build_wait.armed': '· {workshop} not built: waiting {days} for a builder',
+  'ui.orders.pick.build_wait.lever': '· {workshop} not built: waiting {days} for a builder',
+  'ui.orders.pick.build_wait.fled': '· {workshop} not built: waiting {days}, its builders flee a foe',
   'ui.orders.pick.build_wait.blocked': '· {workshop} not built: waiting {days} ({why})',
   'ui.orders.pick.build_wait.trees.one': '· {workshop} not built: a tree to fell first',
   'ui.orders.pick.build_wait.trees.many': '· {workshop} not built: {n} trees to fell first',
@@ -3851,6 +3860,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.units.squad_added': 'Added {n} to {squad}.',
   'ui.units.squad_added_skipped': 'Added {n} to {squad}; {skipped} left out (a child, already in a squad, or no room).',
   'ui.units.squad_nobody': 'No one added to {squad}: children, dwarves already in a squad, or the squad is full.',
+  // 14 § Room behaviors, Bedroom: a bed set in a room that is somebody's.
+  'ui.status.bed_owned': '{zone} is {dwarf}\'s, with every bed in it. Beds in no bedroom are for anyone.',
   'ui.status.build_placed_one': '{tool} placed',
   // 24 § Input model: a placement that will shut dwarves away from home.
   'ui.build.seals': '{text} · seals {n|dwarf|dwarves} at ({x},{y},z{z}) from the {home}',
@@ -6556,7 +6567,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.thane_whim_met_own': 'The Thane has made {item}, and is content with it: the wish was met.',
   'announce.thane_whim_how.elsewhere': ' Not counted: {thing} at ({x},{y},z{z}), outside {place}.',
   'announce.thane_whim_how.place': ' In stock to place: {items}. Build [b].',
-  'announce.thane_whim_how.smoothed': ' Smooth it with Designate [d].',
+  'announce.thane_whim_how.smoothed': ' Smooth its floor and walls with Designate [d].',
   'announce.thane_whim_how.engraved': ' Engrave it with Designate [d].',
   'announce.thane_whim_how.tier': ' Units [u] says what raises it.',
   // 18 § Great beasts: the log's lines. Each row of `greatBeasts` brings its own `warned`, `arrived` and `beast_takes`.

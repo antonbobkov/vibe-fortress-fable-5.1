@@ -80,7 +80,7 @@ describe('T-1584 the first winter wish', () => {
     w.step(1);
     const set = w.events('WhimSet')[0]!;
     expect(set).toMatchObject({ whimId: 'whim_smooth_hall' });
-    expect(say(w, set)).toMatch(/^Ketil Ironvein, Thane, wishes for a smooth hearth hall by the end of the season: 0 of\u00a01\d\d tiles smoothed\. Smooth it with Designate \[d\]\.$/);
+    expect(say(w, set)).toMatch(/^Ketil Ironvein, Thane, wishes for a smooth hearth hall by the end of the season: 0 of\u00a01\d\d tiles smoothed\. Smooth its floor and walls with Designate \[d\]\.$/);
     expect(line(w)).toMatch(/not yet\. Smooth its floor and walls with Designate \[d\]\.$/);
 
     const tiles: number[] = [];
@@ -97,7 +97,7 @@ describe('T-1584 the first winter wish', () => {
     late.step(10);
     const waiting = late.events('WhimWaiting')[0]!;
     expect(waiting).toMatchObject({ whimId: 'whim_smooth_hall', daysLeft: 7 });
-    expect(say(late, waiting)).toMatch(/^The Thane still waits for a smooth hearth hall: 0 of\u00a01\d\d tiles smoothed, 7 days left\. Smooth it/);
+    expect(say(late, waiting)).toMatch(/^The Thane still waits for a smooth hearth hall: 0 of\u00a01\d\d tiles smoothed, 7 days left\. Smooth its floor and walls/);
 
     w.map.setFlag(last, TileFlag.Smoothed, true);
     w.step(TICKS_PER_HOUR + 1);
