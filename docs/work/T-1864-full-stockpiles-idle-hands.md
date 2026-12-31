@@ -1,6 +1,6 @@
 # T-1864 — Forty idle hands beside four thousand things that wait for room
 
-**Source:** [faults in the week's code](../../reports/audits/2026-12-29-faults-halls.md), asked of play-test 63's hall · **Kind:** rule that surprises · **Severity:** medium · **Size:** S · **Needs:** 1 nothing; 2 the owner's pick · **Status:** open: 1 is built, 2 waits for the owner
+**Source:** [faults in the week's code](../../reports/audits/2026-12-29-faults-halls.md), asked of play-test 63's hall · **Kind:** rule that surprises · **Severity:** medium · **Size:** S · **Needs:** 1 nothing; 2 the owner's pick · **Status:** open: 1 is built, 2 is measured and waits for the owner
 
 In play-test 63's hall ten years of arrows, armour, bones and seeds lie about while 40 to 59 of 105 dwarves have nothing to do. Nothing is wrong with the hauling: every stockpile that takes these things is full, so there is no job to give.
 
@@ -33,4 +33,14 @@ More than a thousand of the things lay under the new stockpiles and counted as s
 
 2026-12-29, way 1. While ten or more are idle and 300 or more things wait for room (`ROOM_WAIT_IDLE`, `ROOM_WAIT_THINGS`), the units and the jobs panel say so in the alert colour: "47 idle, and 3973 things wait for room (most: seed, textile, ammo). Every stockpile that takes them is full: lay another [z]." A hint says it once in a hall's life (`hint_no_room`), and nothing repeats it in the log. What no stockpile takes, what is forbidden and refuse the hall does not haul are not counted. The two numbers are judged from the two saves (s17 47 idle and 3,973 things, s32 18 idle and 6,760), not measured over other halls. No rule of the hall changed. Test: test/unit/ui/t1864-room-wait.test.ts.
 
-Way 2 (some bins from the start) is untouched: the owner's pick, and it wants a measurement.
+2026-12-30, way 2 measured: [bins from the start](../../reports/audits/2026-12-30-bins-from-the-start.md). Nothing in the game changed; the arm is the branch `t-bins-measure-arm`, never merged (`BINS_TILES=4`, and `BINS_PACK=1` for packing).
+
+- **Plain** (a bin for every four tiles, one kept empty, ordered by the player): idle 31 to 29 in s17 and 32 to 32 in s32 over ten days; over twelve halls of nine years no change in Year 9 (35%), and 8,840 to 7,710 loose things. A full stockpile has no free tile to set a bin on.
+- **Packed** (what lies loose on the stockpile goes into its bins too): idle 31 to 11 and 32 to 3; in the long halls 3 points less in Years 4 to 7. But 961 things stolen a hall against 367, whole bins at a time.
+- More died in both (14 a hall; 22 and 17), not explained.
+
+**For the owner to pick:**
+
+1. Leave bins at 0 from the start, and do no more.
+2. Leave them at 0, and build the packing for stockpiles the player has given bins (recommended if bins are to help at all; first look at the theft, and at p3-2's goods for the depot that waited).
+3. Bins from the start (not recommended).
