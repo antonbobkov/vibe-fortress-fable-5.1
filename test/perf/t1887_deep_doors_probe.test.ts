@@ -27,12 +27,13 @@ vi.mock('@systems/threats/hollow-doors', async (original) => {
 
 const CASES = (process.env['T1887'] ?? '').split(',').filter((c) => c !== '');
 const DIR = process.env['T1887_DIR'] ?? 'test/perf/deep-saves';
-const DAYS = Number(process.env['T1887_DAYS'] ?? 6);
+const DAYS = Number(process.env['T1887_DAYS'] ?? 8);
 const PRESSURE = [0, 50, 150, 300, 500];
 
 async function play(one: string, k: number): Promise<Record<string, unknown>> {
   const [save, stage, on, answer] = one.split(':') as [string, string, string, string];
   rule.on = on !== 'off';
+  (globalThis as unknown as { T1887: unknown }).T1887 = { every: on === 'slow' ? 2 : 1, maw: on === 'maw' };
   const { game } = await loadGame(new Uint8Array(readFileSync(`${DIR}/${save}.deepholm`)), { now: () => 0 });
   const { world } = game;
   const ent = world.entities;

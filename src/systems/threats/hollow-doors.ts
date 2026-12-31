@@ -26,7 +26,9 @@ interface Ground {
 /** The grounds of one tick's looks: those who stand together are searched for once. */
 export type Grounds = Ground[];
 
+const knob = (): { every: number; maw: boolean } => (globalThis as unknown as { T1887?: { every: number; maw: boolean } }).T1887 ?? { every: 1, maw: false };
 export function breaksDoors(ctx: TickContext, id: EntityId): boolean {
+  if (knob().maw && ctx.registry.table<{ id: string }>('creatures').byIndex(ctx.world.entities.get(id, C.Creature)?.species ?? -1)?.id === 'hollow_stalker') return false;
   const row = ctx.registry.table<{ id: string; breaksDoors?: boolean; flags?: { breaksDoors?: boolean } }>('creatures')
     .byIndex(ctx.world.entities.get(id, C.Creature)?.species ?? -1);
   return row?.flags?.breaksDoors === true || row?.breaksDoors === true;
@@ -129,7 +131,7 @@ export function atShutDoor(ctx: TickContext, id: EntityId, H: Hostile, at: TileI
     if (H.stealthed) { H.stealthed = false; H.spotted = true; }
     H.breakingDoorId = door;
     tell(ctx, door, tile, 'breaks', hollowBorn, told);
-    ctx.emit({ type: 'DoorBreakAttempt', id, doorId: door });
+    if (ctx.tick % knob().every === 0) ctx.emit({ type: 'DoorBreakAttempt', id, doorId: door });
     return;
   }
   H.breakingDoorId = 0;
@@ -157,6 +159,6 @@ function tell(ctx: TickContext, door: EntityId, tile: TileIndex, how: HollowDoor
   ctx.emit({
     type: 'HollowAtDoor', how, ids, doorId: door, tile,
     material: ctx.registry.table<{ id: string }>('materials').byIndex(buildings?.get(door)?.material ?? -1)?.id ?? '',
-    ticks: how === 'held' || work === null ? 0 : Math.ceil((work.need - work.done) / Math.max(1, breakers.length)),
+    ticks: how === 'held' || work === null ? 0 : Math.ceil((work.need - work.done) / Math.max(1, breakers.length)) * knob().every,
   });
 }
