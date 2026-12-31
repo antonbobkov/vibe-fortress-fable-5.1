@@ -57,6 +57,7 @@ export function siteOf(ctx: PanelContext, diggable: (i: TileIndex) => boolean, a
     open: (i) => marked(i) || walkable(i) || (seen(i) && map.kindAt(i) === TileKind.Open) || plans.has(i) || asked.has(i),
     taken: (i) => plans.has(i) || asked.has(i) || inRoom(i),
     reached: (i) => marked(i) || labels === null || labels.size === 0 || labels.has(ctx.readers.pathing.labelOf(i, 'walker')),
+    sky: (i) => seen(i) && (map.flagsAt(i) & TileFlag.Outdoor) !== 0,
     wet: (i) => besideDeepWater(map, i, false) || besideMagma(map, i, 'dig'),
     floor: (i) => walkable(i) && (b?.zoneAt(i) ?? 0) === 0,
     holds: (i) => {
@@ -306,9 +307,10 @@ function pieceStock(ctx: PanelContext, type: string): PieceStock {
   const recipes = ctx.registry.table<{ id: string; workshop: string; inputs: readonly { match?: string; count?: number }[]; outputs: readonly { item: string; count?: number }[] }>('recipes');
   const names = new Set(types.map((t) => ctx.registry.table<{ id: string }>('items').byIndex(t)?.id ?? ''));
   const makers = recipes.rows.filter((r) => r.outputs.some((o) => names.has(o.item)));
-  // Of what the built workshops make, the one there is most stuff for: a stone door before the last iron.
+  // Of what the built workshops make, or with none built those being built, the one there is most stuff for: a stone door before the last iron.
   const stuff = (r: (typeof makers)[number]): number => Math.min(...r.inputs.map((i) => (i.match === undefined ? 0 : stock.countAvailable({ types: b.inputTypes(i.match) }) / Math.max(1, i.count ?? 1))));
-  const maker = makers.filter((r) => b.byType(r.workshop).some((id) => b.get(id)?.state === 'built')).sort((x, y) => stuff(y) - stuff(x))[0];
+  const makerIn = (states: readonly string[]) => makers.filter((r) => b.byType(r.workshop).some((id) => states.includes(b.get(id)?.state ?? ''))).sort((x, y) => stuff(y) - stuff(x))[0];
+  const maker = makerIn(['built']) ?? makerIn(['planned', 'constructing']);
   const ordered = !ctx.readers.has('12') ? 0 : ctx.readers.of<WorkshopsReader>('12').allOrders().reduce((n, { order }) =>
     n + (order.mode === 'once' && makers.some((r) => recipes.index(r.id) === order.recipe) ? order.remaining : 0), 0);
   // A piece of cloth or straw is no order of its own: only a bed or a door made one at a time is ordered here.

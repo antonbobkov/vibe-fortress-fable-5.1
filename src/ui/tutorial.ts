@@ -90,8 +90,10 @@ export interface TutorialFacts {
   logs(): number;
   /** Tiles designated for felling a tree. */
   chopDesignations(): number;
-  /** Beds that stand in a bedroom, and those placed in one that do not stand yet. */
+  /** Beds that stand in a bedroom, and those placed in one, or planned with one, that do not stand yet. */
   beds(): { readonly stand: number; readonly placed: number };
+  /** A planned bedroom waits for a door, with none in stock and none ordered. */
+  doorWanted(): boolean;
   /** The hearth: lit, placed and what it still waits for (`stone` while the mason has none to cut, `order` while none is ordered), or null for none. */
   hearth(): 'lit' | 'stone' | 'order' | 'blocks' | 'log' | 'building' | null;
 }
@@ -170,7 +172,7 @@ function laborsDiffer(then: string, now: string): boolean {
  */
 export function tutorialWait(check: string, f: TutorialFacts, memo: TutorialMemo): string | null {
   const wait = check === 'trees_felled' ? (f.chopDesignations() > Number(memo['chop'] ?? 0) ? 'trees' : null)
-    : check === 'beds_stand' ? (f.beds().placed > 0 ? 'beds' : null)
+    : check === 'beds_stand' ? (f.beds().placed > 0 ? (f.doorWanted() ? 'door' : 'beds') : null)
       : check === 'hearth_lit' ? f.hearth() : null;
   if (wait === null || wait === 'lit') return null;
   return `ui.tutorial.wait.${f.speed === 0 ? 'paused' : wait}`;
@@ -232,6 +234,12 @@ export function readTutorialFacts(v: TutorialView): TutorialFacts {
     const items = readers.of<ItemsReader>('13');
     return items.stockedTypes().filter((type) => categoryUnder(items.categoryOf(type), category)).reduce((sum, type) => sum + items.count(type), 0);
   };
+  /** Whether some order, at a workshop or the fortress's, makes the item. */
+  const ordered = (item: string): boolean => {
+    if (!readers.has('12')) return false;
+    const workshops = readers.of<WorkshopsReader>('12');
+    return workshops.allOrders().some(({ order }) => workshops.recipe(order.recipe)?.outputs.some((out) => out.item === item) === true);
+  };
   return {
     camX: v.camX,
     camY: v.camY,
@@ -276,8 +284,12 @@ export function readTutorialFacts(v: TutorialView): TutorialFacts {
       const housed = (buildings?.byTag('sleep') ?? []).map((id) => buildings?.get(id))
         .filter((b) => b !== undefined && b.state !== 'ruined' && buildings?.zonesAt(b.origin).some((zone) => buildings.zone(zone)?.type === 'bedroom') === true);
       const stand = housed.filter((b) => b?.state === 'built').length;
-      return { stand, placed: housed.length - stand };
+      // A room of the bedroom tool is a plan, and no zone, until it is dug.
+      const planned = (buildings?.roomPlans() ?? []).filter((plan) => plan.zoneType === 'bedroom').length;
+      return { stand, placed: housed.length - stand + planned };
     },
+    doorWanted: () => (buildings?.roomPlans() ?? []).some((plan) => plan.pieces.some((piece) => piece.buildingType === 'door')) &&
+      (!readers.has('13') || readers.of<ItemsReader>('13').count('door') === 0) && !ordered('door'),
     hearth: () => {
       const hearth = buildings?.get(buildings.hearth());
       if (hearth === undefined || hearth.state === 'ruined') return null;
@@ -289,9 +301,7 @@ export function readTutorialFacts(v: TutorialView): TutorialFacts {
       const short = inputs.find((input) => (buildings?.inputTypes(input.match) ?? []).reduce((sum, type) => sum + (items?.count(type) ?? 0), 0) < Number(input.count));
       if (short === undefined) return 'building';
       if (short.match === 'log') return 'log';
-      const makes = readers.has('12') && readers.of<WorkshopsReader>('12').allOrders()
-        .some(({ order }) => readers.of<WorkshopsReader>('12').recipe(order.recipe)?.outputs.some((out) => out.item === short.match) === true);
-      return !makes ? 'order' : stocked('stone/raw') === 0 ? 'stone' : 'blocks';
+      return !ordered(short.match) ? 'order' : stocked('stone/raw') === 0 ? 'stone' : 'blocks';
     },
   };
 }

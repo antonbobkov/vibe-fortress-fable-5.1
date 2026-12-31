@@ -16,8 +16,8 @@
   },
   {
     "id": "hint_winter",
-    "trigger": "day 20 of spring, year 1",
-    "text": "Winter comes in 65 days, and little grows in the open then. Cave crops grow in the dark, and three levels down it stays warm."
+    "trigger": "from day 20 of the first spring; {days} counts to the first of winter",
+    "text": "Winter comes in {days} days, and little grows in the open then. Cave crops grow in the dark, and three levels down it stays warm."
   },
   {
     "id": "hint_hearth",
@@ -66,7 +66,7 @@
   },
   {
     "id": "hint_depot",
-    "trigger": "day 26 of spring, year 1",
+    "trigger": "from day 26 of the first spring until a caravan may be there (Summer CARAVAN_DAY_MIN)",
     "text": "The Hillfolk's caravan comes in a week or two. Build a trade depot [b > Special] and move goods to it: stone crafts sell."
   },
   {

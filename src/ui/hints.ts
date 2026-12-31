@@ -1,6 +1,6 @@
 /** 24 § Hints; ui-keymap-and-screens.md § Hints. Presentation state is saved in the ui section. */
 import { C } from '@core/components';
-import { SKILL_MAX_LEVEL, TICKS_PER_DAY } from '@core/constants';
+import { DAYS_PER_SEASON, SKILL_MAX_LEVEL, TICKS_PER_DAY } from '@core/constants';
 import type { Command } from '@core/commands';
 import type { GameEvent } from '@core/events';
 import { Designation, TileFlag, TileKind } from '@core/map3d';
@@ -181,7 +181,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_dig': return f.tick >= 1 && f.tutorial !== true;
     case 'hint_still': return f.stillMissing && f.drinkLow;
     case 'hint_stockpile': return f.stockpileMissing && f.groundItems > 20;
-    case 'hint_winter': return f.year === 1 && f.season === 0 && f.day === 20;
+    case 'hint_winter': return f.year === 1 && f.season === 0 && f.day >= WINTER_HINT_DAY;
     case 'hint_hearth': return f.hearthMissing && (f.hasDiningHall || f.bedrooms >= 5);
     case 'hint_containers': return f.containersMissing;
     case 'hint_barrel': return f.barrelBlocked;
@@ -191,7 +191,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_seeds': return f.harvested;
     case 'hint_room': return f.bareRoomDays >= 3;
     case 'hint_alert': return f.threatWarned;
-    case 'hint_depot': return f.year === 1 && f.season === 0 && f.day === CARAVAN_HINT_DAY;
+    case 'hint_depot': return f.year === 1 && ((f.season === 0 && f.day >= CARAVAN_HINT_DAY) || (f.season === 1 && f.day < CARAVAN_DAY_MIN));
     case 'hint_hospital': return f.seriousWound;
     case 'hint_immigration': return f.immigrationSkipped;
     case 'hint_gate': return f.raidEnded;
@@ -279,8 +279,26 @@ export const HINT_WORKSHOPS: Readonly<Record<string, readonly string[]>> = {
   hint_anvil: ['forge'],
 };
 
-/** The day of spring, in Year 1, that tells of the first caravan: at least a week before it, three at most. */
+/** The day of spring, in Year 1, that tells of the first caravan: at least a week before it, three at most. A hint held for the lesson may come later, until the caravan may be there. */
 const CARAVAN_HINT_DAY = 26;
+/** The day of the first spring that tells of winter. A hint held for the lesson may come later in that spring. */
+const WINTER_HINT_DAY = 20;
+
+/** 24 § Hints, The lesson: the danger and the full stockpile, which are told during the lesson too, at once. */
+const URGENT: ReadonlySet<string> = new Set([
+  'hint_predator', 'hint_predator_open', 'hint_alert', 'hint_food', 'hint_starving', 'hint_hospital', 'hint_water', 'hint_powder_fire', 'hint_breach', 'hint_no_room',
+  'hint_troll', 'hint_siege', 'hint_line_of_fire', 'hint_sapper', 'hint_rockgnaw', 'hint_picklock', 'hint_named_captain',
+]);
+/** Those of a moment that comes again: held back they are not kept, and show at the next such moment. */
+const OF_THE_MOMENT: ReadonlySet<string> = new Set(['hint_panel_letters', 'hint_paused', 'hint_study', 'hint_farm', 'hint_haulers', 'hint_stone', 'hint_ore', 'hint_walk_beds', 'hint_walk_food', 'hint_thane']);
+/** Those whose time runs out: first of the ones that wait. */
+const DATED: readonly string[] = ['hint_winter', 'hint_depot'];
+
+/** The hints held back for the lesson (saved): the day the last of them was shown, -1 before the first, and those of an event that is past. */
+export interface HintHold {
+  last: number;
+  waiting: { readonly id: string; readonly text?: string }[];
+}
 
 /** The day of winter from which `hint_anvil` may show. */
 const ANVIL_HINT_DAY = 20;
@@ -304,6 +322,8 @@ export class HintEngine {
   readonly registered: HintRow[] = [];
   /** Whether the tutorial runs; the app says. */
   tutorial: () => boolean = () => false;
+  /** Whether the tutorial has steps left; the app says. */
+  lesson: () => boolean = () => false;
   constructor(private readonly registry: Registry, private readonly ui: UiState, private readonly log: AnnouncementLog) {
     for (const id of registry.table<HintRow>('hints').ids()) this.hint(registry.table<HintRow>('hints').byId(id) as HintRow);
   }
@@ -317,18 +337,74 @@ export class HintEngine {
   show(id: string, tick: number, enabled = true, text?: string): boolean {
     if (!enabled || this.ui.hintsShown.includes(id)) return false;
     const row = this.registered.find((hint) => hint.id === id);
-    if (row === undefined) return false;
+    if (row === undefined || this.holds(id, tick, text)) return false;
+    this.tell(row, tick, text);
+    return true;
+  }
+
+  private tell(row: HintRow, tick: number, text?: string): void {
+    const { id } = row;
     this.log.append('note', `☼ ${text ?? row.text}`, tick, undefined, 'hint');
     this.ui.hintsShown.push(id);
     this.ui.hintsShown.sort();
-    this.ui.hintPending = this.ui.hintPending.filter((pending) => pending !== id);
+    this.forget(id);
     for (const other of SAYS_ALSO[id] ?? []) this.known(other);
+  }
+
+  /** Nothing of the hint waits any more. */
+  private forget(id: string): void {
+    this.ui.hintPending = this.ui.hintPending.filter((pending) => pending !== id);
+    const hold = this.ui.hintHold;
+    if (hold !== null) hold.waiting = hold.waiting.filter((one) => one.id !== id);
+  }
+
+  /** The lesson runs, in the first spring: from here on hints are held back. */
+  private running(tick: number): boolean {
+    const runs = this.lesson() && tick < DAYS_PER_SEASON * TICKS_PER_DAY;
+    if (runs) this.ui.hintHold ??= { last: -1, waiting: [] };
+    return runs;
+  }
+
+  /**
+   * 24 § Hints, The lesson: whether a hint is held back now. While the lesson runs in the first spring, all
+   * but the urgent are; when it is over, those kept come one a day (`nextHeld`), until none waits.
+   */
+  private holds(id: string, tick: number, text?: string): boolean {
+    if (URGENT.has(id)) return false;
+    const running = this.running(tick);
+    const hold = this.ui.hintHold;
+    if (hold === null) return false;
+    if (OF_THE_MOMENT.has(id)) {
+      const day = Math.floor(tick / TICKS_PER_DAY);
+      if (running || day <= hold.last) return true;
+      hold.last = day;
+      return false;
+    }
+    const at = hold.waiting.findIndex((one) => one.id === id);
+    const kept = { id, ...(text === undefined ? {} : { text }) };
+    if (at < 0) hold.waiting.push(kept);
+    else hold.waiting[at] = kept;
     return true;
+  }
+
+  /** The next held hint, once the lesson is over and none was shown today: `now` are those whose trigger holds at this hour. */
+  private nextHeld(readers: ReaderSet, now: readonly { readonly id: string; readonly text?: string }[]): void {
+    const hold = this.ui.hintHold;
+    const { tick } = readers.calendar;
+    if (hold === null || this.running(tick)) return;
+    const day = Math.floor(tick / TICKS_PER_DAY);
+    if (day <= hold.last) return;
+    const next = now.find((one) => DATED.includes(one.id)) ?? hold.waiting[0] ?? now[0];
+    if (next === undefined) { this.ui.hintHold = null; return; }
+    hold.last = day;
+    const row = this.registered.find((hint) => hint.id === next.id);
+    if (row !== undefined) this.tell(row, tick, next.text);
+    else this.forget(next.id);
   }
 
   /** A hint the player no longer needs: it counts as shown, and says nothing. */
   known(id: string): void {
-    this.ui.hintPending = this.ui.hintPending.filter((pending) => pending !== id);
+    this.forget(id);
     if (this.ui.hintsShown.includes(id)) return;
     this.ui.hintsShown.push(id);
     this.ui.hintsShown.sort();
@@ -707,7 +783,16 @@ export class HintEngine {
   private evaluate(readers: ReaderSet): void {
     this.learned(readers);
     const f = this.facts(readers);
-    for (const row of this.registered) if (hintPredicate(row.id, f)) this.show(row.id, readers.calendar.tick, true, this.studyWhere(row, readers));
+    const now: { id: string; text?: string }[] = [];
+    this.running(f.tick);
+    for (const row of this.registered) {
+      if (!hintPredicate(row.id, f) || this.ui.hintsShown.includes(row.id)) continue;
+      const text = row.id === 'hint_winter' ? this.log.strings.get('hint.hint_winter', { days: 3 * DAYS_PER_SEASON - f.day + 1 }) : this.studyWhere(row, readers);
+      // Held back, one whose trigger is read each hour is not kept: it is read again when its turn comes.
+      if (!URGENT.has(row.id) && this.ui.hintHold !== null) now.push({ id: row.id, ...(text === undefined ? {} : { text }) });
+      else this.show(row.id, readers.calendar.tick, true, text);
+    }
+    this.nextHeld(readers, now);
   }
 
   /**

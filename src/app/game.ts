@@ -403,6 +403,7 @@ export class Game {
     this.createCanvas = options.createCanvas;
     this.fortress = new FortressScreen(this.fortressHost(), this.keymap, this.strings);
     this.fortress.hints.tutorial = () => this.tutorialStarts || this.tutorial !== null;
+    this.fortress.hints.lesson = () => this.tutorialStarts || this.tutorial?.done === false;
     this.fortress.settings.reducedMotion = this.userSettings.reducedMotion || this.forceReducedMotion;
     this.music = new Music(this.registry, options.musicRandom ?? Math.random);
     this.sounds = new Sounds(this.registry, options.musicRandom ?? Math.random);
@@ -2055,7 +2056,7 @@ export class Game {
 
   /**
    * `New world`: world generation, after the tutorial has been offered once (`c_tutorial`, default
-   * No) when this app offers it (`ui-screens/menus-and-world.md` § Main menu).
+   * Yes) when this app offers it (`ui-screens/menus-and-world.md` § Main menu).
    */
   newWorld(): void {
     if (!this.offerTutorial || this.userSettings.tutorialOffered) {

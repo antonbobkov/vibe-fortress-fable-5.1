@@ -554,7 +554,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // One line each, no longer than the box's 40 cells.
   'ui.tutorial.wait.paused': 'Time stands still: [Space] runs it.',
   'ui.tutorial.wait.trees': 'Trees are being felled: wood {n} of {of}.',
-  'ui.tutorial.wait.beds': 'The beds are being set up.',
+  'ui.tutorial.wait.beds': 'The bedroom is being made.',
+  'ui.tutorial.wait.door': 'It wants a door: [o] in Zones orders it.',
   'ui.tutorial.wait.stone': 'Waits for stone: dig in the rock below.',
   'ui.tutorial.wait.order': 'Waits for 3 blocks: [o] orders them.',
   'ui.tutorial.wait.blocks': 'Waits for 3 blocks from the mason.',
