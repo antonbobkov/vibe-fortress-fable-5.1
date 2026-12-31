@@ -3725,7 +3725,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.reject.not_found.SetDesignationPriority': 'some of those tiles are no longer designated',
   // A workshop's waiting line (`12` § Operation 3: "waiting for <input>"; D-U4).
   'ui.block.waiting_for': 'Waiting for {item} ({n} available)',
-  'ui.block.ore_unknown': 'Waiting for {item} ({n} available). No {ore} known: dig for more',
+  'ui.block.ore_unknown': 'Waiting for {item} ({n} available). No {ore} known: dig for more.',
   // T-1443: an input the recipe takes only of some materials (brew: brewable plants).
   // A container its output goes into: a barrel that holds drink is no barrel for the next brew.
   'ui.block.waiting_for_container': 'Waiting for an {item} ({n}, all in use)',

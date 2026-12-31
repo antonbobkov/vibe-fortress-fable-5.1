@@ -118,6 +118,22 @@ describe('T-1897 Ctrl+Z takes back the last thing done', () => {
     expect(h.asked).toEqual([]);
   });
 
+  it('a stockpile asks only when goods came to it since it was drawn', () => {
+    const h = hall('t1897-goods');
+    h.w.spawnItem('log', 'oak', h.w.index(30, 40, Z));
+    h.zone('s', [30, 40], [32, 42]);
+    h.undo();
+    expect(h.b.zonesOfType('stockpile')).toEqual([]);
+    h.zone('s', [30, 40], [32, 42]);
+    h.w.spawnItem('log', 'oak', h.w.index(31, 41, Z));
+    h.undo();
+    expect(h.asked).toEqual(['c_remove_stockpile_items']);
+    expect(h.b.zonesOfType('stockpile')).toHaveLength(1);
+    h.yes();
+    expect(h.b.zonesOfType('stockpile')).toEqual([]);
+    expect(h.f.statusRow2()).toBe('Taken back: Stockpile #1 (9 tiles).');
+  });
+
   it('traffic goes back to what it was, and marks that were cleared come back with their priority', () => {
     const h = hall('t1897-traffic');
     const tile = h.w.index(30, 30, Z);

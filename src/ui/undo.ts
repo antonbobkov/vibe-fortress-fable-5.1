@@ -23,7 +23,7 @@ export type Deed =
   | { readonly kind: 'cleared'; readonly marks: readonly MarksWere[] }
   | { readonly kind: 'traffic'; readonly name: string; readonly were: ReadonlyMap<string, readonly TileIndex[]> }
   | { readonly kind: 'buildings'; readonly name: string; readonly type: string; readonly tiles: readonly TileIndex[]; readonly tick: Tick }
-  | { readonly kind: 'zone'; readonly zoneId: EntityId }
+  | { readonly kind: 'zone'; readonly zoneId: EntityId; /** Goods that lay on it when it was drawn. */ readonly held: number }
   | { readonly kind: 'resized'; readonly zoneId: EntityId; readonly tiles: readonly TileIndex[] }
   | { readonly kind: 'room'; readonly planId: TileIndex };
 

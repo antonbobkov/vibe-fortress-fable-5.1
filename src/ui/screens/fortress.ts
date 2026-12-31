@@ -3700,7 +3700,7 @@ export class FortressScreen implements Screen {
     const made = this.pendingZone;
     if (made === null) return;
     this.pendingZone = null;
-    this.history.add({ kind: 'zone', zoneId });
+    this.history.add({ kind: 'zone', zoneId, held: removalConfirm(this.ctx, zoneId)?.n ?? 0 });
     const name = zoneName(this.ctx, zoneId);
     this.notice(made.left === 0 ? this.strings.get('ui.status.zone_made', { name, n: made.made }) : this.strings.get('ui.status.zone_made_left', { name, n: made.made, left: made.left, reasons: made.reasons }));
     this.zones.selected = zoneId;
@@ -4471,11 +4471,11 @@ export class FortressScreen implements Screen {
       };
       if (deed.kind === 'buildings' && done.buildings !== undefined) this.build.takenBack(this.ctx, deed.type, done.buildings);
       if (deed.kind !== 'zone') { send(); return; }
-      const { zoneId } = deed;
+      const { zoneId, held } = deed;
       const remove = (): void => { if (this.zones.selected === zoneId) this.zones.selected = 0; send(); };
-      // Crops in it or goods on it: it is asked about as its removal is.
+      // Crops planted in it or goods brought to it since: it is asked about as its removal is.
       const ask = removalConfirm(this.ctx, zoneId);
-      if (ask === null) remove();
+      if (ask === null || ask.n <= held) remove();
       else confirmThen(this.ctx, ask.id, { n: ask.n }, remove);
       return;
     }
