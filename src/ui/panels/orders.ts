@@ -504,8 +504,11 @@ export class OrdersPanel {
     // Opened from a workshop, its locked recipes go toward the bottom, as the Workshop panel lists them.
     const can = this.picker.workshopId !== 0 ? (r: RecipeRow): boolean => this.makeable(ctx, r) : undefined;
     const out: PickerRow[] = this.groupRecipes(ctx, ranked(sortByWords(this.candidates(ctx).filter(match), (r) => r.name)), this.recent, can);
-    const studies = ranked(this.studyCandidates(ctx).filter(match));
-    if (studies.length > 0) out.push({ heading: ctx.strings.get('ui.orders.picker.to_work_out') }, ...studies.map((recipe) => ({ recipe })));
+    // The heading's own word lists every study: "research" is the name of none.
+    const heading = ctx.strings.get('ui.orders.picker.to_work_out');
+    const allStudies = needle.length >= 3 && heading.toLowerCase().startsWith(needle);
+    const studies = ranked(this.studyCandidates(ctx).filter((r) => allStudies || match(r)));
+    if (studies.length > 0) out.push({ heading }, ...studies.map((recipe) => ({ recipe })));
     if (needle !== '' && this.reader(ctx)?.studying() === true) {
       const table = ctx.registry.hasTable('studies') ? ctx.registry.table<StudyRow>('studies') : null;
       const unknown = this.candidates(ctx, false).filter(match).flatMap((recipe) => {

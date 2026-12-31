@@ -178,6 +178,18 @@ describe('T-1226 Orders and Add order', () => {
     expect(f.reader().study('ws_craftdwarf')?.orderedAt).toBe(f.mason);
   });
 
+  it('"research" typed in Find lists every study, which no study is named for (play-test 67)', () => {
+    const f = setup('t1226-find-research');
+    f.workshop();
+    f.screen.key(press('n'));
+    const studies = (): string[] => f.screen.orders.pickerRecipes(f.screen.ctx).map((r) => r.id).filter((id) => id.startsWith('study:'));
+    const all = studies();
+    expect(all.length).toBeGreaterThan(1);
+    f.type('research');
+    expect(studies().sort()).toEqual([...all].sort());
+    expect(f.draw()).not.toContain('No recipe matches');
+  });
+
   it('a filter names the recipes not worked out yet and the study that opens each, and they cannot be chosen', () => {
     const f = setup('t1226-unknown');
     f.screen.openPanel('orders');
