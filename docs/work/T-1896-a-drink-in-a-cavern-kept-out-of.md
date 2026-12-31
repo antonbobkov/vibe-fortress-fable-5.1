@@ -1,6 +1,6 @@
 # T-1896 — A thirsty dwarf in shelter sets out for water in a cavern that is kept out of, again and again
 
-**Source:** [the tick after an alarm](../../reports/audits/2026-12-31-the-tick-after-an-alarm.md) · **Kind:** fault · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Source:** [the tick after an alarm](../../reports/audits/2026-12-31-the-tick-after-an-alarm.md) · **Kind:** fault · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** done 2026-12-31
 
 Seen in the hall of Year 12 (save `s32-sp2-y12` of play-test 63) with Hearth sounded and a cavern that is kept out of.
 
@@ -22,3 +22,17 @@ speed. It would save time too: these two make most of the searches of the 300 ti
 
 A test holds a thirsty dwarf in shelter, whose nearest water lies in a cavern kept out of: he stays, or goes to other water, and begins no
 errand that ends on the next tick.
+
+## Progress
+
+Done as proposed, and the wider question with it: [the report](../../reports/audits/2026-12-31-errands-begun-and-dropped.md).
+
+- `leaveShelterForNeed` leaves out ground that is kept out of or where one of us fell. A critical need goes there only when nothing off it serves, and the player is
+  told when the way goes past the beast.
+- `hasWork` tells of no work that assignment refuses; an open job on ground kept out of is set aside within the hour and says so.
+- A medic at her drill whom a foe calls stays with her squad.
+- A hospital does not count the last splint against itself.
+- A soldier put on duty as he runs turns at once.
+- A raider goes on to the thing he saw.
+
+Tests: `test/unit/threats/errands-dropped.test.ts`, each failing without its mend. Filed: T-NEW-a-soldier-sent-to-and-fro, T-NEW-an-errand-whose-way-leads-past-a-foe.
