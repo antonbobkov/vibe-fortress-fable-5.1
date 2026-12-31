@@ -7,10 +7,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { C, ItemFlag } from '@core/components';
 import { PRIORITY_MAX } from '@core/constants';
-import { TileKind } from '@core/map3d';
+import { FluidType, Map3D, TileKind } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
-import { besideWater, water } from '@systems/dwarves/activities';
+import { water, waterAmong, waterStands } from '@systems/dwarves/activities';
 import { ItemSearch } from '@systems/items';
 import type { JobBoard, JobsReader } from '@systems/jobs';
 import { TestWorld } from '../scenarios/test-world';
@@ -154,26 +154,32 @@ describe('T-1796 a sheltering civilian looks for what a job lacks among the good
     expect(w.game.world.entities.get(id, C.Brain)?.activity).toBe('thirst');
   });
 
-  it('says that no tile of an area is beside water only when the search for water finds none there', () => {
+  it('finds the water of an area as the search over the map does, near and deep, from anywhere', () => {
     const w = new TestWorld({ seed: 't1796-water', world: 'flat-test', embark: 'none' });
     w.digRoom(14, 14, Z, 20, 10);
     w.digRoom(24, 16, Z - 1, 3, 3);
-    // A pool on the level below, open above it, and a puddle on the chamber's own level.
+    // A pool on the level below, open above it, and a puddle, a deep place, and a pool of magma on the chamber's own level.
     w.carve(w.index(25, 17, Z), TileKind.Open);
     w.setFluid(w.index(25, 17, Z - 1), 6);
     w.setFluid(w.index(16, 22, Z), 2);
+    w.setFluid(w.index(17, 22, Z), 4);
+    w.map.fluid[w.index(30, 20, Z)] = Map3D.packFluid(3, FluidType.Magma);
     w.spawnDwarf({ at: w.index(20, 15, Z) });
     w.step(1);
     const ctx = { world: w.game.world, readers: w.readers } as unknown as TickContext;
-    const from = w.index(20, 15, Z);
+    const chamber: TileIndex[] = [];
+    for (let y = 14; y < 24; y += 1) for (let x = 14; x < 34; x += 1) chamber.push(w.index(x, y, Z));
+    for (let y = 16; y < 19; y += 1) for (let x = 24; x < 27; x += 1) chamber.push(w.index(x, y, Z - 1));
+    const areas = [...chamber.map((t) => new Set([t])), new Set(chamber), new Set(chamber.filter((t) => w.map.xOf(t) > 21)), new Set(chamber.filter((t) => w.map.yOf(t) > 19))];
     let found = 0;
-    for (let y = 14; y < 24; y += 1) for (let x = 14; x < 34; x += 1) {
-      const area = new Set<TileIndex>([w.index(x, y, Z)]);
-      const at = water(ctx, from, (t) => area.has(t));
-      if (at >= 0) { found += 1; expect(besideWater(w.map, area)).toBe(true); }
-      if (Math.abs(x - 25) > 2 && Math.abs(x - 16) > 2) expect(besideWater(w.map, area)).toBe(false);
+    for (const area of areas) for (const from of [w.index(20, 15, Z), w.index(33, 23, Z), w.index(24, 16, Z - 1), w.index(15, 23, Z)]) {
+      for (const [levels, searched] of [[undefined, undefined], [0, -1], [w.map.d, 0]] as const) {
+        const at = water(ctx, from, (t) => area.has(t), levels, searched);
+        if (at >= 0) found += 1;
+        expect(waterAmong(ctx, from, waterStands(w.map, area), (t) => area.has(t), levels, searched), `${from} ${area.size} ${levels}`).toBe(at);
+      }
     }
-    expect(found).toBeGreaterThan(8);
+    expect(found).toBeGreaterThan(100);
   });
 
   it('counts units over the stacks in the area only', () => {
