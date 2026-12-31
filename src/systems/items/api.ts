@@ -227,12 +227,29 @@ export class ItemCore implements ItemsApi {
         for (const id of this.locations.get(chunk * stride + type) ?? []) if (area.has(this.positionTile(id)) && !visit(id)) return;
       }
     }
-    // Containers move independently of their children; read where each lies here, by the first thing in it: what is in one lies on its tile.
-    for (const [, ids] of this.holdersOf(types)) {
-      if (!area.has(this.tileOf(ids[0] as EntityId))) continue;
+    for (const [tile, ids] of this.holdersPlaced(types)) {
+      if (!area.has(tile)) continue;
       for (const id of ids) if (!visit(id)) return;
     }
   }
+
+  /**
+   * The tile of each of the {@link holdersOf} these types, with the items in it: containers move independently of their
+   * children, and what is in one lies on its tile, read by the first of them. Kept while nothing that `tileOf` reads is
+   * written (a position, an item, a building), so that the dwarves who look for a drink in one tick read it once.
+   */
+  private holdersPlaced(types: readonly number[]): readonly (readonly [TileIndex, readonly EntityId[]])[] {
+    const holders = this.holdersOf(types);
+    const e = this.entities;
+    const key = `${e.revision(C.Position)}|${e.revision(C.Item)}|${e.revision(C.Building)}`;
+    const kept = this.placedKept.get(holders);
+    if (kept?.key === key) return kept.list;
+    const list = holders.map(([, ids]) => [this.tileOf(ids[0] as EntityId), ids] as const);
+    this.placedKept.set(holders, { key, list });
+    return list;
+  }
+
+  private readonly placedKept = new WeakMap<readonly (readonly [EntityId, readonly EntityId[]])[], { readonly key: string; readonly list: readonly (readonly [TileIndex, readonly EntityId[]])[] }>();
 
   /** The chunks of each area {@link forEachWithin} was asked of: an area's tiles never change. */
   private readonly areaChunks = new WeakMap<ReadonlySet<TileIndex>, ReadonlySet<number>>();

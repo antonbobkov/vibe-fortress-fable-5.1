@@ -186,6 +186,9 @@ function shelterAreaOf(ctx: TickContext, shelter: TileIndex): ShelterArea {
   return shelterArea(ctx.world.map, ctx.readers, shelter);
 }
 
+/** Where a dwarf sleeps on the floor, looked for (over the whole hall) only for a need that may end there: no other errand reads it. */
+const floorFor = (host: BrainHost, id: EntityId, need: NeedName): TileIndex => (need === 'rest' ? host.idleGoal(id) : -1);
+
 /**
  * Step 2 of `10` § Behavior selection: a critical need overrides the retreat, a critical hunger or
  * thirst served from a target that is not outdoors first (T-905) and else by the usual rules; a
@@ -204,8 +207,8 @@ function leaveShelterForNeed(host: BrainHost, ctx: TickContext, id: EntityId, b:
   for (const critical of ranked(n, true)) {
     // With a party on the map every search for food and drink looks indoors first, and round the foe (`sourceInRaid`).
     const indoorsFirst = (critical === 'hunger' || critical === 'thirst') && !host.activities.partyAbout(ctx);
-    if ((indoorsFirst && host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds(), indoors))
-      || host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds())) {
+    if ((indoorsFirst && host.activities.start(ctx, id, critical, b, floorFor(host, id, critical), host.dwarfIds(), indoors))
+      || host.activities.start(ctx, id, critical, b, floorFor(host, id, critical), host.dwarfIds())) {
       host.setCombatTarget(id, 0);
       return true;
     }
@@ -216,7 +219,7 @@ function leaveShelterForNeed(host: BrainHost, ctx: TickContext, id: EntityId, b:
   const indoorsSafe = (tile: TileIndex): boolean => indoors(tile) && (safeTarget === undefined || safeTarget(tile));
   for (const want of wants) {
     const before = { ...b };
-    if (!host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), inside)) continue;
+    if (!host.activities.start(ctx, id, want, b, floorFor(host, id, want), host.dwarfIds(), inside)) continue;
     // Rest falls back to the floor where no bed is free; the floor is not a thing the shelter lacks.
     // Past its hold mark, or at the end of a stretch, the dwarf sleeps on the shelter's floor rather than
     // wait in it, awake, until its rest is critical and sends it out to a bed wherever one is.
@@ -234,8 +237,8 @@ function leaveShelterForNeed(host: BrainHost, ctx: TickContext, id: EntityId, b:
   // a dwarf whose shelter had nothing waited two days for the need to turn critical.
   for (const want of wants) {
     if ((want !== 'hunger' && want !== 'thirst') || !pastHoldMark(n, want)) continue;
-    if (host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), indoorsSafe)
-      || host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), safeTarget)) {
+    if (host.activities.start(ctx, id, want, b, floorFor(host, id, want), host.dwarfIds(), indoorsSafe)
+      || host.activities.start(ctx, id, want, b, floorFor(host, id, want), host.dwarfIds(), safeTarget)) {
       host.setCombatTarget(id, 0);
       return true;
     }
@@ -262,7 +265,7 @@ function shelterTurn(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain, 
   const here = (tile: TileIndex): boolean => inside(tile) && (safeTarget === undefined || safeTarget(tile));
   const order: NeedName[] = n.thirst - WANT.thirst >= n.hunger - WANT.hunger ? ['thirst', 'hunger'] : ['hunger', 'thirst'];
   for (const need of order) {
-    if (host.activities.start(ctx, id, need, b, host.idleGoal(id), host.dwarfIds(), here)) return true;
+    if (host.activities.start(ctx, id, need, b, floorFor(host, id, need), host.dwarfIds(), here)) return true;
   }
   return host.activities.startHallErrand(ctx, id, b, here);
 }
