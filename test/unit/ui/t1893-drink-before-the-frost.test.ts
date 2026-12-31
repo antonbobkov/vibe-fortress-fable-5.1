@@ -70,6 +70,8 @@ describe('T-1893 the drink before the frost', () => {
     const roofed = hall('t1893-roofed', AUTUMN + 13);
     roofed.w.digRoom(40, 40, Z - 3, 3, 1);
     roofed.w.map.fluid[roofed.w.index(42, 40, Z - 3)] = 7;
+    // Covered water never freezes (04), however cold its tile.
+    roofed.w.forceTemperature(roofed.w.index(42, 40, Z - 3), -5);
     roofed.w.step(1);
     const dwarves = roofed.w.readers.of<DwarvesReader>('10');
     // From a tile beside it, as nobody has dug a way down: the pool under the sky is no such water, this one is.

@@ -7,6 +7,7 @@
 import '@app/graphics-kit';
 import { describe, expect, it } from 'vitest';
 import { Game } from '@app/game';
+import { TICKS_PER_DAY } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import { SaveManager } from '@app/save-manager';
 import { SettingsStore } from '@app/settings-store';
@@ -224,6 +225,10 @@ describe('T-1697 the tutorial, followed to the letter', () => {
     expect(g.textRows().join('\n')).toContain('The bedroom is being made.');
     for (let k = 0; k < 40 && step() === 'beds'; k += 1) run(100);
     expect(step()).toBe('hearth');
+    // T-1892: no hint has broken into the lesson; they wait for its end.
+    const hints = (): string[] => g.fortress.log.lines.map((line) => line.text).filter((text) => text.startsWith('☼'));
+    expect(hints()).toEqual([]);
+    expect(g.ui.hintHold).not.toBeNull();
 
     // 15: the hearth, and time.
     keys('b', 's'); pick('hearth');
@@ -232,6 +237,8 @@ describe('T-1697 the tutorial, followed to the letter', () => {
     for (let k = 0; k < 200 && step() === 'hearth'; k += 1) run(100);
     expect(step()).toBeNull();
     expect(buildings.get(buildings.hearth())?.state).toBe('built');
+    run(TICKS_PER_DAY);
+    expect(hints().length, 'one a day after it').toBeGreaterThan(0);
     // T-1892: who has followed the lesson has a bedroom with its walls and its door.
     const [bedroom] = buildings.zonesOfType('bedroom');
     for (let k = 0; k < 40 && buildings.roomScore(bedroom!)?.enclosed !== true; k += 1) run(100);
