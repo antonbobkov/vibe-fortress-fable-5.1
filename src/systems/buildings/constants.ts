@@ -55,6 +55,8 @@ export const HEARTH_WARMTH_C = 2;
 export const MADE_UP_REST_PERCENT = 110;
 /** Build time of a workshop of blocks against its logs, percent (14 § Placement, Workshops of stone). */
 export const STONE_WORKSHOP_TICKS_PERCENT = 150;
+/** 14 § Placement 2, Any material: materials worth this or less are alike to a build of any, and the nearest is taken (*unmeasured*). */
+export const ANY_COMMON_VALUE = 3;
 
 /** `door` modes (14 § Doors and hatches); `open` is the default. */
 export const DOOR_MODES: readonly string[] = Object.freeze(['open', 'locked', 'no_pets', 'lock_on_alert']);

@@ -1,0 +1,63 @@
+/**
+ * 14 § Placement 2, *Any material*: what a build that names no material takes. The common stuff first, the nearest of it;
+ * then the dearer, by its worth; metal last of all. What a build that names its material still waits for is left to it.
+ */
+
+import type { Registry } from '@core/registry';
+import type { ItemFilter } from '@systems/items/search';
+import type { ItemsReader } from '@systems/items/reader';
+import { ANY_COMMON_VALUE } from './constants';
+
+/** More than any material's worth: what a metal's rank starts from. */
+const METAL_RANK = 1_000_000;
+
+interface Ranks {
+  /** By material index. */
+  readonly of: readonly number[];
+  readonly weapons: ReadonlySet<number>;
+}
+
+const RANKS = new WeakMap<object, Ranks>();
+
+function ranksOf(registry: Registry): Ranks {
+  let ranks = RANKS.get(registry);
+  if (ranks === undefined) {
+    const of = Array.from(registry.table<{ id: string; class?: string; value?: number }>('materials').rows, (row) => {
+      const value = row?.value ?? 0;
+      return row?.class === 'metal' ? METAL_RANK + value : value <= ANY_COMMON_VALUE ? 0 : value;
+    });
+    const weapons = new Set<number>();
+    Array.from(registry.table<{ id: string; category?: string }>('items').rows, (row, index) => {
+      if (row?.category?.startsWith('weapon/') === true || row?.category === 'furniture/trap_part') weapons.add(index);
+    });
+    ranks = { of, weapons };
+    RANKS.set(registry, ranks);
+  }
+  return ranks;
+}
+
+/** How dear a material is to a build of any: 0 for the common stuff, its worth for the rest, and any metal after them all, by its worth. */
+export function materialRank(registry: Registry, material: number): number {
+  return ranksOf(registry).of[material] ?? 0;
+}
+
+/** Whether a build's input takes any material: it names none, nor the very piece, and is not the arms of a trap, whose material is what they are worth, nor a caged creature. */
+export function takesAnyMaterial(registry: Registry, filter: ItemFilter): boolean {
+  if (filter.types === undefined || filter.materialId !== undefined || filter.itemId !== undefined || filter.occupied === true) return false;
+  const { weapons } = ranksOf(registry);
+  return !filter.types.some((type) => weapons.has(type));
+}
+
+/**
+ * The searches to make for such an input, one after another until one finds enough: the common stuff alone, then with it the
+ * next dearer there is in stock, and so on to the filter itself. Just the filter in a hall that has nothing dear.
+ */
+export function cheapestFirst<F extends ItemFilter>(registry: Registry, items: Pick<ItemsReader, 'availableByMaterial'>, filter: F): F[] {
+  const { of } = ranksOf(registry);
+  const materials = Array.from(items.availableByMaterial({ types: filter.types ?? [] }).keys())
+    .filter((material) => filter.excludeMaterialIds?.includes(material) !== true && filter.materialIds?.includes(material) !== false);
+  const sorted = Array.from(new Set(materials.map((material) => of[material] ?? 0))).sort((a, b) => a - b);
+  if (sorted.length < 2) return [filter];
+  return sorted.map((step, k) => (k === sorted.length - 1 ? filter
+    : { ...filter, excludeMaterialIds: [...(filter.excludeMaterialIds ?? []), ...of.flatMap((rank, material) => (rank > step ? [material] : []))] }));
+}

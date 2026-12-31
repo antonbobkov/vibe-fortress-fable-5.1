@@ -33,6 +33,8 @@ export interface JobsReader {
    * found or there is no such job. An input counted available but not found is out of reach.
    */
   unfoundInput(id: number): number;
+  /** Whether a build of any material waits because what there is of its goods is left to builds that name their material (14 § Placement 2). */
+  leftToNamed(id: number): boolean;
   /** Where the water lies that keeps everybody from a job, on its tool, its input or its stand tiles, when that is what does (§ Blocking and retry); else null. */
   underWater(id: number): { readonly tile: TileIndex; readonly what: 'stand' | 'input' | 'tool'; readonly item: EntityId } | null;
   /**
@@ -139,6 +141,10 @@ export function makeReader(board: JobBoard): JobsReader {
     unfoundInput: (id) => {
       const job = board.jobs.get(id);
       return job === undefined ? -1 : board.unfoundInput(job);
+    },
+    leftToNamed: (id) => {
+      const job = board.jobs.get(id);
+      return job !== undefined && board.leftToNamed(job);
     },
     underWater: (id) => {
       const job = board.jobs.get(id);

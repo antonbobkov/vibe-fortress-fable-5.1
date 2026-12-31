@@ -1712,6 +1712,11 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): JobBlockText {
       if (short === undefined && it !== null) {
         // Every input is counted available: one the job's own retry cannot find lies out of reach.
         const far = job.id !== undefined && env.readers.has('11') ? job.inputs[env.readers.of<JobsReader>('11').unfoundInput(job.id)] : undefined;
+        // 14 § Placement 2, Any material: what there is is left to a build that asks for it by name.
+        if (far !== undefined && job.id !== undefined && env.readers.of<JobsReader>('11').leftToNamed(job.id)) {
+          const text = s.get('ui.jobs.reason.left_to_named', { what: filterText(env.registry, far.filter as Readonly<Record<string, unknown>>, Math.max(1, owed(far)), s) });
+          return { short: text, long: s.get('ui.jobs.reason_long.left_to_named', { text }) };
+        }
         if (far !== undefined) {
           const text = s.get('ui.jobs.reason.input_out_of_reach', { what: filterText(env.registry, far.filter as Readonly<Record<string, unknown>>, Math.max(1, owed(far)), s) });
           return { short: text, long: s.get('ui.jobs.reason_long.input_out_of_reach', { text }) };

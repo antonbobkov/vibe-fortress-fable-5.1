@@ -2785,6 +2785,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.jobs.reason_long.in_turn': 'It waits its turn: the digs before it open the way.',
   'ui.jobs.reason.to_be_brought': 'waiting: {what} to be brought',
   'ui.jobs.reason.input_out_of_reach': 'waiting: {what}, out of reach',
+  'ui.jobs.reason.left_to_named': 'waiting: {what}, ordered by name elsewhere',
+  'ui.jobs.reason_long.left_to_named': '{text}. What is in stock is kept for a building that asks for its material',
   'ui.jobs.reason_long.input_out_of_reach': '{text} — none in stock can be reached: open a door, unforbid a way, or move one within reach',
   'ui.jobs.reason.no_tool': 'waiting: {tool}',
   'ui.jobs.reason.no_worker': 'no worker',
