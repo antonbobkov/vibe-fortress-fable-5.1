@@ -437,7 +437,7 @@ Panel `military`; inspector section `creature › combat` (weapon, armor per par
 | `STAIR_ODDS_PERCENT` | 200 | Percent of their own number that the foes may be when they make a stand at a stair's end (§ Squads, The end of a stair); *unmeasured* |
 | `STAIR_WAIT_TICKS` | 200 | How long they wait with nobody coming off the stair: four hours; *unmeasured* |
 | `MUSTER_WAIT_TICKS` | 200 | The longest the first within sight of a kill order's creature wait for the others, doubled while one is walking there (§ Squads, Going together): four hours; the play-test's last archer came 144 ticks after the first |
-| `GATHER_WAIT_TICKS` | 300 | The longest those sent to a monster of the caverns wait for one another before they set out (§ Squads, Gathering first): six hours, about 48 steps |
+| `GATHER_WAIT_TICKS` | 300 | The longest those sent to a monster of the caverns wait for one another before they set out (§ Squads, Gathering first): six hours, about 48 steps. *Measured* with three Novices of two squads against two cave crawlers: 1.72 of 3 dead a fight without it, 1.32 at 200, 1.24 at 300, 1.23 at 400; against raiders in the open it saves nobody |
 | `GATHER_TILES` | 5 | How near the place where they meet one counts as there (*unmeasured*) |
 | `GATHER_STEPS` | 48 | The farthest walk of any of them to a post or a barracks where they meet (*unmeasured*) |
 | `GATHER_DOOR_NODES` | 40,000 | Tiles searched for the first door on the way |
