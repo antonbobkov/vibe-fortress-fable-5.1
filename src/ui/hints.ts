@@ -1,6 +1,6 @@
 /** 24 § Hints; ui-keymap-and-screens.md § Hints. Presentation state is saved in the ui section. */
 import { C } from '@core/components';
-import { DAYS_PER_SEASON, SKILL_MAX_LEVEL, TICKS_PER_DAY } from '@core/constants';
+import { DAYS_PER_SEASON, SKILL_MAX_LEVEL, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { Command } from '@core/commands';
 import type { GameEvent } from '@core/events';
 import { Designation, TileFlag, TileKind } from '@core/map3d';
@@ -300,6 +300,18 @@ export interface HintHold {
   waiting: { readonly id: string; readonly text?: string }[];
 }
 
+/** 24 § Hints, A fight and a death: those told in a fight too, at once: they are about the danger. */
+const IN_A_FIGHT: ReadonlySet<string> = new Set([...URGENT].filter((id) => id !== 'hint_food' && id !== 'hint_no_room'));
+/** How long after the last blow of a fight, and after a death in the hall, the other hints wait. */
+const AFTER_BLOW_TICKS = TICKS_PER_HOUR;
+const AFTER_DEATH_TICKS = 6 * TICKS_PER_HOUR;
+
+/** The hints held back for a fight or a death (saved): until when, and those of an event that is past. */
+export interface HintQuiet {
+  until: number;
+  waiting: { readonly id: string; readonly text?: string }[];
+}
+
 /** The day of winter from which `hint_anvil` may show. */
 const ANVIL_HINT_DAY = 20;
 /** `hint_master`: how many dwarves the hall has, and the level that is on the way to mastery (unmeasured). */
@@ -354,8 +366,44 @@ export class HintEngine {
   /** Nothing of the hint waits any more. */
   private forget(id: string): void {
     this.ui.hintPending = this.ui.hintPending.filter((pending) => pending !== id);
-    const hold = this.ui.hintHold;
-    if (hold !== null) hold.waiting = hold.waiting.filter((one) => one.id !== id);
+    for (const held of [this.ui.hintHold, this.ui.hintQuiet]) if (held !== null) held.waiting = held.waiting.filter((one) => one.id !== id);
+  }
+
+  /** 24 § Hints, A fight and a death: a blow by or at one of the hall, or the death of one, and the hints wait a while. */
+  private quieten(event: GameEvent, readers: ReaderSet): void {
+    if (event.type !== 'CreatureDied' && event.type !== 'AttackResolved') return;
+    const { tick } = readers.calendar;
+    const e = event as Readonly<Record<string, unknown>>;
+    let until = 0;
+    if (event.type === 'CreatureDied' && ((typeof e['id'] === 'number' && readers.entities.has(e['id'], C.Brain)) ||
+      (e['faction'] === 'fortress' && e['species'] === this.registry.table('creatures').index('dwarf')))) until = tick + AFTER_DEATH_TICKS;
+    if (event.type === 'AttackResolved') {
+      const [by, at] = [Number(e['attackerId']), Number(e['defenderId'])];
+      const ours = (id: number): boolean => this.fortressDwarf(readers, id);
+      if (ours(at) ? !ours(by) : ours(by) && readers.entities.has(at, C.Hostile)) until = tick + AFTER_BLOW_TICKS;
+    }
+    if (until === 0) return;
+    this.ui.hintQuiet ??= { until, waiting: [] };
+    this.ui.hintQuiet.until = Math.max(this.ui.hintQuiet.until, until);
+  }
+
+  /** A hint is kept for later, with the words it has now. */
+  private keep(held: { waiting: { readonly id: string; readonly text?: string }[] }, id: string, text?: string): void {
+    const at = held.waiting.findIndex((one) => one.id === id);
+    const kept = { id, ...(text === undefined ? {} : { text }) };
+    if (at < 0) held.waiting.push(kept);
+    else held.waiting[at] = kept;
+  }
+
+  /** The fight is over and the hours after a death are out: what waited for it comes, one an hour. */
+  private nextAfterQuiet(tick: number, now: readonly { readonly id: string; readonly text?: string }[]): void {
+    const quiet = this.ui.hintQuiet;
+    if (quiet === null || tick < quiet.until) return;
+    const next = quiet.waiting[0] ?? now[0];
+    if (next === undefined) { this.ui.hintQuiet = null; return; }
+    const row = this.registered.find((hint) => hint.id === next.id);
+    if (row !== undefined) this.tell(row, tick, next.text);
+    else this.forget(next.id);
   }
 
   /** The lesson runs, in the first spring: from here on hints are held back. */
@@ -370,6 +418,11 @@ export class HintEngine {
    * but the urgent are; when it is over, those kept come one a day (`nextHeld`), until none waits.
    */
   private holds(id: string, tick: number, text?: string): boolean {
+    const quiet = this.ui.hintQuiet;
+    if (quiet !== null && tick < quiet.until && !IN_A_FIGHT.has(id)) {
+      if (!OF_THE_MOMENT.has(id)) this.keep(URGENT.has(id) ? quiet : this.ui.hintHold ?? quiet, id, text);
+      return true;
+    }
     if (URGENT.has(id)) return false;
     const running = this.running(tick);
     const hold = this.ui.hintHold;
@@ -380,10 +433,7 @@ export class HintEngine {
       hold.last = day;
       return false;
     }
-    const at = hold.waiting.findIndex((one) => one.id === id);
-    const kept = { id, ...(text === undefined ? {} : { text }) };
-    if (at < 0) hold.waiting.push(kept);
-    else hold.waiting[at] = kept;
+    this.keep(hold, id, text);
     return true;
   }
 
@@ -391,7 +441,7 @@ export class HintEngine {
   private nextHeld(readers: ReaderSet, now: readonly { readonly id: string; readonly text?: string }[]): void {
     const hold = this.ui.hintHold;
     const { tick } = readers.calendar;
-    if (hold === null || this.running(tick)) return;
+    if (hold === null || this.running(tick) || tick < (this.ui.hintQuiet?.until ?? 0)) return;
     const day = Math.floor(tick / TICKS_PER_DAY);
     if (day <= hold.last) return;
     const next = now.find((one) => DATED.includes(one.id)) ?? hold.waiting[0] ?? now[0];
@@ -444,6 +494,7 @@ export class HintEngine {
       if (events.some((event) => event.type === 'HourPassed') && readers.calendar.hour % HINT_CHECK_HOURS === 0) this.noPath(readers);
       return;
     }
+    for (const event of events) this.quieten(event, readers);
     for (const event of events) {
       this.mark(event, readers);
       // 24 § Hints: a raid or an ambush at a Calm fortress shows the alert hint again, a season after it last showed.
@@ -784,14 +835,17 @@ export class HintEngine {
     this.learned(readers);
     const f = this.facts(readers);
     const now: { id: string; text?: string }[] = [];
+    const afterQuiet: { id: string; text?: string }[] = [];
     this.running(f.tick);
     for (const row of this.registered) {
       if (!hintPredicate(row.id, f) || this.ui.hintsShown.includes(row.id)) continue;
       const text = row.id === 'hint_winter' ? this.log.strings.get('hint.hint_winter', { days: 3 * DAYS_PER_SEASON - f.day + 1 }) : this.studyWhere(row, readers);
       // Held back, one whose trigger is read each hour is not kept: it is read again when its turn comes.
       if (!URGENT.has(row.id) && this.ui.hintHold !== null) now.push({ id: row.id, ...(text === undefined ? {} : { text }) });
+      else if (!IN_A_FIGHT.has(row.id) && this.ui.hintQuiet !== null) afterQuiet.push({ id: row.id, ...(text === undefined ? {} : { text }) });
       else this.show(row.id, readers.calendar.tick, true, text);
     }
+    this.nextAfterQuiet(f.tick, afterQuiet);
     this.nextHeld(readers, now);
   }
 

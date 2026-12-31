@@ -829,21 +829,22 @@ function lookAtKit(
     if (best !== undefined) bestWeaponId = best.id;
   }
 
-  if (bestWeaponId !== equip.weapon && bestWeaponId !== 0) {
-    if (equip.weapon !== 0 && entities.alive(equip.weapon)) {
-      // What the old launcher shot goes back to stock with it, for a blade as for another launcher.
-      const old = ammoOf(entities, registry, equip.weapon);
-      if (old !== undefined && old !== ammoOf(entities, registry, bestWeaponId)) {
-        const type = registry.table('items').index(old);
-        for (const itemId of pool()) {
-          const item = entities.get(itemId, C.Item);
-          if (item?.type === type && item.carriedBy === soldierId && item.ownerId === soldierId) dropItemAtBarracks(ctx, itemId, squad.barracksZoneId, soldierId);
-        }
-      }
-      dropItemAtBarracks(ctx, equip.weapon, squad.barracksZoneId, soldierId);
-    }
-    claimKit(ctx, bestWeaponId, soldierId);
-    equip.weapon = bestWeaponId;
+  const takeUp = (weapon: EntityId): void => {
+    if (equip.weapon !== 0 && entities.alive(equip.weapon)) putDownWeapon(ctx, squad, soldierId, equip, ammoOf(entities, registry, weapon), pool);
+    claimKit(ctx, weapon, soldierId);
+    equip.weapon = weapon;
+  };
+  if (bestWeaponId !== equip.weapon && bestWeaponId !== 0) takeUp(bestWeaponId);
+
+  // Who gets no launcher in a squad that shoots takes a blade, the best there is.
+  if (isRanged && !holdsChannel && !keepsWeapon && !isLauncher(entities, registry, equip.weapon)) {
+    const blades: Pick<Squad, 'equipment'> = { equipment: { ...squad.equipment, weaponClass: 'any', ranged: false } };
+    const best = ownWeaponClass(entities, registry, blades, soldierId);
+    const kit = shelf();
+    const held = equip.weapon !== 0 && entities.alive(equip.weapon) ? scoreWeapon(registry, entities, equip.weapon, 'any', false, drill, best) : -1;
+    const may = (itemId: EntityId): boolean => (!kit.neededTool(itemId, held > 0) || (best !== '' && sparesTool(ctx, best, itemId, soldierId))) && canWieldWeapon(ctx, soldierId, itemId) && oneHandFree(itemId);
+    const blade = better(kit.weapons('any', false, drill, best), held, may);
+    if (blade !== undefined) takeUp(blade.id);
   }
 
   // 25 § Vials: a member holding a channel tops up to CASTER_VIALS rune vials.
@@ -1025,6 +1026,59 @@ function runecasterClaimsChannel(
   return true;
 }
 
+/** Whether an item is a launcher that shoots ammunition. */
+function isLauncher(entities: EntityStore, registry: Registry, itemId: EntityId): boolean {
+  return itemId !== 0 && entities.alive(itemId) && ammoOf(entities, registry, itemId) !== undefined;
+}
+
+/** A soldier's weapon goes back to stock, and with it what it shot, unless the next one (`ammo`) shoots the same. */
+function putDownWeapon(ctx: TickContext, squad: Squad, soldierId: EntityId, equip: Equipment, ammo: string | undefined, pool: () => readonly EntityId[]): void {
+  const { entities } = ctx.world;
+  const old = ammoOf(entities, ctx.registry, equip.weapon);
+  if (old !== undefined && old !== ammo) {
+    const type = ctx.registry.table('items').index(old);
+    for (const itemId of pool()) {
+      const item = entities.get(itemId, C.Item);
+      if (item?.type === type && item.carriedBy === soldierId && item.ownerId === soldierId) dropItemAtBarracks(ctx, itemId, squad.barracksZoneId, soldierId);
+    }
+  }
+  dropItemAtBarracks(ctx, equip.weapon, squad.barracksZoneId, soldierId);
+  equip.weapon = 0;
+}
+
+/**
+ * § Equipment, who shoots: the order in which a squad's members look at the kit. In one that shoots and has fewer launchers, held and
+ * free, than members, the best shots look first, those alike in the squad's order; and one who holds a launcher that a better shot has
+ * none of puts it down for him, unless either has a foe in hand.
+ */
+function kitOrder(ctx: TickContext, squad: Squad, pool: KitPool): readonly EntityId[] {
+  const { registry, world: { entities } } = ctx;
+  if (!squad.equipment.ranged || squad.members.length < 2) return squad.members;
+  const weaponOfMember = (id: EntityId): EntityId => entities.get(id, C.Equipment)?.weapon ?? 0;
+  const holders = squad.members.filter((id) => isLauncher(entities, registry, weaponOfMember(id)));
+  const items = registry.table<ItemDefRow>('items');
+  const free = registry.table<WeaponDefRow>('weapons').rows.flatMap((row) => (row?.launcher?.ammo === undefined || !items.has(row.id) ? [] : kitOfType(entities, pool, items.index(row.id))))
+    .filter((id) => isAvailableItem(entities, id) && scoreWeapon(registry, entities, id, 'any', true) >= 0);
+  if (holders.length + free.length >= squad.members.length || holders.length + free.length === 0) return squad.members;
+  const skillOf = (launcher: EntityId): string => {
+    const row = items.byIndex(entities.get(launcher, C.Item)?.type ?? 0);
+    return (row === undefined ? undefined : registry.table<WeaponDefRow>('weapons').byId(row.id)?.skill) ?? '';
+  };
+  const skills = [...new Set([...holders.map(weaponOfMember), ...free].map(skillOf))];
+  const shot = new Map(squad.members.map((id) => [id, Math.max(...skills.map((skill) => getSkill(entities, registry, id, skill)))]));
+  const order = [...squad.members].sort((a, b) => (shot.get(b) ?? 0) - (shot.get(a) ?? 0));
+  const stays = (id: EntityId): boolean => (entities.get(id, C.Soldier)?.targetId ?? 0) !== 0 || entities.has(id, C.Away) || !entities.alive(id);
+  const wants = order.filter((id) => !holders.includes(id) && !stays(id) && canWield(ctx, id, 2) && !borne(entities, weaponOfMember(id), id) && channelScore(ctx, weaponOfMember(id)) < 0);
+  for (const id of wants.slice(free.length)) {
+    const skill = (holder: EntityId, who: EntityId): number => getSkill(entities, registry, who, skillOf(weaponOfMember(holder)));
+    const from = holders.filter((h) => !stays(h) && isLauncher(entities, registry, weaponOfMember(h)) && !borne(entities, weaponOfMember(h), h) && skill(h, h) < skill(h, id))
+      .sort((a, b) => skill(a, a) - skill(b, b))[0];
+    const equip = from === undefined ? undefined : entities.get(from, C.Equipment);
+    if (from !== undefined && equip !== undefined) putDownWeapon(ctx, squad, from, equip, undefined, () => pool.items);
+  }
+  return order;
+}
+
 /**
  * Re-equip all members of a squad.
  */
@@ -1032,7 +1086,7 @@ export function reequipSquad(ctx: TickContext, squadId: EntityId, pooled?: KitPo
   const squad = ctx.world.entities.get(squadId, C.Squad);
   if (!squad) return;
   let pool = kitPool(ctx, pooled);
-  for (const m of squad.members) {
+  for (const m of kitOrder(ctx, squad, pool)) {
     lookAtKit(ctx, squad, m, pool);
     pool = kitPool(ctx, pool);
   }
