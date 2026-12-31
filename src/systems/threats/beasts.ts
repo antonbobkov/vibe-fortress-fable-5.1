@@ -30,9 +30,9 @@ import { byNight, hides, turnIn, turningTick } from './beast-nights';
 import { smoulder, sow } from './beast-root';
 import { breakWork, findWork } from './beast-works';
 import { BEAST_KIND, greatBeastRow, type BeastState, type GreatBeastRow } from './beast-schedule';
-import { BEAST_BITE_TICKS, BEAST_CHASE_TICKS, BEAST_DEFENCE_TICKS, BEAST_GOES_HOUR, BEAST_GROUND_LIMIT, BEAST_HOP_TICKS, BEAST_LOOK_TICKS, SHUT_DOOR_SEARCH } from './constants';
+import { BEAST_BITE_TICKS, BEAST_CHASE_TICKS, BEAST_DEFENCE_TICKS, BEAST_GOES_HOUR, BEAST_GROUND_LIMIT, BEAST_HOP_TICKS, BEAST_LOOK_TICKS } from './constants';
 import { findEdgeTiles } from './parties';
-import { gapToWagon, withWayToWagon } from './way';
+import { gapToWagon, wayIn, withWayToWagon } from './way';
 import { burns } from './wreck';
 
 // ---------- the ground and the ways ----------
@@ -62,40 +62,6 @@ function groundOf(b: Beast): ReadonlySet<TileIndex> {
 
 function buildingsOf(ctx: TickContext): BuildingsReader | null {
   return ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null;
-}
-
-/**
- * The way in from its ground to `goal`, found from the goal outward by the steps of `cls`, doors passed through
- * whatever their lock: the tile of its ground the search first comes out on, and the door it came through last (0
- * for none). Null with no way within `SHUT_DOOR_SEARCH` tiles.
- */
-function wayIn(ctx: TickContext, goal: TileIndex, ground: ReadonlySet<TileIndex>, cls: MovementClass, mover: MoverOptions): { stand: TileIndex; door: EntityId } | null {
-  const { map } = ctx.world;
-  const buildings = buildingsOf(ctx);
-  const door = (t: TileIndex): boolean => buildings !== null && buildings.doorAt(t);
-  const steps = ctx.readers.pathing.searchEdges(cls, mover);
-  const from = new Map<TileIndex, TileIndex>([[goal, -1]]);
-  const queue = [goal];
-  for (let k = 0; k < queue.length && k < SHUT_DOOR_SEARCH; k += 1) {
-    const at = queue[k] as TileIndex;
-    if (ground.has(at)) {
-      const last = from.get(at) ?? -1;
-      return { stand: at, door: last >= 0 && door(last) ? (buildings?.at(last) ?? 0) : 0 };
-    }
-    const push = (to: TileIndex): void => {
-      if (from.has(to)) return;
-      from.set(to, at);
-      queue.push(to);
-    };
-    steps(at, push);
-    const { x, y, z } = map.unpack(at);
-    for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]] as const) {
-      if (!map.inBounds(x + dx, y + dy, z)) continue;
-      const to = map.index(x + dx, y + dy, z);
-      if (door(to) || (door(at) && ctx.readers.pathing.passable(to, cls, mover))) push(to);
-    }
-  }
-  return null;
 }
 
 /** Where it sits when there is nothing to take: the tile of its ground a raid would wait at, outside the way in to the hearth. */

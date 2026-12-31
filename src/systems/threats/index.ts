@@ -149,6 +149,7 @@ import { gatherWebs, heldInWeb, type WebsHeld } from './web-chore';
 import { graveRobbed, gravesHour, graveStruck, graveWalkerDied, graveWalks, type GraveDebt } from './grave-walk';
 import { handleRevenantHour, meetRevenant, prowl, revenantDied, revenantDue, type RevenantState, skullLost } from './revenant';
 import { buryBody, copyMist, loseBody, mistDawn, mistDusk, mistRises, mistSeen, startMist, type MistState } from './mist';
+import type { HollowDoorTold } from './hollow-doors';
 import {
   type DeepState,
   checkHollowWave,
@@ -322,6 +323,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   /** 18 § Great beasts: their schedule; null before the first day one could be due, and for good at peril 0. */
   private beasts: BeastState | null = null;
   private hollowBorn = new Set<EntityId>();
+  /** 18 § The Deep, Behind a shut door: what the hall was told of each door they stand at. */
+  private hollowDoors = new Map<EntityId, HollowDoorTold>();
   private deepState: DeepState = {
     pressure: 0,
     level: 0,
@@ -526,6 +529,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       severity: 'danger',
       stringKey: 'announce.monster_emerged',
     });
+    ctx.register.announcement('HollowAtDoor', { severity: 'alert', stringKey: 'announce.hollow_at_door' });
     ctx.register.announcement('BarrowUnkept', { severity: 'note', stringKey: 'announce.barrow.unkept' });
     ctx.register.announcement('RestlessRose', {
       severity: 'alert',
@@ -1417,7 +1421,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     if (this.revenant !== null) prowl(ctx, this.revenant);
     if (this.graves.length > 0) this.graves = this.graves.filter((d) => graveWalks(ctx, d));
     stepCavernMonsters(ctx, this.rng, this.monsterInfo);
-    stepHollowBorn(ctx, this.hollowBorn);
+    stepHollowBorn(ctx, this.hollowBorn, this.hollowDoors);
     checkHollowWave(ctx, this.deepsilverTiles, this.deepState, this.hollowBorn);
     if (isDue(ctx.tick, THREATS_CADENCE, THREATS_PHASE)) {
       stepThreatParties(ctx);
@@ -1479,6 +1483,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       pendingSpawns: [...this.pendingSpawns],
       ...(this.deepState.nextHollowWaveTick > 0 ? { nextHollowWaveTick: this.deepState.nextHollowWaveTick } : {}),
       ...(this.wasDaylight ? {} : { night: true as const }),
+      ...(this.hollowDoors.size > 0 ? { hollowDoors: [...this.hollowDoors] } : {}),
       ...(this.deepState.hollowWaveIndex > 0 ? { hollowWaveIndex: this.deepState.hollowWaveIndex } : {}),
       ...(this.revenant === null ? {} : { revenant: { ...this.revenant } }),
       ...(this.graves.length === 0 ? {} : { graves: structuredClone(this.graves) }),
@@ -1499,6 +1504,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
 
     this.deepState.nextHollowWaveTick = state.nextHollowWaveTick ?? 0;
     this.deepState.hollowWaveIndex = state.hollowWaveIndex ?? 0;
+    this.hollowDoors = new Map(state.hollowDoors ?? []);
     // T-1451: a load on an autumn night does not take the next night hour for a new dusk.
     this.wasDaylight = state.night !== true;
     this.revenant = state.revenant === undefined ? null : { ...state.revenant };

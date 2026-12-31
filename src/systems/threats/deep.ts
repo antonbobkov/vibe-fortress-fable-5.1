@@ -4,21 +4,24 @@
  * `03-content/threat-schedules.md` § The Deep.
  */
 
-import { C } from '@core/components';
+import { C, type Hostile } from '@core/components';
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { TICKS_PER_DAY } from '@core/constants';
 import { atArmsLength } from '@core/pathfinding';
+import { isDue } from '@core/scheduler';
 import {
   DEEP_PRESSURE_PER_TILE,
   DEEP_THRESHOLDS,
   EMERGENCE_TILES,
   HOLLOW_WAVE_DAYS,
+  THREATS_CADENCE,
   VAULT_HOLLOW_TILES,
 } from './constants';
 import { TerrainFacts } from '@systems/terrain/facts';
 import { findAdjacentLockedDoor } from './ai';
+import { atShutDoor, besideIt, breaksDoors, doorStands, lookForWay, type Grounds, type HollowDoorTold } from './hollow-doors';
 
 export interface DeepThresholdRow {
   readonly level: number;
@@ -364,18 +367,20 @@ export function openHollowVault(
  * - Seeks nearest fortress creature anywhere on map
  * - Breaks doors if adjacent to locked door and has breaksDoors flag
  * - Paths towards target
+ * - With no way open to it, looked for every `THREATS_CADENCE` ticks: to whom there is a way, else to the shut door
+ *   nearest its goal (`hollow-doors.ts`). `told`: what the hall was told of each door
  */
 export function stepHollowBorn(
   ctx: TickContext,
   hollowBorn: Set<EntityId>,
+  told: Map<EntityId, HollowDoorTold> = new Map(),
 ): void {
   const entities = ctx.world.entities;
   const map = ctx.world.map;
-  const spTable = ctx.registry.table<{
-    id: string;
-    flags?: { breaksDoors?: boolean };
-    breaksDoors?: boolean;
-  }>('creatures');
+  const combat = ctx.world.services.combat;
+  const looks = isDue(ctx.tick, THREATS_CADENCE, 0);
+  const grounds: Grounds = [];
+  for (const door of [...told.keys()].sort((a, b) => a - b)) if (hollowBorn.size === 0 || !doorStands(ctx, door)) told.delete(door);
 
   for (const id of hollowBorn) {
     if (!entities.alive(id)) {
@@ -390,24 +395,55 @@ export function stepHollowBorn(
     if (!pos) continue;
     const myTile = map.index(pos.x, pos.y, pos.z);
 
-    let target = ctx.world.services.combat?.targetOf(id) ?? 0;
-    if (target === 0 || !entities.alive(target)) {
-      target = findNearestFortressTarget(myTile, ctx);
-      if (target !== 0) {
-        ctx.world.services.combat?.setTarget(id, target);
+    // One that lies senseless or sits in a cage does nothing at a door.
+    if (H.way !== undefined && (entities.get(id, C.Body)?.conscious === false || (entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0)) {
+      H.breakingDoorId = 0;
+      continue;
+    }
+    if (H.way !== undefined) {
+      const foe = besideIt(ctx, myTile);
+      if (foe !== 0 || (H.way.door !== 0 && !doorStands(ctx, H.way.door))) {
+        openWay(H);
+        if (foe !== 0) combat?.setTarget(id, foe);
+      } else if (!looks) {
+        if ((combat?.targetOf(id) ?? 0) !== 0) combat?.clearTarget(id);
+        atShutDoor(ctx, id, H, myTile, hollowBorn, told);
+        continue;
       }
     }
 
-    if (target === 0) continue;
+    let target = combat?.targetOf(id) ?? 0;
+    if (target === 0 || !entities.alive(target)) {
+      target = findNearestFortressTarget(myTile, ctx);
+      if (target !== 0) {
+        combat?.setTarget(id, target);
+      }
+    }
+
+    if (target === 0) {
+      if (H.way !== undefined) openWay(H);
+      continue;
+    }
+
+    if (looks) {
+      const seen = lookForWay(ctx, id, myTile, target, grounds);
+      if (seen !== null && 'way' in seen) {
+        H.way = seen.way;
+        combat?.clearTarget(id);
+        atShutDoor(ctx, id, H, myTile, hollowBorn, told);
+        continue;
+      }
+      if (H.way !== undefined) openWay(H);
+      if (seen !== null) {
+        target = seen.target;
+        combat?.setTarget(id, target);
+      }
+    }
 
     const targetPos = entities.get(target, C.Position);
     if (!targetPos) continue;
 
-    const creature = entities.get(id, C.Creature);
-    const spDef = creature ? spTable.byIndex(creature.species) : undefined;
-    const breaksDoors = spDef?.flags?.breaksDoors === true || spDef?.breaksDoors === true;
-
-    if (breaksDoors) {
+    if (breaksDoors(ctx, id)) {
       const lockedDoor = findAdjacentLockedDoor(myTile, ctx);
       if (lockedDoor !== 0) {
         H.breakingDoorId = lockedDoor;
@@ -422,6 +458,13 @@ export function stepHollowBorn(
       ctx.world.services.movement?.walkTo(id, targetTile, 'combat', ctx);
     }
   }
+}
+
+/** It is shut out no longer: it goes for its quarry again. */
+function openWay(H: Hostile): void {
+  delete H.way;
+  H.breakingDoorId = 0;
+  H.behaviorState = 'attack';
 }
 
 /**

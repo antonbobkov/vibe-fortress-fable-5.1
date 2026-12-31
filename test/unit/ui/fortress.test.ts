@@ -515,6 +515,7 @@ describe('T-M1-14 announcements', () => {
       HostileFled: 'note',
       RamDropped: 'note',
       RamAtFace: 'alert', // T-1579
+      HollowAtDoor: 'alert', // T-1887
       // T-823: 18 § Siege breakers, the picklock.
       LockPickHeard: 'alert',
       LockPicked: 'danger',

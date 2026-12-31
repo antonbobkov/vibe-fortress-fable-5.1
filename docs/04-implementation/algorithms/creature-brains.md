@@ -289,7 +289,27 @@ Thief specifics: on reaching the goal item: pick up (`P.loot`), `P.state = 'retr
 
 On `CavernBreached`, change each living sleeping monster of that cavern to `wander` and emit `MonsterSpawned { id, cavern }` once for it; leave already-awake monsters and other caverns unchanged, except an `unheralded` one that can now walk to the fortress. Each `MonsterSpawned` of a monster that cannot walk to the fortress then (no fortress dwarf's walker label is its own) sets `unheralded`; on `TilesChanged`, each `unheralded` monster that now can emits its `MonsterSpawned` and clears the flag (18 § Cavern monsters).
 
-Cavern monsters: `Wild`-like idle/wander within the cavern, its band and the ground under it; aggressive ones every think take the nearest fortress creature of their own walker label within `CAVE_SEEK_RADIUS` tiles and set targets (none for `CAVE_BALK_TICKS` after a walk that found no way); return after `CAVE_RETURN_TICKS` without a target. Hollow-born: target = nearest fortress creature on the map (global search every 50 ticks through the spatial index rings).
+Cavern monsters: `Wild`-like idle/wander within the cavern, its band and the ground under it; aggressive ones every think take the nearest fortress creature of their own walker label within `CAVE_SEEK_RADIUS` tiles and set targets (none for `CAVE_BALK_TICKS` after a walk that found no way); return after `CAVE_RETURN_TICKS` without a target. Hollow-born: target = nearest fortress creature on the map, taken when they have none. Every `THREATS_CADENCE` ticks each looks whether it is shut out (`lookForWay`, `threats/hollow-doors.ts`):
+
+```
+look(h, target):
+  if walker labels join h and target, and `large` labels do too: open          // no door is in the labels of `large`
+  ground = tiles h walks to, its own mover, at most SHUT_DOOR_SEARCH           // one search a tick for all who stand together
+  if target in ground: open
+  if some fortress creature in ground: target = the nearest of them; open
+  for q in fortress creatures, the nearest first, q not in `closed`:
+    way = wayIn(q, ground)                                                     // from q outward, doors passed through whatever their lock
+    if way has a door: h.way = { stand, door }; return
+    closed += the tiles that search saw                                        // the hall is searched once, not once a dwarf
+  h.way = { stand: nearestReachable(q0, DOOR_NEAR_SEARCH) or here, door: 0 }   // rock, a wall, a hatch
+
+each tick with h.way:
+  a fortress creature at arm's length, or the door gone: delete h.way; go for the target again
+  beside the door and breaksDoors: not hidden any more; DoorBreakAttempt       // the first one tells the hall: HollowAtDoor
+  else walkTo(stand)
+```
+
+While `h.way` is set it holds no combat target, so 16 does not walk it into the shut door.
 
 Animal loot saves its carrier in Party.animalCarriers and has neither Position nor a spatial entry while held; pickup stops its movement. Only its carrier reports its escape. CreatureDied restores the carrier's stolen animals at the recorded death tile through the movement/spatial API, then clears their party loot and carrier entries.
 

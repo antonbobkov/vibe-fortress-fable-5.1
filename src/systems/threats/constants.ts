@@ -212,6 +212,8 @@ export const AMBUSH_ON_TILES = 12;
 export const REVENANT_SHIFT = 5;
 /** § Party AI, A mindless party: tiles searched from the walker, and from its goal, for the one before the shut door. */
 export const SHUT_DOOR_SEARCH = 12_000;
+/** § The Deep, Behind a shut door: tiles searched from its goal for how near one that no door leads to can come. */
+export const DOOR_NEAR_SEARCH = 3000;
 /** § The revenant: tiles searched for the one nearest a dwarf he cannot come at. */
 export const REVENANT_SEARCH = 3000;
 /** 18 § Siege breakers: breaker work that makes progress holds a loiter clock for at most this many days more (T-822). */

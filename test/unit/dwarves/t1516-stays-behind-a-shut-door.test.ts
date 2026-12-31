@@ -116,7 +116,7 @@ describe('T-1516 a frightened dwarf stays behind a shut door', () => {
   });
 
   it('leaves by another door from a foe that opens doors, breaks them or is at work on one, and from one inside with it', () => {
-    for (const [species, more, x] of [['gloam_warrior', {}, 57], ['hollow_stalker', {}, 57], ['restless_dead', { breakingDoorId: 1 }, 57], ['restless_dead', {}, 60]] as const) {
+    for (const [species, more, x] of [['gloam_warrior', {}, 57], ['vault_warden', {}, 57], ['restless_dead', { breakingDoorId: 1 }, 57], ['restless_dead', {}, 60]] as const) {
       const { w, at } = room(`t1516-out-${species}-${x}-${'breakingDoorId' in more}`, true);
       const dwarf = w.spawnDwarf({ at: at(63) });
       const hostile = foe(w, species, at(x), more);

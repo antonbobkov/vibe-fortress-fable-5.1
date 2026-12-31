@@ -101,6 +101,8 @@ export interface ThreatsStateV1 {
   /** 18 § Party composition, restless dead: the last hour was night (dusk raises them, dawn ends them; T-1451). Omitted by day; absent: day. */
   night?: true;
   hollowWaveIndex?: number;
+  /** 18 § The Deep, Behind a shut door: the doors the Hollow-born stand at and what the hall was told of each. Absent: none. */
+  hollowDoors?: [EntityId, 'breaks' | 'held'][];
   /** 18 § The revenant: the named dead of an old battlefield. Absent: none. */
   revenant?: RevenantState;
   /** § What a grave wants back. Absent: nothing. */

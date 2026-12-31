@@ -1571,6 +1571,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   const seen = H.stealthed && checkSpotted(m, pos, ctx, targets);
   const byId = H.stealthed && !seen ? seenByTheDead(m, pos, ctx) : 0;
   if (seen || byId !== 0) spotted(m, H, P, byId, ctx);
+  // One of the Hollow-born at a shut door minds the door, and whom it can come at, by § The Deep alone.
+  if (H.way !== undefined) return;
 
   if (H.behaviorState === 'wreck' && P?.state !== 'loiter') H.behaviorState = P?.state ?? 'approach';
 
@@ -1679,7 +1681,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   const spTable = ctx.registry.table<{ id: string; breaksDoors?: boolean; flags?: { breaksDoors?: boolean } }>('creatures');
   const spRow = creature ? spTable.byIndex(creature.species) : undefined;
   const breaksDoors = spRow?.flags?.breaksDoors === true || spRow?.breaksDoors === true;
-  if (breaksDoors) {
+  // The Hollow-born have their doors from § The Deep.
+  if (breaksDoors && H.role !== 'hollow') {
     // A dropped ram's crew leave the face it was working (T-852): they do not strike it again.
     const lockedDoor = findAdjacentLockedDoor(pos, ctx, H.leftFaceId ?? 0);
     if (lockedDoor !== 0) {

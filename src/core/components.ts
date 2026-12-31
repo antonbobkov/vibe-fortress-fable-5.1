@@ -1051,6 +1051,11 @@ export interface Hostile {
   opens?: true;
   /** 18 § Party composition, The dead who rise: the tile a restless dead stood up on; absent for every other hostile, and in older saves. */
   rose?: TileIndex;
+  /**
+   * 18 § The Deep, Behind a shut door: one of the Hollow-born with no way open to anybody: the tile it goes to, and the
+   * shut door it stands at there (0: rock, a wall or a hatch is between). Absent: a way is open.
+   */
+  way?: { stand: TileIndex; door: EntityId };
   /** 27 § The fight: the post of one of a people who hold a place, and how far from it he goes after a foe; absent for every other hostile. */
   post?: { tile: TileIndex; reach: number };
 }

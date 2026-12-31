@@ -260,6 +260,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `DoorBreakAttempt` | `id, doorId[, ram, strikes, engine, eaten]` (`eaten`: the door is gone at once, into something's belly; `strikes`: the strikes it counts, for a catapult's stone; `engine`: a catapult's) | 18, 08 (`eaten`, § Habits) | 14 |
 | `RamDropped` | `partyId, id, tile` | 18 | ui |
 | `RamAtFace` | `partyId, id, tile, kind, material` | 18 (a ram's first strike at each door or wall it turns to) | ui |
+| `HollowAtDoor` | `how, ids[], doorId, tile, material, ticks` | 18 (the Hollow-born at a shut door, § The Deep, Behind a shut door: `how` `breaks`, with the ticks it holds those who come for it, or `held`) | ui |
 | `LockPickHeard` | `partyId, id, doorId, tile, kind, material, by` | 18 | ui |
 | `LockPicked` | `partyId, id, doorId, tile, kind, material[, wrong]` | 18 | 14, ui |
 | `TunnelHeard` | `partyId, id, tile, into, by[, digger]` | 18 | ui |

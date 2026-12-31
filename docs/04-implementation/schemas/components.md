@@ -221,6 +221,7 @@ interface Hostile { partyId: EntityId; role: string; behaviorState: string; stea
                     unheralded?: boolean /* a cavern monster not yet heard: it woke before its cavern's breach, or its line was dropped because it could not walk to the fortress; it is announced when it first can (18 § Cavern monsters); absent: no */;
                     frostHours?: number /* hours one left behind has lain senseless in a cold that wounds (18 § Party AI, Left behind); absent: none */;
                     hummed?: true /* an artifact has hummed of it (18 § Stealth, the hum); absent: no */;
+                    way?: { stand: TileIndex; door: EntityId } /* one of the Hollow-born that no way lets in: where it goes, and the shut door there, 0 for none (18 § The Deep, Behind a shut door); absent: a way is open */;
                     leftFaceId?: EntityId /* the face a dropped ram's crew leave and never strike again (18 § Siege breakers, T-852); absent: none */;
                     quiet?: true /* a great beast let be, or a raider who has the hall's word (18 § Party AI, Shut in): it minds nobody and nobody minds it unasked (18 § Great beasts); absent: no */;
                     outdoors?: true /* a great beast nobody has struck walks only under the open sky (18 § Great beasts); absent: anywhere */;
