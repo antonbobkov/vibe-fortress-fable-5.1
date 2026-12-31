@@ -46,7 +46,10 @@ export function oreSeenText(env: { readonly readers: ReaderSet; readonly registr
   return parts.length === 0 ? capitalize(strings.get('ui.ore_hint.none')) : strings.get('ui.ore_hint.seen', { list: parts.join('; ') });
 }
 
-/** Whether the hall has dug rock, has seen no ore of the first metals in it and has been told of none: who still looks for ore. */
+/**
+ * Whether the hall has dug rock, has seen no ore of the first metals in it and has been told of none: who still looks for ore.
+ * A boulder of ore on the grass is no vein, and nobody is told of it.
+ */
 export function noOreYet(readers: ReaderSet, registry: Registry): boolean {
   if (!readers.has('03')) return false;
   const terrain = readers.of<Partial<TerrainReader>>('03');
@@ -55,7 +58,7 @@ export function noOreYet(readers: ReaderSet, registry: Registry): boolean {
   const materials = registry.table('materials');
   const ores = new Set(minerals.ids().filter((id) => minerals.byId(id)?.yields?.some((y) => FIRST_METALS.includes(y.metal ?? '')) === true).map((id) => materials.index(id)));
   const { map } = readers;
-  for (let i = 0; i < map.w * map.h * map.d; i += 1) if (ores.has(map.materialAt(i)) && (map.flagsAt(i) & TileFlag.Discovered) !== 0) return false;
+  for (let i = 0; i < map.w * map.h * map.d; i += 1) if (ores.has(map.materialAt(i)) && map.kindAt(i) !== TileKind.Boulder && (map.flagsAt(i) & TileFlag.Discovered) !== 0) return false;
   return true;
 }
 

@@ -5,12 +5,15 @@ import type { Command } from '@core/commands';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { GameEvent } from '@core/events';
+import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import { computeLayout } from '@render/cellbuffer';
 import type { BuildingsReader } from '@systems/buildings';
 import type { DwarvesReader } from '@systems/dwarves';
+import type { TerrainSystem } from '@systems/terrain';
 import { AnnouncementLog } from '@ui/announcements';
 import { sceneWords } from '@ui/carvings';
+import { noOreYet } from '@ui/ore-hint';
 import type { PanelContext } from '@ui/panels/context';
 import { OrdersPanel } from '@ui/panels/orders';
 import { ZoneTool } from '@ui/panels/zones';
@@ -112,6 +115,20 @@ describe('play-test 69', () => {
     const row = panel.rows(ctx).find((r) => r.kind === 'live' && r.entry.workshopId === 0)!;
     expect(panel.status(ctx, row)?.long).toMatch(/^Has waited \d+ days?, behind .*Barrel\. An order given at the workshop goes before one for any workshop\.$/i);
   }, 120_000);
+
+  it('a boulder of iron ore on the grass does not keep the word on how to look for ore', () => {
+    const w = new TestWorld({ seed: 'p69-boulder', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    (w.game.terrain as TerrainSystem).core.rockDug = true;
+    expect(noOreYet(w.readers, w.game.registry)).toBe(true);
+    const at = w.index(17, 19, Z);
+    const limonite = registry.table('materials').index('limonite');
+    w.map.setKind(at, TileKind.Boulder, limonite);
+    w.discover(at);
+    expect(noOreYet(w.readers, w.game.registry)).toBe(true);
+    // Seen in a wall, it is a vein.
+    w.map.setKind(at, TileKind.Wall, limonite);
+    expect(noOreYet(w.readers, w.game.registry)).toBe(false);
+  });
 
   it('the raid page says "no body armor" of one who may well wear a helm', () => {
     const h = campHall();
