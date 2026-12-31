@@ -32,9 +32,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1887 | [One shut door holds the Deep](work/T-1887-the-deep-behind-a-shut-door.md) | [play-test 67](../reports/audits/2026-12-30-playtest-67.md) | — | open |
 | T-1896 | [A thirsty dwarf in shelter sets out for water in a cavern that is kept out of, again and again](work/T-1896-a-drink-in-a-cavern-kept-out-of.md) | reports/audits/2026-12-31-the-tick-after-an-alarm.md | — | open |
 | T-1910 | [The only iron door goes to a bedroom](work/T-1910-the-iron-door-in-a-bedroom.md) | [playtest 71](../reports/audits/2026-12-31-playtest-71.md) | — | open |
-| T-1911 | [A raid abroad costs nothing and buys a season of peace](work/T-1911-raids-abroad-cost-nothing.md) | [playtest 71](../reports/audits/2026-12-31-playtest-71.md) | — | open |
 | T-1912 | [A second horde comes a day after the first siege](work/T-1912-second-horde-on-the-heels-of-a-siege.md) | [playtest 71](../reports/audits/2026-12-31-playtest-71.md) | — | open |
 | T-1913 | [Archers at arm's length club with their bows, and nothing says so](work/T-1913-archers-at-arms-length.md) | [playtest 71](../reports/audits/2026-12-31-playtest-71.md) | — | open |
-| T-1914 | [Thieves walk past sixteen soldiers](work/T-1914-what-thieves-walk-past.md) | [playtest 71](../reports/audits/2026-12-31-playtest-71.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
