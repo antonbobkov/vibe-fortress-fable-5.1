@@ -29,11 +29,11 @@ Done as proposed, and the wider question with it: [the report](../../reports/aud
 
 - `leaveShelterForNeed` leaves out ground that is kept out of or where one of us fell. A critical need goes there only when nothing off it serves, and the player is
   told when the way goes past the beast.
-- `hasWork` tells of no work that assignment refuses; an open job on ground kept out of is set aside within the hour and says so.
+- An open job on ground kept out of counts for nobody, is set aside within the hour and says so.
 - A medic at her drill whom a foe calls stays with her squad.
 - A hospital does not count the last splint against itself.
 - A soldier put on duty as he runs turns at once.
 - A raider goes on to the thing he saw.
 - A bed, a seat or company behind forbidden tiles is out of reach.
 
-Tests: `test/unit/threats/errands-dropped.test.ts`, each failing without its mend. Filed: T-NEW-a-soldier-sent-to-and-fro, T-NEW-an-errand-whose-way-leads-past-a-foe.
+Tests: `test/unit/threats/errands-dropped.test.ts`, each failing without its mend. The word of other work that is given to nobody was mended too and taken out again: it cost lives in ambushes (T-NEW-told-there-is-work-given-none). Filed besides: T-NEW-a-soldier-sent-to-and-fro, T-NEW-an-errand-whose-way-leads-past-a-foe.
