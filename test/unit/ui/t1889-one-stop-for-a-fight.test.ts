@@ -71,6 +71,24 @@ describe('T-1889 one stop for a fight', () => {
     expect(f.stops(f.died(f.far, beast))).toBe(true);
   });
 
+  it('the same beast on another of ours, after its fight has gone quiet, is news', () => {
+    const f = setup('t1889-next');
+    const beast = f.beast(80, 61);
+    expect(f.stops(f.blow(beast, f.far))).toBe(true);
+    expect(f.stops(f.died(f.far, beast))).toBe(true);
+    f.clock.tick += LOG_ENGAGEMENT_SAME_TICKS + 1;
+    expect(f.stops(f.blow(beast, f.miner))).toBe(true);
+    expect(f.stops(f.died(f.miner, beast))).toBe(true);
+  });
+
+  it('one who bleeds to death of a wound no line knows of is a later death of the fight that is on', () => {
+    const f = setup('t1889-bled');
+    const beast = f.beast(80, 61);
+    f.stops(f.blow(beast, f.far));
+    expect(f.stops(f.died(f.far, beast))).toBe(true);
+    expect(f.stops({ ...f.died(f.miner, 0), cause: 'bled_out' })).toBe(false);
+  });
+
   it('a second foe elsewhere is a new fight, with its own stop and its own first death', () => {
     const f = setup('t1889-elsewhere');
     const [one, two] = [f.beast(80, 61), f.beast(24, 23)];

@@ -2124,7 +2124,9 @@ export function workshopBlockText(env: MessageEnv, reason: string | null, recipe
   const far = outOfReach(env, reason, recipe);
   if (far !== null) return s.get('ui.block.out_of_reach', { item: far.item });
   const kept = materialKept(env, reason);
-  if (kept !== null) return s.get(kept.byName === true ? 'ui.block.material_by_name' : kept.idea === true ? 'ui.block.material_kept_idea' : kept.study === true ? 'ui.block.material_kept_study' : 'ui.block.material_kept', { item: kept.item, material: kept.material, recipe: kept.recipe });
+  // A trial names no material and has no filter to set.
+  const trial = recipe?.id.startsWith(TRIAL_PREFIX) === true;
+  if (kept !== null) return s.get(kept.byName === true ? trial ? 'ui.block.material_by_name_trial' : 'ui.block.material_by_name' : kept.idea === true ? 'ui.block.material_kept_idea' : kept.study === true ? 'ui.block.material_kept_study' : 'ui.block.material_kept', { item: kept.item, material: kept.material, recipe: kept.recipe });
   // 12 § Cloth kept for dressings: the cloth there is, and how many dressings the fortress keeps.
   if (reason === CLOTH_KEPT) {
     const kept = keptDressings(env.readers.has('14') ? env.readers.of<BuildingsReader>('14') : null);

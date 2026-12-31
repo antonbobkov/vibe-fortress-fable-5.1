@@ -71,6 +71,15 @@ describe('T-1886 a squad that comes one by one', () => {
     expect(waits.panel()).not.toContain('one by one');
   });
 
+  it('one in his sickbed is not on the way, and does not count', () => {
+    const f = field('t1886-bed', [[30, 28, 85]]);
+    f.kill(f.ids[0] as EntityId);
+    expect(f.panel()).toContain('one by one');
+    const far = f.w.readers.of<CombatReader>('16').squad(f.ids[0] as EntityId)?.members[2] as EntityId;
+    f.w.game.world.entities.get(far, C.Brain)!.behavior = 'patient';
+    expect(f.panel()).not.toContain('one by one');
+  });
+
   it('two squads sent at the same party count together', () => {
     const f = field('t1886-two', [[80, 78], [22, 20]]);
     f.kill(f.ids[0] as EntityId);

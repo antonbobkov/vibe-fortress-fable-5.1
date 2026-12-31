@@ -21,6 +21,7 @@ import type { Rect } from '@render/cellbuffer';
 import { CARELESS_SAFE_SKILL } from '@systems/combat/constants';
 import { ownWeaponClass } from '@systems/combat/equipment';
 import { gathersFor, nearPrey } from '@systems/combat/muster';
+import { orderNow } from '@systems/combat/squads';
 import { carriesHome, standsBy } from '@systems/combat/stand-by';
 import { waitsAtStair } from '@systems/combat/stair-end';
 import { drillsOnly } from '@systems/combat/ward-call';
@@ -417,6 +418,8 @@ function oneByOne(ctx: PanelContext, squad: SquadWithId): string {
   const steps: number[] = [];
   const squads = new Set<EntityId>();
   for (const s of sent) for (const id of killers(ctx, s)) {
+    // One in his sickbed, or in flight, is not on the way.
+    if (['patient', 'flee', 'retreat'].includes(entities.get(id, C.Brain)?.behavior ?? '')) continue;
     const [a, b] = [entities.get(id, C.Position), entities.get(preyOf(s), C.Position)];
     const way = a === undefined || b === undefined ? -1 : readers.pathing.wayLength(map.index(a.x, a.y, a.z), map.index(b.x, b.y, b.z), 'walker');
     if (way < 0) continue;
@@ -520,12 +523,12 @@ export function modeText(strings: Strings, alert: Alert, mode: SquadWithId['mode
 
 /**
  * The point a squad on duty stands at by its station: a `station` order's point, else the squad's
- * station while it has no other order (16 § Squads, `fixedPost`); null with neither, and for a squad
+ * station while it carries out no other order (16 § Squads, `fixedPost`: a kill order waits on hold); null with neither, and for a squad
  * that is not on duty (off, or training, under a calm alert).
  */
 function stationPoint(squad: SquadWithId, alert: Alert): TileIndex | null {
   if (alert === 'calm' && squad.mode !== 'active') return null;
-  const order = squad.orders[0];
+  const order = orderNow(squad);
   if (order !== undefined) return order.kind === 'station' ? order.tile : null;
   return squad.station;
 }

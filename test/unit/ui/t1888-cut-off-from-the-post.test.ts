@@ -89,6 +89,17 @@ describe('T-1888 squads cut off from their posts', () => {
     expect(f.told().map((l) => l.text)).toEqual(['The Cold Bolts and The Iron Shields cannot get to their posts: the south door is locked. [m] [1] opens it.']);
   });
 
+  it('a squad on hold keeps its post with a kill order given, and is named; one that pursues goes for the kill', () => {
+    const f = hall('t1888-kill');
+    const foe = f.w.spawnCreature('gloam_warrior', f.w.index(100, 44, Z), 'hostile:gloam');
+    f.squads.forEach((squadId, k) => {
+      expect(f.w.game.world.applyCommand({ type: 'SetSquadStance', squadId, stance: k === 0 ? 'hold' : 'pursue' }).ok).toBe(true);
+      expect(f.w.game.world.applyCommand({ type: 'SquadOrder', squadId, order: { kind: 'kill', targetId: foe } }).ok).toBe(true);
+    });
+    f.alarm();
+    expect(f.told().map((l) => l.text)).toEqual(['The Cold Bolts cannot get to its post: the south door is locked. [m] [1] opens it.']);
+  });
+
   it('a fortress loaded under the alert is not told again', () => {
     const f = hall('t1888-load');
     f.alarm();

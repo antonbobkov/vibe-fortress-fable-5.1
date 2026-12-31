@@ -3,7 +3,7 @@
  *
  * `STOP_SAVES=<a.deepholm,b.deepholm> STOP_DAYS=3 STOP_OUT=<file.jsonl> npx vitest run -c vitest.perf.config.ts test/perf/t1889_fight_stops.test.ts`
  *
- * Plays each save on with no order given, the game started again after each stop, and writes each stop: the tick after the save, the
+ * Plays each save on with no order given (but the Hearth alert and every squad on Active with `STOP_HEARTH=1`), the game started again after each stop, and writes each stop: the tick after the save, the
  * line that held the strip and the line's key. The simulation does not hear of the stops, so two builds with the same rules are
  * compared line by line.
  */
@@ -17,6 +17,7 @@ import { SettingsStore } from '@app/settings-store';
 import { TICKS_PER_DAY } from '@core/constants';
 import { loadContent } from '@content/loader';
 import { MemoryStorage } from '@platform/storage';
+import type { CombatReader } from '@systems/combat';
 
 const saves = (process.env['STOP_SAVES'] ?? '').split(',').filter((s) => s !== '');
 const days = Number(process.env['STOP_DAYS'] ?? 3);
@@ -30,6 +31,10 @@ describe.skipIf(saves.length === 0)('T-1889 the stops of a save played on', () =
     game.enterLoaded(await game.host.load(new Uint8Array(readFileSync(file))));
     const start = game.host.headless.tick;
     const stops: { at: number; key: string; text: string }[] = [];
+    if (process.env['STOP_HEARTH'] === '1') {
+      game.host.submit({ type: 'SetAlert', level: 'hearth' });
+      for (const squad of game.host.readers.of<CombatReader>('16').squads()) game.host.submit({ type: 'SetSquadMode', squadId: squad.id, mode: 'active' });
+    }
     game.host.setSpeed(1);
     for (let t = 0; t < days * TICKS_PER_DAY; t += 1) {
       game.host.step(1);

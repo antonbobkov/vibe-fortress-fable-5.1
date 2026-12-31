@@ -10,6 +10,7 @@ import { type ItemsReader, leaveByName } from '@systems/items';
 import { KEPT_FOR_NAME, MATERIAL_KEPT, type RecipeRow, type WorkshopsReader } from '@systems/workshops';
 import { workshopBlockText } from '@ui/messages';
 import { anyMaterialText, materialOptionText, orderMaterials } from '@ui/order-materials';
+import { OrdersPanel } from '@ui/panels/orders';
 import { TestWorld } from '../../scenarios/test-world';
 import { strings } from '../ui/ui-fixture';
 
@@ -51,9 +52,22 @@ describe('T-1890 the deepsilver is spent by name', () => {
     const why = f.reader.isRunnable('forge_breastplate', f.bench).reason;
     expect(why).toBe(`${MATERIAL_KEPT} bar deepsilver ${KEPT_FOR_NAME}`);
     expect(workshopBlockText(f.env, why, f.reader.recipe('forge_breastplate') as RecipeRow)).toBe("Waiting: the deepsilver bar is taken only by an order that names it. Set this order's material to deepsilver to use it.");
+    // A study's trial names no material, so there is nothing to set.
+    expect(workshopBlockText(f.env, why, { ...f.reader.recipe('forge_breastplate') as RecipeRow, id: 'study:plate' })).toBe('Waiting: a trial never takes the deepsilver bar, and too little of anything else is in stock.');
     f.w.step(1_200);
     expect(f.bars('deepsilver')).toBe(6);
     expect(f.reader.isRunnable('forge_breastplate', f.bench, { materialFilter: 'deepsilver' } as never).runnable).toBe(true);
+  });
+
+  it('with too little of it to do with it alone, naming it would not help: the order waits for bars', () => {
+    const f = forge('t1890-few', 3, 1);
+    f.order({});
+    const recipe = f.reader.recipe('forge_breastplate') as RecipeRow;
+    const why = f.reader.isRunnable('forge_breastplate', f.bench).reason;
+    expect(recipe.inputs[0]?.count).toBe(4);
+    expect(why).toBe('waiting for bar');
+    expect(workshopBlockText(f.env, why, recipe)).toContain('1');
+    expect(workshopBlockText(f.env, why, recipe)).not.toContain('deepsilver');
   });
 
   it('the order says so while the hall holds some, and the list marks it', () => {
@@ -61,6 +75,8 @@ describe('T-1890 the deepsilver is spent by name', () => {
     const options = orderMaterials(f.env, f.reader.recipe('forge_breastplate') as RecipeRow);
     expect(anyMaterialText(strings, options)).toBe('any material but deepsilver');
     expect(options.filter((o) => o.id === 'deepsilver').map((o) => materialOptionText(strings, o))).toEqual(['deepsilver (6) · only by name']);
+    // Add order reads as the order will.
+    expect(new OrdersPanel().pickerMaterialText(f.env, f.reader.recipe('forge_breastplate') as RecipeRow)).toBe('any material but deepsilver');
     const g = forge('t1890-none', 0, 6);
     expect(anyMaterialText(strings, orderMaterials(g.env, g.reader.recipe('forge_breastplate') as RecipeRow))).toBe('any material');
   });

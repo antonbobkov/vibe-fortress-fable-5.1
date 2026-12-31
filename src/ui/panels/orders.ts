@@ -1546,9 +1546,10 @@ export class OrdersPanel {
     const recipe = order.materialFilter === null || order.materialFilter === '' ? this.reader(ctx)?.recipe(order.recipe) : undefined;
     return recipe === undefined || recipe.transform === true ? this.materialName(ctx, order.materialFilter) : anyMaterialText(ctx.strings, orderMaterials(ctx, recipe));
   }
-  /** The picker's material in words, with what the store holds of it: "lanternwood (12)". */
+  /** The picker's material in words, with what the store holds of it: "lanternwood (12)"; with none chosen, as the order will read. */
   pickerMaterialText(ctx: PanelContext, recipe: RecipeRow | undefined): string {
     const id = this.picker.material;
+    if (id === '' && recipe !== undefined && recipe.transform !== true) return anyMaterialText(ctx.strings, this.materialOptions(ctx, recipe));
     const option = id === '' || recipe === undefined ? undefined : this.materialOptions(ctx, recipe).find((o) => o.id === id);
     return option === undefined ? this.materialName(ctx, id) : materialOptionText(ctx.strings, option);
   }

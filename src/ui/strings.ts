@@ -3727,6 +3727,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.block.material_kept_idea': "Waiting: the {material} {item} is kept for {recipe}, an inspired dwarf's idea. Set this order's material to {material} to take it anyway.",
   'ui.block.material_kept_study': "Waiting: the {material} {item} is kept for {recipe}, which is being studied. Set this order's material to {material} to take it anyway.",
   'ui.block.material_kept': "Waiting: the {material} {item} is kept for the {recipe} order. Set this order's material to {material} to take it anyway.",
+  'ui.block.material_by_name_trial': "Waiting: a trial never takes the {material} {item}, and too little of anything else is in stock.",
   'ui.block.material_by_name': "Waiting: the {material} {item} is taken only by an order that names it. Set this order's material to {material} to use it.",
   'ui.block.cloth_kept': "Waiting: the last {kept} cloth and bandages are kept to bandage wounds ({n} cloth in stock). Weave more cloth or lower a hospital's cloth supply; a bed can be stuffed with straw or wool instead.",
   'ui.block.cloth_kept_twin': 'Waiting: the last {kept} cloth and bandages are kept to bandage wounds ({n} cloth in stock). Order {recipe} instead, which takes no cloth.',

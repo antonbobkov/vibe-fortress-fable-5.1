@@ -2092,7 +2092,7 @@ export class AnnouncementLog {
     const focus = focusOf({ type: 'AttackResolved', defenderId: defender, attackerId: attacker } as unknown as GameEvent, readers);
     const party = readers.entities.get(foe, C.Hostile)?.partyId ?? 0;
     const guard = atPost(readers, ours) ? focus ?? null : null;
-    const before = open === null ? this.fightWith(foe, party, tick) : undefined;
+    const before = open === null ? this.foughtBefore(foe, party, ours, tick) : undefined;
     const fight: Engagement = open ?? { line: { tick, severity: 'alert', text: '', count: 1 }, ours: [], foes: [], last: tick, where: '', cavern: 0, tail: '', since: tick,
       at: null, parties: new Set(), fight: before?.fight ?? (this.fights += 1), told: before?.told ?? {}, guarded: guard };
     if (party !== 0) fight.parties.add(party);
@@ -2153,18 +2153,24 @@ export class AnnouncementLog {
     return { ...this.done(fight.line), ...(news || fight.line.severity !== 'danger' ? {} : { held: true as const }) };
   }
 
-  /** The latest engagement of the last day with a foe, or with one of its party; undefined without one. */
-  private fightWith(foe: number, party: EntityId, tick: number): Engagement | undefined {
-    return this.engagements.filter((f) => tick - f.last <= FIGHT_QUIET_TICKS && ((party !== 0 && f.parties.has(party)) || f.foes.some((x) => x.id === foe))).pop();
+  /**
+   * The engagement of the last day that a blow after a quiet goes on with: a raiding party's or raider's, or one of the same two. A beast of the caverns
+   * or the Deep that comes on somebody else of ours by then begins a new fight: he is in danger, and nobody has been told.
+   */
+  private foughtBefore(foe: number, party: EntityId, ours: number, tick: number): Engagement | undefined {
+    return this.engagements.filter((f) => tick - f.last <= FIGHT_QUIET_TICKS
+      && ((party !== 0 && f.parties.has(party)) || f.foes.some((x) => x.id === foe && (!x.deep || f.ours.some((o) => o.id === ours))))).pop();
   }
 
   /**
    * The fight a dwarf of ours died in (24 § Announcements and the log, Deaths in a fight), by its number: the latest of the last day that names it, else
-   * the one its killer is in; null for none.
+   * the one its killer or one of his party is in, else, of one who bled to death of a wound no line knows of, the latest; null for none.
    */
   fightOf(id: number, killer: number, readers: ReaderSet, tick: number): number | null {
-    const own = this.engagements.filter((f) => tick - f.last <= FIGHT_QUIET_TICKS && f.ours.some((x) => x.id === id)).pop();
-    return (own ?? this.fightWith(killer, readers.entities.get(killer, C.Hostile)?.partyId ?? 0, tick))?.fight ?? null;
+    const late = this.engagements.filter((f) => tick - f.last <= FIGHT_QUIET_TICKS);
+    const party = readers.entities.get(killer, C.Hostile)?.partyId ?? 0;
+    return (late.filter((f) => f.ours.some((x) => x.id === id)).pop()
+      ?? late.filter((f) => f.foes.some((x) => x.id === killer) || (party !== 0 && f.parties.has(party))).pop() ?? late.pop())?.fight ?? null;
   }
 
   /** One of the open engagement has died: its line counts the living and names the dead (T-1783). */

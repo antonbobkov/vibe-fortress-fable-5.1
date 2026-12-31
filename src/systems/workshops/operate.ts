@@ -502,8 +502,10 @@ export class WorkshopOperator {
         // § Materials kept for orders: one that the units kept for another order would fill names them.
         const whole = this.inputFilter(recipe, input, order, false);
         if (whole === null || this.items.countAvailable(whole) < input.count) return `waiting for ${input.match}`;
-        // Of one material: what is left out is asked of all of them, for none of the rest may have units enough.
-        const loose = input.sameMaterial === true ? this.inputFilter(recipe, input, order, true, false) : filter;
+        // Units of one material, and the only one with enough of them is spent by name alone: asked of all of them.
+        const all = input.sameMaterial === true ? this.inputFilter(recipe, input, order, true, false) : null;
+        const byName = all?.excludeMaterialIds?.some((m) => BY_NAME_MATERIALS.includes(this.ctx.registry.table<MaterialRow>('materials').byIndex(m)?.id ?? '')) === true;
+        const loose = byName ? all : filter;
         const kept = loose?.excludeMaterialIds;
         if (loose !== null && kept !== undefined) {
           const unkept = { ...loose };
@@ -512,6 +514,8 @@ export class WorkshopOperator {
             const material = kept.find((m) => this.items.countAvailable({ ...unkept, materialId: m }) > 0) ?? kept[0] as number;
             const materialId = this.ctx.registry.table<MaterialRow>('materials').byIndex(material)?.id ?? '';
             const keeper = this.keptMaterials(recipe, whole, order).get(material)?.recipe ?? (BY_NAME_MATERIALS.includes(materialId) ? KEPT_FOR_NAME : '');
+            // Too little of it to do with it alone: naming it would not help.
+            if (keeper === KEPT_FOR_NAME && this.items.countAvailable({ ...unkept, materialId: material }) < input.count) return `waiting for ${input.match}`;
             return `${MATERIAL_KEPT} ${input.match} ${materialId} ${keeper}`;
           }
         }
