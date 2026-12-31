@@ -37,3 +37,4 @@ Dead more than without the rule, five moments of one hall (Goldstair), three pla
 | crawlers stay out | +12.7 [-2.9, 37.1] | +11.5 [-0.3, 31.9] | -2.7 [-8.6, 1.7] | -0.8 [-3.2, 1.4] |
 | Maw only | not played | +0.3 [-2.6, 3.7] | not played | the same: no alert |
 
+The rule as it is now, six plays each (run 52900522209): -2.0 [-5.2, -0.3] at level 2 and -0.7 [-1.9, 0.2] at level 4. In all 66 plays with it the hall was told that the door holds them, and no door was struck.
