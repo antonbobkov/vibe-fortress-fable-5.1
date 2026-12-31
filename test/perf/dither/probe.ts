@@ -140,6 +140,18 @@ const done0 = new Set(['MealEaten', 'DrankWater', 'DrankAlcohol', 'DrankFromPlan
 const queue = g.world.events as any; const emit = queue.emit.bind(queue);
 queue.emit = (ev: any) => { if (done0.has(ev.type)) ends.add(ev.id ?? ev.workerId); return emit(ev); };
 const abouts = g.world.readers.has('18') ? g.world.readers.of<any>('18') : null;
+/** Mode `shut`: every third door locked, the ground of every fifth door forbidden, every fourth loose thing forbidden, every squad on duty. */
+let shut = 0;
+const shutUp = (): void => {
+  const b = g.world.readers.of<any>('14'); const table = g.registry.table<any>('buildings');
+  const doors = e.with(C.Building).filter((id) => { const row = table.byIndex((e.get(id, C.Building) as any).type); return /door/.test(String(row?.id)) && b.mechanismState(id) !== undefined; });
+  doors.forEach((id, n) => {
+    if (n % 3 === 0 && send({ type: 'SetDoorMode', buildingId: id, mode: 'locked' }).ok) shut += 1;
+    if (n % 5 === 1) { if (send({ type: 'SetTraffic', tiles: (e.get(id, C.Building) as any).footprint, mode: 'forbidden' }).ok) shut += 1; }
+  });
+  e.with(C.Item).filter((id) => { const it = e.get(id, C.Item) as any; return it.carriedBy === 0 && it.containerId === 0; }).forEach((id, n) => { if (n % 4 === 0 && send({ type: 'ForbidItem', itemId: id, on: true }).ok) shut += 1; });
+  for (const id of e.with(C.Squad)) if (send({ type: 'SetSquadMode', squadId: id, mode: 'active' }).ok) shut += 1;
+};
 let alarms = 0; let kept = 0; let dwarfTicks = 0; let failed = 0;
 const was = (g.world.fortress as any).alert;
 const began = performance.now();
@@ -147,6 +159,7 @@ for (let k = 0; k < Number(ticksArg); k += 1) {
   if (mode !== 'plain' && k === 100) { if (send({ type: 'SetAlert', level: 'hearth' }).ok) alarms += 1; }
   if ((mode === 'hearth' && k === 1300) || (mode === 'keep' && k === 700)) send({ type: 'SetAlert', level: 'calm' });
   if (mode === 'keep' && k % 50 === 10) for (const c of [1, 2, 3]) if (abouts?.aboutInCavern?.(c).length > 0 && !abouts.keptOutOf().includes(c) && send({ type: 'KeepOutOfCavern', cavern: c, on: true }).ok) kept += 1;
+  if (mode === 'shut' && k === 10) shutUp();
   ends.clear();
   try { g.step(1); } catch (x) { failed += 1; console.log('THROWN', String(x)); break; }
   tick = g.world.calendar.tick;
@@ -179,7 +192,7 @@ closed.push(...chains.values());
 const top = (r: Map<string, number>): string => [...r].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
 const story = closed.filter((c) => c.n >= 3 && c.gain <= 0);
 const row = {
-  side, save: basename(path, '.deepholm'), mode, ticks: tick - start0, dwarfTicks, dwarves: e.with(C.Labors).length, alert: was, alarms, kept, failed, ms: Math.round(performance.now() - began),
+  side, save: basename(path, '.deepholm'), mode, ticks: tick - start0, dwarfTicks, dwarves: e.with(C.Labors).length, alert: was, shut, alarms, kept, failed, ms: Math.round(performance.now() - began),
   count: Object.fromEntries(count), refused: [...refused].map(([k, r]) => ({ k, runs: r.n, ticks: r.n, who: r.who.size, eg: [r.eg] })).sort((a, b) => b.ticks - a.ticks),
   groups: [...groups.values()].map((r) => ({ ...r, who: r.who.size })).sort((a, b) => b.ticks - a.ticks || b.drops - a.drops),
   chains: story.map((c) => ({ kind: c.kind, reason: top(c.reasons), n: c.n, ticks: c.ticks, who: c.who.size, span: c.last - c.first, eg: c.eg })).sort((a, b) => b.ticks - a.ticks).slice(0, 400),
