@@ -322,6 +322,7 @@ export const LITERAL_ALLOWED = new Map([
   ['src/ui/barrows.ts', ['Designate']],
   ['src/ui/dig-ways.ts', ['Designate']],
   ['src/ui/left-out.ts', ['Designate']],
+  ['src/ui/undo.ts', ['Designate']],
   ['src/ui/panels/designate.ts', ['Designate']],
   ['src/ui/panels/rooms.ts', ['Designate']],
   ['src/app/playground.ts', ['Designate']],

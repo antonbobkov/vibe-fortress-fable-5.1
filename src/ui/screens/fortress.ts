@@ -45,6 +45,7 @@ import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
 import { type BatchReach, besideDeepWater, besideMagma, boxLevels, boxTiles, type DesignatePlan, DesignateTool, doorsAboutToOpen, drawDesignatePanel, fortressReach, letsMagmaOut, letsWaterIn, priorityWithWord, rampTopped, rectTiles, stairOverAir, type TilePoint } from '../panels/designate';
+import { workedOut } from '../known-ore';
 import { marksOn, takeBack, trafficOn, UndoHistory } from '../undo';
 import { ideaOf } from '../inspiration';
 import { harvestOf } from '../panels/units-harvest';
@@ -814,6 +815,8 @@ export class FortressScreen implements Screen {
     if (lastOfFirst !== null) this.log.append('note', this.strings.get('announce.last_of_first', { name: lastOfFirst }), readers.calendar.tick, undefined, undefined, 'announce.last_of_first');
     // T-1827: who sits there by now; and stone too good for what comes.
     this.log.followEvening(readers);
+    // 03 § Discovery, The last of an ore.
+    for (const out of workedOut(events, readers, this.host.registry)) this.log.append('note', this.strings.get('announce.vein_worked_out', { ore: out.ore }), readers.calendar.tick, out.tile, undefined, 'announce.vein_worked_out');
     if (events.some((event) => event.type === 'TradeCompleted')) this.log.fineStoneNote(readers, readers.calendar.tick);
     // The same section, Quiet weeks: once all else of the hour is told, and only if there was nothing of anybody.
     if (events.some((event) => event.type === 'HourPassed')) {

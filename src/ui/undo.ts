@@ -130,7 +130,11 @@ export function takeBack(ctx: PanelContext, deed: Exclude<Deed, { kind: 'room' }
       const again = deed.marks.map((m) => ({ ...m, tiles: m.tiles.filter((i) => map.designationAt(i) === Designation.None &&
         ((map.flagsAt(i) & TileFlag.Discovered) === 0 || m.designation === Designation.Harvest || may(i, m.designation))) })).filter((m) => m.tiles.length > 0);
       if (again.length === 0) return 'gone';
-      return { commands: again.map((m) => (m.designation === Designation.Harvest ? { type: 'DesignateHarvest', tiles: m.tiles } : { type: 'Designate', tiles: m.tiles, kind: m.designation, priority: m.priority })),
+      const mark = ({ designation, priority, tiles }: MarksWere): Command => {
+        if (designation === Designation.Harvest) return { type: 'DesignateHarvest', tiles };
+        return { type: 'Designate', tiles, kind: designation, priority };
+      };
+      return { commands: again.map(mark),
         text: s.get('ui.undo.marked_again', { n: again.reduce((sum, m) => sum + m.tiles.length, 0) }) };
     }
     case 'zone':

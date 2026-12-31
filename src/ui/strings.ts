@@ -3020,6 +3020,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.status.stocked': 'stocked ({n})',
   'ui.orders.status.stocked_empty': 'stocked ({n} empty of {all})',
   'ui.orders.status.waiting': 'waiting for {item} ({n})',
+  'ui.orders.status.ore_unknown': 'no {ore} known: dig for more',
   'ui.orders.status.cloth_kept': 'cloth kept for wounds ({n})',
   'ui.orders.status.food_kept': 'food kept for eating ({n})',
   'ui.orders.status.idea': 'after {name}',
@@ -3724,6 +3725,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.reject.not_found.SetDesignationPriority': 'some of those tiles are no longer designated',
   // A workshop's waiting line (`12` § Operation 3: "waiting for <input>"; D-U4).
   'ui.block.waiting_for': 'Waiting for {item} ({n} available)',
+  'ui.block.ore_unknown': 'Waiting for {item} ({n} available). No {ore} known: dig for more',
   // T-1443: an input the recipe takes only of some materials (brew: brewable plants).
   // A container its output goes into: a barrel that holds drink is no barrel for the next brew.
   'ui.block.waiting_for_container': 'Waiting for an {item} ({n}, all in use)',
@@ -5016,6 +5018,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.water_overhead': 'There is water over ({x},{y},z{z}). Its bed holds, so leave it whole.',
   'announce.water_struck': '{dwarf} has dug into deep water at ({x},{y},z{z}), and it is running in.',
   'announce.vein_found': '{dwarf} has found {material}.',
+  // 03 § Discovery, The last of an ore.
+  'announce.vein_worked_out': 'That was the last {ore} we know of. Dig to look for more.',
   'announce.vein_seen': '{material} has been seen at ({x},{y},z{z}).',
   'announce.first_fossil': '{dwarf} has found the bones of something old.',
   'announce.charge_packed': '{dwarf} has packed a charge at ({x},{y},z{z}). The fuse waits until everyone is clear.',
