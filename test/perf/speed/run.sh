@@ -21,7 +21,7 @@ for ((p = 0; p < ${PASSES:-4}; p++)); do
     case $PART in
       ticks) node "$ROOT/../$n.mjs" "$f" "$m" "${TICKS:-2000}" "$n" "$p" "$OUT/ticks.jsonl" || FAIL=1 ;;
       page) timeout 400 node test/perf/speed/page.mjs "$ROOT/../dist-$n" "$f" "$m" "${TICKS:-600}" "$n" "$p" "$OUT/page.jsonl" || FAIL=1 ;;
-      screens) echo "== $n $p $s"; ONLY=${ONLY:-map,units,stocks,orders,military,threats} PASSES=2 node test/perf/slow-screens.mjs "$ROOT/../dist-$n" "$f" "$OUT/screens-$n-$s-$p.json" graphics || FAIL=1 ;;
+      screens) echo "== $n $p $s"; ONLY=${ONLY:-map,units,stocks,orders,military,threats} PASSES=${EACH:-2} node test/perf/slow-screens.mjs "$ROOT/../dist-$n" "$f" "$OUT/screens-$n-$s-$p.json" graphics || FAIL=1 ;;
     esac
   done; done; done
 done

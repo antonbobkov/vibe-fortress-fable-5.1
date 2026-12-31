@@ -20,7 +20,7 @@ const send = (g: HeadlessGame, cmd: object): unknown => g.world.applyCommand(cmd
 function begin(g: HeadlessGame): number {
   if (mode === 'calm') send(g, { type: 'SetAlert', level: 'calm' });
   let doors = 0;
-  if (mode === 'doors') for (const id of g.world.entities.with(C.Building)) {
+  if (mode === 'doors' || mode === 'drill') for (const id of g.world.entities.with(C.Building)) {
     const b = g.world.entities.get(id, C.Building);
     if (b === undefined || b.state !== 'built') continue;
     const tags = g.registry.table<{ id: string; tags: readonly string[] }>('buildings').byId((b as unknown as { type: string }).type)?.tags ?? g.registry.table<{ id: string; tags: readonly string[] }>('buildings').byIndex((b as unknown as { type: number }).type)?.tags ?? [];
@@ -29,6 +29,8 @@ function begin(g: HeadlessGame): number {
   return doors;
 }
 function at(g: HeadlessGame, k: number): void {
+  // drill: an alarm of 700 ticks every 1,500, for the hashes.
+  if (mode === 'drill') { if (k % 1500 === 100) send(g, { type: 'SetAlert', level: 'hearth' }); if (k % 1500 === 800) send(g, { type: 'SetAlert', level: 'calm' }); return; }
   if (mode !== 'hearth' && mode !== 'doors') return;
   if (k === 0) send(g, { type: 'SetAlert', level: 'calm' });
   if (k === 100) send(g, { type: 'SetAlert', level: 'hearth' });
