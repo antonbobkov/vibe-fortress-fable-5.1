@@ -162,18 +162,22 @@ function drawLayers(def: SpriteDef, facing: number, anim: string, frame: number,
 
 /** The bounds of a raster's drawn pixels (any coverage); 0 × 0 at the top left when none is drawn. */
 export function drawnBounds(r: Raster): FrameCut {
-  let x0 = r.width;
-  let y0 = r.height;
+  const { width, height, data } = r;
+  let x0 = width;
+  let y0 = height;
   let x1 = -1;
   let y1 = -1;
-  for (let y = 0; y < r.height; y += 1) {
-    for (let x = 0; x < r.width; x += 1) {
-      if ((r.data[(y * r.width + x) * 4 + 3] as number) === 0) continue;
-      if (x < x0) x0 = x;
-      if (x > x1) x1 = x;
-      if (y < y0) y0 = y;
-      y1 = y;
-    }
+  for (let y = 0; y < height; y += 1) {
+    const row = y * width * 4 + 3;
+    // Its first drawn pixel, and its last from the right as far as the widest row so far.
+    let x = 0;
+    while (x < width && data[row + x * 4] === 0) x += 1;
+    if (x === width) continue;
+    if (x < x0) x0 = x;
+    if (y < y0) y0 = y;
+    y1 = y;
+    for (x = width - 1; x > x1 && data[row + x * 4] === 0;) x -= 1;
+    if (x > x1) x1 = x;
   }
   return x1 < 0 ? { x: 0, y: 0, w: 0, h: 0 } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }

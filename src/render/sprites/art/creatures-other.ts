@@ -362,20 +362,29 @@ function cast(r: Raster, model: Model, v: View, anchor: Point, ctx: SpriteDrawCo
     const dd = apply(N, [0, C, S]);
     const A = dd[0] * dd[0] + dd[1] * dd[1] + dd[2] * dd[2];
     const box = boxOf(v, p);
-    for (let py = Math.floor(anchor.y + box.y0) - 1; py <= Math.ceil(anchor.y + box.y1); py += 1) {
-      for (let px = Math.floor(anchor.x + box.x0) - 1; px <= Math.ceil(anchor.x + box.x1); px += 1) {
-        const X = px + 0.5 - anchor.x;
-        const q = py + 0.5 - anchor.y;
-        const o = apply(N, [X - cc[0], q / S - cc[1], -cc[2]]);
-        const B = 2 * (o[0] * dd[0] + o[1] * dd[1] + o[2] * dd[2]);
-        const Cq = o[0] * o[0] + o[1] * o[1] + o[2] * o[2] - 1;
+    const yEnd = Math.min(cv.h - 1, Math.ceil(anchor.y + box.y1));
+    const xStart = Math.max(0, Math.floor(anchor.x + box.x0) - 1);
+    const xEnd = Math.min(cv.w - 1, Math.ceil(anchor.x + box.x1));
+    const P2 = -cc[2];
+    for (let py = Math.max(0, Math.floor(anchor.y + box.y0) - 1); py <= yEnd; py += 1) {
+      const q = py + 0.5 - anchor.y;
+      const P1 = q / S - cc[1];
+      for (let px = xStart; px <= xEnd; px += 1) {
+        const P0 = px + 0.5 - anchor.x - cc[0];
+        const o0 = N[0] * P0 + N[1] * P1 + N[2] * P2;
+        const o1 = N[3] * P0 + N[4] * P1 + N[5] * P2;
+        const o2 = N[6] * P0 + N[7] * P1 + N[8] * P2;
+        const B = 2 * (o0 * dd[0] + o1 * dd[1] + o2 * dd[2]);
+        const Cq = o0 * o0 + o1 * o1 + o2 * o2 - 1;
         const disc = B * B - 4 * A * Cq;
         if (disc < 0) continue;
         const t = (-B + Math.sqrt(disc)) / (2 * A);
         const d = (q / S) * C + t * dirD;
+        // Behind what is there: its light is not wanted. A limb is a chain of balls, most of each inside the next.
+        if (d <= (cv.depth[py * cv.w + px] as number)) continue;
         let light = p.tone;
         if (!p.glow) {
-          const u: V3 = [o[0] + t * dd[0], o[1] + t * dd[1], o[2] + t * dd[2]];
+          const u: V3 = [o0 + t * dd[0], o1 + t * dd[1], o2 + t * dd[2]];
           const n = apply(NT, u);
           const len = Math.hypot(n[0], n[1], n[2]) || 1;
           light = p.tone * faceLight([n[0] / len, n[1] / len, n[2] / len], v.back);
