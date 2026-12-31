@@ -28,8 +28,29 @@ export function gathersFor(entities: Pick<EntityStore, 'get'>, prey: EntityId): 
   return party?.purpose !== 'beast' && party?.state === 'loiter';
 }
 
+/**
+ * § Squads, gathering first (T-1902): whether those sent to this creature meet before they set out, and not within its sight: a monster
+ * of the caverns seeks out whoever comes near it, so the first within its sight would fight alone.
+ */
+export function gathersFirst(entities: Pick<EntityStore, 'get'>, prey: EntityId): boolean {
+  return entities.get(prey, C.Hostile)?.role === 'cavern_monster';
+}
+
+/** Whether a foe goes for anybody of the hall, a dwarf or a beast of ours: whoever waits for others waits no longer. */
+export function foeGoesForOurs(entities: Pick<EntityStore, 'get' | 'alive'>, targets: Pick<TargetManager, 'targets'>): boolean {
+  const ours = (id: EntityId): boolean => entities.get(id, C.Creature)?.faction === 'fortress';
+  return [...targets.targets].some(([foe, target]) => entities.alive(foe) && !ours(foe) && ours(target));
+}
+
+/** Whether a squad that gathers waits for this member: on duty and up; not one asleep or in his sickbed, nor one in flight. */
+export function waitsFor(entities: Pick<EntityStore, 'get'>, id: EntityId): boolean {
+  const brain = entities.get(id, C.Brain);
+  if (entities.get(id, C.Soldier)?.onDuty !== true || entities.get(id, C.Body)?.conscious === false) return false;
+  return !(brain?.behavior === 'flee' || brain?.behavior === 'retreat' || brain?.behavior === 'patient' || (brain?.behavior === 'need' && brain.activity === 'sleep'));
+}
+
 /** Whether a creature can strike anybody now: it is conscious, and its kind has a blow to give. */
-function couldHurt(ctx: TickContext, id: EntityId): boolean {
+export function couldHurt(ctx: TickContext, id: EntityId): boolean {
   const entities = ctx.world.entities;
   if (entities.get(id, C.Body)?.conscious === false) return false;
   return entities.has(id, C.Equipment) || (ctx.registry.table<{ id: string; attacks?: readonly unknown[] }>('creatures').byIndex(entities.get(id, C.Creature)?.species ?? 0)?.attacks?.length ?? 1) > 0;
@@ -60,8 +81,7 @@ export function stepMuster(ctx: TickContext, squad: Squad, prey: EntityId, targe
   for (const id of squad.members) {
     const q = entities.get(id, C.Position);
     const brain = entities.get(id, C.Brain);
-    if (q === undefined || entities.get(id, C.Soldier)?.onDuty !== true || entities.get(id, C.Body)?.conscious === false) continue;
-    if (brain?.behavior === 'flee' || brain?.behavior === 'retreat' || brain?.behavior === 'patient' || (brain?.behavior === 'need' && brain.activity === 'sleep')) continue;
+    if (q === undefined || !waitsFor(entities, id)) continue;
     if (brain?.behavior !== 'need' && nearPrey(entities, id, prey)) here.push(id);
     else if (entities.get(prey, C.Motion)?.movementClass === 'flier' || walksTo(ctx.readers, entities, id, map.index(q.x, q.y, q.z), to)) {
       away += 1;
@@ -70,9 +90,7 @@ export function stepMuster(ctx: TickContext, squad: Squad, prey: EntityId, targe
   }
   if (here.length === 0 || (was === undefined && away === 0)) return null;
   const since = was?.since ?? ctx.tick;
-  const ours = (id: EntityId): boolean => entities.get(id, C.Creature)?.faction === 'fortress';
-  const attacked = [...targets.targets].some(([foe, target]) => entities.alive(foe) && !ours(foe) && ours(target));
-  if (away === 0 || attacked || ctx.tick - since >= MUSTER_WAIT_TICKS * (coming ? 2 : 1)) {
+  if (away === 0 || foeGoesForOurs(entities, targets) || ctx.tick - since >= MUSTER_WAIT_TICKS * (coming ? 2 : 1)) {
     squad.muster = { targetId: prey, since, closed: true };
     return null;
   }

@@ -21,7 +21,8 @@ import { shotAtSquads, stepCover, type Posted } from './cover';
 import { foeAtEnd, foesOnStairs, pastEnd, spreadsOut, stepStairEnd, type Climber } from './stair-end';
 import { isCreatureHostile, isGuest } from './factions';
 import { attackersOfTheHall, stepRescue } from './rescue';
-import { gathersFor, nearPrey, stepMuster } from './muster';
+import { stepGather } from './gather';
+import { gathersFirst, gathersFor, nearPrey, stepMuster } from './muster';
 import { bringKillForward } from './kill-queue';
 import { goesToComrades, stepToComrades, type ToComrade } from './to-comrade';
 import { goesToFinish, stepFinish } from './finish';
@@ -460,7 +461,9 @@ export function squadOrder(
       const near = sent.filter((m) => nearPrey(entities, m, first.targetId)).length;
       const waits = near > 0 && near < sent.length && gathersFor(entities, first.targetId) &&
         !(squad.muster?.targetId === first.targetId && squad.muster.closed === true);
-      for (const m of sent) targets.setTarget(m, waits ? 0 : first.targetId);
+      // § Squads, gathering first: before a monster of the caverns the squad's next step says where they meet, or that they go at once.
+      const gathers = squad.gather?.closed !== true && gathersFirst(entities, first.targetId);
+      for (const m of sent) targets.setTarget(m, waits || gathers ? 0 : first.targetId);
     }
     emit({ type: 'SquadOrderIssued', squadId, order });
     return OK;
@@ -696,6 +699,19 @@ export function stepSquads(
       followsSquad(entities, m) && entities.get(m, C.Body)?.conscious !== false && !entities.has(m, C.Patient) && targets.targetOf(m) === 0 && goesToKill(entities, ctx.registry, m, ctx.readers));
   }), targets);
 
+  /** Whether a squad's kill order waits while its creature is out of sight of the comrade it stands by. */
+  const killWaitsFor = (squad: Squad, prey: EntityId): boolean => {
+    const hurt = squad.standBy === undefined || squad.standBy.over === true ? 0 : squad.standBy.memberId;
+    return hurt !== 0 && !nearPrey(entities, hurt, prey);
+  };
+  // § Squads, gathering first: where those sent to a monster of the caverns meet before they set out.
+  const gathering = stepGather(ctx, entities.with(C.Squad).flatMap((squadId) => {
+    const squad = entities.get(squadId, C.Squad);
+    const order = squad === undefined ? undefined : orderNow(squad);
+    if (squad?.gather !== undefined && order?.kind !== 'kill') delete squad.gather;
+    return squad === undefined || order?.kind !== 'kill' || !entities.alive(order.targetId) || caged(entities, order.targetId) || killWaitsFor(squad, order.targetId) ? [] : [{ squadId, squad, prey: order.targetId }];
+  }), targets, (point, count) => stationPosts(ctx, point, count, false));
+
   // § Squads, the end of a stair: a rule of the hall, as going to a comrade is.
   const onStairs = toComrades ? foesOnStairs(ctx) : [];
 
@@ -735,8 +751,9 @@ export function stepSquads(
     // § Squads, going together: who is within sight of a kill order's creature and holds back for the others.
     // § Squads, standing by the wounded: a kill order waits while its creature is out of his sight.
     const wounded = squad.standBy === undefined || squad.standBy.over === true ? 0 : squad.standBy.memberId;
-    const killWaits = wounded !== 0 && currentOrder?.kind === 'kill' && !nearPrey(entities, wounded, currentOrder.targetId);
-    const waiting = currentOrder?.kind === 'kill' && !killWaits ? stepMuster(ctx, squad, currentOrder.targetId, targets) : null;
+    const killWaits = currentOrder?.kind === 'kill' && killWaitsFor(squad, currentOrder.targetId);
+    const gathers = currentOrder?.kind === 'kill' && squad.gather?.targetId === currentOrder.targetId && squad.gather.closed !== true;
+    const waiting = currentOrder?.kind === 'kill' && !killWaits && !gathers ? stepMuster(ctx, squad, currentOrder.targetId, targets) : null;
     if (currentOrder?.kind !== 'kill' && squad.muster !== undefined) delete squad.muster;
 
     // § Squads, giving ground: where a squad on hold stands while a foe it cannot answer shoots at it.
@@ -768,8 +785,9 @@ export function stepSquads(
         if (pos === undefined || soldier?.onDuty !== true || soldier.duel !== undefined || entities.get(m, C.Body)?.conscious === false || !followsSquad(entities, m)) continue;
         if (wounded !== 0 && standsBy(ctx.readers, squad, m)) continue;
         const tile = map.index(pos.x, pos.y, pos.z);
-        const goesFor = targets.targetOf(m) !== 0 ? targets.targetOf(m) : currentOrder?.kind === 'kill' ? currentOrder.targetId : currentOrder?.kind === 'follow' ? currentOrder.dwarfId : 0;
-        const to = comrades.tiles.get(m) ?? (goesFor !== 0 ? undefined : fixedPost(ctx, squadId, squad, m, tile, alert, currentOrder));
+        const meets = gathers ? gathering.get(m) : undefined;
+        const goesFor = targets.targetOf(m) !== 0 ? targets.targetOf(m) : meets !== undefined ? 0 : currentOrder?.kind === 'kill' ? currentOrder.targetId : currentOrder?.kind === 'follow' ? currentOrder.dwarfId : 0;
+        const to = comrades.tiles.get(m) ?? meets ?? (goesFor !== 0 ? undefined : fixedPost(ctx, squadId, squad, m, tile, alert, currentOrder));
         const toward = goesFor !== 0 ? entities.get(goesFor, C.Position)?.z : to === undefined || to === null ? undefined : map.zOf(to);
         if (toward !== undefined && toward !== pos.z) climbers.push({ id: m, tile, toward });
         else if (targets.targetOf(m) !== 0) {
@@ -859,6 +877,12 @@ export function stepSquads(
       // Kill order takes precedence. A target out of perception is walked toward, since the
       // targeting of 16 drops a target beyond perception (§ Squads).
       if (currentOrder && currentOrder.kind === 'kill' && !(stands && killWaits) && entities.alive(currentOrder.targetId)) {
+        const meets = gathers ? gathering.get(m) : undefined;
+        if (meets !== undefined) {
+          if (meets === tileM) ctx.world.services.movement?.stopWalking(m);
+          else ctx.world.services.movement?.walkTo(m, meets, 'combat', ctx);
+          continue;
+        }
         if (waiting?.has(m) === true) {
           ctx.world.services.movement?.stopWalking(m);
           continue;
