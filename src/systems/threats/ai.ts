@@ -1699,7 +1699,11 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
 
   if (P && P.state === 'loiter') {
     if (canLootItem(m, P, ctx)) {
-      const lootItem = findUnattendedItemWithinRadius(pos, LOOT_RADIUS, ctx, P);
+      // One on his way to a thing goes on to it: from a step up or down he sees nothing of it, and would turn back to his place.
+      const bound = ctx.world.services.movement?.walkTarget(m) ?? -1;
+      const onWay = bound >= 0 && bound !== pos && chebyshevDist(pos, bound, ctx.world.map) <= LOOT_RADIUS && ctx.readers.pathing.reachable(pos, bound, 'walker')
+        ? findUnattendedItemWithinRadius(bound, 0, ctx, P) : 0;
+      const lootItem = onWay !== 0 ? onWay : findUnattendedItemWithinRadius(pos, LOOT_RADIUS, ctx, P);
       if (lootItem !== 0) {
         let itemTile = -1;
         if (ctx.readers.has('13')) {

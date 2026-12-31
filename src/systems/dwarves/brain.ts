@@ -1888,7 +1888,9 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
     const threatGone = threatId === 0 || !ctx.world.entities.alive(threatId) || !threatPos || !myPos ||
       (host.threatTile !== undefined && host.threatTile(id) < 0) ||
       // 27 § The muster, *A foe on the way*: one of a raid runs no farther than out of its sight.
-      (raidTile(ctx, id) >= 0 && !hasHostileInSight(ctx, id));
+      (raidTile(ctx, id) >= 0 && !hasHostileInSight(ctx, id)) ||
+      // Called to duty as he runs: the flight was a civilian's, and 16 walks him to the foe meanwhile.
+      (ctx.readers.has('16') && ctx.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(id));
     if (threatGone) {
       host.clearThreat(id);
       reselect = true;

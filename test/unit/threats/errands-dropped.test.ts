@@ -2,8 +2,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { hourOf } from '@core/calendar';
-import { C } from '@core/components';
+import { C, type Party } from '@core/components';
 import { PRIORITY_MAX, TICKS_PER_HOUR } from '@core/constants';
+import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
@@ -12,6 +13,7 @@ import { FIRE_LINE_REFRESH_TICKS } from '@systems/defense/constants';
 import { Activities } from '@systems/dwarves/activities';
 import type { ItemsReader } from '@systems/items';
 import type { JobBoard } from '@systems/jobs';
+import { spawnHostileMember } from '@systems/threats/parties';
 import { rect } from '../../scenarios/m1-helpers';
 import { TestWorld } from '../../scenarios/test-world';
 import { makeSquad } from '../../scenarios/wild-squad-arena';
@@ -181,5 +183,46 @@ describe('the last splint a hospital wants', () => {
     w.step(3000);
     expect(things.map((t) => items.stockpileAt(items.tileOf(t)) !== 0)).toEqual([true, true, true]);
     expect(hauls).toBe(3);
+  });
+});
+
+describe('a raider who waits before the hall and sees a thing to take', () => {
+  it('goes to it, though the way dips down a step where he sees nothing of it', () => {
+    const w = new TestWorld({ seed: 'errands-loot', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const Z = FLAT_TEST_SURFACE_Z;
+    const ent = w.game.world.entities;
+    // A wall across the land with one way through it: down a ramp, a step along and up again.
+    for (let y = 0; y < w.map.h; y += 1) for (const x of [29, 30, 31]) w.carve(w.index(x, y, Z), TileKind.Wall);
+    for (const x of [29, 30, 31]) w.carve(w.index(x, 40, Z), TileKind.Open);
+    for (const x of [29, 31]) w.carve(w.index(x, 40, Z - 1), TileKind.Ramp);
+    w.carve(w.index(30, 40, Z - 1), TileKind.Floor);
+    expect(w.reachable(w.index(33, 40, Z), w.index(27, 40, Z))).toBe(true);
+    const goalTile = w.index(37, 40, Z);
+    const partyId = ent.create('party');
+    const party: Party = { civ: 'gloam', purpose: 'raid', members: [], leaderId: 0, state: 'loiter', goalTile, goalEntity: 0, arrivedTick: 0, stateSince: 0, loot: [], edge: 'n', size: 2 };
+    ent.add(partyId, C.Party, party);
+    const [leader, raider] = [goalTile, w.index(33, 40, Z)].map((at) => spawnHostileMember(w.game.world, w.game.registry, w.game.world.rngFor('18'), partyId, 'gloam_warrior', 'warriors', at, 3, false)) as [EntityId, EntityId];
+    party.leaderId = leader;
+    const goblet = w.spawnItem('axe', 'iron', w.index(27, 40, Z));
+    w.step(400);
+    expect(ent.get(goblet, C.Item)?.carriedBy).toBe(raider);
+  });
+});
+
+describe('a soldier called to his squad as he runs from a foe', () => {
+  it('turns to it at once, and is not pulled both ways', () => {
+    const w = new TestWorld({ seed: 'errands-run', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const Z = FLAT_TEST_SURFACE_Z;
+    const ent = w.game.world.entities;
+    const id = w.spawnDwarf({ at: w.index(40, 40, Z) });
+    const squadId = makeSquad(w, 'Guard', [id], false, w.index(40, 40, Z));
+    const mode = (m: string): void => { expect(w.game.world.applyCommand({ type: 'SetSquadMode', squadId, mode: m } as never)).toMatchObject({ ok: true }); };
+    mode('off');
+    const foe = w.spawnCreature('gloam_warrior', w.index(44, 40, Z), 'hostile:gloam');
+    ent.add(foe, C.Hostile, { partyId: 0, role: 'warriors', behaviorState: 'wait', stealthed: false, spotted: true, breakingDoorId: 0, breakingSince: 0 } as never);
+    w.until(() => ent.get(id, C.Brain)!.behavior === 'flee', 200);
+    mode('active');
+    w.step(2);
+    expect(ent.get(id, C.Brain)!.behavior).toBe('duty');
   });
 });
