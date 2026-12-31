@@ -182,8 +182,8 @@ describe('T-953 art: armour and weapons worn and held by dwarves', () => {
       for (const key of GEAR_KEYS) r.define(SPRITES.get(key) as NonNullable<ReturnType<typeof SPRITES.get>>);
       return r;
     };
-    const a = SpriteAtlas.build(registry, palette, null, { masks, sprites: only() });
-    const b = SpriteAtlas.build(registry, palette, null, { masks, sprites: only() });
+    const a = SpriteAtlas.build(registry, palette, null, { masks, sprites: only() }).drawAll();
+    const b = SpriteAtlas.build(registry, palette, null, { masks, sprites: only() }).drawAll();
     expect(b.pages.length).toBe(a.pages.length);
     a.pages.forEach((p, i) => expect(Buffer.from(p.data).equals(Buffer.from((b.pages[i] as typeof p).data))).toBe(true));
   });

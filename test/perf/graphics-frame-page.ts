@@ -159,7 +159,7 @@ export async function run(fixture: string): Promise<PageResult> {
   const factory = domCanvasFactory(document);
   const font = new Uint8Array(await (await fetch('/src/assets/unscii-8.ttf')).arrayBuffer());
   const t0 = performance.now();
-  const atlas = SpriteAtlas.build(registry, palette, factory, { masks: fontGlyphMasks(font, glyphChars(registry)) });
+  const atlas = SpriteAtlas.build(registry, palette, factory, { masks: fontGlyphMasks(font, glyphChars(registry)) }).drawAll();
   const atlasMs = performance.now() - t0;
   const bytes = new Uint8Array(await (await fetch(`/test/fixtures/${fixture}`)).arrayBuffer());
   const { game } = await loadGame(bytes, { registry, now: () => 0 });

@@ -67,7 +67,7 @@ const INSIDE = 64;
 const SHIFTED = 128;
 
 /** The Shift sign a key cap draws for the `S-` of its key (24 › Marks, Key cap). */
-const SHIFT_SIGN = 'icon:key/shift';
+export const SHIFT_SIGN = 'icon:key/shift';
 
 /** How a cell's background is drawn. */
 const BG_HOLE = 0;

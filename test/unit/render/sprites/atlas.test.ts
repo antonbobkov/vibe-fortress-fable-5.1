@@ -5,7 +5,8 @@ import { glyphChars } from '@render/atlas';
 import { ISO_FRAME_MS, SPRITE_PAGE_PX } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { Palette } from '@render/palette';
-import { type FrameRef, shelfPack, SpriteAtlas } from '@render/sprites/atlas';
+import { ShelfPacker } from '@render/sprites/art-sheet';
+import { type FrameRef, SpriteAtlas } from '@render/sprites/atlas';
 import { hash01 } from '@render/sprites/raster';
 import { TINT_CANVAS_LEFT, TintCache } from '@render/sprites/tint';
 import { MockCanvas } from '../canvas-mock';
@@ -22,9 +23,10 @@ function overlaps(a: { page: number; x: number; y: number; w: number; h: number 
 describe('T-931 sprite atlas: packing', () => {
   it('places every rectangle inside a page with no overlap', () => {
     const sizes = Array.from({ length: 400 }, (_, i) => ({ w: 1 + Math.floor(hash01(i, 1) * 60), h: 1 + Math.floor(hash01(i, 2) * 60) }));
-    const at = shelfPack(sizes, 256);
-    const rects = at.map((p, i) => ({ ...p, ...(sizes[i] as { w: number; h: number }) }));
-    expect(new Set(rects.map((r) => r.page)).size).toBeGreaterThan(1);
+    const packer = new ShelfPacker(256);
+    const rects = sizes.map((size) => ({ ...packer.place(size.w, size.h), ...size }));
+    expect(new Set(rects.map((r) => r.page)).size).toBe(packer.pages);
+    expect(packer.pages).toBeGreaterThan(1);
     for (const r of rects) {
       expect(r.x).toBeGreaterThanOrEqual(0);
       expect(r.y).toBeGreaterThanOrEqual(0);
@@ -32,7 +34,7 @@ describe('T-931 sprite atlas: packing', () => {
       expect(r.y + r.h).toBeLessThanOrEqual(256);
     }
     for (let i = 0; i < rects.length; i += 1) for (let j = i + 1; j < rects.length; j += 1) expect(overlaps(rects[i] as never, rects[j] as never)).toBe(false);
-    expect(() => shelfPack([{ w: 300, h: 2 }], 256)).toThrow();
+    expect(() => packer.place(300, 2)).toThrow();
   });
 
   it('packs every frame of the atlas inside its pages with no overlap', () => {
@@ -62,8 +64,8 @@ describe('T-931 sprite atlas: packing', () => {
   });
 
   it('builds the same bytes twice', () => {
-    const a = SpriteAtlas.build(registry, palette, null, { masks, sprites: testSprites() });
-    const b = SpriteAtlas.build(registry, palette, null, { masks, sprites: testSprites() });
+    const a = SpriteAtlas.build(registry, palette, null, { masks, sprites: testSprites() }).drawAll();
+    const b = SpriteAtlas.build(registry, palette, null, { masks, sprites: testSprites() }).drawAll();
     expect(a.pages.length).toBe(1);
     expect(a.pages[0]?.width).toBe(SPRITE_PAGE_PX);
     expect(a.pages.length).toBe(b.pages.length);
@@ -122,14 +124,18 @@ describe('T-931 sprite atlas: frames', () => {
       return c;
     };
     const withCanvas = SpriteAtlas.build(registry, palette, factory, { masks, sprites: testSprites() });
+    withCanvas.drawAll();
+    expect(withCanvas.pages.length).toBeGreaterThan(0);
     expect(withCanvas.canvases()).toHaveLength(withCanvas.pages.length);
-    expect(withCanvas.canvases()).toBe(withCanvas.canvases());
+    const pages = made.length;
+    expect(withCanvas.canvases()).toEqual(withCanvas.canvases());
+    expect(made.length).toBe(pages);
     const cache = new TintCache(factory, 2);
     const ref = withCanvas.frame(withCanvas.resolve('item-cat:weapon/melee'), 'idle', 0, 0);
     const c1 = cache.canvas(withCanvas.tintSource(ref), 0xff0000);
     expect(cache.canvas(withCanvas.tintSource(ref), 0xff0000)).toBe(c1);
     // T-1160: the frame one pixel in from its canvas's left.
     expect([c1.width, c1.height]).toEqual([TINT_CANVAS_LEFT + ref.cut.w, ref.cut.h]);
-    expect(() => atlas.canvases()).toThrow();
+    expect(() => atlas.pageOf(atlas.frame(quad, 'idle', 0, 0))).toThrow();
   });
 });

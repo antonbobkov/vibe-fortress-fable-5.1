@@ -34,7 +34,7 @@ const frames: FrameRef[] = [
 ];
 const page = new PixelCanvas(512, 16, true);
 const atlas = {
-  canvases: () => [page],
+  pageOf: () => page,
   packedPixels: (f: FrameRef) => packed[f.id] as Raster,
   tintSource: (f: FrameRef) => ({ id: f.id, pixels: () => packed[f.id] as Raster }),
 } as unknown as SpriteAtlas;

@@ -5,7 +5,7 @@
  * Each frame it takes the camera of the graphics `MapView` (`map-view-iso.ts`), or with none a
  * camera on the glyph camera's centre and level at the `Auto` zoom of the map rect, builds the
  * frame's draw list with the {@link IsoRenderer} and draws it into the map rect with the
- * {@link CanvasBackend}. The sprite atlas is built on the first frame, from
+ * {@link CanvasBackend}. The sprite atlas draws from
  * every art module under `render/sprites/art/` (each registers its sprites when it is imported, so
  * an art batch adds its file and nothing else). Presentation only: it reads the readers and
  * writes nothing.
@@ -20,7 +20,7 @@ import type { GlyphMask } from '../atlas';
 import { FLUID_ANIM_MS } from '../constants';
 import type { MapFrame, MapPainter } from '../map-view';
 import type { Palette } from '../palette';
-import { SpriteAtlas } from '../sprites/atlas';
+import { type ArtSheet, SpriteAtlas } from '../sprites/atlas';
 import { CanvasBackend, type IsoCtx } from './backend-canvas';
 import { autoZoom, IsoCamera } from './camera';
 import { creatureBoxes } from './layers/creatures';
@@ -44,8 +44,10 @@ export interface IsoMapPainterOptions {
   readonly cellPx: () => number;
   /** The graphics `MapView`'s camera, placed for the frame (`IsoMapView.camera()`); absent, the painter follows the glyph camera. */
   readonly camera?: () => IsoCamera | null;
-  /** Another painter's sprite atlas, to draw from; absent, this one builds its own (a second or so). */
+  /** Another painter's sprite atlas, to draw from; absent, this one makes its own. */
   readonly atlas?: () => SpriteAtlas;
+  /** The sheet its own atlas draws the art on, with what it has already; a new one when absent. */
+  readonly art?: ArtSheet;
 }
 
 export class IsoMapPainter implements MapPainter {
@@ -103,10 +105,10 @@ export class IsoMapPainter implements MapPainter {
     return this.renderer?.drawnView?.z ?? null;
   }
 
-  /** The sprite atlas, built on first use: the map's, and the graphical interface's icons (24 § Graphical interface › Marks). */
+  /** The sprite atlas, made on first use: the map's, and the graphical interface's icons (24 § Graphical interface › Marks). */
   spriteAtlas(): SpriteAtlas {
     const o = this.options;
-    this.atlas ??= o.atlas?.() ?? SpriteAtlas.build(o.registry, o.palette, o.createCanvas, { masks: o.masks() });
+    this.atlas ??= o.atlas?.() ?? SpriteAtlas.build(o.registry, o.palette, o.createCanvas, { masks: o.masks(), ...(o.art === undefined ? {} : { art: o.art }) });
     return this.atlas;
   }
 
