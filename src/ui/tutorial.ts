@@ -175,6 +175,8 @@ export function tutorialWait(check: string, f: TutorialFacts, memo: TutorialMemo
     : check === 'beds_stand' ? (f.beds().placed > 0 ? (f.doorWanted() ? 'door' : 'beds') : null)
       : check === 'hearth_lit' ? f.hearth() : null;
   if (wait === null || wait === 'lit') return null;
+  // The door is still the player's to order: that is said first, paused or not.
+  if (wait === 'door') return 'ui.tutorial.wait.door';
   return `ui.tutorial.wait.${f.speed === 0 ? 'paused' : wait}`;
 }
 

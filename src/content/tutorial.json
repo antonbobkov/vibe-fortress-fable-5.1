@@ -63,7 +63,7 @@
     "id": "labors",
     "check": "labors_changed",
     "highlight": "labors",
-    "text": "A dwarf works only at the labors that are on. Open Labors with [l]: ↑↓ choose a dwarf, and a click on a cell turns that labor on or off. Turn on masonry (Mas) for a second dwarf: then the blocks do not wait while the mason sleeps."
+    "text": "At first every dwarf does every labor but mining and chopping, which take a pick or an axe. Open Labors with [l]: a click on a cell turns that labor on or off. Turn butchery (But) off for one dwarf: the others do it, and that one has more time for the rest."
   },
   {
     "id": "save",

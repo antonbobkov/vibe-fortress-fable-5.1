@@ -63,6 +63,8 @@ describe('T-1697 the last three steps wait for the thing to stand', () => {
     expect(t.text()).toBe('The bedroom is being made.');
     t.update(late({ placed: 1, door: true }));
     expect(t.text()).toBe('It wants a door: [o] in Zones orders it.');
+    t.update(late({ placed: 1, door: true, speed: 0 }));
+    expect(t.text(), 'paused too: it is still to be ordered').toBe('It wants a door: [o] in Zones orders it.');
     expect(t.update(late({ stand: 1 }))).toBe(1);
     expect(t.text()).toContain('Now the heart of the hall.');
     t.update(late({ stand: 1, hearth: 'blocks' }));
@@ -174,7 +176,14 @@ describe('T-1697 the tutorial, followed to the letter', () => {
     box(41, 36, 3, 3);
     keys('Enter', '↓', 'Enter');
     expect(step()).toBe('labors');
-    keys('l', { shift: 'A' }, { shift: 'A' });
+    // As the step says: all but mining and chopping are on, and the column it names is in the panel as it opens.
+    const labors = registry.table('labors').ids();
+    const jobs = g.host.readers.of<JobsReader>('11');
+    const crew = g.host.readers.of<DwarvesReader>('10').list();
+    expect(labors.filter((id) => !crew.every((d) => jobs.laborEnabled(d, id)))).toEqual(['mining', 'woodcutting']);
+    keys('l');
+    expect(g.textRows().some((row) => row.includes(' But '))).toBe(true);
+    keys({ shift: 'A' }, { shift: 'A' });
     expect(step()).toBe('save');
     keys('F5');
     for (let k = 0; k < 100 && step() === 'save'; k += 1) { await new Promise((resolve) => setTimeout(resolve, 20)); looked.tutorialCheckedAt = 0; g.render(); }
