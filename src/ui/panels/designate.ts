@@ -168,6 +168,14 @@ function stairWays(kind: TileKind): number {
   return 0;
 }
 
+/** The ways a stair planned on a tile is to lead, none where none is planned. */
+function plannedWays(map: MapReader, i: TileIndex): number {
+  const d = map.designationAt(i);
+  if (d === Designation.StairsUp) return UP;
+  if (d === Designation.StairsDown) return DOWN;
+  return d === Designation.StairsUpDown ? UP | DOWN : 0;
+}
+
 /**
  * The stairs that give a tile the ways it needs (24 § Input model), or null when it has them
  * already. An undiscovered tile (`null`) is taken as rock. A floor that must lead only down takes
@@ -281,24 +289,25 @@ function skipReason(map: MapReader, i: TileIndex, d: Designation): string {
  * The ways each tile must lead for the stairs a box asks for (24 § Input model): over several
  * levels a column on each tile of the rectangle; on one level a floor or a stair is a column to
  * the level below, and a wall or an undiscovered tile takes up/down stairs. An end of a column
- * also leads toward a stair directly beyond it, and that stair must lead back.
+ * also leads toward a stair directly beyond it, and that stair must lead back. A planned stair counts
+ * as a carved one, and a tile planned as stairs keeps the ways it was to lead.
  */
 function stairNeeds(map: MapReader, a: TilePoint, b: TilePoint, skips: Skips): Map<TileIndex, number> {
   const needs = new Map<TileIndex, number>();
-  const add = (i: TileIndex, ways: number): void => { needs.set(i, (needs.get(i) ?? 0) | ways); };
+  const add = (i: TileIndex, ways: number): void => { needs.set(i, (needs.get(i) ?? plannedWays(map, i)) | ways); };
+  /** A stair beyond the column's end, which must lead back to it; one planned to is left as it is. */
+  const meet = (i: TileIndex, way: number): boolean => {
+    const planned = plannedWays(map, i);
+    if (planned === 0 && ((map.flagsAt(i) & TileFlag.Discovered) === 0 || stairWays(map.kindAt(i)) === 0)) return false;
+    if ((planned & way) === 0) add(i, way);
+    return true;
+  };
   const discovered = (i: TileIndex): boolean => (map.flagsAt(i) & TileFlag.Discovered) !== 0;
-  const isStair = (i: TileIndex): boolean => discovered(i) && stairWays(map.kindAt(i)) !== 0;
   const column = (x: number, y: number, zTop: number, zBottom: number, both: boolean): void => {
     for (let z = zTop; z >= zBottom; z -= 1) {
       let need = both ? UP | DOWN : (z < zTop ? UP : 0) | (z > zBottom ? DOWN : 0);
-      if (z === zTop && map.inBounds(x, y, z + 1) && isStair(map.index(x, y, z + 1))) {
-        need |= UP;
-        add(map.index(x, y, z + 1), DOWN);
-      }
-      if (z === zBottom && map.inBounds(x, y, z - 1) && isStair(map.index(x, y, z - 1))) {
-        need |= DOWN;
-        add(map.index(x, y, z - 1), UP);
-      }
+      if (z === zTop && map.inBounds(x, y, z + 1) && meet(map.index(x, y, z + 1), DOWN)) need |= UP;
+      if (z === zBottom && map.inBounds(x, y, z - 1) && meet(map.index(x, y, z - 1), UP)) need |= DOWN;
       add(map.index(x, y, z), need);
     }
   };

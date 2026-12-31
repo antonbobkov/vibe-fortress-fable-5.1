@@ -17,7 +17,7 @@
   {
     "id": "hint_winter",
     "trigger": "day 20 of spring, year 1",
-    "text": "Winter comes in 60 days, and little grows in the open then. Cave crops grow in the dark, and three levels down it stays warm."
+    "text": "Winter comes in 65 days, and little grows in the open then. Cave crops grow in the dark, and three levels down it stays warm."
   },
   {
     "id": "hint_hearth",
@@ -177,7 +177,7 @@
   {
     "id": "hint_no_path",
     "trigger": "a job remains blocked unreachable for a whole day from first hourly observation, but for a designation other designations lead to (11) and a hunt, whose animal moves by itself; not under an alert above calm",
-    "text": "Jobs are blocked: no path. Check for doors, water and undug rock."
+    "text": "Jobs are blocked: no path. Check for doors, water and undug rock. [j] says which jobs, and what is in the way."
   },
   {
     "id": "hint_glowcap",

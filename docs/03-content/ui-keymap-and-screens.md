@@ -1024,7 +1024,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_dig` | tick 1, unless a dig has been ordered; not while the tutorial runs | "Designate a place to dig with [d]. Dwarves dig into rock faces from the side." |
 | `hint_still` | no still exists and drink < 40 units | "Dwarves need drink. Build a still [b > Workshops] and brew from plants." |
 | `hint_stockpile` | no stockpile exists and items on the ground > 20 | "Set up a stockpile [z] so hauled goods have somewhere to go." |
-| `hint_winter` | day 20 of spring, year 1 | "Winter comes in 60 days, and little grows in the open then. Cave crops grow in the dark, and three levels down it stays warm." |
+| `hint_winter` | day 20 of spring, year 1 | "Winter comes in 65 days, and little grows in the open then. Cave crops grow in the dark, and three levels down it stays warm." |
 | `hint_hearth` | no hearth and at least one dining hall or 5 bedrooms | "A hearth makes a hall a home. Build one [b > Special] in your main hall." |
 | `hint_containers` | a drink or seed stockpile exists without barrels or bags | "Stockpiles need barrels for drink and bags for seeds. The carpenter makes barrels; the clothier makes bags." |
 | `hint_barrel` | a workshop is blocked because no barrel is empty | "A brew needs an empty barrel, and a barrel that holds food or seed is not empty. Order a barrel at the carpenter's workshop." |
@@ -1056,7 +1056,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_predator_open` | first `AnimalSpawned` of a species that hunts dwarves while the fortress has no shelter | "A beast that hunts dwarves is near. [m] then [3] raises the Hearth alert once your hall has a door: before that there is nowhere to shelter, and the dwarves work on in the open. [n] then [2] says where it is; a click on its row shows it." |
 | `hint_food` | edible items in stock fall below `HINT_FOOD_DAYS` days for the population, hourly | "Food is running low. Check the farm plots' crops [z], order meals at a kitchen, and gather plants [d]." |
 | `hint_starving` | the first `Starving` of the fortress for hunger, after that day's starving line | "Dwarves are starving, and there is food at hand: {food}." |
-| `hint_no_path` | a job remains blocked unreachable for a whole day from first hourly observation, but for a designation other designations lead to (11) and a hunt, whose animal moves by itself; not under an alert above calm | "Jobs are blocked: no path. Check for doors, water and undug rock." |
+| `hint_no_path` | a job remains blocked unreachable for a whole day from first hourly observation, but for a designation other designations lead to (11) and a hunt, whose animal moves by itself; not under an alert above calm | "Jobs are blocked: no path. Check for doors, water and undug rock. [j] says which jobs, and what is in the way." |
 | `hint_glowcap` | glowcap seeds in stock; or a sanctum zone, or a building tagged `rune_circle`, exists with no glowcap seeds in stock | "Glowcap grows in the dark under a glowstone lamp, from seeds the Mountainhome sells in spring or from a glowcap patch in the caverns: order a lamp at a jeweler's ([o], 'Glowstone lamp'), then place it [b > Furniture > Statue] in the middle of a dark plot." |
 | `hint_glowcap_patch` | first glowcap patch discovered (`TilesDiscovered` of a tile whose plant is `glowcap_patch`) | "A glowcap patch: gather it [d g] for glowcap and, sometimes, its seed." |
 | `hint_web` | first spider's web discovered (`TilesDiscovered` of a tile with the `web` flag) | "Webs are silk. Those on our own ways are gathered by themselves; over those in a cavern draw a Gather zone [z]. She who spun them may be near." |
@@ -1204,7 +1204,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_deconstruct_building` | "Take apart {building}? Its materials are left where it stood." | No |
 | `c_remove_zone` | "Remove {zone}? Its settings are lost." | No |
 | `c_remove_order` | "Remove the order for {recipe}? Work in progress on it stops." | No |
-| `c_tutorial` | "Is this your first fortress? The tutorial sets up a friendly site and walks you through the basics, a step at a time. Play it?" | No |
+| `c_tutorial` | "Is this your first fortress? The tutorial sets up a friendly site and walks you through the basics, a step at a time. Play it?" | Yes |
 | `c_release_cage` | "Release {creature} from {cage}? It is set down beside the cage, as wild or hostile as it was." | No |
 | `c_first_ignite` | "Set a fire on purpose? Fire spreads to anything that burns, your own floors and fields too, and rain is the only thing that puts it out." | No |
 | `c_barrow` | "Open {graves}? It costs {cost} standing ({now}, then {then}), and so does each one after it.{limits} The keeper wakes: it stays within {night} tiles by night and {day} by day, and doors hold it. By daylight it lets pass whoever carries a good back: put every one back and it sleeps, and {amends} standing returns." | No |

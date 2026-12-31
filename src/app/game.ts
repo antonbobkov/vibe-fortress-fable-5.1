@@ -2055,7 +2055,7 @@ export class Game {
 
   /**
    * `New world`: world generation, after the tutorial has been offered once (`c_tutorial`, default
-   * No) when this app offers it (`ui-screens/menus-and-world.md` § Main menu).
+   * Yes) when this app offers it (`ui-screens/menus-and-world.md` § Main menu).
    */
   newWorld(): void {
     if (!this.offerTutorial || this.userSettings.tutorialOffered) {
