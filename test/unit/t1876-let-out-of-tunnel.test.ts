@@ -131,7 +131,8 @@ describe('T-1876 the three-year script lets out whoever is shut in a tunnel', ()
 describe('the three-year script lets out whoever its lining of the soil walled in', () => {
   // `three-years-p3-12` (run 52990571504): the lining went up across the mouth of a drift off the shaft on day 305, and the miner in it starved on day 327.
   // `three-years-p3-4` and `three-years-p2-1`: the tile the wall stood on was forbidden before, and nobody stepped on it.
-  it.each([false, true])('takes the wall across the drift\'s mouth down while no sapper has come (its tile forbidden: %s)', (forbidden) => {
+  // `three-years-p4-1` (run 52952259082): the lining under the farm, on day 310.
+  it.each([['soilDug', false], ['soilDug', true], ['underFarm', false]] as const)('takes the wall across the drift\'s mouth down while no sapper has come (%s, its tile forbidden: %s)', (lining, forbidden) => {
     const { w, state, top, stair, into } = tunnelAtTheDrift('lining-over-a-drift');
     const loam = w.game.registry.table('materials').index('loam');
     w.carve(top, TileKind.Wall, loam);
@@ -143,7 +144,7 @@ describe('the three-year script lets out whoever its lining of the soil walled i
     const mason = w.spawnDwarf({ at: w.index(sx - 2, sy - 1, HALL_Z) });
     for (const name of w.game.registry.table('labors').ids()) { w.setLabor(miner, name, false); w.setLabor(mason, name, name === 'construction' || name === 'masonry' || name === 'mining'); }
     w.spawnItem('pick', 'iron', w.index(sx - 1, sy + 2, HALL_Z));
-    Object.assign(state, { tunnels: [], soilDug: [mouth] });
+    Object.assign(state, { tunnels: [], [lining]: [mouth] });
     // One more ordered where he stands, as in `three-years-p2-1` on day 970: it would shut him in anew.
     expect(w.game.world.applyCommand({ type: 'PlaceBuilding', buildingType: 'wall', origin: into } as never)).toMatchObject({ ok: true });
     w.step(1);

@@ -10,7 +10,7 @@ Eight dwarves died of thirst in `three-years-p4-80`, 19 steps from the drink. A 
 
 - A construction built on a natural floor with a room beneath keeps that floor's material (`settings.floor`), and the floor comes back when the construction goes: taken down, broken by a ram, burnt, melted or blasted. The same where the room is dug after the construction was built. Over open air or a stair the tile still opens. Rules: 03 § Tile transitions; 14 § Constructions.
 - New state only on such constructions. A hall without one keeps its world hash.
-- The script that plays the halls also takes down a wall of its soil lining that shuts somebody in (`letOutOfTunnels`): in `three-years-p3-12` it walled up a drift with the miner inside.
+- The script that plays the halls also takes down a wall of its soil lining that shuts somebody in (`letOutOfTunnels`): in `three-years-p3-12` and `three-years-p4-1` it walled up a drift with a dwarf inside.
 
 **Not covered:** a wall that stood over a room before this change has no record, and still leaves a hole. A floor built in the hole [b] mends it; the log names the place ("The way at (36,14,z31) is gone: 8 dwarves have no other to the drink.").
 
