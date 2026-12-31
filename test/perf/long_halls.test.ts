@@ -357,15 +357,19 @@ class Doors {
   figures(): Record<string, unknown> { const { hours, outAt, allAt, ambushes, dead } = this; return { hours, outAt, allAt, ambushes, dead }; }
 }
 
-async function bot(seed: string, peril: number, years: number): Promise<Record<string, unknown>> {
+async function bot(seed: string, peril: number, years: number, chance = ''): Promise<Record<string, unknown>> {
   const w = threeYearsWorld(seed, peril);
   const watch = new Watch(w.game, process.env['W_BESIDE'] === '1' ? { every: 41 * TICKS_PER_DAY, ticks: 1500 } : null, true);
   const doors = new Doors(w.game); const marks: string[] = [];
   const state = setupThreeYearsFortress(w);
+  // `<day>-<n>`: n rolls of 16 and 18 thrown away on that day: another path from there by chance alone.
+  const [day = 0, thrown = 0] = chance.split('-').map(Number);
+  let rolls = thrown;
   let failed: string | undefined;
   try {
     for (let y = 1; y <= years; y += 1) {
       while (w.tick < y * TICKS_PER_YEAR && watch.folk().length > 0) {
+        if (rolls > 0 && dayOf(w.tick) >= day) for (; rolls > 0; rolls -= 1) for (const id of ['16', '18'] as const) w.game.world.rngFor(id).int(0, 99);
         playThreeYears(w, state, Math.min(w.tick < 20 * TICKS_PER_DAY ? 100 : 300, y * TICKS_PER_YEAR - w.tick));
         await watch.between();
         checkFortressWorkOrders(w, state);
@@ -381,8 +385,8 @@ async function bot(seed: string, peril: number, years: number): Promise<Record<s
 }
 
 async function game(one: string): Promise<void> {
-  const [, seed = '', peril = '', years = ''] = one.split(':');
-  writeFileSync(`${OUT}/${nameOf(one)}.json`, JSON.stringify({ game: one, ...(await bot(seed, Number(peril), Number(years))) }));
+  const [, seed = '', peril = '', years = '', , chance] = one.split(':');
+  writeFileSync(`${OUT}/${nameOf(one)}.json`, JSON.stringify({ game: one, ...(await bot(seed, Number(peril), Number(years), chance)) }));
 }
 
 /** The folder of a tree: this one, or a commit of the repository fetched beside it with this file put in. */
