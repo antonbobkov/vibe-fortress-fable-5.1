@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadContent } from '@content/loader';
 import { Game } from '@app/game';
 import { graphicsKit, installGraphics, type GraphicsKit } from '@app/graphics-slot';
-import { ART_FRAME_MS } from '@render/constants';
+import { ART_FRAME_MS, SPRITE_PAGE_PX } from '@render/constants';
 import { ArtSheet } from '@render/sprites/atlas';
 import { MockCanvas, mockCanvasFactory } from '../render/canvas-mock';
 
@@ -67,14 +67,13 @@ describe('T-1901 the art in the frames of the game', () => {
 
   it('where no canvas can be made for the pictures the glyphs stay', () => {
     freshPage();
-    let broken = false;
     const make = mockCanvasFactory();
     const g = game(((w, h) => {
       const canvas = make(w, h);
-      if (broken) canvas.getContext = () => null;
+      // The art's pages alone: everything else of graphics mode can be made.
+      if (w === SPRITE_PAGE_PX && h === SPRITE_PAGE_PX) canvas.getContext = () => null;
       return canvas;
     }) as ReturnType<typeof mockCanvasFactory>);
-    broken = true;
     g.startDisplay('graphics');
     expect(g.display).toBe('glyphs');
   });

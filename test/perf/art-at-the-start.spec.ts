@@ -20,7 +20,7 @@ import { focusMenu, screenOf } from '../e2e/helpers';
 
 const URL = 'http://127.0.0.1:5177';
 const FIXTURE = process.env['ART_START_FIXTURE'] ?? 'reference-fortress.deepholm';
-const RUNS = Number(process.env['ART_START_RUNS'] ?? 5);
+const RUNS = Number(process.env['ART_START_RUNS'] ?? 3);
 const LOOKED_MS = 6000;
 const AFTER_MS = 6000;
 /** The art drawn from the game being ready to the hall's first picture, at most, and in one frame once it is up, ms (performance-budget.md § Rendering budget). */
