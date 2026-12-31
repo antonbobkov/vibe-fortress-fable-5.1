@@ -836,14 +836,14 @@ function lookAtKit(
   };
   if (bestWeaponId !== equip.weapon && bestWeaponId !== 0) takeUp(bestWeaponId);
 
-  // Who gets no launcher in a squad that shoots takes a blade, the best there is.
-  if (isRanged && !holdsChannel && !keepsWeapon && !isLauncher(entities, registry, equip.weapon)) {
+  // Who gets no launcher in a squad that shoots takes a real blade, the best there is, when more lie free than the other squads lack.
+  if (isRanged && !holdsChannel && !keepsWeapon && !isLauncher(entities, registry, equip.weapon) && bladesToSpare(ctx, shelf())) {
     const blades: Pick<Squad, 'equipment'> = { equipment: { ...squad.equipment, weaponClass: 'any', ranged: false } };
     const best = ownWeaponClass(entities, registry, blades, soldierId);
     const kit = shelf();
-    const held = equip.weapon !== 0 && entities.alive(equip.weapon) ? scoreWeapon(registry, entities, equip.weapon, 'any', false, drill, best) : -1;
+    const held = equip.weapon !== 0 && entities.alive(equip.weapon) ? scoreWeapon(registry, entities, equip.weapon, 'any', false, false, best) : -1;
     const may = (itemId: EntityId): boolean => (!kit.neededTool(itemId, held > 0) || (best !== '' && sparesTool(ctx, best, itemId, soldierId))) && canWieldWeapon(ctx, soldierId, itemId) && oneHandFree(itemId);
-    const blade = better(kit.weapons('any', false, drill, best), held, may);
+    const blade = better(kit.weapons('any', false, false, best), held, may);
     if (blade !== undefined) takeUp(blade.id);
   }
 
@@ -1046,6 +1046,46 @@ function putDownWeapon(ctx: TickContext, squad: Squad, soldierId: EntityId, equi
   equip.weapon = 0;
 }
 
+/** Whether a soldier of a squad that does not shoot has no real weapon in hand and could hold one. */
+function lacksBlade(ctx: TickContext, id: EntityId): boolean {
+  const { entities } = ctx.world;
+  const weapon = entities.get(id, C.Equipment)?.weapon ?? 0;
+  return entities.alive(id) && !entities.has(id, C.Away) && (weapon === 0 || !entities.alive(weapon) || holdsTrainingWeapon(entities, ctx.registry, id)) && canWield(ctx, id, 1);
+}
+
+/** § Equipment, who shoots: whether more real blades lie free than the soldiers of the squads that do not shoot lack. */
+function bladesToSpare(ctx: TickContext, kit: KitShelf): boolean {
+  const { entities } = ctx.world;
+  let lacked = 0;
+  for (const squadId of entities.with(C.Squad)) {
+    const squad = entities.get(squadId, C.Squad);
+    if (squad?.equipment.ranged === false) lacked += squad.members.filter((id) => lacksBlade(ctx, id)).length;
+  }
+  return kit.weapons('any', false, false, '').filter((r) => isAvailableItem(entities, r.id) && !kit.neededTool(r.id, false)).length > lacked;
+}
+
+/** § Equipment, who shoots: a shooter with a blade and no launcher puts it down for a member of this squad who has none; not with a foe in hand. */
+function bladesFromShooters(ctx: TickContext, squad: Squad): void {
+  const { entities } = ctx.world;
+  if (squad.equipment.ranged) return;
+  for (const id of squad.members) {
+    if (!lacksBlade(ctx, id)) continue;
+    for (const squadId of entities.with(C.Squad)) {
+      const shooters = entities.get(squadId, C.Squad);
+      const from = shooters?.equipment.ranged !== true ? undefined : shooters.members.find((m) => {
+        const weapon = entities.get(m, C.Equipment)?.weapon ?? 0;
+        return weapon !== 0 && scoreWeapon(ctx.registry, entities, weapon, 'any', false, false) >= 0 && !borne(entities, weapon, m) && (entities.get(m, C.Soldier)?.targetId ?? 0) === 0 &&
+          entities.alive(m) && !entities.has(m, C.Away) && canWieldWeapon(ctx, id, weapon);
+      });
+      const equip = from === undefined ? undefined : entities.get(from, C.Equipment);
+      if (shooters === undefined || from === undefined || equip === undefined) continue;
+      putDownWeapon(ctx, shooters, from, equip, undefined, () => []);
+      lookAtKit(ctx, squad, id);
+      break;
+    }
+  }
+}
+
 /**
  * § Equipment, who shoots: the order in which a squad's members look at the kit. In one that shoots and has fewer launchers, held and
  * free, than members, the best shots look first, those alike in the squad's order; and one who holds a launcher that a better shot has
@@ -1090,6 +1130,7 @@ export function reequipSquad(ctx: TickContext, squadId: EntityId, pooled?: KitPo
     lookAtKit(ctx, squad, m, pool);
     pool = kitPool(ctx, pool);
   }
+  bladesFromShooters(ctx, squad);
   shareAmmunition(ctx, squad, pool);
 }
 

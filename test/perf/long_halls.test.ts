@@ -4,6 +4,7 @@
  * the games, comma-separated; `W_AT_ONCE` (4) at once, each in a process of its own:
  *
  *   bot:<seed>:<peril>:<years>:<tree>   on the code of `tree`: `new` (this one), or the full id of a pushed commit
+ *   ...:<day>-<n>                       the same, but `n` rolls of 16 and 18 are thrown away on that day: another path from there by chance alone
  *
  * `W_BESIDE=1`: every 41 days the game is saved, loaded and played beside itself for 1,500 ticks, which must come out the same.
  * `W_FIGHTS=1`: `fights` in the file says of each of the hall's dead what he had in hand, where and against whom, who had which
@@ -385,15 +386,18 @@ class Fights {
   figures(): Record<string, unknown> { const { fallen, arms, gathers, digest, blows } = this; return { fallen, arms, gathers, digest, blows }; }
 }
 
-async function bot(seed: string, peril: number, years: number): Promise<Record<string, unknown>> {
+async function bot(seed: string, peril: number, years: number, chance = ''): Promise<Record<string, unknown>> {
   const w = threeYearsWorld(seed, peril);
   const watch = new Watch(w.game, process.env['W_BESIDE'] === '1' ? { every: 41 * TICKS_PER_DAY, ticks: 1500 } : null, true);
   const fights = process.env['W_FIGHTS'] === '1' ? new Fights(w.game) : null;
   const state = setupThreeYearsFortress(w);
   let failed: string | undefined;
+  const [day = 0, thrown = 0] = chance.split('-').map(Number);
+  let rolls = thrown;
   try {
     for (let y = 1; y <= years; y += 1) {
       while (w.tick < y * TICKS_PER_YEAR && watch.folk().length > 0) {
+        if (rolls > 0 && dayOf(w.tick) >= day) for (; rolls > 0; rolls -= 1) for (const id of ['16', '18'] as const) w.game.world.rngFor(id).int(0, 99);
         playThreeYears(w, state, Math.min(w.tick < 20 * TICKS_PER_DAY ? 100 : 300, y * TICKS_PER_YEAR - w.tick));
         await watch.between();
         checkFortressWorkOrders(w, state);
@@ -409,8 +413,8 @@ async function bot(seed: string, peril: number, years: number): Promise<Record<s
 }
 
 async function game(one: string): Promise<void> {
-  const [, seed = '', peril = '', years = ''] = one.split(':');
-  writeFileSync(`${OUT}/${nameOf(one)}.json`, JSON.stringify({ game: one, ...(await bot(seed, Number(peril), Number(years))) }));
+  const [, seed = '', peril = '', years = '', , chance] = one.split(':');
+  writeFileSync(`${OUT}/${nameOf(one)}.json`, JSON.stringify({ game: one, ...(await bot(seed, Number(peril), Number(years), chance)) }));
 }
 
 /** The folder of a tree: this one, or a commit of the repository fetched beside it with this file put in. */

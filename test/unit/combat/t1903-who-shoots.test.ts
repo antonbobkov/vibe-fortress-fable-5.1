@@ -73,4 +73,28 @@ describe('T-1903 the crossbow to who can shoot', () => {
     s.join([s.snorri, s.palnir, s.torunn]);
     expect([s.snorri, s.palnir, s.torunn].map(s.holds)).toEqual(['crossbow', 'crossbow', 'crossbow']);
   });
+
+  it('a blade that a soldier of another squad lacks is his, whichever squad looks first', () => {
+    const s = warband('t1903-blades');
+    const { world } = s.w.game;
+    const fighters = [23, 24].map((x) => s.w.spawnDwarf({ at: s.w.index(x, 20, Z), ageYears: 40, skills: { sword: 1 } }));
+    s.join([s.palnir, s.torunn]);
+    expect([s.palnir, s.torunn].map(s.holds)).toEqual(['short_sword', 'crossbow']);
+    world.applyCommand({ type: 'CreateSquad', name: 'The Shields' });
+    const shields = s.w.readers.of<CombatReader>('16').squads().find((q) => q.name === 'The Shields')!.id;
+    world.applyCommand({ type: 'SetSquadMembers', squadId: shields, members: fighters });
+    expect(fighters.map(s.holds)).toEqual(['short_sword', 'short_sword']);
+    expect(s.holds(s.palnir)).toBe('');
+    s.join([s.snorri, s.palnir, s.torunn]);
+    expect([s.snorri, s.palnir, s.torunn].map(s.holds)).toEqual(['', '', 'crossbow']);
+  });
+
+  it('who has no crossbow takes no training weapon: it is for those who drill with one', () => {
+    const s = warband('t1903-drill');
+    const { entities } = s.w.game.world;
+    for (const id of entities.with(C.Item)) if (s.w.game.registry.table('items').idOf(entities.get(id, C.Item)!.type) === 'short_sword') entities.destroy(id);
+    s.w.spawnItem('training_sword', 'oak', s.w.index(35, 30, Z), 1, 1);
+    s.join([s.palnir, s.torunn]);
+    expect([s.palnir, s.torunn].map(s.holds)).toEqual(['', 'crossbow']);
+  });
 });

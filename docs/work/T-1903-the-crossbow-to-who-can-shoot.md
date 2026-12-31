@@ -46,3 +46,24 @@ Hall p4-1 went from 15 dead to 49 in the sweep. Either its raids took another pa
 - **Guess 2:** a squad is gathering against a beast of the caverns when raiders come. Then there are gatherings with a party on the map, and dead whose squad gathers.
 - **Guess 3:** the blades that squad takes are missing in the others' hands. Then more of the other squads' soldiers fight with nothing or a worse weapon.
 - **What decides:** if one of the three is seen in the additional dead, it is a mechanism and is mended, whatever the interval says. If none is, and the interval of (a) holds zero, it is called chance, with these numbers.
+
+### What the first run showed (run 53014729742, 39 games, all whole)
+
+Dead a hall over the twelve new halls, four years, with the middle 95 of 100:
+
+| | Base | T-1903 alone | Both | T-1903 against the base |
+|---|---|---|---|---|
+| (a) by those who came against the hall | 15.58 | 14.58 | 14.58 | -1.00 (-3.42 to +0.50) |
+| ... soldiers | 7.33 | 6.58 | 6.58 | -0.75 (-2.00 to +0.17) |
+| ... others | 8.25 | 8.00 | 8.00 | -0.25 (-2.08 to +1.08) |
+| (b) by the monsters of the caverns | 0 | 0 | 0 | 0 |
+| all | 16.83 | 15.92 | 15.92 | -0.92 (-3.58 to +0.75) |
+
+- **T-1902 never acts in these halls.** The script sends nobody against a monster of the caverns: no squad gathered in any of the 13 halls, and the arm with both rules is the arm with T-1903 alone to the last dwarf. So guess 2 is out, p4-1 parts by T-1903 alone (day 125), and **no sweep of this script says anything about T-1902**; its arena is all there is.
+- **Guess 1 is not it.** Of the 34 additional dead in p4-1 two were shooters with a blade in hand (days 640 and 745). 17 were dwarves in no squad with nothing in hand, most of them in flight from an ambush in the open. In all 13 halls shooters with a blade died 6 times, and shooters with nothing in hand twice on the base.
+- **Guess 3 is a flaw, and is mended.** p3-6, day 392: the shooter without a crossbow took a dagger, and a soldier of the Shields who had it on the base stood there with nothing. p4-10: he took the wooden swords the Shields drill with. The arena had one squad and could not show it. Now a shooter takes only a real blade, only while more lie free than the soldiers of the other squads lack, and gives it up to one of them who has none. It is not what happened in p4-1: there every soldier of the Gate Guard had a blade in both arms as they parted.
+
+### What is run next, written down before
+
+1. The twelve halls again with the mended rule, alone and with T-1902, against the same base games (a game plays the same to the last hash every time).
+2. **Is p4-1 chance?** p4-1 for nine years, eight times on the base and eight times on the mended code, each time with 1 to 8 rolls of the dice thrown away on day 125, where the arms parted. Nothing else differs between the eight. If the base alone comes to such numbers as 15 and 49, the difference is chance; and the means of the two eights show whether the rule costs lives in this hall.
