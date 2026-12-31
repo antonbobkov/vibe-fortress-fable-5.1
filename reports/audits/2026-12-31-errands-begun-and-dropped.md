@@ -1,7 +1,7 @@
 # Errands begun and dropped
 
 Where does a dwarf begin an errand and drop it, over and over, without getting anywhere? The largest case was a dwarf in shelter who is told there is work and is
-given none: he stands still, or gets up from his bed or his talk every few ticks. It is mended: 4,231 dwarf-hours before, 356 after. Six more faults of the kind are
+given none: he stands still, or gets up from his bed or his talk every few ticks. It is mended: 4,231 dwarf-hours before, 356 after. Seven more faults of the kind are
 mended. The largest case left is an errand whose way leads past a foe, and it is filed.
 
 ## How it was looked for
@@ -48,15 +48,33 @@ them past the same goblin.
 | Work, and shelter, keep out, fire | the word that there is work did not ask what the giving of it asks (mended). A job made in a cavern after the order stayed open for days, and nobody was told why (mended: it says "kept out" within the hour) |
 | Reserved and stored goods, and the hospital | the last crutch and splint (mended) |
 | Duty, and flight; drill, and the ward | mended, both |
-| Duty, and hunger | FILL-SHUT |
-| Locked doors, forbidden tiles, forbidden goods | FILL-SHUT |
+| Duty, and hunger | nothing found: with every squad on duty for two and a half days no soldier went to and fro between his post and a meal, but for a foe at the door ² |
+| Forbidden tiles, and a bed, a seat, company | a bed behind forbidden tiles was set out for each hour or two, and the dwarf lay down elsewhere only when he dropped at 100 (mended: he takes another bed, or the floor). A drink there was never a trouble |
+| Locked doors, forbidden goods | nothing found that wastes more than a tick: a dwarf whom the player locks in looks for a way once an hour |
 | Burrow-like areas | the game has none but the shelter and the caverns; nothing further to disagree |
+
+The 48 saves hold 13 locked doors, 36 forbidden goods and not one forbidden tile. So they were played once more, two and a half days each, with every third door locked,
+the ground of every fifth door and a quarter of all loose goods forbidden, and every squad on duty (run 52948789118, some 144,000 dwarf-hours on each side). That run is
+what showed the bed.
 
 ## Do the mends cost lives?
 
-FILL-FIGHTS
+None that can be shown. One siege of the probe (`67-s44-wi24`, Hearth alert) ended with 63 dwarves where it had ended with 80. So the twelve saves with a fight in them were
+fought again, each with twelve different rolls, with and without the alert, before and after the mends: 288 pairs, two and a half days each (run 52948738081).
+
+| Of a siege | Before | After | Change (middle 95 of 100) |
+|---|---|---|---|
+| dwarves lost | 4.73 | 4.56 | −0.17 (−0.87 to +0.31) |
+| of them soldiers | 2.75 | 2.81 | +0.05 (−0.14 to +0.25) |
+| foes killed | 10.62 | 10.49 | −0.13 (−0.55 to +0.24) |
+
+The siege that had looked bad loses 9.8 before and 10.0 after: it was chance. The before of this table is `245891f79`, so that the mends are all that differs. The mend of the
+bed came later, and touches no hall without forbidden tiles.
 
 ## The long halls
+
+What was expected before it was run: halls part company with the base at their first alarm or siege, and their averages stay where they were. No more deaths, a little less
+tiredness and loneliness in the years with sieges.
 
 FILL-SWEEP
 

@@ -34,5 +34,6 @@ Done as proposed, and the wider question with it: [the report](../../reports/aud
 - A hospital does not count the last splint against itself.
 - A soldier put on duty as he runs turns at once.
 - A raider goes on to the thing he saw.
+- A bed, a seat or company behind forbidden tiles is out of reach.
 
 Tests: `test/unit/threats/errands-dropped.test.ts`, each failing without its mend. Filed: T-NEW-a-soldier-sent-to-and-fro, T-NEW-an-errand-whose-way-leads-past-a-foe.
