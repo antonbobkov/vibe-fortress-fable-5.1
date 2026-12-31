@@ -69,7 +69,7 @@ describe('T-1898 a great feast brings somebody', () => {
 
   it('the cap and the spirit still keep a wave away, and the line says which', () => {
     const full = hall(worst, { great: true, cap: 7 });
-    expect(spring(full)).toEqual({ count: 0, line: 'No immigrants this season: the population cap is reached.' });
+    expect(spring(full)).toEqual({ count: 0, line: 'No immigrants this season: the population cap of 7 is reached: [p] raises it.' });
     const low = hall(worst, { great: true, spirit: 40 });
     expect(panel(low)).toContain('Word of the feast: no wealth asked this spring, and a spirit of 50 will do');
     const { count, line } = spring(low);
