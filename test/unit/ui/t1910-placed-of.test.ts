@@ -146,8 +146,8 @@ describe('T-1910 what a placement will be made of', () => {
     }
     expect(said).toEqual({
       iron: 'A ram breaks it in two days. No picklock opens it.',
-      pine: 'A ram breaks it in half a day. A stone one holds a day, a metal one two.',
-      granite: 'A ram breaks it in a day. A metal one holds two.',
+      pine: 'A ram breaks it in half a day, a metal one in two days.',
+      granite: 'A ram breaks it in a day, a metal one in two days.',
     });
   });
 });
