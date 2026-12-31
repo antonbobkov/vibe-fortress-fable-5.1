@@ -793,6 +793,14 @@ class Context implements LayerContext {
 /** The lights a view is drawn in: its own, and the one it passes to. */
 const lightsOf = (view: View, over: View | null): string => `${view.light},${over?.light ?? ''}`;
 
+/** The layers a list draws, those of the light laid over it too. */
+function drawnLayers(list: DrawList): Set<DrawLayer> {
+  const of = new Set<DrawLayer>();
+  for (const level of list.levels) for (const layer of level.layers) of.add(layer);
+  for (const level of list.over?.list.levels ?? []) for (const layer of level.layers) of.add(layer);
+  return of;
+}
+
 /** A built layer's ops, flat and standing. */
 const opsOf = (b: BuiltLayer): number => b.flat.ops.length + b.layer.ops.length;
 
@@ -1067,7 +1075,10 @@ export class IsoRenderer {
     const renewing = this.renewing?.places;
     // A jump to another place and level is drawn at once, whole: held, the old level would be shown at the new place.
     const was = this.centre;
-    const jumped = changing && was !== null && Math.max(Math.abs(camera.fx - was.fx), Math.abs(camera.fy - was.fy)) > ISO_JUMP_TILES;
+    const far = was !== null && Math.max(Math.abs(camera.fx - was.fx), Math.abs(camera.fy - was.fy)) > ISO_JUMP_TILES;
+    const jumped = changing && far;
+    // A jump on one level: what it brings into view (not among the layers last drawn) is drawn as it is now, not as it was when last seen.
+    const lastDrawn = far && !changing && this.last !== null ? drawnLayers(this.last.list) : null;
     this.centre = { fx: camera.fx, fy: camera.fy };
     let atOnce = jumped;
     const lacking = this.partialFirst(missing.filter((s) => s.older === undefined || renewing?.has(s.place) === true), changing);
@@ -1118,7 +1129,7 @@ export class IsoRenderer {
     // One with an older layer of its place to stand in (a light step, a chunk marked dirty) is built
     // within the frame's budget, ISO_LAYER_REDRAWS_PER_FRAME layers and ISO_LAYER_BUILD_OPS_PER_FRAME
     // ops drawn, a large one over several frames, the older layer drawn meanwhile; one with none (the
-    // first frame, a pan) is built at once, and so is every one of a view jumped to. A held view drawn at the place of the list last
+    // first frame, a pan) is built at once, and so is every one a jump brings into view. A held view drawn at the place of the list last
     // drawn is that list as it was (its layers and moving pictures), only its marks drawn again.
     this.use(drawn);
     let settled = drawn === want;
@@ -1131,7 +1142,7 @@ export class IsoRenderer {
       for (const slot of this.partialFirst(over === null ? drawn.missing : [...drawn.missing, ...over.missing])) {
         if (slot.layer !== undefined) continue;
         const older = slot.older;
-        if (this.paced && older !== undefined && !atOnce) {
+        if (this.paced && older !== undefined && !atOnce && lastDrawn?.has(older.layer) !== false) {
           const built = this.budgetLeft(spent) ? this.buildPaced(slot, spent) : null;
           if (built === null) {
             slot.layer = older;

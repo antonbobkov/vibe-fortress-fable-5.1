@@ -274,8 +274,9 @@ export const ISO_HELD_BUILD_OPS_PER_FRAME = 1600;
 export const ISO_HELD_BUILD_MS = 5;
 
 /**
- * How far the view's centre moves in one frame, tiles, for a change of level or a turn with it to be a jump (an
- * alert, `Home`): the new view is drawn at once, whole. An arrow held or a drag moves it less.
+ * How far the view's centre moves in one frame, tiles, for the frame to be a jump (an alert, `Home`,
+ * the minimap, `Shift` with an arrow): what it brings into view is drawn at once, as it is now, and
+ * with a change of level or a turn the whole view. An arrow held or a drag moves it less.
  */
 export const ISO_JUMP_TILES = 3;
 

@@ -4,7 +4,8 @@
  * (paced) holds the view last drawn until every layer of the new one is built as the world is now: a
  * level seen before is kept, but its chunks have changed since, and shown at once it changed to what it
  * is a few chunks a frame. A jump to another place and level is drawn at once, whole: held, the old
- * level would be shown at the new place. A chunk that changes every frame does not hold the view for ever.
+ * level would be shown at the new place; a jump on one level draws what it brings into view as it is
+ * now. A chunk that changes every frame does not hold the view for ever.
  */
 
 import { readFileSync } from 'node:fs';
@@ -127,6 +128,27 @@ describe('T-NEW (level-switch) a change of level is a picture of one level, as i
     const list = s.frame(r);
     expect(r.drawnView).toEqual({ turn: s.camera.turn, z: Z });
     expect(drawn(list)).toEqual(drawn(s.whole()));
+  });
+
+  it('a jump on the same level (the minimap) draws what it brings into view as it is now, and what was in view within the budget', () => {
+    const s = scene();
+    const r = new IsoRenderer({ registry, palette, atlas, paced: true });
+    s.camera.resize(200, 150);
+    s.camera.centreOn(10, 10, Z);
+    s.frame(r);
+    s.camera.centreOn(38, 38, Z);
+    s.frame(r);
+    for (const [x, y] of [[8, 8], [10, 10], [12, 11], [14, 9]] as const) s.change(r, x, y, Z, TileKind.Floor);
+    s.camera.centreOn(10, 10, Z);
+    expect(drawn(s.frame(r))).toEqual(drawn(s.whole()));
+    // Tiles dug in view, and a jump that keeps their chunks in view: built within the frame's budget, as without the jump.
+    s.camera.resize(960, 600);
+    s.camera.centreOn(28, 20, Z);
+    s.frame(r);
+    for (const [x, y] of DUG) s.change(r, x, y, Z, TileKind.Floor);
+    s.camera.centreOn(28 + ISO_JUMP_TILES + 1, 20, Z);
+    s.frame(r);
+    expect(r.settled).toBe(false);
   });
 
   it('a chunk that changes every frame does not hold the view for ever, on a machine that builds a tile a frame', () => {
