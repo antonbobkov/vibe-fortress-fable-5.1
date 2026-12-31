@@ -109,4 +109,42 @@ describe('T-1888 squads cut off from their posts', () => {
     f.step(2 * TICKS_PER_HOUR);
     expect(f.told()).toHaveLength(1);
   });
+
+  it('a fortress loaded in a new alarm is told of it, whatever an earlier alarm said', () => {
+    const f = hall('t1888-load-next');
+    f.alarm();
+    f.alert('calm');
+    f.step(TICKS_PER_HOUR);
+    f.alert('hearth');
+    const lines = [...f.screen.log.lines];
+    expect(f.told().reduce((n, l) => n + l.count, 0)).toBe(1);
+    f.screen.resetSession();
+    f.screen.log.lines.push(...lines);
+    f.step(ALERT_LOCK_GRACE_TICKS + 3 * TICKS_PER_HOUR);
+    expect(f.told().reduce((n, l) => n + l.count, 0)).toBe(2);
+  });
+
+  it('a squad that has got to its post since is no longer named when another joins the line', () => {
+    const f = hall('t1888-there');
+    const [first, second] = f.squads as [EntityId, EntityId];
+    expect(f.w.game.world.applyCommand({ type: 'SetSquadStation', squadId: second, tile: f.w.index(44, 20, Z) }).ok).toBe(true);
+    f.alarm();
+    expect(f.told().map((l) => l.text)).toEqual(['The Cold Bolts cannot get to its post: the south door is locked. [m] [1] opens it.']);
+    // The first is given a post in the hall, the second one beyond the door.
+    expect(f.w.game.world.applyCommand({ type: 'SetSquadStation', squadId: first, tile: f.w.index(44, 20, Z) }).ok).toBe(true);
+    expect(f.w.game.world.applyCommand({ type: 'SetSquadStation', squadId: second, tile: f.w.index(44, 40, Z) }).ok).toBe(true);
+    f.step(TICKS_PER_HOUR + 1);
+    expect(f.told().map((l) => l.text)).toEqual(['The Iron Shields cannot get to its post: the south door is locked. [m] [1] opens it.']);
+  });
+
+  it('a squad with half its members at the post is not cut off from it', () => {
+    const f = hall('t1888-half', ['The Cold Bolts']);
+    const squadId = f.squads[0] as EntityId;
+    const there = f.w.spawnDwarf({ at: f.w.index(40, 40, Z), ageYears: 40 });
+    const { members } = f.w.readers.of<CombatReader>('16').squad(squadId)!;
+    expect(f.w.game.world.applyCommand({ type: 'SetSquadMembers', squadId, members: [...members, there] }).ok).toBe(true);
+    f.alarm();
+    expect(f.w.readers.pathing.labelOf(f.w.index(40, 40, Z), 'walker')).not.toBe(f.w.readers.pathing.labelOf(f.w.index(36, 18, Z), 'walker'));
+    expect(f.told()).toHaveLength(0);
+  });
 });

@@ -1639,7 +1639,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.threats.hollow_breaking': 'They are breaking the {face}: {percent}% broken. It holds for about {time} more.',
   'ui.threats.hollow_to_door': 'They make for the {face}.',
   'ui.threats.hollow_held': 'The {face} holds them: their kind breaks no doors.',
-  'ui.threats.hollow_no_way': 'They find no way in. Rock, walls and locked hatches hold them.',
+  'ui.threats.hollow_no_way': 'They find no way in. Rock, walls, locked hatches, raised bridges and closed floodgates hold them.',
   'ui.threats.hollow_hours': '{hours|hour|hours}',
   'ui.threats.deep_quote.0': 'Something below has not yet noticed.',
   'ui.threats.deep_quote.1': 'The Deep stirs. Something has noticed the pale metal being taken.',
@@ -2758,6 +2758,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // form, and the selected job's long form below the table.
   'ui.jobs.reason.unreachable': 'no path',
   'ui.jobs.reason.missing_input': 'waiting: {what}',
+  // 12 § Scarce materials, Only by name: what lies in stock and is not taken.
+  'ui.jobs.reason.by_name': '{text}. The {material} in stock is used only where you choose it by name.',
   'ui.jobs.reason.needs': 'needs {what}',
   'ui.jobs.reason.in_turn': 'in its turn',
   'ui.jobs.reason_long.in_turn': 'It waits its turn: the digs before it open the way.',

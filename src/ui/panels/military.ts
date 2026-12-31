@@ -563,9 +563,10 @@ export function stationWay(ctx: Pick<PanelContext, 'readers'>, squad: SquadWithI
   }
   let from = 0;
   let most = 0;
-  for (const [label, { n }] of counts) if (n > most) { from = label; most = n; }
-  const way = { from: counts.get(from)?.tile ?? -1, to: point };
   const to = readers.pathing.labelOf(point, 'walker');
+  // As many there as not: it is not kept from it.
+  for (const [label, { n }] of counts) if (n > most || (n === most && label === to)) { from = label; most = n; }
+  const way = { from: counts.get(from)?.tile ?? -1, to: point };
   if (from === 0 || to === from) return { reach: 'reach', ...way };
   if (to === 0 || !readers.has('14')) return { reach: 'none', ...way };
   // Join the regions on either side of each alert-locked door (and doors that touch one another).

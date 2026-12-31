@@ -25,7 +25,7 @@
 import { isBodiless } from '@core/species-flags';
 import { C, ItemFlag, type Building } from '@core/components';
 import { OK, reject, type Command, type CommandResult } from '@core/commands';
-import { FLUID_MAX_LEVEL, PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
+import { FLUID_MAX_LEVEL, PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, TICKS_PER_YEAR } from '@core/constants';
 import { Designation, FluidType, TileFlag, TileKind, isSolidBottomed, type Map3D } from '@core/map3d';
 import { MAGMA_C } from '@systems/fluids/constants';
 import { MAGMA_POWER_LEVEL } from '@systems/workshops/constants';
@@ -683,8 +683,8 @@ export class BuildingStore {
   }
 
   /**
-   * The same for builds ordered before the deepsilver came, asked each game hour: one of any material that nobody has begun to
-   * supply is asked for anew, without it.
+   * The same for builds ordered before the deepsilver came, asked each tick while the hall holds some, before the board looks for what
+   * waits: one of any material that nobody has begun to supply is asked for anew, without it.
    */
   private leaveByNameLate(ctx: TickContext, sink: BuildSink | undefined): void {
     if (sink === undefined || !ctx.readers.has('13')) return;
@@ -1358,7 +1358,7 @@ export class BuildingStore {
   }
 
   private produce(ctx: TickContext, sink?: BuildSink): void {
-    if (ctx.tick % TICKS_PER_HOUR === 0) this.leaveByNameLate(ctx, sink);
+    this.leaveByNameLate(ctx, sink);
     if (this.pending.length === 0) return;
     const jobs = ctx.jobs;
     const waiting: EntityId[] = [];

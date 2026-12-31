@@ -32,7 +32,7 @@ import { MINING_STONE_DROP_PERMILLE } from '@systems/terrain/constants';
 import { brewByMaterial, cheapestMaterials, CLOTH_KEPT, FOOD_KEPT, KEPT_FOR_IDEA, KEPT_FOR_NAME, leaveNamed, qualityForRoll, recipeInputFilter, TRIAL_PREFIX, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
 import type { ItemFilter } from '@systems/items/search';
 import { keptDressings } from '@systems/health/supplies';
-import { type ItemsReader, leaveByName, type RotOutlook, STOCKPILE_PRESETS } from '@systems/items';
+import { type ItemsReader, leaveByName, leftByName, type RotOutlook, STOCKPILE_PRESETS } from '@systems/items';
 import type { TradeReader } from '@systems/trade';
 import type { JobsReader } from '@systems/jobs';
 import type { DwarvesReader } from '@systems/dwarves';
@@ -68,8 +68,9 @@ export function chainText(strings: Strings, parts: readonly string[], conjunctio
   return parts.reduce((rest, last, i) => (i === 0 ? last : strings.get(`ui.list.${conjunction}`, { rest, last })), '');
 }
 
-/** A lower-case noun with its indefinite article: "an ember newt" (`ui.article.an`, before a vowel), "a boar" (`ui.article.a`). */
+/** A lower-case noun with its indefinite article: "an ember newt" (`ui.article.an`, before a vowel), "a boar" (`ui.article.a`); "the Hollow Maw" has its own. */
 export function withArticle(strings: Strings, noun: string): string {
+  if (/^the /i.test(noun)) return noun;
   return strings.get(/^[aeiou]/i.test(noun) ? 'ui.article.an' : 'ui.article.a', { noun });
 }
 
@@ -1060,12 +1061,12 @@ export function cagedInStock(readers: ReaderSet, material = 0): number {
 }
 
 /** Units of a building input in stock, every alternative counted (13 `countAvailable`). */
-export function inputUnits(readers: ReaderSet, match: string): number {
+export function inputUnits(readers: ReaderSet, registry: Registry, match: string): number {
   const b = buildingsOf(readers);
   const it = readers.has('13') ? readers.of<ItemsReader>('13') : null;
   if (b === null || it === null) return 0;
   const types = b.inputTypes(match);
-  return types.length === 0 ? 0 : it.countAvailable({ types });
+  return types.length === 0 ? 0 : it.countAvailable(leaveByName(registry, it, { types }));
 }
 
 /** The soil depth of each site spec, from the site summary the world map shows (03 stage 3). */
@@ -1185,7 +1186,7 @@ export function sourceOf(env: MessageEnv, itemIds: readonly string[]): { where: 
     b !== null && (row.inputs ?? []).some((input) => b.inputTypes(input.match).some((t) => wantedTypes.has(t)));
   const built = (row: BuildingInputsRow): boolean => b !== null && b.byType(row.id).some((id) => b.get(id)?.state === 'built');
   const buildable = (row: BuildingInputsRow): boolean =>
-    (row.inputs ?? []).every((input) => inputUnits(env.readers, input.match) >= (input.count === 'tiles' ? 1 : input.count));
+    (row.inputs ?? []).every((input) => inputUnits(env.readers, env.registry, input.match) >= (input.count === 'tiles' ? 1 : input.count));
   const listed = buildingRows.ids().filter((id) => makers.has(id)).map((id) => buildingRows.byId(id))
     .filter((row): row is BuildingInputsRow => row !== undefined && (!takes(row) || built(row) || buildable(row)));
   const stone = itemIds.some((id) => /^stone\/(raw|block)$/.test(items.byId(id)?.category ?? ''));
@@ -1428,6 +1429,16 @@ function filterItemIds(registry: Registry, filter: Readonly<Record<string, unkno
   const category = filter['category'];
   if (ids.length === 0 && typeof category === 'string') return registry.table<{ id: string; category?: string }>('items').ids().filter((id) => registry.table<{ id: string; category?: string }>('items').byId(id)?.category === category);
   return ids.map((i) => items.byIndex(i)?.id ?? '').filter((id) => id !== '');
+}
+
+/** 12 § Scarce materials, Only by name: the materials in stock that a filter would take, and leaves because it does not name them. */
+function byNameInStock(registry: Registry, items: ItemsReader, filter: ItemFilterLike): string[] {
+  const left = filter.excludeMaterialIds;
+  if (left === undefined) return [];
+  const all: ItemFilterLike = { ...filter };
+  delete all.excludeMaterialIds;
+  const materials = registry.table<NamedRow>('materials');
+  return leftByName(registry, items, all).filter((m) => left.includes(m)).map((m) => materials.byIndex(m)?.name ?? '');
 }
 
 /** An item filter as 13's `countAvailable` takes it. */
@@ -1698,7 +1709,9 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): JobBlockText {
             : source.where === '' ? text : s.get('ui.block.order_at', { text, where: source.where });
           // 14 § Zones, Another kind of bed: one is to be made, and others lie in stock.
           const beds = job.target?.kind === 'building' ? otherBedsFor(env, job.target.ref) : null;
-          return beds === null ? made : `${made.replace(/\.$/, '')}. ${beds.text}`;
+          const said = beds === null ? made : `${made.replace(/\.$/, '')}. ${beds.text}`;
+          const named = it === null ? [] : byNameInStock(env.registry, it, filter as ItemFilterLike);
+          return named.length === 0 ? said : s.get('ui.jobs.reason.by_name', { text: said.replace(/\.$/, ''), material: listText(s, named, 'and') });
         },
       };
     }

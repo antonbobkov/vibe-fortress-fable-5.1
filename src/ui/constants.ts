@@ -52,11 +52,13 @@ export const WAY_WORD_TILES = 12;
  * blow of it has come for this many ticks (a day); its first death pauses, the later ones do not.
  */
 export const FIGHT_QUIET_TICKS = 1200;
-/** `24`: A blow this many tiles or fewer (a level counting two) from a fight's last one is of that fight; one farther off, by a foe of no party in it, is a fight of its own. */
+/** `24`: The tiles a level counts for how far a blow lies from another, or a soldier from his post: sight reaches 14 tiles, or two levels (16 § Targeting). */
+export const FIGHT_LEVEL_TILES = 7;
+/** `24`: A blow this many tiles or fewer (a level counting `FIGHT_LEVEL_TILES`) from a fight's last one is of that fight; one farther off, by a foe of no party in it, is a fight of its own. */
 export const FIGHT_NEAR_TILES = 28;
 /** `16` § Squads: The military panel says that a kill order's squad comes one by one when its last is this many steps behind its first. */
 export const ONE_BY_ONE_STEPS = 24;
-/** `24`: A soldier on duty this near his squad's station (a level counting two) fights at his post: his sight. */
+/** `24`: A soldier on duty this near his squad's station (a level counting `FIGHT_LEVEL_TILES`) fights at his post: his sight. */
 export const GUARD_TILES = 14;
 
 /** A `FireStarted` within this many ticks of a `LightningStrike` on its tile is that strike's fire (two materials ticks). */

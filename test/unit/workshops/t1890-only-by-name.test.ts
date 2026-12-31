@@ -7,8 +7,9 @@ import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { C } from '@core/components';
 import type { EntityId } from '@core/types';
 import { type ItemsReader, leaveByName } from '@systems/items';
+import type { JobsReader } from '@systems/jobs';
 import { KEPT_FOR_NAME, MATERIAL_KEPT, type RecipeRow, type WorkshopsReader } from '@systems/workshops';
-import { workshopBlockText } from '@ui/messages';
+import { inputUnits, jobBlockText, workshopBlockText } from '@ui/messages';
 import { anyMaterialText, materialOptionText, orderMaterials } from '@ui/order-materials';
 import { OrdersPanel } from '@ui/panels/orders';
 import { TestWorld } from '../../scenarios/test-world';
@@ -113,5 +114,31 @@ describe('T-1890 the deepsilver is spent by name', () => {
     w.until(() => wall() === 'complete' || wall() === 'built' || blocks('granite') === 0, 6_000);
     expect(blocks('deepsilver')).toBe(4);
     expect(blocks('granite')).toBe(0);
+  });
+
+  it.each([3, 27, 49])('a wall that waits when the first deepsilver comes, %i ticks after the hour, leaves it and says so', (after) => {
+    const w = new TestWorld({ seed: 't1890-first', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    expect(w.game.world.applyCommand({ type: 'PlaceBuilding', buildingType: 'wall', origin: w.index(20, 20, Z), orientation: 0, materialChoice: 0, priority: 5 } as never)).toMatchObject({ ok: true });
+    w.spawnDwarf({ at: w.index(24, 20, Z), skills: { building: 8 } });
+    const build = () => w.readers.of<JobsReader>('11').list().find((j) => j.key.startsWith('build:'));
+    const env = { registry: w.game.registry, readers: w.readers, strings } as never;
+    w.step(100 + after);
+    const words = (): string => jobBlockText(env, build() as never).long;
+    expect(words()).not.toContain('deepsilver');
+    w.spawnItem('bar', 'deepsilver', w.index(22, 20, Z), 4);
+    w.step(300);
+    expect(w.readers.of<ItemsReader>('13').countMatching({ type: w.game.registry.table('items').index('bar') })).toBe(4);
+    expect(build()?.blockedReason).toBe('missing_input');
+    expect(words()).toMatch(/\. The deepsilver in stock is used only where you choose it by name\.$/);
+  });
+
+  it('what a workshop still wants does not count it', () => {
+    const f = forge('t1890-cost', 6, 0);
+    f.w.spawnItem('stone_block', 'deepsilver', f.w.index(20, 20, Z), 3);
+    f.w.step(1);
+    expect(inputUnits(f.w.readers, f.w.game.registry, 'stone_block')).toBe(0);
+    f.w.spawnItem('stone_block', 'granite', f.w.index(21, 20, Z), 2);
+    f.w.step(1);
+    expect(inputUnits(f.w.readers, f.w.game.registry, 'stone_block')).toBe(2);
   });
 });

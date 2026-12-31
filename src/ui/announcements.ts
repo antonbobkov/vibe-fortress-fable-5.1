@@ -2641,6 +2641,12 @@ export class AnnouncementLog {
     return done;
   }
 
+  /** Whether the log has the line of the alarm that stands: one told since the last alarm's doors opened. */
+  postCutOffTold(): boolean {
+    const last = (key: string): number => this.lines.reduce((tick, line) => (line.key?.startsWith(key) === true ? Math.max(tick, line.tick) : tick), -1);
+    return last('announce.post_cut_off.') > last('announce.alert_locks_cleared');
+  }
+
   /**
    * 24 § Announcements and the log, Cut off from the post: the squads that the alert's locked doors keep from their posts, and the doors: "The Cold Bolts and
    * The Iron Shields cannot get to their posts: the south hatch is locked. [m] [1] opens it." One line for an alarm: a squad cut off later joins it where it stands.

@@ -380,7 +380,9 @@ export function stepHollowBorn(
   const combat = ctx.world.services.combat;
   const looks = isDue(ctx.tick, THREATS_CADENCE, 0);
   const grounds: Grounds = [];
-  for (const door of [...told.keys()].sort((a, b) => a - b)) if (hollowBorn.size === 0 || !doorStands(ctx, door)) told.delete(door);
+  // A door that was being broken is news again once none that breaks doors is left: the next that comes to it is told of.
+  const breaker = [...told.values()].includes('breaks') && [...hollowBorn].some((id) => entities.alive(id) && (entities.get(id, C.Creature)?.cagedIn ?? 0) === 0 && breaksDoors(ctx, id));
+  for (const [door, how] of [...told].sort((a, b) => a[0] - b[0])) if (hollowBorn.size === 0 || !doorStands(ctx, door) || (how === 'breaks' && !breaker)) told.delete(door);
 
   for (const id of hollowBorn) {
     if (!entities.alive(id)) {
