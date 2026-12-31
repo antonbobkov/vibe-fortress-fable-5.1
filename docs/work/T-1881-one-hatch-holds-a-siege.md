@@ -16,7 +16,7 @@ In Year 4 the sappers came round it: they dug into a field, and that was the bes
 
 - Summer 16 to 18 of Year 5: a siege of 61 with everything it can bring, held by one wooden hatch. Nobody of ours was hurt.
 - Summer 24 to 27 of Year 5: a horde whose sappers dug into a field. Some 28 goblins then stood forty hours beside the hatch and left with two chairs and 27 other goods.
-- Autumn 6 to 9 of Year 6: the same with 34, and this time a stair stood open beside the shut hatches, with twenty dwarves on "hold" at its foot. They did not come down it either. They emptied the storeroom above, stood two days in the field and went home with 166 goods.
+- Autumn 6 to 9 of Year 6: the same with 34, over two shut hatches. They emptied the storeroom above, stood two days in the field and went home with 166 goods.
 - Spring 3 to 5 of Year 6: the sappers came up one level *below* the hatch. That was the fight of the two years: 27 goblins and nine dwarves dead.
 
 So sappers answer the hatch only when their tunnel lands under it. By Year 5 a hatch costs the hall what lies above it, and no more.
