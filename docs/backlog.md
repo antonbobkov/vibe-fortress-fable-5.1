@@ -31,11 +31,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1884 | [The names hide the fight](work/T-1884-names-over-the-fight.md) | [play-test 66](../reports/audits/2026-12-30-playtest-66.md) | — | open |
 | T-1887 | [One shut door holds the Deep](work/T-1887-the-deep-behind-a-shut-door.md) | [play-test 67](../reports/audits/2026-12-30-playtest-67.md) | — | open |
 | T-1896 | [A thirsty dwarf in shelter sets out for water in a cavern that is kept out of, again and again](work/T-1896-a-drink-in-a-cavern-kept-out-of.md) | reports/audits/2026-12-31-the-tick-after-an-alarm.md | — | open |
-| T-1902 | [A kill order against a beast in its cave sends them in one by one](work/T-1902-gather-before-it-sees-you.md) | reports/audits/2026-12-31-playtest-70.md | — | open |
-| T-1903 | [One crossbow in the squad goes to whoever comes first, not to who can shoot](work/T-1903-the-crossbow-to-who-can-shoot.md) | reports/audits/2026-12-31-playtest-70.md | — | open |
-| T-1904 | [A post in the line of the door is a post in the archer's line](work/T-1904-a-post-beside-the-door.md) | reports/audits/2026-12-31-playtest-70.md | — | open |
-| T-1905 | [A door set to Lock on alert stands open when an ambush springs, and nothing says so](work/T-1905-an-ambush-finds-the-door-open.md) | reports/audits/2026-12-31-playtest-70.md | — | open |
-| T-1906 | [A tip about seeds stands right under the news of a death](work/T-1906-no-tip-under-a-death.md) | reports/audits/2026-12-31-playtest-70.md | — | open |
 | T-1910 | [The only iron door goes to a bedroom](work/T-1910-the-iron-door-in-a-bedroom.md) | [playtest 71](../reports/audits/2026-12-31-playtest-71.md) | — | open |
 | T-1911 | [A raid abroad costs nothing and buys a season of peace](work/T-1911-raids-abroad-cost-nothing.md) | [playtest 71](../reports/audits/2026-12-31-playtest-71.md) | — | open |
 | T-1912 | [A second horde comes a day after the first siege](work/T-1912-second-horde-on-the-heels-of-a-siege.md) | [playtest 71](../reports/audits/2026-12-31-playtest-71.md) | — | open |

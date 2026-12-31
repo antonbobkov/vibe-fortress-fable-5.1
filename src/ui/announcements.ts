@@ -1785,7 +1785,9 @@ export class AnnouncementLog {
     // 27: who of ours is out and does not know of it.
     const abroad = event.type === 'ThreatWarning' ? awayWarned({ readers, registry: this.registry, strings: this.strings }) : null;
     const tail = own === null ? abroad : abroad === null ? own : `${abroad} ${own}`;
-    const text = tail === null ? said : `${said} ${tail}`;
+    // 18 § Stealth: an ambush comes with no warning, so the door that locks on alert is not locked.
+    const door = event.type === 'AmbushSprung' && readers.has('18') && readers.of<ThreatsReader>('18').openFrontDoor() !== 0 ? `${this.strings.get('announce.ambush_sprung.door_open')} ` : '';
+    const text = tail === null ? `${said} ${door}`.trimEnd() : `${said} ${door}${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
     const pet = event.type === 'PetAdopted' && typeof fields['animalId'] === 'number' ? fields['animalId'] : undefined;

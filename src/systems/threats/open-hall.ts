@@ -60,6 +60,18 @@ export function findHallWay(readers: ReaderSetLike, world: { readonly map: Map3D
   return toRest === null ? 'shut' : throughSite(readers, map, edge, tick, rest, toRest, calm);
 }
 
+/**
+ * The first door from outside on the raiders' way in as the doors stand that locks on alert and is not locked now (T-1905); 0 for
+ * none, with a nearer way in that has no such door, and with no hall to judge.
+ */
+export function openFrontDoor(readers: ReaderSetLike, world: { readonly map: Map3D; readonly entities: EntityStore }, edge: Edge, tick: number): EntityId {
+  const found = findHallWay(readers, world, edge, tick, true);
+  if (found === null || found === 'shut') return 0;
+  const buildings = readers.of<BuildingsReader>('14');
+  const door = found.way.find((t) => buildings.doorAt(t) && buildings.get(buildings.at(t))?.mode === 'lock_on_alert');
+  return door === undefined || buildings.mechanismState(buildings.at(door)) === 'locked' ? 0 : buildings.at(door);
+}
+
 /** The unfinished building on a tile that would shut it, 0 for none. */
 function siteOn(buildings: BuildingsReader, t: TileIndex): EntityId {
   const b = buildings.get(buildings.at(t));
@@ -166,6 +178,11 @@ export class OpenHallView {
   /** `threats.hallWay()`: the search itself, whatever the alert. */
   way(tick: number): HallWay | 'shut' | null {
     return findHallWay(this.readers, this.world, this.edge(), tick);
+  }
+
+  /** `threats.openFrontDoor()`. */
+  frontDoor(tick: number): EntityId {
+    return openFrontDoor(this.readers, this.world, this.edge(), tick);
   }
 
   get(tick: number, now = false): OpenHall | null {

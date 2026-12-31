@@ -88,3 +88,21 @@ describe('T-1886 a squad that comes one by one', () => {
     expect(f.panel()).toContain('The 2 squads sent there come one by one: the last is about 60 steps behind the first. To gather them first, each: a post [s] and Hold [i]');
   });
 });
+
+describe('T-1902 a squad sent to a monster of the caverns', () => {
+  it('says that it gathers first, who is there and who is on the way, and not that they come one by one', () => {
+    const f = field('t1902-panel', [[80, 78, 20]]);
+    f.w.game.world.entities.get(f.foe, C.Hostile)!.partyId = 0;
+    Object.assign(f.w.game.world.entities.get(f.foe, C.Hostile)!, { role: 'cavern_monster', behaviorState: 'asleep' });
+    f.kill(f.ids[0] as EntityId);
+    expect(f.panel()).not.toContain('one by one');
+    const squad = f.w.game.world.entities.get(f.ids[0] as EntityId, C.Squad)!;
+    squad.gather = { targetId: f.foe, since: f.w.tick, tile: f.w.index(79, 20, Z) };
+    expect(f.panel()).toContain('They gather first, then go in together.');
+    expect(f.panel()).toContain('Now: 2 gathered, waiting for the others · 1 on the way to gather');
+    // The time is out and one is still far off: now they do come one by one.
+    squad.gather.closed = true;
+    expect(f.panel()).toContain('They come one by one: the last is about 60 steps behind the first.');
+    expect(f.panel()).not.toContain('They gather first');
+  });
+});

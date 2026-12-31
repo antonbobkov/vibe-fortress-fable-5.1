@@ -180,6 +180,8 @@ export interface ThreatsReader {
   openHall(now?: boolean): OpenHall | null;
   /** The same search whatever the alert, made as it is asked: the way in with its tiles, `shut` for a hall with none, null with no hall to judge. */
   hallWay(): HallWay | 'shut' | null;
+  /** The door set to Lock on alert that raiders would come to first on their way in now, while it is not locked; 0 for none. Made as it is asked. */
+  openFrontDoor(): EntityId;
 }
 
 const NO_TILES: ReadonlySet<TileIndex> = new Set();
@@ -223,6 +225,7 @@ export function makeThreatsReader(
   getMarkedOut?: () => boolean | null,
   getBeastAfterHerd?: () => boolean,
   getHallWay?: () => HallWay | 'shut' | null,
+  getFrontDoor?: () => EntityId,
   getAnswer?: () => GoblinsAnswer,
   keepOut?: KeepOutLook,
 ): ThreatsReader {
@@ -235,6 +238,7 @@ export function makeThreatsReader(
     markedOut: () => getMarkedOut?.() ?? null,
     openHall: (now = false) => getOpenHall?.(now) ?? null,
     hallWay: () => getHallWay?.() ?? null,
+    openFrontDoor: () => getFrontDoor?.() ?? 0,
     answer: () => getAnswer?.() ?? { owed: [], ifTaken: () => null },
     aboutInCavern: (n) => keepOut?.about(n) ?? [],
     keptOutOf: () => keepOut?.caverns() ?? [],
