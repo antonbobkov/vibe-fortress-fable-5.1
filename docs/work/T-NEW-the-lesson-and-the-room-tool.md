@@ -13,7 +13,9 @@
 1. **Step 14 teaches the room tool:** "Your dwarves sleep on the floor. Press [z], then [b], and draw a box over rock beside your passage." The highlight is the Zones panel. The check stays `beds_stand`. The step on felling trees before it still gives the wood.
 2. **Hold the hints of the first days until the lesson ends**, except for danger and a full stockpile. Then let them come one a day. A hall without the lesson keeps today's days.
 
-My pick is both. The first is words, a highlight and the tutorial's e2e test. The second is a rule of the hints.
+3. **Light Yes at "Is this your first fortress?"** It lights No, by the rule that every question lights the answer that does no harm (D-U9). A newcomer who presses Enter misses the lesson and lands on the world map and forty skills for each dwarf. The offer is made once only. This would be the second exception after "Embark now?".
+
+My pick is all three. The first is words, a highlight and the tutorial's e2e test. The second is a rule of the hints. The third is one word in a table and two tests that hold the rule (u01-keys, t439-tutorial).
 
 ## Done when
 

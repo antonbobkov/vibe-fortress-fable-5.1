@@ -152,7 +152,7 @@
   {
     "id": "c_tutorial",
     "text": "Is this your first fortress? The tutorial sets up a friendly site and walks you through the basics, a step at a time. Play it?",
-    "default": "yes"
+    "default": "no"
   },
   {
     "id": "c_release_cage",

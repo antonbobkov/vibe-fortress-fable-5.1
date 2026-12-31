@@ -17,10 +17,9 @@ import { DesignateTool } from '@ui/panels/designate';
 import { BuildTool } from '@ui/panels/build';
 import { clickRung, tileListRows } from '@ui/panels/look';
 import { whimLine } from '@ui/panels/units';
-import { ConfirmScreen } from '@ui/screens/confirm';
 import { buildCostText, canBuildText } from '@ui/workshop-cost';
 import { TestWorld } from '../../scenarios/test-world';
-import { press, registry, strings } from './ui-fixture';
+import { registry, strings } from './ui-fixture';
 
 const FINE = 2;
 
@@ -127,11 +126,5 @@ describe('play-test 68', () => {
     // Shown on day 20 of spring: the rest of spring, then summer and autumn.
     expect(strings.get('hint.hint_winter')).toContain(`in ${DAYS_PER_SEASON - 20 + 2 * DAYS_PER_SEASON + 1} days`);
     expect(strings.get('hint.hint_no_path')).toContain('[j]');
-  });
-
-  it('Enter on the question whether this is the first fortress starts the lesson', () => {
-    const answers: boolean[] = [];
-    new ConfirmScreen(registry, strings, 'c_tutorial', {}, (yes) => answers.push(yes)).key(press('Enter'));
-    expect(answers).toEqual([true]);
   });
 });

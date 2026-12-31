@@ -1204,7 +1204,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_deconstruct_building` | "Take apart {building}? Its materials are left where it stood." | No |
 | `c_remove_zone` | "Remove {zone}? Its settings are lost." | No |
 | `c_remove_order` | "Remove the order for {recipe}? Work in progress on it stops." | No |
-| `c_tutorial` | "Is this your first fortress? The tutorial sets up a friendly site and walks you through the basics, a step at a time. Play it?" | Yes |
+| `c_tutorial` | "Is this your first fortress? The tutorial sets up a friendly site and walks you through the basics, a step at a time. Play it?" | No |
 | `c_release_cage` | "Release {creature} from {cage}? It is set down beside the cage, as wild or hostile as it was." | No |
 | `c_first_ignite` | "Set a fire on purpose? Fire spreads to anything that burns, your own floors and fields too, and rain is the only thing that puts it out." | No |
 | `c_barrow` | "Open {graves}? It costs {cost} standing ({now}, then {then}), and so does each one after it.{limits} The keeper wakes: it stays within {night} tiles by night and {day} by day, and doors hold it. By daylight it lets pass whoever carries a good back: put every one back and it sleeps, and {amends} standing returns." | No |
