@@ -15,6 +15,7 @@ import type { BuildingsReader } from '@systems/buildings/reader';
 import { FAILED_WALK_RETRY_TICKS, JOB_HOLD_TICKS } from '@systems/jobs/constants';
 import { loiterDays } from '@systems/threats/ai';
 import { loiterHeld } from '@systems/threats/breakers';
+import type { TradeReader } from '@systems/trade';
 
 /** The products that wait where they were made, reserved by nobody (08 § Products; `hives.ts`). */
 const KEPT_IN_PLACE: ReadonlySet<string> = new Set(['egg', 'honeycomb']);
@@ -50,7 +51,7 @@ class Probe {
   private readonly fleeSince = new Map<number, number>();
   private readonly partySeen = new Map<
     number,
-    { first: number; state: string; stateSince: number }
+    { first: number; state: string; stateSince: number; held?: number }
   >();
   private readonly reported = new Set<string>();
   /** T-331: the tick a job was first seen blocked as unreachable although a path to it exists. */
@@ -139,6 +140,9 @@ class Probe {
         previous.state = party.state;
         previous.stateSince = tick;
       }
+      // 20 § Movement step 4: the clock of a caravan's stay waits while raiders or a great beast are about.
+      if (previous !== undefined && party.purpose === 'caravan' && game.world.readers.of<TradeReader>('20').activeCaravan()?.held === true)
+        previous.held = (previous.held ?? 0) + 1;
     }
   }
 
@@ -847,7 +851,7 @@ class Probe {
           this.hit(tick, 'party.approach-over-3d', cls, info, `p${id}`);
         if (pt.state === 'engage' && tick - pt.stateSince > 3 * TICKS_PER_DAY)
           this.hit(tick, 'party.engage-over-3d', cls, info, `p${id}`);
-      } else if (tick - rec.first > 20 * TICKS_PER_DAY)
+      } else if (tick - rec.first - (rec.held ?? 0) > 20 * TICKS_PER_DAY)
         this.hit(tick, 'caravan.present-over-20d', cls, info, `p${id}`);
       for (const l of pt.loot)
         if (!ent.get(l, C.Item) && !ent.alive(l))

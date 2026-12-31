@@ -48,6 +48,12 @@ describe('T-1372 the trade screen title says how long the caravan stays', () => 
     expect(fgOfText(s, 1, 'Leaving tomorrow')).toBe(hexOf(theme.alert));
   });
 
+  it('counts no days while a raid holds the stay', () => {
+    const s = screenWith({ civ: 'wildwood', state: 'atDepot', daysRemaining: 1, held: true }).draw();
+    expect(s.lines()[1]!.trimEnd()).toMatch(/· Reputation \+4 · Stays until the danger is over$/);
+    expect(fgOfText(s, 1, 'Stays until')).toBe(hexOf(theme.key));
+  });
+
   it('keeps the days left at the right of a compact title', () => {
     const s = screenWith({ civ: 'wildwood', state: 'atDepot', daysRemaining: 2 }).draw(64);
     expect(s.lines()[1]!.trimEnd()).toMatch(/Trading 0 · Rep \+4 · Leaving in 2 days$/);

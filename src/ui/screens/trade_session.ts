@@ -117,11 +117,13 @@ export class TradeSessionScreen implements Screen {
 
   /**
    * The caravan's stay at the depot, as the title says it: "Leaving in 3 days", "Leaving tomorrow"
-   * (urgent: the day `CaravanLeaving` warns of), "Leaving today". Null while it is not at the depot.
+   * (urgent: the day `CaravanLeaving` warns of), "Leaving today"; "Stays until the danger is over"
+   * while raiders or a great beast hold the stay's clock. Null while it is not at the depot.
    */
   private leaving(): { text: string; urgent: boolean } | null {
     const caravan = this.trade().activeCaravan();
     if (caravan === null || caravan.state !== 'atDepot') return null;
+    if (caravan.held === true) return { text: this.strings.get('ui.trade.leaving_held'), urgent: false };
     const days = caravan.daysRemaining;
     if (days <= 0) return { text: this.strings.get('ui.trade.leaving_today'), urgent: true };
     if (days === 1) return { text: this.strings.get('ui.trade.leaving_tomorrow'), urgent: true };

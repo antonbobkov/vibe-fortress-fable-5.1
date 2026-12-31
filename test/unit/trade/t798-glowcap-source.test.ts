@@ -14,6 +14,7 @@ import { eligibleGoodsEntries, extraPermille, generateGoods, type PlannedGood } 
 import type { TradeRequest } from '@systems/trade/state';
 import type { ThreatsStateV1 } from '@systems/threats/state';
 import { TestWorld } from '../../scenarios/test-world';
+import { watchInvariants } from '../../scenarios/invariants';
 
 const registry = contentRegistry();
 const SEED = registry.table('items').index('seed');
@@ -80,6 +81,7 @@ describe('T-798 the caravan waits out a raid', () => {
     w.until(() => w.events('CaravanAtDepot').length > 0, 20 * TICKS_PER_DAY);
     const reader = w.readers.of<TradeReader>('20');
     expect(reader.activeCaravan()?.state).toBe('atDepot');
+    expect(reader.activeCaravan()?.held).toBeUndefined();
     // A raid is warned, to arrive long after the stay would end.
     const threats = w.game.world.scheduler.byId('18') as unknown as { peril: number; traits: string[]; serialize(): ThreatsStateV1; deserialize(s: ThreatsStateV1, ctx: TickContext): void };
     // No raid comes to a quiet region (18 § Schedule peril), and the flat test world is one.
@@ -87,9 +89,15 @@ describe('T-798 the caravan waits out a raid', () => {
     const state = threats.serialize();
     const pending = { kind: 'raid', civ: 'gloam', size: 8, arrivalTick: w.tick + 30 * TICKS_PER_DAY, edge: 'n' as const, warningEmitted: true };
     threats.deserialize({ ...state, pendingArrivals: [...(state.pendingArrivals ?? []), pending] }, context(w));
-    w.step((CARAVAN_STAY_DAYS + 1) * TICKS_PER_DAY);
+    // However long it is held, that is no caravan stuck at its depot (the long halls' own watch).
+    const found: string[] = [];
+    const stop = watchInvariants(w.game, (findings) => found.push(...findings.map((f) => f.inv)));
+    w.step(22 * TICKS_PER_DAY);
+    stop();
+    expect(found).not.toContain('caravan.present-over-20d');
     expect(reader.activeCaravan()?.state).toBe('atDepot');
     expect(reader.activeCaravan()?.daysRemaining).toBeGreaterThan(0);
+    expect(reader.activeCaravan()?.held).toBe(true);
     // The warning is withdrawn: the stay's clock runs again, and the caravan packs when it ends.
     const after = threats.serialize();
     threats.deserialize({ ...after, pendingArrivals: (after.pendingArrivals ?? []).filter((a) => a !== undefined && a.arrivalTick !== pending.arrivalTick) }, context(w));

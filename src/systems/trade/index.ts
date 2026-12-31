@@ -93,6 +93,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
         ...(this.active.state === 'atDepot' && this.merchantsDown(ctx, this.active) ? { merchantsDown: true as const } : {}),
         // A caravan waiting at the edge counts down its wait (§ Movement step 2), one at the depot its stay.
         daysRemaining: this.daysLeft(this.active, ctx.world.calendar.tick),
+        ...(this.active.state === 'atDepot' && this.raidOn(ctx) ? { held: true as const } : {}),
         ...(this.active.state === 'waiting' ? { edge: ctx.world.entities.get(this.active.partyId, C.Party)?.edge ?? this.spec?.civEdges[this.active.civ] ?? 'n' } : {}),
       }),
       schedule: () => ({ hillfolk: 'summer', wildwood: 'autumn', mountainhome: 'spring' }),
@@ -1292,7 +1293,7 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
   }
 
   /** A raiding party (a raid, a siege, bandits or a great beast) is warned of and still to come, or on the map (18). */
-  private raidOn(ctx: TickContext): boolean {
+  private raidOn(ctx: Pick<TickContext, 'readers'>): boolean {
     if (!ctx.readers.has('18')) return false;
     const threats = ctx.readers.of<ThreatsReader>('18');
     if (threats.coming().some((party) => RAIDING.includes(party.kind)) || (threats.beasts()?.coming ?? null) !== null) return true;
