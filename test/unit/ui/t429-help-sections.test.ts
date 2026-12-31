@@ -24,9 +24,11 @@ function notes(rows: readonly HelpRow[], context: string): string[] {
  * says. A panel that is not listed has none.
  */
 const REMAINING: Readonly<Record<string, readonly { readonly id: string; readonly why: string }[]>> = {
-  global: [{ id: 'ui.help.global.danger', why: 'what the pause and cancel keys do while a danger line is pinned, which their rows do not say' }],
+  global: [
+    { id: 'ui.help.global.danger', why: 'what the pause and cancel keys do while a danger line is pinned, which their rows do not say' },
+    { id: 'ui.help.undo', why: 'how many things undo keeps, what it does not take back, and when the list is cleared (limits); the row names the key' },
+  ],
   map: [{ id: 'ui.help.map.wheel', why: 'the mouse: the wheel over the map changes the level, the way Settings chooses; Ctrl zooms, Shift pans' }],
-  designate_panel: [{ id: 'ui.help.designate.undo', why: 'how many batches undo keeps and when they are cleared (limits); the row names the key' }],
   build_panel: [
     { id: 'ui.help.build.drag', why: 'the mouse: a drag places one per valid tile' },
     { id: 'ui.help.build.corner', why: 'the keyboard corner, which no row of the panel lists' },

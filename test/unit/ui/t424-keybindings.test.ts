@@ -425,7 +425,7 @@ describe('T-424 a rebound key is named wherever a key is named', () => {
     expect(keys.rebind(at(keys, 'global', 'undo'), key('U', { ctrl: true }))).toBeNull();
     expect(keys.rebind(keys.bindings.findIndex((b) => b.context === 'panel' && b.spec.key === '↑'), key('F2'))).toBeNull();
     const again = helpKeyRows(keys, strings).map((r) => r.text);
-    expect(again).toContain('Ctrl+U  undo last designation batch');
+    expect(again).toContain('Ctrl+U  undo the last thing marked or placed');
     expect(again.some((r) => r.startsWith('F2 ↓ F4  choose a mode'))).toBe(true);
   });
 

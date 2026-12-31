@@ -173,15 +173,6 @@ describe('T-589 best-effort boxes', () => {
     expect(plan.designated).toBe(6);
     expect(plan.skipped).toEqual([{ reason: 'ui.kind.2', n: 2 }, { reason: 'ui.kind.0', n: 1 }]);
   });
-
-  it('Ctrl+Z undoes every Designate of a stairs batch', () => {
-    const tool = new DesignateTool();
-    tool.remember([
-      { type: 'Designate', tiles: [1, 2], kind: 'stairs_down', priority: 5 },
-      { type: 'Designate', tiles: [3], kind: 'stairs_up', priority: 5 },
-    ]);
-    expect(tool.undo()).toEqual({ type: 'UndoDesignation', tiles: [1, 2, 3] });
-  });
 });
 
 describe('T-589 the status row', () => {

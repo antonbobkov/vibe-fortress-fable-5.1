@@ -959,6 +959,8 @@ export class AnnouncementLog {
       // The dead that linger are part of a low spirit (10 § The lingering): the line names them.
       const dead = reason === 'spirit' && event.type === 'ImmigrationSkipped' ? deadNames(readers, this.strings) : '';
       if (dead !== '') out['reason'] = this.strings.get(keyOf('spirit_dead'), { ...spiritWords, dead });
+      // A mark that was met and nobody came: the line says that it was met (21 § Player-facing behavior).
+      else if (reason === 'luck' && typeof e['need'] === 'number') out['reason'] = this.strings.get(keyOf('luck_met'), figures);
       else out['reason'] = this.strings.has(keyOf(reason)) ? this.strings.get(keyOf(reason), { ...spiritWords, ...figures }) : this.strings.get(keyOf('other'));
     }
     if (event.type === 'StockpileFull' && typeof deadId === 'number') out['zone'] = stockpileName({ readers, strings: this.strings }, deadId) || this.strings.get('ui.zone.type.stockpile');

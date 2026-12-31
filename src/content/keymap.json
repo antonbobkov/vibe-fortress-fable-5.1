@@ -57,7 +57,7 @@
   {
     "context": "global",
     "key": "Ctrl+Z",
-    "action": "undo last designation batch"
+    "action": "undo the last thing marked or placed"
   },
   {
     "context": "global",

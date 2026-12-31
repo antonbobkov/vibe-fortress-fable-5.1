@@ -74,8 +74,7 @@ export const KEY_PROFESSIONS = [
   { id: 'animal_trainer', primary: 'animal_training', secondary: 'animal_care' },
   { id: 'leatherworker', primary: 'leatherworking', secondary: 'tanning' },
 ] as const;
-/** `21` § Evaluation: what word of a great midwinter feast adds to the spring's chance of a wave, permille, and to its size (*unmeasured*). */
-export const FEAST_WORD_PERMILLE = 200;
+/** `21` § Evaluation: what word of a great midwinter feast adds to the size of the spring's wave, which is sure to come. */
 export const FEAST_WORD_SIZE = 2;
 /** `21` § Evaluation, Word of a fine room: the marks less that the next wave asks for a room of this tier (*unmeasured*). */
 export const ROOM_WORD: Readonly<Record<string, number>> = Object.freeze({ grand: 500, royal: 1500 });

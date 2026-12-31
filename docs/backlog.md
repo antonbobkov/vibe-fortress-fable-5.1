@@ -31,9 +31,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1884 | [The names hide the fight](work/T-1884-names-over-the-fight.md) | [play-test 66](../reports/audits/2026-12-30-playtest-66.md) | — | open |
 | T-1887 | [One shut door holds the Deep](work/T-1887-the-deep-behind-a-shut-door.md) | [play-test 67](../reports/audits/2026-12-30-playtest-67.md) | — | open |
 | T-1896 | [A thirsty dwarf in shelter sets out for water in a cavern that is kept out of, again and again](work/T-1896-a-drink-in-a-cavern-kept-out-of.md) | reports/audits/2026-12-31-the-tick-after-an-alarm.md | — | open |
-| T-1897 | [Ctrl+Z takes back the last marking, not the last thing the player did](work/T-1897-ctrl-z-takes-back-the-last-thing.md) | reports/audits/2026-12-31-playtest-69.md | — | open |
-| T-1898 | [After a feast to remember nobody came, and nothing said why](work/T-1898-a-great-feast-brings-somebody.md) | reports/audits/2026-12-31-playtest-69.md | — | open |
-| T-1899 | [A vein is worked out, and the hall is not told](work/T-1899-the-vein-is-worked-out.md) | reports/audits/2026-12-31-playtest-69.md | — | open |
 | T-1902 | [A kill order against a beast in its cave sends them in one by one](work/T-1902-gather-before-it-sees-you.md) | reports/audits/2026-12-31-playtest-70.md | — | open |
 | T-1903 | [One crossbow in the squad goes to whoever comes first, not to who can shoot](work/T-1903-the-crossbow-to-who-can-shoot.md) | reports/audits/2026-12-31-playtest-70.md | — | open |
 | T-1904 | [A post in the line of the door is a post in the archer's line](work/T-1904-a-post-beside-the-door.md) | reports/audits/2026-12-31-playtest-70.md | — | open |

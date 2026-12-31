@@ -51,6 +51,7 @@ import { deathWaitWords } from './death-places';
 import { theBeasts } from './keep-out';
 import { fierceBlock } from './fierce-game';
 import type { ThreatsReader } from '@systems/threats';
+import { unknownOre } from './known-ore';
 import { otherBedsFor } from './other-beds';
 import { bridgeBlocking, joinedToHall } from './bridge-landing';
 import { type Barrier, barriersTo } from './no-way';
@@ -1981,6 +1982,19 @@ export function unitsFor(readers: ReaderSet, registry: Registry, input: NamedInp
   return items.countAvailable(leaveByName(registry, items, recipeInputFilter(registry, input, { recipe: 0 as WorkOrder['recipe'], remaining: 1, mode: 'once', threshold: 0, priority: 5, materialFilter: null })));
 }
 
+/**
+ * 12 § Work orders: the ore an order waits for when there is none of it on the map, dug or in the rock, that the hall
+ * knows of ("limonite"); null for any other wait.
+ */
+export function oreToFind(env: MessageEnv, reason: string | null, recipe: WorkshopRecipe | undefined): string | null {
+  const input = /^waiting for ore$/.test(reason ?? '') ? recipe?.inputs.find((i) => i.match === 'ore') : undefined;
+  if (input?.material === undefined || !env.readers.has('13')) return null;
+  const items = env.readers.of<ItemsReader>('13');
+  const lying: ItemFilter = { type: env.registry.table('items').index('ore'), materialId: env.registry.table('materials').has(input.material) ? env.registry.table('materials').index(input.material) : -1 };
+  // A caravan's ore is not the hall's.
+  return items.countMatching(lying) > items.countMatching({ ...lying, requiredFlags: ItemFlag.Merchant }) ? null : unknownOre(env, { match: input.match, material: input.material });
+}
+
 export function inputLack(env: MessageEnv, recipe: WorkshopRecipe, reason: string | null, order?: WorkOrder): InputLack | null {
   const waiting = reason === null ? null : /^waiting for (.+)$/.exec(reason);
   if (waiting === null) return null;
@@ -2179,6 +2193,8 @@ export function workshopBlockText(env: MessageEnv, reason: string | null, recipe
     // T-1443: the units the recipe can take (material property and order filter included), and the
     // units of the item it cannot take for want of the property ("98 plants are not brewable").
     const other = lack?.property === undefined ? 0 : (lack.plain ?? 0) - lack.have;
+    const ore = oreToFind(env, reason, recipe);
+    if (ore !== null) return s.get('ui.block.ore_unknown', { item: waiting.item, n: lack?.have ?? waiting.n, ore });
     const text = (waiting.inUse ?? 0) > 0 ? s.get('ui.block.waiting_for_container', { item: waiting.item, n: waiting.inUse ?? 0 }) : lack?.mixed !== undefined ? s.get('ui.block.one_material', { what: lack.units(lack.need), list: lack.mixed.join(', ') })
       : lack?.property !== undefined && other > 0
         ? s.get('ui.block.waiting_for_property', { item: lackItemName(env, lack), n: lack.have, other, others: matchName(env.registry, waiting.match, other, s), property: propertyWord(s, lack.property) })

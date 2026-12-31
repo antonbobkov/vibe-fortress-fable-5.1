@@ -79,7 +79,7 @@ Key notation: `Ctrl+S` and `Shift+Tab` are a key with modifiers; `arrows` are th
 | `F12` | debug panel |
 | `?` | help |
 | `Tab` | toggle sidebar |
-| `Ctrl+Z` | undo last designation batch |
+| `Ctrl+Z` | undo the last thing marked or placed |
 | `Ctrl+M` | music on / off |
 | `Ctrl+Shift+M` | all sound on / off (mute) |
 | `F6` | glyphs / graphics display |

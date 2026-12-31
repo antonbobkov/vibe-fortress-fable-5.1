@@ -5,7 +5,7 @@ import type { Command } from '@core/commands';
 import { C } from '@core/components';
 import { computeLayout } from '@render/cellbuffer';
 import type { AnimalsReader } from '@systems/animals';
-import { DesignateTool } from '@ui/panels/designate';
+import { UndoHistory, type Deed } from '@ui/undo';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
 import { defaultUiState } from '@ui/ui-state';
 import { TestWorld } from '../../scenarios/test-world';
@@ -35,20 +35,21 @@ function click(screen: FortressScreen, text: string) {
 }
 
 describe('T-249 ten designation batches and an editable breeding cap', () => {
-  it.each([2, 10, 11])('undoes the newest ten of %i batches, one per press', count => {
-    const tool = new DesignateTool();
-    for (let i = 0; i < count; i++) tool.remember([{ type: 'Designate', kind: 'dig', tiles: [i], priority: 5 }]);
-    for (let i = count - 1; i >= Math.max(0, count - 10); i--) expect(tool.undo()).toEqual({ type: 'UndoDesignation', tiles: [i] });
-    expect(tool.undo()).toBeNull();
+  it.each([2, 10, 11])('keeps the newest ten of %i things done, newest first', count => {
+    const history = new UndoHistory();
+    const deed = (i: number): Deed => ({ kind: 'marks', name: 'Dig', tiles: [i], tick: 0 });
+    for (let i = 0; i < count; i++) history.add(deed(i));
+    for (let i = count - 1; i >= Math.max(0, count - 10); i--) expect(history.pop()).toEqual(deed(i));
+    expect(history.pop()).toBeNull();
   });
   it('clears unsaved undo history on load and on leaving the fortress', async () => {
     const game = new Game({ canvas: new MockCanvas(), registry, seed: 't249-history', createCanvas: mockCanvasFactory(), devicePixelRatio: 1, width: 1280, height: 800 });
     await game.start({ embark: 'none' });
     const blob = await game.host.save({ kind: 'manual' });
-    game.fortress.tool.remember([{ type: 'Designate', kind: 'dig', tiles: [1], priority: 5 }]);
-    game.enterLoaded(await game.host.load(blob)); expect(game.fortress.tool.undo()).toBeNull();
-    game.fortress.tool.remember([{ type: 'Designate', kind: 'dig', tiles: [2], priority: 5 }]);
-    await game.showMainMenu(); expect(game.fortress.tool.undo()).toBeNull();
+    game.fortress.history.add({ kind: 'marks', name: 'Dig', tiles: [1], tick: 0 });
+    game.enterLoaded(await game.host.load(blob)); expect(game.fortress.history.last).toBeNull();
+    game.fortress.history.add({ kind: 'marks', name: 'Dig', tiles: [2], tick: 0 });
+    await game.showMainMenu(); expect(game.fortress.history.last).toBeNull();
   });
   it('opens without submitting, steps by one or ten, and submits only on Enter', () => {
     const { screen, sent, species } = fixture(); screen.key(press('C', { shift: true })); expect(sent).toEqual([]);
@@ -84,9 +85,9 @@ describe('T-249 ten designation batches and an editable breeding cap', () => {
     click(screen, '[c] cap'); click(screen, '[Esc] cancel'); expect(sent).toHaveLength(1);
   });
   it('offers a mouse path for undoing successive batches', () => {
-    const { screen, sent } = fixture(); screen.openPanel('designate');
-    screen.tool.remember([{ type: 'Designate', kind: 'dig', tiles: [1], priority: 5 }]);
-    screen.tool.remember([{ type: 'Designate', kind: 'dig', tiles: [2], priority: 5 }]);
+    const { screen, sent, w } = fixture(); screen.openPanel('designate');
+    screen.history.add({ kind: 'marks', name: 'Dig', tiles: [1], tick: w.readers.calendar.tick });
+    screen.history.add({ kind: 'marks', name: 'Dig', tiles: [2], tick: w.readers.calendar.tick });
     click(screen, '[Ctrl+Z]'); click(screen, '[Ctrl+Z]');
     expect(sent).toEqual([{ type: 'UndoDesignation', tiles: [2] }, { type: 'UndoDesignation', tiles: [1] }]);
   });

@@ -113,7 +113,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'debug panel': 'debug',
   help: 'help',
   'toggle sidebar': 'toggle_sidebar',
-  'undo last designation batch': 'undo',
+  'undo the last thing marked or placed': 'undo',
   'calendar panel': 'calendar',
   'music on / off': 'music',
   'all sound on / off (mute)': 'mute',
