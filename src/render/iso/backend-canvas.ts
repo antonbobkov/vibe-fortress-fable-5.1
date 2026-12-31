@@ -14,7 +14,8 @@
  * A layer whose version moved is drawn into its canvas in the frame it is listed (the renderer
  * bounds how many change in one frame); a held view's layers, listed as `pending`, are drawn into
  * canvases over the frames the view is held, `ISO_LAYER_DRAW_OPS_PER_FRAME` ops a frame (with the
- * game's clock, as many as the frames before drew in `ISO_HELD_DRAW_MS`), and the renderer holds
+ * game's clock, as many as the frames before drew in `ISO_HELD_DRAW_MS`, and in `ISO_HELD_BUILD_MS`
+ * more once the view's layers are built), and the renderer holds
  * the view until they are all drawn ({@link CanvasBackend.behind}). A settled frame's layers built
  * ahead (`ahead`: the views a level up and down) are drawn into canvases in settled frames with
  * nothing else of layers to draw, as many ops as the frames before drew in `ISO_AHEAD_DRAW_MS`,
@@ -31,7 +32,7 @@
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
-import { ISO_AHEAD_CANVAS_SHARE, ISO_AHEAD_DRAW_MS, ISO_FLASH_GAIN, ISO_HELD_DRAW_MS, ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_MIN, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_PASSING_CANVAS_SHARE, ISO_READY_DRAW_MS, ISO_READY_STEPS_MAX, ISO_READY_STEPS_MIN, ISO_READY_STEPS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
+import { ISO_AHEAD_CANVAS_SHARE, ISO_AHEAD_DRAW_MS, ISO_FLASH_GAIN, ISO_HELD_BUILD_MS, ISO_HELD_DRAW_MS, ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_MIN, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_PASSING_CANVAS_SHARE, ISO_READY_DRAW_MS, ISO_READY_STEPS_MAX, ISO_READY_STEPS_MIN, ISO_READY_STEPS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
 import type { Palette, Rgb } from '../palette';
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { TINT_CANVAS_LEFT, TintCache } from '../sprites/tint';
@@ -350,7 +351,7 @@ export class CanvasBackend {
         }
       }
     }
-    else if (this.drawing.size > 0) this.drawHeld();
+    else if (this.drawing.size > 0) this.drawHeld(list.pending !== undefined);
     else if (this.readying !== null) this.readyNext();
     else if (ahead !== undefined && this.aheadDrawing.size > 0) this.drawAhead();
     const over = list.over;
@@ -563,9 +564,12 @@ export class CanvasBackend {
     this.msPerOp = rate === null ? now : (rate + now) / 2;
   }
 
-  /** The layers handed over as pending: a held view's within ISO_HELD_DRAW_MS, those of the light a view is about to pass to at ease. */
-  private drawHeld(): void {
-    this.drawQueued(this.drawing, this.easeMs ?? ISO_HELD_DRAW_MS, false);
+  /**
+   * The layers handed over as pending: a held view's within ISO_HELD_DRAW_MS, and within ISO_HELD_BUILD_MS more in a frame that
+   * built none (its picture is drawn as it was, so the time is there); those of the light a view is about to pass to at ease.
+   */
+  private drawHeld(building = false): void {
+    this.drawQueued(this.drawing, this.easeMs ?? (building ? ISO_HELD_DRAW_MS : ISO_HELD_DRAW_MS + ISO_HELD_BUILD_MS), false);
   }
 
   /**
