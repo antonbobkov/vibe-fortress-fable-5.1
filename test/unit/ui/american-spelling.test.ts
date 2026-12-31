@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { UI_STRINGS } from '@ui/strings';
 import { registry } from './ui-fixture';
 
-const BRITISH = /\b(?:\w*colour\w*|cent(?:re|res|red)|\w*armour\w*|neighbour\w*|favour\w*|honour\w*|labour\w*|harbour\w*|rumour\w*|flavour\w*|odour\w*|vapour\w*|mould\w*|plough\w*|jewellery|travell\w+|theatre|sceptre\w*|practis\w+|fibre\w*|metre\w*|defence\w*|offence\w*|grey)\b/iu;
+const BRITISH = /\b(?:\w*colour\w*|cent(?:re|res|red)|\w*armour\w*|neighbour\w*|favour\w*|honour\w*|labour\w*|harbour\w*|rumour\w*|flavour\w*|odour\w*|vapour\w*|mould\w*|plough\w*|jewellery|(?:travell|tunnell|channell|labell|levell|modell|signall)(?:ed|ing|ers?)|theatre|sceptre\w*|practis\w+|fibre\w*|metre\w*|defence\w*|offence\w*|grey)\b/iu;
 
 describe('American spelling', () => {
   it('in every string of the interface', () => {

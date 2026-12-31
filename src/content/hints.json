@@ -117,7 +117,7 @@
   {
     "id": "hint_sapper",
     "trigger": "first ThreatWarning that names sappers, with the warning; else the first TunnelBroke",
-    "text": "A sapper digs through soil, never rock or anything built: put the gate in rock, dig the moat down to rock, or line the soil with built walls. A tunnel that is heard shows on the map; post a squad at its mouth. After the raid build a wall on the tile inside it: it stays open till then."
+    "text": "A sapper digs through soil, never rock or anything built: put the gate in rock, dig the moat down to rock, or line the soil with built walls. A tunnel that is heard shows on the map; post a squad at its mouth. When they are gone, build a wall on the tile inside it: it stays open till then."
   },
   {
     "id": "hint_rockgnaw",
