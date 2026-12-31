@@ -831,8 +831,8 @@ function lookAtKit(
 
   if (bestWeaponId !== equip.weapon && bestWeaponId !== 0) {
     if (equip.weapon !== 0 && entities.alive(equip.weapon)) {
-      // What the old launcher shot goes back to stock with it.
-      const old = isRanged ? ammoOf(entities, registry, equip.weapon) : undefined;
+      // What the old launcher shot goes back to stock with it, for a blade as for another launcher.
+      const old = ammoOf(entities, registry, equip.weapon);
       if (old !== undefined && old !== ammoOf(entities, registry, bestWeaponId)) {
         const type = registry.table('items').index(old);
         for (const itemId of pool()) {

@@ -35,5 +35,10 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1898 | [After a feast to remember nobody came, and nothing said why](work/T-1898-a-great-feast-brings-somebody.md) | reports/audits/2026-12-31-playtest-69.md | — | open |
 | T-1899 | [A vein is worked out, and the hall is not told](work/T-1899-the-vein-is-worked-out.md) | reports/audits/2026-12-31-playtest-69.md | — | open |
 | T-1901 | [Drawing the art at the start is over its budget again](work/T-1901-atlas-build-over-budget.md) | reports/audits/2026-12-31-changing-level.md | — | open |
+| T-1902 | [A kill order against a beast in its cave sends them in one by one](work/T-1902-gather-before-it-sees-you.md) | reports/audits/2026-12-31-playtest-70.md | — | open |
+| T-1903 | [One crossbow in the squad goes to whoever comes first, not to who can shoot](work/T-1903-the-crossbow-to-who-can-shoot.md) | reports/audits/2026-12-31-playtest-70.md | — | open |
+| T-1904 | [A post in the line of the door is a post in the archer's line](work/T-1904-a-post-beside-the-door.md) | reports/audits/2026-12-31-playtest-70.md | — | open |
+| T-1905 | [A door set to Lock on alert stands open when an ambush springs, and nothing says so](work/T-1905-an-ambush-finds-the-door-open.md) | reports/audits/2026-12-31-playtest-70.md | — | open |
+| T-1906 | [A tip about seeds stands right under the news of a death](work/T-1906-no-tip-under-a-death.md) | reports/audits/2026-12-31-playtest-70.md | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

@@ -32,7 +32,7 @@ import { paintMapMarkCells } from '../map-marks-cells';
 import { AnnouncementLog, combatOnly, creatureWords, missileWord, taleTold, type Announced, type LogLine } from '../announcements';
 import { drinkNews, StockWatch } from '../drink-low';
 import { deathPlaceOfBody, fetchKey, fetchSaid, leaveKey } from '../death-places';
-import { beastsAbout, inDangerBelow, keepOutKey } from '../keep-out';
+import { beastsAbout, inDangerBelow, keepOutAnswer, keepOutKey } from '../keep-out';
 import { barrowDialog, barrowNotice, barrowOrders, graveGoodDialog, sparingBarrows } from '../barrows';
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { FightWatch } from '../fight-watch';
@@ -3776,13 +3776,35 @@ export class FortressScreen implements Screen {
         if (sealed !== null) text = sealed;
         const powder = this.powderNotice(this.trapPowder(), ghost.tiles[0]);
         if (powder !== '') text = `${text} · ${powder}`;
+        const owned = this.ownedBedText(ghost.tiles);
+        if (owned !== '') text = `${text} · ${owned}`;
         if (stock !== '') text = `${text} · ${stock}`;
-        this.notice(text, sealed !== null || powder !== '');
+        this.notice(text, sealed !== null || powder !== '' || owned !== '');
         this.build.rememberPlacement(ghost.tiles, text);
       }
       this.host.submit(cmd);
     } else this.notice(this.strings.get('ui.status.off_map'));
     return cmd;
+  }
+
+  /**
+   * 14 § Room behaviors, Bedroom: a bed set in a bedroom that has an owner is the owner's too, and nobody else
+   * sleeps in it: "Bedroom #4 is Ymir Ravenstair's, with every bed in it. …"; '' for any other, and for the first one there.
+   */
+  private ownedBedText(tiles: readonly TileIndex[]): string {
+    const { readers } = this.host;
+    if (!readers.has('14') || this.build.current(this.ctx)?.tags.includes('sleep') !== true) return '';
+    const buildings = readers.of<BuildingsReader>('14');
+    const rows = this.host.registry.table<{ id: string; tags: readonly string[] }>('buildings');
+    for (const tile of tiles) {
+      for (const zoneId of buildings.zonesAt(tile)) {
+        const dwarf = readers.entities.get(buildings.ownerOf(zoneId), C.Creature)?.name ?? '';
+        const zone = buildings.zone(zoneId);
+        const hasBed = zone?.type === 'bedroom' && zone.tiles.some((t) => rows.byIndex(buildings.get(buildings.at(t))?.type ?? -1)?.tags.includes('sleep') === true);
+        if (dwarf !== '' && hasBed) return this.strings.get('ui.status.bed_owned', { zone: zoneName(this.ctx, zoneId), dwarf });
+      }
+    }
+    return '';
   }
 
   /**
@@ -3836,8 +3858,10 @@ export class FortressScreen implements Screen {
     const passes = n === 0 ? undefined : plan.ok.find((tile) => this.powderWay(this.trapPowder(), tile) !== '');
     const powder = this.powderNotice(this.trapPowder(), passes);
     if (powder !== '') text = `${text} · ${powder}`;
+    const owned = this.ownedBedText(plan.ok);
+    if (owned !== '') text = `${text} · ${owned}`;
     if (stock !== '') text = `${text} · ${stock}`;
-    this.notice(text, sealed !== null || powder !== '');
+    this.notice(text, sealed !== null || powder !== '' || owned !== '');
     this.build.rememberPlacement(plan.ok, text);
     for (const c of commands) this.host.submit(c);
     return commands;
@@ -4698,7 +4722,11 @@ export class FortressScreen implements Screen {
         case 'keep_out': {
           const orders = keepOutKey(this.host.readers);
           for (const { cavern, on } of orders) this.ctx.submit({ type: 'KeepOutOfCavern', cavern, on });
-          if (orders.length > 0) return true;
+          if (orders.length > 0) {
+            // The log answers when the clock runs; a player who is paused at the notice sees it here.
+            this.notice(orders.map((order) => keepOutAnswer(this.host.readers, this.host.registry, this.strings, order)).join(' '));
+            return true;
+          }
           break;
         }
         case 'zoom':
