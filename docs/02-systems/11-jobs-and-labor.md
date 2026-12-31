@@ -238,6 +238,7 @@ Priority 1 jobs are done before a want-level need; priority ≥ 3 jobs yield to 
 - `jobs.deathGround()`: whether a tile is one the hall is kept from by such a place now, as a test; null while there is none (10's errands)
 - `jobs.deathPlaceOf(id)`: the one that keeps everybody from a job blocked `death_place`, or null
 - `jobs.reachedBeside(jobType, tiles)` — those of the tiles that a worker with the job type's labor can come to stand beside, asked before a job is made: the test of `unreachable` (labels and forbidden pockets, no path search). A burial picks its coffin by it (14 § Burial)
+- `jobs.shutOff(from, to)` — whether forbidden tiles keep a dwarf at the one tile from the other: it is forbidden, or lies in another pocket of theirs, which the labels do not know. The search for a bed, a seat or company asks it (10)
 - `jobs.laborEnabled(dwarfId, labor)`, `jobs.laborPriority(labor)`, `jobs.workersWithLabor(labor)`
 - `jobs.standingOrder(name)`
 - `jobs.toolWork(tool)` — the jobs there are for a pick or an axe: under way, open, or blocked `no_tool` (16 § Equipment, *Tools and soldiers*)

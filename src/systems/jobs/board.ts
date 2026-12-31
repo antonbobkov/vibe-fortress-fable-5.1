@@ -679,6 +679,11 @@ export class JobBoard implements JobsApi, JobSink {
     return { of, closed: next > 1 };
   }
 
+  /** Whether forbidden tiles keep a fortress walker at `from` from `to`: `to` is one, or a pocket of theirs parts the two. No label is asked. */
+  shutOff(from: TileIndex, to: TileIndex): boolean {
+    return this.pocketOf(from) !== this.pocketOf(to) || (from !== to && !this.readers.pathing.passable(to, 'walker', FORTRESS_WALKER));
+  }
+
   /** The two tiles share a connectivity label, and a pocket of the forbidden set does not part them. */
   private joined(from: TileIndex, label: number, t: TileIndex): boolean {
     return this.readers.pathing.labelOf(t, 'walker') === label && this.pocketOf(t) === this.pocketOf(from);

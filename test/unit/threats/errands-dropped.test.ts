@@ -78,10 +78,10 @@ describe('a drink in a cavern that is kept out of, for one in shelter', () => {
   });
 });
 
-describe('work that is open and that he is not given', () => {
-  const Z = FLAT_TEST_SURFACE_Z;
-  const yard = (seed: string): TestWorld => new TestWorld({ seed: `errands-${seed}`, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+const Z = FLAT_TEST_SURFACE_Z;
+const yard = (seed: string): TestWorld => new TestWorld({ seed: `errands-${seed}`, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
 
+describe('work that is open and that he is not given', () => {
   it('under the fire of an archer counts for none: he goes for a talk meanwhile, where he stood and waited for it', () => {
     const w = yard('fire');
     const archer = w.spawnCreature('gloam_archer', w.index(30, 40, Z), 'hostile:gloam');
@@ -129,6 +129,40 @@ describe('work that is open and that he is not given', () => {
     cmd({ type: 'SetTraffic', tiles: ring, mode: 'normal' });
     w.step(3);
     expect([id, within].map((who) => w.game.world.entities.get(who, C.Worker)!.jobId !== 0)).toEqual([true, true]);
+  });
+});
+
+describe('what lies behind forbidden tiles', () => {
+  /** A dwarf in the open with a yard of three by three near him, inside a ring that nobody is to enter. */
+  function shutYard() {
+    const w = yard('shut-yard');
+    const id = w.spawnDwarf({ at: w.index(34, 40, Z) });
+    const inner = rect(w, 39, 39, Z, 3, 3);
+    expect(w.game.world.applyCommand({ type: 'SetTraffic', tiles: rect(w, 38, 38, Z, 5, 5).filter((t) => !inner.includes(t)), mode: 'forbidden' } as never)).toMatchObject({ ok: true });
+    for (const need of ['hunger', 'thirst', 'rest', 'social', 'comfort', 'joy'] as const) w.setNeed(id, need, 0);
+    return { w, id };
+  }
+
+  it('is no drink for one outside: he goes to the one farther off', () => {
+    const { w, id } = shutYard();
+    w.spawnItem('drink', 'ale', w.index(40, 40, Z), 5);
+    w.spawnItem('drink', 'ale', w.index(10, 40, Z), 5);
+    w.setNeed(id, 'thirst', 70);
+    w.step(6 * TICKS_PER_HOUR);
+    expect(w.game.world.entities.get(id, C.Needs)!.thirst).toBeLessThan(40);
+  });
+
+  it('is no bed for one outside: he takes the one farther off, and with none lies down where he can', () => {
+    for (const other of [true, false]) {
+      const { w, id } = shutYard();
+      w.build('bed', w.index(40, 40, Z), 'oak');
+      const far = w.index(20, 40, Z);
+      if (other) w.build('bed', far, 'oak');
+      w.setNeed(id, 'rest', 85);
+      w.step(3 * TICKS_PER_HOUR);
+      expect(w.game.world.entities.get(id, C.Needs)!.rest).toBeLessThan(80);
+      if (other) expect(w.movement.tileOf(id)).toBe(far);
+    }
   });
 });
 

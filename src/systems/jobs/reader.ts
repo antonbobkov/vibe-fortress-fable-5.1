@@ -46,6 +46,8 @@ export interface JobsReader {
    * (§ Blocked jobs' `unreachable`, asked beforehand: labels and forbidden pockets only, no path search).
    */
   reachedBeside(jobType: string, tiles: readonly TileIndex[]): TileIndex[];
+  /** Whether forbidden tiles keep a dwarf at `from` from `to`, which the labels of 22 do not know. */
+  shutOff(from: TileIndex, to: TileIndex): boolean;
   counts(): JobCounts;
   /** `labor` is a labor id or registry index. */
   laborEnabled(dwarfId: EntityId, labor: string | number): boolean;
@@ -149,6 +151,7 @@ export function makeReader(board: JobBoard): JobsReader {
       return job === undefined ? [] : board.standTiles(job);
     },
     reachedBeside: (jobType, tiles) => board.reachedBeside(jobType, tiles),
+    shutOff: (from, to) => board.shutOff(from, to),
     counts: () => {
       let open = 0;
       let claimed = 0;

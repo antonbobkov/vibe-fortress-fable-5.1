@@ -105,7 +105,8 @@ type Ground = Pick<TickContext, 'world' | 'readers'>;
 
 function reachable(ctx: Ground, from: TileIndex, tile: TileIndex): boolean {
   if (from < 0 || tile < 0) return false;
-  return ctx.readers.pathing.passable(tile, 'walker') && ctx.readers.pathing.reachable(from, tile, 'walker');
+  return ctx.readers.pathing.passable(tile, 'walker') && ctx.readers.pathing.reachable(from, tile, 'walker') &&
+    !(ctx.readers.has('11') && ctx.readers.of<{ shutOff(from: TileIndex, to: TileIndex): boolean }>('11').shutOff(from, tile));
 }
 
 function distance(ctx: Ground, a: TileIndex, b: TileIndex): number {
