@@ -59,12 +59,13 @@ describe('T-904 the three-year script lines the soil under ground a blast opened
     const south = w.build('door', w.index(sx, sy + 1, Z));
     const north = w.build('door', w.index(sx, sy - 1, Z));
     w.build('hearth', w.index(sx - 2, sy, HALL_Z));
-    // The lining's wall beside the drift's north-east corner, and the gate's ground over the drift paved.
+    // The lining's wall beside the drift's north-east corner, and the gate's ground over the drift a built floor.
     const lining = w.index(sx + 1, sy - 3, Z - 1);
     w.carve(lining, TileKind.Floor, loam);
     w.build('wall', lining, 'granite');
     const ground = [w.index(sx - 1, sy - 2, Z), w.index(sx + 1, sy - 2, Z)];
-    for (const t of ground) w.build('paved_floor', t, 'granite');
+    // (A pavement on natural ground would leave that ground: 03 § Tile transitions. A floor built over a hole goes.)
+    for (const t of ground) { w.carve(t, TileKind.Open); w.build('floor', t, 'granite'); }
     w.step(1);
     const state = {
       cx, cy, z: Z, hallZ: HALL_Z, placedIds: {}, economy: { phases: new Set(['gate walls', 'gate stood']), specialists: {} },
@@ -77,12 +78,12 @@ describe('T-904 the three-year script lines the soil under ground a blast opened
     const buildings = w.readers.of<BuildingsReader>('14');
     expect(buildings.get(buildings.at(lining))?.typeId, 'the lining\'s wall stands').toBe('wall');
 
-    // The raid's charge at the north door: the cube stands on the gate's level and opens the paved
+    // The raid's charge at the north door: the cube stands on the gate's level and opens the built
     // ground and the gate's walls over the drift.
     const terrain = w.game.world.scheduler.byId('03') as TerrainSystem;
     terrain.core.blast({ centre: w.index(sx, sy - 1, Z), shape: { kind: 'cube' }, strength: 1, cause: 'hostile', byId: 0 }, ctxOf(w));
     w.step(1);
-    for (const t of ground) expect(w.map.kindAt(t), 'the paved ground over the drift is open').toBe(TileKind.Open);
+    for (const t of ground) expect(w.map.kindAt(t), 'the built ground over the drift is open').toBe(TileKind.Open);
     expect(w.map.hasFlag(w.index(sx + 1, sy - 2, Z - 1), TileFlag.Outdoor), 'the drift lies under the sky').toBe(true);
     // And in the raid the lining's wall comes down to a floor of its stone.
     w.game.world.services.terrain!.setKind(lining, TileKind.Floor, granite);
