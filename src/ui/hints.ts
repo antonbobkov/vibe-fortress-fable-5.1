@@ -470,6 +470,8 @@ export class HintEngine {
       if (event.type === 'ThreatWarning' && withRam(event as Readonly<Record<string, unknown>>)) this.show('hint_troll', readers.calendar.tick);
       // 19 § Player-facing behavior: where the squads belong, under the first warning of a siege (T-1746).
       if (event.type === 'ThreatWarning' && event['kind'] === 'siege') this.show('hint_siege', readers.calendar.tick);
+      // 18 § Siege breakers: what stops a sapper, a day before the first one digs, while there is still time to prepare.
+      if (event.type === 'ThreatWarning' && Array.isArray(event['breakers']) && event['breakers'].includes('sapper')) this.show('hint_sapper', readers.calendar.tick);
       // 12 § Registrations: the first workshop idle for want of a stone, and for want of ore, after its line (T-1642, T-1643).
       if (event.type === 'WorkshopBlocked' && event['reason'] === 'missing_input') {
         if (event['input'] === 'raw_stone' && readers.has('13') && readers.of<ItemsReader>('13').count('raw_stone') === 0) this.show('hint_stone', readers.calendar.tick);

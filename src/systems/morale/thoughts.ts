@@ -174,8 +174,10 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'snowed_on': return s(event, 'weather') === 'snow';
     case 'bitter_cold': case 'warm_in_qiviut': return s(event, 'weather') === 'cold_snap';
     case 'sweltering': return s(event, 'weather') === 'heatwave';
-    case 'child_died': case 'dwarf_died': case 'friend_died':
-      return n(event, 'species') === registry.table('creatures').index('dwarf');
+    case 'friend_died': return n(event, 'species') === registry.table('creatures').index('dwarf');
+    // One of the hall's own: a caravan's dwarf guard who falls at the depot is no loss of ours.
+    case 'child_died': case 'dwarf_died':
+      return n(event, 'species') === registry.table('creatures').index('dwarf') && s(event, 'faction') === 'fortress';
     // A summon's death or fading is no death to see (25 § Summons).
     case 'saw_death': return s(event, 'faction') === 'fortress' &&
       registry.table<{ id: string; flags?: { summoned?: boolean } }>('creatures').byIndex(n(event, 'species'))?.flags?.summoned !== true;

@@ -204,7 +204,7 @@ const SQUAD_STATES = ['on_raid', 'duel', 'at_post', 'standing', 'in_cover', 'fig
 type SquadState = typeof SQUAD_STATES[number];
 
 /** What a member that its kill order cannot send is doing, by what holds it back ({@link heldBack}). */
-const HELD_STATES = { door: 'shut_in', no_way: 'shut_in', hold: 'holding', away: 'waiting' } as const;
+const HELD_STATES = { door: 'shut_in', no_way: 'no_way', hold: 'holding', away: 'waiting' } as const;
 
 /** The need errands a member on duty may leave its post for, by the activity 10 gives them. */
 const NEED_STATES: Readonly<Record<string, SquadState>> = { hunger: 'eating', thirst: 'drinking', sleep: 'asleep' };

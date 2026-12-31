@@ -504,12 +504,12 @@ Every workshop study is done at one of the four starting workshops, picked by wh
 | `rune_burst` | Burst rune | `runeforge` | runesmithing | 60 | 1 stone_block | — | `inscribe_burst_rune` |
 | `rune_wear` | Rune-wear | `runeforge` | runesmithing | 100 | 2 rune_vial | — | `make_rune_robe`, `make_circlet` |
 | `rune_weapon` | Weapon settings | `runeforge` | runesmithing | 150 | 2 rune_vial | — | `set_weapon_keen`, `set_weapon_ember`, `set_weapon_rime`, `set_weapon_sure`, `set_weapon_fearsome`, `set_weapon_blaze`, `set_weapon_sunder`, `set_weapon_deep`, `set_weapon_hollowbane`, `set_weapon_venomed`, `set_weapon_ember_gland`, `set_weapon_ember_brimstone` |
-| `rune_armor` | Armour settings | `runeforge` | runesmithing | 150 | 2 rune_vial | — | `set_armor_stout`, `set_armor_emberward`, `set_armor_rimeward`, `set_armor_adamant`, `set_armor_glowing`, `set_armor_wyrmhide`, `set_armor_hollowsight`, `set_armor_calm`, `set_armor_emberward_brimstone` |
+| `rune_armor` | Armor settings | `runeforge` | runesmithing | 150 | 2 rune_vial | — | `set_armor_stout`, `set_armor_emberward`, `set_armor_rimeward`, `set_armor_adamant`, `set_armor_glowing`, `set_armor_wyrmhide`, `set_armor_hollowsight`, `set_armor_calm`, `set_armor_emberward_brimstone` |
 | `rune_ammo` | Ammunition settings | `runeforge` | runesmithing | 60 | 1 rune_vial | — | `set_ammo_ember_ammo`, `set_ammo_rime_ammo`, `set_ammo_seeking`, `set_ammo_ember_ammo_brimstone` |
 | `farm_dairy` | Dairy and honey | `farmers_workshop` | animal_care | 30 | 1 milk or honeycomb | — | `make_cheese`, `press_honeycomb` |
-| `leather_armour` | Leather armour | `leatherworks` | leatherworking | 60 | 1 leather_piece | — | `make_bracers`, `make_cap`, `make_leather_boots`, `make_leather_jerkin`, `make_leggings` |
+| `leather_armour` | Leather armor | `leatherworks` | leatherworking | 60 | 1 leather_piece | — | `make_bracers`, `make_cap`, `make_leather_boots`, `make_leather_jerkin`, `make_leggings` |
 | `leather_archer` | Archer's kit | `leatherworks` | leatherworking | 30 | 1 leather_piece | — | `make_quiver`, `make_sling` |
-| `leather_scale` | Scale armour | `leatherworks` | leatherworking | 100 | 2 shell_piece or bone_pile or horn | `leather_armour` | `make_scale_shirt`, `make_scale_skirt` |
+| `leather_scale` | Scale armor | `leatherworks` | leatherworking | 100 | 2 shell_piece or bone_pile or horn | `leather_armour` | `make_scale_shirt`, `make_scale_skirt` |
 | `lab_sources` | Rune sources | `alchemist` | alchemy | 60 | 2 glowcap | — | `grind_glowstone`, `quench_deepsilver`, `render_ichor` |
 | `lab_draughts` | Draughts | `alchemist` | alchemy | 100 | 1 rune_vial | — | `brew_mending_draught`, `brew_stout_draught`, `brew_quick_draught`, `brew_calm_draught` |
 | `lab_deep` | Deep draughts | `alchemist` | alchemy | 150 | 2 rune_vial | `lab_draughts` | `brew_hollowsight_draught`, `brew_wyrmblood_draught` |

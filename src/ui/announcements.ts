@@ -955,7 +955,8 @@ export class AnnouncementLog {
       const spiritWords = { min: Number(e['asked'] ?? IMMIGRATION_SPIRIT_MIN), spirit, tier: moodTierName(this.strings, tierOf(spirit)) };
       const keyOf = (code: string): string => event.type === 'ImmigrationSkipped' ? `announce.immigration_skipped.reason.${code}` : `announce.reputation_changed.reason.${code}`;
       // A wealth skip names the fortress's wealth and the bar the wave asked (21 § Player-facing behavior).
-      const figures = { wealth: markFigure(Number(e['wealth'] ?? 0)), need: markFigure(Number(e['need'] ?? 0)) };
+      const figures = { wealth: markFigure(Number(e['wealth'] ?? 0)), need: markFigure(Number(e['need'] ?? 0)),
+        cap: readers.has('21') ? readers.of<ImmigrationReader>('21').cap() : 0 };
       // The dead that linger are part of a low spirit (10 § The lingering): the line names them.
       const dead = reason === 'spirit' && event.type === 'ImmigrationSkipped' ? deadNames(readers, this.strings) : '';
       if (dead !== '') out['reason'] = this.strings.get(keyOf('spirit_dead'), { ...spiritWords, dead });

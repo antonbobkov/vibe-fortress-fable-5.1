@@ -165,9 +165,9 @@ describe('T-332 panels: military, threats, hospital, creature health, and combat
     const text = rows.slice(3, rows.indexOf('Active: none')).join(' ');
     expect(text).toMatch(/^A quiet region: no armed party comes here, whatever the hall is worth\.$/);
     const at = rows.indexOf('Active: none') + 1;
-    expect(rows.slice(at, at + 3).map((l) => l.trim())).toEqual(['Thieves: one, now and then.', 'Great beasts: none come to a quiet', 'region.']);
-    expect(rows[at + 3]).toMatch(/^─+ Caverns ─+$/);
-    expect(rows.slice(at + 4, at + 8)).toEqual(['1: sealed, its floor some 15', 'levels under the grass', '2: sealed', '3: sealed']);
+    expect(rows.slice(at, at + 6).map((l) => l.trim())).toEqual(['Thieves: one, now and then.', 'A dwarf sees a thief 6 tiles', 'off, a trained dog 10. A locked', 'door stops it.', 'Great beasts: none come to a quiet', 'region.']);
+    expect(rows[at + 6]).toMatch(/^─+ Caverns ─+$/);
+    expect(rows.slice(at + 7, at + 11)).toEqual(['1: sealed, its floor some 15', 'levels under the grass', '2: sealed', '3: sealed']);
   });
 
   it('a selected hospital zone says what its room lacks and who is admitted', () => {

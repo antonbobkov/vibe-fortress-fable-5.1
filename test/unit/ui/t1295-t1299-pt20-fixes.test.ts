@@ -107,6 +107,19 @@ describe('T-1295 a fortification says its rule', () => {
     warn('siege');
     expect(log.lines.filter((l) => l.text.includes('more than a squad can meet on open ground'))).toHaveLength(1);
   });
+
+  it('play-test 71: a warning that names sappers says what stops them, a day before the first tunnel', () => {
+    const w = new TestWorld({ seed: 'pt71-sapper-hint', embark: 'none' });
+    const log = new AnnouncementLog(strings, w.game.registry, defaultUiState(0));
+    const ui = defaultUiState(0);
+    const hints = new HintEngine(w.game.registry, ui, log);
+    const warn = (breakers: string[]): void => hints.onEvents([{ type: 'ThreatWarning', kind: 'raid', civ: 'gloam', sizeBand: 'horde', edge: 'east', breakers } as unknown as GameEvent], w.readers);
+    warn(['picklock']);
+    expect(ui.hintsShown).not.toContain('hint_sapper');
+    warn(['sapper']);
+    warn(['sapper']);
+    expect(log.lines.filter((l) => l.text.includes('A sapper digs through soil, never rock'))).toHaveLength(1);
+  });
 });
 
 describe('T-1296 the raid-gone line while a known raid is due', () => {

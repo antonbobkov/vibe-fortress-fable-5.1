@@ -210,7 +210,7 @@ describe('T-473 ward', () => {
     w.step(400);
     expect(dist(w, mage, goblin)).toBe(CASTER_HOLD_DISTANCE);
     expect(w.events('AttackResolved').filter((e) => e['attackerId'] === mage)).toHaveLength(0);
-    expect(spellLine(w.readers, strings, w.game.world.entities.get(mage, C.Equipment)!.weapon, false)).toBe('Ward: 5 armour on every part for 720 ticks, range 3.');
+    expect(spellLine(w.readers, strings, w.game.world.entities.get(mage, C.Equipment)!.weapon, false)).toBe('Ward: 5 armor on every part for 720 ticks, range 3.');
   });
 });
 

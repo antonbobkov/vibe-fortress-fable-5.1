@@ -33,8 +33,10 @@ describe('T-1570 the great beasts in the Threats panel', () => {
     expect(lines.slice(at + 1, at + 5)).toEqual(['   It takes food, drink and animals left under the sky.', ...WAYS, '   It leaves in 3 days if nobody fights it.']);
     expect([fg('Coming'), fg('It takes'), fg('It leaves')]).toEqual([theme.alert, theme.text, theme.good].map(hexOf));
     const thieves = lines.findIndex((l) => l.startsWith(' Thieves from'));
-    expect(lines[thieves + 1]).toBe(' Great beasts from Spring, Y3');
-    expect(lines[thieves + 2]).toMatch(/^ {3}hill giant, hoard drake/);
+    // Play-test 71: six thefts in a year, and nothing said what helps.
+    expect(lines[thieves + 1]).toBe('   A dwarf sees a thief 6 tiles off, a trained dog 10. A locked door stops it.');
+    expect(lines[thieves + 2]).toBe(' Great beasts from Spring, Y3');
+    expect(lines[thieves + 3]).toMatch(/^ {3}hill giant, hoard drake/);
     expect(fg('hill giant, hoard')).toBe(hexOf(theme.dim));
   });
 
@@ -80,7 +82,7 @@ describe('T-1570 the great beasts in the Threats panel', () => {
     const at = lines.findIndex((l) => l.startsWith(' A quiet region: no armed party'));
     expect(fg('A quiet region')).toBe(hexOf(theme.text));
     const text = lines.slice(at).join('\n');
-    expect(text).toContain('\n Active: none\n Thieves: one, now and then.\n Great beasts: none come to a quiet region.\n');
+    expect(text).toContain('\n Active: none\n Thieves: one, now and then.\n   A dwarf sees a thief 6 tiles off, a trained dog 10. A locked door stops it.\n Great beasts: none come to a quiet region.\n');
     expect(text).not.toMatch(/Raids|Sieges|Breakers|Ambushes|Bandits|Wealth and population/);
   });
 

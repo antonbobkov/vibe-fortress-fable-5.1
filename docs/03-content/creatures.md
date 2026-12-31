@@ -69,7 +69,7 @@ Traders and guards wear civ gear (see [caravan-goods.md](caravan-goods.md)).
 | `horse` | horse | quadruped | 110 | 0.24 | grazer | timid | walker | — | 3 | 8 | 120 | kick blunt 14 size 6 | 0 | 65 | 70 / 1 / 120 | B T | `H` | `horse_brown` | — |
 | `reindeer` | reindeer | quadruped | 70 | 0.195 | grazer | timid | walker | milk 6 | 4 | 7 | 45 | butt blunt 8 size 5 | 0 | 65 | 50 / 1 / 100 | B T | `R` | `reindeer_brown` | — |
 | `camel` | camel | quadruped | 110 | 0.15 | grazer | neutral | walker | milk 5, wool 28 | 4 | 8 | 80 | kick blunt 12 size 6 | 0 | 60 | 70 / 1 / 140 | B T | `K` | `camel_tan` | — |
-| `goose` | grey goose | bird | 8 | 0.15 | grazer | neutral | walker | eggs 4 | 2 | 0 | 15 | peck blunt 2 size 1 | 0 | 60 | egg hatching 14 / 3–6 / 40 | B T; fauna | `q` | `feather_white` | `sentry` |
+| `goose` | gray goose | bird | 8 | 0.15 | grazer | neutral | walker | eggs 4 | 2 | 0 | 15 | peck blunt 2 size 1 | 0 | 60 | egg hatching 14 / 3–6 / 40 | B T; fauna | `q` | `feather_white` | `sentry` |
 | `aurochs` | aurochs | quadruped | 140 | 0.165 | grazer | neutral | walker | milk 8 | 8 | 12 | 120 | gore pierce 18 size 7 | 1 | 40 | 60 / 1 / 140 | B T; fauna | `U` | `hide_brown` | `stampede` |
 | `musk_ox` | musk ox | quadruped | 120 | 0.15 | grazer | neutral | walker | wool 30 (`qiviut`) | 7 | 10 | 110 | butt blunt 16 size 7 | 2 | 30 | 55 / 1 / 130 | B T; fauna | `Q` | `dung_brown` | `herd_ring` |
 
@@ -407,7 +407,7 @@ More than one of a species is named by the plural of its name's last word: a wor
 | `gloam_bonecaller` | bone-callers |
 | `risen` | risen dead |
 | `drowned_dead` | drowned dead |
-| `goose` | grey geese |
+| `goose` | gray geese |
 | `musk_ox` | musk oxen |
 | `aurochs` | aurochs |
 | `saiga` | saiga |

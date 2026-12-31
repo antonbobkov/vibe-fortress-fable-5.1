@@ -1,6 +1,6 @@
 /**
  * The placeholders of the habits' lines (08 § Habits and § Vermin, `announce.sentry`, `announce.animal_habit`,
- * `announce.herald_gathered`, `announce.vermin_seen`): `{animals}`, the kind as a plural ("grey geese"),
+ * `announce.herald_gathered`, `announce.vermin_seen`): `{animals}`, the kind as a plural ("gray geese"),
  * `{animals_cap}`, `{verb}` the kind's voice, `{place}`, `{who}` the strangers, `{target}` the dangerous
  * animal, `{thing}` what was eaten or taken, `{name}` a dwarf's, `{edge}`, `{from}` and `{to}` the sides of the map,
  * `{smell}` what draws a beast, `{about}` a herd's number by the ten, and `{barrels}`.

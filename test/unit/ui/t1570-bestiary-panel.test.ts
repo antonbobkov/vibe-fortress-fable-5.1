@@ -61,7 +61,7 @@ describe('T-1570 the Bestiary tab', () => {
     w.spawnCreature('bear', w.index(40, 40, Z), 'wild');
     w.step(60);
     const seen = shown(w, 'bear').text;
-    expect(seen).toContain('First seen 1 Spring, Y1. Beside a wolf: four times the size, hits twice as hard, some armour, flees later.');
+    expect(seen).toContain('First seen 1 Spring, Y1. Beside a wolf: four times the size, hits twice as hard, some armor, flees later.');
     expect(seen).not.toContain('Gives');
     w.game.world.emit({ type: 'ButcheryDone', workshopId: 0, species: 'bear', yields: {} });
     w.game.world.emit({ type: 'CreatureCaged', creatureId: w.game.world.entities.with(C.Wild).find((id) => w.game.world.entities.get(id, C.Creature)?.species === registry.table('creatures').index('bear')), cageItemId: 0 } as never);
@@ -70,7 +70,7 @@ describe('T-1570 the Bestiary tab', () => {
     expect(known).toMatch(/Y1\. Caged 1\. /);
     expect(known).toMatch(/Gives \d+ meat, 2 hide, \d+ bone, \d+ fat, a skull\./);
     const table = registry.table<Parameters<typeof besideAWolf>[1]>('creatures');
-    expect(besideAWolf(strings, table.byId('magpie')!, table.byId('wolf')!)).toBe('Beside a wolf: tiny, does not bite, no armour, flees at a scratch.');
+    expect(besideAWolf(strings, table.byId('magpie')!, table.byId('wolf')!)).toBe('Beside a wolf: tiny, does not bite, no armor, flees at a scratch.');
   });
 
   it('a great beast: its aim and stay at once, how to be rid of it once warned of, and its visits', () => {

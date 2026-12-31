@@ -8,7 +8,7 @@ import { C, type Party } from '@core/components';
 import type { AnimalsReader } from '@systems/animals';
 import { NEAR_DWARF_RADIUS } from '@systems/animals/constants';
 import type { SchedulePreview, ThreatsReader } from '@systems/threats';
-import { BANDIT_REPUTATION_LIMIT } from '@systems/threats/constants';
+import { BANDIT_REPUTATION_LIMIT, SPOT_RADIUS, SPOT_RADIUS_DOG } from '@systems/threats/constants';
 import type { BuildingsReader } from '@systems/buildings';
 import type { TradeReader } from '@systems/trade';
 import type { TerrainReader, VaultSeen } from '@systems/terrain';
@@ -658,6 +658,8 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   }
   label(s, col, row, quiet ? ctx.strings.get('ui.threats.thieves_quiet') : ctx.strings.get('ui.threats.thieves', { when: shortSchedule(ctx.strings, preview['thief']) }), { width });
   row += 1;
+  // 18 § Stealth: what sees one before it has what it came for.
+  beastLine({ text: ctx.strings.get('ui.threats.thieves_seen', { dwarf: SPOT_RADIUS, dog: SPOT_RADIUS_DOG }), indent: 2, tone: 'dim' });
   // 18 § Great beasts: from when, or how often, and which; or why none comes.
   if (outlook !== null) {
     beastLine({ text: beastOutlookText(ctx.strings, ctx.registry, outlook), indent: 0, tone: 'text' });

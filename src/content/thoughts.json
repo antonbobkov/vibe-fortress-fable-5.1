@@ -660,7 +660,7 @@
     "group": "loss",
     "trigger": {
       "event": "CreatureDied",
-      "target": "child (everyone)"
+      "target": "of a fortress child (everyone)"
     },
     "announce": false
   },
@@ -898,7 +898,7 @@
     "group": "loss",
     "trigger": {
       "event": "CreatureDied",
-      "target": "(everyone)"
+      "target": "of a fortress dwarf (everyone)"
     },
     "announce": false
   },
@@ -1322,7 +1322,7 @@
   {
     "id": "guest_feast_great",
     "name": "guest feast great",
-    "text": "The neighbours found nothing to say.",
+    "text": "The neighbors found nothing to say.",
     "value": 5,
     "hours": 336,
     "decay": "linear",
@@ -1336,7 +1336,7 @@
   {
     "id": "guest_feast_poor",
     "name": "guest feast poor",
-    "text": "The neighbours were very polite about it.",
+    "text": "The neighbors were very polite about it.",
     "value": {
       "formula": "−3"
     },
