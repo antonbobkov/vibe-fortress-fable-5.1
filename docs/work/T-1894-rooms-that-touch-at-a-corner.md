@@ -1,6 +1,6 @@
 # T-1894 — Two rooms that touch at a corner are open to each other, and no door fits there
 
-**Source:** [play-test 68](../../reports/audits/2026-12-30-playtest-68.md), finding 6 · **Kind:** words, or a rule · **Severity:** low · **Size:** S · **Needs:** the owner's word · **Status:** open
+**Source:** [play-test 68](../../reports/audits/2026-12-30-playtest-68.md), finding 6 · **Kind:** words, or a rule · **Severity:** low · **Size:** S · **Status:** done
 
 ## What was seen
 
@@ -14,3 +14,15 @@ The corner of the kitchen touched the corner of the hall. The hall's panel said 
 ## Done when
 
 The owner has chosen, and a test holds it. Picture: `out/t-playtest-68-shots/08-door-refused-at-the-corner.webp`.
+
+## Decided
+
+By the orchestrator (2026-12-31): way 1, the words.
+
+## Progress
+
+Done on `t-newcomer-mends` (2026-12-31). The rule is in [`panels.md`](../04-implementation/ui-screens/panels.md) and [14](../02-systems/14-buildings-and-rooms.md) § Rooms.
+
+- A room that is open only at a corner says "Open at a corner: build a wall there", or "Open at 2 corners: build a wall at each". Which rooms count as enclosed did not change.
+
+**Tests:** `t1894-a-gap-at-a-corner` (the wall the line asks for closes the room), `u07-zones`. Taken out, the test fails.

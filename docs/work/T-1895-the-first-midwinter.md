@@ -1,6 +1,6 @@
 # T-1895 — A first-year hall hears of the midwinter feast when it is too late
 
-**Source:** [play-test 68](../../reports/audits/2026-12-30-playtest-68.md), finding 8 · **Kind:** balance of time · **Severity:** low · **Size:** S · **Needs:** the owner's word · **Status:** open
+**Source:** [play-test 68](../../reports/audits/2026-12-30-playtest-68.md), finding 8 · **Kind:** balance of time · **Severity:** low · **Size:** S · **Status:** done
 
 ## What was seen
 
@@ -17,3 +17,37 @@ This may let more first-year halls hold a feast, so the sweep should count feast
 ## Done when
 
 The owner has chosen, and the sweep shows how many first-year halls hold a feast, and how good.
+
+## Decided
+
+By the orchestrator (2026-12-31): as proposed, for the first midwinter only, and only if it does no harm.
+
+## Progress
+
+Done on `t-newcomer-mends` (2026-12-31). The rule is in [10](../02-systems/10-dwarves.md) § The midwinter feast. A hall in its first year is offered the feast from Autumn 22 (`FEAST_EARLY_OFFER_DAY`), like a hall of more than 30. Later winters are as before.
+
+**Measured** with `test/perf/first_midwinter.test.ts` (run 52929774025): 20 first-year halls (10 worlds, two starts each), each played a year and a half three times. The player of the script has not heard of fine cooking before the feast's page names it.
+
+| | lets it go | gets ready from Winter 4 | gets ready from Autumn 22 |
+|---|---|---|---|
+| feasts held | 0 of 20 | 20 of 20 | 20 of 20 |
+| great / fair / poor | - | 18 / 2 / 0 | 17 / 3 / 0 |
+| fine cooking known, day of the year (the feast is on day 98) | - | 89 to 92 | 78 to 84 |
+| deaths in all halls | 12 | 15 | 6 |
+
+Getting ready from Autumn 22, against the two others (mean difference, 95%):
+
+| | against letting it go | against Winter 4 |
+|---|---|---|
+| food on the eve | +58 [+41, +76] | +48 [+26, +69] |
+| food two weeks after | +101 [+71, +131] | +21 [-16, +58] |
+| drink on the eve | +6 [-5, +17] | +1 [-7, +8] |
+| drink two weeks after | -4 [-23, +15] | +3 [-9, +15] |
+| spirit two weeks after | +3.8 [+2.5, +5.0] | +0.7 [-0.6, +1.9] |
+| deaths a hall | -0.3 [-0.6, 0.0] | -0.5 [-1.1, +0.2] |
+
+- **No harm** from getting ready was found, in food, drink, spirit or deaths. So the rule stays in.
+- **No better feasts either.** A script that wastes no hour gets a great feast from Winter 4 too, with 6 to 9 days to spare after the study. What the early offer gives is time: about ten days for a player who is slower, as in the play-test, where the study came one day late. That gain is not measured.
+- A hall that feasts has 12 dwarves more [10, 14] half a year later, early or late, so less food a head by then. That is the feast's word abroad, and older than this change.
+
+**Tests:** `t1584-midwinter-feast`: offered in the last week of autumn in the first year, ten days ahead in the second. Taken out, the test fails.

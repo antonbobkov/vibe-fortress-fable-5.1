@@ -1,6 +1,6 @@
 # T-1892 — The lesson never shows the room tool, and sends the beds into the stockpile
 
-**Source:** [play-test 68](../../reports/audits/2026-12-30-playtest-68.md), finding 1 · **Kind:** tutorial · **Severity:** high for a newcomer · **Size:** S to M · **Needs:** the owner's word · **Status:** open
+**Source:** [play-test 68](../../reports/audits/2026-12-30-playtest-68.md), finding 1 · **Kind:** tutorial · **Severity:** high for a newcomer · **Size:** S to M · **Status:** done
 
 ## What was seen
 
@@ -20,3 +20,23 @@ My pick is all three. The first is words, a highlight and the tutorial's e2e tes
 ## Done when
 
 The owner has chosen; somebody who follows the lesson ends it with an enclosed bedroom, and has been told of nothing the hall cannot do yet.
+
+## Decided
+
+By the orchestrator (2026-12-31): all three proposals. Yes at "Is this your first fortress?" is a named exception to D-U9: the lesson harms nothing, and the offer comes once.
+
+## Progress
+
+Done on `t-newcomer-mends` (2026-12-31). The rules are in [24](../02-systems/24-ui-and-input.md) § Hints, The lesson, and in [`menus-and-world.md`](../04-implementation/ui-screens/menus-and-world.md) § Tutorial.
+
+- **Step 14 teaches the bedroom tool.** [z], [b], a box of two by two beside the first room, [o] for its door. The box then says "It wants a door", paused or not, until one is ordered. A planned room counts as given, so the box waits for it.
+- **The order of the lesson stays.** Changed words: the stockpile goes on open ground near the wagon, as the first room is for the hearth. The trees step says what the wood is for. The hearth goes in the middle of the first room.
+- **The labors step** had one switch something without a reason. It now says that everybody does everything but mining and chopping, and has one turn butchery off for one dwarf. My first wording ("turn on masonry for a second dwarf") was wrong: masonry is on for all, so the click turned it off. Seen only in the browser.
+- **Two faults of the tool that the lesson met.** Between two equally short ways the door opened on the slope outside; now it opens into the hall. [o] ordered nothing while the only workshop was still being built; now it orders by what that workshop will make.
+- **Hints** wait while the lesson runs, in the first spring only, and then come one a day. Danger and a full stockpile come at once. A hall without the lesson keeps its days. The winter hint counts the days left when it is shown.
+
+**Gates:** CI run 52935760442, green; e2e: 70 passed.
+
+**Tests:** `t1892-hints-after-the-lesson`, `t1697-tutorial-to-the-hearth` (the lesson by the keyboard to a lit hearth, an enclosed bedroom, and no hint on the way), `t439-tutorial`, `u01-keys`, e2e `tutorial.spec.ts`. Each mend was taken out and its test failed.
+
+**Played** in Chrome, graphics, 1920x1080, by the box's words: the bedroom stood on day 3, the hearth burned on day 5, then one hint a day on days 5 to 10.
