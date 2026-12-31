@@ -33,7 +33,6 @@ const PRESSURE = [0, 50, 150, 300, 500];
 async function play(one: string, k: number): Promise<Record<string, unknown>> {
   const [save, stage, on, answer] = one.split(':') as [string, string, string, string];
   rule.on = on !== 'off';
-  (globalThis as unknown as { T1887: unknown }).T1887 = { every: on === 'slow' ? 2 : 1, maw: on === 'maw', ...(on === 'few' ? { few: new Set<EntityId>() } : {}) };
   const { game } = await loadGame(new Uint8Array(readFileSync(`${DIR}/${save}.deepholm`)), { now: () => 0 });
   const { world } = game;
   const ent = world.entities;
