@@ -108,7 +108,8 @@ function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, under
  * is not `outdoor` and not a door, hatch, floodgate or drawbridge tile, and the indoor tiles it walks to
  * from there without passing one of those (within `RETREAT_SEARCH_LIMIT` tiles) reach at least one door,
  * every door they reach is `lock_on_alert` or `locked` (a hatch that locks with the alert is such a door), and none of them steps straight onto an `outdoor`
- * tile. A room with a door that never locks, or an open way out, is not shut, and the dwarf keeps the
+ * tile. A hatch shuts only the stair or ramp under it: a dwarf walks over it on its level, and so do raiders.
+ * A room with a door that never locks, or an open way out, is not shut, and the dwarf keeps the
  * freedom of one with no shelter.
  */
 function shutRoom(ctx: InitContext, buildings: BuildingsReader, from: TileIndex): boolean {
@@ -118,25 +119,31 @@ function shutRoom(ctx: InitContext, buildings: BuildingsReader, from: TileIndex)
   const seen = new Set<TileIndex>([from]);
   const queue: TileIndex[] = [from];
   const lids = new Set(buildings.alertHatches());
+  const hatches = new Set(buildings.byTag('hatch').flatMap((id) => { const b = buildings.get(id); return b?.state === 'built' ? [b.origin] : []; }));
   let doors = 0;
   for (let cursor = 0; cursor < queue.length; cursor += 1) {
     if (cursor >= RETREAT_SEARCH_LIMIT) return false;
-    for (const tile of map.neighbors(queue[cursor] as TileIndex)) {
-      if (seen.has(tile)) continue;
-      seen.add(tile);
-      if (buildings.doorAt(tile)) {
+    const at = queue[cursor] as TileIndex;
+    // The doors beside it, and the lids over it and under it: a locked one is no step at all.
+    for (const tile of map.neighbors(at)) {
+      const crossed = hatchCrossed(map, at, tile);
+      if (crossed >= 0) {
+        if (lids.has(crossed)) doors += 1;
+      } else if (buildings.doorAt(tile)) {
         // A door counts whether or not the alert has locked it yet; the alert locks only `lock_on_alert`.
         const mode = buildings.mechanismState(buildings.at(tile));
         if (mode !== 'lock_on_alert' && mode !== 'locked') return false;
         doors += 1;
-        continue;
-      }
-      if (lids.has(tile)) {
+      } else if (lids.has(tile) && map.kindAt(tile) === TileKind.Open) {
+        // Over a ramp the hatch lies on the hole itself, which nobody walks over: a step to it is the way down.
         doors += 1;
-        continue;
       }
-      if (!path.passable(tile, 'walker') || map.kindAt(tile) === TileKind.Open || isShelterBarrier(buildings, tile)) continue;
+    }
+    for (const [tile] of path.edges(at, 'walker')) {
+      if (seen.has(tile) || hatches.has(hatchCrossed(map, at, tile))) continue;
+      if (!hatches.has(tile) && isShelterBarrier(buildings, tile)) continue;
       if (map.hasFlag(tile, TileFlag.Outdoor)) return false;
+      seen.add(tile);
       queue.push(tile);
     }
   }

@@ -223,6 +223,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // 18 § Party AI, Loiter: a door that the hall opens itself.
     'AlertLocksCleared',
     'BuildingStateChanged',
+    'BuildingRemoved',
     'EntitiesMoved',
     'TilesChanged',
     'CavernBreached',
@@ -1197,6 +1198,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       lineOpened(ctx);
     } else if (event.type === 'BuildingStateChanged') {
       if (this.openedByHall(event['id'] as EntityId, String(event['state']), ctx)) lineOpened(ctx);
+    } else if (event.type === 'BuildingRemoved') {
+      // One taken apart is a way opened too; one that was broken says so next (`DoorBroken`), with a broken line's own rule.
+      if (ctx.registry.table<{ id: string; tags?: readonly string[] }>('buildings').byId(String(event['buildingType']))?.tags?.some((tag) => tag === 'door' || tag === 'hatch' || tag === 'blocks_fluid') === true) lineOpened(ctx);
     } else if (event.type === 'TilesChanged') {
       // 18 § Cavern monsters: a dug tile that joins a sealed pocket to the halls heralds its monsters.
       heraldReached(ctx, this.monsterInfo, Array.isArray(event['tiles']) ? event['tiles'] as TileIndex[] : []);
