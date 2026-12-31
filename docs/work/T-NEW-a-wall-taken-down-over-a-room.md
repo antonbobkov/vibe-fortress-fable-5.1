@@ -14,6 +14,8 @@ Eight dwarves died of thirst in `three-years-p4-80`, 19 steps from the drink. A 
 
 **Not covered:** a wall that stood over a room before this change has no record, and still leaves a hole. A floor built in the hole [b] mends it; the log names the place ("The way at (36,14,z31) is gone: 8 dwarves have no other to the drink.").
 
+**Measured:** the save of day 415 played on for 21 days: 8 dead of thirst before, none after. The paired sweep (run 53025457136, twelve halls of nine years): 15.1 dead a hall before, 15.4 after, change 0.33 (-3.42 to 3.92); no death of thirst or hunger in either arm, so it shows no harm and no gain.
+
 **Tests:** `test/unit/buildings/t-wall-over-a-room.test.ts`, `test/unit/t1876-let-out-of-tunnel.test.ts`.
 
 **Tool:** `W_NEEDS=1` (`test/perf/need-watch.ts`; testing-strategy.md § The long halls) writes down who goes without drink or food in a played hall, what they can reach, and saves the days before a death.
