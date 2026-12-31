@@ -150,6 +150,14 @@ function makesNamed(ctx: PanelContext, recipe: RecipeRow, needle: string): boole
   });
 }
 
+/** Whether the filter begins a word of the name of a thing this recipe makes: "rune vial" for "Grind glowstone", as an order that waits names it (play-test 67). */
+function makesItem(ctx: PanelContext, recipe: RecipeRow, needle: string): boolean {
+  const wanted = needle.trim();
+  if (wanted.length < ORE_HINT_LETTERS) return false;
+  const table = ctx.registry.table<{ id: string; name: string }>('items');
+  return recipe.outputs.some((o) => ` ${(table.byId(o.item)?.name ?? '').toLowerCase()}`.includes(` ${wanted}`));
+}
+
 /** The "Add order" picker's state (`ui-screens/panels.md` § Add order). */
 export class OrderPicker {
   open = false;
@@ -497,15 +505,18 @@ export class OrdersPanel {
 
   private pickerRowsNow(ctx: PanelContext): PickerRow[] {
     const needle = this.picker.filter;
-    const match = (r: RecipeRow): boolean => recipeFound(r.name, needle) || meansRecipe(ctx, r, needle) || makesNamed(ctx, r, needle);
+    const match = (r: RecipeRow): boolean => recipeFound(r.name, needle) || meansRecipe(ctx, r, needle) || makesNamed(ctx, r, needle) || makesItem(ctx, r, needle);
     // Within a filter's matches: what a built workshop can make now, then what lacks an input, then what has no workshop.
     const ranked = (rows: RecipeRow[]): RecipeRow[] => (needle === '' ? rows
       : rows.map((r, k) => ({ r, k, rank: this.rank(ctx, r) })).sort((a, b) => a.rank - b.rank || a.k - b.k).map((x) => x.r));
     // Opened from a workshop, its locked recipes go toward the bottom, as the Workshop panel lists them.
     const can = this.picker.workshopId !== 0 ? (r: RecipeRow): boolean => this.makeable(ctx, r) : undefined;
     const out: PickerRow[] = this.groupRecipes(ctx, ranked(sortByWords(this.candidates(ctx).filter(match), (r) => r.name)), this.recent, can);
-    const studies = ranked(this.studyCandidates(ctx).filter(match));
-    if (studies.length > 0) out.push({ heading: ctx.strings.get('ui.orders.picker.to_work_out') }, ...studies.map((recipe) => ({ recipe })));
+    // The heading's own word lists every study: "research" is the name of none.
+    const heading = ctx.strings.get('ui.orders.picker.to_work_out');
+    const allStudies = needle.length >= 3 && heading.toLowerCase().startsWith(needle);
+    const studies = ranked(this.studyCandidates(ctx).filter((r) => allStudies || match(r)));
+    if (studies.length > 0) out.push({ heading }, ...studies.map((recipe) => ({ recipe })));
     if (needle !== '' && this.reader(ctx)?.studying() === true) {
       const table = ctx.registry.hasTable('studies') ? ctx.registry.table<StudyRow>('studies') : null;
       const unknown = this.candidates(ctx, false).filter(match).flatMap((recipe) => {

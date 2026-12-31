@@ -51,13 +51,14 @@ describe('T-121 retained UI decisions', () => {
     const log = new AnnouncementLog(strings, w.game.registry);
     log.register([{ type: 'SulkHappened', spec: { severity: 'alert', stringKey: 'announce.sulk_break', once: true, oneOf: { field: 'kind', values: ['break'] } } }]);
     expect(log.announce({ type: 'SulkHappened', kind: 'day_off' }, w.readers, 1)).toBeNull();
-    expect(log.announce({ type: 'SulkHappened', kind: 'break' }, w.readers, 1)).not.toBeNull();
-    expect(log.announce({ type: 'SulkHappened', kind: 'break' }, w.readers, 2)).toBeNull();
+    const told: string[] = [];
+    expect(log.announce({ type: 'SulkHappened', kind: 'break' }, w.readers, 1, told)).not.toBeNull();
+    expect(log.announce({ type: 'SulkHappened', kind: 'break' }, w.readers, 2, told)).toBeNull();
+    expect(told).toEqual(['SulkHappened']);
     const restored = new AnnouncementLog(strings, w.game.registry);
     restored.register(w.game.world.registrations.announcements);
     restored.register([{ type: 'DeepsilverMined', spec: { severity: 'danger', stringKey: 'announce.deepsilver_mined', once: true } }]);
-    restored.markSeen('DeepsilverMined');
-    expect(restored.announce({ type: 'DeepsilverMined' }, w.readers, 3)).toBeNull();
+    expect(restored.announce({ type: 'DeepsilverMined' }, w.readers, 3, ['DeepsilverMined'])).toBeNull();
   });
 
   function stock(materials: string[]) {

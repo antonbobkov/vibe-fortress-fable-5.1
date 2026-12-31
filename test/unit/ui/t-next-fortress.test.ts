@@ -53,7 +53,9 @@ describe('the next fortress on the same screen', () => {
     };
     expect(told()).toBe(2);
     expect(told()).toBe(2);
+    // As Game.enterFortress does: what a hall was told once is kept with its UI state (`onceTold`), which starts afresh with it.
     screen.resetSession();
+    screen.resetHints();
     expect(screen.log.lines.length).toBe(0);
     expect(told()).toBe(2);
   });

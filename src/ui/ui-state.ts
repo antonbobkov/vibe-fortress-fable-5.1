@@ -50,7 +50,7 @@ export interface UiState {
   hallShut: boolean | null;
   /** The same: the way in told last, null for none; what is built or dug by it has the hall looked at again. */
   hallHole: number | null;
-  /** 24 § Announcements and the log: the lines told once in a hall that it has had: `bar`, `forged` (The great moments), `placed` (Placed and waiting). */
+  /** 24 § Announcements and the log: the lines told once in a hall that it has had: `bar`, `forged` (The great moments), `placed` (Placed and waiting), and the event type of each `once` row (`DeepsilverMined`). */
   onceTold: string[];
   /** 24 § Announcements and the log, Loose and costly: the costly things that lie loose, since when, and when that was last told; null for none (saved). */
   looseGoods: LooseGoods | null;

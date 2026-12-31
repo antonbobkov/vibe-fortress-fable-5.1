@@ -241,6 +241,9 @@ interface Engagement {
   help?: true;
 }
 
+/** Whether a faction is the caverns' or the Deep's. */
+const ofTheDeep = (faction: string | undefined): boolean => faction === 'hostile:cavern' || faction === 'deep';
+
 /** A fortress dwarf's death line, for the titles its death vacates (`announceTitleVacated`; not saved). */
 interface DeathRecord {
   readonly line: LogLine;
@@ -326,8 +329,8 @@ function causeOf(readers: ReaderSet, place: string): 'cause' | 'cause_dead' | 'c
 }
 
 export class AnnouncementLog {
-  /** The fortress's engagement line while its blows keep coming (presentation state, not saved). */
-  private engagement: Engagement | null = null;
+  /** The fortress's engagements with a line each while their blows keep coming (presentation state, not saved). */
+  private engagements: Engagement[] = [];
   /** Fortress dwarves whose death line named the killer: their `KillRecorded` makes no line. */
   private readonly killsTold = new Set<number>();
   /** One of a caravan's people whose death was told, by id, until its `KillRecorded` names it too. */
@@ -419,7 +422,8 @@ export class AnnouncementLog {
    */
   reset(): void {
     this.lines.length = 0;
-    this.engagement = this.obsidianLine = this.dawnLine = this.evening = this.miserable = this.bleeding = this.burials = this.drove = this.arriving = this.awaited = null;
+    this.engagements = [];
+    this.obsidianLine = this.dawnLine = this.evening = this.miserable = this.bleeding = this.burials = this.drove = this.arriving = this.awaited = null;
     this.restlessNight = this.waterDay = this.bedDay = -1;
     this.shutCoffins = '';
     this.calledTold = -Infinity;
@@ -1252,9 +1256,10 @@ export class AnnouncementLog {
   /**
    * Map an event through the registry and append it; `null` when the event has no row. A blow
    * (`AttackResolved`) is its own line, a note; the fortress's engagement line is {@link engage}'s.
+   * `told` is `UiState.onceTold`: a `once` row joins it, so a loaded hall does not hear it again.
    */
-  announce(event: GameEvent, readers: ReaderSet, tick: number): Announced | null {
-    const done = this.announceLine(event, readers, tick);
+  announce(event: GameEvent, readers: ReaderSet, tick: number, told: string[] = []): Announced | null {
+    const done = this.announceLine(event, readers, tick, told);
     if (done === null) return null;
     // T-679: every line keeps a place to go to and what it names, as far as the event tells them.
     const line = done.line;
@@ -1343,7 +1348,7 @@ export class AnnouncementLog {
     this.history.verminTaken = [];
   }
 
-  private announceLine(event: GameEvent, readers: ReaderSet, tick: number): Announced | null {
+  private announceLine(event: GameEvent, readers: ReaderSet, tick: number, told: string[]): Announced | null {
     const fields = event as unknown as Record<string, unknown>;
     // 16 § Kills and loot: a fortress dwarf's death line that named its killer is the kill's only line.
     if (event.type === 'KillRecorded' && typeof fields['victimId'] === 'number' && this.killsTold.delete(fields['victimId'])) return null;
@@ -1508,8 +1513,9 @@ export class AnnouncementLog {
       if (kind === 'restless_dead' && tick - (this.restlessBlows.get(Number(creatureId)) ?? -Infinity) > LOG_ENGAGEMENT_TICKS) return null;
     }
     if (spec.once === true) {
-      if (this.seen.has(event.type)) return null;
+      if (this.seen.has(event.type) || told.includes(event.type)) return null;
       this.seen.add(event.type);
+      told.push(event.type);
     }
     let key = spec.keyField === undefined ? spec.stringKey : `${spec.stringKey}.${String(fields[spec.keyField])}`;
     // 06 § Registrations: a word of the ice only on a map whose outdoor water froze since the last spring line, and of the river only where one runs (T-1852).
@@ -1973,7 +1979,7 @@ export class AnnouncementLog {
 
   /** The tick of the latest blow of the fortress's engagements ({@link engage}), or null before any (the fight watch reads it). */
   get lastBlow(): number | null {
-    return this.engagement?.last ?? null;
+    return this.engagements.length === 0 ? null : Math.max(...this.engagements.map((f) => f.last));
   }
 
   /** A fortress dwarf's death line, kept a day for the titles its death vacates (`announceTitlesVacated`). */
@@ -2039,11 +2045,7 @@ export class AnnouncementLog {
     const defender = fields['defenderId'];
     if (typeof attacker !== 'number' || typeof defender !== 'number') return null;
     if (this.ofVermin(event, readers)) return null;
-    const prior = this.engagement;
-    // The same two at it again within half a day are no news: the line they stand in is theirs still.
-    const named = (id: number): boolean => prior !== null && [...prior.ours, ...prior.foes].some((f) => f.id === id);
-    const quiet = named(attacker) && named(defender) ? LOG_ENGAGEMENT_SAME_TICKS : LOG_ENGAGEMENT_TICKS;
-    const open = prior !== null && tick - prior.last <= quiet && this.lines.includes(prior.line) ? prior : null;
+    const open = this.openFight(attacker, defender, readers, tick);
     const side = (id: number): 'ours' | 'foe' | 'other' | null => {
       if (open?.ours.some((f) => f.id === id) === true) return 'ours';
       if (open?.foes.some((f) => f.id === id) === true) return 'foe';
@@ -2105,19 +2107,34 @@ export class AnnouncementLog {
     }
     const line = this.append(fight.where === '' ? 'alert' : 'danger', said.text, tick, focus, 'combat', said.key);
     line.subject = foe;
-    this.engagement = { ...fight, line };
+    this.engagements = [...this.engagements.filter((f) => tick - f.last <= LOG_ENGAGEMENT_SAME_TICKS), { ...fight, line }];
     return this.done(line);
   }
 
   /** One of the open engagement has died: its line counts the living and names the dead (T-1783). */
   private fighterFell(id: number): void {
-    const fight = this.engagement;
-    const fighter = fight === null ? undefined : [...fight.ours, ...fight.foes].find((f) => f.id === id);
-    if (fight === null || fighter === undefined) return;
-    fighter.fallen = true;
-    const said = this.fightText(fight);
-    fight.line.text = said.text;
-    fight.line.key = said.key;
+    for (const fight of this.engagements) {
+      const fighter = [...fight.ours, ...fight.foes].find((f) => f.id === id);
+      if (fighter === undefined) continue;
+      fighter.fallen = true;
+      const said = this.fightText(fight);
+      fight.line.text = said.text;
+      fight.line.key = said.key;
+    }
+  }
+
+  /**
+   * The fight a blow belongs to: the latest that either of the two is in, else the latest of its kind. A beast of the
+   * caverns or the Deep and a wolf at the farms are two fights with a line each: one line would put the wolf in the halls.
+   */
+  private openFight(attacker: number, defender: number, readers: ReaderSet, tick: number): Engagement | null {
+    const named = (f: Engagement, id: number): boolean => [...f.ours, ...f.foes].some((x) => x.id === id);
+    // The same two at it again within half a day are no news: the line they stand in is theirs still.
+    const open = this.engagements.filter((f) => this.lines.includes(f.line)
+      && tick - f.last <= (named(f, attacker) && named(f, defender) ? LOG_ENGAGEMENT_SAME_TICKS : LOG_ENGAGEMENT_TICKS));
+    const latest = (of: readonly Engagement[]): Engagement | null => of.reduce<Engagement | null>((best, f) => (best === null || f.last >= best.last ? f : best), null);
+    const deep = [attacker, defender].some((id) => ofTheDeep(readers.entities.get(id, C.Creature)?.faction));
+    return latest(open.filter((f) => named(f, attacker) || named(f, defender))) ?? latest(open.filter((f) => f.foes.some((x) => x.deep) === deep));
   }
 
   /**
@@ -2139,14 +2156,16 @@ export class AnnouncementLog {
           : this.say(`announce.engagement.${many(ours)}`, params);
     const fallen = dead.length === 0 || (ours.length === 0 && fight.where === '') ? ''
       : capitalize(this.strings.get(`announce.engagement.fallen.${many(dead)}`, { fallen: this.fightersText(dead) }));
-    return { key: said.key, text: [capitalize(said.text), fallen, fight.tail].filter((t) => t !== '').join(' ') };
+    // With every foe down there is nobody to send a squad at, nor a place where one stands.
+    const tail = living(fight.foes).length === 0 ? '' : fight.tail;
+    return { key: said.key, text: [capitalize(said.text), fallen, tail].filter((t) => t !== '').join(' ') };
   }
 
   private enlist(side: Fighter[], id: number, readers: ReaderSet): void {
     if (side.some((f) => f.id === id)) return;
     const creature = readers.entities.get(id, C.Creature);
     if (creature === undefined) return;
-    side.push({ id, species: creature.species, name: creature.name, deep: creature.faction === 'hostile:cavern' || creature.faction === 'deep' });
+    side.push({ id, species: creature.species, name: creature.name, deep: ofTheDeep(creature.faction) });
   }
 
   /** A template's words and its key (T-725). */
@@ -3722,11 +3741,6 @@ export class AnnouncementLog {
   /** The last `n` lines, oldest first (the strip shows the newest at the bottom). */
   tail(n: number): LogLine[] {
     return this.lines.slice(Math.max(0, this.lines.length - n));
-  }
-
-  /** "The `once` rows already announced", for a load to restore. */
-  markSeen(type: string): void {
-    this.seen.add(type);
   }
 }
 
