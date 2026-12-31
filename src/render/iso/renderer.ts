@@ -1208,7 +1208,7 @@ export class IsoRenderer {
   /**
    * The layers of the views a level up and a level down (the way the level last changed first) that
    * no layer of their places stands in for, built a tile at a time within ISO_AHEAD_BUILD_MS (a step at
-   * least) and ISO_HELD_BUILD_OPS_PER_FRAME, nearest the view's centre first, going on in the next
+   * least; with no clock ISO_HELD_BUILD_OPS_PER_FRAME ops), nearest the view's centre first, going on in the next
    * settled frame: the layers finished in this one. Before them, in the hours before dusk or dawn, those
    * of the view itself in the light it will pass to (`coming`). Once all are found built for the camera's
    * view, nothing more is asked until it changes.
@@ -1471,15 +1471,17 @@ export class IsoRenderer {
 
   /**
    * Whether the frame may build more: fewer than ISO_LAYER_REDRAWS_PER_FRAME layers, ISO_LAYER_BUILD_OPS_PER_FRAME ops drawn; a
-   * held view's frame (its picture drawn as it was) builds the new view's layers, as many as fit in ISO_HELD_BUILD_OPS_PER_FRAME.
+   * held view's frame (its picture drawn as it was) builds the new view's layers, as many as fit in ISO_HELD_BUILD_MS on the game's
+   * clock, or without one in ISO_HELD_BUILD_OPS_PER_FRAME.
    */
   private budgetLeft(spent: Spent): boolean {
-    return spent.held === true ? spent.ops < ISO_HELD_BUILD_OPS_PER_FRAME && !this.heldTimeSpent(spent) : spent.builds < ISO_LAYER_REDRAWS_PER_FRAME && spent.ops < ISO_LAYER_BUILD_OPS_PER_FRAME;
+    return spent.held === true ? !this.heldSpent(spent) : spent.builds < ISO_LAYER_REDRAWS_PER_FRAME && spent.ops < ISO_LAYER_BUILD_OPS_PER_FRAME;
   }
 
-  /** Whether a held view's frame has spent ISO_HELD_BUILD_MS (with a clock), past its first step of a build: each frame builds some. */
-  private heldTimeSpent(spent: Spent): boolean {
-    return this.clock !== null && spent.t0 !== undefined && spent.ops > 0 && this.clock() - spent.t0 >= (spent.ms ?? ISO_HELD_BUILD_MS);
+  /** Whether a held view's frame has spent ISO_HELD_BUILD_MS, past its first step of a build (each frame builds some); with no clock, its ops. */
+  private heldSpent(spent: Spent): boolean {
+    if (this.clock === null || spent.t0 === undefined) return spent.ops >= ISO_HELD_BUILD_OPS_PER_FRAME;
+    return spent.ops > 0 && this.clock() - spent.t0 >= (spent.ms ?? ISO_HELD_BUILD_MS);
   }
 
   /** Slots with the one whose build an earlier frame began first (it goes on before another begins); `held`, a held view's, at whatever version it began. */
@@ -1516,7 +1518,7 @@ export class IsoRenderer {
       // A held view's layers are drawn by the backend over the frames after, its tinted frames weighed there.
       if (spent.held === true) this.firstTinted.length = 0;
       spent.ops += step.value + (spent.held === true ? 0 : ISO_LAYER_TINT_OPS * this.stepTints);
-      if (spent.held === true ? spent.ops >= ISO_HELD_BUILD_OPS_PER_FRAME || this.heldTimeSpent(spent) : spent.ops >= ISO_LAYER_BUILD_OPS_PER_FRAME) {
+      if (spent.held === true ? this.heldSpent(spent) : spent.ops >= ISO_LAYER_BUILD_OPS_PER_FRAME) {
         this.partial = p;
         // The context let go of the build's lists until it goes on.
         const ctx = this.ctx;

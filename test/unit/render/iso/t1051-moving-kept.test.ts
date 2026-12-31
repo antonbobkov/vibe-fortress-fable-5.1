@@ -3,8 +3,8 @@
  * Performance). A mover's redraws of the standing pictures around it are kept while it, its level
  * and the levels above are unchanged, so a still frame works them out once, and draw what the
  * every-tile pass (which works them out afresh) draws. With the game's clock, a held frame stops
- * building after `ISO_HELD_BUILD_MS`, and the canvas backend draws as many held ops as the frames
- * before drew in `ISO_HELD_DRAW_MS`, within `ISO_LAYER_DRAW_OPS_MIN` … `ISO_LAYER_DRAW_OPS_PER_FRAME`.
+ * building after `ISO_HELD_BUILD_MS` and not before, and the canvas backend draws as many held ops as the
+ * frames before drew in `ISO_HELD_DRAW_MS` (`ISO_HELD_BUILD_MS` more in a frame that builds none), within `ISO_LAYER_DRAW_OPS_MIN` … `ISO_LAYER_DRAW_OPS_PER_FRAME`.
  */
 
 import { readFileSync } from 'node:fs';
@@ -128,17 +128,19 @@ describe('T-1051 held frames weighed by time', () => {
     expect(slow.most).toBeLessThan(free.most);
 
     expect(slow.frames).toBeGreaterThan(free.frames);
-    // A fast clock changes nothing.
-    expect(turnFrames(() => 0).frames).toBe(free.frames);
+    // The time alone bounds it: while none has passed it goes on, past the ops of a frame with no clock.
+    const fast = turnFrames(() => 0);
+    expect(fast.frames).toBeLessThan(free.frames);
+    expect(fast.most).toBeGreaterThan(free.most);
   });
 
-  /** The ops the canvas backend draws in each held frame after a turn, on a clock where each op takes `msPerOp`. */
-  function heldOps(msPerOp: number): number[] {
+  /** The ops the canvas backend draws in each held frame after a turn, on a clock where each op takes `msPerOp`, and whether the frame built some layers too. */
+  function heldOps(msPerOp: number): { readonly n: number; readonly building: boolean }[] {
     const s = scene();
     const r = new IsoRenderer({ registry, palette, atlas: canvasAtlas, paced: true });
     let ops = 0;
     const backend = new CanvasBackend(canvasAtlas, factory, palette, { clock: () => ops * msPerOp });
-    const priv = backend as unknown as { drawHeld(): void };
+    const priv = backend as unknown as { drawHeld(building?: boolean): void };
     const drawHeld = priv.drawHeld.bind(backend);
     let inHeld = false;
     let count = 0;
@@ -148,37 +150,42 @@ describe('T-1051 held frames weighed by time', () => {
         if (inHeld) count += 1;
         return orig.apply(this, a);
       })(CanvasBackend.prototype.op));
-    priv.drawHeld = () => {
+    priv.drawHeld = (building) => {
       inHeld = true;
-      drawHeld();
+      drawHeld(building);
       inHeld = false;
     };
-    const out: number[] = [];
+    const out: { n: number; building: boolean }[] = [];
     const draw = (): void => {
       const list = r.build({ readers: s.w.readers, view: { reducedMotion: true }, camera: s.camera, marks: [], animMs: 0, behind: backend.behind });
       count = 0;
       backend.draw(new MockCtx() as unknown as IsoCtx, list, 0, 0);
-      out.push(count);
+      out.push({ n: count, building: list.pending !== undefined });
     };
     draw();
     out.length = 0;
     s.camera.turnBy(1);
     for (let f = 0; f < 400 && r.drawnView?.turn !== s.camera.turn; f += 1) draw();
-    return out.filter((n) => n > 0);
+    return out.filter((f) => f.n > 0);
   }
 
-  it('the canvas backend draws as many held ops a frame as the frames before drew in ISO_HELD_DRAW_MS', () => {
-    // Slow ops: after the first frame, ISO_HELD_DRAW_MS' worth, at least ISO_LAYER_DRAW_OPS_MIN.
-    const slowRate = ISO_HELD_DRAW_MS / 150;
-    const slow = heldOps(slowRate);
-    expect(slow.length).toBeGreaterThan(2);
+  it('the canvas backend draws as many held ops a frame as the frames before drew in ISO_HELD_DRAW_MS, and in ISO_HELD_BUILD_MS more when the frame builds none', () => {
+    // Slow ops: after the first frame, 150 ops in ISO_HELD_DRAW_MS, at least ISO_LAYER_DRAW_OPS_MIN.
+    const slow = heldOps(ISO_HELD_DRAW_MS / 150).slice(1);
+    const building = slow.filter((f) => f.building).map((f) => f.n);
+    const free = slow.filter((f) => !f.building).map((f) => f.n);
+    expect(building.length).toBeGreaterThan(0);
+    expect(free.length).toBeGreaterThan(0);
     // (A layer patched counts one op of the budget.)
-    for (const n of slow.slice(1)) expect(n).toBeLessThanOrEqual(165);
-    expect(Math.max(...slow.slice(1))).toBeGreaterThan(ISO_LAYER_DRAW_OPS_MIN);
-    const slowest = heldOps(ISO_HELD_DRAW_MS);
-    for (const n of slowest.slice(1)) expect(n).toBeLessThanOrEqual(ISO_LAYER_DRAW_OPS_MIN);
+    for (const n of building) expect(n).toBeLessThanOrEqual(165);
+    expect(Math.max(...building)).toBeGreaterThan(ISO_LAYER_DRAW_OPS_MIN);
+    const more = (150 * (ISO_HELD_DRAW_MS + ISO_HELD_BUILD_MS)) / ISO_HELD_DRAW_MS;
+    for (const n of free) expect(n).toBeLessThanOrEqual(more + 15);
+    expect(Math.max(...free)).toBeGreaterThan(165);
+    const slowest = heldOps(ISO_HELD_DRAW_MS + ISO_HELD_BUILD_MS);
+    for (const { n } of slowest.slice(1)) expect(n).toBeLessThanOrEqual(ISO_LAYER_DRAW_OPS_MIN);
     // Fast ops: ISO_LAYER_DRAW_OPS_PER_FRAME a frame, as without a clock.
-    const fast = heldOps(ISO_HELD_DRAW_MS / 10_000);
+    const fast = heldOps(ISO_HELD_DRAW_MS / 10_000).map((f) => f.n);
     for (const n of fast) expect(n).toBeLessThanOrEqual(ISO_LAYER_DRAW_OPS_PER_FRAME);
     expect(Math.max(...fast)).toBeGreaterThan(150);
   });
