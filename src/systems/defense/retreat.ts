@@ -13,13 +13,18 @@ const NOT_TAKEN = (): boolean => false;
 /** A sort key of (distance, tile index) in one number: above every tile index of a map (2^30). */
 const TILE_KEY = 2 ** 30;
 
-/** The ground {@link shelterTile} searches: the tiles beside a tile that a walker may stand on, and the search that last came to each. */
+/**
+ * The ground {@link shelterTile} searches, by tile: which of its six face neighbours a walker may stand on (a bit each, in the
+ * order of `Map3D.neighbors`, and `BESIDE_KNOWN`), and the search that last came to it. `steps`: from a tile to each of the six.
+ */
 interface Ground {
   writes: number;
-  readonly beside: Map<TileIndex, readonly TileIndex[]>;
+  readonly beside: Uint8Array;
   readonly seen: Uint32Array;
+  readonly steps: readonly number[];
   search: number;
 }
+const BESIDE_KNOWN = 0x80;
 
 /**
  * By map, kept while its `wayWrites` stand: at the start of an alarm every dwarf of a hall whose hearth hall is full searches the
@@ -29,9 +34,11 @@ const grounds = new WeakMap<Map3D, Ground>();
 
 function groundOf(map: Map3D): Ground {
   let ground = grounds.get(map);
-  if (ground === undefined) grounds.set(map, (ground = { writes: map.wayWrites, beside: new Map(), seen: new Uint32Array(map.tileCount), search: 0 }));
+  if (ground === undefined) grounds.set(map, (ground = {
+    writes: map.wayWrites, beside: new Uint8Array(map.tileCount), seen: new Uint32Array(map.tileCount), steps: [-1, 1, -map.w, map.w, -map.w * map.h, map.w * map.h], search: 0,
+  }));
   if (ground.writes !== map.wayWrites) {
-    ground.beside.clear();
+    ground.beside.fill(0);
     ground.writes = map.wayWrites;
   }
   ground.search += 1;
@@ -72,7 +79,7 @@ function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, under
   if (kept >= 0 && map.validIndex(kept) && !underFire(kept) && path.passable(kept, 'walker') && !map.hasFlag(kept, TileFlag.Outdoor) &&
     !isShelterBarrier(buildings, kept) && path.reachable(from, kept, 'walker')) return kept;
   const ground = groundOf(map);
-  const { beside, seen, search } = ground;
+  const { beside, seen, steps, search } = ground;
   seen[from] = search;
   const queue: TileIndex[] = [from];
   const doorsTo: number[] = [0];
@@ -118,10 +125,15 @@ function shelterTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex, under
       const key = (taken(at) ? 2 ** 20 : 0) + d;
       if (hallReached && (key < nearKey || (key === nearKey && at < near))) { near = at; nearKey = key; }
     }
-    let next = beside.get(at);
-    if (next === undefined) beside.set(at, (next = map.neighbors(at).filter((tile) => path.passable(tile, 'walker') && map.kindAt(tile) !== TileKind.Open)));
-    for (const tile of next) {
-      if (seen[tile] === search) continue;
+    let open = beside[at] as number;
+    if (open === 0) {
+      open = BESIDE_KNOWN;
+      for (const tile of map.neighbors(at)) if (path.passable(tile, 'walker') && map.kindAt(tile) !== TileKind.Open) open |= 1 << steps.indexOf(tile - at);
+      beside[at] = open;
+    }
+    for (let k = 0; k < 6; k += 1) {
+      const tile = at + (steps[k] as number);
+      if ((open & (1 << k)) === 0 || seen[tile] === search) continue;
       seen[tile] = search;
       queue.push(tile);
       doorsTo.push(doors + (through(at, tile) ? 1 : 0));
