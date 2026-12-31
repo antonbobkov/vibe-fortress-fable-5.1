@@ -111,13 +111,11 @@ without the newer master. Two halls of twelve, p4-2 and p1-1, make 29 of the 36 
    and civilians out of doors by the hour while no foe is on the map.
 4. **Fresh halls**, seeds never looked at, both trees, once 1 to 3 have said which mends stay. This decides: dead in ambushes a hall, by whole halls.
 
-After 1 to 3 (runs 53029280338 and 53029283227), and before 4, written down again:
-
-- **4a. Fresh halls**: 40 seeds (p2-101 to 108, p3-101 to 116, p4-101 to 116), five years, `438b4ec1c` against `b4982e619` with every mend that stays. The mends are cleared if the
-  interval of the dead in ambushes a hall holds 0 and ends below a third more (what the twelve halls showed). If it lies above 0, the splint and the raider, the two that change
-  every hall from its first year, are played alone on the same seeds.
-- **4b. Chance alone**: the usual halls that have raiders (ten; the two of peril 0 have no ambush), nine years, on `438b4ec1c` with two and with five rolls thrown away on day 20 and nothing else changed. Asked:
-  how far the 9.25 dead in ambushes a hall of the parent move when no rule does.
+After 1 to 3 (runs 53029280338 and 53029283227), and before 4, written down again. Another agent found that the hall p4-1, played eight times on one code with only a few dice
+rolls thrown away on one day, has between 22 and 46 dead: a single pair of a hall says little. So 4 is not fresh halls, each once, but **the same four halls** (p1-1, p3-2, p4-1, p4-2),
+nine years, **by seven other paths of chance** (one to seven rolls thrown away on day 20) on both trees, `438b4ec1c` and `b4982e619`: 28 pairs. (Forty fresh halls were sent first and
+called off after three minutes, unread.) The forced ambushes weigh most. Asked of the halls: dead in ambushes, dead in all, civilians out of doors by the hour; and how far the dead of one hall
+move on one tree by chance alone. If the interval of the dead in ambushes lies above 0, the splint and the raider, the two that change every hall from its first year or its first raiders, are played alone the same way.
 
 ## Not looked at
 
