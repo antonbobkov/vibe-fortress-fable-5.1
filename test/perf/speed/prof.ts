@@ -1,5 +1,5 @@
 /** NOT FOR MASTER: the tick after an alarm, looked into: node prof.mjs <save> <loads> <first tick> <ticks> <out dir> */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Session } from 'node:inspector/promises';
 import { basename } from 'node:path';
 import { loadGame } from '@app/game-save';
@@ -26,6 +26,9 @@ if (COUNTED) {
   wrap(Activities.prototype, 'sourceInRaid', (_, a, r) => `raid ${a[3]} critical ${a[6]} ${r === null ? 'none' : r.item === 0 ? 'water' : 'item'}`);
   wrap(WayRoundFoe.prototype, 'nearest', (w, a, r) => `nearest of ${Math.min(a[0].length, 9)} ${r >= 0} far ${w.met > 512}`);
 }
+// COLD: as `pairs.ts` and a player have it: the world played 500 ticks with one alarm, then the tick looked at once; added up over processes by cold.py.
+const COLD = process.env.COLD === '1';
+if (COLD) { const g = (await loadGame(readFileSync(path))).game; for (let k = 0; k < 500; k += 1) { if (k === 0 || k === 375) g.world.applyCommand({ type: 'SetAlert', level: 'calm' } as never); if (k === 100) g.world.applyCommand({ type: 'SetAlert', level: 'hearth' } as never); g.step(1); } }
 for (let n = 0; n < Number(loads); n += 1) {
   const g = (await loadGame(readFileSync(path))).game;
   const send = (c: object): unknown => g.world.applyCommand(c as never);
@@ -39,7 +42,7 @@ for (let n = 0; n < Number(loads); n += 1) {
   if (n === 0) console.log('dwarves', g.world.entities.with(C.Labors).length, 'hostile', g.world.entities.with(C.Hostile).length, 'map', g.world.map.w, g.world.map.h, g.world.map.d);
   const { profile } = await s.post('Profiler.stop');
   if (n === 0) { console.log('first load', times.slice(0, 3).join(' ')); }
-  if (n < 2) { continue; }
+  if (n < 2 && !COLD) { continue; }
   const byId = new Map(profile.nodes.map((x) => [x.id, x])); const up = new Map<number, number>();
   for (const x of profile.nodes) for (const c of x.children ?? []) up.set(c, x.id);
   const name = (x: any): string => `${x.callFrame.functionName || '(anon)'}:${x.callFrame.lineNumber + 1}`;
@@ -50,6 +53,7 @@ for (let n = 0; n < Number(loads); n += 1) {
     for (let at: number | undefined = id; at !== undefined; at = up.get(at)) { const k = name(byId.get(at)); if (!seen.has(k)) { seen.add(k); total.set(k, (total.get(k) ?? 0) + d); } }
   });
 }
+if (COLD) { appendFileSync(`${out}/cold.jsonl`, `${JSON.stringify({ side: process.env.SIDE, save: basename(path, '.deepholm'), ms: times, self: Object.fromEntries(self), total: Object.fromEntries(total) })}\n`); process.exit(0); }
 const N = Number(loads) - 2;
 const top = (m: Map<string, number>, k: number): string => [...m].sort((a, b) => b[1] - a[1]).slice(0, k).map(([key, v]) => `  ${(v / N).toFixed(2)} ${key}`).join('\n');
 const text = `${basename(path)} ticks ${first}+${span}: ${times.map((t) => t.toFixed(1)).slice(-24).join(' ')}\nSELF ms a load\n${top(self, 45)}\nTOTAL\n${top(total, 90)}\n` +
