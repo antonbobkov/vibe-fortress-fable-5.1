@@ -31,7 +31,7 @@ import { inputStep } from '../input-step';
 import { anyMaterialText, materialOptionText, orderMaterials, type MaterialOption } from '../order-materials';
 import { jobLabor, jobWait } from '../job-wait';
 import { buildCostText, onlyTraded, tradedText } from '../workshop-cost';
-import { alternativesName, inputWords, trialInput, unitsFor, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, lackItemName, jobBlockText, keepCounts, listText, lackHeld, lackText, materialKept, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
+import { alternativesName, inputWords, trialInput, unitsFor, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, lackItemName, jobBlockText, keepCounts, listText, lackHeld, lackText, materialKept, oreToFind, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
@@ -1664,6 +1664,8 @@ export class OrdersPanel {
     // What is short, by the order's own material filter: "needs 5 iron or steel bars, 3 in stock".
     const lack = inputLack(ctx, recipe, reason, order);
     if (lack !== null && (lack.have > 0 || lackHeld(lack))) return { kind: 'waiting', short: lackText(s, lack), long };
+    const ore = oreToFind(ctx, reason, recipe);
+    if (ore !== null) return { kind: 'waiting', short: s.get('ui.orders.status.ore_unknown', { ore }), long };
     const waiting = waitingFor(ctx, reason, recipe);
     if (waiting !== null) return { kind: 'waiting', short: s.get('ui.orders.status.waiting', { item: lack === null ? waiting.item : lackItemName(ctx, lack), n: figure(lack?.have ?? waiting.n) }), long };
     if (reason === 'missing_input') return plain('fuel', long);
@@ -1693,7 +1695,8 @@ export class OrdersPanel {
       days: s.get(days === 1 ? 'ui.orders.pick.days.one' : 'ui.orders.pick.days.many', { n: days }),
     });
     // Moving it up does not bring a standing order before a `once` one as urgent, and a global order only passes global ones.
-    const long = first.global !== global ? text
+    // A global `once` order can pass a standing order of the workshop, never a `once` one.
+    const long = first.global !== global ? (global && !(keep && entry.order.mode === 'once') ? s.get('ui.orders.long.behind_own', { text }) : text)
       : entry.order.mode === 'maintain' && !keep && order.priority <= entry.order.priority ? s.get('ui.orders.long.behind_once', { text })
         : s.get('ui.orders.long.behind_move', { text });
     return { kind: 'queued', short: s.get('ui.orders.status.behind', { recipe }), long };

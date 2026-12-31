@@ -150,8 +150,8 @@ describe('T-951 art: the dwarf body and the humanoids', () => {
   });
 
   it('builds the same bytes twice', () => {
-    const again = SpriteAtlas.build(registry, palette, null, { masks, sprites: SPRITES });
-    expect(again.pages.length).toBe(atlas.pages.length);
-    again.pages.forEach((p, i) => expect(Buffer.from(p.data).equals(Buffer.from((atlas.pages[i] as typeof p).data))).toBe(true));
+    const [once, again] = [0, 1].map(() => SpriteAtlas.build(registry, palette, null, { masks, sprites: SPRITES }).drawAll()) as [SpriteAtlas, SpriteAtlas];
+    expect(again.pages.length).toBe(once.pages.length);
+    again.pages.forEach((p, i) => expect(Buffer.from(p.data).equals(Buffer.from((once.pages[i] as typeof p).data))).toBe(true));
   });
 });

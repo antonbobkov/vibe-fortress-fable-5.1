@@ -32,7 +32,7 @@ import { paintMapMarkCells } from '../map-marks-cells';
 import { AnnouncementLog, combatOnly, creatureWords, missileWord, taleTold, type Announced, type LogLine } from '../announcements';
 import { drinkNews, StockWatch } from '../drink-low';
 import { deathPlaceOfBody, fetchKey, fetchSaid, leaveKey } from '../death-places';
-import { beastsAbout, inDangerBelow, keepOutKey } from '../keep-out';
+import { beastsAbout, inDangerBelow, keepOutAnswer, keepOutKey } from '../keep-out';
 import { barrowDialog, barrowNotice, barrowOrders, graveGoodDialog, sparingBarrows } from '../barrows';
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { FightWatch } from '../fight-watch';
@@ -45,6 +45,8 @@ import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
 import { type BatchReach, besideDeepWater, besideMagma, boxLevels, boxTiles, type DesignatePlan, DesignateTool, doorsAboutToOpen, drawDesignatePanel, fortressReach, letsMagmaOut, letsWaterIn, priorityWithWord, rampTopped, rectTiles, stairOverAir, type TilePoint } from '../panels/designate';
+import { workedOut } from '../known-ore';
+import { marksOn, takeBack, trafficOn, UndoHistory } from '../undo';
 import { ideaOf } from '../inspiration';
 import { harvestOf } from '../panels/units-harvest';
 import { midwinterOf } from '../panels/units-midwinter';
@@ -350,6 +352,10 @@ export class FortressScreen implements Screen {
   private wantsNow: { hour: number; list: readonly LogLine[] } | null = null;
   readonly id = 'fortress' as const;
   readonly tool = new DesignateTool();
+  /** What `Ctrl+Z` takes back, newest last ({@link UndoHistory}). */
+  readonly history = new UndoHistory();
+  /** `Ctrl+Z` came before the tick that places the last thing: it is taken back when that tick has run. */
+  private undoDue = false;
   readonly build = new BuildTool();
   readonly zones = new ZoneTool();
   readonly stocks = new StocksPanel();
@@ -809,6 +815,8 @@ export class FortressScreen implements Screen {
     if (lastOfFirst !== null) this.log.append('note', this.strings.get('announce.last_of_first', { name: lastOfFirst }), readers.calendar.tick, undefined, undefined, 'announce.last_of_first');
     // T-1827: who sits there by now; and stone too good for what comes.
     this.log.followEvening(readers);
+    // 03 § Discovery, The last of an ore.
+    for (const out of workedOut(events, readers, this.host.registry)) this.log.append('note', this.strings.get('announce.vein_worked_out', { ore: out.ore }), readers.calendar.tick, out.tile, undefined, 'announce.vein_worked_out');
     if (events.some((event) => event.type === 'TradeCompleted')) this.log.fineStoneNote(readers, readers.calendar.tick);
     // The same section, Quiet weeks: once all else of the hour is told, and only if there was nothing of anybody.
     if (events.some((event) => event.type === 'HourPassed')) {
@@ -854,6 +862,7 @@ export class FortressScreen implements Screen {
     // T-684: a line naming a stack that merged names the stack it joined.
     if (merges.size > 0) this.log.followMerges(merges);
     this.hints.onEvents(events, readers, this.hintsOn);
+    if (this.undoDue) this.undo();
   }
 
   /**
@@ -1685,7 +1694,7 @@ export class FortressScreen implements Screen {
     }
     const readers = this.host.readers;
     const ctx = this.ctx;
-    if (panel.id === 'designate') drawDesignatePanel(surface, body, this.tool, this.strings, () => this.reprioritize(), () => this.undoDesignation(), () => this.clearTool(), (dz) => this.changeLevel(dz));
+    if (panel.id === 'designate') drawDesignatePanel(surface, body, this.tool, this.strings, () => this.reprioritize(), () => this.undo(), () => this.clearTool(), (dz) => this.changeLevel(dz));
     else if (panel.id === 'build') drawBuildPanel(surface, body, this.build, ctx, { key: this.ordersCaptionKey(), run: () => void this.orderMissing() });
     else if (panel.id === 'zones') drawZonesPanel(surface, body, this.zones, ctx, () => this.removeZone(this.zones.selected), (id) => this.openListedZone(id), this.roomActions());
     else if (panel.id === 'stocks') drawStocksPanel(surface, body, this.stocks, ctx);
@@ -3597,12 +3606,13 @@ export class FortressScreen implements Screen {
     if (z !== this.ui.z || x0 < view.x0 || x1 > view.x1 || y0 < view.y0 || y1 > view.y1) this.focusOn(sketch.tiles[sketch.tiles.length >> 1] as TileIndex);
   }
 
-  /** `[x]` and undo: the chosen planned room, or the last one given, is taken back. */
-  private takeBackRoom(): boolean {
-    const plan = this.zones.rooms.takeBack(this.ctx);
+  /** `[x]` and `Ctrl+Z`: the planned room asked for, else the chosen one, else the last one given, is taken back. */
+  private takeBackRoom(planId?: TileIndex): boolean {
+    const plan = this.zones.rooms.takeBack(this.ctx, planId);
     if (plan === null) { this.notice(this.strings.get('ui.room.nothing_back')); return false; }
     this.host.submit({ type: 'CancelRoomPlan', planId: plan.id });
     this.zones.rooms.takenBack(plan.id);
+    this.history.dropRoom(plan.id);
     this.notice(this.strings.get(plan.waiting < plan.digs.length ? 'ui.room.back_cut' : 'ui.room.back', { n: plan.digs.length - plan.waiting }));
     return true;
   }
@@ -3629,6 +3639,7 @@ export class FortressScreen implements Screen {
       if (letsWaterIn(this.host.readers.map, commands) > 0) this.hints.show('hint_water', this.host.readers.calendar.tick, this.hintsOn);
       for (const c of commands) this.host.submit(c);
       this.zones.rooms.remember(this.ctx, sketch);
+      this.history.add({ kind: 'room', planId: sketch.tiles[0] as TileIndex, tick: this.host.readers.calendar.tick });
       this.notice(this.strings.get('ui.room.given', { text }));
       return commands;
     };
@@ -3671,6 +3682,8 @@ export class FortressScreen implements Screen {
     const create = commands.length > 0 && type !== '' && commands[0]?.type === 'CreateZone';
     const reader = this.host.readers.has('14') ? this.host.readers.of<import('@systems/buildings').BuildingsReader>('14') : null;
     const known = new Set(reader?.zonesOfType(type) ?? []);
+    const resizedZone = commands[0]?.type === 'ResizeZone' ? reader?.zone(Number(commands[0]['zoneId'])) : undefined;
+    if (resizedZone !== undefined) this.history.add({ kind: 'resized', zoneId: resizedZone.id, tiles: resizedZone.tiles });
     if (create) this.pendingZone = { ...this.zoneOutcome(type, a, b, ((commands[0] as Command)['tiles'] as readonly number[]).length), known };
     for (const c of commands) this.host.submit(c);
     this.zones.anchor = null;
@@ -3687,6 +3700,7 @@ export class FortressScreen implements Screen {
     const made = this.pendingZone;
     if (made === null) return;
     this.pendingZone = null;
+    this.history.add({ kind: 'zone', zoneId, held: removalConfirm(this.ctx, zoneId)?.n ?? 0 });
     const name = zoneName(this.ctx, zoneId);
     this.notice(made.left === 0 ? this.strings.get('ui.status.zone_made', { name, n: made.made }) : this.strings.get('ui.status.zone_made_left', { name, n: made.made, left: made.left, reasons: made.reasons }));
     this.zones.selected = zoneId;
@@ -3776,13 +3790,36 @@ export class FortressScreen implements Screen {
         if (sealed !== null) text = sealed;
         const powder = this.powderNotice(this.trapPowder(), ghost.tiles[0]);
         if (powder !== '') text = `${text} · ${powder}`;
+        const owned = this.ownedBedText(ghost.tiles);
+        if (owned !== '') text = `${text} · ${owned}`;
         if (stock !== '') text = `${text} · ${stock}`;
-        this.notice(text, sealed !== null || powder !== '');
+        this.notice(text, sealed !== null || powder !== '' || owned !== '');
         this.build.rememberPlacement(ghost.tiles, text);
+        this.history.add({ kind: 'buildings', name: this.build.name(ctx), type: String(cmd['buildingType']), tiles: ghost.tiles.slice(0, 1), tick: ctx.readers.calendar.tick });
       }
       this.host.submit(cmd);
     } else this.notice(this.strings.get('ui.status.off_map'));
     return cmd;
+  }
+
+  /**
+   * 14 § Room behaviors, Bedroom: a bed set in a bedroom that has an owner is the owner's too, and nobody else
+   * sleeps in it: "Bedroom #4 is Ymir Ravenstair's, with every bed in it. …"; '' for any other, and for the first one there.
+   */
+  private ownedBedText(tiles: readonly TileIndex[]): string {
+    const { readers } = this.host;
+    if (!readers.has('14') || this.build.current(this.ctx)?.tags.includes('sleep') !== true) return '';
+    const buildings = readers.of<BuildingsReader>('14');
+    const rows = this.host.registry.table<{ id: string; tags: readonly string[] }>('buildings');
+    for (const tile of tiles) {
+      for (const zoneId of buildings.zonesAt(tile)) {
+        const dwarf = readers.entities.get(buildings.ownerOf(zoneId), C.Creature)?.name ?? '';
+        const zone = buildings.zone(zoneId);
+        const hasBed = zone?.type === 'bedroom' && zone.tiles.some((t) => rows.byIndex(buildings.get(buildings.at(t))?.type ?? -1)?.tags.includes('sleep') === true);
+        if (dwarf !== '' && hasBed) return this.strings.get('ui.status.bed_owned', { zone: zoneName(this.ctx, zoneId), dwarf });
+      }
+    }
+    return '';
   }
 
   /**
@@ -3836,9 +3873,12 @@ export class FortressScreen implements Screen {
     const passes = n === 0 ? undefined : plan.ok.find((tile) => this.powderWay(this.trapPowder(), tile) !== '');
     const powder = this.powderNotice(this.trapPowder(), passes);
     if (powder !== '') text = `${text} · ${powder}`;
+    const owned = this.ownedBedText(plan.ok);
+    if (owned !== '') text = `${text} · ${owned}`;
     if (stock !== '') text = `${text} · ${stock}`;
-    this.notice(text, sealed !== null || powder !== '');
+    this.notice(text, sealed !== null || powder !== '' || owned !== '');
     this.build.rememberPlacement(plan.ok, text);
+    if (n > 0) this.history.add({ kind: 'buildings', name: tool, type: String(commands[0]?.['buildingType']), tiles: plan.ok, tick: ctx.readers.calendar.tick });
     for (const c of commands) this.host.submit(c);
     return commands;
   }
@@ -4031,8 +4071,7 @@ export class FortressScreen implements Screen {
       this.host.confirm('c_first_ignite', {}, (yes) => {
         if (yes) {
           this.host.submit({ type: 'ConfirmIgnite' });
-          for (const c of commands) this.host.submit(c);
-          this.tool.remember(commands);
+          this.sendMarks(commands);
         }
       });
       this.tool.anchor = null;
@@ -4043,8 +4082,7 @@ export class FortressScreen implements Screen {
       this.host.confirm('c_deepsilver', {}, (yes) => {
         if (yes) {
           this.host.submit({ type: 'ConfirmDeepsilver' });
-          for (const c of commands) this.host.submit(c);
-          this.tool.remember(commands);
+          this.sendMarks(commands);
         }
       });
       this.tool.anchor = null;
@@ -4058,8 +4096,7 @@ export class FortressScreen implements Screen {
       this.host.confirm('c_barrow', barrowDialog(this.host.readers, this.strings, opens.size), (yes) => {
         const sent = yes ? commands : sparingBarrows(this.host.readers, commands);
         if (yes) this.host.submit({ type: 'ConfirmBarrow' });
-        for (const c of sent) this.host.submit(c);
-        this.tool.remember(sent);
+        this.sendMarks(sent);
       });
       this.tool.anchor = null;
       this.tool.end = null;
@@ -4067,7 +4104,7 @@ export class FortressScreen implements Screen {
     }
     if (commands.length === 0) {
       this.notice(plan.already > 0 && plan.skipped.length === 0 ? this.strings.get('ui.status.stairs_already')
-        : plan.skipped.some((r) => r.reason === OUT_OF_REACH) ? this.skippedText(plan) : this.emptyRectText() + (this.levelBelow(a, b) || this.groundBelowBox(a, b)));
+        : plan.skipped.some((r) => r.reason === OUT_OF_REACH) ? this.skippedText(plan) : this.emptyRectText(a, b) + (this.levelBelow(a, b) || this.groundBelowBox(a, b)));
     }
     let said: string | null = null;
     if (commands.length > 0 && !this.reachNotice(plan, commands, a, b)) {
@@ -4091,11 +4128,24 @@ export class FortressScreen implements Screen {
     // 24 § Hints: the first dig that lets water in says how far it runs.
     if (letsWaterIn(map, commands) > 0) this.hints.show('hint_water', this.host.readers.calendar.tick, this.hintsOn);
     this.tool.rememberBox(map, this.tool.name(this.strings), a, b, commands);
-    for (const c of commands) this.host.submit(c);
-    this.tool.remember(commands);
+    this.sendMarks(commands);
     this.tool.anchor = null;
     this.tool.end = null;
     return commands;
+  }
+
+  /** Send a box's commands, and keep what `Ctrl+Z` takes back of them: its marks, the traffic there was, or the marks it clears. */
+  private sendMarks(commands: readonly Command[]): void {
+    const tilesOf = (types: readonly string[]): TileIndex[] => commands.filter((c) => types.includes(c.type)).flatMap((c) => c['tiles'] as TileIndex[]);
+    const name = this.tool.name(this.strings);
+    const { tick } = this.host.readers.calendar;
+    const marked = tilesOf(['Designate', 'DesignateHarvest']);
+    const cleared = marksOn(this.ctx, tilesOf(['UndoDesignation']));
+    const traffic = tilesOf(['SetTraffic']);
+    if (marked.length > 0) this.history.add({ kind: 'marks', name, tiles: marked, tick });
+    if (cleared.length > 0) this.history.add({ kind: 'cleared', marks: cleared });
+    if (traffic.length > 0) this.history.add({ kind: 'traffic', name, were: trafficOn(this.ctx, traffic) });
+    for (const c of commands) this.host.submit(c);
   }
 
   /**
@@ -4263,7 +4313,14 @@ export class FortressScreen implements Screen {
   }
 
   /** §4.2: why a designation rectangle sent nothing ("No tile here can be dug: …"). */
-  private emptyRectText(): string {
+  private emptyRectText(a: TilePoint, b: TilePoint): string {
+    // A building in a Remove box is taken down from its own panel.
+    if (this.tool.kind === 'remove' && !this.tool.clearing && this.host.readers.has('14')) {
+      const buildings = this.host.readers.of<BuildingsReader>('14');
+      const { map } = this.host.readers;
+      const id = boxTiles(map, a, b).filter((i) => (map.flagsAt(i) & TileFlag.Discovered) !== 0).map((i) => buildings.at(i)).find((at) => at !== 0);
+      if (id !== undefined) return this.strings.get('ui.status.none.remove_building', { building: buildingName(this.ctx, id) });
+    }
     const key = this.tool.clearing ? 'ui.status.none.clear' : `ui.status.none.${this.tool.kind ?? ''}`;
     return this.strings.has(key) ? this.strings.get(key) : this.strings.get('ui.status.none.any');
   }
@@ -4412,12 +4469,52 @@ export class FortressScreen implements Screen {
       if (menu) this.host.gameMenu?.();
   }
 
-  private undoDesignation(): void {
-    // With the bedroom tool the last order is a room.
-    if (this.ui.panel === 'zones' && this.zones.planning && this.zones.rooms.takeBack(this.ctx) !== null) { this.takeBackRoom(); return; }
-    const cmd = this.tool.undo();
-    if (cmd !== null) this.host.submit(cmd);
+  /**
+   * `Ctrl+Z` (24 § Input model, Taking back): the last thing done with a map tool is taken back, as far as no work has begun
+   * on it, and the status row names it. What is not on the map any more (cancelled or removed by hand) is passed over.
+   */
+  private undo(): void {
+    const waited = this.undoDue;
+    this.undoDue = false;
+    const paused = this.host.speed() === 0;
+    // With the bedroom tool the room chosen in its list comes first, as `[x]` takes it.
+    if (this.ui.panel === 'zones' && this.zones.planning && this.zones.rooms.chosen(this.ctx) !== null) { this.takeBackRoom(); return; }
+    if (this.pendingZone !== null && !paused && !waited) { this.undoDue = true; return; }
+    for (let deed = this.history.pop(); deed !== null; deed = this.history.pop()) {
+      if (deed.kind === 'room') {
+        if (this.zones.rooms.takeBack(this.ctx, deed.planId) !== null) { this.takeBackRoom(deed.planId); return; }
+        if (deed.tick === this.host.readers.calendar.tick && !paused) { this.history.add(deed); this.undoDue = true; return; }
+        // Dug and furnished, it is a room like any other; refused or taken down since, it is passed over.
+        if (buildings(this.ctx)?.zoneAt(deed.planId) === 0) continue;
+        this.notice(this.strings.get('ui.undo.room_made'));
+        return;
+      }
+      const done = takeBack(this.ctx, deed, paused, (i, k) => this.host.precondition(i, k));
+      if (done === 'gone') continue;
+      if (done === 'not_yet') { this.history.add(deed); this.undoDue = true; return; }
+      const send = (): void => {
+        for (const c of done.commands) this.host.submit(c);
+        this.notice(done.text);
+      };
+      if (deed.kind === 'buildings' && done.buildings !== undefined) this.build.takenBack(this.ctx, deed.type, done.buildings);
+      if (deed.kind !== 'zone') { send(); return; }
+      const { zoneId, held } = deed;
+      const remove = (): void => { if (this.zones.selected === zoneId) this.zones.selected = 0; send(); };
+      // Crops planted in it or goods brought to it since: it is asked about as its removal is.
+      const ask = removalConfirm(this.ctx, zoneId);
+      if (ask === null || ask.n <= held) remove();
+      else confirmThen(this.ctx, ask.id, { n: ask.n }, remove);
+      return;
+    }
+    if (this.ui.panel === 'zones' && this.zones.planning && this.zones.rooms.takeBack(this.ctx) !== null) this.takeBackRoom();
     else this.notice(this.strings.get('ui.status.nothing_to_undo'));
+  }
+
+  /** Another world, or the fortress left: there is nothing of it to take back. */
+  clearHistory(): void {
+    this.history.clear();
+    this.undoDue = false;
+    this.tool.lastBox = null;
   }
 
   /** `+`/`-`: the next speed. While paused the game stays paused and the speed it resumes at changes (Q10). */
@@ -4638,7 +4735,7 @@ export class FortressScreen implements Screen {
           this.togglePanel('debug');
           return true;
         case 'undo': {
-          this.undoDesignation();
+          this.undo();
           return true;
         }
         default:
@@ -4691,7 +4788,11 @@ export class FortressScreen implements Screen {
         case 'keep_out': {
           const orders = keepOutKey(this.host.readers);
           for (const { cavern, on } of orders) this.ctx.submit({ type: 'KeepOutOfCavern', cavern, on });
-          if (orders.length > 0) return true;
+          if (orders.length > 0) {
+            // The log answers when the clock runs; a player who is paused at the notice sees it here.
+            this.notice(orders.map((order) => keepOutAnswer(this.host.readers, this.host.registry, this.strings, order)).join(' '));
+            return true;
+          }
           break;
         }
         case 'zoom':

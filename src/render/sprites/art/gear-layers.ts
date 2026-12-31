@@ -132,15 +132,19 @@ class Layer {
 
   /** The dark outline round the piece's pixels that lie past the body, never over the body or the piece. */
   outline(): void {
-    const past = (x: number, y: number): boolean => this.has(x, y) && !this.body(x, y);
-    const add: number[] = [];
-    for (let y = 0; y < this.h; y += 1) {
-      for (let x = 0; x < this.w; x += 1) {
-        if (this.has(x, y) || this.body(x, y)) continue;
-        if (past(x - 1, y) || past(x + 1, y) || past(x, y - 1) || past(x, y + 1)) add.push(x, y);
-      }
+    const edge = (x: number, y: number): void => {
+      if (x < 0 || y < 0 || x >= this.w || y >= this.h || this.has(x, y) || this.body(x, y)) return;
+      this.r.set(x, y, OUTLINE_COLOR);
+    };
+    for (let at = this.mine.indexOf(1); at >= 0; at = this.mine.indexOf(1, at + 1)) {
+      const x = at % this.w;
+      const y = (at - x) / this.w;
+      if (this.body(x, y)) continue;
+      edge(x - 1, y);
+      edge(x + 1, y);
+      edge(x, y - 1);
+      edge(x, y + 1);
     }
-    for (let k = 0; k < add.length; k += 2) this.r.set(add[k] as number, add[k + 1] as number, OUTLINE_COLOR);
   }
 }
 

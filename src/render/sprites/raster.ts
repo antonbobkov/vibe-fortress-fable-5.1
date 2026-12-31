@@ -308,14 +308,12 @@ export class Raster {
 
   /** This raster mirrored left to right. */
   flipped(): Raster {
-    const out = new Raster(this.width, this.height);
-    for (let y = 0; y < this.height; y += 1) {
-      for (let x = 0; x < this.width; x += 1) {
-        const from = (y * this.width + x) * 4;
-        const to = (y * this.width + (this.width - 1 - x)) * 4;
-        for (let k = 0; k < 4; k += 1) out.data[to + k] = this.data[from + k] as number;
-      }
-    }
+    const w = this.width;
+    const out = new Raster(w, this.height);
+    // A pixel's four bytes as one number.
+    const from = new Uint32Array(this.data.buffer);
+    const to = new Uint32Array(out.data.buffer);
+    for (let y = 0; y < this.height; y += 1) for (let x = 0; x < w; x += 1) to[(y + 1) * w - 1 - x] = from[y * w + x] as number;
     return out;
   }
 

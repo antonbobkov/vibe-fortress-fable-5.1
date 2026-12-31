@@ -149,8 +149,8 @@ describe('T-946 art: the multi-tile workshops', () => {
   });
 
   it('draws the same bytes every time', () => {
-    const again = SpriteAtlas.build(registry, palette, null, { masks, sprites: workshopSprites() });
-    expect(again.pages.length).toBe(atlas.pages.length);
-    atlas.pages.forEach((p, i) => expect(Buffer.from(p.data).equals(Buffer.from((again.pages[i] as Raster).data))).toBe(true));
+    const [once, again] = [0, 1].map(() => SpriteAtlas.build(registry, palette, null, { masks, sprites: workshopSprites() }).drawAll()) as [SpriteAtlas, SpriteAtlas];
+    expect(again.pages.length).toBe(once.pages.length);
+    once.pages.forEach((p, i) => expect(Buffer.from(p.data).equals(Buffer.from((again.pages[i] as Raster).data))).toBe(true));
   });
 });

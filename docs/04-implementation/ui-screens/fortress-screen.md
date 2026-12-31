@@ -401,6 +401,8 @@ Sections come from the inspector registry in this order: identity, activity, nee
 
 The captions are short so that none is cut at the 36-column sidebar; the tool's full name stays in the status row ("Remove construction · priority 5 (normal)", "Gather plants", "Traffic (restricted)"), and the priority with its band (11 § Concepts: 1–3 urgent, 4–6 normal, 7–9 whenever). The footer is two whole lines ("[Ctrl+Z] undo  [Del] clear" and "Click 2 corners; [<] [>] levels.", the z-level keys named as they are bound; `Enter` sets a corner too). `[Del] clear`, by key or by click, takes the clearing box as a tool of its own.
 
+Remove takes only constructions. A Remove box with none in it, over a building, built or planned, names the building and how it goes (`ui.status.none.remove_building`): "Remove takes down built walls, floors and stairs only. For Craftsdwarf's workshop #1: click it, then [x]."
+
 With Blast chosen, a line under the priority chooses the charge, `Charge ◄ powder kegs ►` (then `blasting oil`, then `burst rune`), and the next sets its kegs and names the cube they clear: `Kegs ◄ 1 ►  clears 3×3×3`, for oil `Casks ◄ 1 ►  clears 5×5×3`; for a burst rune it turns the rune's facing instead, `Facing ◄ north ►  a line 5 deep`. The map shows that cube, or the rune's line (`▒` on the ghost's red), and its fuse zone's ring (`∙`) under the pointer on the current level. While the panel is open, every charge already packed shows its fuse zone the same way (23 § Compositor step 10), its face drawn as its keg.
 
 `d` opens the panel with Dig chosen (`d` again closes it). The letters that open panels take `Shift` here (`panels.md`).

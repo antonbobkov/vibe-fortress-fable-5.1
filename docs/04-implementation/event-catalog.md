@@ -324,7 +324,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ReputationChanged` | `civ, delta, reason` | 20 | 21 (Mountainhome), ui |
 | `StandingFaded` | `civs[]` | 20 (on day `STANDING_DAY` of spring: the peoples whose standing the turn of the year lowered) | ui (one note for them all) |
 | `ImmigrantsArrived` | `ids[], count, children, guaranteed[, feast][, heard, heardTier, zoneId]` | 21 | 11, 12 (the bringing check), 15, ui |
-| `ImmigrationSkipped` | `reason[, wealth, need, spirit, asked]` | 21 | ui (`wealth` and `need`, the fortress's wealth and the bar, with reason `wealth`; `spirit`, the hall spirit rounded down, with reason `spirit`) |
+| `ImmigrationSkipped` | `reason[, wealth, need, spirit, asked]` | 21 | ui (`wealth` and `need`, the fortress's wealth and the bar, with reason `wealth`, and with `luck` when any wealth was asked; `spirit`, the hall spirit rounded down, with reason `spirit`) |
 | `ImmigrantsWaiting` | `count, kind[, species, n, days]` | 21 | ui (an alert, once a wave: newcomers wait on the road for a raid, siege, bandits or sprung ambush; `kind` `hunters`: for `n` of a `species` that hunt near their way in, `days` at most; `kind` `no_way`: they have found no way in for half a day) |
 | `EntitiesMoved` | `moves: [id, from, to][]` | core movement helper | 03, 04, 18, 19 |
 | `Fell` | `id, levels, landedOn` | core movement helper; 18 (a raider on a ladder pushed down, 18 § Siege breakers, ladders; no `landedOn`) | 17 |

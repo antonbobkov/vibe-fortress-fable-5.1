@@ -2,7 +2,7 @@
  * The sprite registry (`01-architecture/graphical-mode.md` § The sprite atlas).
  *
  * An art module describes each of its sprites as a `SpriteDef` and registers it with
- * `defineSprite` when it is imported; the atlas draws every registered frame once at startup. A key
+ * `defineSprite` when it is imported; the art sheet draws each registered frame once, when it is wanted. A key
  * is registered once: a second definition of the same key throws, so two art batches cannot fight
  * over a sprite.
  */
@@ -119,7 +119,7 @@ export class SpriteRegistry {
     return this.defs.has(key);
   }
 
-  /** Every definition, sorted by key, so the atlas packs in the same order every time. */
+  /** Every definition, sorted by key, in the same order every time. */
   all(): SpriteDef[] {
     return Array.from(this.defs.values()).sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   }

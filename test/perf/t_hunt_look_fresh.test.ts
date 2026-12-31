@@ -91,7 +91,7 @@ describe.skipIf(files.length === 0)('the kept pictures are the new ones', () => 
     const world = game.world;
     const readers = world.readers;
     const names = new Map<number, string>();
-    for (const [key, f] of (atlas as unknown as { frames: ReadonlyMap<string, { plain: { id: number }; mirrored: { id: number } }> }).frames) for (const id of [f.plain.id, f.mirrored.id]) if (!names.has(id)) names.set(id, `(${key})`);
+    for (const [key, f] of (atlas.drawAll().art as unknown as { frames: ReadonlyMap<string, { plain: { id: number }; mirrored: { id: number } }> }).frames) for (const id of [f.plain.id, f.mirrored.id]) if (!names.has(id)) names.set(id, `(${key})`);
     const nameOf = (s: string): string => s.replace(/^S(\d+)/, (_, id: string) => names.get(Number(id)) ?? `S${id}`);
     const kept = new IsoRenderer({ registry, palette, atlas });
     world.onEvents((events: readonly GameEvent[]) => { kept.onEvents(events, 0); });

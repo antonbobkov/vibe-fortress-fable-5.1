@@ -41,7 +41,10 @@ export const ATLAS_COLOR_CACHE = 128;
 // Graphical mode: sprites
 
 /** The side, in pixels, of one square page of the sprite atlas. */
-export const SPRITE_PAGE_PX = 1024;
+export const SPRITE_PAGE_PX = 512;
+/** Pictures nobody has asked for yet are drawn at the end of a frame until it has taken this long, ms; a frame of a hidden page, the second. */
+export const ART_FRAME_MS = 8;
+export const ART_HIDDEN_FRAME_MS = 100;
 
 /** Material-tinted frames kept in the LRU, one per (frame, colour). */
 export const SPRITE_TINT_CACHE = 2048;
@@ -261,16 +264,24 @@ export const ISO_LAYER_BUILD_OPS_PER_FRAME = 300;
 export const ISO_LAYER_TINT_OPS = 20;
 
 /**
- * The same for the layers of a view held back while they are built (a turn or a level change): the
- * held view's frames draw its picture as it was, with no moving pass, so they build more.
+ * The same for the layers of a view held back while they are built (a turn or a level change), where
+ * there is no clock: the held view's frames draw its picture as it was, with no moving pass, so they
+ * build more. On the game's clock ISO_HELD_BUILD_MS alone bounds them.
  */
 export const ISO_HELD_BUILD_OPS_PER_FRAME = 1600;
 
 /**
  * The most time, ms, a held view's frame spends building on the game's clock: it stops at the tile
- * past it, within ISO_HELD_BUILD_OPS_PER_FRAME too, so a slow machine builds fewer ops a frame.
+ * past it, so a slow machine builds fewer ops a frame.
  */
 export const ISO_HELD_BUILD_MS = 5;
+
+/**
+ * How far the view's centre moves in one frame, tiles, for the frame to be a jump (an alert, `Home`,
+ * the minimap, `Shift` with an arrow): what it brings into view is drawn at once, as it is now, and
+ * with a change of level or a turn the whole view. An arrow held or a drag moves it less.
+ */
+export const ISO_JUMP_TILES = 3;
 
 /**
  * What beginning a layer's build for a held view counts for in a frame's ISO_LAYER_BUILD_OPS_PER_FRAME
@@ -285,7 +296,8 @@ export const ISO_LAYER_DRAW_OPS_PER_FRAME = 1600;
 /**
  * The time, ms, the canvas backend aims to spend drawing a held view's layers in one frame on the
  * game's clock: it draws as many ops (within ISO_LAYER_DRAW_OPS_PER_FRAME) as the frames before
- * drew in that time, at least ISO_LAYER_DRAW_OPS_MIN.
+ * drew in that time, at least ISO_LAYER_DRAW_OPS_MIN. A frame that builds none of the view's layers
+ * has ISO_HELD_BUILD_MS more.
  */
 export const ISO_HELD_DRAW_MS = 4;
 export const ISO_LAYER_DRAW_OPS_MIN = 60;
@@ -293,7 +305,7 @@ export const ISO_LAYER_DRAW_OPS_MIN = 60;
 /**
  * While its view is settled, a paced renderer builds ahead the layers of the views a level up and a
  * level down that no layer of their places stands in for: at most this many ms a frame on the game's
- * clock (a step at least), within ISO_HELD_BUILD_OPS_PER_FRAME; and the canvas backend draws them
+ * clock (a step at least); and the canvas backend draws them
  * into its keeping, as many ops as the frames before drew in ISO_AHEAD_DRAW_MS, in a frame with
  * nothing else to draw of layers, while they fit within ISO_AHEAD_CANVAS_SHARE of ISO_LAYER_CANVAS_BYTES.
  */

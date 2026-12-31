@@ -48,6 +48,6 @@ describe('T-992 graphics mode loads lazily', () => {
     g.changeSettings({ display: 'glyphs' });
     expect(g.display).toBe('glyphs');
     g.changeSettings({ display: 'graphics', colorblind: true });
-    expect(testHook(g).spriteAtlas()).toBe(art);
+    expect(testHook(g).spriteAtlas()).toEqual(art);
   });
 });

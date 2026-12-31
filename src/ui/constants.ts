@@ -9,7 +9,7 @@ import { TICKS_PER_DAY } from '@core/constants';
 import { ISO_ZOOM_LEVELS } from '@render/constants';
 import type { UserSettings } from './settings';
 
-/** Presentation-only designation batches retained for undo. */
+/** The things done with map tools that `Ctrl+Z` can take back (24 § Input model, Taking back). */
 export const UNDO_BATCHES_MAX = 10;
 
 /** Animals cap editor bounds and Shift increment (24). */

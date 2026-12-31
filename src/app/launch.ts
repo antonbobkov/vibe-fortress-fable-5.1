@@ -118,17 +118,19 @@ export async function launch(): Promise<void> {
     }
   };
   const slice = (): number => sliceMs(front.chosen !== null);
-  // The art comes beside the game, not after it, and is drawn between the menu's frames: a second or two of work.
-  // Whether it came, the game asks.
+  // The art's code comes beside the game, not after it, and pictures are drawn between the menu's frames for as long as
+  // the game is on its way: none is waited for, the game draws what it wants when it wants it. Whether it came, the game asks.
+  let come = false;
   const art = async (): Promise<void> => {
     if (display !== 'graphics') return;
     try {
-      const { drawAhead } = await loadGraphics();
-      if (!straight) await inSlices(drawAhead(), { sliceMs: slice, rest: () => pause(0) });
-    } catch { /* The game draws it, or says that it cannot. */ }
+      const { art: sheet } = await loadGraphics();
+      if (!straight) await inSlices((function* () { for (const step of sheet.rest()) { if (come) return; yield step; } })(), { sliceMs: slice, rest: () => pause(0) });
+    } catch { /* The game says that it cannot. */ }
   };
   const drawn = art();
   const { boot } = await theGame();
+  come = true;
   await drawn;
   // The rest is set up in slices too, though some are longer: not while the intro plays, and after what was just
   // drawn has been seen. What opens at once has no menu to keep moving.

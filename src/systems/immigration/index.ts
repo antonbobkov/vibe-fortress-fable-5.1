@@ -26,7 +26,7 @@ import { ARRIVAL_SPREAD } from '@systems/threats/constants';
 import { AMMO_FETCH } from '@systems/foraging/constants';
 import { clearWayIn, huntersAbout } from './way-in';
 import { giveTrades } from './trades';
-import { ARRIVAL_INTERVAL_TICKS, FEAST_WORD_PERMILLE, FEAST_WORD_SIZE, FEAST_WORD_SPIRIT, HUNTER_WAIT_DAYS, HUNTERS, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, ROOM_WORD, ROOM_WORD_HALLS, TOOL_STOCK_MIN, WAVE_MAX, WAVE_SHUT_OUT_TICKS, WAVE_WAIT_DAYS, WAVE_WAITS_FOR, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
+import { ARRIVAL_INTERVAL_TICKS, FEAST_WORD_SIZE, FEAST_WORD_SPIRIT, HUNTER_WAIT_DAYS, HUNTERS, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, KIN_POPULATION, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, ROOM_WORD, ROOM_WORD_HALLS, TOOL_STOCK_MIN, WAVE_MAX, WAVE_SHUT_OUT_TICKS, WAVE_WAIT_DAYS, WAVE_WAITS_FOR, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
 import type { HeardRoom, ImmigrationReader, WealthBar } from './reader';
 import type { ImmigrationStateV1, PendingWave, PlannedImmigrant } from './state';
 import { oldVisitors, sendOff, type OldVisitors } from './old-visitors';
@@ -234,9 +234,9 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       else this.guaranteedDone[1] = true;
     } else {
       const rep = ctx.world.fortress.reputation.mountainhome ?? 0;
-      // Word of a great midwinter feast (10): a likelier wave in spring, and a larger one.
+      // Word of a great midwinter feast (10): a wave is sure to come in spring, and is larger.
       feast = ctx.readers.of<DwarvesReader>('10').feastWord(season, year);
-      if (seasonRoll(ctx.world.seed, year, season) >= IMMIGRATION_PERMILLE + rep * REP_PERMILLE_PER_POINT + (feast ? FEAST_WORD_PERMILLE : 0)) { this.skip(ctx, 'luck', season, year); return; }
+      if (!feast && seasonRoll(ctx.world.seed, year, season) >= IMMIGRATION_PERMILLE + rep * REP_PERMILLE_PER_POINT) { this.skip(ctx, 'luck', season, year); return; }
       size = this.sizeOf(ctx, season, feast);
     }
     if (size <= 0) { this.skip(ctx, 'cap', season, year); return; }
@@ -300,7 +300,9 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       ctx.emit({ type: 'ImmigrationSkipped', reason, spirit: Math.floor(ctx.readers.of<MoraleReader>('15').hallSpirit()), asked: this.spiritAsked(ctx, season, year) });
       return;
     }
-    ctx.emit({ type: 'ImmigrationSkipped', reason });
+    // The mark was met and nobody came: the line says that it was met.
+    const bar = reason === 'luck' ? this.wealthBar(ctx, season, year) : null;
+    ctx.emit({ type: 'ImmigrationSkipped', reason, ...(bar === null || bar.need === 0 ? {} : { wealth: Math.round(bar.wealth), need: bar.need }) });
   }
 
   private startWave(ctx: TickContext, size: number, guaranteed: boolean, feast: boolean): void {

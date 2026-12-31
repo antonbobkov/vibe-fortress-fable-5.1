@@ -1,7 +1,7 @@
 /**
  * The designate tool and panel: `ui-screens/fortress-screen.md` § Designate tool, 24 § Input model
  * ("Within a designation or zone tool: `Enter` or a click starts and ends a rectangle; `1`–`9` set
- * the priority; `Ctrl+Z` undoes the last batch"), `ui-keymap-and-screens.md` § Mouse ("Left drag
+ * the priority"), `ui-keymap-and-screens.md` § Mouse ("Left drag
  * … designate", "Right click … cancel the tool") and `command-catalog.md` rows `Designate`,
  * `UndoDesignation`, `SetTraffic`.
  *
@@ -22,7 +22,6 @@ import type { CombatReader } from '@systems/combat';
 import type { Rect } from '@render/cellbuffer';
 import type { TilePoint } from '@render/map-view';
 import { acceleratorLabel } from '../keymap';
-import { UNDO_BATCHES_MAX } from '../constants';
 import { BLAST_CAP_KEGS } from '@systems/terrain/constants';
 import { BLAST_DIRECTIONS, cubeSize } from '@systems/terrain/blast';
 import { BURST_RUNE_LENGTH, OIL_KEGS } from '@systems/terrain/constants';
@@ -607,13 +606,8 @@ export class DesignateTool {
   anchor: TilePoint | null = null;
   /** The corner under the pointer while dragging. */
   end: TilePoint | null = null;
-  private readonly batches: TileIndex[][] = [];
   /** The last box drawn, which `[p]` re-prioritizes, whether its tiles were new or not. */
   lastBox: DrawnBox | null = null;
-  /** Latest remaining batch (undo). */
-  get lastBatch(): TileIndex[] | null { return this.batches.at(-1) ?? null; }
-  /** Undo history is not persisted across worlds or loads. */
-  clearHistory(): void { this.batches.length = 0; this.lastBox = null; }
 
   get active(): boolean {
     return this.kind !== null || this.clearing;
@@ -779,21 +773,6 @@ export class DesignateTool {
     for (const i of boxTiles(map, a, b)) if (map.designationAt(i) !== Designation.None) tiles.add(i);
     if (tiles.size === 0) return;
     this.lastBox = { name, w: Math.abs(a.x - b.x) + 1, h: Math.abs(a.y - b.y) + 1, d: Math.abs(a.z - b.z) + 1, tiles: [...tiles].sort((x, y) => x - y) };
-  }
-
-  /** Record what a submitted batch was (every `Designate` in it), so `Ctrl+Z` can undo it. */
-  remember(commands: readonly Command[]): void {
-    const tiles = commands.filter((c) => c.type === 'Designate').flatMap((c) => c['tiles'] as TileIndex[]);
-    if (tiles.length > 0) {
-      this.batches.push(tiles);
-      if (this.batches.length > UNDO_BATCHES_MAX) this.batches.shift();
-    }
-  }
-
-  /** `Ctrl+Z`: "undoes the last batch". */
-  undo(): Command | null {
-    const tiles = this.batches.pop();
-    return tiles === undefined ? null : { type: 'UndoDesignation', tiles };
   }
 
   /**

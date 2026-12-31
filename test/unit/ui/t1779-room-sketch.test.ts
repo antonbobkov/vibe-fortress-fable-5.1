@@ -165,6 +165,24 @@ describe('T-1779 the bedroom tool', () => {
     expect(h.screen.keyContexts()).toContain('zones_panel');
   });
 
+  it('T-1897: undo takes a room back in its turn with the tool put away, and one that is made it leaves', () => {
+    const h = hall('t1779-turn');
+    h.box(30, 37, 32, 39);
+    const [plan] = h.b.roomPlans();
+    h.screen.key(press('y'));
+    h.screen.key(press('Esc'));
+    h.screen.key(press('z', { ctrl: true }));
+    expect(h.b.roomPlans()).toEqual([]);
+    h.screen.history.add({ kind: 'room', planId: plan!.id, tick: 0 });
+    h.screen.key(press('z', { ctrl: true }));
+    expect(h.screen.statusRow2()).toBe('Nothing to undo.');
+    h.screen.history.add({ kind: 'room', planId: plan!.id, tick: 0 });
+    h.w.carve(plan!.id, TileKind.Floor, h.w.map.materialAt(plan!.id));
+    h.w.game.world.applyCommand({ type: 'CreateZone', zoneType: 'bedroom', tiles: [plan!.id] });
+    h.screen.key(press('z', { ctrl: true }));
+    expect(h.screen.statusRow2()).toBe('The room is already made. Nothing is taken back.');
+  });
+
   it('over floor the zone is laid as ever; with g the whole room is dug and furnished, and r in its settings gives another', () => {
     const h = hall('t1779-floor');
     const terrain = h.w.game.world.services.terrain;

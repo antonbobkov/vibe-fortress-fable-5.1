@@ -46,8 +46,9 @@ function cuts(f: FrameRef): Box {
 describe('T-1051 a frame drawn pixels within its layers cuts', () => {
   it('every frame of the atlas: its layers cuts together are the box of its drawn pixels', () => {
     const atlas = isoAtlas();
-    const inner = atlas as unknown as { frames: Map<string, { plain: FrameRef; mirrored: FrameRef }>; glyphFrames: Map<number, FrameRef> };
-    const frames: FrameRef[] = [...[...inner.frames.values()].flatMap((f) => [f.plain, f.mirrored]), ...inner.glyphFrames.values()];
+    atlas.drawAll();
+    const inner = atlas as unknown as { art: { frames: Map<string, { plain: FrameRef; mirrored: FrameRef }> }; glyphFrames: Map<number, FrameRef> };
+    const frames: FrameRef[] = [...[...inner.art.frames.values()].flatMap((f) => [f.plain, f.mirrored]), ...inner.glyphFrames.values()];
     expect(frames.length).toBeGreaterThan(1000);
     const wrong = frames.filter((f) => JSON.stringify(scanned(atlas, f)) !== JSON.stringify(cuts(f)));
     expect(wrong.map((f) => f.id)).toEqual([]);

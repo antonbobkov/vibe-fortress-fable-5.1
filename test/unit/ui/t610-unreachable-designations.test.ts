@@ -146,8 +146,7 @@ describe('T-610 a designation no dwarf can reach says so', () => {
     const room = (): Command[] => designate(f, 'd', { x: x + 1, y, z: Z - 3 }, { x: x + 3, y: y + 2, z: Z - 3 });
     room();
     expect(f.statusRow2()).toBe('Dig: 9 designated · no dwarf can reach it yet: open a side or a stair above.');
-    const undo = f.tool.undo();
-    if (undo !== null) w.game.world.applyCommand(undo);
+    f.key(press('z', { ctrl: true }));
     f.clearNotice();
     designate(f, 'w', { x, y, z: Z }, { x, y, z: Z - 3 });
     expect(f.statusRow2()).not.toContain('reach');

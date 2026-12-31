@@ -38,9 +38,9 @@ import { clampCam, GlyphMapView } from '@render/map-view-glyph';
 import type { IsoMapPainter } from '@render/iso/painter';
 import type { AtlasStats, SpriteAtlas } from '@render/sprites/atlas';
 import type { IsoMapView } from '@render/iso/map-view-iso';
-import type { GraphicalUiPainter } from '@ui/graphical/painter';
+import { type GraphicalUiPainter, SHIFT_SIGN } from '@ui/graphical/painter';
 import { graphicsKit, loadGraphics, type GraphicsKit } from '@app/graphics-slot';
-import { BESIDE, inSlices, type Pace, seen } from '@app/slices';
+import { inSlices, type Pace, seen } from '@app/slices';
 import { PartError, type Trouble } from '@app/parts';
 import type { Front } from '@app/front';
 import { FIGHT_REST_MS, FightRunner } from '@app/fight-runner';
@@ -76,7 +76,7 @@ import { validateImport, type LoadedGame } from '@app/game-save';
 import { browserFiles, type FileBridge } from '@platform/files';
 import { bytesToBase64 } from '@core/serialize';
 import { SIM_TICKS_PER_SECOND, STATUS_ROWS } from '@core/constants';
-import { BUNDLED_FONT_FAMILY, FLUID_ANIM_MS, LOG_ROWS } from '@render/constants';
+import { ART_FRAME_MS, ART_HIDDEN_FRAME_MS, BUNDLED_FONT_FAMILY, FLUID_ANIM_MS, LOG_ROWS } from '@render/constants';
 import { STUDIES_AT_EMBARK } from '@systems/workshops/constants';
 import { ConfirmScreen } from '@ui/screens/confirm';
 import { LoadScreen, type SaveListing } from '@ui/screens/load';
@@ -272,10 +272,10 @@ export class Game {
   private mapPainter: IsoMapPainter | null = null;
   /** The graphics kit's load, under way or done (`graphics-slot.ts`); null until graphics mode is first wanted. */
   private graphicsLoad: Promise<void> | null = null;
-  /** The art, drawn once and kept: over a switch to glyphs and back, and a change of the palette. */
+  /** The art, each picture drawn once and kept: over a switch to glyphs and back, and a change of the palette. */
   private sprites: SpriteAtlas | null = null;
-  /** It is being drawn, in slices: a switch to graphics waits for it. */
-  private spritesComing = false;
+  /** The drawing of the pictures nobody has asked for yet ({@link drawArtAhead}); null before the art has come and once all are drawn. */
+  private artAhead: Generator<void> | null = null;
   /** Graphics mode's code did not come: why, and the words for it on the main menu. */
   private graphicsTrouble: { readonly why: Trouble; readonly text: string } | null = null;
   /** The map of each mode as the fortress screen sees it (graphical-mode.md § `MapView`); the graphics one only in graphics mode. */
@@ -755,28 +755,12 @@ export class Game {
    * either mode, is kept. `display` starts the launch in that mode whatever the store says (a test
    * build's), and is not saved until a setting changes.
    */
-  async loadSettings(display?: DisplayMode, pace?: Pace): Promise<void> {
+  async loadSettings(display?: DisplayMode): Promise<void> {
     const stored = (await this.settingsStore?.load()) ?? null;
     if (stored !== null) this.keymap.loadOverrides(stored.keymapOverrides);
     const preferences = stored?.preferences ?? { ...this.userSettings, display: DEFAULT_USER_SETTINGS.display };
     const settings = display === undefined ? preferences : { ...preferences, display };
-    const kit = settings.display === 'graphics' ? graphicsKit() : null;
-    if (kit !== null && pace !== undefined) await this.drawSprites(kit, pace);
     this.applySettings(settings);
-  }
-
-  /** The art drawn and laid out in slices, before {@link makePainters} wants it at once. One that fails fails again there, where it is said. */
-  private async drawSprites(kit: GraphicsKit, pace: Pace): Promise<void> {
-    const { registry, palette, createCanvas } = this;
-    const masks = this.atlas.glyphMasks();
-    this.spritesComing = true;
-    try {
-      this.sprites ??= await inSlices((function* () {
-        const sprites = yield* kit.atlasSteps(registry, palette, createCanvas, { masks });
-        yield* sprites.canvasSteps();
-        return sprites;
-      })(), pace);
-    } catch { /* Said when the painter is made. */ } finally { this.spritesComing = false; }
   }
 
   private persistSettings(): void {
@@ -824,7 +808,7 @@ export class Game {
    */
   private switchDisplay(mode: DisplayMode): void {
     const kit = mode === 'graphics' ? graphicsKit() : null;
-    if (mode === 'graphics' && (kit === null || this.spritesComing)) {
+    if (mode === 'graphics' && kit === null) {
       void this.loadGraphicsKit();
       return;
     }
@@ -868,21 +852,33 @@ export class Game {
   /** The graphical map's painter and the interface's, over the graphics camera. */
   private makePainters(kit: GraphicsKit): void {
     const camera = (): ReturnType<IsoMapView['camera']> => this.isoView?.camera() ?? null;
-    const mapPainter = new kit.IsoMapPainter({ ctx: this.surface.ctx, palette: this.palette, registry: this.registry, masks: () => this.atlas.glyphMasks(), createCanvas: this.createCanvas, cellPx: () => this.atlas.cellPx, camera, ...(this.sprites === null ? {} : { atlas: () => this.sprites as SpriteAtlas }) });
-    // Art that was not drawn ahead is drawn now, before the first frame in graphics, so a failure leaves glyphs whole.
-    this.sprites = mapPainter.spriteAtlas();
+    const mapPainter = new kit.IsoMapPainter({ ctx: this.surface.ctx, palette: this.palette, registry: this.registry, masks: () => this.atlas.glyphMasks(), createCanvas: this.createCanvas, cellPx: () => this.atlas.cellPx, camera, art: kit.art, ...(this.sprites === null ? {} : { atlas: () => this.sprites as SpriteAtlas }) });
+    if (this.sprites === null) {
+      const sprites = mapPainter.spriteAtlas();
+      // The interface's sign drawn and put on a page's canvas now, before the first frame in graphics: where no canvas can be made, glyphs stay whole.
+      sprites.pageOf(sprites.frame(sprites.resolve(SHIFT_SIGN), 'idle', 0, 0));
+      this.sprites = sprites;
+      this.artAhead = sprites.ahead();
+    }
     this.mapPainter = mapPainter;
     // The interface's icons come from the map painter's sprite atlas, not a second one.
     this.uiPainter = new kit.GraphicalUiPainter(this.surface.ctx, this.palette, this.glyphs, this.createCanvas, (): SpriteAtlas => mapPainter.spriteAtlas());
   }
 
+  /**
+   * A frame of the loop is over, and began at `began`: pictures that nobody has asked for yet are drawn until it has taken
+   * `ART_FRAME_MS`, so that few are left to draw when they are wanted. A frame that took longer draws none.
+   */
+  drawArtAhead(began: number, hidden: boolean): void {
+    const until = began + (hidden ? ART_HIDDEN_FRAME_MS : ART_FRAME_MS);
+    while (this.artAhead !== null && this.mapPainter !== null && performance.now() < until) if (this.artAhead.next().done === true) this.artAhead = null;
+  }
+
   /** Load graphics mode's code once; when it arrives, switch to graphics mode if that is still the setting, and draw. */
   private loadGraphicsKit(): Promise<void> {
     this.graphicsLoad ??= loadGraphics().then(
-      async (kit) => {
+      () => {
         this.graphicsTrouble = null;
-        // The game goes on in glyphs while the art is drawn: a second or two of work.
-        await this.drawSprites(kit, BESIDE);
         if (this.userSettings.display !== 'graphics' || this.display === 'graphics') return;
         this.switchDisplay('graphics');
         // The display key's notice shows while the code loads; the switch, however long it took, puts it up again.
@@ -1717,7 +1713,7 @@ export class Game {
 
   /** The loaded game on screen: its `ui` section restored, the log tail back, paused. */
   enterLoaded(loaded: LoadedGame): void {
-    this.fortress.tool.clearHistory();
+    this.fortress.clearHistory();
     this.sidebarWas = null;
     this.sidebarCamera = null;
     this.layoutPending = true;
@@ -1938,7 +1934,7 @@ export class Game {
 
   /** Replace the whole stack with one screen. */
   resetTo(screen: Screen | 'fortress'): void {
-    if (screen !== FORTRESS) this.fortress.tool.clearHistory();
+    if (screen !== FORTRESS) this.fortress.clearHistory();
     // Leaving the fortress, a load or a new game ends the tutorial (§ Tutorial, The end).
     this.tutorial = null;
     this.stack.length = 0;
@@ -1949,7 +1945,7 @@ export class Game {
   async start(spec: { seed?: string; embark?: NewGameSpec['embark'] } = {}): Promise<void> {
     await this.host.newGame({ seed: spec.seed ?? this.seed, ...(spec.embark === undefined ? {} : { embark: spec.embark }) });
     this.neverSaved();
-    this.fortress.tool.clearHistory();
+    this.fortress.clearHistory();
     this.fortress.resetSession();
     this.fortress.resetHints();
     this.subscribe();
@@ -2286,7 +2282,7 @@ export class Game {
 
   /** Switch to the fortress screen, paused, centered on the wagon (arrival step 8). */
   enterFortress(): void {
-    this.fortress.tool.clearHistory();
+    this.fortress.clearHistory();
     this.busy = null;
     this.tradeHidden = false;
     this.tradeScreen = null;
@@ -2897,9 +2893,11 @@ export class Game {
     return top instanceof TaleScreen ? top.settled() : this.mapPainter?.settled() ?? true;
   }
 
-  /** What building the sprite atlas cost (built now if no frame has built it yet), for the perf hook; null in glyph mode. */
-  spriteAtlasStats(): AtlasStats | null {
-    return this.mapPainter?.spriteAtlas().stats ?? null;
+  /** What drawing the art has cost so far, for the perf hook; `all`: with what no frame has drawn yet, drawn now. Null in glyph mode. */
+  spriteAtlasStats(all = false): AtlasStats | null {
+    const sprites = this.mapPainter?.spriteAtlas() ?? null;
+    if (all) sprites?.drawAll();
+    return sprites?.stats ?? null;
   }
 
   /** The graphics camera for the e2e hook, in canvas-local CSS px; null in glyph mode or before a world. */
@@ -3031,8 +3029,8 @@ export interface TestHook {
   display(): DisplayMode;
   /** The graphics camera and its picking, in graphics mode; null in glyph mode. */
   isoView(): IsoViewState | null;
-  /** What building the sprite atlas cost, in graphics mode (built on this call if no frame has yet); null in glyph mode. */
-  spriteAtlas(): AtlasStats | null;
+  /** What drawing the art has cost so far, in graphics mode; `all`: with what no frame has drawn yet, drawn now. Null in glyph mode. */
+  spriteAtlas(all?: boolean): AtlasStats | null;
 }
 
 /**
@@ -3145,7 +3143,7 @@ export function testHook(game: Game): TestHook {
       game.drawOwedFrame();
       return game.isoViewState();
     },
-    spriteAtlas: () => game.spriteAtlasStats(),
+    spriteAtlas: (all) => game.spriteAtlasStats(all),
   };
 }
 
@@ -3203,7 +3201,7 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
   });
   // A new player starts in graphics mode, a stored display is kept. The choice is not saved until a setting changes.
   await pace?.rest();
-  await game.loadSettings(launchDisplay(query), pace);
+  await game.loadSettings(launchDisplay(query));
   // A launch in graphics mode loads its code before its first frame (glyph mode never loads it): the front stands
   // over it until it has come. If it cannot load or start, the launch draws glyphs.
   await game.displayReady();
@@ -3281,12 +3279,14 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     hidden: browserHidden(),
   });
   loop.start((nowMs, hidden) => {
+    const began = performance.now();
     game.driver.onFrame(nowMs, hidden);
     game.updateMix();
     game.updateMusic();
     game.updateSounds();
     game.updateAmbience();
     game.updateSiteLook(nowMs, hidden);
+    game.drawArtAhead(began, hidden);
   });
 
   game.drawOnFrames();

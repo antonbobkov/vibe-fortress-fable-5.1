@@ -31,5 +31,10 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1884 | [The names hide the fight](work/T-1884-names-over-the-fight.md) | [play-test 66](../reports/audits/2026-12-30-playtest-66.md) | — | open |
 | T-1887 | [One shut door holds the Deep](work/T-1887-the-deep-behind-a-shut-door.md) | [play-test 67](../reports/audits/2026-12-30-playtest-67.md) | — | open |
 | T-1896 | [A thirsty dwarf in shelter sets out for water in a cavern that is kept out of, again and again](work/T-1896-a-drink-in-a-cavern-kept-out-of.md) | reports/audits/2026-12-31-the-tick-after-an-alarm.md | — | open |
+| T-1902 | [A kill order against a beast in its cave sends them in one by one](work/T-1902-gather-before-it-sees-you.md) | reports/audits/2026-12-31-playtest-70.md | — | open |
+| T-1903 | [One crossbow in the squad goes to whoever comes first, not to who can shoot](work/T-1903-the-crossbow-to-who-can-shoot.md) | reports/audits/2026-12-31-playtest-70.md | — | open |
+| T-1904 | [A post in the line of the door is a post in the archer's line](work/T-1904-a-post-beside-the-door.md) | reports/audits/2026-12-31-playtest-70.md | — | open |
+| T-1905 | [A door set to Lock on alert stands open when an ambush springs, and nothing says so](work/T-1905-an-ambush-finds-the-door-open.md) | reports/audits/2026-12-31-playtest-70.md | — | open |
+| T-1906 | [A tip about seeds stands right under the news of a death](work/T-1906-no-tip-under-a-death.md) | reports/audits/2026-12-31-playtest-70.md | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

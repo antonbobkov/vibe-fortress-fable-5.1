@@ -70,7 +70,7 @@ function fakeAtlas(glaze = false): Fake {
   image.data.set(page.data);
   ctx.putImageData(image, 0, 0);
   const atlas = {
-    canvases: () => [canvas],
+    pageOf: () => canvas,
     tintSource: (f: FrameRef) => ({ id: f.id, pixels: () => rasters.get(f.id) as Raster }),
     packedPixels: (f: FrameRef) => rasters.get(f.id) as Raster,
   } as unknown as SpriteAtlas;

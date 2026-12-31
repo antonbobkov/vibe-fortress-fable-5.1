@@ -18,7 +18,7 @@ name: Measure
 #                                                                        (one perf file: an arena or a probe; its env vars, and -f perf_filter=<name> for vitest -t)
 #   gh workflow run measure.yml --ref <branch> -f suite=cases -f file=test/perf/t1574_monsters.test.ts -f cases='["T1574=biomes T1574_CASES=taiga:1:0:1","..."]' -f max_parallel=8
 #                                                                        (T-1574: one perf file played once a case, a job each: the env vars of each, space-separated)
-#   gh workflow run measure.yml --ref <branch> -f suite=graphics        (T-968: the graphical map's frame, built in Node and built and drawn in Chromium, and its memory; T-978: the atlas's build by batch, and cold in the release build;
+#   gh workflow run measure.yml --ref <branch> -f suite=graphics        (T-968: the graphical map's frame, built in Node and built and drawn in Chromium, and its memory; T-978: the art's drawing by batch, and whole in the release build; T-1901: the hall's first picture, from the choice on the menu;
 #                                                                        -f perf_env=GRAPHICS_TRACE=1: Chromium traced, the garbage collections in each frame over 8 ms; GRAPHICS_PROFILE=1: the functions the reference fortress's frames at 4× spend their time in)
 # Results: gh run download <run-id>   (one folder per job; the verdicts are in "sweep", "instrument" and "defence")
 # How to run it and read it: docs/04-implementation/tooling.md § Running tests on GitHub.
@@ -609,6 +609,7 @@ jobs:
         env:
           GRAPHICS_FRAME_OUT: out/graphics-frame-browser.json
           ATLAS_BUILD_OUT: out/atlas-build.json
+          ART_START_OUT: out/art-at-the-start.json
           PERF_ENV: ${{ inputs.perf_env }}
         run: mkdir -p out && env $PERF_ENV node node_modules/@playwright/test/cli.js test -c playwright.perf.config.ts 2>&1 | tee out/graphics-frame-browser.log; exit ${PIPESTATUS[0]}
         shell: bash

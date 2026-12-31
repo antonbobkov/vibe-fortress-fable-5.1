@@ -183,11 +183,17 @@ export class RoomTool {
     this.selected = -1;
   }
 
-  /** The plan `[x]` takes back: the chosen one, else the last one given that still stands. */
-  takeBack(ctx: PanelContext): RoomPlanView | null {
+  /** The plan chosen in the list, or null. */
+  chosen(ctx: PanelContext): RoomPlanView | null {
+    return (buildings(ctx)?.roomPlans() ?? []).find((p) => p.id === this.selected) ?? null;
+  }
+
+  /** The plan `[x]` takes back: the chosen one, else the last one given that still stands; or the one asked for. */
+  takeBack(ctx: PanelContext, id?: TileIndex): RoomPlanView | null {
     const plans = buildings(ctx)?.roomPlans() ?? [];
-    const chosen = plans.find((p) => p.id === this.selected);
-    if (chosen !== undefined) return chosen;
+    if (id !== undefined) return plans.find((p) => p.id === id) ?? null;
+    const chosen = this.chosen(ctx);
+    if (chosen !== null) return chosen;
     for (let k = this.given.length - 1; k >= 0; k -= 1) {
       const plan = plans.find((p) => p.id === this.given[k]?.id);
       if (plan !== undefined) return plan;

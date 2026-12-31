@@ -29,9 +29,6 @@ export const seen = (): Promise<void> => (typeof requestAnimationFrame === 'unde
 /** How long a slice may be: a hurried one is for a player who waits for the end of the work. */
 export const sliceMs = (hurried = false): number => (hidden() ? HIDDEN_SLICE_MS : hurried ? HURRY_MS : SLICE_MS);
 
-/** The pace beside a running game. */
-export const BESIDE: Pace = { sliceMs, rest: () => pause(0) };
-
 /** Run the work to its end, a slice at a time; answers what it returns. */
 export async function inSlices<T>(work: Generator<void, T>, pace: Pace): Promise<T> {
   for (;;) {

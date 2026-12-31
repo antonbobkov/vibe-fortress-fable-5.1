@@ -202,9 +202,8 @@ interface PanelNotes {
 }
 
 const PANEL_NOTES: Readonly<Partial<Record<KeyContext, PanelNotes>>> = Object.freeze({
-  global: { notes: ['ui.help.global.danger'], contexts: ['global'] },
+  global: { notes: ['ui.help.global.danger', 'ui.help.undo'], contexts: ['global'] },
   map: { notes: ['ui.help.map.wheel'], contexts: ['map'] },
-  designate_panel: { notes: ['ui.help.designate.undo'], contexts: ['global', 'designate_panel'] },
   build_panel: { notes: ['ui.help.build.drag', 'ui.help.build.corner', 'ui.help.build.order'], contexts: ['build_panel', 'map', 'fortress_panel', 'panel'] },
   zones_panel: { notes: ['ui.help.zones.select'], contexts: ['zone_inspector', 'zones_panel', 'panel'] },
   room_plan: { notes: ['ui.help.rooms.box', 'ui.help.rooms.priority', 'ui.help.rooms.undo'], contexts: ['room_plan', 'global', 'panel'] },
