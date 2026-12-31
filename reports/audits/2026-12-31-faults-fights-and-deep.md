@@ -27,7 +27,7 @@ Tests: [fights](../../test/unit/ui/t1889-one-stop-for-a-fight.test.ts) (1, 9), [
 The wyrm had no test; it has five now. In small halls built for it:
 
 - **The clock is true.** The wyrm alone breaks oak, granite and iron in 1,199, 2,399 and 4,799 ticks; the panel says 1,200, 2,400 and 4,800. With the Maw beside it, half of that.
-- **The alert** comes once for each door. It does not stop the game under the default settings; the monster's coming and the broken door do.
+- **The alert** comes once for each door. As merged it did not stop the game under the default settings; the monster's coming and the broken door did. It does now (below).
 - **Behind the door** it goes for the nearest dwarf. The next door stops it again, also one that is only shut, and has its own alert and its own clock.
 - **A raised bridge and a closed floodgate** hold it. Lowered or opened, it comes in.
 - **A door set to stay open while it is being struck** goes on being broken, as the rule says.
@@ -56,9 +56,9 @@ In every play the door was broken 49 to 50 hours after the monster came. The mon
 - "One by one" counts soldiers who are asleep.
 - A saved game of the small test hall parts from the unbroken one at the turn of the first day, in the system for wild animals. It does so with a lone crawler and no blow struck as well, so it is not the new rule. It looks like a setting of the test hall that a load does not keep; that was not followed up.
 
-## Filed
+## Decided: the Deep at a door stops the game
 
-[The Deep breaks a door and the game runs on](../../docs/work/T-NEW-the-deep-at-the-door-stops-nothing.md): whether the first such door should stop the game.
+A player at full speed could miss the two days in which squads can be sent to the door. The orchestrator decided on 2026-12-31 that the game stops when the Deep begins to break a door. It is a danger line now, under the setting "Auto-pause on danger". A further door that the same monster begins on within a day of the stop is an alert and does not stop the game; another monster, or a door a day later, does. After a load the next door stops it again. The same [test](../../test/unit/ui/t1889-one-stop-for-a-fight.test.ts) covers it.
 
 ## The long halls
 

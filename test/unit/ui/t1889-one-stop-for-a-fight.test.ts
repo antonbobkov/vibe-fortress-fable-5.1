@@ -164,6 +164,27 @@ describe('T-1889 one stop for a fight', () => {
     expect(g.stops(g.blow(g.w.spawnCreature('blind_stalker', g.w.index(80, 61, Z - 1), 'hostile:cavern'), near))).toBe(false);
   });
 
+  it('the first door that the Deep begins to break stops the game, a later one of the same day does not', () => {
+    const f = setup('t1889-door');
+    const [maw, next] = [70, 72].map((x) => f.w.spawnCreature('hollow_maw', f.w.index(x, 61, Z), 'deep')) as [EntityId, EntityId];
+    const breaks = (k: number, id: EntityId) => ({ type: 'HollowAtDoor', how: 'breaks', ids: [id], doorId: 900 + k, tile: f.w.index(30 + 10 * k, 30, Z), material: 'granite', ticks: 2400 });
+    const severities = () => f.screen.log.lines.filter((l) => l.key === 'announce.hollow_at_door').map((l) => l.severity);
+    expect(f.stops(breaks(0, maw))).toBe(true);
+    f.clock.tick += 600;
+    expect(f.stops(breaks(1, maw))).toBe(false);
+    expect(severities()).toEqual(['danger', 'alert']);
+    // Another that comes is news, and so is the first a day later.
+    expect(f.stops(breaks(2, next))).toBe(true);
+    expect(f.stops(breaks(3, maw))).toBe(false);
+    f.clock.tick += 1300;
+    expect(f.stops(breaks(3, maw))).toBe(true);
+    // One that only holds them stops nothing, and the player's own setting rules.
+    expect(f.stops({ ...breaks(0, next), how: 'held', ticks: 0 })).toBe(false);
+    f.clock.tick += 1300;
+    f.screen.settings.autoPauseDanger = false;
+    expect(f.stops(breaks(0, maw))).toBe(false);
+  });
+
   it('the Hollow Maw has an article of its own', () => {
     const f = setup('t1889-maw');
     f.stops(f.blow(f.w.spawnCreature('hollow_maw', f.w.index(80, 61, Z), 'deep'), f.far));

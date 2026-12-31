@@ -381,6 +381,8 @@ export class AnnouncementLog {
   private calledTold = -Infinity;
   /** The same for one of theirs who is fought, by the foe's kind, and `post` for a foe near the station (16 § Squads). */
   private readonly ownCalled = new Map<number | 'post', number>();
+  /** 18 § The Deep, Behind a shut door: each of the Hollow-born at a door, with the tick at which theirs last stopped the game. */
+  private readonly deepAtDoor = new Map<EntityId, number>();
   /** The once-a-season lines of farm plots whose crops the heat has stopped (`announceHeat`; not saved). */
   private heat = new HeatWatch();
   /** The day's line of each kind of news that comes to one dwarf after another (`LOG_CROWDS`) and the dwarves it names (`announceCrowd`; not saved). */
@@ -446,7 +448,7 @@ export class AnnouncementLog {
     this.calledTold = -Infinity;
     this.shutIn.reset();
     this.heat = new HeatWatch();
-    for (const told of [this.killsTold, this.tradersFallen, this.seen, this.frostLines, this.restlessBlows, this.theftLines, this.starving, this.ownCalled, this.crowds, this.masterworks,
+    for (const told of [this.killsTold, this.tradersFallen, this.seen, this.frostLines, this.restlessBlows, this.theftLines, this.starving, this.ownCalled, this.deepAtDoor, this.crowds, this.masterworks,
       this.thoughtLines, this.partyTiles, this.monsterLines, this.deaths, this.strikes, this.drivenOff, this.filling]) told.clear();
   }
 
@@ -2493,16 +2495,23 @@ export class AnnouncementLog {
       : this.strings.get('announce.list_and', { list: parts.slice(0, -1).join(', '), last: parts[parts.length - 1] as string });
   }
 
-  /** 18 § The Deep, Behind a shut door: which door the Hollow-born break and about how long it holds, an alert; or that it keeps out those there, a note. Its focus is the door. */
+  /**
+   * 18 § The Deep, Behind a shut door: which door the Hollow-born break and about how long it holds, a danger line, and an alert for a
+   * further door of the same ones within a day; or that it keeps out those there, a note. Its focus is the door.
+   */
   private announceHollowDoor(fields: Record<string, unknown>, readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced | null {
     const tile = Number(fields['tile'] ?? -1);
     const held = fields['how'] === 'held';
-    const who = this.kindsWords(Array.isArray(fields['ids']) ? fields['ids'] as number[] : [], readers);
+    const ids = Array.isArray(fields['ids']) ? fields['ids'] as EntityId[] : [];
+    const who = this.kindsWords(ids, readers);
     if (tile < 0 || who === '') return null;
     const said = this.say(held ? 'announce.hollow_at_door_held' : 'announce.hollow_at_door', {
       face: faceWords(this.strings, this.registry, readers, tile, 'door', String(fields['material'] ?? '')), who, time: aboutTime(this.strings, Number(fields['ticks'] ?? 0)),
     });
-    const severity = held ? 'note' : spec.severity;
+    const stopped = Math.max(...ids.map((id) => this.deepAtDoor.get(id) ?? -Infinity));
+    const later = !held && tick - stopped < TICKS_PER_DAY;
+    if (!held) for (const id of ids) this.deepAtDoor.set(id, later ? stopped : tick);
+    const severity = held ? 'note' : later ? 'alert' : spec.severity;
     const line = this.append(severity, said.text, tick, tile, spec.category, said.key);
     return { line, severity, focus: tile };
   }
