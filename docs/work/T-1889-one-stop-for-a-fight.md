@@ -37,3 +37,5 @@ Done on `t-fight-words` (2026-12-30). The rule is in 24 § Announcements and the
 - The eight stops in three hours were not found again on any save. The likely cause is the play-test's driver, not the game: the driver of an earlier play-test stops at each new danger line of the log, and a fight's line is written anew all the time. The driver of play-test 67 itself was not looked at.
 - What did stop it again and again is the second case: `s06-sp3-horde` went from 12 stops to 4, the other eight were one wounded dwarf after another.
 - Gone besides: three beginnings of fights of guards at their post. New: four first deaths, each in a fight that used to be counted together with another one.
+
+**Not measured:** `FIGHT_NEAR_TILES` and `GUARD_TILES` are chosen, not measured. The counts are of saves played on without a player.

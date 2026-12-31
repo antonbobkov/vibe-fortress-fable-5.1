@@ -27,6 +27,6 @@ Done on `t-fight-words` (2026-12-30).
 - The Military panel, under a kill order: "They come one by one: the last is about 60 steps behind the first. To gather them first: a post [s] and Hold [i], and Pursue when all are there." From `ONE_BY_ONE_STEPS` (24) steps on. Squads sent at the same foe, or at others of its party, count together: "The 3 squads sent there come one by one: …". It was small, so it is in.
 - The words name Hold beside the post: with Pursue a post alone does not keep a squad from its kill order.
 - Nothing is said of a squad on hold, of one that gathers by itself, nor counted of who is down, in his sickbed or in flight.
-- Played on a copy of `s20-au14-ambush`: three squads given the kill, a post and Hold stood at the post, 11 of 16, after four hours, the orders still standing.
+- Played on a copy of `s20-au14-ambush`: three squads given the kill, a post and Hold stood at the post, 13 of 16, after four hours, the orders still standing.
 
 Not done: a third stance.
