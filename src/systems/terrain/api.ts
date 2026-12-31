@@ -14,7 +14,7 @@ import { Designation, FluidType, Map3D, TileFlag, TileKind, isFluidKind, isSolid
 import type { EntityStore } from '@core/entities';
 import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
-import type { BlastDirection, CoreServices, TerrainApi, TickContext } from '@core/system';
+import type { BlastDirection, ConstructionFloors, CoreServices, TerrainApi, TickContext } from '@core/system';
 import type { EntityId, Priority, Tick, TileIndex } from '@core/types';
 import { GROVE_CAVERN, groveTiles } from './grove';
 import { goodsBack } from './barrows';
@@ -132,6 +132,9 @@ export interface Charge {
   readonly hostile?: true;
 }
 
+/** What rock is dug to with the floor over it left whole; a ramp opens the tile above. */
+const LEAVES_ROOF: ReadonlySet<TileKind> = new Set([TileKind.Floor, TileKind.StairsUp, TileKind.StairsDown, TileKind.StairsUpDown]);
+
 /** The live state of 03: designations, engravings, the forbidden set, breaches and found veins. */
 export class TerrainCore implements TerrainApi {
   readonly host: TerrainHost;
@@ -223,6 +226,7 @@ export class TerrainCore implements TerrainApi {
   designationsVersion = 0;
   /** 14's record of the item each construction was built from (D-050, T-M2-05). */
   private constructionSource: ((tile: TileIndex) => string | null) | null = null;
+  private constructionFloors: ConstructionFloors | null = null;
 
   constructor(host: TerrainHost) {
     this.host = host;
@@ -266,7 +270,7 @@ export class TerrainCore implements TerrainApi {
     if (!map.hasFlag(i, TileFlag.Constructed) || (kind !== TileKind.Wall && kind !== TileKind.Fortification)) return false;
     const material = map.materialAt(i);
     const item = this.constructionItemAt(i, material);
-    const under = floorUnderConstruction(map, i);
+    const under = this.floorUnder(i);
     const floor = under >= 0;
     this.write(i, floor ? TileKind.Floor : TileKind.Open, floor ? under : 0, 0,
       TileFlag.Constructed | TileFlag.Smoothed | TileFlag.Engraved);
@@ -370,6 +374,22 @@ export class TerrainCore implements TerrainApi {
     this.settle();
   }
 
+  setConstructionFloors(floors: ConstructionFloors | null): void {
+    this.constructionFloors = floors;
+  }
+
+  /** `03` § Tile transitions, `remove`: the floor the construction on `i` leaves: of the wall under it, else the one it was built on; -1 for none. */
+  floorUnder(i: TileIndex): number {
+    const wall = floorUnderConstruction(this.map, i);
+    return wall >= 0 ? wall : this.constructionFloors?.at(i) ?? -1;
+  }
+
+  /** The natural wall at `i`, of `material`, was dug from under a construction: the floor it would have left is the construction's own now. */
+  private dugFromUnder(i: TileIndex, material: number): void {
+    const up = this.map.above(i);
+    if (up >= 0 && this.map.hasFlag(up, TileFlag.Constructed)) this.constructionFloors?.keep(up, material);
+  }
+
   setConstructionItemSource(source: ((tile: TileIndex) => string | null) | null): void {
     this.constructionSource = source;
   }
@@ -396,6 +416,7 @@ export class TerrainCore implements TerrainApi {
     const oldMaterial = map.materialAt(i);
     // A tile that turns to or from glass changes the light below it (`03` § Outdoor and lit).
     const glassChanged = oldMaterial !== material && (map.glassMaterials[oldMaterial] === 1 || map.glassMaterials[material] === 1);
+    if (kindChanged && LEAVES_ROOF.has(kind) && map.kindAt(i) === TileKind.Wall && !map.hasFlag(i, TileFlag.Constructed)) this.dugFromUnder(i, oldMaterial);
     map.setKind(i, kind, material);
     if (set !== 0 || clear !== 0) {
       const before = map.flagsAt(i);

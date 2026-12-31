@@ -210,6 +210,8 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     store.alertAsHandled();
     // 03's `remove` and collapses return the item a construction was built from (D-050).
     world.services.terrain.setConstructionItemSource?.((tile) => store.constructionItemAt(tile));
+    // And give back the floor a construction was built on, over a room.
+    world.services.terrain.setConstructionFloors?.(store.floors);
     // `14` § Registrations: panels `build` and `zones`; the announcements.
     ctx.register.panel({ id: 'build', title: 'Build', hotkey: 'b' });
     ctx.register.panel({ id: 'zones', title: 'Zones', hotkey: 'z' });

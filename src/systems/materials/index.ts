@@ -331,7 +331,7 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
     if (melted.length === 0) return;
     const terrain = ctx.terrain;
     for (const t of melted) {
-      const floor = floorUnderConstruction(map, t);
+      const floor = terrain.floorUnder?.(t) ?? floorUnderConstruction(map, t);
       terrain.setFlag(t, TileFlag.Constructed, false);
       if (floor >= 0) terrain.setKind(t, TileKind.Floor, floor);
       else terrain.setKind(t, TileKind.Open, 0);

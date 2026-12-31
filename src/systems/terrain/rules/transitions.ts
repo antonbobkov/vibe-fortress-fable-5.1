@@ -380,7 +380,7 @@ export function constructionItem(material: number, facts: MaterialFacts, isMetal
 
 /**
  * The result column. Call only when {@link precondition} holds. `floorUnder` is the material a
- * felled tree leaves (the tile below's material).
+ * construction taken down leaves; the store knows more than the map (`TerrainCore.floorUnder`).
  */
 export function transition(
   map: Map3D,
@@ -389,6 +389,7 @@ export function transition(
   facts: MaterialFacts,
   rolls: TransitionRolls,
   isMetal: (m: number) => boolean = () => false,
+  floorUnder: (map: Map3D, i: TileIndex) => number = floorUnderConstruction,
 ): TransitionResult {
   const k = map.kindAt(i);
   const material = map.materialAt(i);
@@ -448,7 +449,7 @@ export function transition(
       // "the tile becomes a `floor` of the wall under it, natural or built, where there is one,
       // else `open`".
       drops.push({ type: constructionItem(material, facts, isMetal), material, count: 1, tile: i });
-      const floor = floorUnderConstruction(map, i);
+      const floor = floorUnder(map, i);
       if (floor >= 0) changes.push({ tile: i, kind: TileKind.Floor, material: floor, clear: TileFlag.Constructed });
       else changes.push({ tile: i, kind: TileKind.Open, material: 0, clear: TileFlag.Constructed });
       break;
