@@ -1567,6 +1567,25 @@ export class OrdersPanel {
     const option = id === '' || recipe === undefined ? undefined : this.materialOptions(ctx, recipe).find((o) => o.id === id);
     return option === undefined ? this.materialName(ctx, id) : materialOptionText(ctx.strings, option);
   }
+  /**
+   * `panels.md` § Orders, Who makes it: of a thing with a quality, in a material that costs as much as steel or more, the
+   * skill of those who may make it and the best of them ("Anyone may make it, Masonry 0 to 6. …"); null when there is nothing to choose.
+   */
+  pickerMaker(ctx: PanelContext, recipe: RecipeRow | undefined): string | null {
+    if (recipe === undefined || recipe.quality !== true || recipe.study !== undefined || !ctx.readers.has('10') || !ctx.readers.has('11')) return null;
+    const value = (id: string): number => ctx.registry.table<{ id: string; value: number }>('materials').byId(id)?.value ?? 0;
+    if (value(this.picker.material) < value(DEAR_AS)) return null;
+    const dwarves = ctx.readers.of<DwarvesReader>('10');
+    const skill = ctx.registry.table<{ id: string; name: string; labor: string | null }>('skills').byId(recipe.skill);
+    const labor = skill?.labor;
+    if (skill === undefined || typeof labor !== 'string') return null;
+    const set = ctx.readers.entities.get(this.picker.workshopId, C.Workshop)?.assignedWorker ?? 0;
+    if (set !== 0) return ctx.strings.get('ui.orders.picker.maker_set', { name: nameOf(ctx, set), skill: skill.name, level: dwarves.skill(set, recipe.skill) });
+    const makers = dwarvesOf(ctx).filter((id) => ctx.readers.of<JobsReader>('11').laborEnabled(id, labor)).map((id) => ({ id, level: dwarves.skill(id, recipe.skill) }));
+    const best = makers.reduce<{ id: EntityId; level: number } | null>((a, b) => (a === null || b.level > a.level ? b : a), null);
+    const low = Math.min(...makers.map((maker) => maker.level));
+    return best === null || best.level === low ? null : ctx.strings.get('ui.orders.picker.maker', { skill: skill.name, low, high: best.level, name: nameOf(ctx, best.id) });
+  }
   openMaterials(ctx: PanelContext): void {
     if (this.selected(ctx) === undefined) { ctx.notice?.(ctx.strings.get('ui.orders.no_selection')); return; }
     if (this.studyFixed(ctx, this.selectedRow(ctx))) return;
@@ -1897,7 +1916,9 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
   const values = new Map(fields.filter((field) => field !== 'quantity').map((field) => [field, wrapHang(field === 'mode' ? strings.get(`ui.orders.picker.mode.${p.mode}`, { n: p.quantity })
     : field === 'material' ? panel.pickerMaterialText(ctx, recipe) : field === 'memorial' ? panel.pickerMemorialText(ctx)
       : panel.whereName(ctx, p.workshopId, recipe), valueCols, 0)] as const));
-  const bottom = fields.length + 2 + [...values.values()].reduce((n, lines) => n + lines.length - 1, 0);
+  const maker = panel.pickerMaker(ctx, recipe);
+  const makerLines = maker === null ? [] : wrapText(maker, width - 2, 2);
+  const bottom = makerLines.length + fields.length + 2 + [...values.values()].reduce((n, lines) => n + lines.length - 1, 0);
   const rows = panel.pickerRows(ctx);
   panel.noteOre(ctx, recipe);
   // Opened from a workshop, what every `○` recipe listed lacks alike is said once above the list, as the
@@ -1997,6 +2018,11 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
       if (!locked) s.hit({ col, row, cols: width, rows: lines.length }, () => { p.field = field; panel.pickerAdjust(ctx, field, 1); });
       row += lines.length - 1;
     }
+    row += 1;
+  }
+  for (const line of makerLines) {
+    if (row >= rect.row + rect.rows - 1) break;
+    label(s, col + 2, row, line, { fg: t.text, width: width - 2, keys: false });
     row += 1;
   }
   actionRow(s, col, rect.row + rect.rows - 1, width, [
@@ -2503,6 +2529,8 @@ function studyAbout(ctx: PanelContext, panel: OrdersPanel, width: number): strin
   return wrapText(`${ctx.strings.get('ui.orders.study_line', { stuff: trialText(ctx.registry, ctx.strings, study.trial.map((input) => trialInput(ctx.readers, ctx.registry, input))) })}${built}`, width, WORKSHOP_STUDY_EXPLAIN_MAX);
 }
 
+/** `panels.md` § Orders, Who makes it: what costs as much as this or more is worth a good hand. */
+const DEAR_AS = 'steel';
 const RUNE_VIAL = 'rune_vial';
 
 /** The glowcap that many rune vials are distilled of, and the harvests of a plot of `GLOWCAP_PLOT_TILES` that is, by the crop's middling yield. */

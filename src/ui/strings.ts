@@ -3233,6 +3233,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.slab_for': 'A slab for {name}',
   'ui.orders.for_dead': 'Memorial slab for {name}',
   'ui.orders.picker.any_workshop': 'any {workshop}',
+  'ui.orders.picker.maker': 'Anyone may make it, {skill} {low} to {high}. For {name} alone: [w] at the workshop.',
+  'ui.orders.picker.maker_set': '{name} makes it, {skill} {level}.',
   'ui.orders.picker.add': '[Enter] add',
   'ui.orders.picker.field': '[Tab] next',
   'ui.orders.picker.back': '[Esc] back',
@@ -5872,6 +5874,11 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.engagement.halls.one_none': '{foes} is in the halls!',
   'announce.engagement.halls.many_none': '{foes} are in the halls!',
   // T-1783: the same foe on a cavern's own ground, a danger line too; and the dead of a fight.
+  // The Hollow-born in the hole of their vein.
+  'announce.engagement.vein.one': '{foes} is fighting {ours} at the vein.',
+  'announce.engagement.vein.many': '{foes} are fighting {ours} at the vein.',
+  'announce.engagement.vein.one_none': '{foes} is at the vein.',
+  'announce.engagement.vein.many_none': '{foes} are at the vein.',
   'announce.engagement.cavern.one': '{foes} is fighting {ours} in cavern {cavern}.',
   'announce.engagement.cavern.many': '{foes} are fighting {ours} in cavern {cavern}.',
   'announce.engagement.cavern.one_none': '{foes} is in cavern {cavern}.',

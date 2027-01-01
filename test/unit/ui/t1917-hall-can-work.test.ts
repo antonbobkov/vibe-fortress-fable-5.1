@@ -3,17 +3,23 @@
  * with the alert: the player is told that Watch keeps them locked and lets everybody work. It is true: the doors stay locked
  * under Watch and a digger goes to his rock.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { C, type Party } from '@core/components';
 import { TileKind } from '@core/map3d';
 import type { TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
+import type { ThreatsReader } from '@systems/threats';
+import { computeLayout } from '@render/cellbuffer';
 import { AnnouncementLog } from '@ui/announcements';
 import { hallCanWork } from '@ui/hall-can-work';
 import { lowerAlertQuestion } from '@ui/panels/military';
 import { hallHelpsText } from '@ui/panels/mood';
-import { strings } from './ui-fixture';
+import type { PanelContext } from '@ui/panels/context';
+import { drawThreatsPanel, ThreatsPanel } from '@ui/panels/threats';
+import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
+import { defaultUiState } from '@ui/ui-state';
+import { keymap, strings, surface } from './ui-fixture';
 import { TestWorld } from '../../scenarios/test-world';
 
 /** A hall under the grass with its hearth, and the one stair into it behind a door that locks on alert; five goblins of a siege on the grass. */
@@ -56,6 +62,25 @@ describe('T-1917 the hall can work behind doors that hold', () => {
     expect(hallHelpsText(a.w.readers, undefined, strings, 'bored', [])).toContain('[m] [2] Watch, and the doors stay locked');
   });
 
+  it('each hour in the log, and under the party in Threats while it is so', () => {
+    const a = siege('work-screen');
+    const layout = computeLayout(120, 42, true);
+    const host = { readers: a.w.readers, registry: a.w.game.registry, ui: defaultUiState(Z), submit: () => {}, speed: () => 1, setSpeed: () => {},
+      pan: () => {}, changeZ: () => {}, centerOn: () => {}, home: () => {}, zoom: () => {}, layout: () => layout, precondition: () => true,
+      registeredPanels: () => a.w.game.world.registrations.panels, announcements: () => a.w.game.world.registrations.announcements, now: () => 0 } as unknown as FortressHost;
+    const screen = new FortressScreen(host, keymap, strings);
+    const told = (): number => screen.log.lines.filter((line) => line.key === 'announce.hall_can_work').reduce((n, line) => n + line.count, 0);
+    screen.onEvents([{ type: 'DayPassed' } as never]);
+    expect(told()).toBe(0);
+    for (let k = 0; k < 3; k += 1) screen.onEvents([{ type: 'HourPassed' } as never]);
+    expect(told()).toBe(1);
+    const ctx = { readers: a.w.readers, registry: a.w.game.registry, strings, submit: () => {}, focusOn: () => {}, look: () => {}, openPanel: () => {} } as unknown as PanelContext;
+    const shown = (): string => { const s = surface(110, 60); drawThreatsPanel(s, { col: 0, row: 0, cols: 110, rows: 60 }, new ThreatsPanel(), ctx); return s.lines().join('\n'); };
+    expect(shown()).toContain('The doors hold. Watch [m] [2] keeps them locked, and everyone inside can work.');
+    a.alert('watchful');
+    expect(shown()).not.toContain('The doors hold.');
+  });
+
   it('is true: under Watch the door stays locked, and the hall digs; Calm opens it, as the question says', () => {
     const a = siege('work-true');
     const ask = (to: string): string | undefined => lowerAlertQuestion({ readers: a.w.readers, strings, registry: a.w.game.registry } as never, 'hearth', to as never)?.params['level'];
@@ -96,6 +121,12 @@ describe('T-1917 the hall can work behind doors that hold', () => {
     // One of them is in the hall.
     const at = a.w.index(26, 15, Z);
     quiet(() => a.w.movement.teleport(a.members[1] as number, a.under(27, 23)), () => a.w.movement.teleport(a.members[1] as number, at));
+    // The raid's own search finds a way in that these have not.
+    const search = vi.spyOn(a.w.readers.of<ThreatsReader>('18'), 'hallWay').mockReturnValue(null);
+    a.w.carve(a.under(32, 20), TileKind.Floor);
+    a.w.step(1);
+    expect(hallCanWork(a.w.readers)).toBeNull();
+    search.mockRestore();
     // Another stair, and no door to it.
     a.w.carve(a.w.index(31, 20, Z), TileKind.StairsDown);
     a.w.carve(a.under(31, 20), TileKind.StairsUp);

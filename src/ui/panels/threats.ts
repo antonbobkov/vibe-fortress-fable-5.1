@@ -34,7 +34,7 @@ import { placeWords } from '../sorties/words';
 import { standsInRooms } from './look-artifact';
 import { dayWords } from './look-lingerer';
 import { hallCanWork } from '../hall-can-work';
-import { hollowDoorLines } from '../hollow-lines';
+import { atVein, hollowDoorLines } from '../hollow-lines';
 import { bonecallerLines, breakerLines, breakersAtWork, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
 import { aimComing, aimHere, callToAnswer } from '../aim-lines';
 import { frostLines, waitLines, wreckLines } from '../wreck-lines';
@@ -45,7 +45,6 @@ import { moraleOf } from '@systems/threats/morale';
 import { markPortrait } from '../graphical/portraits';
 import { creatureNameOf } from '../creature-name';
 import { fortressLabels, reachesFortress } from '../cavern-reach';
-import { HOLLOW_AT_VEIN_RADIUS } from '../constants';
 
 /** The Deep's line under its gauge, by level (18 § The Deep): `ui.threats.deep_quote.<level>`, the last for every level above. */
 export function deepQuote(level: number, strings: Strings): string {
@@ -905,12 +904,10 @@ export function vaultText(ctx: PanelContext, v: VaultSeen): string {
 export function hollowText(ctx: PanelContext, threats: ThreatsReader | null): { text: string; first: number | null } | null {
   const ids = hollowSeen(threats);
   if (ids.length === 0) return null;
-  const base = threats?.emergenceBase() ?? -1;
-  const at = base < 0 ? null : ctx.readers.map.unpack(base);
-  const atVein = at !== null && ids.every((id) => {
-    const p = ctx.readers.entities.get(id, C.Position);
-    return p !== undefined && Math.abs(p.z - at.z) <= 2 && Math.max(Math.abs(p.x - at.x), Math.abs(p.y - at.y)) <= HOLLOW_AT_VEIN_RADIUS;
+  const below = ids.every((id) => {
+    const tile = tileOf(ctx, id);
+    return tile !== null && atVein(ctx.readers, tile);
   });
   const list = hostilesText(ctx, ids);
-  return { text: ctx.strings.get(atVein ? 'ui.threats.hollow_vein' : 'ui.threats.hollow_halls', { list }), first: tileOf(ctx, ids[0] as EntityId) };
+  return { text: ctx.strings.get(below ? 'ui.threats.hollow_vein' : 'ui.threats.hollow_halls', { list }), first: tileOf(ctx, ids[0] as EntityId) };
 }

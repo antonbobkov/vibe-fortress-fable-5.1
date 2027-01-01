@@ -47,6 +47,14 @@ describe('T-1919 a sanctum leaves glowcap for the laboratory', () => {
     expect(s.left()).toBe(0);
   }, 60_000);
 
+  it('a session made and not yet fetched for counts: six in stock and a floor of five is one session', () => {
+    const s = sanctum('t1919-one', 6);
+    expect(s.send({ type: 'SetZoneSetting', zoneId: s.zone, key: 'glowcap_kept', value: 5 })).toBe(true);
+    expect(s.send({ type: 'SetSanctumApprentices', zoneId: s.zone, dwarfIds: s.dwarves })).toBe(true);
+    s.w.step(2 * 1200);
+    expect(s.left()).toBe(5);
+  }, 60_000);
+
   it('takes a whole number from 0 to 200, for a sanctum only', () => {
     const s = sanctum('t1919-setting', 1);
     for (const value of [-1, 2.5, 201, 'x']) expect(s.send({ type: 'SetZoneSetting', zoneId: s.zone, key: 'glowcap_kept', value })).toBe(false);
