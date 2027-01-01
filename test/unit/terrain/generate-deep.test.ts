@@ -227,6 +227,19 @@ describe('T-M1-06 local map: stages 8-10', () => {
     for (const s of hall) expect(map.kindAt(s.tile)).toBe(TileKind.Floor);
   });
 
+  it('the furniture of a hall dug in deep soil is of the stone under it, not of peat and loam', () => {
+    const stones = new Set(registry.table<{ id: string; class: string }>('materials').rows.filter((m) => m.class === 'stone').map((m) => m.id));
+    let inSoil = 0;
+    for (const seed of ['halls', 'halls-2', 'halls-3']) {
+      const { map, result } = gen(spec({ seed, biome: 'taiga', traits: ['sunken_halls'], relief: 1 }));
+      for (const s of result.spawns.filter((p) => p.source === 'sunken_halls' && p.kind === 'item' && p.material !== 'deepsilver')) {
+        if (!stones.has(registry.table('materials').idOf(map.materialAt(s.tile)))) inSoil += 1;
+        expect(stones.has(s.material as string), `${s.type} of ${s.material}`).toBe(true);
+      }
+    }
+    expect(inSoil, 'some of these halls lie in soil').toBeGreaterThan(0);
+  });
+
   it('old_battlefield, gemsprings and wyrm_roost leave their features and spawn lists', () => {
     const { map, result } = gen(
       spec({
