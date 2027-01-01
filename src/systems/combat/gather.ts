@@ -9,7 +9,7 @@ import type { MapReader } from '@core/readers';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
-import { GATHER_DOOR_NODES, GATHER_LATE_TOGETHER, GATHER_LEAD_STEPS, GATHER_MIN, GATHER_SHARE, GATHER_STEPS, GATHER_TILES, GATHER_WAIT_TICKS, GATHER_WALK_TICKS, PERCEPTION_RADIUS } from './constants';
+import { GATHER_DOOR_NODES, GATHER_LEAD_STEPS, GATHER_MIN, GATHER_SHARE, GATHER_STEPS, GATHER_TILES, GATHER_WAIT_TICKS, GATHER_WALK_TICKS, PERCEPTION_RADIUS } from './constants';
 import { couldHurt, foeGoesForOurs, gathersFirst, nearPrey, waitsFor } from './muster';
 import type { TargetManager } from './targets';
 import { walksTo } from './threats';
@@ -101,11 +101,6 @@ function meetingPlace(ctx: TickContext, sent: readonly Sent[], tiles: readonly T
   return door !== -1 ? door : foremost;
 }
 
-/** Whether those who are there when the wait is over walk in as one too. */
-export function setsOutLate(): boolean {
-  return GATHER_LATE_TOGETHER;
-}
-
 /** How many of a party are enough to set out: two thirds of it, and at least four; all, of four or fewer. */
 export function quorum(party: number): number {
   return Math.min(party, Math.max(GATHER_MIN, Math.ceil(party * GATHER_SHARE)));
@@ -159,7 +154,7 @@ export function stepWalkIn(ctx: TickContext, sent: readonly (Sent & { readonly p
 
 /**
  * One tick of the gathering, for all squads at once: those sent to the same creature are one party. Where each of them goes
- * and waits; nobody who has gone in. It is over when enough are there ({@link quorum}), after `GATHER_WAIT_TICKS`, and at once when a foe goes for
+ * and waits; nobody who has gone in. It is over when enough are there ({@link quorum}), after `GATHER_WAIT_TICKS` with those who are, and at once when a foe goes for
  * anybody of the hall or one of ours is in danger from the creature. Then they go in, and gather no more for the kills in their queue.
  */
 export function stepGather(ctx: TickContext, sent: readonly (Sent & { readonly prey: EntityId })[], targets: TargetManager, posts: Posts): ReadonlyMap<EntityId, TileIndex> {
@@ -200,7 +195,7 @@ export function stepGather(ctx: TickContext, sent: readonly (Sent & { readonly p
     const place = gather.tile;
     const there = party.filter((m) => entities.get(m.id, C.Brain)?.behavior !== 'need' && gatheredAt(entities, map, m.id, place)).map((m) => m.id).sort((a, b) => a - b);
     const late = ctx.tick - gather.since >= GATHER_WAIT_TICKS;
-    if (there.length >= quorum(party.length) || (late && there.length > 1 && setsOutLate())) {
+    if (there.length >= quorum(party.length) || (late && there.length > 1)) {
       for (const { squad } of squads) squad.gather = { targetId: prey, since: gather.since, tile: place, closed: true, ...(there.length > 1 ? { party: [...there], set: ctx.tick } : {}) };
       continue;
     }

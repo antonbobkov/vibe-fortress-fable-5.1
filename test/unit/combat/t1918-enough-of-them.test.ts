@@ -96,4 +96,16 @@ describe('T-1918 enough of a party are there', () => {
     f.w.setNeed(a, 'hunger', 96);
     f.w.until(() => { hold(); return needs()[0] === 'need'; }, 100);
   });
+
+  it('nor once they have come there, until the creature is dead', () => {
+    const f = cave('there', [38, 39, 40, 41]);
+    f.w.until(() => f.squad().gather?.closed === true, 60);
+    for (const id of f.members) f.w.movement.teleport(id, f.w.index(82, ROW, DEEP));
+    f.w.step(2);
+    expect(f.squad().gather?.in).toBe(true);
+    for (const id of f.members) f.w.setNeed(id, 'hunger', 72);
+    const seen = new Set<string | undefined>();
+    for (let t = 0; t < 120 && f.squad().orders.length > 0; t += 1) { f.w.step(1); for (const id of f.members) if (f.ent.get(id, C.Body)?.conscious === true) seen.add(f.ent.get(id, C.Brain)?.behavior); }
+    expect([...seen].filter((b) => b === 'need')).toEqual([]);
+  });
 });

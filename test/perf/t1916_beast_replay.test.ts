@@ -6,18 +6,21 @@
  *
  * `T1916_PURSUE=1` takes every squad off hold first; `T1916_AID=0` leaves out the rule that the nearest squad goes by itself.
  * `T1916_FORCE=bear` sets such a beast on the first dwarf who is outdoors within 28 tiles of a post, once a save.
+ * `T1916_SAVE=x.deepholm` keeps the game as it is when the first squad goes.
  * `T1916_TRACE=1` writes where the beast, the one it goes for and the soldiers are, every ten ticks.
  */
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import { describe, it, vi } from 'vitest';
-import { loadGame } from '@app/game-save';
+import { gameHeader, gameSections, loadGame } from '@app/game-save';
+import { writeSave } from '@app/save-manager';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { EntityId } from '@core/types';
 import type * as Aid from '@systems/combat/beast-aid';
 import type { CombatReader } from '@systems/combat/reader';
 import { AnnouncementLog } from '@ui/announcements';
+import { compressor } from '@platform/compress';
 import { Strings } from '@ui/strings';
 import { registry } from '../unit/ui/ui-fixture';
 
@@ -71,6 +74,9 @@ describe.skipIf(SAVES.length === 0)('T-1916 played halls left alone', () => {
         }
       });
       const fighting = new Map<EntityId, EntityId>();
+      let keep = process.env['T1916_SAVE'] ?? '';
+      g.world.onEvents((events) => { if (keep !== '' && events.some((e) => e.type === 'SquadGoesForBeast')) goes = true; });
+      let goes = false;
       let force = process.env['T1916_FORCE'] ?? '';
       /** A beast of the kind seven tiles from a dwarf outdoors near a post, going for him. */
       const setOn = (species: string): boolean => {
@@ -99,6 +105,7 @@ describe.skipIf(SAVES.length === 0)('T-1916 played halls left alone', () => {
       };
       for (let t = 0; t < DAYS * TICKS_PER_DAY; t += 1) {
         g.step(1);
+        if (goes && keep !== '') { writeFileSync(keep, await writeSave(gameHeader(g, 'manual'), gameSections(g), compressor)); keep = ''; }
         if (force !== '' && t % 10 === 0 && setOn(force)) force = '';
         for (const id of entities.with(C.Wild)) {
           const victim = combat.targetOf(id);
