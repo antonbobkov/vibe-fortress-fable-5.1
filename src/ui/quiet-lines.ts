@@ -8,7 +8,7 @@ export const QUIET_WORDS: Readonly<Record<string, string>> = Object.freeze({
   child_inside: '{a} is {age}, and has not been outside for {n} days. The sun is being kept for {him}.',
   rain: '{a} was out in the rain for {n} hours today. The floor knows all about it.',
   snow: '{a} was out in the snow for {n} hours today. It is a dry cold, {he} says, and holds the mug with both hands.',
-  heat: '{a} was out in the heat for {n} hours today, and is about the colour of a brick.',
+  heat: '{a} was out in the heat for {n} hours today, and is about the color of a brick.',
   beside: '{a} and {b} have worked beside each other for {n} days, and have said what there was to say.',
   beside_friends: '{a} and {b} have worked side by side for {n} days, and are not done talking.',
   beside_grudge: '{a} worked beside {b} today, and has a grudge. It got a great deal done.',

@@ -6,7 +6,9 @@
 
 import type { Rect } from '@render/cellbuffer';
 import type { ReaderSet } from '@core/readers';
+import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader, MidwinterView } from '@systems/dwarves';
+import { FEAST_LAST_DAY } from '@systems/dwarves/constants';
 import { inputStep } from '../input-step';
 import { drinkGone } from '../larder-days';
 import { capitalize, listText } from '../messages';
@@ -67,6 +69,13 @@ function drinkLeft(ctx: Ctx, n: number): string {
   return ctx.strings.get(days === 0 ? 'ui.midwinter.leaves.no_day' : 'ui.midwinter.leaves.days', { ale, days, n: hall });
 }
 
+/** While the evening is due and an alert stands, that it waits for a calm one, and until when: nobody sits down to a feast under an alert. */
+export function calmRow(ctx: Ctx, called: boolean, days: number, last: { readonly season: string; readonly day: number }): IdeaRow[] {
+  if (!called || days > 1 || !ctx.readers.has('16') || ctx.readers.of<CombatReader>('16').alert() === 'calm') return [];
+  const s = ctx.strings;
+  return [{ text: s.get('ui.midwinter.waits_calm', { date: s.get('ui.harvest.date', { season: s.get(`ui.season.${last.season}`), n: last.day }) }), tone: 'bad' }];
+}
+
 /** The page's rows in their groups: when it is; what it takes; how it would go. */
 export function midwinterRows(ctx: Ctx, feast: MidwinterView): IdeaRow[][] {
   const s = ctx.strings;
@@ -94,6 +103,7 @@ export function midwinterRows(ctx: Ctx, feast: MidwinterView): IdeaRow[][] {
     [
       { text: s.get('ui.midwinter.title'), tone: 'key' },
       { text: s.get('ui.midwinter.when', { n: feast.days }), tone: 'dim' },
+      ...calmRow(ctx, feast.state === 'called', feast.days, { season: 'winter', day: FEAST_LAST_DAY }),
       { text: s.get(`ui.midwinter.state.${feast.state}`), tone: 'text' },
     ],
     takes,

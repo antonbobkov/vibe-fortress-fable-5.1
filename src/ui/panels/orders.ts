@@ -152,12 +152,13 @@ function makesNamed(ctx: PanelContext, recipe: RecipeRow, needle: string): boole
   });
 }
 
-/** Whether the filter begins a word of the name of a thing this recipe makes: "rune vial" for "Grind glowstone", as an order that waits names it (play-test 67). */
+/** Whether the filter begins a word of the name of a thing this recipe makes: "rune vial" for "Grind glowstone", as an order that waits names it (play-test 67); of a kind ("a craft"), of any thing it may turn out to be: "amulet" for "Stone crafts". */
 function makesItem(ctx: PanelContext, recipe: RecipeRow, needle: string): boolean {
   const wanted = needle.trim();
   if (wanted.length < ORE_HINT_LETTERS) return false;
-  const table = ctx.registry.table<{ id: string; name: string }>('items');
-  return recipe.outputs.some((o) => ` ${(table.byId(o.item)?.name ?? '').toLowerCase()}`.includes(` ${wanted}`));
+  const table = ctx.registry.table<{ id: string; name: string; tags?: readonly string[] }>('items');
+  const named = (name: string): boolean => ` ${name.toLowerCase()}`.includes(` ${wanted}`);
+  return recipe.outputs.some((o) => (table.has(o.item) ? named(table.byId(o.item)?.name ?? '') : table.where(`tag:${o.item}`, (row) => row.tags?.includes(o.item) === true).some((row) => named(row.name))));
 }
 
 /** The "Add order" picker's state (`ui-screens/panels.md` § Add order). */
@@ -245,7 +246,11 @@ function chainNoteNow(ctx: PanelContext, recipe: RecipeRow, reason: string | nul
   if (waiting === null || lack === null) return missingNote(ctx, reason, recipe);
   // Units that exist but cannot be used (at the depot, reserved) are the step: no maker is named.
   if (lack.held) return s.get('ui.orders.pick.no_input', { lack: lack.text });
-  const step = inputStep(ctx, { parts: waiting.match.split('|'), forRecipe: recipe.id });
+  const of = { parts: waiting.match.split('|'), forRecipe: recipe.id };
+  const any = inputStep(ctx, of);
+  // Glass blocks are no mason's: a made input of one material names who makes it in that material.
+  const material = recipe.inputs.find((input) => input.match === waiting.match)?.material;
+  const step = any?.made === true && material !== undefined ? inputStep(ctx, { ...of, material }) : any;
   if (step === null) return s.get('ui.orders.pick.no_input', { lack: lack.text });
   return s.get(step.made ? 'ui.orders.pick.no_input_make' : 'ui.orders.pick.no_input_from', { lack: lack.text, step: step.text });
 }
@@ -1656,14 +1661,16 @@ export class OrdersPanel {
       const host = studyHostOf(ctx.registry, ctx.readers, recipe.workshop, s);
       return { kind: 'no_workshop', short: s.get('ui.orders.status.no_workshop', { workshop }), long: host === null ? s.get('ui.orders.long.no_workshop', { workshop }) : s.get('ui.orders.long.unknown_workshop', { workshop, host }) };
     }
-    const working = workshopId === 0
-      ? jobs?.byKey(`craft:global:${order.serial ?? index}`) !== undefined
-      : ((): boolean => {
+    const atWork = workshopId === 0
+      ? jobs?.byKey(`craft:global:${order.serial ?? index}`)
+      : ((): ReturnType<JobsReader['get']> => {
         const ws = ctx.readers.entities.get(workshopId, C.Workshop);
         const job = ws === undefined || ws.currentJobId === 0 ? undefined : jobs?.get(ws.currentJobId);
-        return job !== undefined && job.data['orderIndex'] === index && job.data['globalOrder'] !== true;
+        return job !== undefined && job.data['orderIndex'] === index && job.data['globalOrder'] !== true ? job : undefined;
       })();
-    if (working) return plain('in_progress');
+    // Nobody is at work on a job that is set aside: it says what Jobs says of it.
+    if (atWork?.state === 'blocked' && (atWork.blockedReason === 'kept_out' || atWork.blockedReason === 'death_place')) return { kind: 'waiting', ...jobBlockText(ctx, atWork) };
+    if (atWork !== undefined) return plain('in_progress');
     if (order.mode === 'maintain') {
       const n = reader.orderStock(order);
       // 12 § Work orders: at its level it still runs while another order waits on its output for want of one material.

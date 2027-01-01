@@ -1762,7 +1762,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.zone.left.lit': '{n} lit, the plot is dark',
   'ui.zone.left.dark': '{n} dark, the plot is lit',
   'ui.zone.rule.default': 'floor that no other zone holds',
-  'ui.zone.rule.farm_plot': 'soil that no other zone holds',
+  'ui.zone.rule.farm_plot': 'soil or mud that no other zone holds',
   'ui.zone.rule.fishing': 'a bank facing deep, open water',
   'ui.zone.rule.gather': 'floor or shrubs that no other zone holds',
   'ui.status.off_map': 'It does not fit on the map there.',
@@ -2292,7 +2292,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.zone.farm_cold_help_soil': 'Soil {depth} levels below the surface stays warm all year.',
   'ui.zone.farm_cold_help_rock': '{depth} levels below the surface it stays warm all year. That is rock here: a farm there needs mud, from water let in.',
   'ui.zone.farm_hot': 'Too hot to grow: {n} of {m} tiles are over {max}°C for {name}.',
-  'ui.zone.farm_hot_help': 'It grows again when the heat breaks; rock {depth} levels below the surface stays mild all year.',
+  'ui.zone.farm_hot_help': 'It grows again when the heat breaks. {depth} levels below the surface it stays mild all year: a farm in the rock there needs mud, from water let in.',
   // 07 § Player-facing behavior (T-516): a surface crop that, sown now or on the first day of its
   // row's season, cannot ripen before its growing seasons end (`ripeningOutlook`).
   'ui.zone.farm_late': 'Too late to sow {name} this year: the seed is kept for {season}. It needs {need} days to ripen; {left|is|are} left.',
@@ -3168,7 +3168,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.pick.source.nitre': 'from dung and potash in a nitre bed: [b] Special',
   'ui.orders.pick.source.brightleaf': 'from gathering outdoors',
   'ui.orders.pick.source.reed': 'from gathering at the water',
-  'ui.orders.pick.source.soil_load': 'from digging clay, sand or peat',
+  'ui.orders.pick.source.soil_load': 'from digging or channeling clay, sand or peat',
   // A placed workshop whose build has waited more than a day: how long, and why (`src/ui/job-wait.ts`).
   'ui.orders.pick.days.one': '1 day',
   'ui.orders.pick.days.many': '{n} days',
@@ -3965,6 +3965,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.depot.unreachable': '{who} cannot reach it: a caravan needs a way on foot, with no deep water or drop.',
   'ui.depot.placed_unreachable': '{tool} placed where {who} cannot reach it: a caravan needs a way on foot, with no deep water or drop.',
   'ui.build.bridge_tree': 'The floor ends at a {tree} on the far bank: fell it [d] [t] to cross.',
+  'ui.depot.placed_locked_out': '{tool} placed where no dwarf can reach it now. {why}',
   'ui.depot.placed_no_dwarf': '{tool} placed where no dwarf can reach it: build a floor across the water as a bridge, or dig a way.',
   'ui.military.no_squad': 'No squad yet: [+] makes one.',
   'ui.military.mode_no_members': '{squad} has no members: [a] adds them.',
@@ -6561,6 +6562,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.midwinter.short_of': 'Short of {list}.',
   'ui.midwinter.title': 'The midwinter feast',
   'ui.midwinter.when': 'At sunset, in {n|day|days}.',
+  'ui.midwinter.waits_calm': 'Nobody sits down to it under an alert: it waits for Calm, [m] [1], until {date}.',
   'ui.midwinter.state.offered': 'Shall the hall keep one? With no answer there is none.',
   'ui.midwinter.state.called': 'It is called. The hall is looking forward to it.',
   'ui.midwinter.state.declined': 'Not this year. It can still be called.',
