@@ -252,8 +252,7 @@ export function thingsOutside(P: Party, ctx: TickContext): Thing[] {
 }
 
 /** Whether a breaker of the party has a face, a tunnel or a ladder to work at, or a member strikes at a door: a way in in the making. */
-function wayInMaking(P: Party, alive: readonly EntityId[], ctx: TickContext): boolean {
-  const entities = ctx.world.entities;
+export function wayInMaking(P: Party, alive: readonly EntityId[], entities: TickContext['world']['entities']): boolean {
   if (alive.some((m) => (entities.get(m, C.Hostile)?.breakingDoorId ?? 0) !== 0)) return true;
   for (const [key, plan] of Object.entries(P.breach ?? {})) {
     if (plan.dropped === true || plan.loose === true || plan.broke === true || plan.outcome !== undefined) continue;
@@ -351,7 +350,7 @@ export function wreckParty(partyId: EntityId, P: Party, alive: readonly EntityId
     callBack();
     return false;
   }
-  if (ctx.tick - P.arrivedTick <= ARRIVAL_TICKS || wayInMaking(P, alive, ctx) || indoors(P, alive, ctx)) {
+  if (ctx.tick - P.arrivedTick <= ARRIVAL_TICKS || wayInMaking(P, alive, ctx.world.entities) || indoors(P, alive, ctx)) {
     callBack();
     if (P.wreck !== undefined) delete P.wreck.idleSince;
     return false;

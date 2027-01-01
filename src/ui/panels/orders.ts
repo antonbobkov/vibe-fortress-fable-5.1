@@ -24,14 +24,14 @@ import { CLOTH_KEPT, FOOD_KEPT, type RecipeRow, type StudyRow, type StudyView, t
 import type { JobsReader } from '@systems/jobs';
 import { STANDING_ORDERS } from '@systems/jobs/constants';
 import { STUDY_POINTS_BASE, STUDY_POINTS_PER_LEVEL } from '@systems/workshops/constants';
+import type { PlantRow } from '@systems/plants';
 import {
-  ORDER_COUNT_BIG_STEP, ORDER_COUNT_MAX, ORDER_COUNT_MIN, ORDER_FINISHED_MAX, ORDER_KEEP_DEFAULT, ORDER_RECENT_MAX,
-} from '../constants';
+  ORDER_COUNT_BIG_STEP, ORDER_COUNT_MAX, ORDER_COUNT_MIN, ORDER_FINISHED_MAX, ORDER_KEEP_DEFAULT, ORDER_RECENT_MAX, GLOWCAP_PLOT_TILES } from '../constants';
 import { inputStep } from '../input-step';
 import { anyMaterialText, materialOptionText, orderMaterials, type MaterialOption } from '../order-materials';
 import { jobLabor, jobWait } from '../job-wait';
 import { buildCostText, onlyTraded, tradedText } from '../workshop-cost';
-import { alternativesName, inputWords, trialInput, unitsFor, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, lackItemName, jobBlockText, keepCounts, listText, lackHeld, lackText, materialKept, oreToFind, oreUnmarked, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
+import { alternativesName, inputWords, trialInput, unitsFor, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, lackItemName, jobBlockText, keepCounts, listText, lackHeld, lackText, materialKept, thingFirst, oreToFind, oreUnmarked, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
@@ -217,6 +217,8 @@ function missingNote(ctx: PanelContext, reason: string | null, recipe?: RecipeRo
   if (reason === 'missing_input') return ctx.strings.get('ui.orders.pick.no_fuel');
   if (reason === CLOTH_KEPT) return ctx.strings.get('ui.orders.pick.cloth_kept');
   if (reason === FOOD_KEPT) return ctx.strings.get('ui.orders.pick.food_kept');
+  const first = thingFirst(ctx, reason);
+  if (first !== null) return ctx.strings.get('ui.orders.pick.thing_first', { recipe: first });
   const kept = materialKept(ctx, reason);
   if (kept !== null) return ctx.strings.get(kept.byName === true ? 'ui.orders.pick.material_by_name' : 'ui.orders.pick.material_kept', { material: kept.material, recipe: kept.recipe });
   const far = outOfReach(ctx, reason, recipe);
@@ -1671,6 +1673,8 @@ export class OrdersPanel {
     if (far !== null) return { kind: 'out_of_reach', short: s.get('ui.orders.status.out_of_reach', { item: far.item }), long };
     if (reason === CLOTH_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.cloth_kept', { n: figure(clothInStock(ctx)) }), long, clothKept: true };
     if (reason === FOOD_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.food_kept', { n: figure(foodInStock(ctx)) }), long };
+    const first = thingFirst(ctx, reason);
+    if (first !== null) return { kind: 'waiting', short: s.get('ui.orders.status.thing_first', { recipe: first }), long };
     const kept = materialKept(ctx, reason);
     if (kept !== null) return { kind: 'waiting', short: s.get(kept.byName === true ? 'ui.orders.status.material_by_name' : 'ui.orders.status.material_kept', { material: kept.material, recipe: kept.recipe }), long };
     // What is short, by the order's own material filter: "needs 5 iron or steel bars, 3 in stock".
@@ -2499,6 +2503,19 @@ function studyAbout(ctx: PanelContext, panel: OrdersPanel, width: number): strin
   return wrapText(`${ctx.strings.get('ui.orders.study_line', { stuff: trialText(ctx.registry, ctx.strings, study.trial.map((input) => trialInput(ctx.readers, ctx.registry, input))) })}${built}`, width, WORKSHOP_STUDY_EXPLAIN_MAX);
 }
 
+const RUNE_VIAL = 'rune_vial';
+
+/** The glowcap that many rune vials are distilled of, and the harvests of a plot of `GLOWCAP_PLOT_TILES` that is, by the crop's middling yield. */
+function glowcapFor(ctx: PanelContext, vials: number): { glowcap: number; harvests: number; tiles: number } | null {
+  const distill = ctx.registry.table<RecipeRow>('recipes').byId('distill_rune');
+  const crop = ctx.registry.table<PlantRow>('plants').byId('glowcap')?.yield;
+  const takes = distill?.inputs[0]?.count;
+  const makes = distill?.outputs[0]?.count;
+  if (crop === undefined || takes === undefined || makes === undefined) return null;
+  const glowcap = Math.ceil(vials / makes) * takes;
+  return { glowcap, harvests: Math.max(1, Math.round(glowcap / (GLOWCAP_PLOT_TILES * (crop[0] + crop[1]) / 2))), tiles: GLOWCAP_PLOT_TILES };
+}
+
 /** T-1677: what the whole study takes of its trial's first good, and what is in stock (" Takes about 10 bars; 5 in stock."). */
 function studyTakes(ctx: PanelContext, row: StudyRow): string {
   const first = row.trial[0];
@@ -2507,7 +2524,8 @@ function studyTakes(ctx: PanelContext, row: StudyRow): string {
   const need = first.count * ctx.readers.of<WorkshopsReader>('12').trialsLeft(row.id, worker?.id ?? 0);
   const have = unitsFor(ctx.readers, ctx.registry, first);
   if (need === 0) return '';
-  return ` ${ctx.strings.get('ui.study.takes', { need: `${need} ${inputWords(ctx, first, need, alternativesName(ctx.registry, first.match, need, ctx.strings))}`, have })}`;
+  const grown = first.match === RUNE_VIAL ? glowcapFor(ctx, need) : null;
+  return ` ${ctx.strings.get(grown === null ? 'ui.study.takes' : 'ui.study.takes_glowcap', { ...grown, need: `${need} ${inputWords(ctx, first, need, alternativesName(ctx.registry, first.match, need, ctx.strings))}`, have })}`;
 }
 
 /** The status row as a study is ordered; for a workshop that wants what only a caravan brings, that too (T-1662). */

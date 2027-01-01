@@ -35,6 +35,7 @@ import { tierOf } from '@systems/morale/mood';
 import { IMMIGRATION_SPIRIT_MIN, POPULATION_CAP_MIN } from '@systems/immigration/constants';
 import { HOSPITAL_ALERT_DWARVES } from '@systems/health/constants';
 import { barrowLineParams, toldByBarrow } from './barrows';
+import { hallCanWork } from './hall-can-work';
 import { noDressingToBeHad } from './hospital';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { cavernOver } from '@systems/terrain/api';
@@ -3678,6 +3679,14 @@ export class AnnouncementLog {
     if (said === undefined || said.key === 'announce.alert_still_up' || dayIndexOf(tick) - dayIndexOf(said.tick) !== 1) return null;
     const line = this.append('alert', this.strings.get('announce.alert_still_up'), tick, undefined, undefined, 'announce.alert_still_up');
     return { line, severity: 'alert', focus: undefined };
+  }
+
+  /** 18 § Player-facing behavior, The hall can work ({@link hallCanWork}): asked each game hour, said once of a party that waits. */
+  hallCanWorkAlert(readers: ReaderSet, tick: number): Announced | null {
+    const key = 'announce.hall_can_work';
+    const party = hallCanWork(readers);
+    if (party === null || this.lines.some((line) => line.key === key && line.tick >= party.arrivedTick)) return null;
+    return { line: this.append('alert', this.strings.get(key), tick, undefined, undefined, key), severity: 'alert', focus: undefined };
   }
 
   /** 17 § Player-facing behavior, the wounded who wait ({@link woundedWait}): the caller asks once a day, on `DayPassed`. A standing alert: it folds by day. */

@@ -56,6 +56,8 @@ export interface MagicReader {
   rune(id: EntityId): RuneView | undefined;
   /** Sanctum zones, ascending. */
   sanctums(): EntityId[];
+  /** The glowcap a sanctum's apprentices leave in stock. */
+  glowcapKept(zoneId: EntityId): number;
   /** A sanctum's living apprentices, ascending. */
   apprentices(zoneId: EntityId): EntityId[];
   /** Attune sessions a dwarf has sat today. */

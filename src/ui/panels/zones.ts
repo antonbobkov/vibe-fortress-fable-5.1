@@ -41,7 +41,7 @@ import { outsideTheDoors } from '../shelter-cloth';
 import type { MagicReader } from '@systems/magic';
 import type { MaterialsReader } from '@systems/materials';
 import { ASH_DURATION_DAYS, NEAR_SURFACE_DEPTH } from '@systems/materials/constants';
-import { ATTUNE_SESSIONS_PER_DAY, SANCTUM_APPRENTICES } from '@systems/magic/constants';
+import { ATTUNE_SESSIONS_PER_DAY, GLOWCAP_KEPT_MAX, GLOWCAP_KEPT_SETTING, SANCTUM_APPRENTICES } from '@systems/magic/constants';
 import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
 import { CROP_DROWN_LEVEL, CROP_STAGE_MAX, FERTILIZER_YIELD_BONUS, SEED_EXTRA_PERMILLE } from '@systems/plants/constants';
 import { button, dropdown, dropdownKey, type DropdownOption, type DropdownState } from '../widgets';
@@ -50,14 +50,14 @@ import type { AnimalsReader } from '@systems/animals';
 import { C } from '@core/components';
 import type { Surface } from '../surface';
 import type { Strings } from '../strings';
-import { CursorHold, cutText, drawnCols, keyCells, label, scrolledBody, scrolls, scrollView, separator, toggleNode, wrapLabel, type ScrollView, type TreeNode, type ListState } from '../widgets';
+import { CursorHold, cutText, drawnCols, keyCells, label, numberField, scrolledBody, scrolls, scrollView, separator, toggleNode, wrapLabel, type ScrollView, type TreeNode, type ListState } from '../widgets';
 import { acceleratorLabel } from '../keymap';
 import { seasonName } from './calendar';
 import { accel, buildings, items, type PanelContext } from './context';
 import { rectTiles, type TilePoint } from './designate';
 import { buildingName, deadName, itemPlace, stockpileName, stockpilePreset, wrapText, zoneEditorMessage, zoneName as zoneTitle, zoneNumber, zonesByNumber } from '../messages';
 import { breedingStoppedText, feedDetailText, feedsText, grassOutlook, grassOutlookText, overGrazed, pastureFeed, pasturesFeed } from '../pasture';
-import { PASTURE_BARE_WARN_DAYS, TOMB_NAMES } from '../constants';
+import { GLOWCAP_KEPT_STEP, PASTURE_BARE_WARN_DAYS, TOMB_NAMES } from '../constants';
 import { fishingTrouble } from '../fishing';
 import { otherBedsFor, type OtherBeds } from '../other-beds';
 import type { ForagingReader } from '@systems/foraging';
@@ -410,6 +410,8 @@ export class ZoneTool {
       if (value !== wanted) ctx.submit({ type: 'SetZoneSetting', zoneId: zone.id, key: COFFINS_READY_SETTING, value });
       return true;
     }
+    // 25 § The sanctum: `+` and `-` step what the apprentices leave.
+    if (zone.type === 'sanctum' && (key.key === '+' || key.key === '=' || key.key === '-')) { stepGlowcapKept(ctx, zone.id, key.key === '-' ? -1 : 1); return true; }
     if (accel(ctx, key) === 'y') { this.menu(); return true; }
     return false;
   }
@@ -1360,9 +1362,11 @@ export function sanctumLines(ctx: PanelContext, zone: ZoneView): SanctumLine[] {
   const strings = ctx.strings;
   const out: SanctumLine[] = [];
   const stock = sanctumGlowcap(ctx);
+  const kept = magic.glowcapKept(zone.id);
   // No glowcap: where it comes from. Glowcap that no plot grows: how long it lasts.
   if (stock === 0) out.push({ text: strings.get('ui.zone.sanctum_no_glowcap'), tone: 'bad' });
-  else if (!glowcapGrowing(ctx)) out.push({ text: strings.get('ui.zone.sanctum_glowcap_lasts', { n: stock }), tone: 'text' });
+  else if (stock <= kept) out.push({ text: strings.get('ui.zone.sanctum_glowcap_kept', { n: stock }), tone: 'bad' });
+  else if (!glowcapGrowing(ctx)) out.push({ text: strings.get('ui.zone.sanctum_glowcap_lasts', { n: stock, sessions: stock - kept }), tone: 'text' });
   else out.push({ text: strings.get('ui.zone.sanctum_glowcap', { n: stock }), tone: 'text' });
   out.push({ text: strings.get('ui.zone.sanctum_chance', { chance: oneIn(ctx, magic.mishapPermille(zone.id, 0)) }), tone: 'dim' });
   const apprentices = magic.apprentices(zone.id);
@@ -1384,12 +1388,27 @@ export function sanctumLines(ctx: PanelContext, zone: ZoneView): SanctumLine[] {
   return out;
 }
 
+/** One step of what a sanctum's apprentices leave in stock. */
+function stepGlowcapKept(ctx: PanelContext, zoneId: EntityId, delta: number): void {
+  const kept = ctx.readers.of<MagicReader>('25').glowcapKept(zoneId);
+  const value = Math.max(0, Math.min(GLOWCAP_KEPT_MAX, kept + delta * GLOWCAP_KEPT_STEP));
+  if (value !== kept) ctx.submit({ type: 'SetZoneSetting', zoneId, key: GLOWCAP_KEPT_SETTING, value });
+}
+
 function drawSanctumSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext, zone: ZoneView): number {
   let row = drawRoomSettings(s, rect, tool, ctx, zone);
   const bottom = rect.row + rect.rows;
   const col = rect.col + 1;
   const width = rect.cols - 2;
   const tones = { text: s.theme.text, dim: s.theme.dim, value: s.theme.value, bad: s.theme.bad };
+  if (row < bottom && ctx.readers.has('25')) {
+    // "Leave [-] 20 [+] glowcap for the laboratory": the words stand on both sides of the field.
+    const [before = '', after = ''] = ctx.strings.get('ui.zone.sanctum_keeps', { field: '|' }).split('|');
+    let at = col + label(s, col, row, before, { width, keys: false });
+    at += numberField(s, at, row, ctx.readers.of<MagicReader>('25').glowcapKept(zone.id), (delta) => stepGlowcapKept(ctx, zone.id, delta), { min: 0, max: GLOWCAP_KEPT_MAX });
+    label(s, at, row, after, { width: col + width - at, keys: false });
+    row += 1;
+  }
   for (const line of sanctumLines(ctx, zone)) {
     if (row >= bottom) return row;
     // A line too long for the panel wraps under itself.

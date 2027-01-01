@@ -454,7 +454,9 @@ const ALERT_RANK: Readonly<Record<Alert, number>> = { calm: 0, watchful: 1, hear
 export function lowerAlertQuestion(ctx: PanelContext, from: Alert, to: Alert): { readonly id: string; readonly params: Readonly<Record<string, string>> } | null {
   if (ALERT_RANK[to] >= ALERT_RANK[from] || !ctx.readers.has('18')) return null;
   const threats = ctx.readers.of<ThreatsReader>('18');
-  const level = ctx.strings.get(`ui.military.alert_level.${to}`);
+  // What becomes of the locks is what the player fears for: Watch keeps them, Calm opens them (14 § Doors and hatches).
+  const held = to !== 'hearth' && alertDoors(ctx.readers) === 'held' ? '_held' : '';
+  const level = ctx.strings.get(`ui.military.alert_level.${to}${held}`);
   const party = visibleThreatParties(threats).map((id) => threats.party(id)).find((p) => p !== undefined);
   if (party !== undefined) return { id: 'c_lower_alert', params: { level, threat: partyActiveText(ctx.strings, ctx.registry, ctx.readers, party) } };
   const coming = from === 'hearth' ? threats.coming()[0] : undefined;

@@ -16,6 +16,10 @@ export const ATTUNE_TICKS = 300;
 export const ATTUNE_XP = 25;
 /** Sessions an apprentice sits in a day. */
 export const ATTUNE_SESSIONS_PER_DAY = 2;
+/** The zone setting of a sanctum: the glowcap its apprentices leave in stock. */
+export const GLOWCAP_KEPT_SETTING = 'glowcap_kept';
+/** The most a sanctum can be told to leave. */
+export const GLOWCAP_KEPT_MAX = 200;
 /** Mishap chance per mille at level 0 in a bare sanctum, less 2 per level and 1 per tier. */
 export const MISHAP_BASE = 60;
 /** The mishap chance never falls below this, per mille. */

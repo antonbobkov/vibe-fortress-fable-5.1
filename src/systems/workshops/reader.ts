@@ -107,7 +107,7 @@ export function makeReader(op: WorkshopOperator): WorkshopsReader {
       if (recipe === undefined) return { runnable: false, reason: 'not_found' };
       // A `maintain` order is asked as one under its level, so the food it keeps (12 § Food kept for eating) is told.
       const keep = of?.mode === 'maintain';
-      const order: WorkOrder = { recipe: op.recipeIndex(recipeId), remaining: 1, mode: keep ? 'maintain' : 'once', threshold: keep ? Number.MAX_SAFE_INTEGER : 0, priority: 5,
+      const order: WorkOrder = { recipe: op.recipeIndex(recipeId), remaining: 1, mode: keep ? 'maintain' : 'once', threshold: keep ? Number.MAX_SAFE_INTEGER : 0, priority: of?.priority ?? 5,
         materialFilter: of?.materialFilter ?? null, ...(of?.targetType === undefined ? {} : { targetType: of.targetType }) };
       const reason = op.problem(order, workshopId);
       return { runnable: reason === null, reason };

@@ -23,6 +23,7 @@ import type { PathingReader } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId, Idx, TileIndex } from '@core/types';
 import { validHospitalSupplies } from '@systems/health/supplies';
+import { GLOWCAP_KEPT_MAX, GLOWCAP_KEPT_SETTING } from '@systems/magic/constants';
 import { waterOfBank } from '@systems/foraging/fishing';
 import { cropChoice, isAshTile, plotKindOf } from '@systems/plants/plots';
 import { ASH_SOIL, type PlantRow } from '@systems/plants/facts';
@@ -325,6 +326,9 @@ export class ZoneStore {
     } else if (key === 'coffins_ready') {
       // 14 § Burial: a tomb keeps 0 to its tiles' count of free coffins standing.
       if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > zone.tiles.length) return reject('bad_setting');
+    } else if (key === GLOWCAP_KEPT_SETTING) {
+      // 25 § The sanctum: the glowcap the apprentices leave.
+      if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > GLOWCAP_KEPT_MAX) return reject('bad_setting');
     } else return reject('bad_setting');
     this.host.entities.add(id as EntityId, C.Zone, { ...zone, settings: { ...zone.settings, [storedKey]: value } });
     this.changed(id as EntityId, 'settings');

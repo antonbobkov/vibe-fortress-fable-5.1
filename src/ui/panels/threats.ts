@@ -33,6 +33,7 @@ import { spentTraps } from '../spent-traps';
 import { placeWords } from '../sorties/words';
 import { standsInRooms } from './look-artifact';
 import { dayWords } from './look-lingerer';
+import { hallCanWork } from '../hall-can-work';
 import { hollowDoorLines } from '../hollow-lines';
 import { bonecallerLines, breakerLines, breakersAtWork, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
 import { aimComing, aimHere, callToAnswer } from '../aim-lines';
@@ -497,6 +498,8 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
             row += 1;
           }
         }
+        // 18 § Player-facing behavior, The hall can work.
+        if (hallCanWork(ctx.readers) === p) beastLine({ text: ctx.strings.get('ui.threats.hall_can_work'), indent: 2, tone: 'alert' });
         // 18 § Party AI, Shut in: what they stand at, what they offer, and the hall's answer; a click goes there.
         const bay = bayView(ctx.strings, ctx.registry, ctx.readers, p);
         for (const line of bay?.lines ?? []) {

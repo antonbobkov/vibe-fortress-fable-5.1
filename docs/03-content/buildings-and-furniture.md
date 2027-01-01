@@ -122,7 +122,7 @@ See [workshops-and-recipes.md](workshops-and-recipes.md) for inputs and recipes.
 | `dump` | dump | no | — | — | 13 | — |
 | `fishing` | fishing | no | tiles adjacent to deep water | — | 09 | — |
 | `gather` | gather zone | no | — | priority | 09 | integer 1 to 9 |
-| `sanctum` | sanctum | yes | a rune circle | apprentices | 25 | 25's `SetSanctumApprentices` only; at most `SANCTUM_APPRENTICES` living adult dwarves |
+| `sanctum` | sanctum | yes | a rune circle | apprentices, glowcap kept | 25 | apprentices: 25's `SetSanctumApprentices` only; at most `SANCTUM_APPRENTICES` living adult dwarves; glowcap kept: integer 0 to `GLOWCAP_KEPT_MAX`, absent: 0 |
 | `compost` | compost heap | no | — | — | 13 | — |
 
 "A bed" in a requirement is any built building tagged `sleep`: a bed, a stone bed or a pallet.
