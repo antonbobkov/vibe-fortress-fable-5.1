@@ -336,7 +336,7 @@ export const LITERAL_ALLOWED = new Map([
   ['src/ui/settings.ts', SETTING_VALUES],
   // Event types (`Starving` of 15, `Lingered` of 10, `Slept` and `Buried` of 14), one word with one capital;
   // and in the hints the command type `Designate`, planned over for its reach.
-  ['src/ui/announcements.ts', ['Starving', 'Buried', 'Lingered']],
+  ['src/ui/announcements.ts', ['Starving', 'Buried', 'Lingered', 'Frostbitten']],
   ['src/ui/hints.ts', ['Starving', 'Slept', 'Designate']],
   ['src/ui/voices.ts', ['Lingered']],
   // Event types again, and the profession 12 gives a child, compared.

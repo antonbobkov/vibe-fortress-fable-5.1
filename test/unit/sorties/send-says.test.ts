@@ -117,6 +117,6 @@ describe('T-1685 the send screen', () => {
     winter.it.draft.turnBack = winter.it.draft.turnBack === 'never' ? 'first' : 'never';
     expect(winter.text()).not.toContain('They cannot be sent yet.');
     const spring = at(5 * TICKS_PER_DAY);
-    expect(head(spring.text())).toContain('If they leave today they are back by');
+    expect(head(spring.text())).toMatch(/home, and up to 3 days to gather first\. Sent today, they are back by /);
   }, LONG);
 });

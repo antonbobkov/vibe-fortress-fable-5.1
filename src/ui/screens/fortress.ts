@@ -60,6 +60,7 @@ import { drawLaborsPanel, LaborsPanel } from '../panels/labors';
 import { drawStocksPanel, StocksPanel } from '../panels/stocks';
 import { artifactCount } from '../panels/stocks-artifacts';
 import { drawUnitsPanel, dwarvesOf, idleCount, UnitsPanel } from '../panels/units';
+import { placeOf } from '../panels/units-all';
 import { drawZonesPanel, removalConfirm, ZoneTool, zoneList } from '../panels/zones';
 import { missingText, ROOM_ZONE, siteOf, sketchText, type RoomActions } from '../panels/rooms';
 import type { RoomSite, RoomSketch } from '../room-plan';
@@ -1199,7 +1200,14 @@ export class FortressScreen implements Screen {
     const p = id === 0 ? undefined : this.host.readers.entities.get(id, C.Position);
     // 10 § The lingering: by day a lingerer's view opens over its haunt.
     const tile = p === undefined ? lingererTile(this.host.readers, id) : this.host.readers.map.index(p.x, p.y, p.z);
-    if (tile < 0) return;
+    if (tile < 0) {
+      // In a cage it has no tile of its own: the view goes to the cage.
+      const cage = placeOf(this.host.readers, id);
+      if (cage < 0) return;
+      this.focusOn(cage);
+      this.look(this.host.readers.map.unpack(cage));
+      return;
+    }
     this.focusOn(tile);
     this.showCreature(id, 'fresh');
   }
@@ -4420,6 +4428,7 @@ export class FortressScreen implements Screen {
       if (this.animals.name.focused) { this.animals.name.focused = false; return; }
       if (this.animals.trainChoice !== null) { this.animals.trainChoice = null; return; }
       if (this.animals.pastureChoice.animalId !== 0) { this.animals.pastureChoice.close(); return; }
+      if (this.animals.ownerChoice.animalId !== 0) { this.animals.ownerChoice.close(); return; }
     }
     // The Civilizations requests editor closes alone; the panel stays open.
     if (shows('civilizations') && this.civilizations.choosingRequest) { this.civilizations.closeEditor(); return; }
@@ -5246,13 +5255,12 @@ export class FortressScreen implements Screen {
           return true;
         }
         const id = this.units.selectedId(ctx);
-        const p = id === 0 ? undefined : this.host.readers.entities.get(id, C.Position);
-        const at = p === undefined ? null : this.host.readers.map.index(p.x, p.y, p.z);
-        if (k === 'Enter' && at !== null) {
+        const at = id === 0 ? -1 : placeOf(this.host.readers, id);
+        if (k === 'Enter' && at >= 0) {
           this.inspectCreature(id);
           return true;
         }
-        if (letter === 'c' && at !== null) {
+        if (letter === 'c' && at >= 0) {
           this.focusOn(at);
           return true;
         }
@@ -5262,6 +5270,7 @@ export class FortressScreen implements Screen {
         if (k === '/') { this.jobs.filter.focused = true; return true; }
         if (letter === 'l') { this.jobs.cycleLabor(ctx); return true; }
         if (letter === 's') { this.jobs.cycleState(); return true; }
+        if (letter === 'g') return this.jobs.goBeyond(ctx);
         if (this.jobs.focusWaiting) {
           if (!press.shift && (up || down)) { this.jobs.moveWaiting(up ? -1 : 1, this.waitingOrders()); return true; }
           if (k === 'Enter') return this.jobs.openWaiting(this.waitingOrders());
@@ -5327,13 +5336,14 @@ export class FortressScreen implements Screen {
         }
         // `[p]`'s pasture picker takes its arrows, `Enter`, `Backspace` and `Esc` first (T-1345).
         if (this.animals.tab === 0 && this.animals.pastureKey(ctx, press, submit)) return true;
-        if (k === '1' || k === '2' || k === '3') { this.animals.trainChoice = null; this.animals.pastureChoice.close(); this.animals.follow = 0; this.animals.tab = k === '1' ? 0 : k === '2' ? 1 : 2; this.animals.list.selected = 0; return true; }
+        if (this.animals.tab === 0 && this.animals.ownerChoice.key(ctx, press, submit)) return true;
+        if (k === '1' || k === '2' || k === '3') { this.animals.trainChoice = null; this.animals.pastureChoice.close(); this.animals.ownerChoice.close(); this.animals.follow = 0; this.animals.tab = k === '1' ? 0 : k === '2' ? 1 : 2; this.animals.list.selected = 0; return true; }
         if (!press.shift && (up || down)) { this.animals.move(up ? -1 : 1, ctx); return true; }
         if (this.animals.tab === 0) {
           if (letter === 'p') { this.animals.startPasture(ctx); return true; }
           if (letter === 's') { this.animals.slaughterAsk(ctx); return true; }
           if (letter === 'c') { this.animals.startCap(ctx); return true; }
-          if (letter === 'a') return submit(this.animals.assign(ctx));
+          if (letter === 'a') { this.animals.startOwner(ctx); return true; }
           if (letter === 'n') { this.animals.startName(ctx); return true; }
           if (letter === 't') { this.animals.startTrain(ctx); return true; }
           if (letter === 'd') { this.animals.sell(ctx); return true; }

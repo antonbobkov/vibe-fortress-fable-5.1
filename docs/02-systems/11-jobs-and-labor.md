@@ -231,7 +231,7 @@ Priority 1 jobs are done before a want-level need; priority ≥ 3 jobs yield to 
 
 ### Reader
 
-- `jobs.list(state?)`, `jobs.get(id)`, `jobs.byKey(key)`, `jobs.forWorker(dwarfId)`
+- `jobs.list(state?)`, `jobs.get(id)`, `jobs.byKey(key)`, `jobs.forWorker(dwarfId)`, `jobs.waited(id)` (how many times `HAUL_WAIT_DAYS` a haul has waited, § Assignment)
 - `jobs.stateByKey(key)` — the state of the job with that key, or null, without a copy of the job (read each frame by the map)
 - `jobs.peek(id)` — the job with that id, or undefined, without a copy: read only, within the call that asked (13 reads the job of each of its reservations every items tick)
 - `jobs.blockedReason(id)`, `jobs.counts()` (open, claimed, blocked by reason)

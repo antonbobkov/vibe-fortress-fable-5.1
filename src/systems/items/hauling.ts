@@ -33,7 +33,7 @@ import type { RoomWanted } from './reader';
 import { categoryUnder } from './facts';
 import { CHUNK_SIZE, TICKS_PER_DAY } from '@core/constants';
 import { ASIDE_RADIUS, HAUL_JOBS_PER_TICK, HAUL_TURN_TICKS, JOB_KEYS_KEPT, NO_HOME_RETURNS_PER_TICK } from './constants';
-import { HAUL_PRIORITY } from '@systems/jobs/constants';
+import { HAUL_PRIORITY, Z_DISTANCE_WEIGHT } from '@systems/jobs/constants';
 import { lowerBound, sortedHas, sortedInsert, sortedMerge, sortedRemove } from './state';
 import { NO_KIND, TurnOrder, WaitingIndex } from './waiting';
 import { WANTED_CLASSES, type ContainerNeeded, type Slot, type SlotMemo, type StockpileStore, type TileScan, type ContainerScan } from './stockpiles';
@@ -482,13 +482,30 @@ export class Hauling {
 
   /** How many items of the set lie where no dwarf can walk (T-1790), less those on ground nobody has seen: no panel tells of them. */
   beyondCount(): number {
-    const map = this.core.host.map;
-    let n = 0;
-    for (const id of this.beyond) {
+    return this.beyondSeen().length;
+  }
+
+  /** Of them the one nearest a tile as the crow flies, the lower id on a tie; 0 with none. */
+  beyondNearest(to: TileIndex): EntityId {
+    const { map } = this.core.host;
+    const from = map.unpack(to);
+    let best = { id: 0, d: Infinity };
+    for (const id of this.beyondSeen()) {
       const t = this.core.tileOf(id);
-      if (t < 0 || (map.flagsAt(t) & TileFlag.Discovered) !== 0) n += 1;
+      if (t < 0) continue;
+      const p = map.unpack(t);
+      const d = Math.max(Math.abs(p.x - from.x), Math.abs(p.y - from.y)) + Math.abs(p.z - from.z) * Z_DISTANCE_WEIGHT;
+      if (d < best.d || (d === best.d && id < best.id)) best = { id, d };
     }
-    return n;
+    return best.id;
+  }
+
+  private beyondSeen(): EntityId[] {
+    const { map } = this.core.host;
+    return [...this.beyond].filter((id) => {
+      const t = this.core.tileOf(id);
+      return t < 0 || (map.flagsAt(t) & TileFlag.Discovered) !== 0;
+    });
   }
 
   /**

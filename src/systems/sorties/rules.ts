@@ -22,6 +22,8 @@ import {
   BEAST_CARRIES,
   CARRY_DWARF,
   COME_IN_TICKS,
+  MARCH_DAYS,
+  MUSTER_DAYS,
   SCOUTS_MAX,
   SORTIE_DAYS_AT_PLACE,
   SORTIE_DAYS_PER_COST,
@@ -247,7 +249,8 @@ export function checkOrder(hall: SortieHall, order: SortieOrder): SortieCheck {
 
   return {
     refusals, confirmations, goes, stays, home, days,
-    due: hall.tick + days.total * TICKS_PER_DAY,
+    // They gather and walk to the edge of the map first (§ The muster).
+    due: hall.tick + (MUSTER_DAYS + MARCH_DAYS + days.total) * TICKS_PER_DAY,
     supplies,
     ...(means === undefined ? {} : { means }),
     room: people.length * CARRY_DWARF + beasts.reduce((sum, id) => sum + carries(hall, id), 0),

@@ -22,9 +22,10 @@ import type { AnimalsReader } from '@systems/animals';
 import { HIVE_FLOWERS_MIN, HIVE_FLOWER_RADIUS } from '@systems/animals/constants';
 import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
+import { activityLabel } from './panels/units';
 import type { ItemsReader } from '@systems/items';
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
-import { FIGHT_HELP_TICKS, FIGHT_NEAR_TILES, FIGHT_QUIET_TICKS, GUARD_TILES, PLACED_WAIT_DAYS, HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_BIG_DAYS, ROT_SURPLUS_BIG_PERCENT, ROT_SURPLUS_NOTE_DAYS, WAY_WORD_TILES, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, CUT_OFF_MEANT_DAYS, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_SAME_TICKS, LOG_ENGAGEMENT_TICKS, LOG_ANIMALS_KILLED_MIN, LOG_ANIMALS_KILLED_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
+import { FIGHT_HELP_TICKS, FIGHT_NEAR_TILES, FIGHT_QUIET_TICKS, GUARD_TILES, TREASURE_QUIET_DAYS, PLACED_WAIT_DAYS, HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_BIG_DAYS, ROT_SURPLUS_BIG_PERCENT, ROT_SURPLUS_NOTE_DAYS, WAY_WORD_TILES, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, CUT_OFF_MEANT_DAYS, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_SAME_TICKS, LOG_ENGAGEMENT_TICKS, LOG_ANIMALS_KILLED_MIN, LOG_ANIMALS_KILLED_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { artifactFrom } from './panels/look-artifact';
 import { dayWords, deadNames, grantedWords, lingererTile, seekParams } from './panels/look-lingerer';
@@ -79,7 +80,7 @@ import { canBuildText } from './workshop-cost';
 import { newcomersHungry, wealthFell } from './wealth-mark';
 import type { ImmigrationReader } from '@systems/immigration/reader';
 import { carverText, firstMetal } from './first-metal';
-import { brinkWords, farShoreFinds, farShoreParams, feastTile, paleFrom, vaultHolds, vaultTaken, wonderText } from './great-moments';
+import { brinkWords, farShoreFinds, farShoreParams, feastTile, paleFrom, treasureTaken, vaultHolds, vaultTaken, wonderText } from './great-moments';
 import { oreSignWords } from './ore-hint';
 import { longestOtherBeds } from './other-beds';
 import { placedWait } from './placed-wait';
@@ -347,6 +348,11 @@ function causeOf(readers: ReaderSet, place: string): 'cause' | 'cause_dead' | 'c
   const told = sorties?.sent().filter((s) => s.order.place === place && s.told !== undefined && s.order.way !== 'scout').at(-1)?.told;
   if (told === undefined || (told.takings ?? []).length > 0) return 'cause';
   return told.outcome === 'won' || (sorties?.seenPlace(place)?.fewer ?? 0) > 0 ? 'cause_dead' : 'cause_seen';
+}
+
+/** Whether the hearth hall has a tile under a roof. */
+function hallRoofed(readers: ReaderSet): boolean {
+  return readers.has('14') && readers.of<BuildingsReader>('14').hearthHallTiles().some((t) => (readers.map.flagsAt(t) & TileFlag.Outdoor) === 0);
 }
 
 export class AnnouncementLog {
@@ -873,6 +879,7 @@ export class AnnouncementLog {
       const material = this.registry.table<{ id: string; name: string }>('materials').byId(String(e['material']))?.name ?? '';
       Object.assign(out, { n, many, manyBig: capitalize(many), goods: type === undefined ? speciesPlural(beasts.byId(id)) : materialItemName(material, type, n) });
     }
+    if (event.type === 'TreasureTaken') Object.assign(out, treasureTaken(readers, this.registry, this.strings, e));
     if (event.type === 'ArtifactGained' || event.type === 'ArtifactLost' || event.type === 'TraderArtifactShown' || event.type === 'CaptainArtifactWarned' || event.type === 'BearerSet') Object.assign(out, this.artifactParams(e, readers));
     if (event.type === 'BearerSet') {
       out['dwarf'] = String(e['bearer'] ?? '');
@@ -1537,6 +1544,8 @@ export class AnnouncementLog {
     // 18 § Party AI, Left behind: `LeftToFrost` tells of those the frost took.
     if (event.type === 'CreatureDied' && fields['cause'] === 'cold') return null;
     // 18 § Party AI, Shut in: raiders dead of hunger are told in one line (`RaidersShutIn`).
+    // 13 § Value, Old treasure: its other pieces were told with the first.
+    if (event.type === 'TreasureTaken' && this.lines.some((l) => l.key === 'announce.treasure_taken' && tick - l.tick < TREASURE_QUIET_DAYS * TICKS_PER_DAY)) return null;
     if (event.type === 'CreatureDied' && fields['cause'] === 'starvation' && String(fields['faction']).startsWith('hostile:')) return null;
     // 18 § Great beasts: the statue is told by the end of its visit, and dust is none of it.
     if (event.type === 'CreatureDied' && fields['cause'] === 'dawn' && String(fields['faction']) === `hostile:${BEAST_PURPOSE}`) return null;
@@ -1627,11 +1636,16 @@ export class AnnouncementLog {
     }
     // 18 § Siege breakers, the sapper (T-824): a miner hears farther; a breakthrough into a room names it.
     if (event.type === 'TunnelHeard' && fields['by'] === 'miner') key = 'announce.tunnel_heard_miner';
+    // 17 § Registrations: a hall that has rooms under a roof is told who was out, and for what.
+    if (event.type === 'Frostbitten' && hallRoofed(readers)) {
+      key = readers.entities.get(Number(fields['id']), C.Soldier)?.onDuty === true ? 'announce.frostbitten.duty' : 'announce.frostbitten.work';
+    }
     if (event.type === 'CreatureDied' && typeof creatureId === 'number' && !dwarfDeath) {
       key = fields['cause'] === 'faded' ? 'announce.summon_faded'
         : petDeath ? 'announce.pet_died' : 'announce.creature_died';
     }
     const params = this.params(event, readers);
+    if (key === 'announce.frostbitten.work') params['doing'] = (activityLabel({ readers, registry: this.registry, strings: this.strings }, Number(fields['id'])) || this.strings.get('ui.units.idle')).replace(/^./, (c) => c.toLowerCase());
     if (kept.length > 0) params['artifact'] = listText(this.strings, kept, 'and');
     // 10 § Inspiration: the thing, what it still wants, and the finished work in its own words.
     if (typeof fields['inspirationId'] === 'number') Object.assign(params, inspirationParams({ registry: this.registry, strings: this.strings, readers }, fields));
@@ -3410,7 +3424,8 @@ export class AnnouncementLog {
       // From autumn on, a stock is too much only when it outlasts the winter, when no field grows, and the season its crops need.
       const { season, dayOfSeason } = readers.calendar;
       const winter = season >= 2 ? (4 - season) * DAYS_PER_SEASON - dayOfSeason : 0;
-      const over = days >= DAYS_PER_SEASON + winter;
+      // Before it, what is sown now is eaten a season hence: a store for that season and the next is no surplus.
+      const over = days >= DAYS_PER_SEASON + Math.max(winter, DAYS_PER_SEASON);
       // "Farm less" only while something grows, "cook it" only while no kitchen has an order to.
       const key = `${harvested && over && growing(readers) ? 'announce.rot_surplus' : 'announce.rot_surplus_unfarmed'}${cooks(readers, this.registry) ? '.cooked' : ''}`;
       // Both wordings are one note, keyed as the surplus note, so either keeps the other back.
@@ -3664,7 +3679,11 @@ export class AnnouncementLog {
     let tile = items.tileOf(oldest.id);
     const tombs = zonesByNumber(buildings, buildings.zonesOfType('tomb'));
     const awaited = deathPlaces(readers).find((p) => p.waits);
-    if (farOldest !== null && free >= need) {
+    if (readers.has('16') && readers.of<CombatReader>('16').alert() === 'hearth') {
+      // 19 § Hearth alert retreat: nobody carries a body now, and nobody builds a coffin.
+      key = 'announce.unburied.hearth';
+      params = { n };
+    } else if (farOldest !== null && free >= need) {
       // Every body that can be reached has its coffin: what holds the rest back is the way to them.
       const p = readers.map.unpack(farOldest.tile);
       // 14 § Burial: bones, and a body that has lain there long enough, can have a slab.

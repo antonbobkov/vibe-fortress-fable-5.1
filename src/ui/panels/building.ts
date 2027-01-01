@@ -29,7 +29,7 @@ import { CATEGORY_TREE } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
 import { HAUL_WAIT_DAYS } from '@systems/jobs/constants';
 import { LINKABLE_TAGS, PLATE_LEVEL_MAX, PLATE_SIZE_MAX, PLATE_SIZE_STEP } from '../constants';
-import { hasOwnName } from '../creature-name';
+import { creatureName, hasOwnName } from '../creature-name';
 import { epitaphAt } from '../epitaph';
 import { goodsWaiting, goodsWaitText, type GoodsWaitReason } from '../goods-wait';
 import { stocksCategory, stocksTopCategory, treeCategory } from '../stock-category';
@@ -42,6 +42,7 @@ import { CursorHold, label, type ListState } from '../widgets';
 import { accel, buildings, confirmThen, items, type PanelContext } from './context';
 import { nameSlab, slabNameRows, slabState } from './slab';
 import { dwarvesOf, nameOf } from './units';
+import { cagedCreatures } from './units-all';
 
 /** The door and hatch modes in the order the panel lists them (14 § Doors and hatches). */
 const DOOR_MODE_ROWS: readonly string[] = ['open', 'locked', 'no_pets', 'lock_on_alert'];
@@ -553,6 +554,13 @@ export class BuildingPanel {
     return materialItemName(material, type);
   }
 
+  /** "Brakka Ashfang", or "a goblin" for one without a name of its own. */
+  private creatureCalled(ctx: PanelContext, id: EntityId): string {
+    const c = ctx.readers.entities.get(id, C.Creature);
+    const name = creatureName(ctx.registry, c);
+    return hasOwnName(ctx.registry, c) ? name : withArticle(ctx.strings, name);
+  }
+
   /** A held item's picture, in its material's colour; null for no item. */
   private heldIcon(ctx: PanelContext, itemId: EntityId): IconCell | null {
     const it = itemId === 0 ? undefined : items(ctx)?.get(itemId);
@@ -749,8 +757,8 @@ export class BuildingPanel {
     const material = ctx.registry.table<{ id: string; name: string }>('materials').byIndex(view.material)?.name ?? '';
     const doomed = view.settings['deconstruct'] === true;
     const state = s.get(doomed ? 'ui.building.state.doomed' : view.settings['cold'] !== undefined ? 'ui.building.state.cold' : `ui.building.state.${view.state}`);
-    // A floodgate has no list of modes: whether it is open stands after what it is.
-    const gate = tags.includes('floodgate') && view.state === 'built' ? s.get(`ui.building.state.${reader.mechanismState(this.id)}`) : '';
+    // A floodgate and a drawbridge have no list of modes: whether it is open, or up, stands after what it is.
+    const gate = (tags.includes('floodgate') || tags.includes('bridge')) && view.state === 'built' ? s.get(`ui.building.state.${reader.mechanismState(this.id)}`) : '';
     out.push({ id: 'title', text: name, tone: 'value', icon: buildingIcon(ctx.registry, view.typeId) });
     out.push({ id: 'state', text: [capitalize(material), state, gate].filter((part) => part !== '').join(' · '), tone: view.state === 'built' && !doomed ? 'text' : 'alert' });
     if (view.state === 'ruined') {
@@ -787,6 +795,11 @@ export class BuildingPanel {
       if (trap) {
         const status = this.defense(ctx)?.trapState(this.id) ?? null;
         if (status !== null) out.push({ id: 'trap', text: s.get('ui.building.trap_state', { state: s.get(`ui.building.state.${status}`) }), tone: status === 'armed' ? 'good' : 'alert' });
+        // What it strikes with, and who sits in the cage it has sprung until that is carried off.
+        const arms = (this.defense(ctx)?.trapArms(this.id) ?? []).map((id) => this.heldName(ctx, id)).filter((n) => n !== '');
+        if (arms.length > 0) out.push({ id: 'trap_arms', text: s.get('ui.building.trap_arms', { items: arms.join(', ') }), tone: 'value' });
+        const caught = tags.includes('trap:cage') ? (cagedCreatures(ctx.readers).find((c) => c.tile === view.origin)?.id ?? 0) : 0;
+        if (caught !== 0) out.push({ id: 'caught', text: s.get('ui.building.trap_caught', { who: this.creatureCalled(ctx, caught) }), tone: 'value', run: () => ctx.inspect?.(caught) });
         // 19 § Trap kinds: spikes and a charge wait for their link, and do nothing under a foot.
         if (view.linkedIds.length === 0 && (tags.includes('trap:spike') || tags.includes('trap:blast'))) out.push({ id: 'trap_unlinked', text: s.get('ui.building.trap_unlinked'), tone: 'alert' });
         // 19 § Trap targeting: a ruin's old trap is no one's until a mode is set, and springs on anyone.
