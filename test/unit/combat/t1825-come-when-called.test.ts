@@ -107,6 +107,30 @@ describe('T-1825 a foe inside the doors', () => {
     expect(s.combat.insideCall(s.men[3]!)).toBe('none');
   }, 120_000);
 
+  it('ends a break once for one who steps in and out at the door, and is over an hour after he was last in (T-1923)', () => {
+    const s = scene('in-and-out');
+    // A tunnel with nothing of the hall's near its end: one who stands there is out of the doors, and can still be walked to.
+    s.w.digRoom(48, 22, Z, 20, 1);
+    s.step(2);
+    s.w.zone('stockpile', [s.w.index(26, 21, Z), s.w.index(27, 21, Z)]);
+    s.w.spawnItem('easy_meal', 'dimcap', s.w.index(26, 21, Z), 60);
+    s.needs({ hunger: 60 });
+    s.step(2);
+    for (let k = 0; k < 2 * TICKS_PER_HOUR && s.doing().includes('duty'); k += 1) s.step(1);
+    expect(s.doing()).not.toContain('duty');
+    let atMeals = 0;
+    for (let k = 0; k < 8; k += 1) {
+      s.comes(k % 2 === 0 ? 46 : 62);
+      s.needs({ hunger: 60 });
+      s.step(30);
+      atMeals += s.doing().filter((d) => d !== 'duty').length;
+    }
+    expect([s.w.events('SoldierCalled').length, atMeals]).toEqual([4, 0]);
+    // Gone for good: an hour later they may sit down again.
+    s.step(TICKS_PER_HOUR);
+    expect(s.men.map((id) => s.combat.insideCall(id))).toEqual(FOUR('none'));
+  }, 60_000);
+
   it('asks nothing of who is off duty, nor for one out of doors', () => {
     const off = scene('off', 'off');
     off.comes(14);

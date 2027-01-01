@@ -145,6 +145,8 @@ export const RAID_UP_TICKS = 24 * TICKS_PER_HOUR;
 export const INSIDE_TILES = 8;
 /** A foe inside the doors: how often the hall looks. */
 export const INSIDE_LOOK_TICKS = 5;
+/** How long a foe who has stepped out of the doors counts as inside still (unmeasured). */
+export const INSIDE_STAY_TICKS = TICKS_PER_HOUR;
 /** A foe inside the doors: how near him, a level counting two, a soldier who sleeps is woken by the noise (*unmeasured*). */
 export const NOISE_TILES = 12;
 /** § Squads, one of theirs is fought: how near its station, a level counting two, a foe calls a squad together (*unmeasured*). */

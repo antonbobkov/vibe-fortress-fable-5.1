@@ -8,11 +8,11 @@ import type { TickContext } from '@core/system';
 import type { EntityId, Tick } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import { cavernOver } from '@systems/terrain/api';
-import { INSIDE_LOOK_TICKS, INSIDE_TILES, NOISE_TILES, RAID_QUIET_TICKS, RAID_UP_TICKS } from './constants';
+import { INSIDE_LOOK_TICKS, INSIDE_STAY_TICKS, INSIDE_TILES, NOISE_TILES, RAID_QUIET_TICKS, RAID_UP_TICKS } from './constants';
 import { isGuest } from './factions';
 import { classWalksTo } from './threats';
 
-/** Saved while there is one, and for `RAID_QUIET_TICKS` after. `since`: when the first came in; `last`: the last look that found one; `foes`: who are in, by id. */
+/** Saved while there is one, and for `RAID_QUIET_TICKS` after. `since`: when the first came in; `last`: the last look that found one; `foes`: who are in, by id, or were within `INSIDE_STAY_TICKS`. */
 export interface FoesInside { readonly since: Tick; readonly last: Tick; readonly foes: readonly EntityId[] }
 
 /** `none`: nobody he could come at; `up`: he is wanted; `near`: the same, and it is loud where he is; `turns`: it has gone on too long. */
@@ -55,7 +55,12 @@ export function stepFoesInside(ctx: TickContext, was: FoesInside | null): FoesIn
   if (entities.with(C.Squad).length === 0) return null;
   const ids = new Set([...entities.with(C.Hostile), ...entities.with(C.Wild)]);
   const foes = [...ids].filter((id) => foeAfoot(entities, id) && isInside(ctx, id)).sort((a, b) => a - b);
-  if (foes.length === 0) return was === null || ctx.tick - was.last >= RAID_QUIET_TICKS ? null : was.foes.length === 0 ? was : { ...was, foes };
+  if (foes.length === 0) {
+    if (was === null || ctx.tick - was.last >= RAID_QUIET_TICKS) return null;
+    // Who has stepped out at the door counts as in for a while: he is back at the next look as often as not.
+    const out = ctx.tick - was.last >= INSIDE_STAY_TICKS ? [] : was.foes.filter((id) => foeAfoot(entities, id));
+    return out.length === was.foes.length ? was : { ...was, foes: out };
+  }
   return { since: was?.since ?? ctx.tick, last: ctx.tick, foes };
 }
 
