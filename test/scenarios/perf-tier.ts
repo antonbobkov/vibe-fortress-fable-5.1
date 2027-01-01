@@ -29,6 +29,11 @@ export function isPerfTierScenario(id: string): boolean {
  * hold up every other of its file, since the files run side by side and the tests of a file one after another.
  */
 export const OWN_FILE_SCENARIOS: readonly PerfTierScenario[] = [
+  { id: 'he_infection', file: 'test/scenarios/he_infection.test.ts' },
+  { id: 'th_schedule', file: 'test/scenarios/th_schedule.test.ts' },
+  { id: 'th_warning', file: 'test/scenarios/th_warning.test.ts' },
+  { id: 'td_schedule', file: 'test/scenarios/td_schedule.test.ts' },
+  { id: 'year_one', file: 'test/scenarios/year_one.test.ts' },
   { id: 'defence_year', file: 'test/scenarios/defence_year.test.ts' },
 ];
 

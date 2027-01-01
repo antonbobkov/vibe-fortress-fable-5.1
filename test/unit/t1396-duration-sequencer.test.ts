@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TestSpecification, Vitest } from 'vitest/node';
 import { DurationSequencer } from '../duration-sequencer';
 import { testProjects } from '../projects';
@@ -25,13 +25,16 @@ const files = paths.map((p) => spec(p));
 const rel = (s: TestSpecification) => s.moduleId.slice(ROOT.length + 1);
 
 describe('T-1396 the unit suite is sharded and ordered by recorded duration', () => {
-  const shards = [1, 2, 3, 4].map((index) => sequencer({ index, count: 4 }).shard([...files].reverse()));
+  // The run that plays this file may be a shuffled one itself.
+  beforeEach(() => { vi.stubEnv('DEEPHOLM_TEST_ORDER', ''); return () => { vi.unstubAllEnvs(); }; });
 
-  it('the four shards hold every file once, whatever order the files come in', async () => {
+  const shards = [1, 2, 3, 4, 5].map((index) => sequencer({ index, count: 5 }).shard([...files].reverse()));
+
+  it('the five shards hold every file once, whatever order the files come in', async () => {
     const got = (await Promise.all(shards)).flat().map(rel);
     expect(got.length).toBe(paths.length);
     expect(new Set(got)).toEqual(new Set(paths));
-    const again = await sequencer({ index: 2, count: 4 }).shard(files);
+    const again = await sequencer({ index: 2, count: 5 }).shard(files);
     expect(again.map(rel).sort()).toEqual((await shards[1]!).map(rel).sort());
   });
 
