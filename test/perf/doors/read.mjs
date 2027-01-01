@@ -9,6 +9,11 @@ for (const f of readdirSync(dir, { recursive: true }).map(String)) {
     rows.set([r.set.split(':')[0], r.set, r.state, r.way, r.luck, r.arm].join('|'), r);
   }
 }
+// A third word: the first round's folder; its fights in which neither rule acted count as no difference.
+if (process.argv[3] !== undefined) for (const f of readdirSync(process.argv[3], { recursive: true }).map(String)) {
+  if (!/probe-.*\.jsonl$/.test(f)) continue;
+  for (const l of readFileSync(`${process.argv[3]}/${f}`, 'utf8').split('\n').filter(Boolean)) { const r = JSON.parse(l); if (r.failed || r.arm !== 'both' && r.arm !== 'base') continue; const k = [r.set.split(':')[0], r.set, r.state, r.way, r.luck, r.arm].join('|'); if (rows.has(k) || rows.has(k.replace(/[a-z]+$/, 'both'))) continue; if (r.arm === 'both' && r.acts.length > 0) { console.log('not played again', k); continue; } if (r.arm === 'both') rows.set(k, r); }
+}
 console.log('rows', rows.size, 'failed', failed);
 const mean = (v) => v.reduce((a, b) => a + b, 0) / Math.max(1, v.length);
 let seed = 1; const chance = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
