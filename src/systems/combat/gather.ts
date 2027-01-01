@@ -9,7 +9,7 @@ import type { MapReader } from '@core/readers';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
-import { GATHER_DOOR_NODES, GATHER_LEAD_STEPS, GATHER_MIN, GATHER_SHARE, GATHER_STEPS, GATHER_TILES, GATHER_WAIT_TICKS, GATHER_WALK_TICKS, PERCEPTION_RADIUS } from './constants';
+import { GATHER_DOOR_NODES, GATHER_LATE_TOGETHER, GATHER_LEAD_STEPS, GATHER_MIN, GATHER_SHARE, GATHER_STEPS, GATHER_TILES, GATHER_WAIT_TICKS, GATHER_WALK_TICKS, PERCEPTION_RADIUS } from './constants';
 import { couldHurt, foeGoesForOurs, gathersFirst, nearPrey, waitsFor } from './muster';
 import type { TargetManager } from './targets';
 import { walksTo } from './threats';
@@ -99,6 +99,11 @@ function meetingPlace(ctx: TickContext, sent: readonly Sent[], tiles: readonly T
   if (barracks !== -1) return barracks;
   const door = beforeDoor(ctx, foremost, at);
   return door !== -1 ? door : foremost;
+}
+
+/** Whether those who are there when the wait is over walk in as one too. */
+export function setsOutLate(): boolean {
+  return GATHER_LATE_TOGETHER;
 }
 
 /** How many of a party are enough to set out: two thirds of it, and at least four; all, of four or fewer. */
@@ -194,11 +199,12 @@ export function stepGather(ctx: TickContext, sent: readonly (Sent & { readonly p
     }
     const place = gather.tile;
     const there = party.filter((m) => entities.get(m.id, C.Brain)?.behavior !== 'need' && gatheredAt(entities, map, m.id, place)).map((m) => m.id).sort((a, b) => a - b);
-    if (there.length >= quorum(party.length)) {
+    const late = ctx.tick - gather.since >= GATHER_WAIT_TICKS;
+    if (there.length >= quorum(party.length) || (late && there.length > 1 && setsOutLate())) {
       for (const { squad } of squads) squad.gather = { targetId: prey, since: gather.since, tile: place, closed: true, ...(there.length > 1 ? { party: [...there], set: ctx.tick } : {}) };
       continue;
     }
-    if (ctx.tick - gather.since >= GATHER_WAIT_TICKS) { goInAtOnce(); continue; }
+    if (late) { goInAtOnce(); continue; }
     for (const { squad } of squads) squad.gather = { targetId: prey, since: gather.since, tile: place };
     const tiles = posts(place, party.length);
     party.sort((a, b) => a.id - b.id).forEach((m, k) => out.set(m.id, tiles[k % tiles.length] as TileIndex));

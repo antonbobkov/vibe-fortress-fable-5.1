@@ -109,6 +109,8 @@ export const GATHER_SHARE = 2 / 3;
 export const GATHER_MIN = 4;
 /** Gathering first: on the way nobody of the party goes farther ahead of its last than this, in steps. */
 export const GATHER_LEAD_STEPS = 10;
+/** TEMP */
+export const GATHER_LATE_TOGETHER: boolean = true;
 /** Gathering first: the longest the party goes together after it has set out (*unmeasured*). */
 export const GATHER_WALK_TICKS = 24 * TICKS_PER_HOUR;
 /** Gathering first: how near the meeting place, on its level, one counts as there. */
