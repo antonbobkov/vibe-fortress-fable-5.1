@@ -432,6 +432,6 @@
   {
     "id": "hint_loot",
     "trigger": "DayPassed: where raids, sieges or ambushes come, once the spare arms and armor of the hall that nobody here made are worth LOOT_RENOWN_MIN renown and LOOT_RENOWN_PERCENT percent of it (18 § Renown)",
-    "text": "The spare arms and armor here draw bigger raids. Melt them at a smelter ([S-m] in [s]), or give them to a caravan. Selling them raises renown too, for a year."
+    "text": "The spare arms and armor here draw bigger goblin raids. Melt them at a smelter ([S-m] in [s]), or give them to a caravan. Selling them raises renown too, for a year."
   }
 ]

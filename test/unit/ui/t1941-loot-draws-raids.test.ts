@@ -17,7 +17,7 @@ import { TestWorld } from '../../scenarios/test-world';
 import { strings } from './ui-fixture';
 
 const DAY: readonly GameEvent[] = [{ type: 'DayPassed' } as GameEvent];
-const LINE = '☼ The spare arms and armor here draw bigger raids. Melt them at a smelter ([S-m] in [s]), or give them to a caravan. Selling them raises renown too, for a year.';
+const LINE = '☼ The spare arms and armor here draw bigger goblin raids. Melt them at a smelter ([S-m] in [s]), or give them to a caravan. Selling them raises renown too, for a year.';
 
 function hall(seed: string, peril: number) {
   const spec = { ...FLAT_TEST_SPEC, peril, traits: [] } as LocalMapSpec;

@@ -37,7 +37,7 @@ The owner has picked; then a paired sweep at peril 4, with the halls that fell l
 
 | Where | Halls broken so | The same size again within 56 days |
 |---|---|---|
-| Long halls, 37 runs of the two latest sweeps (12 halls, 316 years; 25 of the runs at peril 2 to 4) | 4 times in 3 runs, all at peril 3 and 4 | 3 of 3: on day 56, 14 and 3. In the fourth nobody was left |
+| Long halls, 37 runs of the two latest sweeps (13 halls, 316 years; 24 of the runs at peril 2 to 4) | 4 times in 3 runs, all at peril 3 and 4 | 3 of 3: on day 56, 14 and 3. In the fourth nobody was left |
 | Play-test saves 37 to 75 (20 halls, 65 years) | 10 times in 3 halls, several of them branches of one fight | 0 of 1: the only one played on for two seasons (play-test 75) had its horde on day 63 |
 
 The third of the long halls was broken by an ambush, whose size the runs do not keep; the raid after it was of 12. For comparison, any raid or siege of the long halls, whatever it did, is followed by one as large (nine tenths or more) within 56 days in 28% of cases at peril 2, 33% at peril 3 and 39% at peril 4.
