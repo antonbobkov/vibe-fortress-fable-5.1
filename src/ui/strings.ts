@@ -1926,6 +1926,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.status.build_single': '{tool} is placed one at a time: [Enter] places it.',
   'ui.build.stock.caged': '{have|caged creature|caged creatures} in stock: {n} will wait',
   'ui.build.stock.short': '{have} {items} in stock: {n} will wait',
+  'ui.build.stock.short_named': '{have} {items} in stock, {named} ordered by name elsewhere: {n} will wait',
   'ui.build.stock.order': '[{key}] order {n}',
   'ui.build.stock.needs_workshop': 'build {workshop} to make them',
   'ui.build.stock.needs_workshop_item': 'build {workshop} to make {item}',

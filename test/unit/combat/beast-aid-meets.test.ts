@@ -75,6 +75,18 @@ describe('a squad out for a beast by itself', () => {
     f.w.until(() => { f.letGo(bear); return close() <= 2; }, 250);
   });
 
+  it('who keeps the post and goes for the beast he sees from there is not said to stay', () => {
+    const f = yard('sees', { bare: 2, mode: 'active' });
+    const bear = f.attack();
+    f.w.step(6);
+    expect(f.orders()).toBe('kill: a bear (2 stay at the post)');
+    // It comes up to the post: on `pursue` the two go for it as for any foe in sight.
+    f.w.movement.teleport(bear, f.w.index(POST + 6, ROW, Z));
+    const combat = f.w.readers.of<CombatReader>('16');
+    f.w.until(() => f.members.slice(-2).every((m) => combat.targetOf(m) === bear), 20);
+    expect(f.orders()).toBe('kill: a bear');
+  });
+
   it('leaves a medic of it with the patient she has in hand', () => {
     const f = yard('medic', { before: (w) => { w.spawnItem('cloth', 'flax_cloth', w.index(21, ROW + 3, Z), 5); w.spawnItem('thread', 'flax_thread', w.index(21, ROW + 2, Z), 5); } });
     const labors = f.w.game.registry.table<{ id: string }>('labors').ids();

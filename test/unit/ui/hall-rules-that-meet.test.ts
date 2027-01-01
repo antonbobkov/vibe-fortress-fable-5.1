@@ -113,7 +113,7 @@ describe('a piece that another build waits for by name', () => {
     h.f.place(p(37, 36));
     expect(h.sent.at(-1)).not.toHaveProperty('pieceId');
     // The only door there is, is the gate's: one more has to be made, and the tool offers it.
-    expect(h.f.statusRow2()).toMatch(/^Door placed · 0 doors in stock: 1 will wait/);
+    expect(h.f.statusRow2()).toMatch(/^Door placed · 1 door in stock, 1 ordered by name elsewhere: 1 will wait/);
     h.w.setLabor(dwarf, 'hauling', true);
     h.w.until(() => h.state(gate) === 'built', 5000);
     expect(h.material(gate)).toBe('iron');

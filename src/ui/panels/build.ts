@@ -199,6 +199,8 @@ export interface StockOffer {
   readonly caged?: boolean;
   /** Units of the input in stock now. */
   readonly have: number;
+  /** Further units in stock that other builds wait for by name; absent: none. */
+  readonly named?: number;
   /** Buildings that wait for it. */
   readonly waiting: number;
   /** The item a workshop order makes, or null when no recipe makes the input. */
@@ -957,7 +959,9 @@ export class BuildTool {
     // stone or blocks with none of those at hand, where the rock is (no recipe makes raw stone).
     const source = sourceOf(ctx, itemId !== null ? [itemId] : first.match.split('|'));
     const workshops = source.where || (source.count > 0 ? ctx.strings.get('ui.build.stock.a_workshop') : '');
-    return { match: first.match, have: this.unowed(ctx, first.match, this.units(ctx, first.match)), waiting: Math.ceil(units / per), itemId, recipeId, workshops, advice: source.advice };
+    const stock = this.units(ctx, first.match);
+    const have = this.unowed(ctx, first.match, stock);
+    return { match: first.match, have, ...(stock > have ? { named: stock - have } : {}), waiting: Math.ceil(units / per), itemId, recipeId, workshops, advice: source.advice };
   }
 
   /** `n` buildings of a type were taken back: what they lacked waits for no order any more, and their tiles are free again. */
@@ -979,7 +983,10 @@ export class BuildTool {
   /** "0 doors in stock: 5 will wait", then "[o] order 5" or the workshop to build first; `key` is the Orders key. */
   offerText(ctx: PanelContext, offer: StockOffer, key: string): { stock: string; action: string } {
     const s = ctx.strings;
-    const stock = offer.caged === true ? s.get('ui.build.stock.caged', { have: offer.have, n: offer.waiting }) : s.get('ui.build.stock.short', { have: offer.have, items: alternativesName(ctx.registry, offer.match, offer.have, s), n: offer.waiting });
+    const all = offer.have + (offer.named ?? 0);
+    const stock = offer.caged === true ? s.get('ui.build.stock.caged', { have: offer.have, n: offer.waiting })
+      : offer.named !== undefined ? s.get('ui.build.stock.short_named', { have: all, items: alternativesName(ctx.registry, offer.match, all, s), named: offer.named, n: offer.waiting })
+      : s.get('ui.build.stock.short', { have: offer.have, items: alternativesName(ctx.registry, offer.match, offer.have, s), n: offer.waiting });
     if (offer.recipeId !== null) return { stock, action: s.get('ui.build.stock.order', { key, n: offer.waiting }) };
     if (offer.advice !== undefined && offer.advice !== '') return { stock, action: offer.advice };
     if (offer.itemId === null || offer.workshops === '') return { stock, action: '' };
