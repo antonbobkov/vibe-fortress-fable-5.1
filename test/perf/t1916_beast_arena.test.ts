@@ -4,7 +4,8 @@
  * JSON row a fight to `T1916_OUT`.
  *
  * `T1916_N` fights a row and arm (default 24) from seed `T1916_FROM`; `T1916_KINDS` the rows, `mode/soldiers/distance/beast`, the mode `train`,
- * `active` or `hold`, the beast a species and how many, `bear:1`.
+ * `active` or `hold`, the beast a species and how many, `bear:1`. A fifth part says what they hold: `iron` (the default: axe, shield and mail, level 5),
+ * `spear` (a spear, no armor, level 2) or `pick` (a pick, no armor, level 1); with `lone-` before it each of them is a squad of his own, its post 8 tiles from the next.
  *
  *   T1916_ARENA=1 npx vitest run -c vitest.perf.config.ts test/perf/t1916_beast_arena.test.ts
  */
@@ -37,16 +38,20 @@ const DAYS = 1;
 interface Row { readonly dead: number; readonly soldiers: number; readonly beasts: number; readonly went: number; readonly trips: number; readonly home: number }
 
 function trial(kind: string, seed: number): Row {
-  const [mode, n, away, foe] = kind.split('/') as [string, string, string, string];
+  const [mode, n, away, foe, arms = 'iron'] = kind.split('/') as [string, string, string, string, string?];
+  const [lone, held] = [arms.startsWith('lone-'), arms.replace('lone-', '')];
+  const level = held === 'iron' ? 5 : held === 'spear' ? 2 : 1;
   const [species, count] = foe.split(':') as [string, string];
   const w = new TestWorld({ seed: `t1916-arena-${seed}`, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
   const ent = w.game.world.entities;
   w.until((t) => t.readers.calendar.hour === 8, 2 * TICKS_PER_DAY);
-  const soldiers = Array.from({ length: Number(n) }, (_, k) => w.spawnDwarf({ at: w.index(POST, ROW - 2 + k, Z), ageYears: 40, skills: { axe: 5, shield: 5, dodge: 5, armor_use: 5 } }));
-  const squadId = makeSquad(w, 'Guard', soldiers, false, w.index(POST, ROW, Z));
-  if (mode === 'train') w.game.world.applyCommand({ type: 'SetSquadMode', squadId, mode: 'train' });
-  if (mode === 'hold') w.game.world.applyCommand({ type: 'SetSquadStance', squadId, stance: 'hold' });
-  for (const id of soldiers) equip(w, id, w.movement.tileOf(id), { weapon: ['axe', 'iron'], shield: ['shield', 'iron'], body: ['mail_shirt', 'iron'], head: ['helm', 'iron'], legs: ['greaves', 'iron'] });
+  const soldiers = Array.from({ length: Number(n) }, (_, k) => w.spawnDwarf({ at: w.index(POST, ROW - 2 + (lone ? 8 : 1) * k, Z), ageYears: 40, skills: { axe: level, spear: level, shield: level, dodge: level, armor_use: level } }));
+  const squads = lone ? soldiers.map((id, k) => makeSquad(w, `Guard ${k}`, [id], false, w.index(POST, ROW - 2 + 8 * k, Z))) : [makeSquad(w, 'Guard', soldiers, false, w.index(POST, ROW, Z))];
+  for (const squadId of squads) {
+    if (mode === 'train') w.game.world.applyCommand({ type: 'SetSquadMode', squadId, mode: 'train' });
+    if (mode === 'hold') w.game.world.applyCommand({ type: 'SetSquadStance', squadId, stance: 'hold' });
+  }
+  for (const id of soldiers) equip(w, id, w.movement.tileOf(id), held === 'iron' ? { weapon: ['axe', 'iron'], shield: ['shield', 'iron'], body: ['mail_shirt', 'iron'], head: ['helm', 'iron'], legs: ['greaves', 'iron'] } : { weapon: [held, 'iron'] });
   const at = POST + Number(away);
   const workers = [0, 1, 2].map((k) => w.spawnDwarf({ at: w.index(at + 2 * (k % 2), ROW - 3 + 3 * k, Z), ageYears: 40 }));
   w.step(1 + (seed % 7));
