@@ -35,3 +35,10 @@ soldier leaves his meal once. The fights of the arenas are lost no more often th
 (−0.05 to +0.03), civilians −0.01 (−0.04 to +0.02); sieges again, 576 pairs, all dead 4.44 to 4.38, −0.07 (−0.21 to +0.01). Passed. So it goes in.
 
 **What the probe says** (run 53101075680): meals, talks and seats broken off again and again for a call, 139 dwarf-hours to 88 over the 48 saves. The task stays open for the other half, *To a comrade*.
+
+**To a comrade, counted again: written down before the count** (branch `t-loose-ends-probe`, `test/perf/dither/comrade.ts`, on `bc27f901a`, which holds T-1916). The same 48 saves, three days each, four
+ways: as saved; with the Hearth alert for a day; every squad active and on pursue; the same with an ambush forced on the first and the third day. Three rolls each. It notes each way to a comrade that
+ends because the foe looked away or they became too few, before the soldier came. *Lost* is a chain of three such ways or more by one soldier to the same comrade, each begun within six hours of the last, from first to last.
+It *may have cost somebody* when the one who was gone for is killed or bleeds to death within six hours of such a turn, and the soldier had no more steps left to him than ticks were left.
+The first probe is played again beside it, for the hours as they were counted before. **Worth a field on the soldier** if the lost hours are more than one in a thousand of the soldiers' hours on duty, or if it
+may have cost more than one in a hundred of the dead. Else the numbers go here and the task is closed.
