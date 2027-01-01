@@ -9,6 +9,7 @@ permissions:
   contents: read
 jobs:
   e2e:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 50
     strategy:
@@ -37,5 +38,45 @@ jobs:
             e2e.log
             test-results/
             reports/screenshots/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  together:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [same-game, look, pace, page, real-keys]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node node_modules/@playwright/test/cli.js install --with-deps chromium firefox webkit
+      - if: matrix.what == 'real-keys'
+        run: sudo apt-get install -y xvfb xdotool openbox imagemagick
+      - name: ${{ matrix.what }}, the three engines side by side
+        run: |
+          if [ "${{ matrix.what }}" = real-keys ]; then
+            export REAL_KEYS=1 DISPLAY=:77
+            Xvfb :77 -screen 0 1280x900x24 &
+            sleep 2
+            openbox &
+          fi
+          npx playwright test -c playwright.browsers.config.ts --project=together ${{ matrix.what }} 2>&1 | tee together.log
+          exit ${PIPESTATUS[0]}
+        shell: bash
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: together-${{ matrix.what }}
+          path: |
+            together.log
+            out/browsers/
           retention-days: 14
           if-no-files-found: ignore

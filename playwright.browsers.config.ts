@@ -11,5 +11,14 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport } },
     { name: 'webkit', use: { ...devices['Desktop Safari'], viewport, deviceScaleFactor: 1 } },
+    // Each of its tests opens the three engines itself and holds them against each other.
+    { name: 'together', testDir: './test/browsers' },
   ],
+  webServer: [...[base.webServer ?? []].flat(), {
+    // The site's own build, which has sound: a test build makes none.
+    command: 'npx vite build --outDir out/site && npx vite preview --outDir out/site --host 127.0.0.1 --port 5176 --strictPort',
+    url: 'http://127.0.0.1:5176',
+    reuseExistingServer: false,
+    timeout: 120_000,
+  }],
 });

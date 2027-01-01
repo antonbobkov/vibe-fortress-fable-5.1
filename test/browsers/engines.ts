@@ -1,0 +1,80 @@
+/** The three engines side by side (`docs/process/testing-strategy.md` § Other browsers): one page of the built game in each. */
+
+import { readFileSync } from 'node:fs';
+import { type Browser, type BrowserContextOptions, chromium, expect, firefox, type Page, webkit } from '@playwright/test';
+
+export const SITE = 'http://127.0.0.1:5175/';
+/** Where pictures, saves and figures go, for the run's artifact. */
+export const OUT = 'out/browsers';
+export const SAVES = 'test/fixtures/old-saves/';
+
+export const ENGINES = { chromium, firefox, webkit } as const;
+export type Engine = keyof typeof ENGINES;
+export const NAMES = Object.keys(ENGINES) as Engine[];
+/** The engines Chromium is held against. */
+export const OTHERS = NAMES.filter((name) => name !== 'chromium');
+
+/** Run `body` against `window.__deepholm` (bound as `h`) in the page. */
+export const call = <T>(page: Page, body: string): Promise<T> => page.evaluate(`(async () => { const h = window.__deepholm; ${body} })()`);
+
+/** Run `body` in every engine at once, each in a browser of its own, closed after. */
+export async function inAll<T>(body: (browser: Browser, name: Engine) => Promise<T>): Promise<Record<Engine, T>> {
+  const done = await Promise.all(NAMES.map(async (name) => {
+    const browser = await ENGINES[name].launch();
+    try {
+      return [name, await body(browser, name)] as const;
+    } finally {
+      await browser.close();
+    }
+  }));
+  return Object.fromEntries(done) as Record<Engine, T>;
+}
+
+/** A page with a store of its own, its errors gathered. */
+export async function open(browser: Browser, path: string, options: BrowserContextOptions = {}): Promise<{ page: Page; errors: string[] }> {
+  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, acceptDownloads: true, ...options });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.goto(`${SITE}${path}`);
+  await page.waitForFunction(() => (window as unknown as { __deepholm?: unknown }).__deepholm !== undefined, undefined, { timeout: 60_000 });
+  return { page, errors };
+}
+
+const screen = (page: Page): Promise<string> => call(page, 'return h.screen();');
+
+/** From the main menu, as a player does it: the Load screen, a file chosen, and its hall opened. */
+export async function importSave(page: Page, file: string | { name: string; mimeType: string; buffer: Buffer }): Promise<void> {
+  await expect.poll(() => screen(page), { timeout: 30_000 }).toBe('main_menu');
+  await page.locator('canvas#screen').click({ position: { x: 4, y: 4 } });
+  await page.keyboard.press('l');
+  await expect.poll(() => screen(page)).toBe('load');
+  const chooser = page.waitForEvent('filechooser');
+  await page.keyboard.press('i');
+  await (await chooser).setFiles(file);
+  await expect.poll(() => call<string>(page, 'return h.text().join("\\n");'), { timeout: 30_000 }).toMatch(/Year \d+/);
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => screen(page), { timeout: 60_000 }).toBe('fortress');
+  await call(page, 'await h.settled();');
+}
+
+/** The open hall saved with F5 and exported from the Load screen: the file's bytes. The page is at the Load screen after. */
+export async function exportSave(page: Page, path: string): Promise<Buffer> {
+  await page.keyboard.press('F5');
+  await expect.poll(() => call<string | null>(page, 'await h.settled(); return h.lastSaveId();'), { timeout: 30_000 }).toMatch(/^manual-\d+$/);
+  await page.goto(`${SITE}${path}`);
+  await page.waitForFunction(() => (window as unknown as { __deepholm?: unknown }).__deepholm !== undefined);
+  await expect.poll(() => screen(page), { timeout: 30_000 }).toBe('main_menu');
+  await page.locator('canvas#screen').click({ position: { x: 4, y: 4 } });
+  await page.keyboard.press('l');
+  await expect.poll(() => screen(page)).toBe('load');
+  const coming = page.waitForEvent('download');
+  await page.keyboard.press('e');
+  return readFileSync(await (await coming).path());
+}
+
+/** Play `ticks`, and the world's hash before and after every `every` of them. */
+export const hashes = (page: Page, ticks: number, every: number): Promise<string[]> =>
+  call(page, `h.setSpeed(0); const out = [h.hash()]; for (let t = 0; t < ${ticks}; t += ${every}) { h.step(${every}); out.push(h.hash()); } return out;`);
