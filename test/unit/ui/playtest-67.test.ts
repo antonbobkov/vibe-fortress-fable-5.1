@@ -23,7 +23,7 @@ describe('play-test 67', () => {
     expect(step('nitre')).toBe('from dung and potash in a nitre bed: [b] Special');
     expect(step('brightleaf')).toBe('from gathering outdoors');
     expect(step('reed')).toBe('from gathering at the water');
-    expect(step('soil_load')).toBe('from digging clay, sand or peat');
+    expect(step('soil_load')).toBe('from digging or channeling clay, sand or peat');
   });
 
   it('the first deepsilver is told once in a hall, and not again after a load', () => {
