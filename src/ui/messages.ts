@@ -1363,7 +1363,7 @@ function placementRule(env: MessageEnv, command: Command): string | null {
  * the failing tile rule ("needs a floor"), or, when every tile passes, the building's own condition
  * (magma below a magma workshop, a floor at a bridge's hinge).
  */
-export function blockedText(env: MessageEnv, typeId: string, ghost: { reason: string | null; rule: string; bad: readonly TileIndex[]; hinge?: BuildGhost['hinge'] }): string | null {
+export function blockedText(env: MessageEnv, typeId: string, ghost: { reason: string | null; rule: string; bad: readonly TileIndex[]; tiles?: readonly TileIndex[]; hinge?: BuildGhost['hinge'] }): string | null {
   const s = env.strings;
   const reason = ghost.reason;
   if (reason === null) return null;
@@ -1371,7 +1371,11 @@ export function blockedText(env: MessageEnv, typeId: string, ghost: { reason: st
     if (ghost.bad.length === 0) {
       const tags = env.registry.table<NamedRow>('buildings').byId(typeId)?.tags ?? [];
       if (tags.includes('magma')) return s.get('ui.build.rule.magma', { level: MAGMA_POWER_LEVEL });
-      if (tags.includes('bridge')) return s.get('ui.build.rule.hinge', { side: s.get(`ui.edge.${ghost.hinge?.side ?? 'w'}`) });
+      if (tags.includes('bridge')) {
+        // A bridge one tile long is all hinge: no turn puts it on floor, a second tile does.
+        const all = ghost.hinge !== undefined && ghost.tiles !== undefined && ghost.hinge.tiles.length === ghost.tiles.length;
+        return s.get(all ? 'ui.build.rule.hinge_short' : 'ui.build.rule.hinge', { side: s.get(`ui.edge.${ghost.hinge?.side ?? 'w'}`) });
+      }
     }
     // 03 § Tile transitions: what needs a floor stands on no ramp; a dig levels a natural one.
     const ramps = ghost.rule.startsWith('floor') ? ghost.bad.filter((t) => env.readers.map.kindAt(t) === TileKind.Ramp) : [];

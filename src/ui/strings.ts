@@ -2138,6 +2138,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.build.order_study': '[Enter] research',
   'ui.build.rule.magma': 'needs magma (level {level} or more) directly below',
   'ui.build.rule.hinge': 'its {side} edge must rest on floor: [r] turns it',
+  'ui.build.rule.hinge_short': 'its {side} edge must rest on floor: make it longer, or [r] turns it',
   // Zones panel (`panels.md` § Zones).
   'ui.zone.type.stockpile': 'Stockpile',
   'ui.zone.type.farm_plot': 'Farm plot',
