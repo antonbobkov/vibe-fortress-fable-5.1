@@ -15,7 +15,7 @@ const projects = [...testProjects()].map(([name, include]) => ({
     include,
     environment: name.startsWith('jsdom') ? 'jsdom' : 'node',
     isolate: name.endsWith('-alone'),
-    setupFiles: name.endsWith('-alone') ? [] : name.endsWith('-art') ? ['test/setup-art.ts', 'test/setup-shared.ts'] : ['test/setup-shared.ts'],
+    setupFiles: name.endsWith('-alone') ? [] : ['test/setup-shared.ts'],
   },
 }));
 

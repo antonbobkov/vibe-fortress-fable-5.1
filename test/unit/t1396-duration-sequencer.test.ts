@@ -12,7 +12,7 @@ const durations: Record<string, number> = recorded;
 const projectOf = new Map([...testProjects()].flatMap(([name, list]) => list.map((path) => [path, name] as const)));
 const LONG = Object.keys(durations).filter((p) => projectOf.get(p)?.endsWith('-alone')).sort((a, b) => (durations[b] as number) - (durations[a] as number)).slice(0, 3);
 
-function spec(path: string, project = projectOf.get(path) ?? 'node-plain') {
+function spec(path: string, project = projectOf.get(path) ?? 'node') {
   return { moduleId: `${ROOT}/${path}`, project: { name: project } } as unknown as TestSpecification;
 }
 
@@ -71,7 +71,7 @@ describe('T-1396 the unit suite is sharded and ordered by recorded duration', ()
     expect([...one].sort()).toEqual([...plain].sort());
     expect(await order('one')).toEqual(one);
     expect(await order('two')).not.toEqual(one);
-    expect(one.map((p) => projectOf.get(p) ?? 'node-plain')).toEqual(plain.map((p) => projectOf.get(p) ?? 'node-plain'));
+    expect(one.map((p) => projectOf.get(p) ?? 'node')).toEqual(plain.map((p) => projectOf.get(p) ?? 'node'));
   });
 
   it('without a shard option every file is kept', async () => {

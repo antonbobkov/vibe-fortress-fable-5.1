@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { relative } from 'node:path';
 import { BaseSequencer, type TestSpecification } from 'vitest/node';
+import { PROJECTS, type ProjectName } from './projects';
 import recorded from './unit-durations.json';
 
 // T-1396: ci.yml's unit job lasts as long as its slowest shard. Vitest's own sequencer shards by a hash
@@ -23,8 +24,6 @@ import recorded from './unit-durations.json';
 // that no file depends on the order (`gh workflow run ci.yml -f order=<word>`).
 const UNKNOWN_SECONDS = 2;
 const PER_FILE_SECONDS = { alone: 2, jsdom: 0.5, node: 0.1 } as const;
-/** The projects of `projects.ts`, in the order they are played. */
-const PROJECTS = ['node-alone', 'jsdom-alone', 'node-plain', 'jsdom-plain', 'node-art', 'jsdom-art'];
 const durations: Readonly<Record<string, number>> = recorded;
 
 export class DurationSequencer extends BaseSequencer {
@@ -66,6 +65,6 @@ export class DurationSequencer extends BaseSequencer {
       const key = new Map(files.map((spec) => [spec, createHash('sha1').update(`${word}|${spec.moduleId}`).digest('hex')]));
       ordered.sort((a, b) => (key.get(a)! < key.get(b)! ? -1 : 1));
     }
-    return ordered.sort((a, b) => PROJECTS.indexOf(a.project.name) - PROJECTS.indexOf(b.project.name));
+    return ordered.sort((a, b) => PROJECTS.indexOf(a.project.name as ProjectName) - PROJECTS.indexOf(b.project.name as ProjectName));
   }
 }
