@@ -14,7 +14,7 @@ import { isAvailable } from '@systems/items/counts';
 import { Z_DISTANCE_WEIGHT } from '@systems/jobs/constants';
 import type { MaterialsReader } from '@systems/materials';
 import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, ECSTATIC_SOCIAL_BONUS, FINE_MEAL_JOY, THANE_SOCIAL_BONUS, DRINK_SEARCH_LEVELS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NAMES_RADIUS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, GRAVE_VISIT_TICKS, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
-import { foeGroundOf, partyGroundOf, WayRoundFoe } from './foe-ground';
+import { foeGroundOf, partyAbout, WayRoundFoe } from './foe-ground';
 import { CRITICAL, WANT, type NeedName } from './needs';
 import type { ShelterArea } from './shelter';
 import type { ActivityPlan } from './state';
@@ -1134,7 +1134,7 @@ export class Activities {
   foeGround(ctx: TickContext): ReadonlySet<TileIndex> | null {
     if (this.foes.tick === ctx.tick) return this.foes.ground;
     const ground = foeGroundOf(ctx);
-    this.foes = { tick: ctx.tick, ground, party: ground !== null && partyGroundOf(ctx) !== null };
+    this.foes = { tick: ctx.tick, ground, party: ground !== null && partyAbout(ctx) };
     return ground;
   }
 
