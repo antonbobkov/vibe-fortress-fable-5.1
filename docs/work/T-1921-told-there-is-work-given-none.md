@@ -47,3 +47,16 @@ horde the hours at a need or a talk went from 1,412 to 2,614 in 400 ticks. `shel
 - `work` is judged on the old and the new rolls together (960 pairs). `shelter` is judged on the new rolls alone, as it was made after the old were read.
 - `shelter` goes in when its interval for civilians holds 0 or lies below it, its middle is at most +0.02, and all dead show no harm either. If it does not pass and `work` does, `work` goes in. If neither passes,
   the parts are played apart, and only what is harmless goes in.
+
+**What came out** (run 53088093861, 640 pairs for each arm; in brackets the middle 95 of 100, whole saves drawn):
+
+| Civilians dead a run | Before | After | Change |
+|---|---|---|---|
+| `work`, rolls 10 to 29 | 0.981 | 0.986 | +0.005 (−0.027 to +0.041) |
+| `work`, all 960 pairs | 0.991 | 1.016 | +0.025 (−0.003 to +0.057) |
+| `shelter`, rolls 10 to 29 | 0.981 | 0.978 | −0.003 (−0.053 to +0.050) |
+
+All dead a run: `work` +0.005 (−0.053 to +0.075), `shelter` +0.020 (−0.045 to +0.098). Both pass by the measure above, so `shelter` goes in. The old interval (+0.009 to +0.122) drew whole saves and left out the chance of ten
+rolls in each; with that in, the same 320 pairs give −0.019 to +0.166.
+
+Under way: the sieges fought again (`base`, `shelter`, and the arms of T-1922 and T-1923), then the probe and the speed.
