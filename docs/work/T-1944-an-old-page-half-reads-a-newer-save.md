@@ -30,3 +30,5 @@ Both ways, on branch t-newer-save. The rules are in `persistence.md` § A page l
 Measured: two builds of one commit, in two directories and two time zones, are the same to the byte. In Chrome with two release builds on one address and two tabs (a hall of Year 1, over the turn of a season in both): the old tab's autosave and snapshot went beside the new one's, `F9` was refused with the words, and every save of the new one was the same to the byte afterwards.
 
 Left: pages opened before this release know no numbers and read newer saves as they did, until they are loaded again.
+
+Checked by CI run 53157762777: unit tests, 71 e2e, the old saves. Not checked: `pages.yml` on GitHub itself, which runs from master only; its step was run by hand in a clone like the one it makes.
