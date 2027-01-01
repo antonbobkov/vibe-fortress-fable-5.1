@@ -124,4 +124,27 @@ describe('T-631 Stocks says how much of a row can be used now, and why not the r
     expect(panel.useLine(ctx)).toEqual({ text: 'Usable 4 of 9: 5 forbidden', alert: false });
     expect(w.game.world.entities.get(a, C.Item)?.flags ?? 0).toBe(ItemFlag.Forbidden);
   });
+
+  // Play-test 75: a captain's named hammer and the steel of eight fallen lay on the hall's stair for 40 days: every stockpile was full.
+  it('loot that is not recovered says so when no stockpile takes it, and when none has room', () => {
+    const w = new TestWorld({ seed: 't631-loot', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const ctx = ctxOf(w);
+    const items = w.game.world.services.items;
+    if (items === null) throw new Error('no item API');
+    w.spawnDwarf({ at: w.index(30, 30, Z) });
+    const loot = w.spawnItem('warhammer', 'steel', w.index(33, 30, Z), 1);
+    items.setFlag(loot, ItemFlag.Foreign, true);
+    w.step(2);
+    const panel = new StocksPanel();
+    select(panel, ctx, 'weapon');
+    expect(panel.useLine(ctx).text).toBe('Usable 0 of 1: 1 not recovered, no stockpile takes 1');
+    w.spawnItem('warhammer', 'iron', w.index(36, 30, Z), 1);
+    const weapons = (x: number): void => { w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: w.zone('stockpile', [w.index(x, 30, Z)]), filter: 'weapons_and_armor' }); };
+    weapons(36);
+    w.step(100);
+    expect(panel.useLine(ctx).text).toBe('Usable 1 of 2: 1 not recovered, no room in a stockpile for 1');
+    weapons(37);
+    w.step(600);
+    expect(panel.useLine(ctx).text).toBe('');
+  });
 });

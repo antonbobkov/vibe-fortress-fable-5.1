@@ -2572,6 +2572,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.stocks.why.carried': '{n} carried',
   'ui.stocks.why.reserved': '{n} reserved',
   'ui.stocks.why.foreign': '{n} not recovered',
+  'ui.stocks.why.foreign_full': 'no room in a stockpile for {n}',
+  'ui.stocks.why.foreign_no_stockpile': 'no stockpile takes {n}',
   // Dump and melt stay on `Shift` (D-253).
   'ui.stocks.forbid': '[f] forbid',
   'ui.stocks.dump': '[S-d] dump',

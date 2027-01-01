@@ -688,6 +688,7 @@ export class StocksPanel {
     let n = 0;
     let unusable = 0;
     const owners = new Set<EntityId>();
+    const homeless = { full: 0, no_stockpile: 0 };
     for (const id of this.selectedItems(ctx)) {
       const rec = it.get(id);
       if (rec === undefined || (rec.flags & ItemFlag.Merchant) !== 0) continue;
@@ -696,6 +697,9 @@ export class StocksPanel {
       if (reason === null) continue;
       by[reason] = (by[reason] ?? 0) + rec.count;
       unusable += rec.count;
+      // What raiders and the fallen left stays where it lies while no stockpile has room for it.
+      const wait = reason === 'foreign' ? it.haulState(id) : 'none';
+      if (wait === 'full' || wait === 'no_stockpile') homeless[wait] += rec.count;
       if (reason === 'owned') owners.add(rec.ownerId);
     }
     if (unusable === 0) return { text: '', alert: false };
@@ -703,6 +707,8 @@ export class StocksPanel {
     const name = owners.size === 1 ? ctx.readers.entities.get([...owners][0] as EntityId, C.Creature)?.name ?? '' : '';
     const key = (reason: UnusableReason): string => (reason === 'owned' && name !== '' ? 'ui.stocks.why.owned_by' : `ui.stocks.why.${reason}`);
     const reasons = UNUSABLE_REASONS.filter((reason) => (by[reason] ?? 0) > 0).map((reason) => ctx.strings.get(key(reason), { n: by[reason] ?? 0, name }));
+    if (homeless.full > 0) reasons.push(ctx.strings.get('ui.stocks.why.foreign_full', { n: homeless.full }));
+    if (homeless.no_stockpile > 0) reasons.push(ctx.strings.get('ui.stocks.why.foreign_no_stockpile', { n: homeless.no_stockpile }));
     return { text: ctx.strings.get('ui.stocks.usable', { usable: n - unusable, n, reasons: reasons.join(', ') }), alert: unusable === n };
   }
 
