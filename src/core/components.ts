@@ -538,7 +538,8 @@ export interface Room {
 }
 
 export type SquadOrder =
-  | { kind: 'kill'; targetId: EntityId }
+  /** `unasked`: nobody gave it: the squad goes for a beast that attacks one of ours near its post (`16` § Squads, A beast at one of ours). */
+  | { kind: 'kill'; targetId: EntityId; unasked?: true }
   | { kind: 'station'; tile: TileIndex }
   | { kind: 'patrol'; tiles: TileIndex[] }
   | { kind: 'follow'; dwarfId: EntityId };
@@ -593,6 +594,11 @@ export interface Squad {
    * off it, the last tick foes were on it, whether the squad waits no longer (`closed`), and the party the log told of. Absent: none.
    */
   stairEnd?: { tile: TileIndex; up: boolean; since: Tick; seen: Tick; closed?: true; few?: true; told?: EntityId };
+  /**
+   * `16` § Squads, a beast at one of ours: the beasts the squad went for by itself, since when, since when none of it can come at any of them (`out`),
+   * and, once it has given up or was called off, the tick until which it does not go for them again. Absent: none.
+   */
+  beastAid?: { beasts: EntityId[]; since: Tick; out?: Tick; until?: Tick };
 }
 
 /** One of the hall that hurt a party: a dwarf, a beast by its species or a trap by its kind. */
@@ -1143,8 +1149,10 @@ export interface Wild {
   cross?: { from: TileIndex; to: TileIndex; days: number };
   /** 08 § Habits, `keeps`: units eaten; absent: none. */
   eaten?: number;
-  /** 08 § Habits, *What is said of a beast*: the last tick the log spoke of it, that season, the alerts it has had in it, and the tick of the last that named a dwarf in danger; absent: none yet. */
-  warned?: { at: Tick; season: number; alerts: number; danger?: Tick };
+  /** 08 § Habits, *What is said of a beast*: the last tick the log spoke of it, that season, the alerts it has had in it, the tick of the last that named a dwarf in danger, and whether one of them stopped the clock (1) and one after it had drawn blood (2); absent: none yet. */
+  warned?: { at: Tick; season: number; alerts: number; danger?: Tick; stops?: 1 | 2 };
+  /** 08 § Habits, *A dwarf in danger*: the tick it, or one of its pack, first wounded a dwarf; absent: it has not. */
+  blood?: Tick;
 }
 
 export interface Projectile {

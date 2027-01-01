@@ -171,5 +171,16 @@ export const COMRADE_ODDS_PERCENT = 150;
 /** § Squads, to a comrade: a foe of this size counts one against the odds, a larger one more. */
 export const COMRADE_FOE_SIZE = 60;
 
+/** § Squads, a beast at one of ours: the longest way from the post, and from a member, to the one who is attacked (*unmeasured*). */
+export const BEAST_WAY_STEPS = 45;
+/** § Squads, a beast at one of ours: how far from the post, a level counting two, a squad follows the beast (*unmeasured*). */
+export const BEAST_LEASH_TILES = 45;
+/** § Squads, a beast at one of ours: how long a squad is out for it at most (*unmeasured*). */
+export const BEAST_AID_TICKS = 18 * TICKS_PER_HOUR;
+/** § Squads, a beast at one of ours: how long none of the squad can come at the beast, in the water, when it goes home (*unmeasured*). */
+export const BEAST_OUT_TICKS = TICKS_PER_HOUR;
+/** § Squads, a beast at one of ours: how long a squad that gave up on a beast, or was called off, does not go for it by itself (*unmeasured*). */
+export const BEAST_REST_TICKS = 12 * TICKS_PER_HOUR;
+
 /** § Squads, to a comrade: who is at most so much farther off than one of those who go counts as being with him (*unmeasured*). */
 export const COMRADE_LEASH_TILES = 4;

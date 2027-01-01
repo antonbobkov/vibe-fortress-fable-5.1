@@ -23,6 +23,12 @@ interface Fight { readonly victim: EntityId; readonly tile: TileIndex; readonly 
 
 export const NOBODY: ToComrade = { tiles: new Map(), aid: new Map() };
 
+/** What a foe counts for against the odds, in percent of one: by its size, one of `COMRADE_FOE_SIZE` or smaller 100. */
+export function foeWorth(ctx: Pick<TickContext, 'world' | 'registry'>, id: EntityId): number {
+  const size = ctx.registry.table<{ id: string; size: number }>('creatures').byIndex(ctx.world.entities.get(id, C.Creature)?.species ?? 0)?.size ?? 0;
+  return Math.max(100, Math.floor((size * 100) / COMRADE_FOE_SIZE));
+}
+
 /** Whether a creature can fight: on the map, on its feet, in no cage. */
 function up(entities: EntityStore, id: EntityId): boolean {
   return entities.alive(id) && entities.has(id, C.Position) && entities.get(id, C.Body)?.conscious !== false && (entities.get(id, C.Creature)?.cagedIn ?? 0) === 0;
@@ -34,7 +40,6 @@ function up(entities: EntityStore, id: EntityId): boolean {
  */
 function fightsNow(ctx: TickContext, targets: Pick<TargetManager, 'targets' | 'targetOf'>): Fight[] {
   const entities = ctx.world.entities as EntityStore;
-  const species = ctx.registry.table<{ id: string; size: number }>('creatures');
   const victims = new Map<EntityId, EntityId>();
   for (const [foe, victim] of targets.targets) {
     if (victim === 0 || victims.has(victim) || !up(entities, foe) || !entities.has(victim, C.Brain) || !entities.has(victim, C.Position)) continue;
@@ -51,7 +56,7 @@ function fightsNow(ctx: TickContext, targets: Pick<TargetManager, 'targets' | 't
     let foes = 0;
     for (const id of about) {
       if (nearPrey(entities, id, victim) && isCreatureHostile(entities, victim, id, (e) => targets.targetOf(e))) {
-        foes += Math.max(100, Math.floor(((species.byIndex(entities.get(id, C.Creature)?.species ?? 0)?.size ?? 0) * 100) / COMRADE_FOE_SIZE));
+        foes += foeWorth(ctx, id);
       }
     }
     return [{ victim, tile: ctx.world.map.index(p.x, p.y, p.z), foes }];

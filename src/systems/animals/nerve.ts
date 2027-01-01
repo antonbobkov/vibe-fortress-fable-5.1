@@ -22,6 +22,16 @@ export function ofACavern(host: BrainHost, id: EntityId): boolean {
   return hostile?.role === 'cavern_monster' && hostile.home === undefined && hostile.keeper === undefined && host.facts.idOf(host.entities.get(id, C.Creature)?.species ?? 0) !== 'magma_wyrm';
 }
 
+/** 08 § Habits, *A dwarf in danger*: a wild animal of the surface has wounded a dwarf of the hall: it and its pack have drawn blood from now on. */
+export function markBlood(host: BrainHost, ctx: TickContext, id: EntityId, victim: EntityId): void {
+  const w = host.entities.get(id, C.Wild);
+  if (w === undefined || w.blood !== undefined || !isDwarf(host, victim)) return;
+  for (const member of [id, ...packOf(host, id)]) {
+    const m = host.entities.get(member, C.Wild);
+    if (m !== undefined) host.entities.add(member, C.Wild, { ...m, blood: ctx.tick });
+  }
+}
+
 /**
  * A blow of a wild animal has wounded somebody. If it was a dwarf, the animal lets go and runs, though it was
  * struck first; the first time, its whole pack loses its nerve with it, and those at a dwarf run too. Emits
