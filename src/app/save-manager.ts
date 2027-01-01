@@ -126,6 +126,18 @@ export class SaveVersionError extends WordedError {
   }
 }
 
+/** Runs a step of reading a save: an error of the code's own (a value that is not what it expects) means the save is damaged, and the player reads that. */
+export function orDamaged<T>(step: () => T): T {
+  try {
+    return step();
+  } catch (error) {
+    if (error instanceof WordedError) throw error;
+    const damaged = new SaveFormatError(`the save cannot be read: ${error instanceof Error ? error.message : String(error)}`);
+    damaged.cause = error;
+    throw damaged;
+  }
+}
+
 /** The words of an error the Load screen or an import shows: a {@link WordedError}'s key, or the message of any other. */
 export function errorWords(strings: { get(key: string, params?: Readonly<Record<string, string | number>>): string }, error: unknown): string {
   if (error instanceof WordedError) return strings.get(error.key, error.params);
@@ -351,7 +363,7 @@ export async function readSave(blob: Uint8Array, compress: Compressor = platform
   } catch (error) {
     throw new SaveFormatError(`failed to decompress save body: ${error instanceof Error ? error.message : String(error)}`);
   }
-  const sections = decodeSectionStream(raw);
+  const sections = orDamaged(() => decodeSectionStream(raw));
   const byBase = new Map<string, SaveSection>();
   for (let k = 0; k < sections.length; k += 1) {
     const section = sections[k] as SaveSection;
