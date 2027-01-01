@@ -38,6 +38,6 @@ Built, proposals 1 to 3; proposal 4 is left (13 § Artifacts, A named piece firs
 
 - A named piece is looked at first, has the next turn for a full stockpile, and then **keeps its place** until somebody carries it. The last is what held Grubdelve: in the save `49-au1-y3` it got a place each day and lost it again after a day, as no hauler was free. Played on from that save, it is now in a stockpile on Day 6 of Autumn.
 - Stocks `[2]` has a part "Not recovered"; the log tells once of a named piece that has waited a day for room.
-- **Measured**, 3,003 goods without a home and four named pieces, three runs each: 0.097, 0.104 and 0.101 ms a tick, before 0.109, 0.101 and 0.100: unchanged. (Measured before the rule that it keeps its place, which adds one look at the haul whose turn is up.)
+- **Measured**, 3,003 goods without a home and four named pieces, three runs each: 0.104, 0.113 and 0.103 ms a tick, before 0.107, 0.106 and 0.131: unchanged.
 - **Proposal 4 is left.** To value and sort 3,000 homeless goods takes 1.6 to 1.8 ms each time they are looked at again, and it changes what is hauled first in every hall, which wants a sweep.
 - Tests: `test/unit/items/t1942-named-piece-first.test.ts`, `test/unit/ui/t1942-not-recovered.test.ts`.
