@@ -14,7 +14,7 @@ import type { TradeReader } from '@systems/trade';
 import type { TerrainReader, VaultSeen } from '@systems/terrain';
 import { CAVERN_BANDS } from '@systems/terrain/api';
 import type { FarShore } from '@systems/terrain/far-shore';
-import { farShorePrice, paleFrom } from '../great-moments';
+import { farShorePrice, overMagma, paleFrom } from '../great-moments';
 import { keepOutView, onlyBelow } from '../keep-out';
 import type { Surface } from '../surface';
 import { bar, button, label, scrolledBody, scrollKey, scrollView, separator, wrapHang, wrapLabel, type ScrollView } from '../widgets';
@@ -211,7 +211,7 @@ export function farShoreText(ctx: PanelContext, threats: ThreatsReader | null, f
     return n === 1 ? withArticle(ctx.strings, (row?.name ?? '').toLowerCase()) : `${n} ${row === undefined ? '' : speciesPlural(row)}`;
   }), 'and');
   const goes = ctx.strings.get('ui.threats.far_shore', { price: farShorePrice(ctx.strings, far.floors, far.rock), ...ctx.readers.map.unpack(far.at) });
-  return monsters === '' ? goes : `${goes} ${ctx.strings.get(far.floors > 0 ? 'ui.threats.far_shore_lives' : 'ui.threats.far_shore_lives_rock', { monsters })}`;
+  return monsters === '' ? goes : `${goes} ${ctx.strings.get(far.floors === 0 ? 'ui.threats.far_shore_lives_rock' : overMagma(ctx.readers, far.at, far.shore) ? 'ui.threats.far_shore_lives_magma' : 'ui.threats.far_shore_lives', { monsters })}`;
 }
 
 /** The hall as a walk (03): what a cavern's monsters must reach to reach the halls. A dwarf locked out below is not the hall. */

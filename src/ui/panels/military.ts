@@ -438,7 +438,9 @@ function oneByOne(ctx: PanelContext, squad: SquadWithId): string {
   }
   const behind = Math.max(...steps) - Math.min(...steps);
   if (steps.length < 2 || !squads.has(squad.id) || behind < ONE_BY_ONE_STEPS) return '';
-  return strings.get(squads.size === 1 ? 'ui.military.one_by_one' : 'ui.military.one_by_one.squads', { n: squads.size, steps: Math.round(behind / 10) * 10 });
+  // They have gathered already: how to gather them is no news.
+  const gathered = gathersFirst(entities, prey) ? '.gathered' : '';
+  return strings.get(`ui.military.one_by_one${gathered}${squads.size === 1 ? '' : '.squads'}`, { n: squads.size, steps: Math.round(behind / 10) * 10 });
 }
 
 const ALERT_RANK: Readonly<Record<Alert, number>> = { calm: 0, watchful: 1, hearth: 2 };

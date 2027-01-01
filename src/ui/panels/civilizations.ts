@@ -165,11 +165,28 @@ export class CivilizationsPanel {
     return requestCandidates(ctx.registry, this.civ(), this.trade(ctx).reputation(this.civ()));
   }
 
-  /** The goods the editor lists: those whose name, as a request names it, contains the filter's text, ignoring case. */
+  /**
+   * The goods the editor lists: those whose name, as a request names it, contains the filter's text, ignoring case; after them
+   * those the civilization brings in a material whose name does ("yew": logs, bows), offered in such a material alone.
+   */
   candidates(ctx: PanelContext): readonly string[] {
     const needle = this.filter.value.toLowerCase();
     const all = this.allCandidates(ctx);
-    return needle === '' ? all : all.filter((id) => requestText(ctx.registry, ctx.strings, { itemType: id }).toLowerCase().includes(needle));
+    if (needle === '') return all;
+    const named = all.filter((id) => this.named(ctx, id));
+    return [...named, ...all.filter((id) => !named.includes(id) && this.filteredMaterials(ctx, id).length > 0)];
+  }
+
+  /** Whether the good's own name, with no material, contains the filter's text. */
+  private named(ctx: PanelContext, id: string): boolean {
+    return requestText(ctx.registry, ctx.strings, { itemType: id }).toLowerCase().includes(this.filter.value.toLowerCase());
+  }
+
+  /** The materials the civilization brings the good in that the filter's text names. */
+  private filteredMaterials(ctx: PanelContext, id: string): string[] {
+    const needle = this.filter.value.toLowerCase();
+    return requestMaterials(ctx.registry, this.civ(), this.trade(ctx).reputation(this.civ()), id)
+      .filter((material): material is string => material !== undefined && requestText(ctx.registry, ctx.strings, { itemType: id, material }).toLowerCase().includes(needle));
   }
 
   /** Opens the requests editor on the first good, with an empty filter. */
@@ -197,9 +214,10 @@ export class CivilizationsPanel {
     return true;
   }
 
-  /** The materials the selected civilization brings the candidate in, `undefined` (any) first. */
+  /** The materials the selected civilization brings the candidate in, `undefined` (any) first; for a good found by its material, those the filter names. */
   candidateMaterials(ctx: PanelContext): (string | undefined)[] {
     const id = this.candidates(ctx)[this.candidate];
+    if (id !== undefined && !this.named(ctx, id)) return this.filteredMaterials(ctx, id);
     return id === undefined ? [undefined] : requestMaterials(ctx.registry, this.civ(), this.trade(ctx).reputation(this.civ()), id);
   }
 

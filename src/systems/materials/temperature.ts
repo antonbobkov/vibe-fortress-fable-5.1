@@ -29,10 +29,11 @@ import {
  * underground, blended into `UNDERGROUND_BASE_C` over `NEAR_SURFACE_DEPTH` levels (truncating),
  * then rising by `DEEP_HEAT_PER_Z` per level below `DEEP_HEAT_START_Z`.
  */
-export function baseTemperature(map: Map3D, i: TileIndex, surfaceC: number): number {
+export function baseTemperature(map: Map3D, i: TileIndex, surfaceC: number, lampLit: (i: TileIndex) => boolean = () => false): number {
   const f = map.flagsAt(i);
   // A skylit tile is lit but covered: only daylight through glass reaches it (`05` § Temperature model).
-  if ((f & TileFlag.Outdoor) !== 0 || (f & (TileFlag.Lit | TileFlag.Skylit)) === TileFlag.Lit) return surfaceC;
+  // A tile that only a glowstone lamp lights is as warm as the dark rock round it: no outside air comes with its light.
+  if ((f & TileFlag.Outdoor) !== 0 || ((f & (TileFlag.Lit | TileFlag.Skylit)) === TileFlag.Lit && !lampLit(i))) return surfaceC;
   const x = map.xOf(i);
   const y = map.yOf(i);
   const z = map.zOf(i);
@@ -42,8 +43,8 @@ export function baseTemperature(map: Map3D, i: TileIndex, surfaceC: number): num
 }
 
 /** `base + tempOverride(i) × 5`. */
-export function temperatureOf(map: Map3D, i: TileIndex, surfaceC: number): number {
-  return baseTemperature(map, i, surfaceC) + ((map.tempOverride[i] ?? 0) as number) * 5;
+export function temperatureOf(map: Map3D, i: TileIndex, surfaceC: number, lampLit?: (i: TileIndex) => boolean): number {
+  return baseTemperature(map, i, surfaceC, lampLit) + ((map.tempOverride[i] ?? 0) as number) * 5;
 }
 
 /** What the override recompute reads besides the map. */

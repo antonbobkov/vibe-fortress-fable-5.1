@@ -16,7 +16,7 @@ import { PRIORITY_DEFAULT } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import type { Rgb } from '@render/palette';
 import type { Rect } from '@render/cellbuffer';
-import { buildTicksOf, inputsOf, LAMP_BUILDING, LAMP_MATERIAL, linksItem, mayBeOfBlocks, onRuleOf, type BuildGhost, type BuildingRow } from '@systems/buildings';
+import { buildTicksOf, inputsOf, isLamp, LAMP_BUILDING, LAMP_MATERIAL, linksItem, mayBeOfBlocks, onRuleOf, type BuildGhost, type BuildingRow } from '@systems/buildings';
 import type { StudyRow, StudyView, WorkshopsReader } from '@systems/workshops';
 import { keptDressings } from '@systems/health/supplies';
 import type { Registry } from '@core/registry';
@@ -965,7 +965,9 @@ export class BuildTool {
   /** The building's name as the status bar says it ("Door"). */
   name(ctx: PanelContext): string {
     const row = this.current(ctx);
-    return row === undefined ? '' : capitalize(row.name);
+    if (row === undefined) return '';
+    const lamp = row.id === LAMP_BUILDING && isLamp(row.id, ctx.registry.table<{ id: string }>('materials').byIndex(this.material(ctx))?.id);
+    return lamp ? ctx.strings.get('ui.build.lamp') : capitalize(row.name);
   }
 
   /** The reason as the status bar says it ("needs a floor"). */

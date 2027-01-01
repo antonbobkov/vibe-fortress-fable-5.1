@@ -107,7 +107,8 @@ export class MagicSystem extends BaseSystem<MagicStateV1> implements MagicHost, 
       ctx.register.announcement('Mishap', { severity, stringKey: `announce.mishap_${kind}`, oneOf: { field: 'kind', values: [kind] } });
     }
     ctx.register.announcement('FirstRunecaster', { severity: 'note', stringKey: 'announce.first_runecaster' });
-    // 12 emits a setting; only a masterwork one is told.
+    // 12 emits a setting: months of rune vials went into it, so each is told, and a masterwork one in its own words.
+    ctx.register.announcement('StoneSet', { severity: 'note', stringKey: 'announce.stone_set.plain', oneOf: { field: 'tier', values: [0, 1, 2, 3, 4] } });
     ctx.register.announcement('StoneSet', { severity: 'note', stringKey: 'announce.stone_set', oneOf: { field: 'tier', values: [5] } });
     ctx.register.announcement('RuneSpent', { severity: 'note', stringKey: 'announce.rune_spent' });
     ctx.register.announcement('SpellCast', { severity: 'alert', stringKey: 'announce.firebloom_burned', oneOf: { field: 'burned', values: [true] } });
