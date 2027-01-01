@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
+import { C } from '@core/components';
 import { TileFlag } from '@core/map3d';
 import type { CalendarReader, ReaderSet } from '@core/readers';
 import type { GameEvent } from '@core/events';
@@ -54,7 +55,7 @@ function setup(seed: string) {
   };
   const blow = (foe: EntityId, ours: EntityId) => ({ type: 'AttackResolved', attackerId: foe, defenderId: ours, part: 0, damageType: 'cut', amount: 1, outcome: 'hit' });
   const died = (id: EntityId, killerId: EntityId) => ({ type: 'CreatureDied', id, cause: 'killed', killerId, killerName: 'blind stalker', tile: w.index(20, 20, Z), species: w.game.registry.table('creatures').index('dwarf'), name: 'Somebody Stone', faction: 'fortress' });
-  return { w, screen, state, clock, guards, miner, far, beast, stops, blow, died };
+  return { w, squadId, screen, state, clock, guards, miner, far, beast, stops, blow, died };
 }
 
 describe('T-1889 one stop for a fight', () => {
@@ -127,6 +128,25 @@ describe('T-1889 one stop for a fight', () => {
     expect(f.stops(f.blow(beast, f.guards[0] as EntityId))).toBe(true);
   });
 
+  it('who keeps the post while the rest are out for a beast by themselves is a guard there, and who goes is none', () => {
+    const f = setup('t1889-keepers');
+    const ent = f.w.game.world.entities;
+    const goer = f.guards[3] as EntityId;
+    for (const [type, slot] of [['spear', 'weapon'], ['mail_shirt', 'body']] as const) {
+      const item = f.w.spawnItem(type, 'steel', f.w.movement.tileOf(goer));
+      f.w.items.attachToCarrier(item, goer);
+      if (slot === 'weapon') ent.get(goer, C.Equipment)!.weapon = item;
+      else ent.get(goer, C.Equipment)!.armor[slot] = item;
+    }
+    const bear = f.w.spawnCreature('bear', f.w.index(60, 20, Z), 'wild');
+    ent.get(f.squadId, C.Squad)!.orders = [{ kind: 'kill', targetId: bear, unasked: true }];
+    expect(f.stops(f.blow(f.beast(20, 21), f.guards[0] as EntityId))).toBe(false);
+    expect(f.stops(f.died(f.guards[0] as EntityId, bear))).toBe(true);
+    const g = setup('t1889-ordered');
+    g.w.game.world.entities.get(g.squadId, C.Squad)!.orders = [{ kind: 'kill', targetId: g.w.spawnCreature('bear', g.w.index(60, 20, Z), 'wild') }];
+    expect(g.stops(g.blow(g.beast(20, 21), g.guards[0] as EntityId))).toBe(true);
+  });
+
   it('the player\'s own settings hold: no stop with auto-pause on danger off, and one for the guards with auto-pause on alerts on', () => {
     const f = setup('t1889-settings');
     f.screen.settings.autoPauseDanger = false;
@@ -183,6 +203,15 @@ describe('T-1889 one stop for a fight', () => {
     f.clock.tick += 1300;
     f.screen.settings.autoPauseDanger = false;
     expect(f.stops(breaks(0, maw))).toBe(false);
+  });
+
+  it('after a load the next door that the same one breaks stops the game again: what was told is not saved', () => {
+    const f = setup('t1889-door-load');
+    const maw = f.w.spawnCreature('hollow_maw', f.w.index(70, 61, Z), 'deep');
+    const breaks = (k: number) => ({ type: 'HollowAtDoor', how: 'breaks', ids: [maw], doorId: 900 + k, tile: f.w.index(30 + 10 * k, 30, Z), material: 'granite', ticks: 2400 });
+    expect([f.stops(breaks(0)), f.stops(breaks(1))]).toEqual([true, false]);
+    f.screen.log.reset();
+    expect([f.stops(breaks(2)), f.stops(breaks(3))]).toEqual([true, false]);
   });
 
   it('the Hollow Maw has an article of its own', () => {

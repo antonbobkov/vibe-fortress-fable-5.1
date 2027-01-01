@@ -212,7 +212,7 @@ export function stepBeastAid(ctx: TickContext, alert: Alert, targets: TargetMana
       const kills: Kill[] = beasts.filter((b) => squad.members.some((m) => walksTo(ctx.readers, entities, m, tileOf(ctx, m), tileOf(ctx, b)))).map((targetId) => ({ kind: 'kill', targetId, unasked: true }));
       if (kills.length === 0) continue;
       squad.orders = [...kills, ...squad.orders];
-      squad.beastAid = { beasts: kills.map((k) => k.targetId), since: ctx.tick };
+      squad.beastAid = { beasts: kills.map((k) => k.targetId), since: ctx.tick, ...(kills.length > 1 ? { pack: true as const } : {}) };
       ctx.emit({ type: 'SquadOrderIssued', squadId, order: kills[0] });
       ctx.emit({ type: 'SquadGoesForBeast', squadId, dwarfId: who, targetId: kills[0]?.targetId, tile: tileOf(ctx, who) });
     }
