@@ -3331,7 +3331,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.animals.train': 'train',
   'ui.animals.sell': 'to the depot',
   'ui.animals.train_prompt': 'Train:',
-  'ui.animals.train_all': '[S-Enter] train all {n}',
+  'ui.animals.train_all': '[Shift+Enter] train all {n}',
   'ui.animals.war': 'War',
   'ui.animals.hunting': 'Hunting',
   'ui.animals.trained_war': 'war',

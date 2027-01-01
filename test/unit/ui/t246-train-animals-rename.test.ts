@@ -92,7 +92,7 @@ describe('T-246 training an animal and renaming the fortress have a UI', () => {
       draw();
       screen.key(press('T', { shift: true }));
       const drawn = draw();
-      expect(drawn).toContain('[S-Enter] train all 3');
+      expect(drawn).toContain('[Shift+Enter] train all 3');
       expect(screen.key(press('Enter', { shift: true }))).toBe(true);
       expect(sent).toEqual(dogs.map((animalId) => ({ type: 'TrainAnimal', animalId, kind: 'war' })));
       expect(screen.animals.trainChoice).toBeNull();
@@ -122,7 +122,7 @@ describe('T-246 training an animal and renaming the fortress have a UI', () => {
       screen.openPanel('animals');
       screen.key(press('T', { shift: true }));
       const s = surface(80, 42); screen.draw(s);
-      expect(s.lines().join('\n')).not.toContain('S-Enter');
+      expect(s.lines().join('\n')).not.toContain('Shift+Enter');
       screen.key(press('Enter', { shift: true }));
       expect(sent).toEqual([{ type: 'TrainAnimal', animalId: dog, kind: 'war' }]);
     });
