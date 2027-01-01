@@ -106,6 +106,8 @@ export interface SaveOptions {
   readonly playTimeSeconds?: number;
   readonly thumbnail?: SaveThumbnail;
   readonly compress?: Compressor;
+  /** The release of the page that saves (the header's `release`); none for a build without a number. */
+  readonly release?: number;
 }
 
 const GRIDS: readonly ('kind' | 'material' | 'fluid' | 'designation' | 'flags' | 'tempOverride')[] = [
@@ -259,7 +261,7 @@ function* systemsPieces(game: HeadlessGame, never: Set<unknown>): Generator<stri
 export function gameHeader(
   game: HeadlessGame,
   kind: SaveKind,
-  extras: { readonly playTimeSeconds?: number; readonly thumbnail?: SaveThumbnail; readonly end?: SaveEnd } = {},
+  extras: { readonly playTimeSeconds?: number; readonly thumbnail?: SaveThumbnail; readonly end?: SaveEnd; readonly release?: number } = {},
 ): Omit<SaveHeader, 'formatVersion' | 'compressed'> {
   const world = game.world;
   const calendar = world.calendar;
@@ -279,6 +281,7 @@ export function gameHeader(
     kind,
     ...(world.fortress.testing === true ? { testing: true } : {}),
     ...(kind === 'final' && extras.end !== undefined ? { end: extras.end } : {}),
+    ...(extras.release === undefined ? {} : { release: extras.release }),
   };
 }
 

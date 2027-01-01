@@ -28,6 +28,8 @@ export default defineConfig({
     timeout: 120_000,
   }, {
     command: 'npm run build:test && npm run preview -- --host 127.0.0.1 --port 5175 --strictPort',
+    // As the site's own build, it has a release's number (test/e2e/later-release.spec.ts).
+    env: { DEEPHOLM_RELEASE: '1700000001' },
     url: 'http://127.0.0.1:5175',
     reuseExistingServer: false,
     timeout: 120_000,

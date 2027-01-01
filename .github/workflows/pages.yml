@@ -35,10 +35,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: master
+          # The whole history, without the files of old commits: the release's number is read from it.
+          fetch-depth: 0
+          filter: blob:none
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      # docs/04-implementation/save-format.md § Releases: saves carry it. It fails rather than publish an older release over a later one.
+      - name: The release's number
+        run: |
+          number=$(node scripts/release-number.mjs --after "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/")
+          echo "release $number"
+          echo "DEEPHOLM_RELEASE=$number" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run build
       - name: Is there a daily branch

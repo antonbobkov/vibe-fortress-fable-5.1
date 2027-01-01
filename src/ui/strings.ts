@@ -314,6 +314,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.part.graphics.newer': 'The graphics have not come: a newer release of the game is out. The game is drawn in glyphs until the page is loaded again.',
   'ui.part.graphics.broken': 'The graphics have not come. The game is drawn in glyphs; the display key tries again, and loading the page again may help.',
   'ui.part.save_first': 'Save before you load the page again.',
+  'ui.part.newer_out': 'A newer version of the game is out. Save, then load the page again.',
   // The playground (24 § Playground): its menu, its status line and what it does not do.
   'ui.playground.title': 'Playground',
   'ui.playground.subtitle': 'build and dig at once, for free, with no creatures',

@@ -41,7 +41,8 @@ import type { IsoMapView } from '@render/iso/map-view-iso';
 import { type GraphicalUiPainter, SHIFT_SIGN } from '@ui/graphical/painter';
 import { graphicsKit, loadGraphics, type GraphicsKit } from '@app/graphics-slot';
 import { inSlices, type Pace, seen } from '@app/slices';
-import { PartError, troubleNow, type Trouble } from '@app/parts';
+import { PartError, siteRelease, troubleNow, type Trouble } from '@app/parts';
+import { ReleaseWatch } from '@app/release';
 import type { Front } from '@app/front';
 import { FIGHT_REST_MS, FightRunner } from '@app/fight-runner';
 import { SortieTrials } from '@app/sortie-record';
@@ -55,6 +56,7 @@ import {
   SaveManager,
   autoSaveId,
   autoSaveSlot,
+  writeInto,
   exportFileName,
   manualSaveId,
   slugify,
@@ -160,6 +162,8 @@ export interface GameOptions {
   readonly settingsStore?: SettingsStore;
   /** Whether the site has a newer release than this page (`troubleNow`), asked when a save does not open; not known without it. */
   readonly siteNow?: () => Promise<Trouble>;
+  /** The release the site has now (`siteRelease`), asked seldom while a hall is open; never without it. */
+  readonly siteRelease?: () => Promise<number | null>;
   /** The saved embark loadouts (`02` § Loadouts); a store without storage when none is given. */
   readonly loadouts?: LoadoutStore;
   readonly legends?: LegendStore;
@@ -191,6 +195,9 @@ const START_Z = 32;
 
 /** The built-in fortress screen of the stack (its keys and drawing live on {@link Game}). */
 const FORTRESS = 'fortress' as const;
+
+/** Log lines about the page and not the hall: a save does not keep them. */
+const PAGE_LINES: ReadonlySet<string> = new Set(['ui.part.newer_out', 'ui.part.save_first']);
 
 /** Settings the game keeps for itself, not switched by the player: changing them makes no sound (26 § Interface sounds). */
 const UNHEARD_SETTINGS: ReadonlySet<string> = new Set(['introSeen', 'tutorialOffered', 'embarkPreset', 'interfaceSizeReset']);
@@ -316,6 +323,7 @@ export class Game {
   private lastSurface: Surface | null = null;
   private readonly saves: SaveManager | null;
   private readonly siteNow: (() => Promise<Trouble>) | null;
+  private readonly releases: ReleaseWatch;
   private readonly files: FileBridge | null;
   /** The season an autosave is owed for, taken after the tick that announced it (D-083). */
   private autosaveDue: { year: number; season: number } | null = null;
@@ -399,6 +407,7 @@ export class Game {
     this.theme = themeOf(this.palette);
     this.saves = options.saves ?? null;
     this.siteNow = options.siteNow ?? null;
+    this.releases = new ReleaseWatch(this.saves?.release ?? null, options.siteRelease ?? (() => Promise.resolve(null)));
     this.settingsStore = options.settingsStore ?? null;
     this.loadouts = options.loadouts ?? new LoadoutStore(null);
     this.legends = options.legends ?? null;
@@ -899,7 +908,7 @@ export class Game {
         this.graphicsTrouble = { why, text };
         this.note('danger', text);
         // A line of its own: the strip cuts a long one short, and this is the half that matters.
-        if (why !== 'offline' && this.host.started) this.note('danger', this.strings.get('ui.part.save_first'));
+        if (why !== 'offline' && this.host.started) this.note('danger', this.strings.get('ui.part.save_first'), 'ui.part.save_first');
         this.render();
       },
     );
@@ -1115,9 +1124,9 @@ export class Game {
     return this.host.readers.calendar.tick > this.savedAtTick();
   }
 
-  private note(severity: 'note' | 'alert' | 'danger', text: string): void {
+  private note(severity: 'note' | 'alert' | 'danger', text: string, key?: string): void {
     if (!this.host.started) return;
-    this.fortress.log.append(severity, text, this.host.readers.calendar.tick);
+    this.fortress.log.append(severity, text, this.host.readers.calendar.tick, undefined, undefined, key);
   }
 
   /** Called after every tick: the autosave and rolling snapshot a `SeasonChanged` asked for. */
@@ -1133,16 +1142,17 @@ export class Game {
     const snapshotPromise = blobs[0] as Promise<Uint8Array>;
     if (auto) {
       const own = autoSaveId(due.year, due.season);
+      const hall = { seed: this.host.world.seed, fortress: this.host.world.fortress.name };
       // Another hall may have an autosave of the same season of the same year, which stays.
-      void this.saveAs('auto', autoSaveSlot(saves, own, { seed: this.host.world.seed, fortress: this.host.world.fortress.name }), undefined, blobs[1]);
+      void this.saveAs('auto', () => autoSaveSlot(saves, own, hall), undefined, blobs[1]);
     }
     const saved = this.savedNow();
     void this.track(
       (async (): Promise<void> => {
-        const id = await rollSnapshots(saves, keep);
         const blob = await snapshotPromise;
+        let id: string;
         try {
-          await saves.write(id, blob);
+          id = await writeInto(saves, () => rollSnapshots(saves, keep), blob);
         } catch (error) {
           if (this.isQuotaError(error)) {
             this.handleQuotaError(blob);
@@ -1329,16 +1339,17 @@ export class Game {
     return { cols: THUMBNAIL_COLS, rows: THUMBNAIL_ROWS, cells: bytesToBase64(bytes) };
   }
 
-  /** What a save has besides the game: the screen's own section, the time played and the picture. */
-  private savedBeside(): { ui: SaveSection; playTimeSeconds: number; thumbnail: SaveThumbnail } {
-    return { ui: this.uiSection(), playTimeSeconds: this.playTimeSeconds(), thumbnail: this.thumbnail() };
+  /** What a save has besides the game: the screen's own section, the time played, the picture and the page's release. */
+  private savedBeside(): { ui: SaveSection; playTimeSeconds: number; thumbnail: SaveThumbnail; release?: number } {
+    const release = this.saves?.release ?? null;
+    return { ui: this.uiSection(), playTimeSeconds: this.playTimeSeconds(), thumbnail: this.thumbnail(), ...(release === null ? {} : { release }) };
   }
 
   /**
-   * Save the running game under `id`, or `taken`, one of it taken just now. Its sections are taken between ticks;
+   * Save the running game under `id`, or the one it gives once the save is made, or `taken`, one of it taken just now. Its sections are taken between ticks;
    * compression and storage follow. An autosave keeps the four most recent autosaves (`persistence.md`).
    */
-  saveAs(kind: SaveKind, id: string | Promise<string>, end?: SaveEnd, taken?: Promise<Uint8Array>): Promise<void> {
+  saveAs(kind: SaveKind, id: string | Promise<string> | (() => Promise<string>), end?: SaveEnd, taken?: Promise<Uint8Array>): Promise<void> {
     const saves = this.saves;
     // 24 § Playground: a playground is never saved; the save keys say so.
     if (this.host.started && this.host.playground !== null) {
@@ -1359,9 +1370,10 @@ export class Game {
     return this.track(
       (async (): Promise<void> => {
         const data = await blob;
-        const to = await id;
+        let to: string;
         try {
-          await saves.write(to, data);
+          if (typeof id === 'function') to = await writeInto(saves, id, data);
+          else await saves.write(to = await id, data);
         } catch (error) {
           if (this.isQuotaError(error)) {
             this.handleQuotaError(data);
@@ -1685,6 +1697,7 @@ export class Game {
             this.loadFault('alert', this.strings.get('ui.load.unreadable_save'));
             return;
           }
+          saves.checkRelease(blob);
           await this.working(this.strings.get('ui.busy.load'));
           const loaded = await this.host.load(blob);
           this.busy = null;
@@ -1702,7 +1715,7 @@ export class Game {
           if (row !== undefined && !newer && error instanceof WordedError) this.listing[at] = { ...row, unreadable: reason };
           this.loadFault('danger', this.strings.get('ui.load.failed', { reason }));
           // The page is to be loaded again, and there is a hall in it.
-          if (newer && this.host.started && !this.host.viewOnly) this.note('danger', this.strings.get('ui.part.save_first'));
+          if (newer && this.host.started && !this.host.viewOnly) this.note('danger', this.strings.get('ui.part.save_first'), 'ui.part.save_first');
         }
       })(),
     );
@@ -1861,6 +1874,7 @@ export class Game {
   async importBlob(blob: Uint8Array): Promise<string> {
     const saves = this.saves;
     if (saves === null) throw new WordedError('no save store', 'ui.load.error.no_store');
+    saves.checkRelease(blob);
     await validateImport(blob, this.registry);
     const id = manualSaveId(Date.now());
     await saves.write(id, blob);
@@ -1975,7 +1989,7 @@ export class Game {
 
   /** The `ui` save section (`save-format.md` § Sections; `system-state.md` § UiState). */
   uiSection(): SaveSection {
-    return jsonSection('ui', toSaved(this.ui, this.fortress.log.lines));
+    return jsonSection('ui', toSaved(this.ui, this.fortress.log.lines.filter((line) => !PAGE_LINES.has(line.key ?? ''))));
   }
 
   // ---------- the screens outside the fortress (T-M1-12) ----------
@@ -2322,6 +2336,18 @@ export class Game {
     this.busy = message;
     this.render();
     await seen();
+  }
+
+  /**
+   * Once a frame: a player in a hall is told once of each newer release of the site, for a page that stays open stays as it
+   * is (`persistence.md` § A page left open over a release). Not in a fight, and not where nothing can be saved.
+   */
+  updateRelease(nowMs: number, hidden: boolean): void {
+    if (hidden) return;
+    const good = (): boolean => this.stack[0] === FORTRESS && this.host.started && !this.host.viewOnly && this.host.playground === null && !this.fortress.inFight();
+    if (!this.releases.look(nowMs, good)) return;
+    this.note('note', this.strings.get('ui.part.newer_out'), 'ui.part.newer_out');
+    this.render();
   }
 
   /** Once a frame: the world map, while it is on top, looks closer at the site its cursor rests on. */
@@ -3207,6 +3233,7 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     legends: new LegendStore(storage),
     settingsStore: new SettingsStore(storage),
     siteNow: troubleNow,
+    siteRelease: () => siteRelease(),
     loadouts: new LoadoutStore(storage),
     files: browserFiles(document),
     // 23 § Animation: a test build draws as with Reduced motion (e2e and screenshots).
@@ -3303,6 +3330,7 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     game.updateSounds();
     game.updateAmbience();
     game.updateSiteLook(nowMs, hidden);
+    game.updateRelease(nowMs, hidden);
     game.drawArtAhead(began, hidden);
   });
 
