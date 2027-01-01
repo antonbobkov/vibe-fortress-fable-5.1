@@ -31,7 +31,7 @@ Whichever it is: nobody takes a job beside water that holds a beast which has ki
 
 Way 3. The rules are in 16 § Squads (A beast at one of ours), 08 § A dwarf in danger and 11 § Where one of us fell; the code in `combat/beast-aid.ts`, `animals/forage.ts` and `jobs/death-place.ts`.
 
-- The nearest squad on duty, not on hold, within 45 steps of the one attacked goes by itself and comes back. It does not go in a raid, siege or alert, through a locked door, or where nobody can come at the beast: then it goes home after an hour and is not called to that beast again the same day.
+- The nearest squad on duty, not on hold, whose post is within 30 tiles and 45 steps of walk of the one attacked goes by itself and comes back. It does not go in a raid, siege or alert, through a locked door, or where nobody can come at the beast: then it goes home after an hour and is not called to that beast again for half a day.
 - The clock stops once for a beast close to one of ours outdoors when no squad will go, and once more after it has drawn blood. The line says which squad will go, or which stands near on hold.
 - Nobody takes work within two tiles of deep water for a day after a beast of that water has killed there, while it is about.
 

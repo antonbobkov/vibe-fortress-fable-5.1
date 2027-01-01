@@ -37,12 +37,13 @@ All three, with these limits (16 § Squads, Gathering first; `combat/gather.ts`)
 
 ## Measured
 
-`t1902_gather_arena`, 300 fights a row, paired with the old rule (runs 53072850679, 53075630447). `cave` is the site of T-1902, a short way in; `far` is new, a winding way of some 90 steps, with members who come late. Dead of ours:
+`t1902_gather_arena`, 300 fights a row, paired with the old rule (runs 53072850679, 53075630447, 53078329330). `cave` is the site of T-1902, a short way in; `far` is new, a winding way of some 90 steps, with members who come late. Dead of ours:
 
 | Fight | Before | Now | Difference |
 |---|---|---|---|
 | far, ten in iron, troll, four late | 0.42 | 0.21 | -0.21 ± 0.07 |
 | far, ten in iron, troll, nobody late | 0.36 | 0.14 | -0.22 ± 0.06 |
+| far, ten in iron, troll, two late | 0.38 | 0.15 | -0.23 ± 0.06 |
 | far, five in iron, troll, two late | 0.71 | 0.62 | -0.09 ± 0.06 |
 | far, three with spears, two crawlers, one late | 1.46 | 1.40 | -0.06 ± 0.06 |
 | far, ten in iron, four crawlers, four late | 0.00 | 0.00 | none |
@@ -52,7 +53,7 @@ All three, with these limits (16 § Squads, Gathering first; `combat/gather.ts`)
 
 - On the long way the rule helps, on the short one it changes nothing; the gain of T-1902 (1.24) is kept.
 - **Which part helps** (the rules added one after another, so each is measured on top of those before it, and not alone):
-  - two thirds instead of all: nothing shown (-0.06 ± 0.06, +0.01 ± 0.02 and none); on the short way the fight of ten ends some 30 ticks sooner;
+  - two thirds instead of all: nothing shown (-0.06 ± 0.06, +0.01 ± 0.02 and none; and with the other rules on, 0.13 dead when all must be there and 0.15 when two thirds are enough); on the short way the fight of ten ends some 30 ticks sooner;
   - the walk as one, only for a party that was enough: nothing shown;
   - the walk as one for those left when the time is out too: five in iron -0.09 ± 0.07, ten with late ones -0.06 ± 0.06, three with spears -0.06 ± 0.06;
   - meal and bed put off until the creature is dead: ten in iron -0.16 ± 0.06 and -0.17 ± 0.07, the largest part; nothing for three and five.
