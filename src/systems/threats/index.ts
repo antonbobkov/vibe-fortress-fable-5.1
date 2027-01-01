@@ -420,6 +420,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       () => markedOut(this.beasts, ctx.readers, ctx.world),
       () => beastAfterHerd(this.beasts, ctx.world.entities, ctx.world.calendar.tick, ctx.registry),
       () => openHall.way(ctx.world.calendar.tick),
+      () => openHall.frontDoor(ctx.world.calendar.tick),
       () => ({ owed: this.owed.map(({ place, notBefore }) => ({ place, notBefore })), ...(this.lull === undefined || this.lull.until <= ctx.world.calendar.tick ? {} : { lull: { ...this.lull } }), ...(this.siegeRest === undefined || this.siegeRest <= ctx.world.calendar.tick ? {} : { rest: this.siegeRest }), ifTaken: (tick) => quietUntil(this.taken, this.lull?.until, tick) }),
       this.keepOutReader(ctx),
     );

@@ -77,6 +77,16 @@ describe('T-176 invariant checker controls', () => {
     expect([found(3), found(3, road), found(7, road)]).toEqual([['party.loiter-past-limit'], [], ['party.loiter-past-limit']]);
   });
 
+  it('reports a caravan that is here for more than twenty days', () => {
+    const { w } = fixture();
+    const { entities } = w.game.world;
+    entities.add(entities.create('party'), C.Party, { civ: 'mountainhome', purpose: 'caravan', members: [], leaderId: 0, state: 'wait', goalTile: 0, goalEntity: 0, arrivedTick: 0, stateSince: 0, loot: [], edge: 'n', size: 1, morale: 90 } as never);
+    const found = (): boolean => checkInvariants(w.game).some((f) => f.inv === 'caravan.present-over-20d');
+    expect(found()).toBe(false);
+    w.game.world.calendar.setTick(w.tick + 21 * TICKS_PER_DAY);
+    expect(found()).toBe(true);
+  });
+
   it('detects an actually unchanged dwarf after two days', () => {
     const w = scriptedIdle(false);
     const findings: Finding[] = [];

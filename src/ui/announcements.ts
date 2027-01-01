@@ -35,6 +35,7 @@ import { tierOf } from '@systems/morale/mood';
 import { IMMIGRATION_SPIRIT_MIN, POPULATION_CAP_MIN } from '@systems/immigration/constants';
 import { HOSPITAL_ALERT_DWARVES } from '@systems/health/constants';
 import { barrowLineParams, toldByBarrow } from './barrows';
+import { hallCanWork } from './hall-can-work';
 import { noDressingToBeHad } from './hospital';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { cavernOver } from '@systems/terrain/api';
@@ -66,7 +67,7 @@ import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
 import { BEAST_PURPOSE, beastGoneText, beastName, beastTookText } from './beast-lines';
 import { aimWarned } from './aim-lines';
-import { aboutTime } from './hollow-lines';
+import { aboutTime, atVein } from './hollow-lines';
 import { bringing, calmTail, helpTail, civAdjective, civWords, faceWords, beastTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, tunnelLeftOpen, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { wreckSaid } from './wreck-lines';
 import { baySaid } from './bay-lines';
@@ -110,7 +111,7 @@ import { missileOf } from '@systems/combat/mishap';
 import { fortressLabels, reachesFortress } from './cavern-reach';
 import { cageArtifacts } from './full-cages';
 import { noCageFor, spentTraps } from './spent-traps';
-import { woundedWait } from './wounded-wait';
+import { cureTodo, woundedWait } from './wounded-wait';
 import { coffinBefore, coffinLack, coffinReached, stairsCut } from './seal-check';
 import { hearthForNothing } from './status';
 import type { Strings } from './strings';
@@ -235,7 +236,7 @@ interface Engagement {
   readonly foes: Fighter[];
   last: number;
   /** Where a cavern or Deep foe has fought, the halls before a cavern: the line is a danger line in the words of that place. '' without one. */
-  where: '' | 'cavern' | 'halls';
+  where: '' | 'cavern' | 'vein' | 'halls';
   /** The cavern of it (`where` cavern). */
   cavern: number;
   /** What follows the fighters: where a foe on another level stands, the Calm tail, and how to send help. */
@@ -1766,6 +1767,7 @@ export class AnnouncementLog {
         key = `announce.infection.${care.how}`;
         params['n'] = care.n;
         params['cure'] = itemName(this.registry, this.strings, care.item);
+        if (care.how === 'no_cure') params['todo'] = cureTodo({ readers, registry: this.registry, strings: this.strings });
       }
     }
     // 12 § Registrations: the order the missing input holds up (T-1641).
@@ -1788,7 +1790,9 @@ export class AnnouncementLog {
     // 27: who of ours is out and does not know of it.
     const abroad = event.type === 'ThreatWarning' ? awayWarned({ readers, registry: this.registry, strings: this.strings }) : null;
     const tail = own === null ? abroad : abroad === null ? own : `${abroad} ${own}`;
-    const text = tail === null ? said : `${said} ${tail}`;
+    // 18 § Stealth: an ambush comes with no warning, so the door that locks on alert is not locked.
+    const door = event.type === 'AmbushSprung' && readers.has('18') && readers.of<ThreatsReader>('18').openFrontDoor() !== 0 ? `${this.strings.get('announce.ambush_sprung.door_open')} ` : '';
+    const text = tail === null ? `${said} ${door}`.trimEnd() : `${said} ${door}${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
     const pet = event.type === 'PetAdopted' && typeof fields['animalId'] === 'number' ? fields['animalId'] : undefined;
@@ -2069,7 +2073,7 @@ export class AnnouncementLog {
    */
   engage(event: GameEvent, readers: ReaderSet, tick: number): Announced | null {
     const fields = event as unknown as Record<string, unknown>;
-    if (event.type === 'CreatureDied') this.fighterFell(Number(fields['id']));
+    if (event.type === 'CreatureDied') this.fighterFell(Number(fields['id']), tick);
     if (event.type !== 'AttackResolved') return null;
     const attacker = fields['attackerId'];
     const defender = fields['defenderId'];
@@ -2118,7 +2122,7 @@ export class AnnouncementLog {
     let turned = false;
     if (fight.where !== 'halls' && focus !== undefined && fight.foes.some((f) => f.deep)) {
       const cavern = cavernOver(readers.map, focus);
-      const where = inHalls(readers, focus) ? 'halls' : cavern !== 0 ? 'cavern' : fight.where;
+      const where = atVein(readers, focus) ? 'vein' : inHalls(readers, focus) ? 'halls' : cavern !== 0 ? 'cavern' : fight.where;
       turned = where !== fight.where;
       fight.where = where;
       if (cavern !== 0) fight.cavern = cavern;
@@ -2186,9 +2190,10 @@ export class AnnouncementLog {
       ?? late.filter((f) => f.foes.some((x) => x.id === killer) || (party !== 0 && f.parties.has(party))).pop() ?? late.pop())?.fight ?? null;
   }
 
-  /** One of the open engagement has died: its line counts the living and names the dead (T-1783). */
-  private fighterFell(id: number): void {
+  /** One of an engagement of the last day has died: its line counts the living and names the dead (T-1783). An older line keeps its words: that fight is over. */
+  private fighterFell(id: number, tick: number): void {
     for (const fight of this.engagements) {
+      if (tick - fight.last > FIGHT_QUIET_TICKS) continue;
       const fighter = [...fight.ours, ...fight.foes].find((f) => f.id === id);
       if (fighter === undefined) continue;
       fighter.fallen = true;
@@ -2233,7 +2238,7 @@ export class AnnouncementLog {
     const said = ours.length === 0
       ? this.say(`announce.engagement.${fight.where === '' ? 'over' : fight.where}.${fight.where === '' ? many(dead) : many(foes)}_none`, { ...params, fallen: this.fightersText(dead) })
       : fight.where === 'halls' ? this.say(`announce.engagement.halls.${many(foes)}_${many(ours)}`, { ...params, ours: capitalize(params.ours) })
-        : fight.where === 'cavern' ? this.say(`announce.engagement.cavern.${many(foes)}`, params)
+        : fight.where !== '' ? this.say(`announce.engagement.${fight.where}.${many(foes)}`, params)
           : this.say(`announce.engagement.${many(ours)}`, params);
     const fallen = dead.length === 0 || (ours.length === 0 && fight.where === '') ? ''
       : capitalize(this.strings.get(`announce.engagement.fallen.${many(dead)}`, { fallen: this.fightersText(dead) }));
@@ -3677,6 +3682,14 @@ export class AnnouncementLog {
     if (said === undefined || said.key === 'announce.alert_still_up' || dayIndexOf(tick) - dayIndexOf(said.tick) !== 1) return null;
     const line = this.append('alert', this.strings.get('announce.alert_still_up'), tick, undefined, undefined, 'announce.alert_still_up');
     return { line, severity: 'alert', focus: undefined };
+  }
+
+  /** 18 § Player-facing behavior, The hall can work ({@link hallCanWork}): asked each game hour, said once of a party that waits. */
+  hallCanWorkAlert(readers: ReaderSet, tick: number): Announced | null {
+    const key = 'announce.hall_can_work';
+    const party = hallCanWork(readers);
+    if (party === null || this.lines.some((line) => line.key === key && line.tick >= party.arrivedTick)) return null;
+    return { line: this.append('alert', this.strings.get(key), tick, undefined, undefined, key), severity: 'alert', focus: undefined };
   }
 
   /** 17 § Player-facing behavior, the wounded who wait ({@link woundedWait}): the caller asks once a day, on `DayPassed`. A standing alert: it folds by day. */

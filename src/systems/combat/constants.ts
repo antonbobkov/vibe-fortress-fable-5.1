@@ -102,6 +102,15 @@ export const GO_ROUND_STEPS = 8;
 /** § Squads, going together: the longest the first within sight of a kill order's creature wait for the others; twice that while one is walking there (*unmeasured*). */
 export const MUSTER_WAIT_TICKS = 200;
 
+/** § Squads, gathering first: the longest a party waits at its meeting place for the last of it. */
+export const GATHER_WAIT_TICKS = 300;
+/** Gathering first: how near the meeting place, on its level, one counts as there. */
+export const GATHER_TILES = 5;
+/** Gathering first: the longest way to a post or a barracks at which a party meets there (*unmeasured*). */
+export const GATHER_STEPS = 48;
+/** Gathering first: the most tiles looked over for the first door on the way. */
+export const GATHER_DOOR_NODES = 40_000;
+
 /** § Squads, the end of a stair: how near a stair's end a soldier on his way over it is held there (*unmeasured*). */
 export const STAIR_END_TILES = 8;
 /** The end of a stair: how many levels off on the stair a foe is heard (*unmeasured*). */

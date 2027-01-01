@@ -14,7 +14,7 @@ import type { TradeReader } from '@systems/trade';
 import type { TerrainReader, VaultSeen } from '@systems/terrain';
 import { CAVERN_BANDS } from '@systems/terrain/api';
 import type { FarShore } from '@systems/terrain/far-shore';
-import { farShorePrice, paleFrom } from '../great-moments';
+import { farShorePrice, overMagma, paleFrom } from '../great-moments';
 import { keepOutView, onlyBelow } from '../keep-out';
 import type { Surface } from '../surface';
 import { bar, button, label, scrolledBody, scrollKey, scrollView, separator, wrapHang, wrapLabel, type ScrollView } from '../widgets';
@@ -33,7 +33,8 @@ import { spentTraps } from '../spent-traps';
 import { placeWords } from '../sorties/words';
 import { standsInRooms } from './look-artifact';
 import { dayWords } from './look-lingerer';
-import { hollowDoorLines } from '../hollow-lines';
+import { hallCanWork } from '../hall-can-work';
+import { atVein, hollowDoorLines } from '../hollow-lines';
 import { bonecallerLines, breakerLines, breakersAtWork, captainArtifacts, comingArtifact, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
 import { aimComing, aimHere, callToAnswer } from '../aim-lines';
 import { frostLines, waitLines, wreckLines } from '../wreck-lines';
@@ -44,7 +45,6 @@ import { moraleOf } from '@systems/threats/morale';
 import { markPortrait } from '../graphical/portraits';
 import { creatureNameOf } from '../creature-name';
 import { fortressLabels, reachesFortress } from '../cavern-reach';
-import { HOLLOW_AT_VEIN_RADIUS } from '../constants';
 
 /** The Deep's line under its gauge, by level (18 § The Deep): `ui.threats.deep_quote.<level>`, the last for every level above. */
 export function deepQuote(level: number, strings: Strings): string {
@@ -211,7 +211,7 @@ export function farShoreText(ctx: PanelContext, threats: ThreatsReader | null, f
     return n === 1 ? withArticle(ctx.strings, (row?.name ?? '').toLowerCase()) : `${n} ${row === undefined ? '' : speciesPlural(row)}`;
   }), 'and');
   const goes = ctx.strings.get('ui.threats.far_shore', { price: farShorePrice(ctx.strings, far.floors, far.rock), ...ctx.readers.map.unpack(far.at) });
-  return monsters === '' ? goes : `${goes} ${ctx.strings.get(far.floors > 0 ? 'ui.threats.far_shore_lives' : 'ui.threats.far_shore_lives_rock', { monsters })}`;
+  return monsters === '' ? goes : `${goes} ${ctx.strings.get(far.floors === 0 ? 'ui.threats.far_shore_lives_rock' : overMagma(ctx.readers, far.at, far.shore) ? 'ui.threats.far_shore_lives_magma' : 'ui.threats.far_shore_lives', { monsters })}`;
 }
 
 /** The hall as a walk (03): what a cavern's monsters must reach to reach the halls. A dwarf locked out below is not the hall. */
@@ -497,6 +497,8 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
             row += 1;
           }
         }
+        // 18 § Player-facing behavior, The hall can work.
+        if (hallCanWork(ctx.readers) === p) beastLine({ text: ctx.strings.get('ui.threats.hall_can_work'), indent: 2, tone: 'alert' });
         // 18 § Party AI, Shut in: what they stand at, what they offer, and the hall's answer; a click goes there.
         const bay = bayView(ctx.strings, ctx.registry, ctx.readers, p);
         for (const line of bay?.lines ?? []) {
@@ -905,12 +907,10 @@ export function vaultText(ctx: PanelContext, v: VaultSeen): string {
 export function hollowText(ctx: PanelContext, threats: ThreatsReader | null): { text: string; first: number | null } | null {
   const ids = hollowSeen(threats);
   if (ids.length === 0) return null;
-  const base = threats?.emergenceBase() ?? -1;
-  const at = base < 0 ? null : ctx.readers.map.unpack(base);
-  const atVein = at !== null && ids.every((id) => {
-    const p = ctx.readers.entities.get(id, C.Position);
-    return p !== undefined && Math.abs(p.z - at.z) <= 2 && Math.max(Math.abs(p.x - at.x), Math.abs(p.y - at.y)) <= HOLLOW_AT_VEIN_RADIUS;
+  const below = ids.every((id) => {
+    const tile = tileOf(ctx, id);
+    return tile !== null && atVein(ctx.readers, tile);
   });
   const list = hostilesText(ctx, ids);
-  return { text: ctx.strings.get(atVein ? 'ui.threats.hollow_vein' : 'ui.threats.hollow_halls', { list }), first: tileOf(ctx, ids[0] as EntityId) };
+  return { text: ctx.strings.get(below ? 'ui.threats.hollow_vein' : 'ui.threats.hollow_halls', { list }), first: tileOf(ctx, ids[0] as EntityId) };
 }

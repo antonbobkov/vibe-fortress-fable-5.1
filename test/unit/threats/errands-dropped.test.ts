@@ -1,0 +1,237 @@
+/** Errands that one rule begins and another calls off, on and on: a dwarf who stands there and never comes to it. */
+import { describe, expect, it, vi } from 'vitest';
+import { FLAT_TEST_SURFACE_Z } from '@app/headless';
+import { hourOf } from '@core/calendar';
+import { C, type Party } from '@core/components';
+import { TICKS_PER_HOUR } from '@core/constants';
+import { TileKind } from '@core/map3d';
+import type { EntityId, TileIndex } from '@core/types';
+import type { BuildingsReader } from '@systems/buildings';
+import type { CombatReader } from '@systems/combat';
+import { Activities } from '@systems/dwarves/activities';
+import type { ItemsReader } from '@systems/items';
+import type { JobBoard } from '@systems/jobs';
+import { spawnHostileMember } from '@systems/threats/parties';
+import { rect } from '../../scenarios/m1-helpers';
+import { TestWorld } from '../../scenarios/test-world';
+import { makeSquad } from '../../scenarios/wild-squad-arena';
+import { G, hallOverCavern, TOP } from './hall-over-cavern';
+
+describe('a drink in a cavern that is kept out of, for one in shelter', () => {
+  /** A dwarf in the hall under the Hearth alarm, whose shelter reaches down a stair to the cavern, ale on the tiles given and a beast at the far end. */
+  function sheltered(thirst: number, ...ale: (readonly [number, number, number])[]) {
+    const { w, beast } = hallOverCavern();
+    // The hearth hall is full, so he shelters outside it, by the stair.
+    const others = w.readers.of<BuildingsReader>('14').hearthHallTiles().map((at) => w.spawnDwarf({ at }));
+    const id = w.spawnDwarf({ at: w.index(12, 12, TOP) });
+    for (const at of ale) w.spawnItem('drink', 'ale', w.index(...at), 5);
+    w.step(1);
+    const crawler = beast(57, 1, true);
+    const at = w.index(57, 12, G);
+    const cmd = (c: object): void => { expect(w.game.world.applyCommand(c as never)).toMatchObject({ ok: true }); };
+    cmd({ type: 'KeepOutOfCavern', cavern: 1, on: true });
+    cmd({ type: 'SetAlert', level: 'hearth' });
+    for (const who of [id, ...others]) for (const need of ['hunger', 'thirst', 'rest', 'social', 'comfort', 'joy'] as const) w.setNeed(who, need, 0);
+    w.setNeed(id, 'thirst', thirst);
+    const begun: TileIndex[] = [];
+    const start = vi.spyOn(Activities.prototype, 'start');
+    const run = (ticks: number): void => {
+      for (let k = 0; k < ticks; k += 1) {
+        start.mockClear();
+        w.step(1);
+        w.movement.teleport(crawler, at);
+        start.mock.results.forEach((r, n) => { const [, who, need, b] = start.mock.calls[n]!; if (r.value === true && who === id && need === 'thirst') begun.push(b.targetTile); });
+      }
+      start.mockRestore();
+    };
+    const drunk = (): boolean => (w.game.world.entities.get(id, C.Needs)?.thirst ?? 100) < 40;
+    return { w, id: id as EntityId, begun, run, drunk };
+  }
+
+  it('is left there while the thirst is not critical: he keeps to his shelter and begins nothing', () => {
+    const { w, id, begun, run } = sheltered(56, [12, 12, G]);
+    run(300);
+    expect(begun).toEqual([]);
+    expect(w.readers.of<{ activityText(id: EntityId): string }>('10').activityText(id)).toBe('Retreating');
+  });
+
+  it('is passed over for one farther off up here', () => {
+    const { w, begun, run, drunk } = sheltered(56, [12, 12, G], [30, 12, TOP]);
+    run(300);
+    expect(new Set(begun)).toEqual(new Set([w.index(30, 12, TOP)]));
+    // The word of the alarm has him choose once more.
+    expect(begun.length).toBeLessThanOrEqual(2);
+    expect(drunk()).toBe(true);
+  });
+
+  it('is gone for at a critical thirst only when there is none up here', () => {
+    const up = sheltered(86, [12, 12, G], [40, 12, TOP]);
+    up.run(300);
+    expect(up.begun).toEqual([up.w.index(40, 12, TOP)]);
+    expect(up.drunk()).toBe(true);
+    const below = sheltered(86, [12, 12, G]);
+    below.run(300);
+    expect(below.begun).toEqual([below.w.index(12, 12, G)]);
+    expect(below.drunk()).toBe(true);
+  });
+});
+
+const Z = FLAT_TEST_SURFACE_Z;
+const yard = (seed: string): TestWorld => new TestWorld({ seed: `errands-${seed}`, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+
+describe('what lies behind forbidden tiles', () => {
+  /** A dwarf in the open with a yard of three by three near him, inside a ring that nobody is to enter. */
+  function shutYard() {
+    const w = yard('shut-yard');
+    const id = w.spawnDwarf({ at: w.index(34, 40, Z) });
+    const inner = rect(w, 39, 39, Z, 3, 3);
+    expect(w.game.world.applyCommand({ type: 'SetTraffic', tiles: rect(w, 38, 38, Z, 5, 5).filter((t) => !inner.includes(t)), mode: 'forbidden' } as never)).toMatchObject({ ok: true });
+    for (const need of ['hunger', 'thirst', 'rest', 'social', 'comfort', 'joy'] as const) w.setNeed(id, need, 0);
+    return { w, id };
+  }
+
+  it('is no drink for one outside: he goes to the one farther off', () => {
+    const { w, id } = shutYard();
+    w.spawnItem('drink', 'ale', w.index(40, 40, Z), 5);
+    w.spawnItem('drink', 'ale', w.index(10, 40, Z), 5);
+    w.setNeed(id, 'thirst', 70);
+    w.step(6 * TICKS_PER_HOUR);
+    expect(w.game.world.entities.get(id, C.Needs)!.thirst).toBeLessThan(40);
+  });
+
+  it('is no bed for one outside: he takes the one farther off, and with none lies down where he can', () => {
+    for (const other of [true, false]) {
+      const { w, id } = shutYard();
+      w.build('bed', w.index(40, 40, Z), 'oak');
+      const far = w.index(20, 40, Z);
+      if (other) w.build('bed', far, 'oak');
+      w.setNeed(id, 'rest', 85);
+      w.step(3 * TICKS_PER_HOUR);
+      expect(w.game.world.entities.get(id, C.Needs)!.rest).toBeLessThan(80);
+      if (other) expect(w.movement.tileOf(id)).toBe(far);
+    }
+  });
+});
+
+describe('a load let fall in a cavern that is kept out of', () => {
+  it('is work that counts for nobody, and says within the hour why nobody comes', () => {
+    const { w, beast } = hallOverCavern();
+    const id = w.spawnDwarf({ at: w.index(12, 12, TOP) });
+    w.step(1);
+    beast(57, 1, true);
+    const cmd = (c: object): void => { expect(w.game.world.applyCommand(c as never)).toMatchObject({ ok: true }); };
+    cmd({ type: 'KeepOutOfCavern', cavern: 1, on: true });
+    w.step(1);
+    const helm = w.spawnItem('helm', 'iron', w.index(30, 12, TOP));
+    cmd({ type: 'SetStockpileFilter', zoneId: w.zone('stockpile', [w.index(14, 12, TOP)]), filter: { categories: ['armor'] } });
+    const board = w.game.world.services.jobs as JobBoard;
+    const haul = () => board.ids.map((j) => board.jobs.get(j)!).find((j) => j.target.ref === helm);
+    w.until(() => w.game.world.entities.get(helm, C.Item)!.carriedBy === id, 200);
+    // He is down there with it when he lets it fall.
+    w.movement.teleport(id, w.index(12, 12, G));
+    board.interrupt(id, true);
+    expect(haul()?.state).toBe('open');
+    let told = 0;
+    for (let k = 0; k < 2 * TICKS_PER_HOUR + 5; k += 1) { w.step(1); if (board.hasWork(id)) told += 1; }
+    expect(told).toBe(0);
+    expect([haul()?.state, haul()?.blockedReason]).toEqual(['blocked', 'kept_out']);
+    cmd({ type: 'KeepOutOfCavern', cavern: 1, on: false });
+    w.step(3);
+    expect(haul()?.state).not.toBe('blocked');
+  });
+});
+
+describe('a medic at her drill while the wounded wait and a foe is in the halls', () => {
+  it('stays with her squad: she is not sent to and fro between the two, tick by tick', () => {
+    const w = new TestWorld({ seed: 'errands-medic', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const Z = FLAT_TEST_SURFACE_Z - 3;
+    const ent = w.game.world.entities;
+    // The foe is behind a wall of the street, a few steps off: heard and not seen.
+    w.digRoom(4, 20, Z, 44, 5);
+    w.digRoom(4, 26, Z, 20, 3);
+    w.digRoom(23, 25, Z, 1, 1);
+    const lair = w.index(12, 27, Z);
+    for (let x = 6; x < 48; x += 6) w.zone('meeting_area', [w.index(x, 20, Z)]);
+    const [medic, mate, hurt] = [6, 8, 12].map((x) => w.spawnDwarf({ at: w.index(x, 22, Z), skills: { medicine: 20 } })) as [EntityId, EntityId, EntityId];
+    for (const id of [medic, mate, hurt]) for (const l of w.game.registry.table<{ id: string }>('labors').ids()) w.setLabor(id, l, l === 'medicine' && id === medic);
+    const squadId = makeSquad(w, 'Guard', [medic, mate], false, w.index(6, 22, Z));
+    for (const cmd of [{ type: 'SetSquadStation', squadId, tile: null }, { type: 'SetSquadMode', squadId, mode: 'train' }]) expect(w.game.world.applyCommand(cmd as never)).toMatchObject({ ok: true });
+    const foe = w.spawnCreature('giant_cave_spider', lair, 'hostile:cavern');
+    ent.add(foe, C.Hostile, { partyId: 0, role: 'cavern_monster', behaviorState: 'loiter', stealthed: false, spotted: true, breakingDoorId: 0, breakingSince: 0 } as never);
+    const combat = w.readers.of<CombatReader>('16');
+    const step = (): void => { w.movement.teleport(foe, lair); w.step(1); };
+    for (let k = 0; k < 10; k += 1) step();
+    expect(combat.insideCall(medic)).toBe('near');
+    w.game.world.emit({ type: 'DamageDealt', defenderId: hurt, attackerId: 0, part: 'left_arm', damageType: 'blunt', amount: 14 });
+    for (const id of [medic, mate]) for (const need of ['hunger', 'thirst', 'rest', 'social', 'joy'] as const) w.setNeed(id, need, 0);
+    // It is her hour to go to bed.
+    w.setNeed(medic, 'rest', 45);
+    ent.add(medic, C.Schedule, { ...ent.get(medic, C.Schedule)!, sleepStartHour: hourOf(w.tick) });
+    let turns = 0;
+    let was = combat.onDuty(medic);
+    for (let k = 0; k < TICKS_PER_HOUR / 2; k += 1) {
+      step();
+      if (combat.onDuty(medic) !== was) { was = !was; turns += 1; }
+    }
+    expect(ent.has(hurt, C.Patient)).toBe(true);
+    expect(turns).toBe(0);
+  });
+});
+
+describe('the last splint a hospital wants', () => {
+  it('lies where it was brought, and is not carried to the next hospital and back', () => {
+    const w = new TestWorld({ seed: 'errands-splints', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const Z = FLAT_TEST_SURFACE_Z;
+    const items = w.readers.of<ItemsReader>('13');
+    w.spawnDwarf({ at: w.index(48, 24, Z) });
+    const wards = [w.zone('hospital', rect(w, 50, 20, Z, 4, 2)), w.zone('hospital', rect(w, 60, 20, Z, 4, 2))];
+    for (const zoneId of wards) expect(w.game.world.applyCommand({ type: 'SetHospitalSupplies', zoneId, wants: { splints: 1, crutches: 2 } })).toEqual({ ok: true });
+    const things = [w.spawnItem('splint', 'oak', w.index(46, 24, Z)), w.spawnItem('crutch', 'oak', w.index(47, 24, Z)), w.spawnItem('crutch', 'oak', w.index(47, 25, Z))];
+    let hauls = 0;
+    w.game.world.onEvents((events) => { for (const e of events) if (e.type === 'JobCreated' && e['jobType'] === 'haul_to_stockpile') hauls += 1; });
+    w.step(3000);
+    expect(things.map((t) => items.stockpileAt(items.tileOf(t)) !== 0)).toEqual([true, true, true]);
+    expect(hauls).toBe(3);
+  });
+});
+
+describe('a raider who waits before the hall and sees a thing to take', () => {
+  it('goes to it, though the way dips down a step where he sees nothing of it', () => {
+    const w = new TestWorld({ seed: 'errands-loot', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const Z = FLAT_TEST_SURFACE_Z;
+    const ent = w.game.world.entities;
+    // A wall across the land with one way through it: down a ramp, a step along and up again.
+    for (let y = 0; y < w.map.h; y += 1) for (const x of [29, 30, 31]) w.carve(w.index(x, y, Z), TileKind.Wall);
+    for (const x of [29, 30, 31]) w.carve(w.index(x, 40, Z), TileKind.Open);
+    for (const x of [29, 31]) w.carve(w.index(x, 40, Z - 1), TileKind.Ramp);
+    w.carve(w.index(30, 40, Z - 1), TileKind.Floor);
+    expect(w.reachable(w.index(33, 40, Z), w.index(27, 40, Z))).toBe(true);
+    const goalTile = w.index(37, 40, Z);
+    const partyId = ent.create('party');
+    const party: Party = { civ: 'gloam', purpose: 'raid', members: [], leaderId: 0, state: 'loiter', goalTile, goalEntity: 0, arrivedTick: 0, stateSince: 0, loot: [], edge: 'n', size: 2 };
+    ent.add(partyId, C.Party, party);
+    const [leader, raider] = [goalTile, w.index(33, 40, Z)].map((at) => spawnHostileMember(w.game.world, w.game.registry, w.game.world.rngFor('18'), partyId, 'gloam_warrior', 'warriors', at, 3, false)) as [EntityId, EntityId];
+    party.leaderId = leader;
+    const goblet = w.spawnItem('axe', 'iron', w.index(27, 40, Z));
+    w.step(400);
+    expect(ent.get(goblet, C.Item)?.carriedBy).toBe(raider);
+  });
+});
+
+describe('a soldier called to his squad as he runs from a foe', () => {
+  it('turns to it at once, and is not pulled both ways', () => {
+    const w = new TestWorld({ seed: 'errands-run', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const Z = FLAT_TEST_SURFACE_Z;
+    const ent = w.game.world.entities;
+    const id = w.spawnDwarf({ at: w.index(40, 40, Z) });
+    const squadId = makeSquad(w, 'Guard', [id], false, w.index(40, 40, Z));
+    const mode = (m: string): void => { expect(w.game.world.applyCommand({ type: 'SetSquadMode', squadId, mode: m } as never)).toMatchObject({ ok: true }); };
+    mode('off');
+    const foe = w.spawnCreature('gloam_warrior', w.index(44, 40, Z), 'hostile:gloam');
+    ent.add(foe, C.Hostile, { partyId: 0, role: 'warriors', behaviorState: 'wait', stealthed: false, spotted: true, breakingDoorId: 0, breakingSince: 0 } as never);
+    w.until(() => ent.get(id, C.Brain)!.behavior === 'flee', 200);
+    mode('active');
+    w.step(2);
+    expect(ent.get(id, C.Brain)!.behavior).toBe('duty');
+  });
+});

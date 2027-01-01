@@ -14,6 +14,7 @@ import type { CombatReader } from '@systems/combat';
 import type { Rect } from '@render/cellbuffer';
 import type { MoraleReader, ThoughtView } from '@systems/morale';
 import { MOOD_SUMMARY_THOUGHTS } from '../constants';
+import { hallCanWork } from '../hall-can-work';
 import { miasmaSource } from '../messages';
 import { shutInFrom } from '../shut-in';
 import type { Strings } from '../strings';
@@ -62,7 +63,7 @@ export function hallHelpsText(readers: ReaderSet, registry: Registry | undefined
   const plain = helpsText(strings, thoughtId);
   if (plain === null) return null;
   if (ALERT_THOUGHTS.includes(thoughtId) && readers.has('16') && readers.of<CombatReader>('16').alert() === 'hearth') {
-    return strings.get('ui.mood.helps_line', { what: strings.get('ui.mood.helps_alert', { what: strings.get(`ui.mood.helps.${thoughtId}`) }) });
+    return strings.get('ui.mood.helps_line', { what: strings.get(hallCanWork(readers) === null ? 'ui.mood.helps_alert' : 'ui.mood.helps_alert_watch', { what: strings.get(`ui.mood.helps.${thoughtId}`) }) });
   }
   if (thoughtId === 'in_miasma' && registry !== undefined) {
     for (const id of holders) {

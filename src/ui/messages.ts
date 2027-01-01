@@ -2153,6 +2153,12 @@ export function materialKept(env: MessageEnv, reason: string | null): { item: st
   return { item, material, recipe: env.registry.table<NamedRow>('recipes').byId(keeper)?.name ?? keeper };
 }
 
+/** The order that takes the rune vials a study waits for (`12` § Studies, A thing first), by its recipe's name; null for any other reason. */
+export function thingFirst(env: MessageEnv, reason: string | null): string | null {
+  const first = reason === null ? null : /^thing_first (\S+)$/.exec(reason);
+  return first === null ? null : env.registry.table<NamedRow>('recipes').byId(first[1] as string)?.name ?? (first[1] as string);
+}
+
 /** The stones steel's flux may be, as a line names them: "chalk, dolomite, limestone or marble". */
 function fluxNames(env: MessageEnv): string {
   const materials = env.registry.table<NamedRow & { readonly tags?: readonly string[] }>('materials');
@@ -2190,6 +2196,8 @@ export function workshopBlockText(env: MessageEnv, reason: string | null, recipe
   if (reason === null) return '';
   const far = outOfReach(env, reason, recipe);
   if (far !== null) return s.get('ui.block.out_of_reach', { item: far.item });
+  const first = thingFirst(env, reason);
+  if (first !== null) return s.get('ui.block.thing_first', { recipe: first });
   const kept = materialKept(env, reason);
   // A trial names no material and has no filter to set.
   const trial = recipe?.id.startsWith(TRIAL_PREFIX) === true;

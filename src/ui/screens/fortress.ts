@@ -823,6 +823,7 @@ export class FortressScreen implements Screen {
     if (events.some((event) => event.type === 'HourPassed')) {
       const out = this.leftOut.hour(readers, dwarvesOf(this.ctx));
       if (out !== null) this.log.append('note', this.strings.get('ui.status.unreachable.left', { n: out.length }), readers.calendar.tick, out[0]);
+      if (this.log.hallCanWorkAlert(readers, readers.calendar.tick) !== null) this.flashUntil = this.host.now() + ALERT_FLASH_MS;
       this.days.hour(readers);
       const said = quietEvening({ readers, registry: this.host.registry, strings: this.strings }, this.days, this.ui.quiet, this.log.lines, this.host.debug?.seed() ?? '');
       if (said !== null) this.log.quiet(said, readers);

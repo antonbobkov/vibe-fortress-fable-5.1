@@ -39,9 +39,10 @@ import { HOSPITAL_BEDS_PER } from '@systems/health/constants';
 import { hospitalWants, noDressingToBeHad, zoneHolds } from '../hospital';
 import { outsideTheDoors } from '../shelter-cloth';
 import type { MagicReader } from '@systems/magic';
+import { GLOWCAP_KEPT_SETTING } from '@systems/magic/reader';
 import type { MaterialsReader } from '@systems/materials';
 import { ASH_DURATION_DAYS, NEAR_SURFACE_DEPTH } from '@systems/materials/constants';
-import { ATTUNE_SESSIONS_PER_DAY, SANCTUM_APPRENTICES } from '@systems/magic/constants';
+import { ATTUNE_SESSIONS_PER_DAY, GLOWCAP_KEPT_MAX, SANCTUM_APPRENTICES } from '@systems/magic/constants';
 import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
 import { CROP_DROWN_LEVEL, CROP_STAGE_MAX, FERTILIZER_YIELD_BONUS, SEED_EXTRA_PERMILLE } from '@systems/plants/constants';
 import { button, dropdown, dropdownKey, type DropdownOption, type DropdownState } from '../widgets';
@@ -50,14 +51,14 @@ import type { AnimalsReader } from '@systems/animals';
 import { C } from '@core/components';
 import type { Surface } from '../surface';
 import type { Strings } from '../strings';
-import { CursorHold, cutText, drawnCols, keyCells, label, scrolledBody, scrolls, scrollView, separator, toggleNode, wrapLabel, type ScrollView, type TreeNode, type ListState } from '../widgets';
+import { CursorHold, cutText, drawnCols, keyCells, label, numberField, scrolledBody, scrolls, scrollView, separator, toggleNode, wrapLabel, type ScrollView, type TreeNode, type ListState } from '../widgets';
 import { acceleratorLabel } from '../keymap';
 import { seasonName } from './calendar';
 import { accel, buildings, items, type PanelContext } from './context';
 import { rectTiles, type TilePoint } from './designate';
 import { buildingName, deadName, itemPlace, stockpileName, stockpilePreset, wrapText, zoneEditorMessage, zoneName as zoneTitle, zoneNumber, zonesByNumber } from '../messages';
 import { breedingStoppedText, feedDetailText, feedsText, grassOutlook, grassOutlookText, overGrazed, pastureFeed, pasturesFeed } from '../pasture';
-import { PASTURE_BARE_WARN_DAYS, TOMB_NAMES } from '../constants';
+import { GLOWCAP_KEPT_STEP, PASTURE_BARE_WARN_DAYS, TOMB_NAMES } from '../constants';
 import { fishingTrouble } from '../fishing';
 import { otherBedsFor, type OtherBeds } from '../other-beds';
 import type { ForagingReader } from '@systems/foraging';
@@ -410,6 +411,8 @@ export class ZoneTool {
       if (value !== wanted) ctx.submit({ type: 'SetZoneSetting', zoneId: zone.id, key: COFFINS_READY_SETTING, value });
       return true;
     }
+    // 25 § The sanctum: `+` and `-` step what the apprentices leave.
+    if (zone.type === 'sanctum' && (key.key === '+' || key.key === '=' || key.key === '-')) { stepGlowcapKept(ctx, zone.id, key.key === '-' ? -1 : 1); return true; }
     if (accel(ctx, key) === 'y') { this.menu(); return true; }
     return false;
   }
@@ -466,7 +469,7 @@ export class ZoneTool {
     const plot = zone === undefined ? null : farmPlotFacts(ctx, zone);
     // 07 § Player-facing behavior: a cave plot's list says first what its crops are.
     const header: DropdownOption[] = kind === 'surface' ? [] : [{ id: '', label: ctx.strings.get('ui.zone.farm_cave_header'), dim: true }];
-    return [{ id: '0', label: ctx.strings.get('ui.zone.farm_none') }, ...header, ...ctx.registry.table<PlantRow>('plants').rows
+    return [{ id: '0', label: ctx.strings.get('ui.zone.farm_none') }, ...header, ...this.underLamps(ctx, zone, kind), ...ctx.registry.table<PlantRow>('plants').rows
       .filter((p) => (p.kind === 'crop' || p.kind === 'cave_crop') && lightMatches(p, kind))
       .map((p): DropdownOption => {
         const why = plot === null ? null : farmUnfit(ctx, plot, p, season);
@@ -478,6 +481,18 @@ export class ZoneTool {
         const warm = plot === null ? null : farmWarm(ctx, plot, p, season);
         return { id: p.id, label, note, noteDim: true, ...(warm === null ? {} : { detail: warm, detailBad: true }) };
       })];
+  }
+
+  /**
+   * A cave plot that could grow a crop of the lamps (glowcap) but for its dark tiles says so in that crop's place, and how many
+   * of its tiles lie under a lamp: only on a plot a lamp reaches, or with such seeds in stock. It cannot be chosen.
+   */
+  private underLamps(ctx: PanelContext, zone: ZoneView | undefined, kind: string): DropdownOption[] {
+    if (kind !== 'cave' || zone === undefined) return [];
+    const under = tilesUnderLamps(ctx, zone);
+    return ctx.registry.table<PlantRow>('plants').rows
+      .filter((p) => p.light === 'glow' && p.kind === 'cave_crop' && (under > 0 || this.seedsOf(ctx, p) > 0))
+      .map((p) => ({ id: '', label: p.name, detail: ctx.strings.get('ui.zone.farm_why_lamps', { n: under, m: zone.tiles.length }), dim: true, detailBad: true }));
   }
 
   /**
@@ -945,6 +960,9 @@ function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
       + (blocked.ash > 0 ? ctx.strings.get('ui.zone.farm_unplantable_ash', { n: blocked.ash, days: ASH_DURATION_DAYS }) : '');
     row += wrapLabel(s, rect.col + 1, row, crops, { width: rect.cols - 2, indent: 2, maxRows: Math.max(1, rect.row + rect.rows - row) });
   } else row += 1;
+  // A dark plot that lamps light only in part offers no glowcap: say what it takes (07 § Farm plots).
+  const under = plants.plotKind(zone.id) === 'cave' ? tilesUnderLamps(ctx, zone) : 0;
+  if (under > 0 && row < rect.row + rect.rows) row += wrapLabel(s, rect.col + 1, row, ctx.strings.get('ui.zone.farm_half_lit', { n: under, m: zone.tiles.length }), { width: rect.cols - 2, indent: 2, fg: t.alert, maxRows: Math.max(1, rect.row + rect.rows - row) });
   // An empty plot nobody sows says why (T-1790).
   const wait = plotWaits(ctx, zone.id)[0];
   if (wait !== undefined && row < rect.row + rect.rows) row += wrapLabel(s, rect.col + 1, row, ctx.strings.get('ui.zone.farm_waits', { n: wait.n, days: wait.days, why: wait.why }), { width: rect.cols - 2, indent: 2, fg: t.alert, maxRows: Math.max(1, rect.row + rect.rows - row) });
@@ -979,6 +997,12 @@ function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     row += 1;
   }
   return row;
+}
+
+/** How many of a plot's tiles lie under a glowstone lamp, or beside a caged glowing beast, as the plot's kind counts them (07 § Farm plots). */
+function tilesUnderLamps(ctx: PanelContext, zone: ZoneView): number {
+  const reader = buildings(ctx);
+  return reader === null ? 0 : zone.tiles.filter((tile) => reader.lampCoveredAt(tile) || reader.beetleLitAt(tile)).length;
 }
 
 /**
@@ -1339,9 +1363,11 @@ export function sanctumLines(ctx: PanelContext, zone: ZoneView): SanctumLine[] {
   const strings = ctx.strings;
   const out: SanctumLine[] = [];
   const stock = sanctumGlowcap(ctx);
+  const kept = magic.glowcapKept(zone.id);
   // No glowcap: where it comes from. Glowcap that no plot grows: how long it lasts.
   if (stock === 0) out.push({ text: strings.get('ui.zone.sanctum_no_glowcap'), tone: 'bad' });
-  else if (!glowcapGrowing(ctx)) out.push({ text: strings.get('ui.zone.sanctum_glowcap_lasts', { n: stock }), tone: 'text' });
+  else if (stock <= kept) out.push({ text: strings.get('ui.zone.sanctum_glowcap_kept', { n: stock }), tone: 'bad' });
+  else if (!glowcapGrowing(ctx)) out.push({ text: strings.get('ui.zone.sanctum_glowcap_lasts', { n: stock, sessions: stock - kept }), tone: 'text' });
   else out.push({ text: strings.get('ui.zone.sanctum_glowcap', { n: stock }), tone: 'text' });
   out.push({ text: strings.get('ui.zone.sanctum_chance', { chance: oneIn(ctx, magic.mishapPermille(zone.id, 0)) }), tone: 'dim' });
   const apprentices = magic.apprentices(zone.id);
@@ -1363,12 +1389,30 @@ export function sanctumLines(ctx: PanelContext, zone: ZoneView): SanctumLine[] {
   return out;
 }
 
+/** One step of what a sanctum's apprentices leave in stock. */
+function stepGlowcapKept(ctx: PanelContext, zoneId: EntityId, delta: number): void {
+  const kept = ctx.readers.of<MagicReader>('25').glowcapKept(zoneId);
+  const value = Math.max(0, Math.min(GLOWCAP_KEPT_MAX, kept + delta * GLOWCAP_KEPT_STEP));
+  if (value !== kept) ctx.submit({ type: 'SetZoneSetting', zoneId, key: GLOWCAP_KEPT_SETTING, value });
+}
+
 function drawSanctumSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext, zone: ZoneView): number {
   let row = drawRoomSettings(s, rect, tool, ctx, zone);
   const bottom = rect.row + rect.rows;
   const col = rect.col + 1;
   const width = rect.cols - 2;
   const tones = { text: s.theme.text, dim: s.theme.dim, value: s.theme.value, bad: s.theme.bad };
+  if (row < bottom && ctx.readers.has('25')) {
+    // "Leave [-] 20 [+] glowcap for the laboratory": the words stand on both sides of the field.
+    const [before = '', after = ''] = ctx.strings.get('ui.zone.sanctum_keeps', { field: '|' }).split('|');
+    let at = col + label(s, col, row, before, { width, keys: false });
+    at += numberField(s, at, row, ctx.readers.of<MagicReader>('25').glowcapKept(zone.id), (delta) => stepGlowcapKept(ctx, zone.id, delta), { min: 0, max: GLOWCAP_KEPT_MAX });
+    // What does not fit beside the field goes on under it.
+    const room = col + width - at;
+    const lines = wrapText(after.trim(), room - 1, 3);
+    lines.forEach((line, k) => { if (row + k < bottom) label(s, k === 0 ? at + 1 : col + 2, row + k, line, { width: k === 0 ? room - 1 : width - 2, keys: false }); });
+    row += Math.max(1, lines.length);
+  }
   for (const line of sanctumLines(ctx, zone)) {
     if (row >= bottom) return row;
     // A line too long for the panel wraps under itself.

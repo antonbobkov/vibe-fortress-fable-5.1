@@ -25,10 +25,16 @@ export function drillsOnly(squad: Squad, id: EntityId, alert: Alert, tick: Tick)
     (squad.patrol ?? []).length === 0 && !isOnStationShift(squad, id, tick);
 }
 
+/** Whether a foe inside the doors, or who fights one of his squad, wants him now: that is no drill, and he stays on duty for it. */
+function wanted(readers: ReaderSetLike, id: EntityId): boolean {
+  const call = readers.has('16') ? readers.of<Partial<CombatReader>>('16').foeWants?.(id) : undefined;
+  return call === 'up' || call === 'near';
+}
+
 /**
  * Who of the drilling soldiers is off duty for a patient: each who has a treatment in hand, the Chief medic while a
  * diagnosis waits for her, and one more for each patient nobody treats beyond the medics off duty who are free for
- * them: the Chief medic first, then the others in the squads' order.
+ * them: the Chief medic first, then the others in the squads' order. One whom a foe wants ({@link wanted}) only for the treatment he has in hand.
  */
 export function medicsCalled(readers: ReaderSetLike, squads: readonly Squad[], alert: Alert): ReadonlySet<EntityId> {
   if (alert !== 'calm' || !readers.has('11') || !squads.some((s) => s.mode === 'train')) return NOBODY;
@@ -61,7 +67,7 @@ export function medicsCalled(readers: ReaderSetLike, squads: readonly Squad[], a
   if (waiting.length === 0 && named.length === 0) return called;
   const fit = (id: EntityId): boolean => entities.get(id, C.Body)?.conscious !== false && !entities.has(id, C.Patient) &&
     !AWAY.has(entities.get(id, C.Brain)?.behavior ?? '');
-  const able = drilling.filter((id) => !called.has(id) && fit(id));
+  const able = drilling.filter((id) => !called.has(id) && fit(id) && !wanted(readers, id));
   for (const id of able) if (named.includes(id)) called.add(id);
   if (waiting.length === 0) return called;
   const soldier = (id: EntityId): boolean => drilling.includes(id) || entities.get(id, C.Soldier)?.onDuty === true;

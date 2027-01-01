@@ -822,3 +822,12 @@ export const QUIET_NAME_DAYS = 20;
 
 /** 24 § Announcements and the log, Fine stone: a stone of this value or more is not to be made into anything that comes. */
 export const FINE_STONE_VALUE = 3;
+
+/** 18 § Player-facing behavior, The hall can work: how long a raid or a siege has waited with no way in, four hours, before the player is told so (unmeasured). */
+export const HALL_SHUT_TICKS = 200;
+
+/** 25 § The sanctum: the glowcap one press of [-] or [+] adds to what a sanctum leaves. */
+export const GLOWCAP_KEPT_STEP = 5;
+
+/** 12 § Player-facing behavior, What a study takes: the plot of glowcap its harvests are counted by. */
+export const GLOWCAP_PLOT_TILES = 9;

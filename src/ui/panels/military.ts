@@ -20,7 +20,8 @@ import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { Rect } from '@render/cellbuffer';
 import { CARELESS_SAFE_SKILL } from '@systems/combat/constants';
 import { ownWeaponClass } from '@systems/combat/equipment';
-import { gathersFor, nearPrey } from '@systems/combat/muster';
+import { gatheredAt } from '@systems/combat/gather';
+import { gathersFirst, gathersFor, nearPrey } from '@systems/combat/muster';
 import { orderNow } from '@systems/combat/squads';
 import { carriesHome, standsBy } from '@systems/combat/stand-by';
 import { waitsAtStair } from '@systems/combat/stair-end';
@@ -201,7 +202,7 @@ function readyToKill(ctx: PanelContext, id: EntityId): boolean {
 }
 
 /** What a member of a squad on duty is doing, in the order the status line counts them. */
-const SQUAD_STATES = ['on_raid', 'duel', 'at_post', 'standing', 'in_cover', 'fighting', 'clubbing', 'at_foot', 'at_head', 'shut_in', 'holding', 'waiting', 'gathering', 'standing_by', 'carrying', 'with_wounded', 'to_comrade', 'too_few', 'on_the_way', 'no_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'in_shelter', 'down', 'fled'] as const;
+const SQUAD_STATES = ['on_raid', 'duel', 'at_post', 'standing', 'in_cover', 'fighting', 'clubbing', 'at_foot', 'at_head', 'shut_in', 'holding', 'waiting', 'gathering', 'gathered', 'to_gather', 'standing_by', 'carrying', 'with_wounded', 'to_comrade', 'too_few', 'on_the_way', 'no_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'in_shelter', 'down', 'fled'] as const;
 type SquadState = typeof SQUAD_STATES[number];
 
 /** What a member that its kill order cannot send is doing, by what holds it back ({@link heldBack}). */
@@ -256,6 +257,8 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   // 16 § Squads, to a comrade: on the way to one of the hall who is fought, or too few to go.
   const aid = combat.aidOf(id);
   if (aid !== null) return aid.few ? 'too_few' : 'to_comrade';
+  // 16 § Squads, gathering first: at the place where they meet, or on the way there.
+  if (gathering(squad)) return gatheredAt(readers.entities, readers.map, id, squad.gather?.tile ?? -1) ? 'gathered' : 'to_gather';
   // 16 § Squads, going together: there, and waiting for the others.
   if (first?.kind === 'kill' && squad.muster?.targetId === first.targetId && squad.muster.closed !== true && nearPrey(readers.entities, id, first.targetId)) return 'gathering';
   const post = combat.postOf(id);
@@ -396,6 +399,12 @@ function killers(ctx: PanelContext, squad: Pick<SquadWithId, 'members' | 'mode'>
   return squad.members.filter((id) => !isDown(ctx, id) && (!calledForKill(ctx, squad) || readyToKill(ctx, id)));
 }
 
+/** 16 § Squads, gathering first: whether the squad gathers now for its first kill order. */
+function gathering(squad: SquadWithId): boolean {
+  const first = squad.orders[0];
+  return first?.kind === 'kill' && squad.stance !== 'hold' && squad.gather !== undefined && squad.gather.targetId === first.targetId && squad.gather.closed !== true;
+}
+
 /** Why nobody goes for the squad's first kill order; '' while somebody does, or with none. */
 function killHeld(ctx: PanelContext, squad: SquadWithId): string {
   const first = squad.orders[0];
@@ -404,7 +413,7 @@ function killHeld(ctx: PanelContext, squad: SquadWithId): string {
 
 /**
  * 16 § Squads, one by one: that those a kill order sends will come to its creature one at a time, by the steps between the first and the
- * last of them, and how to gather them first. '' for a squad that gathers by itself there (`gathersFor`), on hold, or near enough together. Other squads
+ * last of them, and how to gather them first. '' for a squad that gathers by itself there (`gathersFor`; before a monster of the caverns, until it goes in), on hold, or near enough together. Other squads
  * sent at the same creature, or at another of its party, count with it: "The 4 squads sent there come one by one: …".
  */
 function oneByOne(ctx: PanelContext, squad: SquadWithId): string {
@@ -413,7 +422,8 @@ function oneByOne(ctx: PanelContext, squad: SquadWithId): string {
   const preyOf = (s: SquadWithId): EntityId => (s.orders[0]?.kind === 'kill' ? s.orders[0].targetId : 0);
   const prey = preyOf(squad);
   const party = entities.get(prey, C.Hostile)?.partyId ?? 0;
-  if (prey === 0 || squad.stance === 'hold' || !readers.has('pathing') || gathersFor(entities, prey)) return '';
+  if (prey === 0 || squad.stance === 'hold' || !readers.has('pathing') ||
+    (gathersFirst(entities, prey) ? squad.gather?.closed !== true : gathersFor(entities, prey))) return '';
   const same = (id: EntityId): boolean => id === prey || (id !== 0 && party !== 0 && entities.get(id, C.Hostile)?.partyId === party);
   const sent = readers.of<CombatReader>('16').squads().filter((s) => s.stance !== 'hold' && same(preyOf(s)));
   const steps: number[] = [];
@@ -429,7 +439,9 @@ function oneByOne(ctx: PanelContext, squad: SquadWithId): string {
   }
   const behind = Math.max(...steps) - Math.min(...steps);
   if (steps.length < 2 || !squads.has(squad.id) || behind < ONE_BY_ONE_STEPS) return '';
-  return strings.get(squads.size === 1 ? 'ui.military.one_by_one' : 'ui.military.one_by_one.squads', { n: squads.size, steps: Math.round(behind / 10) * 10 });
+  // They have gathered already: how to gather them is no news.
+  const gathered = gathersFirst(entities, prey) ? '.gathered' : '';
+  return strings.get(`ui.military.one_by_one${gathered}${squads.size === 1 ? '' : '.squads'}`, { n: squads.size, steps: Math.round(behind / 10) * 10 });
 }
 
 const ALERT_RANK: Readonly<Record<Alert, number>> = { calm: 0, watchful: 1, hearth: 2 };
@@ -443,7 +455,9 @@ const ALERT_RANK: Readonly<Record<Alert, number>> = { calm: 0, watchful: 1, hear
 export function lowerAlertQuestion(ctx: PanelContext, from: Alert, to: Alert): { readonly id: string; readonly params: Readonly<Record<string, string>> } | null {
   if (ALERT_RANK[to] >= ALERT_RANK[from] || !ctx.readers.has('18')) return null;
   const threats = ctx.readers.of<ThreatsReader>('18');
-  const level = ctx.strings.get(`ui.military.alert_level.${to}`);
+  // What becomes of the locks is what the player fears for: Watch keeps them, Calm opens them (14 § Doors and hatches).
+  const held = to !== 'hearth' && alertDoors(ctx.readers) === 'held' ? '_held' : '';
+  const level = ctx.strings.get(`ui.military.alert_level.${to}${held}`);
   const party = visibleThreatParties(threats).map((id) => threats.party(id)).find((p) => p !== undefined);
   if (party !== undefined) return { id: 'c_lower_alert', params: { level, threat: partyActiveText(ctx.strings, ctx.registry, ctx.readers, party) } };
   const coming = from === 'hearth' ? threats.coming()[0] : undefined;
@@ -1557,6 +1571,10 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
     const said = held === '' ? oneByOne(ctx, squad) : held;
     for (const part of said === '' ? [] : wrapHang(said, width, 2)) {
       label(s, col, row, part, { fg: t.alert, width });
+      row += 1;
+    }
+    if (said === '' && gathering(squad)) for (const part of wrapHang(ctx.strings.get('ui.military.gathers_first'), width, 2)) {
+      label(s, col, row, part, { fg: t.value, width });
       row += 1;
     }
   }
