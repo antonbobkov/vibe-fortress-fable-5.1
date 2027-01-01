@@ -23,6 +23,7 @@ import type { AnimalsReader } from '@systems/animals';
 import { HIVE_CAPACITY, HIVE_DAYS, HIVE_FLOWERS_MIN, HIVE_FLOWER_RADIUS } from '@systems/animals/constants';
 import { isLamp, type BuildingView, type StandView } from '@systems/buildings';
 import { STAND_CANDLES } from '@systems/buildings/constants';
+import type { CombatReader } from '@systems/combat';
 import type { DefenseReader } from '@systems/defense';
 import { CATEGORY_TREE } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
@@ -789,7 +790,9 @@ export class BuildingPanel {
       } else if (tags.includes('door') && current === 'locked' && reader.doorOpen(this.id)) {
         out.push({ id: 'lock_wait', text: s.get('ui.building.lock_waiting'), tone: 'dim' });
       } else if (current === 'lock_on_alert') {
-        out.push({ id: 'alert', text: s.get(reader.mechanismState(this.id) === 'locked' ? 'ui.building.alert_locked' : 'ui.building.alert_open'), tone: 'dim' });
+        // Under a Hearth alert and open yet, it waits for the dwarves outside (19 § Hearth alert retreat), and whoever else comes walks in.
+        const waits = reader.mechanismState(this.id) !== 'locked' && ctx.readers.has('16') && ctx.readers.of<CombatReader>('16').alert() === 'hearth';
+        out.push({ id: 'alert', text: s.get(waits ? 'ui.building.alert_waiting' : reader.mechanismState(this.id) === 'locked' ? 'ui.building.alert_locked' : 'ui.building.alert_open'), tone: waits ? 'alert' : 'dim' });
       }
       // 14 § Doors and hatches, breaking: what its material does in a siege.
       if (tags.includes('door')) {

@@ -3598,6 +3598,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.building.alert_locked': 'Locked now: it opens when the alert is Calm.',
   'ui.building.lock_waiting': 'Waiting: it locks when nobody stands in the doorway.',
   'ui.building.alert_open': 'Open now: it locks when the alert is Hearth.',
+  'ui.building.alert_waiting': 'Still open: it waits for dwarves outside, up to 8 hours. Locked shuts it now.',
   'ui.building.trap_state': 'Trap: {state}',
   'ui.building.trap_unlinked': 'Does nothing yet: link a lever or a pressure plate to it.',
   'ui.building.lever_state': 'Lever: {state}',
