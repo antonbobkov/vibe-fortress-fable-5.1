@@ -14,7 +14,7 @@ type Row = Record<string, number>;
 const rows: Record<string, Row> = {};
 const plus = (kind: string, k: string, n = 1): void => { const r = (rows[kind] ??= {}); r[k] = (r[k] ?? 0) + n; };
 const xyz = (t: number): string => `${m.xOf(t)},${m.yOf(t)},${m.zOf(t)}`;
-type Live = { r: any; kind: string; best: number; step: number; began: boolean };
+type Live = { r: any; kind: string; best: number; over: number; step: number; began: boolean };
 const live = new Map<number, Live>();
 const worst: [number, string][] = [];
 let busy = false; let splice = 0; let splices = 0;
@@ -37,7 +37,7 @@ P.succeed = function (r: any, way: number[], store = true) {
   if (way.length === 0) { plus(kind, 'empty'); return; }
   const n = way.length; const k = hit ? 'hit' : 'search';
   plus(kind, k); plus(kind, `${k}Steps`, n);
-  const guess = reader.wayLength(r.from, r.to, r.cls);
+  const guess = r.cls === 'flier' ? -1 : reader.wayLength(r.from, r.to, r.cls);
   if (guess >= 0 && n > guess * 1.5 && n > guess + 10) { plus(kind, `${k}LongByRegions`); plus(kind, `${k}LongByRegionsSteps`, n - guess); }
   if (!hit) return;
   const w = best(this, r.from, r);
@@ -48,7 +48,7 @@ P.succeed = function (r: any, way: number[], store = true) {
   if (n > w.length * 1.5 && n > w.length + 10) { plus(kind, 'long'); plus(kind, 'longSteps', over); if (!(guess >= 0 && n > guess * 1.5 && n > guess + 10)) plus(kind, 'longMissedByRegions'); }
   else if (guess >= 0 && n > guess * 1.5 && n > guess + 10) plus(kind, 'regionsWrong');
   if (over >= 3) { worst.push([Math.round(over), `${kind} ${r.urgency} ${xyz(r.from)} to ${xyz(r.to)} t${g.tick} ${n} for ${w.length} guess ${guess}`]); worst.sort((a, b) => b[0] - a[0]); worst.length = Math.min(worst.length, 12); }
-  if (over > 0.01) live.set(r.id, { r, kind, best: costOf(this, r.from, w, r), step: 0, began: false });
+  if (over > 0.01) live.set(r.id, { r, kind, best: costOf(this, r.from, w, r), over, step: 0, began: false });
 };
 const fail = P.fail;
 P.fail = function (r: any, why: string) { plus(kindOf(r.entity), `fail_${why}`); return fail.call(this, r, why); };
@@ -59,7 +59,9 @@ const close = (id: number, l: Live): void => {
   const at = l.r.path0[l.step - 1] as number;
   const rest = at === l.r.to ? [] : best(pf, at, l.r);
   if (rest === null) { plus(l.kind, 'lostUnknown'); return; }
-  const lost = (costOf(pf, l.r.from, l.r.path0.slice(0, l.step), l.r) + costOf(pf, at, rest, l.r) - l.best) / 1000;
+  const raw = (costOf(pf, l.r.from, l.r.path0.slice(0, l.step), l.r) + costOf(pf, at, rest, l.r) - l.best) / 1000;
+  // The ground changes its price meanwhile (snow, water, a web): never less than nothing, nor more than the way was too long.
+  const lost = Math.min(Math.max(raw, 0), l.over); if (Math.abs(raw - lost) > 0.5) plus(l.kind, 'priceMoved');
   plus(l.kind, 'lostWalks'); plus(l.kind, 'lost', lost); if (lost >= 10) { plus(l.kind, 'lost10'); plus(l.kind, 'lost10Steps', lost); }
 };
 const places = new Map<number, number>();
