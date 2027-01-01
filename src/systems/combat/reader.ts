@@ -12,6 +12,7 @@ import { armorReduction } from './melee';
 import type { TargetManager } from './targets';
 import { drillsOnly } from './ward-call';
 import type { Aid } from './to-comrade';
+import type { BeastHelp } from './beast-aid';
 import type { InsideCall } from './foe-inside';
 import type { RaidCall } from './raid-watch';
 import type { BearerRefusal } from './bearer';
@@ -50,6 +51,10 @@ export interface CombatReader extends BearerRules {
   foeWants(id: EntityId): InsideCall;
   /** § Squads, one of theirs is fought: for whom of its squad a soldier is called, and the foe; `who` 0 for a foe near its station; null for nobody, and when a foe is inside the doors. */
   calledFor(id: EntityId): { readonly who: EntityId; readonly foe: EntityId } | null;
+  /** § Squads, a beast at one of ours: the squad near by that would go by itself if the beast attacked the dwarf, or that is on hold; null for none. */
+  beastHelp(beast: EntityId, dwarf: EntityId): BeastHelp | null;
+  /** § Squads, gathering first: whether he is one of a party that has gathered and has not come to its creature yet. */
+  onTheHunt(id: EntityId): boolean;
   /** Last melee/ranged attack opportunity, from the saved engagement map. */
   lastEngagementTick(id: EntityId): number | undefined;
   squads(): readonly SquadWithId[];
@@ -98,6 +103,8 @@ export function makeCombatReader(
   raidCall: () => RaidCall = () => 'none',
   insideCall: (id: EntityId) => InsideCall = () => 'none',
   calledFor: CombatReader['calledFor'] = () => null,
+  beastHelp: CombatReader['beastHelp'] = () => null,
+  onTheHunt: CombatReader['onTheHunt'] = () => false,
 ): CombatReader {
   return {
     ...bearer,
@@ -106,6 +113,8 @@ export function makeCombatReader(
     insideCall: (id: EntityId): InsideCall => (entities.get(id, C.Soldier)?.onDuty === true ? insideCall(id) : 'none'),
     foeWants: insideCall,
     calledFor,
+    beastHelp,
+    onTheHunt,
     isHostile: (a: EntityId, b: EntityId): boolean => {
       return isCreatureHostile(entities, a, b, (id) => targets.targetOf(id));
     },

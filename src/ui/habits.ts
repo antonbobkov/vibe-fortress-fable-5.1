@@ -36,6 +36,10 @@ export function habitParams(env: MessageEnv, e: Readonly<Record<string, unknown>
   if (typeof e['smell'] === 'string') out['smell'] = strings.get(`ui.habit.smell.${e['smell']}`);
   // A herd is counted by the ten, as anyone would who saw it go by.
   if (e['when'] === 'begun') out['about'] = strings.get(`ui.habit.about.${Math.min(4, Math.max(1, Math.round((Number(e['count']) || 0) / 10)))}`);
+  if (e['act'] === 'near') {
+    const squad = readers.entities.get(Number(e['squadId'] ?? 0) as EntityId, C.Squad)?.name ?? '';
+    out['help'] = strings.get(`ui.habit.help.${squad === '' ? 'none' : String(e['help'])}`, { squad });
+  }
   const tile = Number(e['tile'] ?? -1) as TileIndex;
   if (tile >= 0) {
     out['place'] = itemPlace(env, tile);

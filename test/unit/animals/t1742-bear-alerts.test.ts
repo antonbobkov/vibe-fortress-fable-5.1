@@ -30,7 +30,7 @@ function body(w: TestWorld, x: number, y: number): EntityId {
   w.game.world.entities.add(id, C.Corpse, { species: registry.table('creatures').index('gloam_warrior'), diedTick: w.tick, wornItems: [], dwarfName: null });
   return id;
 }
-const alerts = (log: AnnouncementLog, word: string): string[] => log.lines.filter((l) => l.severity === 'alert' && l.text.includes(word)).map((l) => l.text);
+const alerts = (log: AnnouncementLog, word: string): string[] => log.lines.filter((l) => ['alert', 'danger'].includes(l.severity) && l.text.includes(word)).map((l) => l.text);
 
 describe('T-1742 the bear that comes for the dead', () => {
   it('is an alert once, and a note at most afterwards, however many bodies it eats', () => {
