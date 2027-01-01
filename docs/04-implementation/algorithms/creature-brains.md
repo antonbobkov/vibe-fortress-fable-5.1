@@ -79,7 +79,7 @@ select(id):
       watchSince = tick; watchLeft = absent                           // nothing to take, or back from its turn: a new watch
     b.behavior = 'duty'; return                                     // hourly: a soldier on duty under an order with no watch begun, or one run out, selects again
   want = highest of hunger, thirst, rest over its want threshold
-  if want and not (jobs.hasUrgent(id, NEED_DEFER_PRIORITY)):    startNeed(id, want, targets outside remembered danger); return
+  if want and not (jobs.hasUrgent(id, NEED_DEFER_PRIORITY) or combat.bringsIn(id)):    startNeed(id, want, targets outside remembered danger); return
   if not want and not jobs.hasUrgent(id, NEED_DEFER_PRIORITY) and max(N.social, N.comfort, N.joy) >= LEISURE_MARK and tick >= hallRetryUntil[id]:
     seat = nearest free chair on a reachable hearth-hall tile, else nearest reachable hall tile; if seat: plan = sit there SIT_TICKS, hall = true; return
   if coldHours >= COLD_WORK_HOURS and idle place roofed and reachable and (no job ? no patient calls : job is 'working', interruptible, not patient care):
