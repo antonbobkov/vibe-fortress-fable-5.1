@@ -94,7 +94,7 @@ import { TextInputScreen, type TextInputSpec } from '@ui/screens/text_input';
 import { SettingsScreen } from '@ui/screens/settings';
 import { LegendScreen } from '@ui/screens/legend';
 import { GameMenuScreen } from '@ui/screens/game_menu';
-import { killerWords } from '@ui/announcements';
+import { killerWords, type LogLine } from '@ui/announcements';
 import { composeLegend, LegendStore, type EndReason } from '@app/legend';
 import { composeRuin } from '@app/ruins';
 import { surveyRoosts } from '@systems/terrain/generate/roost-survey';
@@ -196,7 +196,7 @@ const START_Z = 32;
 /** The built-in fortress screen of the stack (its keys and drawing live on {@link Game}). */
 const FORTRESS = 'fortress' as const;
 
-/** Log lines about the page and not the hall: a save does not keep them. */
+/** Log lines about the page and not the hall: neither its save nor its legend keeps them. */
 const PAGE_LINES: ReadonlySet<string> = new Set(['ui.part.newer_out', 'ui.part.save_first']);
 
 /** Settings the game keeps for itself, not switched by the player: changing them makes no sound (26 § Interface sounds). */
@@ -1218,7 +1218,7 @@ export class Game {
     const journal = this.host.readers.of<LegendReader>('24');
     const world = this.host.worldMap;
     const regionId = this.host.world.fortress.regionId;
-    const record = composeLegend(this.host.headless, world, this.registry, journal, this.fortress.log.lines, reason);
+    const record = composeLegend(this.host.headless, world, this.registry, journal, this.hallLines(), reason);
     this.finalEnd = endOf(reason);
     // The state is taken now; the free id is known once the stores are read.
     const id = this.freeFinalId(record.name);
@@ -1989,7 +1989,12 @@ export class Game {
 
   /** The `ui` save section (`save-format.md` § Sections; `system-state.md` § UiState). */
   uiSection(): SaveSection {
-    return jsonSection('ui', toSaved(this.ui, this.fortress.log.lines.filter((line) => !PAGE_LINES.has(line.key ?? ''))));
+    return jsonSection('ui', toSaved(this.ui, this.hallLines()));
+  }
+
+  /** The log's lines without the page's own. */
+  private hallLines(): LogLine[] {
+    return this.fortress.log.lines.filter((line) => !PAGE_LINES.has(line.key ?? ''));
   }
 
   // ---------- the screens outside the fortress (T-M1-12) ----------
@@ -2346,7 +2351,7 @@ export class Game {
     if (hidden) return;
     const good = (): boolean => this.stack[0] === FORTRESS && this.host.started && !this.host.viewOnly && this.host.playground === null && !this.fortress.inFight();
     if (!this.releases.look(nowMs, good)) return;
-    this.note('note', this.strings.get('ui.part.newer_out'), 'ui.part.newer_out');
+    this.note('alert', this.strings.get('ui.part.newer_out'), 'ui.part.newer_out');
     this.render();
   }
 

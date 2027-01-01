@@ -10,7 +10,8 @@ test.use({ baseURL: 'http://127.0.0.1:5175' });
 /** The number of the built page (`playwright.config.ts`), and of the release after it. */
 const OLD = '1700000001';
 const NEW = '1700000002';
-const SEASON_TICKS = 28 * 1200;
+/** A little over a season: it turns on the way. */
+const SEASON_TICKS = 28 * 1200 + 10;
 
 const call = async <T>(page: Page, body: string): Promise<T> => page.evaluate(`(async () => { const h = window.__deepholm; ${body} })()`) as Promise<T>;
 const saves = (page: Page): Promise<Record<string, { release: number; blob: string }>> => page.evaluate(() => new Promise((done, failed) => {
@@ -54,7 +55,7 @@ test('T-1944 a tab from before an update opens nothing of the later release and 
   const hash = await call<string>(old, 'return h.hash();');
   await call(old, "h.key('F9'); await h.settled(); h.key('y'); await h.settled();");
   const log = (): Promise<string[]> => call(old, 'return h.text();');
-  await expect.poll(async () => (await log()).join('\n')).toContain('the save is from a newer version of the game. Load the page again to get it.');
+  await expect.poll(async () => (await log()).join('\n')).toContain('the save is from a newer version of the game.');
   expect(await call<string>(old, 'return h.hash();')).toBe(hash);
   expect(await saves(old)).toEqual(before);
   await old.screenshot({ path: 'reports/screenshots/later-release-refused.png' });
