@@ -71,6 +71,13 @@ describe('T-M0-01 tooling: ESLint layer boundaries', () => {
   });
 });
 
+describe('the build', () => {
+  it('links no script ahead: in Safari one that failed by a link never comes again', async () => {
+    const config = (await import('../../vite.config')).default;
+    expect(config.build?.modulePreload).toBe(false);
+  });
+});
+
 describe('T-M0-01 tooling: determinism rules', () => {
   it('Math.random in src/core fails lint', async () => {
     const result = await lintFixture(

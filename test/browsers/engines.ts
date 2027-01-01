@@ -49,6 +49,9 @@ export async function inAll<T>(body: (browser: Browser, name: Engine) => Promise
 export async function open(browser: Browser, path: string, options: BrowserContextOptions = {}): Promise<{ page: Page; errors: string[] }> {
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, acceptDownloads: true, ...options });
   const page = await context.newPage();
+  // Listened for from the start: where Playwright has to begin at the moment it waits for one, Chromium now and then
+  // takes the game's asking for a file as called off.
+  page.on('filechooser', () => {});
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
@@ -66,15 +69,9 @@ export async function importSave(page: Page, file: string | { name: string; mime
   await page.keyboard.press('l');
   await expect.poll(() => screen(page)).toBe('load');
   say(page, 'the Load screen');
-  // Chromium now and then opens none at the first key; the log then says whether the game had asked for one.
-  for (let tries = 1; ; tries += 1) {
-    const chooser = page.waitForEvent('filechooser', { timeout: 5000 }).catch(() => null);
-    await page.keyboard.press('i');
-    const came = await chooser;
-    if (came !== null) { await came.setFiles(file); break; }
-    say(page, `no file chooser; asked for by the game: ${await page.evaluate(() => document.querySelectorAll('input[type=file]').length)}`);
-    if (tries === 5) throw new Error('no file chooser');
-  }
+  const came = page.waitForEvent('filechooser', { timeout: 30_000 });
+  await page.keyboard.press('i');
+  await (await came).setFiles(file);
   await expect.poll(() => call<string>(page, 'return h.text().join("\\n");'), { timeout: 30_000 }).toMatch(/Year \d+/);
   await page.waitForTimeout(300);
   say(page, 'the save is listed');

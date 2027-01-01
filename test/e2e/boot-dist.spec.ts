@@ -5,11 +5,11 @@ test.use({ baseURL: 'http://127.0.0.1:5175' });
 
 test('T-M8-09 boot-dist', async ({ page }) => {
   await bootSmoke(page, 'boot-dist');
-  const font = await page.evaluate(() => ({
+  // WebKit reads the style sheet anew at a screenshot of Playwright's, which adds one; the font is back with the next thing drawn.
+  await expect.poll(() => page.evaluate(() => ({
     ready: document.fonts.check('16px DeepholmMono'),
     loaded: [...document.fonts].some((face) => face.family === 'DeepholmMono' && face.status === 'loaded'),
-  }));
-  expect(font).toEqual({ ready: true, loaded: true });
+  }))).toEqual({ ready: true, loaded: true });
 });
 
 test('T-M8-09 bundled blocks fill square cells at zoom 1 and 1.5', async ({ page }) => {
