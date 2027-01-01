@@ -74,13 +74,23 @@ export function stepCarryIn(ctx: TickContext, squad: Squad, alert: Alert, target
   }
 }
 
+/** Whether a great beast that is let be has gone for somebody, within `ALERT_FOE_STEPS` tiles: it comes in at no door, but at whoever goes out to him. */
+function beastAt({ entities, map }: ReaderSetLike, tile: TileIndex): boolean {
+  const { x, y, z } = map.unpack(tile);
+  return entities.with(C.Hostile).some((id) => {
+    const h = entities.get(id, C.Hostile);
+    const p = entities.get(id, C.Position);
+    return h?.quiet === true && h.behaviorState === 'attack' && p !== undefined && Math.max(Math.abs(p.x - x), Math.abs(p.y - y), Math.abs(p.z - z)) <= ALERT_FOE_STEPS;
+  });
+}
+
 function begin(ctx: TickContext, view: ReaderSetLike, buildings: BuildingsReader, jobs: JobsReader, squad: Squad, who: EntityId, targets: TargetManager): CarryIn | null {
   const { entities, map, pathing } = view;
   const at = tileOf(view, who);
   if (at < 0) return null;
   const doors = buildings.lockedWay(at);
   const door = doors[0] === undefined ? undefined : buildings.get(doors[0]);
-  if (door === undefined || liesUnderFire(view, who)) return null;
+  if (door === undefined || liesUnderFire(view, who) || beastAt(view, at)) return null;
   const far = (a: TileIndex, b: TileIndex): number => {
     const [p, q] = [map.unpack(a), map.unpack(b)];
     return Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) + Math.abs(p.z - q.z);
