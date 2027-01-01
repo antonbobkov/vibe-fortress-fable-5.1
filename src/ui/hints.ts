@@ -25,6 +25,8 @@ import type { AnnouncementLog } from './announcements';
 import { othersWell } from './small-lines';
 import { HINT_CHECK_HOURS, HINT_FOOD_DAYS, QUALITY_HINT_TIER, THANE_HINT_DWARVES, WALK_HINT_ERRANDS, WALK_HINT_TILES } from './constants';
 import { foodFor } from './larder-days';
+import { siteFewTrees, type LocalMapSpec } from '@systems/embark';
+import type { TerrainReader } from '@systems/terrain';
 import { itemName, qualityNamed, speciesPlural, studyHostOf, withArticle } from './messages';
 import { raidArrival, theftKey, withRam } from './raid-lines';
 import { DESIGNATION_IDS, fortressReach } from './panels/designate';
@@ -163,6 +165,8 @@ export interface HintFacts {
   anvilWanted?: boolean;
   /** 10 § Inspiration: from the autumn of Year 2 on nobody of the hall is on the way to master a making skill. */
   noHandAtACraft?: boolean;
+  /** 02 § Site summary: few trees grow on the site. */
+  fewTrees?: boolean;
 }
 
 /** Each row is the predicate stated by its `03-content/ui-keymap-and-screens.md` content trigger. */
@@ -251,6 +255,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_ore': return f.oreMissing === true;
     case 'hint_ore_sign': return f.oreNoticed === true;
     case 'hint_anvil': return f.anvilWanted === true;
+    case 'hint_dry_land': return f.fewTrees === true && f.year === 1 && ((f.season === 0 && f.day >= DRY_LAND_HINT_DAY) || f.season === 1);
     case 'hint_master': return f.noHandAtACraft === true;
     default: return false;
   }
@@ -284,6 +289,9 @@ export const HINT_WORKSHOPS: Readonly<Record<string, readonly string[]>> = {
 const CARAVAN_HINT_DAY = 26;
 /** The day of the first spring that tells of winter. A hint held for the lesson may come later in that spring. */
 const WINTER_HINT_DAY = 20;
+
+/** The day of the first spring that tells what a land of few trees lives on. A hint held for the lesson may come later, until the autumn. */
+const DRY_LAND_HINT_DAY = 6;
 
 /** 24 § Hints, The lesson: the danger and the full stockpile, which are told during the lesson too, at once. */
 const URGENT: ReadonlySet<string> = new Set([
@@ -330,6 +338,9 @@ const SAYS_ALSO: Readonly<Record<string, readonly string[]>> = {
   hint_predator: ['hint_alert'],
   hint_alert: ['hint_predator'],
 };
+
+/** What the fortress's map was made from; null for a map of no site. */
+const siteSpec = (readers: ReaderSet): LocalMapSpec | null => (readers.has('03') ? readers.of<TerrainReader>('03').spec() : null);
 
 export class HintEngine {
   readonly registered: HintRow[] = [];
@@ -720,6 +731,12 @@ export class HintEngine {
     return below >= 0 && (map.flagsAt(below) & TileFlag.Skylit) !== 0 && map.kindAt(below) !== TileKind.Wall;
   }
 
+  /** 02 § Site summary: few trees grow on the fortress's site (`hint_dry_land`). */
+  private fewTrees(readers: ReaderSet): boolean {
+    const spec = siteSpec(readers);
+    return spec !== null && siteFewTrees(spec, this.registry);
+  }
+
   /** Whether some farm plot in the dark lies where a clear winter night is under what every cave crop bears (05 § Temperature model). */
   private shallowFarm(readers: ReaderSet): boolean {
     if (!readers.has('05') || !readers.has('07') || !readers.has('14')) return false;
@@ -844,7 +861,9 @@ export class HintEngine {
     this.running(f.tick);
     for (const row of this.registered) {
       if (!hintPredicate(row.id, f) || this.ui.hintsShown.includes(row.id)) continue;
-      const text = row.id === 'hint_winter' ? this.log.strings.get('hint.hint_winter', { days: 3 * DAYS_PER_SEASON - f.day + 1 }) : this.studyWhere(row, readers);
+      const text = row.id === 'hint_winter' ? this.log.strings.get('hint.hint_winter', { days: 3 * DAYS_PER_SEASON - f.day + 1 })
+        : row.id === 'hint_dry_land' ? this.log.strings.get('hint.hint_dry_land', { shore: (siteSpec(readers)?.seaEdges?.length ?? 0) > 0 ? this.log.strings.get('ui.hint.dry_land_shore') : '' })
+          : this.studyWhere(row, readers);
       // Held back, one whose trigger is read each hour is not kept: it is read again when its turn comes.
       if (!URGENT.has(row.id) && this.ui.hintHold !== null) now.push({ id: row.id, ...(text === undefined ? {} : { text }) });
       else if (!IN_A_FIGHT.has(row.id) && this.ui.hintQuiet !== null) afterQuiet.push({ id: row.id, ...(text === undefined ? {} : { text }) });
@@ -981,6 +1000,7 @@ export class HintEngine {
       glowcapSeeds,
       runecraftWithoutSeeds: !glowcapSeeds && (zones('sanctum').length > 0 || (buildings?.byTag('rune_circle').length ?? 0) > 0),
       glowcapPatch: this.pending('hint_glowcap_patch'), webSeen: this.pending('hint_web'),
+      fewTrees: cal.year === 1 && !this.ui.hintsShown.includes('hint_dry_land') && this.fewTrees(readers),
       shallowFarm: !this.ui.hintsShown.includes('hint_shallow_farm') && this.shallowFarm(readers),
       runeforgePlaced: runeforges.length > 0,
       fortificationPlaced: byType('fortification').length > 0 || this.pending('hint_fortify'),

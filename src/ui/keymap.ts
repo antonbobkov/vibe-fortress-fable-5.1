@@ -155,6 +155,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'move the cursor (Shift: 8)': 'cursor',
   'filter panel': 'filter',
   'next region the filter keeps': 'next_match',
+  'only the land under the filter\'s cursor': 'only_land',
   'embark on the region': 'embark',
   'biome legend': 'legend',
   'adjust the selected filter': 'adjust',

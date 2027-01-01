@@ -701,6 +701,7 @@ The offer of raiders shut in on their way home, in the Threats panel (18 § Part
 | arrows | move the cursor (`Shift`: 8) |
 | `f` | filter panel |
 | `n` | next region the filter keeps |
+| `o` | only the land under the filter's cursor |
 | `Enter` | embark on the region |
 | `?` | biome legend |
 | `+` `=` `-` | adjust the selected filter |
@@ -1108,6 +1109,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_shallow_farm` | a farm plot in the dark lies where a clear winter night is under what every cave crop bears (2°C) | "A cave farm so near the surface stands still in winter: under 2°C nothing grows. Three levels down it stays warm all year, and a farm there needs soil, or mud from water let in." |
 | `hint_no_room` | DayPassed: at least ROOM_WAIT_IDLE dwarves idle and ROOM_WAIT_THINGS things lying about (fewer in a small hall, 11 § Hauling) that every stockpile taking them has no room for, naming the kinds with the most | "{idle} dwarves are idle, and {things} things lie about for want of room (most: {kinds}). Every stockpile that takes them is full. Lay another [z], or let one have bins: a bin holds many things on one tile." |
 | `hint_thief` | first `ThiefEscaped` of a thief (not of raiders or bandits), after its line | "Thieves take what lies outside first: at the depot, or where somebody fell. Bring it in, or keep a war dog beside it. A dwarf sees a thief only 6 tiles off, a war dog 10." |
+| `hint_dry_land` | from day 6 of the first spring to the end of its summer, on a site with few trees (02 § Site summary: none, or about fewer than 100); `{shore}` is "The sea is good to drink and full of fish. " (`ui.hint.dry_land_shore`) on a coast, else nothing | "Few trees grow here. {shore}Ask the caravans for logs in [c]. The first cavern has trees, soil and water." |
 
 `hint_starving`'s `{food}` is what the fortress could eat now, read when the hint shows, as clauses joined by "; " in this order and only those that hold (`ui.starving_hint.*`, § Announcement strings):
 

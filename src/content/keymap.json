@@ -1851,6 +1851,11 @@
   },
   {
     "context": "world_map",
+    "key": "o",
+    "action": "only the land under the filter's cursor"
+  },
+  {
+    "context": "world_map",
     "key": "Enter",
     "action": "embark on the region"
   },

@@ -4410,5 +4410,9 @@
   {
     "table": "hints",
     "id": "hint_thief"
+  },
+  {
+    "table": "hints",
+    "id": "hint_dry_land"
   }
 ]
