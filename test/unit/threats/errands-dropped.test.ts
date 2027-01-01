@@ -3,11 +3,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { hourOf } from '@core/calendar';
 import { C, type Party } from '@core/components';
-import { TICKS_PER_HOUR } from '@core/constants';
+import { PRIORITY_MAX, TICKS_PER_HOUR } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
+import type { DefenseReader } from '@systems/defense';
+import { FIRE_LINE_REFRESH_TICKS } from '@systems/defense/constants';
 import { Activities } from '@systems/dwarves/activities';
 import type { ItemsReader } from '@systems/items';
 import type { JobBoard } from '@systems/jobs';
@@ -78,6 +80,57 @@ describe('a drink in a cavern that is kept out of, for one in shelter', () => {
 
 const Z = FLAT_TEST_SURFACE_Z;
 const yard = (seed: string): TestWorld => new TestWorld({ seed: `errands-${seed}`, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+
+describe('work that is open and that he is not given', () => {
+  it('under the fire of an archer counts for none: he goes for a talk meanwhile, where he stood and waited for it', () => {
+    const w = yard('fire');
+    const archer = w.spawnCreature('gloam_archer', w.index(30, 40, Z), 'hostile:gloam');
+    w.game.world.entities.add(archer, C.Hostile, { partyId: 0, role: 'archer', behaviorState: 'wait', stealthed: false, spotted: false, breakingDoorId: 0, breakingSince: 0 });
+    const bow = w.spawnItem('bow', 'yew', w.index(30, 40, Z), 1, 1);
+    const shots = w.spawnItem('arrow', 'oak', w.index(30, 40, Z), 25, 1);
+    for (const it of [bow, shots]) { w.game.world.services.items?.attachToCarrier(it, archer); w.game.world.services.items?.setOwner(it, archer); }
+    w.game.world.entities.add(archer, C.Equipment, { weapon: bow, shield: 0, armor: { head: 0, body: 0, arms: 0, legs: 0, feet: 0 }, clothing: { body: 0, legs: 0, feet: 0, over: 0 }, quiver: shots });
+    const lies = w.index(40, 40, Z);
+    w.spawnItem('helm', 'iron', lies);
+    w.step(FIRE_LINE_REFRESH_TICKS + 1);
+    expect(w.readers.of<DefenseReader>('19').underFire(lies)).toBe(true);
+    const zoneId = w.zone('stockpile', [w.index(66, 40, Z), w.index(67, 40, Z)]);
+    expect(w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId, filter: { categories: ['armor'] } })).toEqual({ ok: true });
+    // Two of the yard, a few steps from each other, and a place to meet.
+    w.zone('meeting_area', rect(w, 80, 42, Z, 4, 2));
+    const [id, friend] = [80, 84].map((x) => w.spawnDwarf({ at: w.index(x, 40, Z) })) as [EntityId, EntityId];
+    for (const who of [id, friend]) for (const need of ['hunger', 'thirst', 'rest', 'comfort', 'joy'] as const) w.setNeed(who, need, 0);
+    for (const who of [id, friend]) w.setNeed(who, 'social', 70);
+    w.step(5);
+    const board = w.game.world.services.jobs as JobBoard;
+    expect(board.ids.some((j) => board.jobs.get(j)?.state === 'open')).toBe(true);
+    expect([board.hasUrgent(id, PRIORITY_MAX), board.hasWork(id)]).toEqual([false, false]);
+    w.step(4 * TICKS_PER_HOUR);
+    expect(w.game.world.entities.get(id, C.Needs)!.social).toBeLessThan(50);
+  });
+
+  it('behind forbidden tiles counts for none', () => {
+    const w = yard('pocket');
+    const id = w.spawnDwarf({ at: w.index(20, 40, Z) });
+    const board = w.game.world.services.jobs as JobBoard;
+    const cmd = (c: object): void => { expect(w.game.world.applyCommand(c as never)).toMatchObject({ ok: true }); };
+    // A yard of three by three inside a ring that nobody is to enter, and a helm in it for a pile in it.
+    const inner = rect(w, 39, 39, Z, 3, 3);
+    const ring = rect(w, 38, 38, Z, 5, 5).filter((t) => !inner.includes(t));
+    cmd({ type: 'SetTraffic', tiles: ring, mode: 'forbidden' });
+    for (const x of [39, 40, 41]) w.spawnItem('helm', 'iron', w.index(x, 39, Z));
+    // One within carries them, a helm at a time; the rest is open, and he outside is not to have it.
+    const within = w.spawnDwarf({ at: w.index(40, 40, Z) });
+    cmd({ type: 'SetStockpileFilter', zoneId: w.zone('stockpile', rect(w, 39, 41, Z, 3, 1)), filter: { categories: ['armor'] } });
+    w.step(3);
+    const open = (): boolean => board.ids.some((j) => board.jobs.get(j)?.state === 'open');
+    expect(open()).toBe(true);
+    expect([board.hasUrgent(id, PRIORITY_MAX), board.hasWork(id)]).toEqual([false, false]);
+    cmd({ type: 'SetTraffic', tiles: ring, mode: 'normal' });
+    w.step(3);
+    expect([id, within].map((who) => w.game.world.entities.get(who, C.Worker)!.jobId !== 0)).toEqual([true, true]);
+  });
+});
 
 describe('what lies behind forbidden tiles', () => {
   /** A dwarf in the open with a yard of three by three near him, inside a ring that nobody is to enter. */
