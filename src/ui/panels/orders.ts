@@ -246,9 +246,11 @@ function chainNoteNow(ctx: PanelContext, recipe: RecipeRow, reason: string | nul
   if (waiting === null || lack === null) return missingNote(ctx, reason, recipe);
   // Units that exist but cannot be used (at the depot, reserved) are the step: no maker is named.
   if (lack.held) return s.get('ui.orders.pick.no_input', { lack: lack.text });
-  // Glass blocks are no mason's: an input of one material is asked for in it.
+  const of = { parts: waiting.match.split('|'), forRecipe: recipe.id };
+  const any = inputStep(ctx, of);
+  // Glass blocks are no mason's: a made input of one material names who makes it in that material.
   const material = recipe.inputs.find((input) => input.match === waiting.match)?.material;
-  const step = inputStep(ctx, { parts: waiting.match.split('|'), forRecipe: recipe.id, ...(material === undefined ? {} : { material }) });
+  const step = any?.made === true && material !== undefined ? inputStep(ctx, { ...of, material }) : any;
   if (step === null) return s.get('ui.orders.pick.no_input', { lack: lack.text });
   return s.get(step.made ? 'ui.orders.pick.no_input_make' : 'ui.orders.pick.no_input_from', { lack: lack.text, step: step.text });
 }
