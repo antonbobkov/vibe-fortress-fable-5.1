@@ -1,4 +1,5 @@
 name: Browsers
+# probe 2
 # The game in Firefox and in WebKit, Safari's engine (docs/process/testing-strategy.md § Other browsers).
 on:
   workflow_dispatch:
