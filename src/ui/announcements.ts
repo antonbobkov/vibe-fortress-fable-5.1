@@ -3351,10 +3351,14 @@ export class AnnouncementLog {
     return this.appendStanding(spec.severity, text, tick, source.tile, spec.category, key);
   }
 
-  /** What to do about a rotting body that nobody fetches since no stockpile takes it: the Refuse preset takes none. A dwarf's is buried (14). */
+  /** What to do about a rotting body that nobody fetches: no stockpile takes it (the Refuse preset takes none), or each that does is full. A dwarf's is buried (14). */
   private bodyAdvice(readers: ReaderSet, item: EntityId): string {
-    const foe = readers.entities.get(item, C.Corpse)?.dwarfName === null;
-    return foe && readers.of<ItemsReader>('13').haulState(item) === 'no_stockpile' ? this.strings.get('announce.miasma_body_advice') : '';
+    if (readers.entities.get(item, C.Corpse)?.dwarfName !== null) return '';
+    const items = readers.of<ItemsReader>('13');
+    const state = items.haulState(item);
+    if (state === 'no_stockpile') return this.strings.get('announce.miasma_body_advice');
+    const pile = state === 'full' ? readers.of<BuildingsReader>('14').zonesOfType('stockpile').find((id) => items.stockpileAccepts(id, item)) : undefined;
+    return pile === undefined ? '' : this.strings.get('announce.miasma_body_full', { zone: stockpileName({ readers, strings: this.strings }, pile) });
   }
 
   /** What to do about rotten food (T-1641): a refuse stockpile, with none; a larger one, with every one full; nothing, while one has room for it. */

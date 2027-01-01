@@ -9,7 +9,8 @@ import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import { TileFlag } from '@core/map3d';
 import type { GameEvent } from '@core/events';
-import type { TileIndex } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
+import type { ItemsReader } from '@systems/items';
 import { AnnouncementLog, lineText } from '@ui/announcements';
 import { TestWorld } from '../../scenarios/test-world';
 import { strings } from './ui-fixture';
@@ -84,5 +85,27 @@ describe('T-1550 miasma-one-line', () => {
     w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: pile, filter: 'corpses' });
     w.step(50);
     expect(say(100 + 20 * TICKS_PER_DAY)).not.toContain('No stockpile takes');
+  });
+
+  it('a goblin that rots in the gate because the stockpile for bodies is full says that there is no room', () => {
+    const { w, log, spread } = rotting();
+    const pile = w.zone('stockpile', [w.index(20, 20, Z)]);
+    w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: pile, filter: 'corpses' });
+    const fall = (x: number): EntityId => {
+      const had = new Set(w.game.world.entities.with(C.Corpse));
+      const goblin = w.spawnCreature('gloam_archer', w.index(x, x, Z), 'hostile:gloam');
+      w.game.world.emit({ type: 'DamageDealt', defenderId: goblin, attackerId: 0, part: 'torso', damageType: 'edge', amount: 400 });
+      w.until(() => (w.step(5), w.game.world.entities.with(C.Corpse).length > had.size), 400);
+      const body = w.game.world.entities.with(C.Corpse).find((id) => !had.has(id))!;
+      w.game.world.entities.add(body, C.Item, { ...w.game.world.entities.get(body, C.Item)!, rotStage: 2 });
+      return body;
+    };
+    fall(20);
+    const body = fall(12);
+    w.step(50);
+    expect(w.readers.of<ItemsReader>('13').haulState(body)).toBe('full');
+    const at = w.game.world.entities.get(body, C.Position)!;
+    spread(w.index(at.x, at.y, at.z), 100);
+    expect(lineText(log.lines.at(-1)!, strings)).toMatch(/^! Miasma spreads from a rotting goblin archer corpse in .+\. No room for bodies: Stockpile #\d+ \(Corpses\) is full\. Make it larger\.$/);
   });
 });
