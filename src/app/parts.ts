@@ -7,6 +7,8 @@
  * after it asks for a file that is no more: only loading the page again helps, and the player has to be told.
  */
 
+import { releaseOfPage } from './release';
+
 /** Why a part did not come: no line; the site has a newer release than this page; or neither, and it cannot be told. */
 export type Trouble = 'offline' | 'newer' | 'broken';
 
@@ -40,6 +42,15 @@ const browserPage = (): PageNow => ({
   },
   wait: (ms) => new Promise((done) => { setTimeout(done, ms); }),
 });
+
+/** The release the site has now (`release.ts`), or null when it cannot be reached or names none. */
+export async function siteRelease(page: Pick<PageNow, 'read'> = browserPage()): Promise<number | null> {
+  try {
+    return releaseOfPage(await page.read());
+  } catch {
+    return null;
+  }
+}
 
 /** Whether the site can be reached, and has this page's release still. */
 export async function troubleNow(page: PageNow = browserPage()): Promise<Trouble> {

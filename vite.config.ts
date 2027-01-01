@@ -40,8 +40,25 @@ const firstLoadWeights = (): Plugin => ({
   },
 });
 
+/**
+ * The release this build is of (`docs/04-implementation/save-format.md` § Releases), from `DEEPHOLM_RELEASE`, which only the site's
+ * workflow sets, by `scripts/release-number.mjs`; null for every other build.
+ */
+const release = ((text = '') => {
+  if (text === '') return null;
+  if (!/^[1-9]\d{0,14}$/.test(text)) throw new Error(`DEEPHOLM_RELEASE is no number: ${text}`);
+  return Number(text);
+})(process.env['DEEPHOLM_RELEASE']);
+
+/** The page names its release, for the pages left open from an earlier one. */
+const namedRelease = (): Plugin => ({
+  name: 'named-release',
+  transformIndexHtml: () => (release === null ? [] : [{ tag: 'meta', attrs: { name: 'release', content: String(release) }, injectTo: 'head' }]),
+});
+
 export default defineConfig({
-  plugins: [firstLoadWeights()],
+  plugins: [firstLoadWeights(), namedRelease()],
+  define: { __RELEASE__: JSON.stringify(release) },
   base: './',
   resolve: { alias: aliases },
   build: { target: 'es2022', outDir: 'dist', sourcemap: true, assetsInlineLimit: 0 },

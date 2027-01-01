@@ -939,6 +939,11 @@ export class FortressScreen implements Screen {
     if ((this.ui.panel !== null && this.ui.sidebar) || this.host.covered?.() === true) return true;
     if (this.toolActive || this.picking() || this.erasing || this.lookFollow || this.selection !== null) return true;
     if (this.dragging || this.selecting !== null || this.middle !== null || this.pressPan !== null || this.pressSelect !== null || this.scrollDrag !== null) return true;
+    return this.inFight();
+  }
+
+  /** Whether raiders are on the map, or a fight is on. */
+  inFight(): boolean {
     const readers = this.host.readers;
     return raidOnMap(readers) || this.fights.open(readers, readers.calendar.tick, this.log.lastBlow);
   }

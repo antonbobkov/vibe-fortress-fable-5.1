@@ -21,6 +21,7 @@ import {
 } from '@core/serialize';
 import type { StorageAdapter } from '@platform/storage';
 import type { Registry } from '@core/registry';
+import { isLater, RELEASE } from './release';
 
 export const SAVE_MAGIC = 'DHLM';
 
@@ -87,6 +88,8 @@ export interface SaveHeader {
   readonly testing?: boolean;
   /** A final save's end (`save-format.md` § Header JSON); absent in any other save, and in a final save written before it was kept. */
   readonly end?: SaveEnd;
+  /** The release of the game that wrote it (`save-format.md` § Releases); absent from a build that is not the site's, and in a save written before it was kept. */
+  readonly release?: number;
 }
 
 /**
@@ -126,6 +129,22 @@ export class SaveVersionError extends WordedError {
     this.name = 'SaveVersionError';
     this.found = found;
     this.supported = supported;
+  }
+}
+
+/** `save-format.md` § Load procedure step 2: a save of a later release than the page's is refused. */
+export class SaveReleaseError extends WordedError {
+  constructor(found: unknown, own: number | null) {
+    super(`this save is of release ${String(found)}, this page of ${String(own)}`, NEWER_KEY);
+    this.name = 'SaveReleaseError';
+  }
+}
+
+/** A save was not written or deleted: under its id lies one of a later release, which stays. */
+export class LaterSaveThere extends Error {
+  constructor(readonly id: string) {
+    super(`a save of a later release lies under ${id}`);
+    this.name = 'LaterSaveThere';
   }
 }
 
@@ -444,11 +463,12 @@ export function autoSaveId(year: number, season: number): string {
 
 /**
  * The autosave id a hall writes to: the season's own, or numbered from the second hall on that comes to the same
- * season of the same year. A hall that has an autosave of the season already, of a game loaded and played again, writes over it.
+ * season of the same year. A hall that has an autosave of the season already, of a game loaded and played again, writes over it,
+ * unless a page of a later release wrote that one.
  */
 export async function autoSaveSlot(saves: SaveManager, own: string, hall: Pick<SaveHeader, 'seed' | 'fortress'>): Promise<string> {
   const held = new Map((await saves.list()).map((s) => [s.id, s.header]));
-  const mine = (id: string): boolean => held.get(id)?.seed === hall.seed && held.get(id)?.fortress === hall.fortress;
+  const mine = (id: string): boolean => held.get(id)?.seed === hall.seed && held.get(id)?.fortress === hall.fortress && !saves.isLater(held.get(id));
   const again = [...held.keys()].find((id) => (id === own || (id.startsWith(`${own}-`) && /^\d+$/.test(id.slice(own.length + 1)))) && mine(id));
   if (again !== undefined) return again;
   let id = own;
@@ -508,16 +528,34 @@ export class SaveManager {
   private readonly storage: StorageAdapter;
   /** The wall clock a record's `writtenAt` is read from. */
   private readonly clock: () => number;
+  /** The page's release: what a later one wrote is not opened, written over or rolled away here. */
+  readonly release: number | null;
 
-  constructor(storage: StorageAdapter, clock: () => number = () => Date.now()) {
+  constructor(storage: StorageAdapter, clock: () => number = () => Date.now(), release: number | null = RELEASE) {
     this.storage = storage;
     this.clock = clock;
+    this.release = release;
   }
 
+  /** Whether a later release than this page's wrote the save. */
+  isLater(header: Pick<SaveHeader, 'release'> | undefined): boolean {
+    return isLater(header?.release, this.release);
+  }
+
+  /** Throws for a container that this page may not open, by its header alone. */
+  checkRelease(blob: Uint8Array): void {
+    const header = readSaveHeader(blob);
+    if (this.isLater(header)) throw new SaveReleaseError(header.release, this.release);
+  }
+
+  /** What the store asks of a record before it goes: a save of a later release stays. */
+  private readonly stays = (held: unknown): boolean => this.isLater((held as Partial<StoredSave>).header);
+
+  /** Stores a save. It throws {@link LaterSaveThere} where one of a later release lies under the id. */
   async write(id: string, blob: Uint8Array): Promise<void> {
     const header = readSaveHeader(blob);
     const record: StoredSave = { header, blob: bytesToBase64(blob), writtenAt: this.clock() };
-    await this.storage.put('saves', id, record);
+    if (!(await this.storage.replace('saves', id, record, this.stays))) throw new LaterSaveThere(id);
   }
 
   async read(id: string): Promise<Uint8Array | undefined> {
@@ -537,8 +575,33 @@ export class SaveManager {
     });
   }
 
+  /** Deletes a save, as the player asks. */
   async delete(id: string): Promise<void> {
     await this.storage.delete('saves', id);
+  }
+
+  /** Lets a save roll away; one of a later release stays. */
+  async rollAway(id: string): Promise<void> {
+    await this.storage.replace('saves', id, undefined, this.stays);
+  }
+}
+
+/** So often a place is looked for anew: two tabs do not meet at one so often. */
+const SLOT_TRIES = 8;
+
+/**
+ * Writes a save under the id that `find` gives, and returns it. Another tab may be open on a later release and write there
+ * between the two: then `find` is asked again, and now sees that save.
+ */
+export async function writeInto(saves: SaveManager, find: () => Promise<string>, blob: Uint8Array): Promise<string> {
+  for (let tries = 1; ; tries += 1) {
+    const id = await find();
+    try {
+      await saves.write(id, blob);
+      return id;
+    } catch (error) {
+      if (!(error instanceof LaterSaveThere) || tries === SLOT_TRIES) throw error;
+    }
   }
 }
 
@@ -549,55 +612,39 @@ export const AUTOSAVES_KEPT = 4;
 export const SNAPSHOTS_KEPT = 4;
 
 /**
- * Returns the next snapshot id to write (`snapshot-<n>`), rolling across slots 0..(keep - 1).
- * Unused slots < keep are filled first (ascending). Once all slots exist, the one written first is
- * chosen, whichever fortress it is of. Any snapshot slot >= keep is pruned.
+ * Returns the next snapshot id to write (`snapshot-<n>`), rolling across the first `keep` slots, 0..(keep - 1).
+ * Unused slots are filled first (ascending). Once all exist, the one written first is chosen, whichever
+ * fortress it is of. Any snapshot beyond them is pruned. A slot that holds a snapshot of a later release is
+ * passed over: the slots after it are taken instead.
  */
 export async function rollSnapshots(saves: SaveManager, keep: number = SNAPSHOTS_KEPT): Promise<string> {
-  const all = await saves.list();
-  const snapshots = all.filter((s) => s.header.kind === 'snapshot');
+  const slot = (id: string): number => Number(/^snapshot-(\d+)$/.exec(id)?.[1] ?? -1);
+  const held = (await saves.list()).filter((s) => slot(s.id) >= 0);
+  const later = new Set(held.filter((s) => saves.isLater(s.header)).map((s) => slot(s.id)));
+  const own = new Map(held.filter((s) => s.header.kind === 'snapshot' && !saves.isLater(s.header)).map((s) => [slot(s.id), s]));
+  const slots: number[] = [];
+  for (let n = 0; slots.length < keep; n += 1) if (!later.has(n)) slots.push(n);
 
-  // Prune any snapshots with slot index >= keep
-  for (const s of snapshots) {
-    const match = /^snapshot-(\d+)$/.exec(s.id);
-    if (match) {
-      const idx = Number(match[1]);
-      if (idx >= keep) {
-        await saves.delete(s.id);
-      }
-    }
-  }
+  for (const [n, s] of own) if (!slots.includes(n)) await saves.rollAway(s.id);
 
-  const valid = snapshots.filter((s) => {
-    const match = /^snapshot-(\d+)$/.exec(s.id);
-    return match !== null && Number(match[1]) < keep;
-  });
+  const free = slots.find((n) => !own.has(n));
+  if (free !== undefined) return snapshotSaveId(free);
 
-  const presentIndices = new Set<number>();
-  for (const s of valid) {
-    const match = /^snapshot-(\d+)$/.exec(s.id);
-    if (match) presentIndices.add(Number(match[1]));
-  }
-  for (let i = 0; i < keep; i += 1) {
-    if (!presentIndices.has(i)) {
-      return snapshotSaveId(i);
-    }
-  }
-
-  // All slots 0..(keep - 1) exist: pick the one written first
-  return valid.reduce((first, s) => (writtenAfter(first, s) ? s : first)).id;
+  // All are taken: pick the one written first
+  return slots.map((n) => own.get(n) as SaveEntry).reduce((first, s) => (writtenAfter(first, s) ? s : first)).id;
 }
 
 /**
  * "Older ones are deleted": every autosave beyond the {@link AUTOSAVES_KEPT} written last. The calendar does not
  * say which those are: a hall just begun is years behind the one before it, and its autosave is the newest there is.
- * "A manual save is never deleted automatically." Returns the ids deleted.
+ * "A manual save is never deleted automatically." Those of a later release than the page's are not counted and stay.
+ * Returns the ids deleted.
  */
 export async function rollAutosaves(saves: SaveManager, keep: number = AUTOSAVES_KEPT): Promise<string[]> {
-  const autos = (await saves.list()).filter((s) => s.header.kind === 'auto');
+  const autos = (await saves.list()).filter((s) => s.header.kind === 'auto' && !saves.isLater(s.header));
   autos.sort((a, b) => (writtenAfter(a, b) ? -1 : 1));
   const doomed = autos.slice(keep).map((s) => s.id);
-  for (const id of doomed) await saves.delete(id);
+  for (const id of doomed) await saves.rollAway(id);
   return doomed;
 }
 
