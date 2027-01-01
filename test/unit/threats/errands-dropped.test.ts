@@ -132,6 +132,27 @@ describe('work that is open and that he is not given', () => {
   });
 });
 
+describe('one in shelter whom another beats to the work there', () => {
+  it('goes back to his shelter, and not out of it to talk', () => {
+    const { w } = hallOverCavern();
+    const hall = w.readers.of<BuildingsReader>('14').hearthHallTiles().filter((t) => w.readers.pathing.labelOf(t, 'walker') !== 0);
+    const men = hall.slice(0, 3).map((at) => w.spawnDwarf({ at }));
+    const needs = (): void => { for (const who of men) for (const need of ['hunger', 'thirst', 'rest', 'comfort', 'joy', 'social'] as const) w.setNeed(who, need, need === 'social' ? 75 : 0); };
+    w.step(1);
+    expect(w.game.world.applyCommand({ type: 'SetAlert', level: 'hearth' })).toMatchObject({ ok: true });
+    needs();
+    const doing = (): string[] => men.map((id) => w.game.world.entities.get(id, C.Brain)!.behavior);
+    w.step(20);
+    expect(doing()).toEqual(['retreat', 'retreat', 'retreat']);
+    // One thing to carry from one end of the hall to the other, and three who would.
+    w.spawnItem('helm', 'iron', hall[0]!);
+    expect(w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: w.zone('stockpile', [hall.at(-1)!]), filter: { categories: ['armor'] } } as never)).toEqual({ ok: true });
+    const seen = new Set<string>();
+    for (let k = 0; k < 2 * TICKS_PER_HOUR; k += 1) { needs(); w.step(1); for (const b of doing()) seen.add(b); }
+    expect([...seen].sort()).toEqual(['retreat', 'work']);
+  });
+});
+
 describe('what lies behind forbidden tiles', () => {
   /** A dwarf in the open with a yard of three by three near him, inside a ring that nobody is to enter. */
   function shutYard() {
