@@ -53,7 +53,8 @@ const LOOK = `await new Promise((r) => setTimeout(r, 4000)); let n = 0; let on =
 /**
  * GitHub's Macs are virtual, and there Safari cannot read back a canvas that its graphics process drew, not one of 16 x 16
  * pixels. To hold what the game drew against Chromium's, the page is served with every canvas drawn on the processor
- * (`?soft`); what Safari does with a graphics card is only in the screenshots.
+ * (`?soft`) and the canvas's own pixels are taken: Safari's screenshots are black there. So what Safari puts in its
+ * window with a graphics card stays unseen.
  */
 const SOFT = `<script>{ const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, given) { return real.call(this, kind, kind === '2d' ? { ...given, willReadFrequently: true } : given); }; }</script>`;
 /** Whether a canvas is read back here. */
@@ -95,16 +96,13 @@ test('Safari itself', async () => {
     if (given.error !== undefined) throw new Error(given.error);
     return given.ok as T;
   };
-  const shot = async (name: string): Promise<void> => { writeFileSync(`${OUT}/safari/${name}.png`, Buffer.from(await ask<string>('GET', `${at}/screenshot`), 'base64')); };
   try {
     await ask('POST', `${at}/timeouts`, { script: 300_000, pageLoad: 60_000 });
     await ask('POST', `${at}/window/rect`, { x: 0, y: 0, width: 1920, height: 1080 });
     for (const display of ['glyphs', 'graphics']) {
       await ask('POST', `${at}/url`, { url: `${OWN}?display=${display}` });
       console.log(`${display}, the page after 5 s: ${JSON.stringify(await safari(LOOK))}; a canvas read back: ${JSON.stringify(await safari(READS))}`);
-      await shot(`${display}-menu`);
       await safari(OPEN);
-      await shot(display);
       const at1 = await safari<Omit<Picture, 'picture'>>('return { width: innerWidth, height: innerHeight, ratio: devicePixelRatio };');
       const page = await chromium.newPage({ viewport: { width: at1.width, height: at1.height }, deviceScaleFactor: at1.ratio });
       const theirs = <T>(body: string): Promise<T> => page.evaluate<T, string>((text) => (new Function(`return (async () => { ${text} })()`) as () => Promise<T>)(), body);
@@ -121,7 +119,7 @@ test('Safari itself', async () => {
 
       await ask('POST', `${at}/url`, { url: `${OWN}?display=${display}&soft` });
       const mine = await safari<Picture>(`${OPEN} ${DRAWN}`);
-      await shot(`${display}-soft`);
+      writeFileSync(`${OUT}/safari/${display}.png`, Buffer.from(mine.picture.slice(mine.picture.indexOf(',') + 1), 'base64'));
       await page.goto(`${OWN}?display=${display}&soft`);
       const held = await theirs<Picture>(`${OPEN} ${DRAWN}`);
       const by = await page.evaluate(async (urls) => {

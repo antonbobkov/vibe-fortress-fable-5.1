@@ -9,15 +9,14 @@ permissions:
   contents: read
 jobs:
   e2e:
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     strategy:
       fail-fast: false
       max-parallel: 3
       matrix:
-        browser: [webkit]
-        shard: [1]
+        browser: [firefox, webkit]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,13 +42,13 @@ jobs:
           if-no-files-found: ignore
 
   together:
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
-        what: [real-keys]
+        what: [same-game, look, pace, page, real-keys]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -94,9 +93,9 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=4096
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 2
       matrix:
-        what: [safari] # again
+        what: [safari, same-game, page, pace]
     steps:
       - uses: actions/checkout@v4
         with:

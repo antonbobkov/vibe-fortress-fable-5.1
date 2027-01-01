@@ -212,7 +212,9 @@ E2E starts a test-mode development server and a separate static server (Vite pre
   - `real-keys`: browsers with a window of their own on a virtual display, with the keys and the wheel given to the system (`xdotool`) and not to the page, so that the browser can take them first.
   - `pace`: the time of a frame, a tick and a hash in each on the same save. It measures and asserts nothing.
 
-WebKit on Linux is not Safari on a Mac. It shares the engine that runs the script and lays out the page; it does not show what macOS does with keys and the touchpad, how fast Safari draws on a graphics card, how its sound starts, or how long it keeps a page's store.
+The same tests but `look` and `real-keys` run on a Mac too, with `safari`: **Safari itself**, driven by `safaridriver`. It opens an old save, plays it for two days to Chromium's hashes, holds the drawn picture against Chromium's, measures its pace and hears whether the sound runs. GitHub's Macs are virtual: Safari cannot read its canvases back there and its screenshots are black, so the picture is taken with every canvas drawn on the processor. GitHub may have no Mac free; a job it gave up on is started again (`gh run rerun <run> --failed`).
+
+What none of this shows: what macOS does with its own keys and the touchpad, what Safari puts on a screen with a graphics card, and how long it keeps a page's store.
 
 ## Coverage gates
 
