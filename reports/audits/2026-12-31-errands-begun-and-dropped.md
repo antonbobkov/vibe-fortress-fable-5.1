@@ -117,6 +117,10 @@ nine years, **by seven other paths of chance** (one to seven rolls thrown away o
 called off after three minutes, unread.) The forced ambushes weigh most. Asked of the halls: dead in ambushes, dead in all, civilians out of doors by the hour; and how far the dead of one hall
 move on one tree by chance alone. If the interval of the dead in ambushes lies above 0, the splint and the raider, the two that change every hall from its first year or its first raiders, are played alone the same way.
 
+After 4 (run 53053877242) the ambushes were clear (−2.96, −6.43 to +0.61), but the dead in raids and sieges leaned the other way (+3.89, −0.11 to +9.04), from two raids with 42 and 41 dead,
+both with the mends. So, written down before it was played: **5. Sieges fought again**, the twelve siege saves of run 52948738081, 24 rolls, with and without the alert, 576 pairs an arm,
+against `438b4ec1c`: all the mends that stay, the splint alone, the raider alone. Asked: dwarves lost a siege. An arm whose interval lies above 0 is taken out.
+
 ## Not looked at
 
 - Beasts and wild animals that wander: they have nowhere to get to.
