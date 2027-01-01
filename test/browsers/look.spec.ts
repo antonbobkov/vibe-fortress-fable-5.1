@@ -108,10 +108,14 @@ for (const display of ['graphics', 'glyphs']) {
         await page.keyboard.press('Escape');
         if (await screenOf(page) !== 'fortress') await page.keyboard.press('Escape');
       }
-      // To the next midnight, and half a day on.
+      // To the next midnight, and half a day on. A new warning's card leaves by the player's clock, not the hall's
+      // (GUI_FEED_SECONDS, 8): a picture is taken when all have left.
+      const cardsGone = (): Promise<void> => page.waitForTimeout(9000);
       await call(page, 'h.step(1200 - h.readers.calendar.tick % 1200);');
+      await cardsGone();
       await shoot(page, name, scene('night'), into);
       await call(page, 'h.step(600);');
+      await cardsGone();
       await shoot(page, name, scene('noon'), into);
     }));
   }

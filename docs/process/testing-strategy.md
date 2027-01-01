@@ -12,7 +12,7 @@ Agents cannot look at the screen. Every behavior must therefore be observable th
 | Scenario | Vitest + headless runner | `test/scenarios/**` | every commit | The acceptance tests of `04-implementation/acceptance-tests.md`, one file per scenario id |
 | Property | Vitest + `fast-check` | `test/property/**` | every commit | Invariants: fluid conservation, determinism under random command streams, save round-trip, label consistency |
 | Golden | Vitest | `test/golden/**` | every commit | World hashes and cell buffers for fixed seeds; changes require an explicit update script |
-| E2E | Playwright (Chromium headless; `firefox` alone in Firefox) | `test/e2e/**` | tasks touching `render/`, `ui/`, `app/`; every gate; on demand in CI | The real app in a browser: boot, generate, embark, issue commands through the DOM/keyboard, read the cell buffer through a test hook, take screenshots for the gate report |
+| E2E | Playwright (Chromium headless; `firefox` alone in Firefox; all of it in Firefox and WebKit by hand, see [Other browsers](#other-browsers)) | `test/e2e/**` | tasks touching `render/`, `ui/`, `app/`; every gate; on demand in CI | The real app in a browser: boot, generate, embark, issue commands through the DOM/keyboard, read the cell buffer through a test hook, take screenshots for the gate report |
 | Performance | Vitest, separate config | `test/perf/**` | tasks touching code that has a budget in `performance-budget.md`; every gate; on demand in CI (`measure.yml`) | Tick budgets on the reference fortress, per-system budgets, and the long balance measurements |
 
 The dev dependencies are the list in `tooling.md` § package.json; the tiers use `fast-check`, `@playwright/test`, `jsdom` (unit tests of `render/` and `ui/`) and `@vitest/coverage-v8` (coverage gates). Runtime dependencies: none.
@@ -162,7 +162,7 @@ E2E suite: `boot`, `generate-and-embark`, `designate-by-drag`, `build-and-stockp
 
 Graphics mode (`?display=graphics`, 23 § Graphical mode) has its own specs, which drive the same keys and the mouse on the picture, find a tile's pixels through `isoView().screenOf` and check them with `tileAt`, and each save a screenshot: `display-mode` (the map rect is the hole, `F6` switches, a test build starts in glyph mode), `graphics-boot` (`boot` in graphics mode: the map rect a hole with the interface round it, the map's pixels a picture, `>` moving the graphics camera's level and `readers.ui.z` together), `graphics-designate` (pan, zoom at the pointer, levels, a turn, a drag that pans, a dig box dragged on the turned view, a dig box drawn with the arrows toward the bottom right corner wholly clear of the minimap and the level gauge), `graphics-marks` (the box's fill drawn over its tiles while the button is held), `graphics-build-and-stockpile` (`build-and-stockpile` on `flat-test` with the default embark: a stockpile dragged and set to Wood, the carpenter's workshop refused over the wagon and placed by a click, a wall of pine logs placed by a click and stepped until it stands), `graphics-panels` (every panel opens by its key and closes with `Esc`, the game menu and Settings), `graphics-quick-save-load` (`F5` and `F9` restore the hash, the load opening on the saved centre and level at turn 0, and the same steps played in glyph mode reach the same hash) and `graphics-switch` (`F6` mid-game keeps the centre tile, the level, the open panel and the hash both ways), and `graphics-default` (`?display=settings`, a launch as a release build makes it: a fresh profile's first screen is in graphics mode, a stored glyph choice starts in glyphs, and with graphics mode's code refused the launch is in glyphs with no page error).
 
-`firefox` is the one spec that Firefox runs, on the built page: the main menu, a world made, a hall in graphics, and two trial fights on threads of their own. It is there to say that the game comes up; everything else is Chromium's. A machine without Playwright's Firefox runs the rest with `--project=chromium`.
+`firefox` is the one spec that Firefox runs, on the built page: the main menu, a world made, a hall in graphics, and two trial fights on threads of their own. It is there to say that the game comes up; everything else is Chromium's in the usual run ([Other browsers](#other-browsers)). A machine without Playwright's Firefox runs the rest with `--project=chromium`.
 
 `full-year` is deterministic: the fortress opens paused and the spec gives every UI command with the clock paused, so that a command applies on the tick it is given (a stockpile or farm plot it has just made is opened after one `step(1)`), and time advances only through the hook's `step`. Real time then cannot change the year, and two runs of one commit print the same end state, with the same world hash. The frame loop is `frame-loop-day`'s concern alone.
 
@@ -175,6 +175,20 @@ The browser's opening is the annual instrument's, its answer to a shortage of st
 The caravan exchange harness acknowledges any danger announcement from the wait for arrival before issuing its panel keys; the trade assertions then run through the ordinary controls.
 
 E2E starts a test-mode development server and a separate static server (Vite preview) for a test-mode build of `dist/`, which is built with a release's number as the site's own is. `boot-dist` runs against the second the same assertions that `boot` runs against the first (`test/e2e/boot-smoke.ts`), so the built output is tested without putting the hook into a production build. Production builds omit `window.__deepholm`: run `npm run build` after the e2e suite to restore production output.
+
+## Other browsers
+
+`.github/workflows/browsers.yml`, started by hand, plays the game in Firefox and in WebKit, the engine of Safari, with `playwright.browsers.config.ts`. It is for before a release, and after a change to how the page is loaded, to input, sound, saves or the canvas, or to arithmetic in `core`, `systems` or `content`.
+
+- **The e2e suite** in each of the two, in three shards, at the window size that Chromium's has.
+- **Side by side** (`test/browsers/`): each test opens Chromium, Firefox and WebKit and holds the other two against Chromium.
+  - `same-game`: every old save is played for a day, three of them for five, with the world hash compared every 50 ticks; a new world and a hall founded in it likewise; a hall saved in one engine is opened in the other two and played on for a day to the same hash.
+  - `look`: the same scenes drawn in each. Glyph mode must be the same pixel for pixel; in graphics mode a channel may be 16 of 255 apart.
+  - `page`: which keys the page keeps from the browser, what the wheel does, and whether the sound starts.
+  - `real-keys`: browsers with a window of their own on a virtual display, with the keys and the wheel given to the system (`xdotool`) and not to the page, so that the browser can take them first.
+  - `pace`: the time of a frame, a tick and a hash in each on the same save. It measures and asserts nothing.
+
+WebKit on Linux is not Safari on a Mac. It shares the engine that runs the script and lays out the page; it does not show what macOS does with keys and the touchpad, how fast Safari draws on a graphics card, how its sound starts, or how long it keeps a page's store.
 
 ## Coverage gates
 
