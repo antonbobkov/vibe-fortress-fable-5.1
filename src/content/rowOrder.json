@@ -4414,5 +4414,13 @@
   {
     "table": "hints",
     "id": "hint_dry_land"
+  },
+  {
+    "table": "hints",
+    "id": "hint_soil"
+  },
+  {
+    "table": "hints",
+    "id": "hint_loot"
   }
 ]

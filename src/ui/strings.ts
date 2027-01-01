@@ -1032,6 +1032,14 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.threats.who.thief': 'A snatcher is a thief. It takes the dearest thing that lies outside, or a small animal, but no children. It comes in only if it finds nothing there.',
   'ui.threats.thieves': 'Thieves {when}',
   'ui.threats.breakers': 'Breakers: {list}.',
+  // 18 § Siege breakers, A hall in soil. The hint's own words are content (`hint.hint_soil`).
+  'ui.threats.in_soil': 'In soil: {rooms}.',
+  'ui.zone.in_soil': 'In soil: sappers can dig in here.',
+  'ui.zone.in_soil_from': 'In soil: sappers can dig in here {when}.',
+  'ui.soil.from_season': 'from {season} on',
+  'ui.soil.from_now': 'from now on',
+  'ui.soil.renown': ', once renown is {renown}',
+  'ui.soil.hint_one': 'Sappers may come {when}. They dig through soil: {rooms} lies in it. Line it with built walls and floor, or move it into rock. [t] lists it.',
   'ui.threats.breaker_group': '{roles} {when}',
   'ui.threats.breaker_renown': '{role} (renown {renown})',
   'ui.threats.breaker_role.ram': 'rams',
@@ -2610,6 +2618,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.stocks.art.tab': 'Artifacts ({n})',
   'ui.stocks.art.here': 'Here ({n})',
   'ui.stocks.art.strength': 'strength',
+  // On the map and not brought in yet: where it lies, and why no stockpile has it.
+  'ui.stocks.art.left': 'Not recovered ({n})',
+  'ui.stocks.art.left.full': '{at}, stockpiles full',
+  'ui.stocks.art.left.no_stockpile': '{at}, no stockpile for it',
   'ui.stocks.art.away': 'Away ({n})',
   'ui.stocks.art.borne': 'borne by {name}',
   'ui.stocks.art.carried': 'carried by {name}',
@@ -5737,6 +5749,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.animal_spawned': '{a_species_cap} has arrived.',
   'announce.animals_spawned': '{n} {species} have arrived.',
   'announce.pet_adopted': '{pet} has adopted {dwarf}.',
+  'announce.pet_adopted.many': '{n} {pets} have adopted {dwarf}.',
   // 12 § Registrations: a created masterwork names its maker and item; missing magma is an alert.
   'announce.masterwork': '{crafter} has created a masterwork {item}.',
   'announce.masterwork_many': '{crafter} has made {n} masterworks this season: {list}.',
@@ -5833,6 +5846,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.fallen_in_fight': '{death} Fallen in this fight: {n}.',
   'announce.pet_died': '{name} has died.',
   'announce.creature_died': '{name} has died.',
+  // 08 § Registrations: in place of a line for each, after the first few.
+  'announce.animals_killed': 'The animals in {place} are being killed: {n} dead so far.',
+  'announce.animals_killed.nowhere': 'Our animals are being killed: {n} dead so far.',
   'announce.summon_faded': '{name} fades.',
   // 25 Hexers, The bone-caller
   'announce.threat.bonecaller_drawn': 'The dead left lying drew a bone-caller. {bodies|body|bodies} in the open: burn them on a pyre [b > Special], or store them [z].',
@@ -5865,6 +5881,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.no_dressing': '{dwarf} is bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom.',
   'announce.no_medic': '{dwarf} is bleeding and no one else has Medicine enabled to bandage it: turn it on in [l] Labors.',
   // 17 § Player-facing behavior (T-1629): the wounded who wait for a treatment nobody gives, one line a day.
+  // 17 § Player-facing behavior, Nobody goes to them (play-test 75): once a bleeding.
+  'announce.care_kept': '{who} is bleeding, and {n} foes stand near. Nobody goes there until they are gone or killed.',
+  'announce.care_kept.many': '{who} are bleeding, and {n} foes stand near. Nobody goes there until they are gone or killed.',
   'announce.wounded_wait': '{who} for treatment. {why}',
   'announce.wounded_wait.one': '{dwarf} waits',
   'announce.wounded_wait.many': '{n} wounded wait',
@@ -6065,6 +6084,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.loose_goods': '{things} lie loose: no stockpile takes them. Zones [z] sets what each takes.',
   'announce.loose_goods.one': '{things} lies loose: no stockpile takes it. Zones [z] sets what each takes.',
   'announce.loose_goods.more': 'other things',
+  // 13 § Artifacts, A named piece first: once a piece, a day after it began to wait.
+  'announce.named_waits': '{name} lies at ({x},{y},z{z}): no stockpile has room for it. Lay out another [z].',
   // 24 § Announcements and the log, The great moments: the way to what the hall is at.
   'announce.watch': ' [v] watch.',
   'announce.watch_paused': ' [v] watch, [Space] go on.',

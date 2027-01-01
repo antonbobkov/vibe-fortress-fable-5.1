@@ -30,3 +30,19 @@ I would take 2 now, and measure 4.
 ## Done when
 
 The owner has picked; then a paired sweep at peril 4, with the halls that fell looked at one by one.
+
+## Measured
+
+**How often does a hall that lost more than half its people get a raid or a siege of the same size within two seasons (56 days)?** In the long halls every time it could, 3 of 3, but it seldom happens. The numbers are small.
+
+| Where | Halls broken so | The same size again within 56 days |
+|---|---|---|
+| Long halls, 37 runs of the two latest sweeps (13 halls, 316 years; 24 of the runs at peril 2 to 4) | 4 times in 3 runs, all at peril 3 and 4 | 3 of 3: on day 56, 14 and 3. In the fourth nobody was left |
+| Play-test saves 37 to 75 (20 halls, 65 years) | 10 times in 3 halls, several of them branches of one fight | 0 of 1: the only one played on for two seasons (play-test 75) had its horde on day 63 |
+
+The third of the long halls was broken by an ambush, whose size the runs do not keep; the raid after it was of 12. For comparison, any raid or siege of the long halls, whatever it did, is followed by one as large (nine tenths or more) within 56 days in 28% of cases at peril 2, 33% at peril 3 and 39% at peril 4.
+
+## Progress
+
+- **Choice 2 is built** (branch `t-soil-and-loot`): `hint_loot`, once in a hall, where raids, sieges or ambushes come, when the spare arms and armor nobody there made come to 5 renown and a fifth of the whole. It would have come in play-test 75 in the days after the horde of Spring, Year 3. The words differ from the ones above, because a sale does **not** lower renown: what is given and what is received both count as trade for a year, which is always more than the arms came to. Melting does, and a gift does. Renown is worked out once a day, and each day moves it 2/29 of the way, so half the fall is there after ten days.
+- **Open, for the owner:** choices 1, 3 and 4, and the ten days' rest.
