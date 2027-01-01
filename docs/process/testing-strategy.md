@@ -121,7 +121,7 @@ The first check cannot see state that a system keeps between ticks outside its `
 
 ## Old saves
 
-`test/fixtures/old-saves/` holds saves of earlier versions, one file each, named by the day of their version and what is in them: a first day, a first autumn with a caravan and an ambush, bandits, a thief, two sieges, a hall of 102 at the end of a siege, a hall that falls with the foe inside, a party abroad, the Deep with artifacts taken and regained, a raid. They are play-test saves, unchanged, 4 MB together. `npm run test:saves` (`test/saves/old-saves.test.ts`) takes about a minute and runs in ci.yml's `checks` job, the shortest, not in `npm test`. For each save:
+`test/fixtures/old-saves/` holds saves of earlier versions, one file each, named by the day of their version and what is in them: a first day, a first autumn with a caravan and an ambush, bandits, a thief, two sieges, a hall of 102 at the end of a siege, a hall that falls with the foe inside, a party abroad, the Deep with artifacts taken and regained, a raid. They are play-test saves, unchanged, 4 MB together. `npm run test:saves` (`test/saves/old-saves.test.ts`) takes about a minute (77 s on a runner) and runs in ci.yml's `checks` job, the shortest, not in `npm test`. For each save:
 
 1. It loads, and **all that it holds is in the loaded game as it was**, map, entities, system states, orders and random streams, value by value. What a load lets go or reckons anew on purpose is listed in the test (`LET_GO`), each with its reason: the walks of the dead, the visitors the game no longer has, the worth at today's prices. New fields are no difference.
 2. Saved and loaded again it has the same hash, and the two games stay equal for 50 ticks.
