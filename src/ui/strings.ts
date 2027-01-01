@@ -5750,6 +5750,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.animal_spawned': '{a_species_cap} has arrived.',
   'announce.animals_spawned': '{n} {species} have arrived.',
   'announce.pet_adopted': '{pet} has adopted {dwarf}.',
+  'announce.pet_adopted.many': '{n} {pets} have adopted {dwarf}.',
   // 12 § Registrations: a created masterwork names its maker and item; missing magma is an alert.
   'announce.masterwork': '{crafter} has created a masterwork {item}.',
   'announce.masterwork_many': '{crafter} has made {n} masterworks this season: {list}.',
@@ -5846,6 +5847,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.fallen_in_fight': '{death} Fallen in this fight: {n}.',
   'announce.pet_died': '{name} has died.',
   'announce.creature_died': '{name} has died.',
+  // 08 § Registrations: in place of a line for each, after the first few.
+  'announce.animals_killed': 'The animals in {place} are being killed: {n} dead so far.',
+  'announce.animals_killed.nowhere': 'Our animals are being killed: {n} dead so far.',
   'announce.summon_faded': '{name} fades.',
   // 25 Hexers, The bone-caller
   'announce.threat.bonecaller_drawn': 'The dead left lying drew a bone-caller. {bodies|body|bodies} in the open: burn them on a pyre [b > Special], or store them [z].',
@@ -5878,6 +5882,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.no_dressing': '{dwarf} is bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom.',
   'announce.no_medic': '{dwarf} is bleeding and no one else has Medicine enabled to bandage it: turn it on in [l] Labors.',
   // 17 § Player-facing behavior (T-1629): the wounded who wait for a treatment nobody gives, one line a day.
+  // 17 § Player-facing behavior, Nobody goes to them (play-test 75): once a bleeding.
+  'announce.care_kept': '{who} is bleeding, and {n} foes stand near. Nobody goes there until they are gone or killed.',
+  'announce.care_kept.many': '{who} are bleeding, and {n} foes stand near. Nobody goes there until they are gone or killed.',
   'announce.wounded_wait': '{who} for treatment. {why}',
   'announce.wounded_wait.one': '{dwarf} waits',
   'announce.wounded_wait.many': '{n} wounded wait',

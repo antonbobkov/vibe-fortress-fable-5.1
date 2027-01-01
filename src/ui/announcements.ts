@@ -23,8 +23,8 @@ import { HIVE_FLOWERS_MIN, HIVE_FLOWER_RADIUS } from '@systems/animals/constants
 import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import type { ItemsReader } from '@systems/items';
-import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
-import { FIGHT_HELP_TICKS, FIGHT_NEAR_TILES, FIGHT_QUIET_TICKS, GUARD_TILES, PLACED_WAIT_DAYS, HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, WAY_WORD_TILES, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, CUT_OFF_MEANT_DAYS, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_SAME_TICKS, LOG_ENGAGEMENT_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
+import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { FIGHT_HELP_TICKS, FIGHT_NEAR_TILES, FIGHT_QUIET_TICKS, GUARD_TILES, PLACED_WAIT_DAYS, HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_NOTE_DAYS, WAY_WORD_TILES, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, CUT_OFF_MEANT_DAYS, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_SAME_TICKS, LOG_ENGAGEMENT_TICKS, LOG_ANIMALS_KILLED_MIN, LOG_ANIMALS_KILLED_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { artifactFrom } from './panels/look-artifact';
 import { dayWords, deadNames, grantedWords, lingererTile, seekParams } from './panels/look-lingerer';
@@ -47,6 +47,7 @@ import type { TerrainReader } from '@systems/terrain/reader';
 import { plotWaitNews } from './plot-wait';
 import { looseGoods, type LooseGoods } from './loose-goods';
 import { namedWaitNews } from './named-wait';
+import { careKeptNews } from './care-kept';
 import { standsInRooms } from './panels/look-artifact';
 import { recipeInputFilter, type RecipeRow, type WorkshopsReader } from '@systems/workshops';
 import { droveWords } from './drove-off';
@@ -1830,6 +1831,32 @@ export class AnnouncementLog {
       if (typeof creatureId === 'number' && readers.entities.has(creatureId, C.Brain)) return this.announceCrowd(readers, creatureId, key, params, one, severity, tick, focus);
     }
     if (LOG_CROWDS.includes(key) && typeof creatureId === 'number' && readers.entities.has(creatureId, C.Brain)) return this.announceCrowd(readers, creatureId, key, params, text, severity, tick, focus);
+    // 08 § Registrations: two cats, one dwarf, one hour: one line.
+    if (event.type === 'PetAdopted') {
+      const open = this.adopted;
+      const dwarfId = Number(fields['dwarfId']);
+      if (open !== null && open.dwarfId === dwarfId && tick - open.line.tick < TICKS_PER_HOUR && this.lines.includes(open.line)) {
+        open.n += 1;
+        const species = pet === undefined ? undefined : readers.entities.get(pet, C.Creature)?.species;
+        const said = this.say('announce.pet_adopted.many', { n: open.n, dwarf: params['dwarf'] ?? '', pets: speciesPlural(species === undefined ? undefined : this.registry.table<NamedRow & { plural?: string }>('creatures').byIndex(species)) });
+        open.line.text = said.text;
+        open.line.key = said.key;
+        return { ...this.done(open.line), folded: true };
+      }
+      const line = this.append(severity, text, tick, focus, category, key);
+      if (pet !== undefined && readers.entities.has(pet, C.Creature)) line.subject = pet;
+      this.adopted = { dwarfId, line, n: 1 };
+      return this.done(line);
+    }
+    // 08 § Registrations: a horde among the animals is one line after the first few, with their number.
+    if (this.slain !== null && tick - this.slain.tick > LOG_ANIMALS_KILLED_TICKS) this.slain = null;
+    if (event.type === 'LimbLost' && this.slain !== null && this.slain.n > LOG_ANIMALS_KILLED_MIN) return null;
+    if (event.type === 'CreatureDied' && !dwarfDeath && fields['faction'] === 'fortress' && this.byFoe(fields, readers)) {
+      const run = this.slain ??= { n: 0, tick, line: null };
+      run.n += 1;
+      run.tick = tick;
+      if (run.n > LOG_ANIMALS_KILLED_MIN) return this.animalsKilled(run, this.zoneWords(readers, fields['tile']), tick, focus);
+    }
     // 14 § Registrations: a room the log has already told as fine as this, or finer, is no news (a chair moved and put back).
     if (key === 'announce.room_quality' && this.roomTold(String(params['room'] ?? ''), Number(fields['tier']))) severity = 'note';
     // A blow that does no damage says so, rather than "0 edge".
@@ -1879,6 +1906,31 @@ export class AnnouncementLog {
     const line = this.append(spec.severity, said.text, tick, focus, spec.category, said.key);
     this.awaited = { tick, how, names, line };
     return { line, severity: spec.severity, focus };
+  }
+
+  /** The last adoption's line, and how many of its kind took to the same dwarf within the hour (not saved). */
+  private adopted: { readonly dwarfId: EntityId; readonly line: LogLine; n: number } | null = null;
+  /** The hall's animals killed one after another: how many, when the last was, and their line once there is one (not saved). */
+  private slain: { n: number; tick: number; line: LogLine | null } | null = null;
+
+  /** A death by a creature that is none of ours: a foe's or a wild beast's, alive or not by now. */
+  private byFoe(fields: Record<string, unknown>, readers: ReaderSet): boolean {
+    const killer = Number(fields['killerId'] ?? 0);
+    if (killer === 0) return false;
+    const faction = readers.entities.get(killer, C.Creature)?.faction;
+    return faction === undefined ? typeof fields['killerSpecies'] === 'number' && fields['killerSpecies'] !== this.registry.table('creatures').index('dwarf') : faction !== 'fortress';
+  }
+
+  /** 08 § Registrations: the one line of the animals killed after the first few; it goes to the latest, and its number grows in place. */
+  private animalsKilled(run: { n: number; line: LogLine | null }, place: string, tick: number, focus: TileIndex | undefined): Announced {
+    const open = run.line !== null && this.lines.includes(run.line) ? run.line : null;
+    const said = this.say(place === '' ? 'announce.animals_killed.nowhere' : 'announce.animals_killed', { place, n: run.n });
+    if (open === null) return this.done(run.line = this.append('alert', said.text, tick, focus, undefined, said.key));
+    open.text = said.text;
+    open.key = said.key;
+    open.tick = tick;
+    if (focus !== undefined) open.focus = focus;
+    return { ...this.done(open), folded: true };
   }
 
   /** The line of the bodies left or fetched this tick ({@link announceAwaited}). */
@@ -3741,6 +3793,16 @@ export class AnnouncementLog {
     const done = this.appendStanding('alert', told.text, tick, entityTile(readers, first), undefined, 'announce.wounded_wait');
     done.line.subject = first;
     return done;
+  }
+
+  /** 17 § Player-facing behavior, Nobody goes to them ({@link careKeptNews}): asked each game hour, once a bleeding; `told` is `UiState.onceTold`. */
+  careKeptAlert(readers: ReaderSet, told: string[], tick: number): Announced | null {
+    const news = careKeptNews({ readers, strings: this.strings }, told);
+    if (news === null) return null;
+    const focus = entityTile(readers, news.id);
+    const line = this.append('danger', news.text, tick, focus, undefined, 'announce.care_kept');
+    line.subject = news.id;
+    return { line, severity: 'danger', focus };
   }
 
   /** 17 § Player-facing behavior, a bed too far off ({@link farBedNews}): once a season; `told` is `UiState.onceTold`. */

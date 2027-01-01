@@ -92,7 +92,7 @@
   {
     "id": "hint_line_of_fire",
     "trigger": "the first hit from beyond arm's reach by a hostile that attacks from range on a dwarf of the fortress indoors and not on duty",
-    "text": "Raiders are shooting into the halls. The tiles they can shoot into show red on the map, and dwarves keep out of them while they can. A raider beside a fortification shoots through it: wall off the way from the slits into the hall, or set the slits back behind a ditch."
+    "text": "Raiders are shooting into the halls. The tiles they can shoot into show red on the map, and dwarves keep out of them while they can. A raider beside a fortification shoots through it: wall off the way from the slits into the hall, or set the slits back behind a ditch. A passage with a bend behind the gate stops arrows."
   },
   {
     "id": "hint_cage",
@@ -417,7 +417,7 @@
   {
     "id": "hint_thief",
     "trigger": "first ThiefEscaped of a thief (not of raiders or bandits), after its line",
-    "text": "Thieves take what lies outside first: at the depot, or where somebody fell. Bring it in, or keep a war dog beside it. A dwarf sees a thief only 6 tiles off, a war dog 10."
+    "text": "Thieves take what lies outside first: at the depot, or where somebody fell. Bring it in, or keep a war dog beside it. A dwarf sees a thief only 6 tiles off, a war dog 10. Dogs are trained at a kennel, which takes a rope or a chain to build."
   },
   {
     "id": "hint_dry_land",

@@ -40,6 +40,9 @@ export const LOG_DEDUP_TICKS = 100;
 
 /** The fortress's engagement line stays open while its blows come within this many ticks of each other; a blow after a longer quiet opens a new one. */
 export const LOG_ENGAGEMENT_TICKS = 300;
+/** 08 § Registrations: after this many of the hall's animals killed one after another, each within so many ticks (two days) of the last, the rest are one line. */
+export const LOG_ANIMALS_KILLED_MIN = 3;
+export const LOG_ANIMALS_KILLED_TICKS = 2400;
 /** `24`: And this long a line stays theirs when the same two go on: a blow between two it names already only refreshes it (half a day). */
 export const LOG_ENGAGEMENT_SAME_TICKS = 600;
 /** A civilian's lone fight outside under Calm says how to send help once it has lasted this long (an hour). */

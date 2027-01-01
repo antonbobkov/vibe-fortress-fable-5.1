@@ -282,6 +282,7 @@ export const HINT_WORKSHOPS: Readonly<Record<string, readonly string[]>> = {
   hint_containers: ['clothier'],
   hint_fuel: ['wood_furnace'],
   hint_cage: ['kennel'],
+  hint_thief: ['kennel'],
   hint_magma: ['forge'],
   hint_glowcap: ['jeweler'],
   hint_cap: ['runeforge'],

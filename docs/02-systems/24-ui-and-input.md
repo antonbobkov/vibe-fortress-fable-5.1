@@ -740,6 +740,7 @@ This entire document.
 | `START_SITE_PERIL_MAX` | 2 | The highest peril at which the starting cursor prefers a place that goblins visit to a quiet one; it takes a worse one after both; of places alike in this it takes one without `beastwood` first |
 | `TALE_LINE_ROWS` | 3 | `[v]` opens the tale of a return whose line is among so many last of the log, or not a day old |
 | `SOIL_ROOMS_NAMED` | 6 | Rooms that lie in soil named in a line; the rest are counted (18 § A hall in soil) |
+| `LOG_ANIMALS_KILLED_MIN`, `LOG_ANIMALS_KILLED_TICKS` | 3, 2400 | The hall's animals killed that have a line each before the rest are one, and how soon each must follow the last (08 § Player-facing behavior; *unmeasured*) |
 | `LOOSE_GOODS_WORTH` | 50 | Marks of a thing or stack that lies loose for the line to tell of it (*unmeasured*) |
 | `LOOSE_GOODS_DAYS` | 7 | Days it has to lie first |
 | `LOOSE_GOODS_KINDS` | 3 | The kinds that line names at most |
