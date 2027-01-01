@@ -44,3 +44,5 @@ Yes, and the first rule is met: the five halls that part had 2 to 6 cuts each, 2
 The work is not fewer. The dead are not settled: nearly all of the change is one save, p3-2 from day 307, with 17.3 dead for 9.4, and more in seven of the eight rolls. There nobody stands cut off; they die in another ambush eight days later.
 
 **Written before the next run:** that save again by 40 new rolls on both codes. If the interval of the change in the dead lies above zero, the mend does something to this hall that must be found before it is handed over. If not, the eight rolls were chance.
+
+**The 40 new rolls** (run 53147598711): dead 13.25 before, 14.28 after, a change of +1.0 (−1.4 to +3.5); more in 19 rolls, fewer in 20. Jobs done 680.4 and 673.9, −6.5 (−13.7 to +0.7). By the rule above the eight rolls were chance.
