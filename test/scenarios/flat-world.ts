@@ -96,8 +96,14 @@ interface KeptHeat {
 }
 let heat: KeptHeat | null = null;
 
-const same = (a: Uint8Array | Uint16Array | Int8Array, b: Uint8Array | Uint16Array | Int8Array, tiles: number): boolean =>
-  Buffer.from(a.buffer, a.byteOffset, tiles * a.BYTES_PER_ELEMENT).equals(Buffer.from(b.buffer, b.byteOffset, tiles * b.BYTES_PER_ELEMENT));
+type Grid = Uint8Array | Uint16Array | Int8Array;
+/** The first `tiles` of two grids are equal. By words, and with nothing of Node's: the e2e suite plays `TestWorld`s in the browser. */
+function same(a: Grid, b: Grid, tiles: number): boolean {
+  const words = (grid: Grid): Uint32Array => new Uint32Array(grid.buffer, grid.byteOffset, (tiles * grid.BYTES_PER_ELEMENT) / 4);
+  const [one, other] = [words(a), words(b)];
+  for (let k = 0; k < one.length; k += 1) if (one[k] !== other[k]) return false;
+  return true;
+}
 
 /** Nothing has changed the magma or what lies round it, and there is no other heat or cold in the world. */
 function untouched(of: Heat, tiles: number): boolean {
