@@ -4914,7 +4914,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.habit.smell.refuse': 'the refuse',
   'ui.habit.help.none': '[m] [S-k] sets a squad on it, [m] [3] calls everyone in.',
   'ui.habit.help.goes': '{squad} will go if it attacks.',
-  'ui.habit.help.holds': '{squad} is near, but on hold: [m] [i] lets it go. [m] [3] calls everyone in.',
+  'ui.habit.help.holds': 'On hold near by: {squad}. [m] [i] lets them go. [m] [3] calls everyone in.',
   'ui.habit.about.1': 'some ten',
   'ui.habit.about.2': 'some twenty',
   'ui.habit.about.3': 'some thirty',

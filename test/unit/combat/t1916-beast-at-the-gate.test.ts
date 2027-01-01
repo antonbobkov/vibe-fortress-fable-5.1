@@ -205,7 +205,7 @@ describe('T-1916 the clock stops for a beast that is close', () => {
     const f = yard('holds', { victim: 55, mode: 'active', stance: 'hold' });
     sleeper(f);
     f.w.step(60);
-    expect(f.near()).toEqual([{ severity: 'danger', text: 'A bear is close to Urist Lonebeard, who is outdoors. The Red Spears is near, but on hold: [m] [i] lets it go. [m] [3] calls everyone in.' }]);
+    expect(f.near()).toEqual([{ severity: 'danger', text: 'A bear is close to Urist Lonebeard, who is outdoors. On hold near by: The Red Spears. [m] [i] lets them go. [m] [3] calls everyone in.' }]);
   });
 
   it('a boar, which goes for nobody by itself, is told of only when it has drawn blood', () => {
