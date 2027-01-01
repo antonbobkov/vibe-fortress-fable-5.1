@@ -44,6 +44,27 @@ for (const file of files) {
   });
 }
 
+test('the engines\' own last digits', async () => {
+  // Not the game's: it says why `core/power.ts` is there, and whether it still has to be.
+  const sums = await inAll(async (browser) => {
+    const page = await browser.newPage();
+    return page.evaluate(() => {
+      const digits = (of: (x: number) => number): string => {
+        const bits = new DataView(new ArrayBuffer(8));
+        let sum = 0x811c9dc5;
+        for (let k = 1; k <= 5000; k += 1) {
+          bits.setFloat64(0, of(k));
+          for (let b = 0; b < 8; b += 1) sum = Math.imul(sum ^ bits.getUint8(b), 0x01000193) >>> 0;
+        }
+        return sum.toString(16);
+      };
+      const two = Number('2');
+      return { power: digits((k) => two ** (-k / 700)), hypot: digits((k) => Math.hypot(k % 71, Math.floor(k / 71))), exp: digits((k) => Math.exp(-k / 700)), sin: digits((k) => Math.sin(k / 9)) };
+    });
+  });
+  for (const name of NAMES) console.log(`${name}: ${JSON.stringify(sums[name])}`);
+});
+
 test('a new world and a hall founded in it are alike', async () => {
   test.setTimeout(900_000);
   const runs = await inAll(async (browser) => {

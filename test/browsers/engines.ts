@@ -66,9 +66,15 @@ export async function importSave(page: Page, file: string | { name: string; mime
   await page.keyboard.press('l');
   await expect.poll(() => screen(page)).toBe('load');
   say(page, 'the Load screen');
-  const chooser = page.waitForEvent('filechooser');
-  await page.keyboard.press('i');
-  await (await chooser).setFiles(file);
+  // Chromium now and then opens none at the first key; the log then says whether the game had asked for one.
+  for (let tries = 1; ; tries += 1) {
+    const chooser = page.waitForEvent('filechooser', { timeout: 5000 }).catch(() => null);
+    await page.keyboard.press('i');
+    const came = await chooser;
+    if (came !== null) { await came.setFiles(file); break; }
+    say(page, `no file chooser; asked for by the game: ${await page.evaluate(() => document.querySelectorAll('input[type=file]').length)}`);
+    if (tries === 5) throw new Error('no file chooser');
+  }
   await expect.poll(() => call<string>(page, 'return h.text().join("\\n");'), { timeout: 30_000 }).toMatch(/Year \d+/);
   await page.waitForTimeout(300);
   say(page, 'the save is listed');
