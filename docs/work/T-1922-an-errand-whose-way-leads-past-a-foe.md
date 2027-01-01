@@ -28,3 +28,14 @@ It changes who sleeps, eats and works in a siege, so it wants the paired sweep, 
 
 A test holds a tired dwarf with a foe on the only way to his bed: he turns back once, and lies down or works on his side. The probe's hours for a need dropped at a
 threat scan fall by half or more on the siege saves.
+
+## Progress
+
+Branch `t-word-of-work-arm-past` (`9e0d2accc`), on top of `e2e6b7530` of `t-word-of-work`. For `FLED_AVOID_TICKS` after his last flight a dwarf sets out for no want and takes no job when every way there leads over the
+ground of the foe that drove him off, or of a party on the map (`roundFled` in `foe-ground.ts`, `andRound` in `brain.ts`, `liesPast` in `board.ts`). A critical need, a patient, a lever and a call are never held.
+
+**Written down before the runs.** Each against `e2e6b7530`, this alone:
+
+- forced ambushes, 16 saves, two modes, rolls 10 to 29 (640 pairs); sieges fought again, 12 saves, two modes, 24 rolls (576 pairs); the probe over the 48 saves in three modes;
+- it goes in when neither ambushes nor sieges show more dead (all dead, and civilians: the interval holds 0 or lies below it, and the middle is at most +0.03 a run in ambushes and +0.1 a siege), when the
+  probe's hours for work and wants dropped because of a foe fall by half or more on the siege saves, and when a tick gets no slower by more than 5%. Else it stays out.

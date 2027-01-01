@@ -24,3 +24,9 @@ It is a change of how squads fight, so it wants the fights fought again (the are
 
 A test holds a soldier whose comrade is gone for and let be in turn, every ten ticks: he comes to him. Another holds a foe who steps in and out at the door: the
 soldier leaves his meal once. The fights of the arenas are lost no more often than before.
+
+## Progress
+
+- **A foe inside the doors**: who steps out at the door counts as in for an hour (`INSIDE_STAY_TICKS`), with no new state; `16470cbf5` on `t-word-of-work`, test in `test/unit/combat/t1825-come-when-called.test.ts` (16 calls before, 4 after).
+  **Written down before the runs:** against `e2e6b7530`, this alone, by the same ambushes and sieges as T-1922, and it goes in by the same measure of the dead.
+- **To a comrade**: left. It needs a field of its own on the soldier, and `t-beast-at-the-gate` is changing how a squad answers a beast at one of ours, which is the same case.
