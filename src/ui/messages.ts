@@ -1570,6 +1570,9 @@ function drownedStair(env: MessageEnv, job: BlockedJob): string | null {
   return env.strings.get((map.fluidAt(over) & FLUID_TYPE_BIT) !== 0 ? 'ui.jobs.reason_long.unreachable_flooded_magma' : 'ui.jobs.reason_long.unreachable_flooded', { x, y, z: z + 1 });
 }
 
+/** The designations that open a tile of rock to a walker. */
+const DIG_MARKS: ReadonlySet<Designation> = new Set([Designation.Dig, Designation.StairsUp, Designation.StairsDown, Designation.StairsUpDown, Designation.Ramp]);
+
 /**
  * `panels.md` § Jobs, *No path*: what stands between the job and those with its labor, or every dwarf
  * for a job that asks for none, with what opens the way when it is one thing ("No path: the door at
@@ -1599,6 +1602,8 @@ export function noWayText(env: MessageEnv, job: BlockedJob, from?: readonly Enti
   const [first, second] = parts as [string, string | undefined];
   if (second !== undefined) return s.get('ui.no_way.two', { first, second });
   const only = found[0] as Barrier;
+  // Rock that is marked already wants no second mark: the dig has only to come to it.
+  if (only.kind === 'rock' && DIG_MARKS.has(map.designationAt(only.tile))) return s.get('ui.no_way.one', { first, fix: s.get('ui.no_way.fix.rock_marked') });
   return s.get('ui.no_way.one', { first, fix: s.get(`ui.no_way.fix.${only.kind === 'level' && airBetween(readers, only) ? (only.to as TileIndex) < only.tile ? 'level_drop' : 'level_air' : only.kind}`) });
 }
 

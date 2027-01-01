@@ -228,7 +228,7 @@ export function brewWords(env: MessageEnv): { key?: string; text: string; focus:
 }
 
 /** A recipe that adds to the drink: it makes some, and takes none (a distilling makes ten of twenty). */
-function makesDrink(registry: Registry, recipe: RecipeRow): boolean {
+export function makesDrink(registry: Registry, recipe: RecipeRow): boolean {
   const items = registry.table<{ id: string; drinkable?: boolean }>('items');
   const drink = (match: string): boolean => match.split('|').some((id) => items.byId(id)?.drinkable === true);
   return recipe.outputs.some((output) => drink(output.item)) && !recipe.inputs.some((input) => drink(input.match));

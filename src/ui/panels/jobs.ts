@@ -731,7 +731,7 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
     // What is stuck stands out, as the orders waiting do; what is set aside stands back.
     (index) => (rows[index]?.part === 'stuck' ? t.alert : rows[index]?.part === 'aside' ? t.dim : undefined),
   );
-  if (jobs.length === 0) wrapLabel(s, rect.col + 1, rect.row + top + 1, elsewhere(strings.get('ui.jobs.empty'), OWN_LETTERS), { fg: t.dim, width: rect.cols - 2, maxRows: Math.max(1, height - 1) });
+  if (jobs.length === 0) wrapLabel(s, rect.col + 1, rect.row + top + 1, panel.allJobs(ctx).length > 0 ? strings.get('ui.jobs.no_match') : elsewhere(strings.get('ui.jobs.empty'), OWN_LETTERS), { fg: t.dim, width: rect.cols - 2, maxRows: Math.max(1, height - 1) });
   // Graphics mode: each job's labor (or its kind) as a picture in the blank cell before its priority.
   listIcons(s, rect.col + 1, rect.row + top + 1, height - 1, panel.list.scroll, rows.length, (index) => {
     const job = rows[index]?.fold === true ? undefined : rows[index]?.jobs[0];

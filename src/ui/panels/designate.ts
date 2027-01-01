@@ -262,7 +262,9 @@ function keptUnder(d: Designation): string | null {
  * "built stairs". 03 carves no constructed wall: for dig, stairs and ramps it reads "built wall".
  * 03 cuts no stairs and no channel under a building: for those a constructed floor (or stair)
  * reads "built floor" ("built stairs"), and a tile under any other building "under a building", as
- * does the wall a ramp would carve from under a floor that holds one.
+ * does the wall a ramp would carve from under a floor that holds one. A wall or floor that smoothing
+ * leaves out reads "already smooth" or "not rock", and one that engraving leaves
+ * out "already engraved" or "not smooth yet".
  */
 function skipReason(map: MapReader, i: TileIndex, d: Designation): string {
   const kind = map.kindAt(i);
@@ -280,6 +282,12 @@ function skipReason(map: MapReader, i: TileIndex, d: Designation): string {
     const { x, y, z } = map.unpack(i);
     const up = map.inBounds(x, y, z + 1) ? map.index(x, y, z + 1) : -1;
     if (up >= 0 && map.kindAt(up) === TileKind.Floor && map.buildingAt(up) !== 0) return 'ui.status.skip.building';
+  }
+  if (d === Designation.Engrave && (kind === TileKind.Wall || kind === TileKind.Floor)) {
+    return (map.flagsAt(i) & TileFlag.Engraved) !== 0 ? 'ui.status.skip.engraved' : 'ui.status.skip.rough';
+  }
+  if (d === Designation.Smooth && (kind === TileKind.Wall || kind === TileKind.Floor) && !built) {
+    return (map.flagsAt(i) & TileFlag.Smoothed) !== 0 ? 'ui.status.skip.smoothed' : 'ui.status.skip.soil';
   }
   return `ui.kind.${kind}`;
 }

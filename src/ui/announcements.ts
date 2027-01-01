@@ -47,7 +47,7 @@ import type { TerrainReader } from '@systems/terrain/reader';
 import { plotWaitNews } from './plot-wait';
 import { looseGoods, type LooseGoods } from './loose-goods';
 import { standsInRooms } from './panels/look-artifact';
-import { recipeInputFilter, type WorkshopsReader } from '@systems/workshops';
+import { recipeInputFilter, type RecipeRow, type WorkshopsReader } from '@systems/workshops';
 import { droveWords } from './drove-off';
 import { artifactWords, betweenText, capitalize, deadName, enchantedName, finePiece, huntersText, qualityNamed, inputLackOf, inputNamed, inputWords, itemName, itemPlural, lackItemName, listText, matchName, propertyWord, miasmaSource, materialItemName, stockpileName, buildingName, zoneName, itemPlace, speciesPlural, stackName, tradeWaitFor, whimBackText, whimHowText, whimProgressText, withArticle, zonesByNumber, type NamedInput } from './messages';
 import { markFigure } from './panels/context';
@@ -94,7 +94,7 @@ import { HeatWatch } from './farm-heat';
 import { fireNear, fireSays, firesFound, newFire, type FireTold } from './fire-watch';
 import type { MaterialsReader } from '@systems/materials';
 import { direNews, direWords, type DireMemory } from './dire-need';
-import { drinkWords, type DrinkStock, type FoodTold } from './drink-low';
+import { drinkStock, drinkWords, makesDrink, type DrinkStock, type FoodTold } from './drink-low';
 import { DEATH_WAIT_DAYS } from '@systems/jobs/constants';
 import { deathPlaces, deathWaitWords, leaveOffer } from './death-places';
 import { atPost, onDuty, tilesApart } from './fight-watch';
@@ -196,7 +196,7 @@ export function combatOnly(line: LogLine): boolean {
 }
 
 /** The standing alerts that stand in Jobs while they wait for the player ({@link AnnouncementLog.wants}). */
-const WANTS: ReadonlySet<string> = new Set(Object.keys(LOG_STANDING_ALERTS).filter((key) =>
+const WANTS: ReadonlySet<string> = new Set(Object.keys(LOG_STANDING_ALERTS).filter((key) => key !== 'announce.unburied.placed' &&
   /^announce\.(rot_soon|unburied|hospital_no_dressing|no_hospital|wounded_wait|pasture_bare|fishing_no_path)/.test(key)));
 
 /**
@@ -3457,7 +3457,9 @@ export class AnnouncementLog {
     const planned = orders.reduce((sum, order) => sum + order.planned, 0);
     if (food - planned >= 2 * need) ui.foodTold = null;
     if (food - planned >= need) return null;
-    const first = orders[0];
+    // With less drink than dwarves a brew is what the hall needs too: it is named, with no word of taking its order down.
+    const brew = food < need && (drinkStock(readers)?.left ?? population) < population ? orders.find((order) => makesDrink(this.registry, order.recipe)) : undefined;
+    const first = brew ?? orders[0];
     if (first === undefined) return null;
     if (ui.foodTold !== null && 2 * food > ui.foodTold.food && tick - ui.foodTold.tick < DAYS_PER_SEASON * TICKS_PER_DAY) return null;
     ui.foodTold = { food, tick };
@@ -3471,7 +3473,7 @@ export class AnnouncementLog {
         : this.strings.get('ui.block.property_item', { property: propertyWord(this.strings, first.property), item: matchName(this.registry, first.input, 2, this.strings) }),
     };
     const key = food >= need ? (orders.length === 1 ? 'announce.food_order_plan' : 'announce.food_order_plan_many')
-      : orders.length === 1 ? 'announce.food_order' : 'announce.food_order_many';
+      : brew !== undefined ? 'announce.food_order_dry' : orders.length === 1 ? 'announce.food_order' : 'announce.food_order_many';
     const focus = first.workshopId === 0 || !readers.has('14') ? undefined : readers.of<BuildingsReader>('14').get(first.workshopId)?.footprint[0];
     return { line: this.append('alert', this.strings.get(key, params), tick, focus, undefined, key), severity: 'alert', focus };
   }
@@ -3526,7 +3528,8 @@ export class AnnouncementLog {
    * an alert counts every unburied dwarf body and says what holds the burials back, the first that
    * applies: bodies no living dwarf can walk to, when the free coffins (14's `freeCoffins`) are
    * enough for the rest (named, with where the oldest lies, and the memorial slab once it can bear the name); free coffins that no dwarf can walk to, when those it can are too few; every tomb full; then the coffins missing, to build while some are in stock and to order
-   * (or set the first tomb's coffins ready) while none are. Its focus is the oldest body, or the
+   * (or set the first tomb's coffins ready) while none are; of coffins placed or on order for every one missing it says so
+   * instead, and nothing before `UNBURIED_DAYS` when all are placed. Its focus is the oldest body, or the
    * oldest out of reach. A standing alert: it folds by day. Returns what it appended, or null when no
    * alert is due.
    */
@@ -3559,6 +3562,10 @@ export class AnnouncementLog {
     const free = coffins.length - shut.length;
     // The bodies a hauler can carry to a coffin.
     const need = n - far;
+    const coming = coffinsComing(readers);
+    // Every one missing is placed already: the builders have it, and the player has nothing to do, for the days haulers would have.
+    const placed = free < need && free + coming.placed >= need;
+    if (placed && tick - oldest.died <= UNBURIED_DAYS * TICKS_PER_DAY) return null;
     // With a coffin for each, haulers have `UNBURIED_DAYS` to bring them; short of coffins, it is told the first morning (T-1643).
     if (tick - oldest.died <= UNBURIED_DAYS * TICKS_PER_DAY && free >= need) return null;
     const env = { readers, strings: this.strings };
@@ -3591,7 +3598,7 @@ export class AnnouncementLog {
         key = 'announce.unburied.shut_coffin';
         params = { ...params, bx: at.x, by: at.y, bz: at.z };
       }
-    } else if (free < need && tombs.length > 0 && tombs.every((z) => buildings.tombFull(z))) {
+    } else if (free < need && !placed && tombs.length > 0 && tombs.every((z) => buildings.tombFull(z))) {
       // 14 § Burial, Coffins ready: no tomb can take another coffin, the first thing to fix.
       key = tombs.length === 1 ? 'announce.unburied.tomb_full' : 'announce.unburied.tombs_full';
       params = { n, tomb: zoneName(env, tombs[0] as EntityId) };
@@ -3607,10 +3614,12 @@ export class AnnouncementLog {
       // The first tomb the player made (14 § Names and numbers), not the lowest slot.
       const tomb = tombs[0];
       key = free >= need ? 'announce.unburied.free'
+        : placed ? 'announce.unburied.placed'
+        : stock === 0 && free + coming.placed + coming.ordered >= need ? 'announce.unburied.ordered'
         : stock > 0 ? (free === 0 ? 'announce.unburied' : 'announce.unburied.few')
         : free > 0 ? 'announce.unburied.few_order'
         : tomb === undefined ? 'announce.unburied.order_no_tomb' : 'announce.unburied.order';
-      params = { n, free, more: need - free - shut.length, tomb: tomb === undefined ? '' : zoneName(env, tomb) };
+      params = { n, free, placed: coming.placed, ordered: coming.ordered, more: need - free - shut.length, tomb: tomb === undefined ? '' : zoneName(env, tomb) };
     }
     // Those still missing are told first, then the coffins that stand but cannot be reached, with the coffin that shuts
     // them in; that is told once in a season, for they may stand so for years (T-1740).
@@ -4123,14 +4132,14 @@ const SUBJECT_KEYS = ['id', 'creatureId', 'itemId', 'dwarfId', 'victimId', 'defe
  * workshop that is not suspended. `input` is the edible input's match; `planned` the food a `once`
  * order will still take (its input's count times what is left of it), 0 for a `maintain` order.
  */
-export function foodOrders(readers: ReaderSet, registry?: Registry): { workshopId: EntityId; recipe: { readonly name: string }; workshop: string; input: string; row: NamedInput; property?: string; planned: number }[] {
+export function foodOrders(readers: ReaderSet, registry?: Registry): { workshopId: EntityId; recipe: RecipeRow; workshop: string; input: string; row: NamedInput; property?: string; planned: number }[] {
   if (!readers.has('12') || !readers.has('13')) return [];
   const workshops = readers.of<WorkshopsReader>('12');
   const items = readers.of<ItemsReader>('13');
   // 12 § Food kept for eating: a `maintain` order takes none of the food kept for eating.
   const kept = workshops.keptFood();
   const food = items.countAvailable({ edible: true });
-  const out: { workshopId: EntityId; recipe: { readonly name: string }; workshop: string; input: string; row: NamedInput; property?: string; planned: number }[] = [];
+  const out: { workshopId: EntityId; recipe: RecipeRow; workshop: string; input: string; row: NamedInput; property?: string; planned: number }[] = [];
   for (const { workshopId, order } of workshops.allOrders()) {
     if (order.mode === 'maintain' ? workshops.orderStock(order) >= order.threshold : order.remaining <= 0) continue;
     if (workshopId !== 0 && readers.entities.get(workshopId, C.Workshop)?.suspended === true) continue;
@@ -4147,6 +4156,20 @@ export function foodOrders(readers: ReaderSet, registry?: Registry): { workshopI
       planned: order.mode === 'once' ? Math.min(input.count * order.remaining, usable) : 0 });
   }
   return out;
+}
+
+/** The coffins on their way: those placed and not built yet, and those the orders still have to make. */
+function coffinsComing(readers: ReaderSet): { placed: number; ordered: number } {
+  const buildings = readers.of<BuildingsReader>('14');
+  const placed = buildings.byTag('coffin').filter((id) => ['planned', 'constructing'].includes(buildings.get(id)?.state ?? '')).length;
+  if (!readers.has('12')) return { placed, ordered: 0 };
+  const workshops = readers.of<WorkshopsReader>('12');
+  let ordered = 0;
+  for (const { order } of workshops.allOrders()) {
+    if (workshops.recipe(order.recipe)?.outputs.some((output) => output.item === 'coffin') !== true) continue;
+    ordered += order.mode === 'once' ? order.remaining : Math.max(0, order.threshold - workshops.orderStock(order));
+  }
+  return { placed, ordered };
 }
 
 /** Whether something grows on a plot of the hall. */

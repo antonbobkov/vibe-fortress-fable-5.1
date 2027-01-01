@@ -428,11 +428,21 @@ export class AnimalsPanel {
     this.name.focused = false;
     this.trainChoice = { animalId: id, selected: 0 };
   }
-  finishTrain(): Command | null {
+  /** The status row's line for an animal sent to training: its name, or "1 of 12 dogs will be trained for war." */
+  private sayTraining(ctx: PanelContext, id: EntityId, kind: 'war' | 'hunting'): void {
+    const r = this.reader(ctx);
+    const ids = this.selectedGroup(ctx);
+    if (r === null || !ids.includes(id)) return;
+    const animals = groupWords(ctx, r, ids);
+    ctx.notice?.(ctx.strings.get(ids.length === 1 ? `ui.animals.to_training.${kind}` : `ui.animals.to_training.${kind}_of`, { animals }));
+  }
+  /** `Enter` on the choice: the row's first animal goes to training, and the status row says so, with how many the row holds. */
+  finishTrain(ctx: PanelContext): Command | null {
     if (this.trainChoice === null) return null;
     const { animalId, selected } = this.trainChoice;
     this.trainChoice = null;
     const kind: 'war' | 'hunting' = selected === 0 ? 'war' : 'hunting';
+    this.sayTraining(ctx, animalId, kind);
     return { type: 'TrainAnimal', animalId, kind };
   }
 }
@@ -685,12 +695,12 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
         const idx = i as 0 | 1;
         s.hit(cells, () => {
           if (panel.trainChoice !== null) panel.trainChoice.selected = idx;
-          const cmd = panel.finishTrain();
+          const cmd = panel.finishTrain(ctx);
           if (cmd) ctx.submit(cmd);
         });
         row += 1;
       }
-      const n = button(s, col, row, 'Enter', ctx.strings.get('ui.animals.train'), () => { const cmd = panel.finishTrain(); if (cmd) ctx.submit(cmd); });
+      const n = button(s, col, row, 'Enter', ctx.strings.get('ui.animals.train'), () => { const cmd = panel.finishTrain(ctx); if (cmd) ctx.submit(cmd); });
       button(s, col + n + 1, row, 'Esc', ctx.strings.get('ui.text_input.cancel'), () => { panel.trainChoice = null; });
     } else {
       // The panel's letters come before the panel letters; slaughter stays on `Shift` (D-253).

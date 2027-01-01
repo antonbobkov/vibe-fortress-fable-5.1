@@ -1584,7 +1584,8 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
   const art = readers.entities.get(id, C.Item)?.art;
   const material = agedMaterial(strings, registry.table<{ id: string; name: string }>('materials').byIndex(rec.material)?.name ?? '', rec.age);
   if (art === undefined) rows.push({ name: 'type', value: [{ text: def?.name ?? '' }] });
-  if (art === undefined && material !== '') rows.push({ name: 'material', value: [{ text: material }] });
+  // A corpse's material is a stand-in (13 § Corpses): a goblin is not made of skull.
+  if (art === undefined && material !== '' && !readers.entities.has(id, C.Corpse)) rows.push({ name: 'material', value: [{ text: material }] });
   if (art === undefined && def?.quality === true) rows.push({ name: 'quality', value: [{ text: qualityWord(strings, rec.quality) }] });
   if (art === undefined) rows.push({ name: 'count', value: [{ text: String(rec.count) }] });
   if (art === undefined) rows.push({ name: 'value', value: [{ text: strings.get('ui.look.item.value', { value: it.value(id) }) }] });

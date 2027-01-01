@@ -114,7 +114,7 @@ const STACK_MARKS = ItemFlag.Forbidden | ItemFlag.Dump | ItemFlag.Melt;
 
 /**
  * What stacks of one type that read alike share: their name as the row writes it (the material,
- * its cellar stage and years, an enchantment), quality, rot stage and alert colour, and the forbid,
+ * its cellar stage and years, an enchantment), quality where the type has one, rot stage and alert colour, and the forbid,
  * dump and melt marks.
  */
 function stackKey(rec: { material: number; quality: number; rotStage: number; flags: number }, label: string, alert: boolean): string {
@@ -324,7 +324,7 @@ export class StocksPanel {
       const own = ctx.readers.entities.get(id, C.Item)?.art === undefined ? undefined : rec?.name;
       // The units are in the count column too: a row too narrow for them drops them from its name.
       const row = { id: `item:${id}`, name: `${name} ×${rec?.count ?? 1}${note === '' ? '' : ` (${note})`}`, short: own ?? (caged === 0 ? label : creatureNameOf(ctx.readers, ctx.registry, caged)), children: [], ...(alert ? { alert } : {}), ...(own === undefined ? {} : { gold: true }) };
-      const key = rec === undefined ? `${id}` : stackKey(rec, label, alert);
+      const key = rec === undefined ? `${id}` : stackKey({ ...rec, quality: quality ? rec.quality : 0 }, label, alert);
       const group = groups.get(key);
       if (group === undefined) groups.set(key, { name: label, alert, rows: [row], ids: [id] });
       else { group.rows.push(row); group.ids.push(id); }

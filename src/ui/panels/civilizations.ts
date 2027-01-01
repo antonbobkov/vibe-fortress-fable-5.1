@@ -144,7 +144,7 @@ export class CivilizationsPanel {
   candidate = 0;
   /** The material of the candidate in the requests editor: an index into {@link requestMaterials}, 0 for any. */
   candidateMaterial = 0;
-  /** The requests editor's `/filter`: only the goods whose name contains its text are offered. */
+  /** The requests editor's `/filter`: only the goods whose name holds its words are offered. */
   readonly filter = new PanelFilter();
 
   civ(): Civ { return TRADE_CIVILIZATIONS[this.selected] as Civ; }
@@ -166,27 +166,37 @@ export class CivilizationsPanel {
   }
 
   /**
-   * The goods the editor lists: those whose name, as a request names it, contains the filter's text, ignoring case; after them
+   * The goods the editor lists: those whose name, as a request names it, holds every word of the filter's text, ignoring case; after them
    * those the civilization brings in a material whose name does ("yew": logs, bows), offered in such a material alone.
    */
   candidates(ctx: PanelContext): readonly string[] {
-    const needle = this.filter.value.toLowerCase();
     const all = this.allCandidates(ctx);
-    if (needle === '') return all;
+    if (this.filter.value.trim() === '') return all;
     const named = all.filter((id) => this.named(ctx, id));
     return [...named, ...all.filter((id) => !named.includes(id) && this.filteredMaterials(ctx, id).length > 0)];
   }
 
-  /** Whether the good's own name, with no material, contains the filter's text. */
+  /**
+   * Whether the name a request gives the good or its plural holds every word of the filter's text, in any order, or the word
+   * is its category in Stocks and no item's name: "oak log" finds "log: oak", "bolts" the bolt and "food" all that is under `food`.
+   */
+  private matches(ctx: PanelContext, entry: Pick<TradeRequest, 'itemType' | 'material'>): boolean {
+    const items = ctx.registry.table<{ id: string; category?: string }>('items');
+    const row = items.byId(entry.itemType);
+    const names = [requestText(ctx.registry, ctx.strings, entry), row === undefined ? '' : itemName(ctx.registry, ctx.strings, entry.itemType, 2)].join(' ').toLowerCase();
+    const category = row?.category?.split('/') ?? [];
+    return this.filter.value.toLowerCase().trim().split(/\s+/).every((word) => names.includes(word) || (!items.has(word) && category.includes(word)));
+  }
+
+  /** Whether the good's own name, with no material, holds the filter's text. */
   private named(ctx: PanelContext, id: string): boolean {
-    return requestText(ctx.registry, ctx.strings, { itemType: id }).toLowerCase().includes(this.filter.value.toLowerCase());
+    return this.matches(ctx, { itemType: id });
   }
 
   /** The materials the civilization brings the good in that the filter's text names. */
   private filteredMaterials(ctx: PanelContext, id: string): string[] {
-    const needle = this.filter.value.toLowerCase();
     return requestMaterials(ctx.registry, this.civ(), this.trade(ctx).reputation(this.civ()), id)
-      .filter((material): material is string => material !== undefined && requestText(ctx.registry, ctx.strings, { itemType: id, material }).toLowerCase().includes(needle));
+      .filter((material): material is string => material !== undefined && this.matches(ctx, { itemType: id, material }));
   }
 
   /** Opens the requests editor on the first good, with an empty filter. */

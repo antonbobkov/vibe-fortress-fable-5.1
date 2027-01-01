@@ -36,5 +36,11 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1926 | [A dig plan cannot be seen on dark ground](work/T-1926-dig-plan-on-black.md) | [play-test 73](../reports/audits/2026-12-31-playtest-73.md) | — | open |
 | T-1930 | [After a raid got in, work stays "out of reach" though there is a way](work/T-1930-work-out-of-reach-after-a-raid.md) | the long halls, run 53082602539 | — | open |
 | T-1931 | [A foe steps out of the door while another is shut in](work/T-1931-one-steps-out-while-another-is-shut-in.md) | [faults in the fights](../reports/audits/2027-01-01-faults-in-the-fights.md) | — | open |
+| T-1932 | [ASCII: black squares in the snow, a sea of rock, and a question on a black screen](work/T-1932-ascii-snow-ice-and-questions.md) | [play-test 74](../reports/audits/2027-01-01-playtest-74.md) | — | open |
+| T-1933 | [With Reduced motion a foe on a dwarf's tile is never seen](work/T-1933-a-foe-hidden-under-a-dwarf.md) | [play-test 74](../reports/audits/2027-01-01-playtest-74.md) | — | open |
+| T-1934 | [An order set to a sooner priority still waits its turn in the workshop](work/T-1934-a-sooner-order-goes-first.md) | [play-test 74](../reports/audits/2027-01-01-playtest-74.md) | — | open |
+| T-1935 | ["The aurochs are running, west to east", 29 times in half a day](work/T-1935-a-herd-runs-to-and-fro.md) | [play-test 74](../reports/audits/2027-01-01-playtest-74.md) | — | open |
+| T-1936 | [A fallen raider lies in the gate for two weeks and rots](work/T-1936-a-foe-rots-in-the-gate.md) | [play-test 74](../reports/audits/2027-01-01-playtest-74.md) | — | open |
+| T-1937 | [Train every dog of a row at once](work/T-1937-train-the-whole-row.md) | [play-test 74](../reports/audits/2027-01-01-playtest-74.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

@@ -1302,7 +1302,7 @@ export function drawMilitaryPanel(
   const cloth = shelterCloth(ctx.readers);
   if (cloth !== 'inside') {
     const doors = alertDoors(ctx.readers);
-    const key = `ui.military.cloth.${cloth === 'none' ? 'none' : doors === 'none' ? 'away' : doors === 'held' ? 'shut_out' : 'outside'}`;
+    const key = `ui.military.cloth.${cloth === 'none' ? 'none' : doors === 'none' ? 'away' : doors === 'held' && currentAlert !== 'calm' ? 'shut_out' : 'outside'}`;
     for (const line of wrapHang(ctx.strings.get(key), width, 2)) {
       label(s, col, row, line, { fg: currentAlert === 'calm' ? t.dim : t.alert, width });
       row += 1;
