@@ -31,3 +31,19 @@ The guess was that a rooted dwarf stood indoors and was safe there. It is not sh
 ## Done when
 
 The loop is gone, and forced ambushes and the long halls cost no more civilians than before.
+
+## Progress
+
+Branch `t-word-of-work`, from `5d7703be5`. Scripts: `test/perf/dither/` on `t-dithering-probe`.
+
+**Read from the old run, by mode** (52986767471, rolls 0 to 9): without the alert +0.056 civilians and −0.038 soldiers; with it +0.075 civilians, +0.119 of all. Under the alert the mend had a side effect that
+nobody had seen. A dwarf who shelters and is given nothing sat down to idle or to a talk wherever he liked. Before, the false word of work sent him back to his shelter at the next tick. In the save of the
+horde the hours at a need or a talk went from 1,412 to 2,614 in 400 ticks. `sheltersNow` in `brain.ts` sends him back to the shelter; then they are 1,412 again.
+
+**Written down before the run.** Forced ambushes, the same 16 saves, with and without the alert, rolls 10 to 29: 640 pairs for each arm.
+
+- `base` is `5d7703be5`; `work` is `1b1af0cc2`, the mend as it was, on today's code; `shelter` is `e817a3848`, the same and back to the shelter.
+- Counted: civilians dead a run (this decides), all dead a run, and each mode apart. Whole saves are drawn for the interval, as before.
+- `work` is judged on the old and the new rolls together (960 pairs). `shelter` is judged on the new rolls alone, as it was made after the old were read.
+- `shelter` goes in when its interval for civilians holds 0 or lies below it, its middle is at most +0.02, and all dead show no harm either. If it does not pass and `work` does, `work` goes in. If neither passes,
+  the parts are played apart, and only what is harmless goes in.
