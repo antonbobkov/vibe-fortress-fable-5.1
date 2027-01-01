@@ -1418,13 +1418,6 @@ export class JobBoard implements JobsApi, JobSink {
     return intact;
   }
 
-  /** The tiles of a search no farther from `from` than `way`, by the estimated distance. */
-  private withinWay(from: TileIndex, way: number, allowed: ((tile: TileIndex) => boolean) | undefined): (tile: TileIndex) => boolean {
-    const { map } = this.world;
-    const at = map.unpack(from);
-    return (t) => estDistance(at, map.unpack(t)) <= way && allowed?.(t) !== false;
-  }
-
   /**
    * Reserve what a job still lacks, nearest to `from` (`11` § Assignment step 4). False, with
    * nothing more reserved for the short input, when an input cannot be found. The item a failed fetch
@@ -1447,17 +1440,16 @@ export class JobBoard implements JobsApi, JobSink {
       // Nor an item by a hostile, unless the job is for that very item (T-1504): then nobody was offered it.
       const clear = threatened === null || input.filter.itemId !== undefined ? inside : (t: TileIndex): boolean => !threatened(t) && inside?.(t) !== false;
       let found: EntityId[] = [];
-      const searches = this.ofAnyMaterial(job, input) ? this.items.anySearches?.(filter) ?? [{ filter }] : [{ filter }];
+      const searches = this.ofAnyMaterial(job, input) ? this.items.cheapestFirst?.(filter) ?? [filter] : [filter];
       // 17 § Patients and hospitals, *Supplies in a raid* (T-1556): place after place, until one has enough.
       for (const place of input.filter.itemId === undefined ? places : [null]) {
         const allowed = this.searchAllowed(from, place === null ? clear : (t: TileIndex): boolean => clear?.(t) !== false && place(t)) ?? undefined;
         // 14 § Placement 2, *Any material*: search after search, until one finds enough.
-        for (const { filter: search, within } of searches) {
-          const near = within === undefined ? allowed : this.withinWay(from, within, allowed);
+        for (const search of searches) {
           // A partial stack is split, for a build as for a workshop (T-568): seven pallets share one stack of cloth.
           found = units && this.items.findUnits !== undefined
-            ? this.items.findUnits(search, needed, from, true, near)
-            : this.items.findItems(search, needed, from, near);
+            ? this.items.findUnits(search, needed, from, true, allowed)
+            : this.items.findItems(search, needed, from, allowed);
           if (found.reduce((sum, id) => sum + count(id), 0) >= needed) break;
         }
         if (found.reduce((sum, id) => sum + count(id), 0) >= needed) break;

@@ -6,10 +6,9 @@
 import { C } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingRow, BuildingsReader } from '@systems/buildings';
-import { anySearches, asksForPiece, takesAnyMaterial } from '@systems/buildings/any-material';
+import { asksForPiece, cheapestFirst, takesAnyMaterial } from '@systems/buildings/any-material';
 import { type ItemFilter, type ItemsReader, leaveByName } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
-import { estDistance } from '@systems/jobs/assign';
 import type { PanelContext } from './panels/context';
 import { listText } from './messages';
 
@@ -69,16 +68,14 @@ export function willUse(ctx: PanelContext, row: BuildingRow | undefined, command
   const used = new Map<EntityId, number>();
   for (const w of [...ahead, ...mine]) if (w.pieceId !== undefined) used.set(w.pieceId, 1);
   const spent = (): EntityId[] => Array.from(used).filter(([id, n]) => n >= (items.get(id)?.count ?? 1)).map(([id]) => id);
-  const { map } = ctx.readers;
   const found: number[] = [];
   for (const [k, w] of [...ahead, ...mine].entries()) {
     let material = w.pieceId === undefined ? undefined : items.get(w.pieceId)?.material;
     if (w.pieceId === undefined) {
       const filter: ItemFilter = { types, unoccupied: true, excludeIds: spent(), ...(match === 'barrel' ? { emptyContainer: 'barrel' } : {}), ...(w.material === undefined ? {} : { materialId: w.material }) };
       const asked = leaveByName(ctx.registry, items, filter);
-      const site = map.unpack(w.at);
-      for (const { filter: search, within } of takesAnyMaterial(ctx.registry, asked) ? anySearches(ctx.registry, items, asked) : [{ filter: asked, within: undefined }]) {
-        const id = items.findItems(search, 1, w.at, undefined, within === undefined ? undefined : { allowedTile: (t) => estDistance(site, map.unpack(t)) <= within })[0];
+      for (const search of takesAnyMaterial(ctx.registry, asked) ? cheapestFirst(ctx.registry, items, asked) : [asked]) {
+        const id = items.findItems(search, 1, w.at)[0];
         if (id === undefined) continue;
         used.set(id, (used.get(id) ?? 0) + 1);
         material = items.get(id)?.material;

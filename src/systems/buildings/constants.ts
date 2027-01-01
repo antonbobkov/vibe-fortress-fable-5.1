@@ -57,8 +57,6 @@ export const MADE_UP_REST_PERCENT = 110;
 export const STONE_WORKSHOP_TICKS_PERCENT = 150;
 /** 14 § Placement 2, Any material: materials worth this or less are alike to a build of a finished piece of any, and the nearest is taken (*unmeasured*). */
 export const ANY_COMMON_VALUE = 3;
-/** 14 § Placement 2, Any material: a build of raw stuff passes by metal at hand for stone or wood no farther than this (11's estimated distance; *unmeasured*). */
-export const ANY_SPARE_METAL_WAY = 40;
 
 /** `door` modes (14 § Doors and hatches); `open` is the default. */
 export const DOOR_MODES: readonly string[] = Object.freeze(['open', 'locked', 'no_pets', 'lock_on_alert']);
