@@ -62,6 +62,10 @@ describe('T-1944 a save of a later release', () => {
     const after = await records(storage);
     expect(after.size).toBe(2);
     expect(after.get('manual-1')).toBe(before.get('manual-1'));
+
+    // The page's own lines do not come back with the hall.
+    await game.loadSave([...after.keys()].find((id) => id !== 'manual-1') as string);
+    expect(log().filter((text) => /load/i.test(text))).toEqual([]);
   });
 
   it('is not imported either', async () => {

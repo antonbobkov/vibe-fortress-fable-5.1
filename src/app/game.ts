@@ -197,7 +197,7 @@ const START_Z = 32;
 const FORTRESS = 'fortress' as const;
 
 /** Log lines about the page and not the hall: neither its save nor its legend keeps them. */
-const PAGE_LINES: ReadonlySet<string> = new Set(['ui.part.newer_out', 'ui.part.save_first']);
+const PAGE_LINES: ReadonlySet<string> = new Set(['ui.part.newer_out', 'ui.part.save_first', 'ui.load.failed', 'ui.load.import_failed']);
 
 /** Settings the game keeps for itself, not switched by the player: changing them makes no sound (26 § Interface sounds). */
 const UNHEARD_SETTINGS: ReadonlySet<string> = new Set(['introSeen', 'tutorialOffered', 'embarkPreset', 'interfaceSizeReset']);
@@ -1732,7 +1732,7 @@ export class Game {
 
   /** Say why a save did not open: in the fortress's log, and on the Load screen or the main menu when one stands there. */
   private loadFault(severity: 'alert' | 'danger', text: string): void {
-    this.note(severity, text);
+    this.note(severity, text, 'ui.load.failed');
     const top = this.top();
     if (top instanceof LoadScreen) top.setMessage(text);
     else if (top instanceof MainMenuScreen) this.menuFault = text;
@@ -1862,7 +1862,7 @@ export class Game {
       }
     } catch (error) {
       const message = (await this.saveFault(error)).reason;
-      this.note('alert', this.strings.get('ui.load.import_failed', { reason: message }));
+      this.note('alert', this.strings.get('ui.load.import_failed', { reason: message }), 'ui.load.import_failed');
       if (this.top() instanceof LoadScreen) {
         (this.top() as LoadScreen).setMessage(this.strings.get('ui.load.import_failed', { reason: message }));
         this.render();
