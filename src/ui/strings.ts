@@ -3109,7 +3109,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.long.behind': 'Has waited {days}, behind {ahead}.',
   'ui.orders.long.behind_keep': 'Has waited {days}, behind {ahead}, which is not full yet.',
   'ui.orders.long.behind_move': '{text} [S-↑] moves it up.',
-  'ui.orders.long.behind_own': '{text} An order given at the workshop goes before one for any workshop.',
+  'ui.orders.long.behind_own': '{text} At the same priority, an order given at the workshop goes first.',
+  'ui.orders.long.behind_sooner': '{text} A sooner priority goes first: [p] priority.',
   'ui.orders.long.behind_once': '{text} A once order goes first: [p] priority.',
   'ui.orders.long.done': 'Done. [r] orders it again.',
   'ui.orders.long.stocked': 'Stocked: {n} in stock, kept at {threshold} or more.',
@@ -3351,6 +3352,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.animals.train': 'train',
   'ui.animals.sell': 'to the depot',
   'ui.animals.train_prompt': 'Train:',
+  'ui.animals.train_all': '[Shift+Enter] train all {n}',
   'ui.animals.war': 'War',
   'ui.animals.hunting': 'Hunting',
   'ui.animals.trained_war': 'war',
@@ -3421,7 +3423,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // `[p] pasture` says what it did, and when the pasture cannot feed its grazers.
   'ui.animals.pastured': '{animals} to {pasture}.',
   'ui.animals.pastured_over': '{animals} to {pasture}: it feeds {fed} of {n|grazer|grazers}.',
-  // `[t] train` takes the row's first animal: with more in the row it says so.
+  // `[t] train` takes the row's first animal, or with `Shift+Enter` all of them: it says how many.
   'ui.animals.to_training.war': '{animals} will be trained for war.',
   'ui.animals.to_training.hunting': '{animals} will be trained for hunting.',
   'ui.animals.to_training.war_of': '1 of {animals} will be trained for war.',
@@ -3441,7 +3443,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.animals.detail.bleeding': 'bleeding',
   'ui.animals.detail.wounded': 'wounded',
   'ui.animals.hurt_mark': '+',
-  'ui.help.animals.train': 'Training: choose War or Hunting with arrows, Enter or click; Esc cancels.',
+  'ui.help.animals.train': 'Training: choose War or Hunting with arrows, Enter or click; Shift+Enter trains the whole row; Esc cancels.',
   'ui.help.look.pasture': 'Pasture, in a tame grazer\'s view: choose a pasture or Off pasture with arrows, Enter or click; Esc cancels.',
   'ui.help.game_menu.letters': 'A panel letter closes the menu and opens its panel; every row but Resume takes its letter with Shift.',
   'ui.help.game_menu.rename': 'The name is typed in a field: Enter accepts it, Esc cancels.',

@@ -176,6 +176,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     calm: (ids) => { for (const id of ids) this.provoked.delete(id); },
     told: (species, at, tick) => this.firstToday(species, tick) || this.dwarfTiles().some((t) => this.map.zOf(t) === this.map.zOf(at) &&
       Math.max(Math.abs(this.map.xOf(t) - this.map.xOf(at)), Math.abs(this.map.yOf(t) - this.map.yOf(at))) <= HERD_TOLD_RADIUS),
+    hunted: (species) => this.readersRef?.has('11') === true && this.readersRef.of<JobsReader>('11').list().some((job) => job.key.startsWith('hunt:') && job.workerId !== 0 &&
+      this.world?.entities.get(job.target.ref as EntityId, C.Creature)?.species === species),
   });
   readonly works = new Works();
   readonly passages = new Passages();

@@ -57,7 +57,7 @@ Stockpile inspector: `[i] link` or its button starts choosing a source stockpile
 
 Animals, Tame tab: `[c] cap` or click cap opens its inline number field: digits type, `+`/`-` step by one (Shift by ten), Enter or Set submits, Esc or Cancel discards; 0–100, no wrapping. Panel letters remain available.
 
-Animals, Tame tab: `[t] train` or its button opens War/Hunting; arrows and Enter, or click a choice; Esc cancels. Panel letters still switch panels inside the choice. Help lists this action and `Esc` then `[S-n] Rename fortress` from the game menu, also available by clicking its row and entering a name in the text input.
+Animals, Tame tab: `[t] train` or its button opens War/Hunting; arrows and Enter, or click a choice; Shift+Enter trains every animal of the row; Esc cancels. Panel letters still switch panels inside the choice. Help lists this action and `Esc` then `[S-n] Rename fortress` from the game menu, also available by clicking its row and entering a name in the text input.
 
 ## Keymap (defaults)
 
@@ -745,7 +745,7 @@ These keys act as described and cannot be rebound. The editor lists the `Esc` ro
 | `[letter]` and labor manager letters | panel accelerators, the labor manager's jump to a labor, a preset's first letter | They stand for every letter; each accelerator that a panel shows is its own row above. |
 | Any key, or a click | the intro | Whoever did not ask to watch it must be able to leave at once with whatever key the hand finds; a skip that had to be learned or could be rebound away would hold the player in front of a film of most of a minute. A modifier pressed alone does not count. |
 | Any key | a danger line pinned to the log strip | "Dismissed by any key", which then acts as it would have. `Space` (the pause key, however bound) only dismisses, so reading the line does not unpause the game. `Esc` (the cancel key, however bound) also backs out one step as it always does (cancels the tool, closes the panel), so `Esc` and then a letter reaches any panel; with nothing to back out of it only dismisses and opens no game menu (`02-systems/24-ui-and-input.md` § Announcements and the log). |
-| `Shift` held with a bound key | arrows, `+` `-`, `Shift+Enter` | A modifier of the key's own action (ten at a time, mark the rows passed, a corner), not a key of its own. |
+| `Shift` held with a bound key | arrows, `+` `-`, `Shift+Enter` | A modifier of the key's own action (ten at a time, mark the rows passed, a corner, the whole row), not a key of its own. |
 
 The mouse is not rebindable; § Mouse lists its gestures.
 

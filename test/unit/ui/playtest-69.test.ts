@@ -108,12 +108,12 @@ describe('play-test 69', () => {
     w.step(1);
     const order = (workshopId: number, o: Record<string, unknown>): void => { expect(w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId, order: { mode: 'once', ...o } })).toEqual({ ok: true }); };
     order(shop, { recipeId: 'make_barrel', remaining: 200, priority: 5 });
-    order(0, { recipeId: 'make_chair_wood', remaining: 6, priority: 1 });
+    order(0, { recipeId: 'make_chair_wood', remaining: 6, priority: 5 });
     w.step(2 * TICKS_PER_DAY);
     const ctx = { readers: w.readers, registry: w.game.registry, strings, submit: () => undefined } as unknown as PanelContext;
     const panel = new OrdersPanel();
     const row = panel.rows(ctx).find((r) => r.kind === 'live' && r.entry.workshopId === 0)!;
-    expect(panel.status(ctx, row)?.long).toMatch(/^Has waited \d+ days?, behind .*Barrel\. An order given at the workshop goes before one for any workshop\.$/i);
+    expect(panel.status(ctx, row)?.long).toMatch(/^Has waited \d+ days?, behind .*Barrel\. At the same priority, an order given at the workshop goes first\.$/i);
   }, 120_000);
 
   it('a boulder of iron ore on the grass does not keep the word on how to look for ore', () => {

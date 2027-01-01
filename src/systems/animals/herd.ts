@@ -14,6 +14,7 @@
  */
 
 import { C } from '@core/components';
+import { TICKS_PER_DAY } from '@core/constants';
 import type { Map3D } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { Edge, EntityId, Tick, TileIndex } from '@core/types';
@@ -40,12 +41,16 @@ export interface HerdAct {
 export interface HerdDeps {
   /** The herd is calm: what attacked these is forgotten. */
   calm(ids: readonly EntityId[]): void;
-  /** Whether the fortress is told of this response (the first of the kind today, or one near a dwarf). */
+  /** Whether the fortress is told of a ring (the species' first note today, or a dwarf near). */
   told(species: number, at: TileIndex, tick: Tick): boolean;
+  /** A dwarf is at the hunt of one of the wild ones of the species. */
+  hunted(species: number): boolean;
 }
 
 export class Herds {
   readonly acts: HerdAct[] = [];
+  /** The tick of each species' last run, told of or not, by content id. */
+  private readonly ran = new Map<string, Tick>();
 
   constructor(private readonly deps: HerdDeps) {}
 
@@ -157,8 +162,14 @@ export class Herds {
       }
     }
     const [from, to] = sides(dx, dy);
-    ctx.emit({ type: 'HerdMoved', species: host.facts.idOf(species), how: p.response ?? 'run', from, to, count: members.length, tile: middle,
-      told: this.deps.told(species, middle, ctx.tick) ? p.response ?? 'run' : 'none' });
+    const how = p.response ?? 'run';
+    let told = this.deps.told(species, middle, ctx.tick);
+    if (how === 'run') {
+      const last = this.ran.get(host.facts.idOf(species));
+      told = (last === undefined || ctx.tick - last >= TICKS_PER_DAY) && !(host.entities.has(id, C.Wild) && this.deps.hunted(species));
+      this.ran.set(host.facts.idOf(species), ctx.tick);
+    }
+    ctx.emit({ type: 'HerdMoved', species: host.facts.idOf(species), how, from, to, count: members.length, tile: middle, told: told ? how : 'none' });
   }
 
   /** A tile for each within `HERD_RING_RADIUS` of the middle, or as near it as there is room; null with none. */
@@ -275,11 +286,16 @@ export class Herds {
     }
   }
 
-  serialize(): { herds?: HerdAct[] } {
-    return this.acts.length === 0 ? {} : { herds: this.acts.map((a) => ({ ...a, members: a.members.map(([id, t]): [EntityId, TileIndex] => [id, t]), trodden: a.trodden.slice() })) };
+  serialize(): { herds?: HerdAct[]; herdsRan?: [string, Tick][] } {
+    return {
+      ...(this.acts.length === 0 ? {} : { herds: this.acts.map((a) => ({ ...a, members: a.members.map(([id, t]): [EntityId, TileIndex] => [id, t]), trodden: a.trodden.slice() })) }),
+      ...(this.ran.size === 0 ? {} : { herdsRan: Array.from(this.ran.entries()).sort((a, b) => (a[0] < b[0] ? -1 : 1)) }),
+    };
   }
 
-  deserialize(state: { herds?: readonly HerdAct[] }): void {
+  deserialize(state: { herds?: readonly HerdAct[]; herdsRan?: readonly (readonly [string, Tick])[] }): void {
+    this.ran.clear();
+    for (const [species, tick] of state.herdsRan ?? []) this.ran.set(species, tick);
     this.acts.length = 0;
     for (const a of state.herds ?? []) this.acts.push({ ...a, members: a.members.map(([id, t]): [EntityId, TileIndex] => [id, t]), trodden: a.trodden.slice() });
   }
