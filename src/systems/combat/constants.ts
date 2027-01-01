@@ -104,6 +104,13 @@ export const MUSTER_WAIT_TICKS = 200;
 
 /** § Squads, gathering first: the longest a party waits at its meeting place for the last of it. */
 export const GATHER_WAIT_TICKS = 300;
+/** Gathering first: a party sets out with this share of those it waits for there, and at least `GATHER_MIN` of them (all, of fewer). */
+export const GATHER_SHARE = 2 / 3;
+export const GATHER_MIN = 4;
+/** Gathering first: on the way nobody of the party goes farther ahead of its last than this, in steps. */
+export const GATHER_LEAD_STEPS = 10;
+/** Gathering first: the longest the party goes together after it has set out (*unmeasured*). */
+export const GATHER_WALK_TICKS = 24 * TICKS_PER_HOUR;
 /** Gathering first: how near the meeting place, on its level, one counts as there. */
 export const GATHER_TILES = 5;
 /** Gathering first: the longest way to a post or a barracks at which a party meets there (*unmeasured*). */

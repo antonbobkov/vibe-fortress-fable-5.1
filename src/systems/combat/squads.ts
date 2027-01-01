@@ -21,7 +21,7 @@ import { shotAtSquads, stepCover, type Posted } from './cover';
 import { foeAtEnd, foesOnStairs, pastEnd, spreadsOut, stepStairEnd, type Climber } from './stair-end';
 import { isCreatureHostile, isGuest } from './factions';
 import { attackersOfTheHall, stepRescue } from './rescue';
-import { stepGather } from './gather';
+import { stepGather, stepWalkIn } from './gather';
 import { gathersFirst, gathersFor, nearPrey, stepMuster } from './muster';
 import { bringKillForward } from './kill-queue';
 import { goesToComrades, stepToComrades, type ToComrade } from './to-comrade';
@@ -712,12 +712,14 @@ export function stepSquads(
     return hurt !== 0 && !nearPrey(entities, hurt, prey);
   };
   // § Squads, gathering first: where those sent to a monster of the caverns meet before they set out.
-  const gathering = stepGather(ctx, entities.with(C.Squad).flatMap((squadId) => {
+  const sentToKill = entities.with(C.Squad).flatMap((squadId) => {
     const squad = entities.get(squadId, C.Squad);
     const order = squad === undefined ? undefined : orderNow(squad);
     if (squad?.gather !== undefined && order?.kind !== 'kill') delete squad.gather;
     return squad === undefined || order?.kind !== 'kill' || !entities.alive(order.targetId) || caged(entities, order.targetId) || killWaitsFor(squad, order.targetId) ? [] : [{ squadId, squad, prey: order.targetId }];
-  }), targets, (point, count) => stationPosts(ctx, point, count, false));
+  });
+  const gathering = stepGather(ctx, sentToKill, targets, (point, count) => stationPosts(ctx, point, count, false));
+  const ahead = stepWalkIn(ctx, sentToKill, targets);
 
   // § Squads, the end of a stair: a rule of the hall, as going to a comrade is.
   const onStairs = toComrades ? foesOnStairs(ctx) : [];
@@ -892,7 +894,7 @@ export function stepSquads(
           else ctx.world.services.movement?.walkTo(m, meets, 'combat', ctx);
           continue;
         }
-        if (waiting?.has(m) === true) {
+        if (waiting?.has(m) === true || ahead.has(m)) {
           ctx.world.services.movement?.stopWalking(m);
           continue;
         }

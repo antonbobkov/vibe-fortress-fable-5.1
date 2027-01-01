@@ -580,9 +580,10 @@ export interface Squad {
   muster?: { targetId: EntityId; since: Tick; closed?: true };
   /**
    * `16` § Squads, gathering first: the cavern's monster the squad gathers against before it sets out, since when, the tile it
-   * gathers round (-1: it never did), and whether it has gone in (`closed`). Kept while a kill order stands first. Absent: none.
+   * gathers round (-1: it never did), and whether it has gone in (`closed`), with those who set out together and when, while they
+   * walk as one (`party`, `set`). Kept while a kill order stands first. Absent: none.
    */
-  gather?: { targetId: EntityId; since: Tick; tile: TileIndex; closed?: true };
+  gather?: { targetId: EntityId; since: Tick; tile: TileIndex; closed?: true; party?: EntityId[]; set?: Tick };
   /**
    * `16` § Squads, standing by the wounded: the member who lies out in the open, the tick the squad began to stand by,
    * who of it carries him home, and whether it stands by no more (`over`: the watch is out, or a new order came).

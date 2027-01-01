@@ -7,6 +7,7 @@
  * - `cavern`: the same with no passage: the door opens on one cave, whose monsters are as far off.
  * - `field`: the open ground; a goblin raid comes from the north for a hearth and five civilians, and the squads are sent after all of it when it is
  *   within `FIELD_AT` tiles of the station. The soldiers stand as scattered as in the hall.
+ * - `late`: the last soldier eats, drinks and is hungry again until so many ticks are over (T-1918).
  * - `rescue`: `cave`, with a miner in it whom the monsters can see.
  */
 import { C, type Party } from '@core/components';
@@ -44,6 +45,8 @@ export interface GatherResult {
   readonly struckAt: number; readonly struckWith: number;
   /** The tick the party set out, when it gathered; -1 when it did not. */
   readonly setOut: number;
+  /** How long the first of them stood within ten tiles of a waking foe with no comrade within ten tiles of him, in ticks, and the blood they lost. */
+  readonly alone: number; readonly blood: number;
 }
 
 /** A small seeded generator for where they stand (test code; the game's streams are untouched). */
@@ -53,7 +56,7 @@ function lcg(seed: number): () => number {
 }
 
 /** `foe`: a species and how many, `cave_crawler:2`; on the field a raid's size and peril, `raid:6:1`. `squads` shares the soldiers out among so many. */
-export function gatherTrial(site: GatherSite, squad: GatherSquad, squads: number, foe: string, seed: number, log?: (line: string) => void): GatherResult {
+export function gatherTrial(site: GatherSite, squad: GatherSquad, squads: number, foe: string, seed: number, log?: (line: string) => void, late = 0): GatherResult {
   const w = new TestWorld({ seed: `t1902-${seed}`, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
   const ent = w.game.world.entities;
   const rand = lcg(seed);
@@ -124,8 +127,13 @@ export function gatherTrial(site: GatherSite, squad: GatherSquad, squads: number
   let outcome: GatherResult['outcome'] = 'timeout';
   let setOut = -1;
   let ticks = LONGEST;
+  let alone = 0;
+  const sitter = fighters[fighters.length - 1] as EntityId;
   for (let t = 1; t <= LONGEST; t += 1) {
+    if (t < late && t % 5 === 1) w.setNeed(sitter, 'hunger', 80);
     w.step(1);
+    const close = fighters.filter((id) => { const p = at(id); return p !== undefined && standing(w, id) && foes.some((f) => { const q = at(f); return q !== undefined && standing(w, f) && apart(p, q) <= 10; }); });
+    if (close.length === 1 && !fighters.some((id) => { const [p, q] = [at(id), at(close[0] as EntityId)]; return id !== close[0] && standing(w, id) && p !== undefined && q !== undefined && apart(p, q) <= 10; })) alone += 1;
     const g = ent.get(ids[0] as EntityId, C.Squad)?.gather;
     if (setOut === -1 && g?.closed === true && g.tile !== -1) setOut = w.tick - from;
     if (log !== undefined && t % 10 === 0) {
@@ -136,10 +144,11 @@ export function gatherTrial(site: GatherSite, squad: GatherSquad, squads: number
     if (fighters.every((id) => !standing(w, id))) { outcome = 'lost'; ticks = t; break; }
     if (field ? state === 'retreat' || state === 'gone' : foes.every((id) => !onMap(w, id))) { outcome = 'won'; ticks = t; break; }
   }
+  const blood = fighters.reduce((sum, id) => { const body = ent.get(id, C.Body); return sum + (body === undefined || !ent.alive(id) ? 100 : 100 - Math.round((100 * body.blood) / body.maxBlood)); }, 0);
   w.step(TICKS_PER_DAY);
   off();
   return {
     site, squad, squads, foe, seed, outcome, ticks, fighters: fighters.length, dead: fighters.filter((id) => !ent.alive(id)).length,
-    others: others.filter((id) => !ent.alive(id)).length, killed: foes.filter((id) => !ent.alive(id)).length, struckAt: struckAt === -1 ? -1 : struckAt - from, struckWith, setOut,
+    others: others.filter((id) => !ent.alive(id)).length, killed: foes.filter((id) => !ent.alive(id)).length, struckAt: struckAt === -1 ? -1 : struckAt - from, struckWith, setOut, alone, blood,
   };
 }

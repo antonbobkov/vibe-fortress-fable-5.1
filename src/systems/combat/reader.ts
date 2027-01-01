@@ -51,6 +51,8 @@ export interface CombatReader extends BearerRules {
   calledFor(id: EntityId): { readonly who: EntityId; readonly foe: EntityId } | null;
   /** § Squads, a beast at one of ours: the squad near by that would go by itself if the beast attacked the dwarf, or that is on hold; null for none. */
   beastHelp(beast: EntityId, dwarf: EntityId): BeastHelp | null;
+  /** § Squads, gathering first: whether he is one of a party that has gathered and has not come to its creature yet. */
+  onTheHunt(id: EntityId): boolean;
   /** Last melee/ranged attack opportunity, from the saved engagement map. */
   lastEngagementTick(id: EntityId): number | undefined;
   squads(): readonly SquadWithId[];
@@ -100,6 +102,7 @@ export function makeCombatReader(
   insideCall: (id: EntityId) => InsideCall = () => 'none',
   calledFor: CombatReader['calledFor'] = () => null,
   beastHelp: CombatReader['beastHelp'] = () => null,
+  onTheHunt: CombatReader['onTheHunt'] = () => false,
 ): CombatReader {
   return {
     ...bearer,
@@ -108,6 +111,7 @@ export function makeCombatReader(
     insideCall: (id: EntityId): InsideCall => (entities.get(id, C.Soldier)?.onDuty === true ? insideCall(id) : 'none'),
     calledFor,
     beastHelp,
+    onTheHunt,
     isHostile: (a: EntityId, b: EntityId): boolean => {
       return isCreatureHostile(entities, a, b, (id) => targets.targetOf(id));
     },

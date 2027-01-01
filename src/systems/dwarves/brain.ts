@@ -1226,7 +1226,9 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     // T-1555: by turns, and not while a raid is near: a raider on the stair above is out of sight, and all began their watch with the alert.
     let raidMemo: boolean | undefined;
     const raid = (): boolean => (raidMemo ??= raiderNear(ctx, id));
-    const relieved = ordered && ctx.tick - (b.watchSince as number) >= WATCH_TICKS && asks !== 'up' && !inside && squadSpares(ctx, id) && !raid();
+    // 16 § Squads, gathering first: one who has gathered for a hunt goes to no meal and no bed before it, but for a critical need.
+    const hunts = ordered && combat?.onTheHunt(id) === true;
+    const relieved = ordered && !hunts && ctx.tick - (b.watchSince as number) >= WATCH_TICKS && asks !== 'up' && !inside && squadSpares(ctx, id) && !raid();
     if (ordered && b.watchLeft === true && !relieved) {
       b.watchSince = ctx.tick;
       delete b.watchLeft;
@@ -1241,7 +1243,7 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     const seen = (): EntityId[] => (active ? (sight ??= hostilesInSight(ctx, id)) : []);
     let engagedMemo: boolean | undefined;
     const engaged = (): boolean => (engagedMemo ??= seen().some((h) => canComeAt(ctx, id, h)));
-    const pressing = n !== undefined && wants.some((want) => pastHoldMark(n, want));
+    const pressing = n !== undefined && !hunts && wants.some((want) => pastHoldMark(n, want));
     const dutyHolds = patientFighting || ((wants.length > 0 || sleepWindow) &&
       (((ordered ? !relieved : seen().length > 0) && !pressing) || engaged()));
     if (dutyHolds) {
