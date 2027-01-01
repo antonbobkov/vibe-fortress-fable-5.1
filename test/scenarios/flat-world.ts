@@ -1,11 +1,12 @@
 /**
- * The flat test map and its path labels, made once in a process and copied for each `TestWorld` on it
- * (docs/process/testing-strategy.md § Worlds). Making them is most of what a flat world costs, and every one of them
- * begins the same. `test/unit/flat-world.test.ts` holds the copies to what the game makes.
+ * The flat test map, its path labels and the heat of its Sea of Fire, made once in a process and copied for each
+ * `TestWorld` on it (docs/process/testing-strategy.md § Worlds). Making them is most of what a flat world costs, and every
+ * one of them begins the same. What is copied is what the game made for the first of them, by its own code. `test/unit/flat-world.test.ts` holds the copies to what the game makes.
  */
 import { buildFlatTestMap } from '@app/headless';
 import { Connectivity } from '@core/connectivity';
 import { Map3D } from '@core/map3d';
+import { MaterialsSystem } from '@systems/materials';
 
 /** What `Connectivity.rebuildAll` makes of a map: the private tables of `core/connectivity.ts`. */
 interface Labels {
@@ -26,6 +27,7 @@ let flat: Map3D | null = null;
 let labels: readonly Labels[] | null = null;
 /** Copies whose first labelling is still to come. */
 const unlabelled = new WeakSet<Map3D>();
+const copies = new WeakSet<Map3D>();
 
 /** A flat test map of the game's own registry, as `buildFlatTestMap()` makes it, for a world with no terrain hooks of its own. */
 export function flatMap(): Map3D {
@@ -36,6 +38,7 @@ export function flatMap(): Map3D {
   map.fluid.set(flat.fluid);
   map.flags.set(flat.flags);
   unlabelled.add(map);
+  copies.add(map);
   return map;
 }
 
@@ -68,4 +71,75 @@ Connectivity.prototype.rebuildAll = function (this: Connectivity): void {
     inside.globalRuns[k] = (inside.globalRuns[k] as number) + 1;
   });
   for (const chunk of inside.map.chunks) chunk.dirtyPath = false;
+};
+
+/** What `MaterialsSystem.start` reads and makes: the private state of `systems/materials/index.ts`. */
+interface Heat {
+  readonly map: Map3D;
+  readonly magmaSourceChunks: Set<number>;
+  readonly magmaSignatures: Map<number, number>;
+  readonly warmSprings: readonly number[];
+  readonly burning: { readonly size: number };
+  readonly iceBuilt: { readonly size: number };
+  readonly colds: { readonly size: number };
+  started: boolean;
+  recomputes: number;
+}
+interface KeptHeat {
+  /** The tiles whose heat the magma can change, from the bottom up. */
+  readonly tiles: number;
+  readonly sources: readonly number[];
+  readonly signatures: readonly (readonly [number, number])[];
+  readonly overrides: Int8Array;
+  readonly warmed: readonly number[];
+  readonly recomputes: number;
+}
+let heat: KeptHeat | null = null;
+
+const same = (a: Uint8Array | Uint16Array | Int8Array, b: Uint8Array | Uint16Array | Int8Array, tiles: number): boolean =>
+  Buffer.from(a.buffer, a.byteOffset, tiles * a.BYTES_PER_ELEMENT).equals(Buffer.from(b.buffer, b.byteOffset, tiles * b.BYTES_PER_ELEMENT));
+
+/** Nothing has changed the magma or what lies round it, and there is no other heat or cold in the world. */
+function untouched(of: Heat, tiles: number): boolean {
+  const { map } = of;
+  const from = flat as Map3D;
+  return of.warmSprings.length === 0 && of.burning.size === 0 && of.iceBuilt.size === 0 && of.colds.size === 0
+    && same(map.fluid, from.fluid, map.tileCount)
+    && same(map.kind, from.kind, tiles) && same(map.material, from.material, tiles) && same(map.flags, from.flags, tiles) && same(map.tempOverride, from.tempOverride, tiles);
+}
+
+const materials = MaterialsSystem.prototype as unknown as { start(this: Heat): void };
+const start = materials.start;
+materials.start = function (this: Heat): void {
+  const { map } = this;
+  if (!copies.has(map)) {
+    start.call(this);
+    return;
+  }
+  if (heat === null) {
+    const level = map.w * map.h;
+    let top = map.tileCount - 1;
+    while (top >= 0 && ((map.fluid[top] as number) & 7) === 0) top -= 1;
+    // A source warms its own level and the one above.
+    const tiles = (Math.floor(top / level) + 2) * level;
+    const plain = untouched(this, tiles);
+    const before = this.recomputes;
+    start.call(this);
+    if (!plain) return;
+    const overrides = map.tempOverride.slice(0, tiles);
+    const warmed = new Set<number>();
+    overrides.forEach((v, i) => { if (v !== 0) warmed.add(map.chunkOf(i)); });
+    heat = { tiles, sources: [...this.magmaSourceChunks], signatures: [...this.magmaSignatures], overrides, warmed: [...warmed], recomputes: this.recomputes - before };
+    return;
+  }
+  if (!untouched(this, heat.tiles)) {
+    start.call(this);
+    return;
+  }
+  this.started = true;
+  for (const c of heat.sources) this.magmaSourceChunks.add(c);
+  for (const [c, signature] of heat.signatures) this.magmaSignatures.set(c, signature);
+  map.tempOverride.set(heat.overrides);
+  for (const c of heat.warmed) (map.chunk(c) as { dirtyRender: boolean }).dirtyRender = true;
+  this.recomputes += heat.recomputes;
 };

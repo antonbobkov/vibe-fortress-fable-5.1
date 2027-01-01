@@ -40,6 +40,34 @@ describe('a flat test world begins on a copy', () => {
     }
   });
 
+  it('the heat of the magma is that of the first tick, in the first world and the next, and with the magma touched', () => {
+    const heatOf = (game: HeadlessGame): unknown => {
+      const inside = game.world.scheduler.byId('05') as unknown as Record<string, unknown>;
+      return {
+        sources: [...(inside['magmaSourceChunks'] as Set<number>)], signatures: [...(inside['magmaSignatures'] as Map<number, number>)], started: inside['started'], recomputes: inside['recomputes'],
+        overrides: Buffer.from(game.map.tempOverride).toString('base64'), dirty: game.map.chunks.map((c) => c.dirtyRender),
+      };
+    };
+    const changes: ((game: HeadlessGame) => void)[] = [
+      () => undefined,
+      () => undefined,
+      // Magma elsewhere, the sea drained in one place, and rock dug out above it.
+      (g) => { g.map.fluid[g.map.index(50, 50, 32)] = 15; },
+      (g) => { g.map.fluid[g.map.fluid.findIndex((f) => (f & 7) > 0)] = 0; },
+      (g) => { g.map.setKind(g.map.fluid.reduce((last, f, i) => ((f & 7) > 0 ? i : last), 0) + g.map.w * g.map.h, TileKind.Open, 0); },
+      () => undefined,
+    ];
+    for (const change of changes) {
+      const [plain, copied] = [new HeadlessGame(options), new TestWorld(options).game];
+      for (const game of [plain, copied]) {
+        game.map.chunks.forEach((c) => { c.dirtyRender = false; });
+        change(game);
+        game.step(40);
+      }
+      expect(heatOf(copied)).toEqual(heatOf(plain));
+    }
+  });
+
   it('a world on a copy plays as one the game builds', () => {
     const plain = new HeadlessGame(options);
     const w = new TestWorld(options);
