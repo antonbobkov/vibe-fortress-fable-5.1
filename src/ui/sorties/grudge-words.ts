@@ -7,7 +7,7 @@
 import { yearOf } from '@core/calendar';
 import type { Registry } from '@core/registry';
 import type { Tick } from '@core/types';
-import { GRUDGE_QUALITY, type GrudgeView, type LostDwarf, type LostThing } from '@systems/sorties';
+import { byDearness, GRUDGE_QUALITY, type GrudgeView, type LostDwarf, type LostThing } from '@systems/sorties';
 import { artifactWords, capitalize, listText, materialItemName, withArticle } from '../messages';
 import { placeCalled } from '../place-lines';
 import type { Strings } from '../strings';
@@ -49,12 +49,12 @@ const alike = (a: LostThing, b: LostThing): boolean =>
   a.kind === 'item' && b.kind === 'item' && a.type === b.type && a.material === b.material && a.name === b.name && a.owner === b.owner
   && (a.quality ?? 0) >= GRUDGE_QUALITY === (b.quality ?? 0) >= GRUDGE_QUALITY && ((a.quality ?? 0) < GRUDGE_QUALITY || a.maker === b.maker);
 
-/** Things by name, the like ones together: "Dagny Boar's silver mug, 2 iron helms and 14 other things"; `n`, how many in all. `our`: said of a place where not all is ours, "our 2 iron helms". */
+/** Things by name, the dearest first and the like ones together: "Dagny Boar's silver mug, 2 iron helms and 14 other things"; `n`, how many in all. `our`: said of a place where not all is ours, "our 2 iron helms". */
 export function thingsText(strings: Strings, registry: Registry, things: readonly LostThing[], more = 0, our = false): { readonly text: string; readonly n: number } {
   const groups: { thing: LostThing; n: number }[] = [];
   // What lies there with its owner needs no second telling of whose it is.
   const lying = things.filter((t) => t.kind === 'body').map((t) => t.who);
-  for (const { owner, ...rest } of things) {
+  for (const { owner, ...rest } of [...things].sort(byDearness)) {
     const thing: LostThing = owner === undefined || lying.includes(rest.ownerId) ? rest : { ...rest, owner };
     const same = groups.find((g) => alike(g.thing, thing));
     if (same === undefined) groups.push({ thing, n: thing.count });

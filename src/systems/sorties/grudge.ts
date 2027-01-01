@@ -12,7 +12,7 @@ import type { Registry } from '@core/registry';
 import type { TickContext } from '@core/system';
 import type { EntityId, Tick, TileIndex } from '@core/types';
 import { GRUDGE_LEAST_WORTH, GRUDGE_THINGS_KEPT } from './constants';
-import { animalThing, bodyThing, dear, friendsOf, layThing, thingOf, type LostThing } from './grudge-things';
+import { animalThing, bodyThing, byDearness, dear, friendsOf, layThing, thingOf, type LostThing } from './grudge-things';
 import { grudgeKinds, type GrudgeKind, type GrudgeTaker } from './tables';
 
 /** A dwarf of a line, and who mourned him the day he died. */
@@ -96,8 +96,6 @@ export const lostKey = (line: Pick<GrudgeLine, 'id'>, index: number): string => 
 
 const units = (things: readonly LostThing[]): number => things.reduce((sum, t) => sum + t.count, 0);
 /** The dearest first: a dwarf's body, then what has a name or an owner, then what has only a price. */
-const dearness = (t: LostThing): number => (t.kind === 'body' ? 2 : dear(t) ? 1 : 0);
-const byDearness = (a: LostThing, b: LostThing): number => dearness(b) - dearness(a) || b.worth - a.worth;
 
 export class GrudgeBook {
   private lines: GrudgeLine[] = [];

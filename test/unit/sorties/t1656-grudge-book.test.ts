@@ -8,7 +8,7 @@ import type { ItemsSystem } from '@systems/items';
 import type { ItemsReader } from '@systems/items/reader';
 import { drawSortiesPanel, SortiesPanel } from '@ui/panels/sorties';
 import type { PanelContext } from '@ui/panels/context';
-import { grudgeText } from '@ui/sorties/grudge-words';
+import { grudgeText, thingsText } from '@ui/sorties/grudge-words';
 import { palette, press, registry, strings, surface } from '../ui/ui-fixture';
 import { robbedHall, type RobbedHall } from './robbed-hall';
 
@@ -174,6 +174,14 @@ describe('T-1656 how much is written', () => {
     expect(grudgeText(words(h), line!, h.w.game.tick)).toMatch(/masterwork copper ring by .+ and 7 iron helms.* 6 more things went with them, gone for good\./);
     expect(h.reader().smallLosses()).toBe(8);
   }, LONG);
+
+  it('tells the things of a whole place the dearest first, whichever theft was first', () => {
+    // Play-test 76: the raid page had our axe, our crossbow and 32 other things, and the named spear was one of the 32.
+    const thing = (type: string, worth: number, more = {}) => ({ kind: 'item' as const, type, material: 'iron', count: 1, worth, ...more });
+    const things = [thing('axe', 60), thing('helm', 30), thing('shield', 40), thing('cap', 5), { ...thing('spear', 2000), kind: 'artifact' as const, name: 'Hollowtongue' }, { ...thing('corpse', 0), kind: 'body' as const, name: 'Yrja' }];
+    const { text } = thingsText(strings, registry, things, 0, true);
+    expect(text).toMatch(/^the body of Yrja, .*Hollowtongue.*, our iron axe and 3 other things$/);
+  });
 
   it('strikes a line when the last of its things is home', () => {
     const h = robbedHall();
