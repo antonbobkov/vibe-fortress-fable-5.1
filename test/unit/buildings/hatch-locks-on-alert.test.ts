@@ -304,7 +304,7 @@ describe('a walk begun before the hatch locked', () => {
         const over = (): boolean => (w.game.world.entities.get(id, C.Position)?.z ?? -1) >= HALL_Z;
         to(id, w.game.world.map.xOf(from), w.game.world.map.yOf(from), w.game.world.map.zOf(from));
         const walk = (ticks: number, until: () => boolean): void => {
-          for (let k = 0; k < ticks && !until(); k += 1) { w.game.movement.walkTo(id, goal, 'high', { tick: w.tick, emit: () => undefined }); w.step(1); }
+          for (let k = 0; k < ticks && !until(); k += 1) { w.game.movement.walkTo(id, goal, 'job', { tick: w.tick, emit: () => undefined }); w.step(1); }
         };
         const began = at(w, id);
         walk(200, () => at(w, id) !== began);
