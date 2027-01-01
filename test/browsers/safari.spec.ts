@@ -50,6 +50,23 @@ const LOOK = `await new Promise((r) => setTimeout(r, 4000)); let n = 0; let on =
   return { game: window.__deepholm !== undefined, front: document.querySelector('canvas#front') !== null, seen: document.visibilityState, focus: document.hasFocus(), frames: n, size: [innerWidth, innerHeight, devicePixelRatio],
     fonts: [...document.fonts].map((f) => f.status), said: document.body.innerText.slice(0, 300), came: performance.getEntriesByType('resource').map((e) => [e.name.split('/').pop(), Math.round(e.responseEnd), e.responseStatus]) };`;
 
+/** The page's first script run once more with an ear at whatever can say that a thing is in an invalid state. */
+const WHY = `
+  const told = []; const store = [];
+  const ear = (proto, name) => { const real = proto[name]; if (typeof real !== 'function') return; proto[name] = function (...args) {
+    try { return real.apply(this, args); } catch (e) { told.push([name, String(e), args.map((a) => a && a.tagName ? a.tagName + ' ' + a.width + 'x' + a.height : String(a).slice(0, 60)), String(e.stack || new Error().stack).slice(0, 900)]); throw e; } }; };
+  for (const proto of [CanvasRenderingContext2D.prototype, HTMLCanvasElement.prototype, IDBDatabase.prototype, IDBObjectStore.prototype, IDBFactory.prototype, IDBTransaction.prototype, FontFaceSet.prototype, document])
+    for (const name of Object.getOwnPropertyNames(proto === document ? Document.prototype : proto)) { const d = Object.getOwnPropertyDescriptor(proto === document ? Document.prototype : proto, name); if (d && typeof d.value === 'function' && name !== 'constructor') ear(proto === document ? Document.prototype : proto, name); }
+  const open = indexedDB.open('probe', 1);
+  await new Promise((r) => { open.onupgradeneeded = () => { open.result.createObjectStore('s'); store.push('made'); }; open.onsuccess = () => { store.push('open'); r(); }; open.onerror = () => { store.push('failed ' + open.error); r(); }; setTimeout(() => { store.push('late'); r(); }, 5000); });
+  try { const tx = open.result.transaction('s', 'readwrite'); tx.objectStore('s').put(1, 'a'); await new Promise((r, no) => { tx.oncomplete = r; tx.onabort = () => no(tx.error); }); store.push('written'); } catch (e) { store.push('' + e); }
+  document.body.innerHTML = '<canvas id="screen"></canvas>';
+  const from = performance.getEntriesByType('resource').find((e) => /index-.*js$/.test(e.name)).name;
+  const late = []; window.addEventListener('unhandledrejection', (e) => late.push(String(e.reason) + ' ' + String(e.reason && e.reason.stack).slice(0, 900)));
+  await import(from + '?again').catch((e) => late.push('import ' + e));
+  await new Promise((r) => setTimeout(r, 4000));
+  return { told, store, late, said: document.body.innerText.slice(0, 300), game: window.__deepholm !== undefined };`;
+
 interface Picture { picture: string; width: number; height: number; ratio: number }
 
 test('Safari itself', async () => {
@@ -85,6 +102,7 @@ test('Safari itself', async () => {
       await ask('POST', `${at}/url`, { url: `${SITE}?display=${display}` });
       for (let k = 0; k < 4; k += 1) console.log(`${display}, the page ${k * 5} s after it was opened: ${JSON.stringify(await safari(LOOK))}`);
       await shot(`${display}-start`);
+      if (!await safari<boolean>('return window.__deepholm !== undefined;')) console.log(`why it does not come: ${JSON.stringify(await safari(WHY), null, 1)}`);
       const own = await safari<Picture>(`${OPEN} ${DRAWN}`);
       await shot(display);
       const page = await chromium.newPage({ viewport: { width: own.width, height: own.height }, deviceScaleFactor: own.ratio });
