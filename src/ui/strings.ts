@@ -228,6 +228,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 19 § Caged creatures: what it wears goes with it.
   'ui.trade.caged_with': '{cage} of {animal} with {artifact}',
   'ui.trade.nothing_here': 'Nothing of ours is at the depot. [m] sends goods there; they stay {days} days more.',
+  'ui.trade.nothing_here_held': 'Nothing of ours is at the depot. [m] sends goods there; they stay until the danger is over.',
   'ui.trade.nothing_here_last': 'Nothing of ours is at the depot, and they leave soon. [m] sends goods there.',
   'ui.trade.keys': '[Tab] side [+]/[-] qty [a] all [Enter] Offer [g] Gift [x] Done [Esc] Hide',
   // Lists in a line: "a, b and c" (`ui.list.and`), "a, b or c" (`ui.list.or`).

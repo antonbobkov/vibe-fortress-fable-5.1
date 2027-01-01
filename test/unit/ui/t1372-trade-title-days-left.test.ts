@@ -51,6 +51,10 @@ describe('T-1372 the trade screen title says how long the caravan stays', () => 
   it('counts no days while a raid holds the stay', () => {
     const s = screenWith({ civ: 'wildwood', state: 'atDepot', daysRemaining: 1, held: true }).draw();
     expect(s.lines()[1]!.trimEnd()).toMatch(/· Reputation \+4 · Stays until the danger is over$/);
+    // Nor does the line over the empty right column, which would say that they leave soon.
+    const text = s.lines().map((line) => line.slice(60).trim()).join(' ');
+    expect(text).toContain('they stay until the danger is over.');
+    expect(text).not.toContain('leave soon');
     expect(fgOfText(s, 1, 'Stays until')).toBe(hexOf(theme.key));
   });
 
