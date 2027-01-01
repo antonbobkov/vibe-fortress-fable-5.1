@@ -59,7 +59,7 @@ export function doingText(ctx: SortieWords, show: TaleShow, id: EntityId): { rea
   if (doing === 'down') return { text: say(body?.parts.some((p) => p.wounds.some((w) => w.bleed > 0 && !w.bandaged)) === true ? 'bleeding' : 'down'), tone: 'bad' };
   const names = bodyPartNames(show.readers.entities, registry, id);
   const hurt = (body?.parts ?? []).flatMap((p, k) => (p.wounds.length > 0 ? [names[k] ?? ''] : []));
-  if (hurt.length === 0) return { text: say(doing), tone: doing === 'gone' ? 'dim' : 'text' };
+  if (hurt.length === 0) return { text: say(doing), tone: doing === 'gone' ? 'dim' : doing === 'dread' ? 'alert' : 'text' };
   return { text: hurt.length === 1 ? strings.get('ui.tale.doing.hurt', { doing: say(doing), part: hurt[0] as string }) : strings.get('ui.tale.doing.hurts', { doing: say(doing), n: hurt.length }), tone: 'alert' };
 }
 

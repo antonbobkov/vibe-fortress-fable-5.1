@@ -372,6 +372,19 @@ export class TileGraph implements ConnectivityGraph {
     return this.cornerBlocksFor(map.index(nx, y, z), cls, mover) || this.cornerBlocksFor(map.index(x, ny, z), cls, mover);
   }
 
+  /**
+   * Whether a locked hatch shuts the step between two levels, as {@link vertical} leaves such an edge out: the lid
+   * lies over the lower of the two tiles, on a stair's upper tile and on the open tile over a ramp.
+   */
+  lidShuts(from: TileIndex, to: TileIndex): boolean {
+    const map = this.map;
+    if (!map.validIndex(from) || !map.validIndex(to)) return false;
+    const rise = map.zOf(to) - map.zOf(from);
+    if (rise === 0) return false;
+    const lid = map.above(rise > 0 ? from : to);
+    return lid >= 0 && this.hooks.lockedHatchAt(lid);
+  }
+
   private horizontal(i: TileIndex, cls: MovementClass, fn: EdgeSink, mover: MoverOptions, withCost: boolean): void {
     const map = this.map;
     if (!map.validIndex(i)) return;

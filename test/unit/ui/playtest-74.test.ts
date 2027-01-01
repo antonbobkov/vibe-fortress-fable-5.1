@@ -98,7 +98,7 @@ describe('play-test 74', () => {
     const forest: TreeNode[] = [{ id: 'a', name: 'food', children: [{ id: 'b', name: 'plant', children: [{ id: 'c', name: 'plant food', children: [leaf] }] }] }];
     const draw = (values: string): string[] => {
       const s = surface(30, 6);
-      tree(s, { col: 0, row: 0, cols: 30, rows: 5 }, forest, { selected: 0, scroll: 0, expanded: new Set(['a', 'b', 'c']) }, () => 'none', {}, () => values);
+      tree(s, { col: 0, row: 0, cols: 30, rows: 5 }, forest, { selected: 0, scroll: 0, expanded: new Set(['a', 'b', 'c']) }, () => 'none', {}, () => [values]);
       return s.lines();
     };
     // Count and value take 14 cells: two cells a level would leave "tu»".

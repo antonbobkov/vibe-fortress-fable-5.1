@@ -29,3 +29,5 @@ In all four a crowd is four or more raiders within four tiles of one of them. Fe
 - The rule is in [24 › The alert moment](../02-systems/24-ui-and-input.md).
 
 **When A is picked:** the card must keep its side of the crowd while the fight moves, and crowds must not split and join from tick to tick; the trial works each frame out afresh. A captain with an artifact must keep its name. The bottom line already names whoever the pointer is on. Then the rule in 24, a legend line in Help, a test and the picture `gui-alert`.
+
+**Seen again** ([play-test 76](../../reports/audits/2027-01-01-playtest-76.md)): the siege of 64 at the gate and the horde of 34 in the corridors, each under some twenty names. `out/t-playtest-76-shots/038-siege-gate.png`, save `32-sp22-y5-the-horde-is-here`.

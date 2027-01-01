@@ -71,6 +71,19 @@ describe('a construction taken down over a room', () => {
     expect([w.map.kindAt(t), w.map.materialAt(t)]).toEqual([TileKind.Floor, rock]);
   });
 
+  it('gives it back where a wall built under it went first', () => {
+    // Play-test 76: a stair shut off with a wall on each level for a siege, and the walls taken down again from below.
+    const { w, t, material } = twoRooms('wall-over-a-wall');
+    miner(w, 18);
+    const below = w.map.below(t);
+    w.build('wall', below, 'granite');
+    w.build('wall', t, 'granite');
+    expect(w.game.world.services.terrain.breakConstruction?.(below)).toBe(true);
+    w.step(2);
+    takeDown(w, t);
+    expect([w.map.kindAt(t), w.map.materialAt(t)]).toEqual([TileKind.Floor, material]);
+  });
+
   it('still opens where it stood over open air', () => {
     const { w, t } = twoRooms('wall-over-air');
     miner(w, 18);

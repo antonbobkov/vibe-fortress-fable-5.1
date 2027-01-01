@@ -228,6 +228,15 @@ describe('a hatch that locks on the alert', () => {
     expect(w.events('FortressShutOut')).toHaveLength(1);
   });
 
+  it('a hall at its hearth is not said to be shut out, when a wall parts it from the hatch', () => {
+    const { w, lid } = hall('lid-walled-off', { front: 'none' });
+    w.build('wall', w.index(33, 23, HALL_Z), 'granite');
+    alarm(w);
+    w.step(SOON);
+    expect(locked(w, lid)).toBe(true);
+    expect(w.events('FortressShutOut')).toHaveLength(0);
+  });
+
   it('one shut in the cellar shelters where he stands, as behind a door', () => {
     const { w, lid, dwarves, to } = hall('lid-shelter');
     to(dwarves[0] as EntityId, 38, 23, CELLAR_Z);
@@ -290,4 +299,32 @@ describe('a hatch that locks on the alert', () => {
       expect(again.hash()).toBe(w.game.hash());
     }
   });
+});
+
+/** Play-test 76: an archer was on its way in when the alert locked the hatch, stood on the lid and walked down through it. */
+describe('a walk begun before the hatch locked', () => {
+  for (const ramp of [false, true]) {
+    for (const up of [false, true]) {
+      it(`${up ? 'up' : 'down'} a ${ramp ? 'ramp' : 'stair'} stops at the lid`, () => {
+        const { w, lid, dwarves, to } = hall(`lid-old-path-${String(ramp)}-${String(up)}`, { ramp, alert: false });
+        const id = dwarves[0] as EntityId;
+        const low = ramp ? HALL_Z - 1 : CELLAR_Z;
+        const [from, goal] = up ? [cellarTile(w, low), hallTile(w)] : [hallTile(w), cellarTile(w, low)];
+        const over = (): boolean => (w.game.world.entities.get(id, C.Position)?.z ?? -1) >= HALL_Z;
+        to(id, w.game.world.map.xOf(from), w.game.world.map.yOf(from), w.game.world.map.zOf(from));
+        const walk = (ticks: number, until: () => boolean): void => {
+          for (let k = 0; k < ticks && !until(); k += 1) { w.game.movement.walkTo(id, goal, 'job', { tick: w.tick, emit: () => undefined }); w.step(1); }
+        };
+        const began = at(w, id);
+        walk(200, () => at(w, id) !== began);
+        expect(at(w, id), 'on its way').not.toBe(began);
+        mode(w, lid, 'locked');
+        walk(600, () => over() === up);
+        expect(over(), 'the lid holds').toBe(!up);
+        mode(w, lid, 'open');
+        walk(1200, () => at(w, id) === goal);
+        expect(at(w, id), 'and opened, it is a way again').toBe(goal);
+      });
+    }
+  }
 });

@@ -56,7 +56,8 @@ describe('T-1682 what is ours in their hoard', () => {
     expect(h.lines.at(-1)).toContain(': 3 iron bars. The grudge book stays open for the rest.');
     h.system().settleGrudges(place, { things: 'all', won: false, at: h.w.index(56, 48, 32) }, h.ctx());
     h.w.step(1);
-    expect(h.lines.at(-1)).toContain('Home again: 5 iron bars.');
+    // Play-test 76: the three that came before have been told.
+    expect(h.lines.at(-1)).toContain('Home again: 2 iron bars.');
   }, 120_000);
 
   it('a sneak with nothing to go for is told so before it goes', () => {

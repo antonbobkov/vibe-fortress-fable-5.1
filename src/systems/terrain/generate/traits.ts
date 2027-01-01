@@ -138,6 +138,16 @@ function hallFits(g: LocalGen, x: number, y: number): boolean {
   return true;
 }
 
+/** The stone a piece of the hall is cut from: the floor's own, or under a floor of soil the first stone below it. Nobody cut a door of peat. */
+function stoneUnder(g: LocalGen, tile: TileIndex): string {
+  const materials = g.registry.table<{ readonly id: string; readonly class: string }>('materials');
+  for (let i = tile; i >= 0; i = g.map.below(i)) {
+    const row = materials.byIndex(g.map.materialAt(i));
+    if (row?.class === 'stone') return row.id;
+  }
+  return materials.idOf(g.map.materialAt(tile));
+}
+
 export function carveHall(g: LocalGen, st: RngStream): HallLayout | null {
   const map = g.map;
   let best = -1;
@@ -193,8 +203,7 @@ export function carveHall(g: LocalGen, st: RngStream): HallLayout | null {
   for (let k = 0; k < HALL_FURNITURE_COUNT; k += 1) {
     const room = rooms[k % rooms.length] as { x: number; y: number };
     const tile = map.index(room.x + st.int(-1, 1), room.y + st.int(-1, 1), z);
-    const material = g.registry.table('materials').idOf(map.materialAt(tile));
-    g.spawns.push({ kind: 'item', type: st.pick(HALL_FURNITURE), material, tile, source: 'sunken_halls' });
+    g.spawns.push({ kind: 'item', type: st.pick(HALL_FURNITURE), material: stoneUnder(g, tile), tile, source: 'sunken_halls' });
   }
   const treasure = ['axe', 'helm', 'breastplate'];
   for (let k = 0; k < VAULT_TREASURE; k += 1) {
