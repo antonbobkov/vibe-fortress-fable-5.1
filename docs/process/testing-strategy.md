@@ -119,6 +119,21 @@ The save round trip has two checks. The hash right after a load equals the saved
 
 The first check cannot see state that a system keeps between ticks outside its `serialize()`: a buffer for the next tick, a clock, a map rebuilt at load. Such a load hashes equal and parts from the unbroken game a tick to days later (the save audit of 2026-12-22 found four, T-1448..T-1451). A change that adds such state saves it, and adds a test that a load taken while the state is live plays on as the unbroken game (with `runBeside`, or the two games' events or hashes compared over the ticks that read it). State that is rebuilt from saved state and read only in a way that cannot change play (a cache revalidated on read) needs no saving, and its comment says so.
 
+## Old saves
+
+`test/fixtures/old-saves/` holds saves of earlier versions, one file each, named by the day of their version and what is in them: a first day, a first autumn with a caravan and an ambush, bandits, a thief, two sieges, a hall of 102 at the end of a siege, a hall that falls with the foe inside, a party abroad, the Deep with artifacts taken and regained, a raid. They are play-test saves, unchanged, 4 MB together. `npm run test:saves` (`test/saves/old-saves.test.ts`) takes about a minute and runs in ci.yml's `checks` job, the shortest, not in `npm test`. For each save:
+
+1. It loads, and **all that it holds is in the loaded game as it was**, map, entities, system states, orders and random streams, value by value. What a load lets go or reckons anew on purpose is listed in the test (`LET_GO`), each with its reason: the walks of the dead, the visitors the game no longer has, the worth at today's prices. New fields are no difference.
+2. Saved and loaded again it has the same hash, and the two games stay equal for 50 ticks.
+3. It plays a day with no error, and no invariant is broken at the end of it (`test/scenarios/invariants.ts`).
+4. It opens on the fortress screen with its `ui` section, at its date.
+
+**When it fails.** A difference in step 1 means that the change no longer reads something old saves hold. Read the old form too (`save-format.md` § Optional fields, § Migration). Only where the change means to let it go does it get a line in `LET_GO`, in the same commit. Step 3 plays today's rules, so a broken invariant may be a fault of the rule and not of the load: look which. A save is never edited, made anew or taken out to make the check pass.
+
+**When a save is added.** When a save's form changes in a way that the loader has to know of: a field that is renamed, moved or read differently, a migration, a `stateVersion` or `formatVersion` that goes up, a whole new system with state of its own. Add one made *before* that change, by the version players have, if none here holds the thing. A new optional field needs none (its own old-save test is enough). Keep the folder at 4 MB: take out the save whose things the others hold too, never the oldest. Before it is committed, unpack it and look for names, paths, addresses and keys: the repository is public.
+
+**When a version has to refuse a save.** It is the last resort, for a player loses a hall by it: first a migration, then letting go the part that cannot be read, with a line that tells the player. If there is no other way, it is the owner's decision. Then `formatVersion` goes up and the loader refuses the older number by name, with a sentence of its own in `src/ui/strings.ts` that says that the save is too old and what can still open it, never "damaged" and never "from a newer version". The save stays in the store and can be exported. The saves here that it refuses stay, and the test expects that sentence of them.
+
 ## Property tests
 
 | Property | Generator | Invariant |
@@ -251,6 +266,7 @@ npm run strings:check    scripts/strings-check.mjs: no missing and no unused str
 npm run interface:check  scripts/interface-check.mjs: Interfaces sections of docs/02-systems against the code; no "Implementation note:" line in docs/00- … docs/04-
 npm run docs:check       scripts/docs-links-check.mjs: no broken relative link in docs/, reports/, agents/, README.md
 npm test                 vitest run (unit, every scenario except the perf-tier ones, property, golden)
+npm run test:saves       vitest run -c vitest.saves.config.ts (§ Old saves)
 npm run test:e2e         playwright test
 npm run test:perf        vitest run -c vitest.perf.config.ts
 npm run build            tsc --noEmit, vite build, scripts/build-check.mjs
@@ -259,7 +275,7 @@ npm run golden:update    scripts/golden-update.mjs <name>
 npm run gate             all of the checks above, then writes reports/gates/<label>-gate.md (label: an argument, or the date)
 ```
 
-CI runs only on demand. `.github/workflows/ci.yml` runs `lint`, `typecheck`, `content:check`, `strings:check`, `interface:check`, `docs:check`, `test`, `build` and `test:e2e`. `.github/workflows/measure.yml` runs one heavy measurement, such as the twenty-seed sweep with one job per seed and shift and its verdict. How to start one and read its results: [tooling.md § Running tests on GitHub](../04-implementation/tooling.md#running-tests-on-github).
+CI runs only on demand. `.github/workflows/ci.yml` runs `lint`, `typecheck`, `content:check`, `strings:check`, `interface:check`, `docs:check`, `test`, `test:saves`, `build` and `test:e2e`. `.github/workflows/measure.yml` runs one heavy measurement, such as the twenty-seed sweep with one job per seed and shift and its verdict. How to start one and read its results: [tooling.md § Running tests on GitHub](../04-implementation/tooling.md#running-tests-on-github).
 
 ## The docs link check
 

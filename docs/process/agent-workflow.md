@@ -77,6 +77,7 @@ The full `npm test` runs once, on the merge commit, before `master` moves; the o
 | `npm run strings:check` | every string key that is used exists, and every key that exists is used; every material class has its `ui.stockpile.class.<class>` name; no code in `src/ui` or `src/app` writes player-facing text; no code in `src` builds a strings table without the registry (`new Strings()`); no word of the game is in the page's first load |
 | `npm run interface:check` | each system document's Interfaces section against the readers, events and commands in the code; it also fails on any line of the specification that starts with `Implementation note:` |
 | `npm run docs:check` | no relative link in `docs/`, `reports/`, `agents/` or the root `README.md` points at a file that does not exist |
+| `npm run test:saves` | saves of earlier versions load with all they hold and play a day; about a minute; run it when you change what is saved or how it is loaded ([testing-strategy.md § Old saves](testing-strategy.md#old-saves)) |
 | `npm test` | unit, scenario (every scenario), property and golden tests; eight to fourteen minutes locally, so run it on GitHub (`gh workflow run ci.yml --ref <branch>`) |
 
 Several of them read `docs/`, so run all of them even for a documentation-only change. Then, when the task needs it, on GitHub:
