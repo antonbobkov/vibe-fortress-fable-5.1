@@ -87,6 +87,9 @@ function begin(ctx: TickContext, view: ReaderSetLike, buildings: BuildingsReader
   };
   const toDoor = far(at, door.origin);
   if (toDoor > CARRY_IN_STEPS) return null;
+  // Somebody out there with him has his bandage in hand: brought in, he would be shut away from it.
+  const medic = jobs.byKey(`stop_bleeding:${who}`)?.workerId ?? 0;
+  if (medic !== 0 && pathing.reachable(tileOf(view, medic), at, 'walker')) return null;
   const senseless = entities.get(who, C.Body)?.conscious === false;
   // One on his feet comes by himself: when he is on his way, and not at a foe.
   if (!senseless && entities.get(who, C.Brain)?.behavior !== 'patient') return null;
