@@ -51,7 +51,8 @@ export interface Ctx2D {
 export interface CanvasLike {
   width: number;
   height: number;
-  getContext(id: '2d'): Ctx2D | null;
+  /** `willReadFrequently`: the pixels are for reading back; the browser draws them on the processor. */
+  getContext(id: '2d', options?: { readonly willReadFrequently: boolean }): Ctx2D | null;
   readonly style?: { width: string; height: string };
 }
 

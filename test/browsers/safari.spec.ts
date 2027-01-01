@@ -10,8 +10,8 @@ import { expect, test } from '@playwright/test';
 import { ENGINES, OUT, SAVES, SITE } from './engines';
 
 const DRIVER = 'http://127.0.0.1:4444';
-/** The save, at an address the page may read: Safari's driver cannot answer the picker for a file. */
-const SAVE_PORT = 5199;
+/** The site by way of this test, with the save beside it: Safari's driver cannot answer the picker for a file. */
+const OWN = 'http://127.0.0.1:5199/';
 const SAVE = '2026-12-27-great-hall-siege';
 
 /** The game's own way in, with the picker answered by the save. */
@@ -21,7 +21,7 @@ const OPEN = `
   await until('the game', () => window.__deepholm !== undefined);
   const h = window.__deepholm;
   await until('the menu', () => h.screen() === 'main_menu');
-  const bytes = await (await fetch('http://127.0.0.1:${SAVE_PORT}/')).arrayBuffer();
+  const bytes = await (await fetch('/the-save')).arrayBuffer();
   HTMLInputElement.prototype.click = function () {
     const files = new DataTransfer(); files.items.add(new File([bytes], 'save.deepholm')); this.files = files.files; this.dispatchEvent(new Event('change'));
   };
@@ -50,26 +50,15 @@ const LOOK = `await new Promise((r) => setTimeout(r, 4000)); let n = 0; let on =
   return { game: window.__deepholm !== undefined, front: document.querySelector('canvas#front') !== null, seen: document.visibilityState, focus: document.hasFocus(), frames: n, size: [innerWidth, innerHeight, devicePixelRatio],
     fonts: [...document.fonts].map((f) => f.status), said: document.body.innerText.slice(0, 300), came: performance.getEntriesByType('resource').map((e) => [e.name.split('/').pop(), Math.round(e.responseEnd), e.responseStatus]) };`;
 
-/** PROBE: which canvases Safari reads back. */
-const WHY = `
-  const read = (w, h, options, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', options);
-    if (draw === 'text') { x.font = '32px DeepholmMono'; x.fillStyle = '#fff'; x.fillText('A', 2, 20); } else if (draw === 'rect') { x.fillStyle = '#fff'; x.fillRect(1, 1, 5, 5); }
-    try { const d = x.getImageData(0, 0, w, h).data; let n = 0; for (let k = 3; k < d.length; k += 4) n += d[k] > 0 ? 1 : 0; return 'ok ' + n; } catch (e) { return String(e).slice(0, 40); } };
-  const out = {};
-  for (const [w, h] of [[16, 16], [256, 32], [1024, 32], [2048, 32], [4096, 32], [4097, 32], [8192, 32], [8193, 32], [8960, 32], [16384, 32], [1024, 288], [1920, 1080], [3840, 2160]])
-    for (const draw of ['nothing', 'rect', 'text']) out[w + 'x' + h + ' ' + draw] = [read(w, h, undefined, draw), read(w, h, { willReadFrequently: true }, draw)];
-  const gl = document.createElement('canvas').getContext('webgl'); const info = gl && gl.getExtension('WEBGL_debug_renderer_info');
-  const real = HTMLCanvasElement.prototype.getContext;
-  const come = async (what, options) => {
-    HTMLCanvasElement.prototype.getContext = function (kind, given) { return real.call(this, kind, kind === '2d' ? { ...given, ...options(this) } : given); };
-    document.body.innerHTML = '<canvas id="screen"></canvas>';
-    await import(performance.getEntriesByType('resource').find((e) => /index-.*js$/.test(e.name)).name + '?' + what);
-    await new Promise((r) => setTimeout(r, 8000));
-    HTMLCanvasElement.prototype.getContext = real;
-    return [window.__deepholm !== undefined, document.body.innerText.slice(0, 200), window.__deepholm ? window.__deepholm.screen() : null];
-  };
-  const wide = await come('wide', (c) => (c.width > 8000 && c.height <= 32 ? { willReadFrequently: true } : {}));
-  return { out, renderer: gl && gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER), wide };`;
+/**
+ * GitHub's Macs are virtual, and there Safari cannot read back a canvas that its graphics process drew, not one of 16 x 16
+ * pixels. To hold what the game drew against Chromium's, the page is served with every canvas drawn on the processor
+ * (`?soft`); what Safari does with a graphics card is only in the screenshots.
+ */
+const SOFT = `<script>{ const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, given) { return real.call(this, kind, kind === '2d' ? { ...given, willReadFrequently: true } : given); }; }</script>`;
+/** Whether a canvas is read back here. */
+const READS = `const read = (o) => { const x = Object.assign(document.createElement('canvas'), { width: 16, height: 16 }).getContext('2d', o); x.fillRect(1, 1, 5, 5); try { x.getImageData(0, 0, 16, 16); return true; } catch (e) { return String(e); } };
+  return { plain: read({}), willReadFrequently: read({ willReadFrequently: true }) };`;
 
 interface Picture { picture: string; width: number; height: number; ratio: number }
 
@@ -77,8 +66,16 @@ test('Safari itself', async () => {
   test.skip(process.env['SAFARI'] === undefined, 'needs a Mac with its driver allowed (safaridriver --enable)');
   test.setTimeout(1_200_000);
   mkdirSync(`${OUT}/safari`, { recursive: true });
-  const files = createServer((_, answer) => { answer.writeHead(200, { 'access-control-allow-origin': '*' }).end(readFileSync(`${SAVES}${SAVE}.deepholm`)); });
-  await new Promise<void>((done) => { files.listen(SAVE_PORT, '127.0.0.1', done); });
+  const files = createServer((asked, answer) => {
+    const path = asked.url ?? '/';
+    if (path === '/the-save') { answer.end(readFileSync(`${SAVES}${SAVE}.deepholm`)); return; }
+    void fetch(new URL(path, SITE)).then(async (own) => {
+      let body = Buffer.from(await own.arrayBuffer());
+      if (path.includes('soft')) body = Buffer.from(body.toString().replace('<head>', `<head>${SOFT}`));
+      answer.writeHead(own.status, { 'content-type': own.headers.get('content-type') ?? '' }).end(body);
+    });
+  });
+  await new Promise<void>((done) => { files.listen(Number(new URL(OWN).port), '127.0.0.1', done); });
   const driver: ChildProcess = spawn('safaridriver', ['-p', '4444'], { stdio: 'inherit' });
   const ask = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
     const answer = await fetch(`${DRIVER}${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }) });
@@ -103,15 +100,30 @@ test('Safari itself', async () => {
     await ask('POST', `${at}/timeouts`, { script: 300_000, pageLoad: 60_000 });
     await ask('POST', `${at}/window/rect`, { x: 0, y: 0, width: 1920, height: 1080 });
     for (const display of ['glyphs', 'graphics']) {
-      await ask('POST', `${at}/url`, { url: `${SITE}?display=${display}` });
-      for (let k = 0; k < 4; k += 1) console.log(`${display}, the page ${k * 5} s after it was opened: ${JSON.stringify(await safari(LOOK))}`);
-      await shot(`${display}-start`);
-      if (!await safari<boolean>('return window.__deepholm !== undefined;')) console.log(`why it does not come: ${JSON.stringify(await safari(WHY), null, 1)}`);
-      const own = await safari<Picture>(`${OPEN} ${DRAWN}`);
+      await ask('POST', `${at}/url`, { url: `${OWN}?display=${display}` });
+      console.log(`${display}, the page after 5 s: ${JSON.stringify(await safari(LOOK))}; a canvas read back: ${JSON.stringify(await safari(READS))}`);
+      await shot(`${display}-menu`);
+      await safari(OPEN);
       await shot(display);
-      const page = await chromium.newPage({ viewport: { width: own.width, height: own.height }, deviceScaleFactor: own.ratio });
-      await page.goto(`${SITE}?display=${display}`);
-      const theirs = await page.evaluate<Picture, string>((body) => (new Function(`return (async () => { ${body} })()`) as () => Promise<Picture>)(), `${OPEN} ${DRAWN}`);
+      const at1 = await safari<Omit<Picture, 'picture'>>('return { width: innerWidth, height: innerHeight, ratio: devicePixelRatio };');
+      const page = await chromium.newPage({ viewport: { width: at1.width, height: at1.height }, deviceScaleFactor: at1.ratio });
+      const theirs = <T>(body: string): Promise<T> => page.evaluate<T, string>((text) => (new Function(`return (async () => { ${text} })()`) as () => Promise<T>)(), body);
+      await page.goto(`${OWN}?display=${display}`);
+      await theirs(OPEN);
+      if (display === 'glyphs') {
+        const [one, other] = [await safari<string[]>(`const h = window.__deepholm; ${HASHES}`), await theirs<string[]>(`const h = window.__deepholm; ${HASHES}`)];
+        const apart = one.findIndex((hash, k) => hash !== other[k]);
+        console.log(`the save for two days: ${apart === -1 ? 'the same hashes' : `another from tick ${apart * 50}`}, ${one.at(-1)} and ${other.at(-1)}`);
+        if (apart !== -1) wrong.push('another hash');
+      }
+      console.log(`pace, ${display}, Safari: ${JSON.stringify(await safari(`const h = window.__deepholm; ${PACE}`))}`);
+      console.log(`pace, ${display}, Chromium: ${JSON.stringify(await theirs(`const h = window.__deepholm; ${PACE}`))}`);
+
+      await ask('POST', `${at}/url`, { url: `${OWN}?display=${display}&soft` });
+      const mine = await safari<Picture>(`${OPEN} ${DRAWN}`);
+      await shot(`${display}-soft`);
+      await page.goto(`${OWN}?display=${display}&soft`);
+      const held = await theirs<Picture>(`${OPEN} ${DRAWN}`);
       const by = await page.evaluate(async (urls) => {
         const [a, b] = await Promise.all(urls.map(async (url) => {
           const image = new Image(); image.src = url; await image.decode();
@@ -122,18 +134,9 @@ test('Safari itself', async () => {
         let [count, most] = [0, a.length === b.length ? 0 : 999];
         for (let k = 0; k < a.length; k += 1) { const d = Math.abs((a[k] as number) - (b[k] as number)); if (d > 0) count += 1; most = Math.max(most, d); }
         return { count, most };
-      }, [theirs.picture, own.picture]);
-      console.log(`${display} in Safari at ${own.width} x ${own.height}, ${own.ratio} px to the px: ${by.count} values differ, by ${by.most} of 255 at most`);
+      }, [held.picture, mine.picture]);
+      console.log(`${display} in Safari at ${mine.width} x ${mine.height}, ${mine.ratio} px to the px: ${by.count} values differ, by ${by.most} of 255 at most`);
       if (by.most > (display === 'graphics' ? 16 : 0)) wrong.push(`${display} looks otherwise`);
-      const again = `const h = window.__deepholm; ${PACE}`;
-      if (display === 'glyphs') {
-        const [one, other] = [await safari<string[]>(`const h = window.__deepholm; ${HASHES}`), await page.evaluate<string[], string>((body) => (new Function(`return (async () => { ${body} })()`) as () => Promise<string[]>)(), `const h = window.__deepholm; ${HASHES}`)];
-        const apart = one.findIndex((hash, k) => hash !== other[k]);
-        console.log(`the save for two days: ${apart === -1 ? 'the same hashes' : `another from tick ${apart * 50}`}, ${one.at(-1)} and ${other.at(-1)}`);
-        if (apart !== -1) wrong.push('another hash');
-      }
-      console.log(`pace, ${display}, Safari: ${JSON.stringify(await safari(again))}`);
-      console.log(`pace, ${display}, Chromium: ${JSON.stringify(await page.evaluate((body) => (new Function(`return (async () => { ${body} })()`) as () => Promise<unknown>)(), again))}`);
       await page.close();
     }
     console.log(`the store: ${JSON.stringify(await safari('return { before: await navigator.storage.persisted(), asked: await navigator.storage.persist(), after: await navigator.storage.persisted() };'))}`);
