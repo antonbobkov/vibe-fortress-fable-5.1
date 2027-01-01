@@ -3155,9 +3155,9 @@ export class FortressScreen implements Screen {
   }
 
   /**
-   * A left click with no tool and no panel picking (24 § Inspection, the click ladder): the creature
-   * the map shows there, else the loose item, else the tile list for a crowd, else the building's
-   * panel, else the zone's inspector, else the bare tile. A second click on the tile whose one
+   * A left click with no tool and no panel picking (24 § Inspection, the click ladder): a trade depot,
+   * whoever stands on it, else the creature the map shows there, else the loose item, else the tile
+   * list for a crowd, else the building's panel, else the zone's inspector, else the bare tile. A second click on the tile whose one
    * creature or one item is open lists the tile.
    */
   private clickLook(at: TilePoint, onPress = false): void {

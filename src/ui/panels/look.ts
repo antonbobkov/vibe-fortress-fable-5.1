@@ -202,24 +202,35 @@ export type { LookTarget } from './look-links';
 /** Where a click on a tile stops (24 § Inspection, the click ladder): one thing, the tile list, or the bare tile. */
 export type LookRung = LookTarget | { readonly kind: 'list' } | { readonly kind: 'tile' };
 
-/** The buildings one comes to work, not to look at, as every workshop is: a click finds them under the goods that lie on them, which the graphical map hides. */
-const WORKED: readonly string[] = ['door', 'hatch', 'lever', 'pressure_plate'];
+/** The buildings one comes to work, not to look at, as every workshop and depot is: a click finds them under the goods that lie on them, which the graphical map hides. */
+const WORKED: readonly string[] = ['door', 'hatch', 'lever', 'pressure_plate', 'floodgate_building', 'stone_fall_trap', 'weapon_trap', 'spike_trap', 'cage_trap', 'blast_trap'];
 
-/** The built door, hatch, lever, plate or workshop of a tile the fortress has seen, else 0. */
+/** The built depot of a tile the fortress has seen, else 0. */
+function depotAt(readers: ReaderSet, i: TileIndex): EntityId {
+  if (!has(readers, '14') || !discovered(readers, i)) return 0;
+  const b = readers.of<BuildingsReader>('14');
+  const id = b.at(i);
+  return id !== 0 && b.depots().includes(id) ? id : 0;
+}
+
+/** The built door, hatch, lever, plate, floodgate, trap, workshop or depot of a tile the fortress has seen, else 0. */
 function workedAt(readers: ReaderSet, i: TileIndex): EntityId {
   if (!has(readers, '14') || !discovered(readers, i)) return 0;
   const b = readers.of<BuildingsReader>('14');
   const id = b.at(i);
   const view = id === 0 ? undefined : b.get(id);
-  return view?.state === 'built' && (WORKED.includes(view.typeId) || readers.entities.has(id, C.Workshop)) ? id : 0;
+  return view?.state === 'built' && (WORKED.includes(view.typeId) || b.depots().includes(id) || readers.entities.has(id, C.Workshop)) ? id : 0;
 }
 
 /**
- * The click ladder of 24 § Inspection: the creature the map shows there (several: the tile list),
- * else a door, hatch, lever, plate or workshop, else the loose item (several: the tile list), else any other
- * building, else the zone, else the bare tile. An undiscovered tile is bare: it gives nothing away.
+ * The click ladder of 24 § Inspection: a trade depot, whoever stands on it, else the creature the map
+ * shows there (several: the tile list), else a door, hatch, lever, plate, floodgate, trap or workshop,
+ * else the loose item (several: the tile list), else any other building, else the zone, else the bare tile. An undiscovered tile is bare: it gives nothing away.
  */
 export function clickRung(readers: ReaderSet, i: TileIndex): LookRung {
+  // A caravan's people, beasts and goods cover it for as long as it is wanted.
+  const depot = depotAt(readers, i);
+  if (depot !== 0) return { kind: 'building', id: depot };
   const creatures = creaturesAt(readers, i);
   if (creatures.length > 1) return { kind: 'list' };
   if (creatures.length === 1) return { kind: 'creature', id: creatures[0] as EntityId };

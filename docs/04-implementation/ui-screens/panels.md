@@ -651,7 +651,7 @@ Opened by a click on a finished workshop.
 
 ## Building
 
-Opened by a click on any building that is not a finished workshop or the depot (those keep their panels), where no creature or loose item stands (24 § Inspection), or from its row in Look's tile list. Right click on a building opens the tile list.
+Opened by a click on any building that is not a finished workshop or the depot (those keep their panels), where no creature or loose item stands (a loose item does not hide a door, hatch, lever, plate, floodgate or trap: 24 § Inspection), or from its row in Look's tile list. Right click on a building opens the tile list.
 
 ```
 │ Building                            │
