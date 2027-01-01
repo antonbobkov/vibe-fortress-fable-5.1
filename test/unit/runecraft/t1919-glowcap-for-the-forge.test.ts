@@ -70,6 +70,9 @@ describe('T-1919 a sanctum leaves glowcap for the laboratory', () => {
     const text = (): string => { const on = surface(60, 40); drawZonesPanel(on, { col: 0, row: 0, cols: 60, rows: 40 }, tool, ctx); return on.lines().join('\n'); };
     expect(text()).toMatch(/Leave \[-\] 0 \[\+\] glowcap for the laboratory/);
     expect(text()).toContain('8 glowcap: enough for 8 sessions.');
+    const narrow = surface(35, 40);
+    drawZonesPanel(narrow, { col: 0, row: 0, cols: 35, rows: 40 }, tool, ctx);
+    expect(narrow.lines().map((line) => line.trim()).join(' '), 'nothing of it is cut').toContain('glowcap for the laboratory');
     for (let k = 0; k < 2; k += 1) tool.editorKey(ctx, press('+'));
     expect(s.w.readers.of<MagicReader>('25').glowcapKept(s.zone)).toBe(10);
     expect(text()).toMatch(/Leave \[-\] 10 \[\+\] glowcap for the laboratory/);

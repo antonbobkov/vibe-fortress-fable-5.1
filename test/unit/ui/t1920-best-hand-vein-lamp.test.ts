@@ -37,20 +37,24 @@ describe('T-1920 who makes the dear thing', () => {
     const labor = w.game.registry.table<{ id: string; labor: string }>('skills').byId(recipe.skill)?.labor as string;
     for (const id of ids) w.setLabor(id, labor, true);
     orders.openPicker(ctx, { workshopId: forge, recipeId: recipe.id });
-    return { w, forge, ids, orders, ctx, recipe };
+    return { w, forge, ids, orders, ctx, recipe, levels };
   }
 
   it('of steel it says who may make it and who is best, of iron nothing; with a worker set, who it is', () => {
-    const { w, forge, ids, orders, ctx, recipe } = setup();
+    const { w, forge, ids, orders, ctx, recipe, levels } = setup();
     orders.picker.material = 'iron';
     expect(orders.pickerMaker(ctx, orders.pickerRecipe(ctx))).toBeNull();
     orders.picker.material = 'steel';
     const skill = w.game.registry.table<{ id: string; name: string }>('skills').byId(recipe.skill)?.name ?? '';
-    const said = `Anyone may make it, ${skill} 0 to 6. For Torfi Oakdelve alone: [w] at the workshop.`;
+    const said = `Made by anyone, ${skill} 0 to 6. Best: Torfi Oakdelve, [w] at the workshop.`;
     expect(orders.pickerMaker(ctx, orders.pickerRecipe(ctx))).toBe(said);
     const on = surface(60, 44);
     drawOrdersPanel(on, { col: 0, row: 0, cols: 60, rows: 44 }, orders, ctx);
     expect(on.lines().map((line) => line.trim()).join(' ').replace(/ +/g, ' ')).toContain(said);
+    levels[0] = 0;
+    levels[1] = 0;
+    expect(orders.pickerMaker(ctx, orders.pickerRecipe(ctx))).toBe(`Made by anyone, ${skill} 0.`);
+    levels[1] = 2;
     expect(w.game.world.applyCommand({ type: 'SetWorkshopWorker', workshopId: forge, dwarfId: ids[1] } as never).ok).toBe(true);
     expect(orders.pickerMaker(ctx, orders.pickerRecipe(ctx))).toBe(`Asa Ironvein makes it, ${skill} 2.`);
   });

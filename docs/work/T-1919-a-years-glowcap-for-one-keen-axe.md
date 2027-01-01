@@ -1,6 +1,6 @@
 # T-1919 — A year and a half of glowcap for one keen axe
 
-**Source:** [play-test 72](../../reports/audits/2026-12-31-playtest-72.md), finding 3 · **Kind:** balance and words · **Severity:** medium · **Size:** S · **Needs:** the owner's word for the numbers · **Status:** open
+**Source:** [play-test 72](../../reports/audits/2026-12-31-playtest-72.md), finding 3 · **Kind:** balance and words · **Severity:** medium · **Size:** S · **Needs:** the owner's word for the numbers · **Status:** done (1 to 3; 4 is the owner's)
 
 ## What was seen
 
@@ -32,3 +32,11 @@ Against that, the third deepsilver axe was made by then, each valued at nearly f
 ## Check
 
 `out/t-playtest-72-saves/stormcrown-y5-summer6.deepholm` and the Autumn saves (the first glowcaps go to the apprentices). `test/scenarios/pp_runecraft.scenario.ts` for 2 and 4.
+
+## What was done
+
+1. The sanctum's panel has "Leave [-] 20 [+] glowcap for the laboratory", five at a press, 0 to 200, 0 at first. At that stock the apprentices wait, and the panel says so.
+2. An order for a thing that takes rune vials comes before a study at the same workshop, when it runs or wants for nothing but the vials. The study says "vials go to Keen weapon first". An order that lacks something else, or is less urgent than the study, holds nothing back.
+3. The study says "Takes about 30 rune vials: 60 glowcap, about 3 harvests of a plot of 9. 2 vials in stock." By the rules: 2 glowcap a vial, 2 or 3 a tile and harvest.
+
+Proposal 4, cheaper studies, is not touched. By the same count the two big studies and rune-wear are 80 vials, 160 glowcap, seven harvests of a plot of 9. Not played over a year: how much sooner the first set weapon comes now.

@@ -81,3 +81,6 @@ export interface MagicReader {
   /** `magic.draughtRest(id)`: ticks until the creature may take a draught again (§ Draughts); 0 when it may now. */
   draughtRest(id: EntityId): number;
 }
+
+/** The zone setting of a sanctum: the glowcap its apprentices leave in stock. */
+export const GLOWCAP_KEPT_SETTING = 'glowcap_kept';

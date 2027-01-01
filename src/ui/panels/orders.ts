@@ -1569,7 +1569,7 @@ export class OrdersPanel {
   }
   /**
    * `panels.md` § Orders, Who makes it: of a thing with a quality, in a material that costs as much as steel or more, the
-   * skill of those who may make it and the best of them ("Anyone may make it, Masonry 0 to 6. …"); null when there is nothing to choose.
+   * skill of those who may make it and the best of them ("Made by anyone, Masonry 0 to 6. …"); null with nobody to make it.
    */
   pickerMaker(ctx: PanelContext, recipe: RecipeRow | undefined): string | null {
     if (recipe === undefined || recipe.quality !== true || recipe.study !== undefined || !ctx.readers.has('10') || !ctx.readers.has('11')) return null;
@@ -1580,11 +1580,15 @@ export class OrdersPanel {
     const labor = skill?.labor;
     if (skill === undefined || typeof labor !== 'string') return null;
     const set = ctx.readers.entities.get(this.picker.workshopId, C.Workshop)?.assignedWorker ?? 0;
-    if (set !== 0) return ctx.strings.get('ui.orders.picker.maker_set', { name: nameOf(ctx, set), skill: skill.name, level: dwarves.skill(set, recipe.skill) });
+    const one = (id: EntityId): string => ctx.strings.get('ui.orders.picker.maker_one', { name: nameOf(ctx, id), skill: skill.name, level: dwarves.skill(id, recipe.skill) });
+    if (set !== 0) return one(set);
     const makers = dwarvesOf(ctx).filter((id) => ctx.readers.of<JobsReader>('11').laborEnabled(id, labor)).map((id) => ({ id, level: dwarves.skill(id, recipe.skill) }));
     const best = makers.reduce<{ id: EntityId; level: number } | null>((a, b) => (a === null || b.level > a.level ? b : a), null);
     const low = Math.min(...makers.map((maker) => maker.level));
-    return best === null || best.level === low ? null : ctx.strings.get('ui.orders.picker.maker', { skill: skill.name, low, high: best.level, name: nameOf(ctx, best.id) });
+    if (best === null) return null;
+    if (makers.length === 1) return one(best.id);
+    if (best.level === low) return ctx.strings.get('ui.orders.picker.maker_alike', { skill: skill.name, level: low });
+    return ctx.strings.get('ui.orders.picker.maker', { skill: skill.name, low, high: best.level, name: nameOf(ctx, best.id) });
   }
   openMaterials(ctx: PanelContext): void {
     if (this.selected(ctx) === undefined) { ctx.notice?.(ctx.strings.get('ui.orders.no_selection')); return; }
@@ -1917,7 +1921,7 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
     : field === 'material' ? panel.pickerMaterialText(ctx, recipe) : field === 'memorial' ? panel.pickerMemorialText(ctx)
       : panel.whereName(ctx, p.workshopId, recipe), valueCols, 0)] as const));
   const maker = panel.pickerMaker(ctx, recipe);
-  const makerLines = maker === null ? [] : wrapText(maker, width - 2, 2);
+  const makerLines = maker === null ? [] : wrapText(maker, width - 2, 3);
   const bottom = makerLines.length + fields.length + 2 + [...values.values()].reduce((n, lines) => n + lines.length - 1, 0);
   const rows = panel.pickerRows(ctx);
   panel.noteOre(ctx, recipe);

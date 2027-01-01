@@ -39,9 +39,10 @@ import { HOSPITAL_BEDS_PER } from '@systems/health/constants';
 import { hospitalWants, noDressingToBeHad, zoneHolds } from '../hospital';
 import { outsideTheDoors } from '../shelter-cloth';
 import type { MagicReader } from '@systems/magic';
+import { GLOWCAP_KEPT_SETTING } from '@systems/magic/reader';
 import type { MaterialsReader } from '@systems/materials';
 import { ASH_DURATION_DAYS, NEAR_SURFACE_DEPTH } from '@systems/materials/constants';
-import { ATTUNE_SESSIONS_PER_DAY, GLOWCAP_KEPT_MAX, GLOWCAP_KEPT_SETTING, SANCTUM_APPRENTICES } from '@systems/magic/constants';
+import { ATTUNE_SESSIONS_PER_DAY, GLOWCAP_KEPT_MAX, SANCTUM_APPRENTICES } from '@systems/magic/constants';
 import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
 import { CROP_DROWN_LEVEL, CROP_STAGE_MAX, FERTILIZER_YIELD_BONUS, SEED_EXTRA_PERMILLE } from '@systems/plants/constants';
 import { button, dropdown, dropdownKey, type DropdownOption, type DropdownState } from '../widgets';
@@ -1406,8 +1407,11 @@ function drawSanctumSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelC
     const [before = '', after = ''] = ctx.strings.get('ui.zone.sanctum_keeps', { field: '|' }).split('|');
     let at = col + label(s, col, row, before, { width, keys: false });
     at += numberField(s, at, row, ctx.readers.of<MagicReader>('25').glowcapKept(zone.id), (delta) => stepGlowcapKept(ctx, zone.id, delta), { min: 0, max: GLOWCAP_KEPT_MAX });
-    label(s, at, row, after, { width: col + width - at, keys: false });
-    row += 1;
+    // What does not fit beside the field goes on under it.
+    const room = col + width - at;
+    const lines = wrapText(after.trim(), room - 1, 3);
+    lines.forEach((line, k) => { if (row + k < bottom) label(s, k === 0 ? at + 1 : col + 2, row + k, line, { width: k === 0 ? room - 1 : width - 2, keys: false }); });
+    row += Math.max(1, lines.length);
   }
   for (const line of sanctumLines(ctx, zone)) {
     if (row >= bottom) return row;

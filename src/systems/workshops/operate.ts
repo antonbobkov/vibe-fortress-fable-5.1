@@ -328,8 +328,8 @@ export const FOOD_KEPT = 'food_kept';
 export const MATERIAL_KEPT = 'material_kept';
 /** `12` § Studies, A thing first: the waiting reason of a study whose rune vials an order for a thing takes first, before that order's recipe. */
 export const THING_FIRST = 'thing_first';
-/** What both wait for. */
-const VIAL = 'rune_vial';
+/** What both wait for: items of this tag. */
+const VIAL_TAG = 'rune_fuel';
 /** The keeper `MATERIAL_KEPT` names for a held idea of an inspired dwarf (10 § Inspiration), before its id. */
 export const KEPT_FOR_IDEA = 'inspiration:';
 /** The keeper `MATERIAL_KEPT` names for a material taken only by an order that names it (§ Scarce materials, Only by name). */
@@ -547,17 +547,20 @@ export class WorkshopOperator {
    * thing at this workshop that takes them too, is no less urgent, and runs or wants for nothing but the vials; else null.
    */
   private thingFirst(trial: RecipeRow, order: WorkOrder, id: EntityId, ws: Workshop): RecipeRow | null {
-    if (!trial.inputs.some((input) => input.match === VIAL)) return null;
+    const items = this.ctx.registry.table<ItemRow>('items');
+    const vials = (of: RecipeRow): RecipeRow['inputs'][number] | undefined => of.inputs.find((input) => items.byId(input.match)?.tags?.includes(VIAL_TAG) === true);
+    if (vials(trial) === undefined) return null;
     const board = this.ctx.world.services.jobs as JobBoard;
     for (const other of [...ws.orders, ...this.globalOrders]) {
       const recipe = this.recipe(other.recipe);
       if (recipe === undefined || recipe.study !== undefined || other.mode !== 'once' || other.priority > order.priority) continue;
-      if (recipe.workshop !== trial.workshop || !recipe.inputs.some((input) => input.match === VIAL)) continue;
+      const wanted = recipe.workshop === trial.workshop ? vials(recipe) : undefined;
+      if (wanted === undefined) continue;
       if (other.serial !== undefined && board.byKey(`craft:global:${other.serial}`) !== undefined) continue;
       const lack = this.problem(other, id);
-      if (lack !== null && lack !== `waiting for ${VIAL}`) continue;
+      if (lack !== null && lack !== `waiting for ${wanted.match}`) continue;
       const rest = recipe.inputs.every((input) => {
-        const filter = input.match === VIAL ? undefined : this.inputFilter(recipe, input, other);
+        const filter = input === wanted ? undefined : this.inputFilter(recipe, input, other);
         return filter === undefined || (filter !== null && this.items.countAvailable(filter) >= input.count);
       });
       if (rest) return recipe;
