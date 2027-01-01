@@ -791,6 +791,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.kill_with': '{orders} ({list})',
   'ui.military.kill_part_stay': '{n|unarmed stays|unarmed stay}',
   'ui.military.kill_part_too': '{n|unarmed goes|unarmed go} too',
+  'ui.military.kill_part_bare': '{n|poorly armored goes|poorly armored go} too',
   'ui.military.kill_part_post': '{n|stays|stay} at the post',
   'ui.military.kill_goes_none': 'no one goes',
   'ui.military.kill_goes_one': '{names} goes',

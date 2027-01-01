@@ -361,10 +361,13 @@ export function squadOrdersText(ctx: PanelContext, squad: Pick<SquadWithId, 'ord
     const c = ctx.readers.entities.get(first, C.Creature);
     const target = creatureWords(ctx.strings, ctx.registry, c?.name, c?.species);
     const kill = kills.length === 1 ? ctx.strings.get('ui.military.orders_kill', { target }) : ctx.strings.get('ui.military.orders_kill_more', { target, n: kills.length - 1 });
-    // § Squads, a beast at one of ours: who is not armed and armored for it keeps the post, until he goes for one he sees himself.
+    // § Squads, a beast at one of ours: who is not armed and armored for it keeps the post, and on `pursue` goes for it too when he sees it from there.
     const combat = ctx.readers.has('16') ? ctx.readers.of<CombatReader>('16') : null;
-    const stay = (squad.members ?? []).filter((id) => !isDown(ctx, id) && keeps(ctx, squad, id) && !kills.includes(combat?.targetOf(id) ?? 0)).length;
-    parts.push(stay > 0 ? ctx.strings.get('ui.military.kill_with', { orders: kill, list: ctx.strings.get('ui.military.kill_part_post', { n: stay }) })
+    const keepers = (squad.members ?? []).filter((id) => !isDown(ctx, id) && keeps(ctx, squad, id));
+    const run = keepers.filter((id) => kills.includes(combat?.targetOf(id) ?? 0));
+    const bare = run.filter((id) => heldWeapon(ctx.readers, ctx.registry, id) !== 0).length;
+    const said = ([['post', keepers.length - run.length], ['too', run.length - bare], ['bare', bare]] as const).filter(([, n]) => n > 0);
+    parts.push(said.length > 0 ? ctx.strings.get('ui.military.kill_with', { orders: kill, list: said.map(([what, n]) => ctx.strings.get(`ui.military.kill_part_${what}`, { n })).join('; ') })
       : killGoers(ctx, squad.members ?? [], kill, squad.mode === undefined || calledForKill(ctx, { ...squad, mode: squad.mode })));
   }
   const whom = follow[follow.length - 1];

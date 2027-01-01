@@ -28,9 +28,17 @@ two out already, so it never relied on them.
 
 ## Progress
 
-- **Built on `t-loose-ends`** (not in the spec yet): `combat/keep-post.ts`, one condition where a member takes a target. Who keeps the post leaves the beast his squad went for alone, until it goes for
+- **Built at `7ae9933d2`, measured and taken out again**: `combat/keep-post.ts`, one condition where a member takes a target. Who keeps the post leaves the beast his squad went for alone, until it goes for
   him or for another who keeps the post, or he can strike it from where he stands. Any other foe he meets as before.
 - **Written down before the runs.** `t1916_beast_arena`, arms `chase` (he runs at it, as now) and `new`, 300 fights a row and arm, the same seeds. Four kinds: a bear, a crocodile, two wolves, a pack of
   four; for each six squads of five at a post 6 to 11 tiles from the one attacked, two or three of them without the armor for it. What counts is all the dead of a fight, soldiers and workers.
   The interval draws rows and, in each row, fights. **It goes in** if the change over all rows is not above +0.01 and the interval of no kind of beast lies wholly above 0.
   Else the rule stays as it is, and the spec and the squad's page say so.
+- **What the arena says** (run 53125318146, 7,200 pairs). All dead of a fight, with him at the beast and with him at the post: 1.033 and 1.041, +0.008 (-0.012 to +0.028). By beast: bear +0.014 (0.000 to
+  +0.029), **crocodile +0.060 (+0.027 to +0.098)**, two wolves +0.006 (-0.005 to +0.018), a pack of four -0.048 (-0.076 to -0.022). Those who stay no longer die (0.032 to 0.001), and as many more of the
+  others do (0.013 to 0.046), for they fight with fewer. So by what was written down it does not go in: the rule stays. The spec says so (16 § Squads), and the squad's page says "kill: a bear (2 poorly
+  armored go too)" where it said nothing of them.
+- **Left as an idea, not proven:** to keep him at the post against a pack alone. It is a look back at one of four rows, and would want fights of its own.
+- **Who goes for a pack** (a remark in the report on the fights). Shown: with one wolf of two dead on the way, those in mail alone set out after the others. Mended: it is settled as the squad sets out
+  (`Squad.beastAid.pack`). **Written down before the run:** the same arena, arms `loose` and `new`, two to four wolves at 20 and 25 tiles, three in full armor and two in mail, 300 fights a row. It stays
+  in unless the interval of all dead lies wholly above 0.

@@ -23,7 +23,6 @@ import { isCreatureHostile, isGuest } from './factions';
 import { attackersOfTheHall, stepRescue } from './rescue';
 import { stepGather, stepWalkIn } from './gather';
 import { gathersFirst, gathersFor, nearPrey, stepMuster } from './muster';
-import { leavesBeast } from './keep-post';
 import { bringKillForward } from './kill-queue';
 import { goesToComrades, stepToComrades, type ToComrade } from './to-comrade';
 import { goesToFinish, stepFinish } from './finish';
@@ -865,11 +864,7 @@ export function stepSquads(
 
       const stands = wounded !== 0 && standsBy(ctx.readers, squad, m);
       // § Squads, a beast at one of ours: of a squad that goes by itself, whoever is not armed and armored for it keeps the post.
-      const keeps = (id: EntityId): boolean => keepsPost(entities, ctx.registry, ctx.readers, squad, id);
-      const keeper = keeps(m);
-      const order = keeper ? standingOrder(squad) : currentOrder;
-      const leaves = (foe: EntityId): boolean => keeper && leavesBeast(ctx, squad, m, tileM, foe, targets, keeps);
-      if (leaves(targets.targetOf(m))) { targets.clearTarget(m); ctx.world.services.movement?.stopWalking(m); }
+      const order = keepsPost(entities, ctx.registry, ctx.readers, squad, m) ? standingOrder(squad) : currentOrder;
 
       // § Targeting, a breaker at work (T-839): with no kill order, a soldier whose launcher reaches
       // a hostile breaking a door or wall shoots it first, leaving a held target that is not one
@@ -945,7 +940,7 @@ export function stepSquads(
 
       // Two levels up and down at most (below): those levels alone are read (T-1436).
       const nearby = ctx.readers.spatial.onLevel(tileM, PERCEPTION_RADIUS, 'creature', 2).filter((otherId) => {
-        if (otherId === m || !entities.alive(otherId) || leaves(otherId)) return false;
+        if (otherId === m || !entities.alive(otherId)) return false;
         const c = entities.get(otherId, C.Creature);
         if (!c) return false;
         const h = entities.get(otherId, C.Hostile);
