@@ -202,6 +202,13 @@ function forgetParty(partyId: EntityId, ctx: TickContext): void {
   entities.destroy(partyId);
 }
 
+/** The schedule in its order, but the siege just before the raid (18 § Schedule, After a siege). */
+function siegeFirst(schedule: ReadonlyMap<string, ThreatScheduleEntry>): [string, ThreatScheduleEntry][] {
+  const siege = schedule.get('siege');
+  return Array.from(schedule).flatMap(([kind, entry]): [string, ThreatScheduleEntry][] =>
+    (siege === undefined ? [[kind, entry]] : kind === 'siege' ? [] : kind === 'raid' ? [['siege', siege], [kind, entry]] : [[kind, entry]]));
+}
+
 export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   override readonly id: SystemId = '18';
   override readonly order: number = 18;
@@ -663,11 +670,13 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   /** 08 § Habits: `ThreatsReader.dueWithin`. A kind goes out on the first day at or after its `nextTick`. */
   private dueWithin(days: number, now: Tick, entities: Pick<EntityReader, 'get'>): DueParty[] {
     const out: DueParty[] = [];
-    for (const kind of ['raid', 'siege', 'ambush']) {
+    for (const kind of ['siege', 'raid', 'ambush']) {
       const entry = this.schedule.get(kind);
       if (entry === undefined || entry.earliestTick < 0 || entry.pendingSpawnTick > 0) continue;
       const tick = Math.ceil((kind === 'raid' ? Math.max(entry.nextTick, this.raidsRestUntil(entities)) : entry.nextTick) / TICKS_PER_DAY) * TICKS_PER_DAY;
       if (tick <= now || tick > now + days * TICKS_PER_DAY) continue;
+      // One due with the siege or after it waits till well after these days.
+      if (kind === 'raid' && out.some((o) => o.kind === 'siege' && o.tick <= tick && tick < o.tick + (WARNING_DAYS + SIEGE_REST_DAYS) * TICKS_PER_DAY)) continue;
       // The passes are closed in winter (§ Schedule peril): nobody comes, whatever the schedule says.
       if (kind !== 'ambush' && this.peril <= 2 && seasonOf(tick + (entry.warningDays > 0 ? WARNING_DAYS * TICKS_PER_DAY : 0)) === 3) continue;
       out.push({ kind, edge: this.spec?.civEdges?.gloam ?? 'n', tick });
@@ -871,7 +880,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       this.updateRenown(ctx);
       this.stepSchedule(ctx);
 
-      for (const [kind, entry] of this.schedule) {
+      // The siege before the raid: of two that fall due on one day (the first of Spring, when winter has held both) the raid waits.
+      for (const [kind, entry] of siegeFirst(this.schedule)) {
         if (entry.earliestTick < 0) continue;
         if (entry.pendingSpawnTick > 0) continue;
         if (ctx.tick < entry.nextTick) continue;

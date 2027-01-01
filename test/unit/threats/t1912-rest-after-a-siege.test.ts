@@ -116,6 +116,21 @@ describe('T-1912 a rest after a siege', () => {
     expect(v.warned.map((w) => [w.day - first, w.cause])).toEqual([[11, undefined], [12, 'camp']]);
   });
 
+  it('of a siege and a raid due on one day only the siege is warned of: the raid comes ten days after its coming', () => {
+    const v = valley();
+    v.day(Y5);
+    v.due('raid', Y5 + 2 * D);
+    v.due('siege', Y5 + 2 * D);
+    expect(v.sys.reader().dueWithin(2).map((d) => d.kind)).toEqual(['siege']);
+    // The raid fell due first, and both are overdue: so it is on the first of Spring, after a winter that shut the passes.
+    v.due('raid', Y5 + D);
+    expect(v.day(Y5 + 3 * D).filter((e) => e.type === 'ThreatWarning').map((e) => e['kind'])).toEqual(['siege']);
+    v.clear();
+    v.siege(Y5 + 4 * D);
+    days(v, 4, 30);
+    expect(v.warned.map((w) => w.day - first)).toEqual([4 + SIEGE_REST_DAYS]);
+  });
+
   it('none comes in the first days of a siege; one shut in for good keeps nobody away', () => {
     const v = valley();
     v.siege(Y5);
