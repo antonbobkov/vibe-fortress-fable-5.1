@@ -1,20 +1,23 @@
 # Faster checks
 
-A unit shard takes @MEAN@ minutes on average where it took 14.9, and the slowest of a run @MAX@ where it took 18.2. No test was taken out, skipped or
-made weaker, and no game code was changed.
+A unit shard takes 8.3 minutes on average where it took 14.9, and the slowest of a run 10.7 where it took 18.2: a little short of the half that was asked
+for. Part of that is a fifth shard; all the unit jobs of a run together take 42 minutes of GitHub's machines where they took 60. No test was taken out,
+skipped or made weaker, and no game code was changed.
 
 ## Before and after
 
 Minutes of a whole job on GitHub, set-up included.
 
-| | Before (11 green runs, 30 December to 1 January) | After |
+| | Before (11 green runs) | After (3 runs with green unit jobs) ¹ |
 |---|---|---|
-| A unit shard, mean | 14.9 (11.0 to 20.8) | @MEANROW@ |
-| The slowest unit shard of a run, mean | 18.2 | @MAXROW@ |
+| A unit shard, mean | 14.9 (11.0 to 20.8) | **8.3** (5.7 to 10.8) |
+| The slowest unit shard of a run, mean | 18.2 | **10.7** |
 | Unit jobs | 4 | 5 |
-| Runner minutes of all unit jobs | 60 | @SUM@ |
-| e2e | 9.3 | @E2E@ |
-| checks | 4.7 | @CHECKS@ |
+| Runner minutes of all unit jobs | 60 | 42 |
+| e2e | 9.3 | 9.9 |
+| checks | 4.7 | 4.8 |
+
+¹ Runs 53175290163, 53183285473 and 53185220260.
 
 GitHub's machines differ by more than two to one in speed, so the same shard takes 6 minutes one time and 10 the next. The fair comparison is both set-ups on
 one machine, one after the other. Seconds, from the five jobs of the fault proof below:
@@ -55,7 +58,7 @@ split was out of date: 598 files were missing from it, 45 minutes' worth.
 | **Test files share their processes.** The game is loaded once a process, not once a file. Scenarios, property tests and files that replace a module keep a process of their own | loading: 2,400 s to about 500 |
 | **The flat world is copied.** Map, path labels and the magma's heat are made once a process by the game's own code; each world gets a copy | a flat world and its first tick: 220 ms to 45 |
 | **Two games are compared without hashing the map.** Fourteen test files hashed two games every tick. There the map is now compared byte by byte, the rest by its hash | hashes: 660 s to about 160 |
-| **Long scenarios have files of their own**, and the command fuzz has three | no file but two is longer than 5 minutes |
+| **Long scenarios have files of their own**, and the command fuzz has three | no file but `defence_year` and `inventory` is longer than 5 minutes |
 | **Five shards, and a new table of durations** | shares that are even again |
 
 Tried and dropped, for they gave nothing: threads in place of processes, more memory for young objects, other settings of the memory allocator, a fourth test
@@ -67,11 +70,20 @@ process (the machine has two real cores).
 - A file that leaves something changed (the content registry, the graphics kit, a method of the world, `Math`, `Date`, a global, an environment variable) fails, and is told what it left.
 - Timers, frames and key listeners a file leaves running are ended after it, and the page is emptied.
 - Six files that need an untouched process are named in `ALONE` of `test/projects.ts`, each with its reason.
-- **Three shuffled orders**: every unit test passed in runs @ORDERS@. In the second the link check alone failed, since this report was not written yet.
+- **Shuffled orders**: every unit test passed in runs 53168728787, 53170245056, 53175290163 and 53185220260, four orders in all. In the second the link check alone failed, since this report was not written yet. The last is on the finished code, as is 53183285473 in the usual order but for the last merge.
 - `gh workflow run ci.yml --ref <branch> -f order=<any word>` shuffles again at any time.
 
 The first shared runs found one real weakness: two scripts of the three-year hall read a priority from each other while they load, and had none when another
 of them was loaded first. The number now lies in a file of its own.
+
+## Is every test still there?
+
+File by file against the last run of the old set-up (53179827922, 1,891 files, 10,760 tests) the new one (53185220260, 1,902 files, 10,783 tests) has every
+test. The long scenarios have moved to files of their own, the command fuzz counts as three, and 21 tests are new: those of the shared processes, the copies
+and the order.
+
+The command fuzz is the one test that does not play just what it played: its three parts each begin the same row of chance numbers, so two thirds of the
+commands get other random trials than before, as many as before.
 
 ## Does the suite still catch faults?
 

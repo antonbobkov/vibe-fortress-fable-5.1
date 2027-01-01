@@ -9,7 +9,7 @@ Two pieces of work are done once for every new hall, and the second for every sa
 - **The heat of the Sea of Fire**, on the hall's first tick: 75 to 80 ms (`MaterialsSystem.start`, `src/systems/materials/index.ts`). `recomputeChunk` (`src/systems/materials/temperature.ts`) asks every tile of every chunk near magma for its 50 neighbours.
 - **The path labels of the whole map**: about 70 ms (`Connectivity.rebuildAll`, `src/core/connectivity.ts`).
 
-A player waits for each once, so it is hardly felt. The tests make some 1,500 halls in a run: the first costs them about 320 s of processor time, the second about 340 s, each some 4% of the unit suite.
+A player waits for each once, so it is hardly felt. In the tests most halls on the flat map now get a copy of both (`test/scenarios/flat-world.ts`); generated halls and opened saves still pay in full.
 
 ## What to do
 

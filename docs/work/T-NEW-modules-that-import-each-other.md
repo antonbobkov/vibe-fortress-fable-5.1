@@ -11,7 +11,7 @@ The game always loads the circle from another end, so the player's game is right
 ## What to do
 
 1. Move `RAM_ROLE` to a module that imports nothing of the circle (the constants of `src/systems/threats/`).
-2. Look at the other names read while a module of a circle loads. The report's method: load the modules of each circle one by one first, and compare what all of them export.
+2. Look at the other names read while a module of a circle loads. To find them, load the modules of each circle one by one first, and compare what all of them export.
 
 ## Done when
 
