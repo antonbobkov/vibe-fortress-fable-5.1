@@ -162,6 +162,9 @@ export const HERD_WINTER_NOTE_DAYS = 20;
 
 /** 13 § Rot, the alert before food rots: with a surplus (a season's eating left after the rot) it is a note, at most once in this many days. */
 export const ROT_SURPLUS_NOTE_DAYS = 28;
+/** As above, but when this much of the stores is about to rot at once the note comes again after so many days: 196 cabbages went unsaid because 38 mushrooms had been told of. */
+export const ROT_SURPLUS_BIG_PERCENT = 33;
+export const ROT_SURPLUS_BIG_DAYS = 7;
 /** 08 § Hives: days a hive stands empty for want of flowers before the log says why. */
 export const HIVE_EMPTY_DAYS = 10;
 
