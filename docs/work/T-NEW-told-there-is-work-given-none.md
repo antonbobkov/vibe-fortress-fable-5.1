@@ -1,6 +1,6 @@
-# T-NEW — An idle dwarf is told there is work and given none, and stands still; the mend costs lives
+# T-NEW — An idle dwarf is told there is work and given none, and stands still; the mend may cost lives
 
-**Source:** [errands begun and dropped](../../reports/audits/2026-12-31-errands-begun-and-dropped.md) · **Kind:** fault · **Severity:** medium · **Size:** M · **Needs:** the owner's word if it stays a trade · **Status:** open
+**Source:** [errands begun and dropped](../../reports/audits/2026-12-31-errands-begun-and-dropped.md) · **Kind:** fault · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
 
 ## What happens
 
@@ -16,13 +16,17 @@ talk. It is the largest such loop by far: some 2,700 dwarf-hours in 144 runs of 
 - Twenty halls of nine years, with all the mends of that branch: 17.0 dead in ambushes a hall against 12.3, +4.70 (+1.35 to +8.35).
 - Forced ambushes on 16 saves, 320 pairs, this mend alone: 1.075 civilians dead a run against 1.009, +0.066 (+0.009 to +0.122). No other mend showed any.
 
-Why is not known. Nearly all the extra dead were running from the raiders. The likely reason, not shown: a rooted dwarf stood indoors, and one who goes about is met out of doors.
+This is weaker than it looks. The other mends of the branch showed +3.00 in twelve halls too, and that was chance: one hall on one code has 13 or 42 dead in ambushes by a few thrown
+rolls. So the halls prove nothing here. The forced ambushes stand, as one arm of six whose interval lies just above 0. Nearly all the extra dead there were running from the raiders.
+
+The guess was that a rooted dwarf stood indoors and was safe there. It is not shown for this mend. For the mends that stayed it is wrong: as many are out of doors as before.
 
 ## What to do next
 
-1. Find the part that costs the lives. The probe is ready on `t-dithering-probe`: `test/perf/dither/ambush.ts` notes what each of the dead was about before he ran, and who is out
-   of doors. The branch `t-dithering-arms-2` holds the mend without its part for fire (`133079296`) and that part alone (`a53d0caf1`). The run was never sent.
-2. If they die out of doors on errands of leisure, the mend belongs there: with raiders known on the map, nobody goes out for a seat, a talk or a stroll.
+1. Play the forced ambushes again with other rolls (rolls 10 to 29, the mend alone), before anything else. Without a harm there, the mend can go in.
+2. If the harm is there again, find its part. `test/perf/dither/ambush.ts` on `t-dithering-probe` notes what each of the dead was about before he ran, and who is out of doors. The branch
+   `t-dithering-arms-2` holds the mend without its part for fire (`133079296`) and that part alone (`a53d0caf1`).
+3. In the long halls, play the same few halls by several paths of chance on both trees (a game's name ending in `:<day>-<n>`), never single halls.
 
 ## Done when
 

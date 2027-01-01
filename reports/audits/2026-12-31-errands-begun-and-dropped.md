@@ -1,7 +1,9 @@
 # Errands begun and dropped
 
+**Do the mends that stay cost lives in ambushes? No.** The twelve halls that showed +3.00 were chance (§ Do the mends that stay cost lives).
+
 Where does a dwarf begin an errand and drop it, over and over, without getting anywhere? The largest case is an idle dwarf who is told there is work and is given none:
-4,231 dwarf-hours. **It is mended only where the work lies on ground kept out of, about a third of it. The whole mend cost lives in ambushes and was taken out again**
+4,231 dwarf-hours. **It is mended only where the work lies on ground kept out of, about a third of it. The whole mend may cost lives in ambushes and was taken out again**
 (§ The mend that was taken out). Six smaller faults of the kind are mended. The largest others left are errands whose way leads past a foe, and they are filed.
 
 ## How it was looked for
@@ -94,36 +96,61 @@ would tell is ready and was never sent, for want of room in the queue.
 
 It had not shown in sieges: twelve saves fought again with twelve rolls each, with and without the alert, 288 pairs (run 52948738081), gave 4.56 lost for 4.73 (−0.87 to +0.31).
 
-## What was not measured
+Read since with what follows: a hall goes its own way from the first changed roll, so twenty single halls say less than they seem to. The forced ambushes are the better ground
+for leaving this mend out, and they are one arm of six with an interval just above 0. It is unproven, not proven guilty.
 
-**The code handed over has not been played in the long halls.** The sweep above holds the mend that was taken out. Each mend that stays was tried alone in ambushes, but for three:
-the hospital's splint, the bed behind forbidden tiles, and the work on ground kept out of. Neither the halls' script nor the ambushes ever keep out of a cavern by order.
+## Do the mends that stay cost lives?
 
-## Do the mends that stay cost lives in ambushes?
+The code handed over, played in twelve halls (run 53015111417), showed 12.3 dead in ambushes a hall for 9.25, +3.00 (0.00 to +6.75). Each step below was written down in this file before it
+was played. Everything is `b4982e619`, with the mends that stay, against `438b4ec1c`, the master it stands on, which plays those halls exactly as the older parent did.
 
-Written before anything was played. The halls of the code handed over (run 53015111417) showed 12.3 dead in ambushes for 9.25, +3.00 (0.00 to +6.75), against a parent
-without the newer master. Two halls of twelve, p4-2 and p1-1, make 29 of the 36 dead. What is compared, all against `438b4ec1c`, the master the branch stands on:
+| | Pairs | Before | After | Change (middle 95 of 100) | Run |
+|---|---|---|---|---|---|
+| **Forced ambushes**, civilians dead a run | 320 | 1.009 | 0.981 | −0.028 (−0.075 to +0.009) | 53029280338 |
+| all dead a run | 320 | 1.878 | 1.844 | −0.034 (−0.075 to −0.003) | |
+| the splint alone, the bed alone, kept-out ground alone | 320 each | 1.878 | 1.878 | not one run differs | |
+| **Sieges fought again**, dead a siege | 576 | 4.67 | 4.57 | −0.10 (−0.56 to +0.16) | 53078274549 |
+| the splint alone | 576 | 4.67 | 4.61 | −0.06 (−0.38 to +0.15) | |
+| the raider alone | 576 | 4.67 | 4.71 | +0.05 (0.00 to +0.17) | |
+| **Four halls by seven paths of chance**, dead in ambushes a hall | 28 | 19.7 | 16.8 | **−2.96 (−6.43 to +0.61)** | 53053877242 |
+| dead in raids and sieges | 28 | 5.64 | 9.54 | +3.89 (−0.11 to +9.04) | |
+| all dead | 28 | 27.4 | 29.2 | +1.79 (−4.61 to +8.68) | |
+| civilians out of doors, of 100 hours with no foe about | 28 | 10.46 | 10.52 | +0.06 (−0.27 to +0.40) | |
 
-1. **Forced ambushes**, 16 saves, ten rolls, with and without the alert, 320 pairs an arm: all the mends that stay (`b4982e619`), and alone the splint, the bed, and the work on ground
-   kept out of. Asked: dead civilians and dead soldiers a run. An arm that changes no run is cleared; one whose interval lies above 0 is guilty until played again with other rolls.
-2. **Each mend alone in ten halls of two years** (perils 1 to 4): which of them changes a hall at all, and when.
-3. **p1-1, p3-2, p4-1 and p4-2 played again**, the same game as before on both trees: who died, a soldier or not, out of doors or in, doing what as the ambush sprang, how far from a door;
-   and civilians out of doors by the hour while no foe is on the map.
-4. **Fresh halls**, seeds never looked at, both trees, once 1 to 3 have said which mends stay. This decides: dead in ambushes a hall, by whole halls.
+**It was chance.** The four halls with the most of the harm (p1-1, p3-2, p4-1, p4-2) were played nine years again, with one to seven dice rolls thrown away on day 20. By chance alone,
+on the tree without the mends, p4-2 has between 13 and 42 dead in ambushes and p4-1 between 14 and 34. The two counts that the twelve halls were held against, 18 and 13, lay at the low end
+(their means are 24.4 and 24.6). Forty fresh halls had been sent first; they were called off after three minutes, unread, when another agent showed how far p4-1 moves by chance.
 
-After 1 to 3 (runs 53029280338 and 53029283227), and before 4, written down again. Another agent found that the hall p4-1, played eight times on one code with only a few dice
-rolls thrown away on one day, has between 22 and 46 dead: a single pair of a hall says little. So 4 is not fresh halls, each once, but **the same four halls** (p1-1, p3-2, p4-1, p4-2),
-nine years, **by seven other paths of chance** (one to seven rolls thrown away on day 20) on both trees, `438b4ec1c` and `b4982e619`: 28 pairs. (Forty fresh halls were sent first and
-called off after three minutes, unread.) The forced ambushes weigh most. Asked of the halls: dead in ambushes, dead in all, civilians out of doors by the hour; and how far the dead of one hall
-move on one tree by chance alone. If the interval of the dead in ambushes lies above 0, the splint and the raider, the two that change every hall from its first year or its first raiders, are played alone the same way.
+**Which mends change a hall.** Each was played alone in ten halls for two years (run 53029283227). The bed, kept-out ground, the drink and shelter, and the medic change none of them, to the last bit. The
+soldier who runs changes one. The splint changes all ten and the raider nine, and from there on each hall rolls other dice.
 
-After 4 (run 53053877242) the ambushes were clear (−2.96, −6.43 to +0.61), but the dead in raids and sieges leaned the other way (+3.89, −0.11 to +9.04), from two raids with 42 and 41 dead,
-both with the mends. So, written down before it was played: **5. Sieges fought again**, the twelve siege saves of run 52948738081, 24 rolls, with and without the alert, 576 pairs an arm,
-against `438b4ec1c`: all the mends that stay, the splint alone, the raider alone. Asked: dwarves lost a siege. An arm whose interval lies above 0 is taken out.
+**The raids.** They lean against the mends because of two raids in 495, with 42 and 41 dead; the second ended its hall, p4-2, in Year 3. In the 506 raids without the mends the worst had 5 dead. But the same
+happens without them: p3-3 fell so on the parent. This was seen after the fact, so twelve sieges were fought again with 24 rolls: no harm, and 23 sieges with twenty dead or more for 25. Only 81 of the
+576 differ at all. The raider's +0.05 comes from one save, `66-s33-su18-the-horde`, where 27 of 48 runs differ: a raider who no longer turns round on his way to a thing may cost a life in twenty sieges. That is too small to tell.
+
+### Were the loops a hidden shelter?
+
+No, not those that were mended. Civilians are out of doors as much as before, at every hour of the day (from 9 in 100 at night to 12 in the morning, on both trees), and as many are out when an ambush springs (4.7 and 4.9).
+
+Who died in the four halls as first played, 15.3 in an ambush before and 23.5 after: 5.8 and 9.5 soldiers, 8.5 and 10.8 civilians who were out of doors as it sprang, 0.8 and 2.5 who were indoors. So
+most of the additional dead were soldiers, and indoors: squads beaten one by one after the raiders came in (p4-2 on day 204, p1-1 on day 510, p3-2 on day 63). By the other paths of chance that difference is gone (7.8 and 6.7 soldiers,
+9.6 and 8.9 out of doors, 2.0 and 2.0 indoors).
+
+### What kills in an ambush
+
+All 56 halls of that run, both trees, 1,081 ambushes: a civilian out of doors dies by how far he is from a door.
+
+| Tiles to the nearest door (a level counts four) | 0 to 5 | 6 to 11 | 12 to 17 | 18 to 23 | 24 and more |
+|---|---|---|---|---|---|
+| Civilians there as it sprang | 2,266 | 1,538 | 703 | 362 | 261 |
+| Dead of it, of 100 | 3 | 9 | 19 | 21 | 35 |
+
+Of those indoors 0.2 in 100 died. Of the 520 dead who were out, 461 were at work, 46 at a need and 13 idle. So a rule that idle dwarves stay indoors would save next to nobody. What a player can do is keep the far work near a door:
+a door by the field, a workshop indoors, a post where they chop. Whether far work should be safer is a matter of taste for the owner; nothing was built.
 
 ## Not looked at
 
 - Beasts and wild animals that wander: they have nowhere to get to.
 - Halls younger than their first autumn, beyond the two saves there are.
-- Whether the smaller mends together change anything in a hall of nine years.
+- Kept-out caverns in the long halls and the forced ambushes: neither script gives that order, nor forbids tiles, so there the bed and kept-out ground are shown to do nothing, not to do good.
 - Whether a player notices: nobody played the mended game by hand.
