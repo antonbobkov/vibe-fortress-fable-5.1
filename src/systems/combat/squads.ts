@@ -91,7 +91,7 @@ export function orderNow(squad: Pick<Squad, 'orders' | 'stance'>): SquadOrder | 
 }
 
 /** The order a squad carries out when it goes for no kill. */
-function standingOrder(squad: Pick<Squad, 'orders'>): SquadOrder | undefined {
+export function standingOrder(squad: Pick<Squad, 'orders'>): SquadOrder | undefined {
   return squad.orders.find((order) => order.kind !== 'kill');
 }
 
@@ -114,11 +114,11 @@ export function goesForBeast(entities: EntityStore, registry: Registry, id: Enti
   return metal('body') && (!pack || (metal('head') && metal('legs'))) && goesToKill(entities, registry, id, readers, out);
 }
 
-/** The same: whether a member keeps the post while the rest of his squad is out for a beast by itself, for want of a weapon or of armor. */
-export function keepsPost(entities: EntityStore, registry: Registry, readers: ReaderSetLike | undefined, squad: Pick<Squad, 'orders' | 'stance'>, id: EntityId): boolean {
+/** The same: whether a member keeps the post while the rest of his squad is out for a beast by itself, for want of a weapon or of armor: for a pack he lacks it until the last of them is done with. */
+export function keepsPost(entities: EntityStore, registry: Registry, readers: ReaderSetLike | undefined, squad: Pick<Squad, 'orders' | 'stance' | 'beastAid'>, id: EntityId): boolean {
   const order = orderNow(squad);
   return order?.kind === 'kill' && order.unasked === true &&
-    !goesForBeast(entities, registry, id, readers, squad.orders.filter((o) => o.kind === 'kill' && o.unasked === true).length > 1, true);
+    !goesForBeast(entities, registry, id, readers, squad.beastAid?.pack === true || squad.orders.filter((o) => o.kind === 'kill' && o.unasked === true).length > 1, true);
 }
 
 /**

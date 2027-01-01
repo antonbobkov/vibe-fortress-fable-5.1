@@ -597,9 +597,10 @@ export interface Squad {
   stairEnd?: { tile: TileIndex; up: boolean; since: Tick; seen: Tick; closed?: true; few?: true; told?: EntityId };
   /**
    * `16` § Squads, a beast at one of ours: the beasts the squad went for by itself, since when, since when none of it can come at any of them (`out`),
-   * and, once it has given up or was called off, the tick until which it does not go for them again. Absent: none.
+   * and, once it has given up or was called off, the tick until which it does not go for them again. `pack`: there were more than one as it set
+   * out, and only who is armored for a pack goes, however many are left. Absent: none.
    */
-  beastAid?: { beasts: EntityId[]; since: Tick; out?: Tick; until?: Tick };
+  beastAid?: { beasts: EntityId[]; since: Tick; out?: Tick; until?: Tick; pack?: true };
 }
 
 /** One of the hall that hurt a party: a dwarf, a beast by its species or a trap by its kind. */

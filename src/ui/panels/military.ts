@@ -351,7 +351,7 @@ function strengthText(ctx: PanelContext, id: EntityId): string {
  * goblin captain and 2 more; follow: Liv H."; '' with neither. A target gone from the map is not
  * named (16 drops its order).
  */
-export function squadOrdersText(ctx: PanelContext, squad: Pick<SquadWithId, 'orders' | 'stance'> & Partial<Pick<SquadWithId, 'members' | 'mode' | 'modeBefore'>>): string {
+export function squadOrdersText(ctx: PanelContext, squad: Pick<SquadWithId, 'orders' | 'stance' | 'beastAid'> & Partial<Pick<SquadWithId, 'members' | 'mode' | 'modeBefore'>>): string {
   const alive = (id: EntityId): boolean => ctx.readers.entities.alive(id) && ctx.readers.entities.get(id, C.Creature) !== undefined;
   const kills = squad.orders.flatMap((o) => (o.kind === 'kill' && alive(o.targetId) ? [o.targetId] : []));
   const follow = squad.orders.flatMap((o) => (o.kind === 'follow' && alive(o.dwarfId) ? [o.dwarfId] : []));
@@ -401,7 +401,7 @@ function killGoers(ctx: PanelContext, members: readonly EntityId[], kill: string
 }
 
 /** 16 § Squads, a beast at one of ours: whether a member keeps the post while the rest of his squad is out for it. */
-function keeps(ctx: PanelContext, squad: Pick<SquadWithId, 'orders' | 'stance'>, id: EntityId): boolean {
+function keeps(ctx: PanelContext, squad: Pick<SquadWithId, 'orders' | 'stance' | 'beastAid'>, id: EntityId): boolean {
   return keepsPost(ctx.readers.entities as unknown as EntityStore, ctx.registry, ctx.readers, squad, id);
 }
 

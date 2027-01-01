@@ -13,7 +13,7 @@ import { C } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import type { CombatReader } from '@systems/combat';
-import { orderNow } from '@systems/combat/squads';
+import { orderNow, standingOrder } from '@systems/combat/squads';
 import { FIGHT_LEVEL_TILES, FIGHT_QUIET_TICKS, GUARD_TILES } from './constants';
 
 /** The causes of death a fight deals (17's `CreatureDied { cause }`): a blow, or the bleeding of its wounds. */
@@ -47,14 +47,16 @@ export function onDuty(readers: ReaderSet, id: EntityId): boolean {
 
 /**
  * Whether one of ours is a guard at his post: a soldier on duty, on no errand of his own, within `GUARD_TILES` of the station the player
- * gave his squad (or of its `station` order). One who drills, or whom a kill order sends out (on hold it sends nobody), is none.
+ * gave his squad (or of its `station` order). One who drills, or whom a kill order sends out (on hold it sends nobody), is none; one who keeps
+ * the post while the rest of his squad is out for a beast by itself is one (16 § Squads, A beast at one of ours).
  */
 export function atPost(readers: ReaderSet, id: EntityId): boolean {
   const at = readers.entities.get(id, C.Position);
   if (at === undefined || !onDuty(readers, id)) return false;
   const combat = readers.of<CombatReader>('16');
   const squad = combat.squadOf(id);
-  const order = squad === undefined ? undefined : orderNow(squad);
+  const sent = squad === undefined ? undefined : orderNow(squad);
+  const order = squad !== undefined && sent?.kind === 'kill' && sent.unasked === true && combat.postOf(id) !== null ? standingOrder(squad) : sent;
   const station = order === undefined ? squad?.station ?? null : order.kind === 'station' ? order.tile : null;
   if (station === null || combat.onlyTrains(id) || readers.entities.get(id, C.Brain)?.behavior === 'need') return false;
   return tilesApart(readers, readers.map.index(at.x, at.y, at.z), station) <= GUARD_TILES;

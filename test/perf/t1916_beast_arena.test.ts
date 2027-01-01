@@ -1,7 +1,7 @@
 /**
  * T-1916: a wild beast goes for one of three dwarves who work in the open, some steps from the post of a squad, with the rule that the nearest
  * squad goes by itself (16 § Squads, A beast at one of ours) and without (arm `old`); in arm `chase` whoever keeps the post runs at a beast he
- * sees with the rest. A measurement, not a gate: only with `T1916_ARENA=1`; one JSON row a fight to `T1916_OUT`. `T1916_ARMS` the arms (default `old,new`).
+ * sees with the rest, and in arm `loose` who goes for a pack is asked anew when a beast of it falls. A measurement, not a gate: only with `T1916_ARENA=1`; one JSON row a fight to `T1916_OUT`. `T1916_ARMS` the arms (default `old,new`).
  *
  * `T1916_N` fights a row and arm (default 24) from seed `T1916_FROM`; `T1916_KINDS` the rows, `mode/soldiers/distance/beast`, the mode `train`,
  * `active` or `hold`, the beast a species and how many, `bear:1`. A fifth part says what they hold: `iron` (the default: axe, shield and mail, level 5),
@@ -22,10 +22,14 @@ import type * as Keep from '@systems/combat/keep-post';
 import { TestWorld } from '../scenarios/test-world';
 import { equip, makeSquad, onMap } from '../scenarios/wild-squad-arena';
 
-const arm = vi.hoisted(() => ({ on: true, leaves: true }));
+const arm = vi.hoisted(() => ({ on: true, leaves: true, loose: false }));
 vi.mock('@systems/combat/beast-aid', async (original) => {
   const real = await original<typeof Aid>();
-  return { ...real, stepBeastAid: (...a: Parameters<typeof real.stepBeastAid>) => { if (arm.on) real.stepBeastAid(...a); } };
+  return { ...real, stepBeastAid: (...a: Parameters<typeof real.stepBeastAid>) => {
+    if (arm.on) real.stepBeastAid(...a);
+    const entities = a[0].world.entities;
+    if (arm.loose) for (const id of entities.with(C.Squad)) delete entities.get(id, C.Squad)?.beastAid?.pack;
+  } };
 });
 vi.mock('@systems/combat/keep-post', async (original) => {
   const real = await original<typeof Keep>();
@@ -86,6 +90,7 @@ describe.skipIf(!RUN)('T-1916 a beast at one of ours', () => {
     for (const kind of KINDS) for (const name of ARMS) {
       arm.on = name !== 'old';
       arm.leaves = name !== 'chase';
+      arm.loose = name === 'loose';
       const rows = Array.from({ length: N }, (_, k) => trial(kind, FROM + k));
       rows.forEach((r, k) => appendFileSync(OUT, `${JSON.stringify({ kind, arm: name, seed: FROM + k, ...r })}\n`));
       const mean = (f: (r: Row) => number): string => (rows.reduce((s, r) => s + f(r), 0) / N).toFixed(2);
