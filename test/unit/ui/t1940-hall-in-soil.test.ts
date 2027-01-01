@@ -114,6 +114,10 @@ describe('T-1940 the line a season ahead', () => {
     e.hints.show('hint_sapper', 1);
     expect(e.ui.hintsShown).toContain('hint_soil');
     expect(e.on(3, 0)).toEqual([]);
+    // A hall of an older save, that was told of sappers before this line was made.
+    const old = ears(met.w);
+    old.ui.hintsShown.push('hint_sapper');
+    expect(old.on(3, 0)).toEqual([]);
   });
 });
 

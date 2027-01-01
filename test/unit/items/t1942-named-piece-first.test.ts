@@ -55,6 +55,19 @@ describe('T-1942 a named piece first', () => {
     expect(f.haul(second)?.workTile).toBe(tile);
   });
 
+  it('once it has a place it keeps it, however long no worker comes', () => {
+    const f = field('t1942-keeps');
+    const tile = f.w.index(10, 10, Z);
+    f.stockpile([tile]);
+    f.w.step(20);
+    const haul = f.haul(f.named)?.id;
+    expect(haul).toBeDefined();
+    for (let day = 0; day < 3; day += 1) {
+      f.w.step(HAUL_TURN_TICKS);
+      expect(f.haul(f.named)?.id).toBe(haul);
+    }
+  });
+
   it('one that waits for room is told of a day later, once; one with a home never is', () => {
     const f = field('t1942-line');
     const core = (f.w.game.world.scheduler.byId('13') as ItemsSystem).core;

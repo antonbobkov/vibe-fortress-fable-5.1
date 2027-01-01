@@ -562,7 +562,7 @@ export class HintEngine {
       if (event.type === 'JobCompleted' && event['jobType'] === 'engrave') this.show('hint_carving', readers.calendar.tick);
       if (event.type === 'ArtifactGained') this.show('hint_artifact', readers.calendar.tick);
       // 18 § Siege breakers, A hall in soil: the rooms a sapper can dig into, a season before the first may come.
-      if (event.type === 'DayPassed' && !this.ui.hintsShown.includes('hint_soil')) {
+      if (event.type === 'DayPassed' && !this.ui.hintsShown.includes('hint_soil') && !this.ui.hintsShown.includes('hint_sapper')) {
         const soil = soilHintText({ readers, registry: this.registry, strings: this.log.strings });
         if (soil !== '') this.show('hint_soil', readers.calendar.tick, true, soil);
       }
