@@ -1092,6 +1092,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.threats.pale': 'Something pale and blue lies low in the rock of the third cavern. {way}.',
   'ui.threats.far_shore': 'Goes on: {price} at ({x},{y},z{z}).',
   'ui.threats.far_shore_lives': 'Across the water: {monsters}.',
+  'ui.threats.far_shore_lives_magma': 'Across the magma: {monsters}.',
   'ui.threats.far_shore_lives_rock': 'Behind the rock: {monsters}.',
   'ui.threats.cavern_seen_at': '{n}: seen at ({x},{y},z{z}), not open',
   'ui.threats.vaults': 'Sealed vaults',
@@ -1900,6 +1901,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.build.none_caught': 'none caught',
   'ui.build.cloth_kept': 'cloth kept for wounds',
   'ui.build.lamp_row': '{name} / lamp',
+  'ui.build.lamp': 'Glowstone lamp',
   // A building input counted by the tiles it covers ("n blocks").
   'ui.build.input_tiles': 'n {item}',
   'ui.status.zone': '{tool} · drag a rectangle, or click two corners · [Esc] cancel',
@@ -2222,7 +2224,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.zone.mishap.fire': 'fire',
   'ui.zone.mishap.surge': 'surge',
   'ui.zone.apprentices_caption': 'apprentices',
-  'ui.zone.apprentice_pick': '{name} · {profession} · Wits {wits}',
+  'ui.zone.apprentice_pick': '{name} · Wits {wits} · {profession}',
   'ui.zone.apprentices_title': 'Apprentices of {zone} ({n}/{max}):',
   'ui.zone.apprentices_help': 'Enter adds or removes. At most {n}. Esc closes.',
   'ui.zone.apprentices_full': 'A sanctum holds at most {n} apprentices.',
@@ -2270,6 +2272,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.zone.farm_why_warm': 'hot at noon',
   'ui.zone.farm_why_ash': 'needs ash',
   'ui.zone.farm_why_late': 'too late',
+  'ui.zone.farm_why_lamps': 'needs lamps: {n}/{m}',
+  'ui.zone.farm_half_lit': 'Lamps light {n} of {m} tiles. Glowcap needs a plot with every tile under a lamp: resize it [e].',
   'ui.zone.farm_seeds': '({n})',
   'ui.zone.farm_seeds_tip': '{n|seed|seeds} of it in stock',
   // No-break spaces keep each count with its word when the line wraps.
@@ -4038,6 +4042,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.one_by_one': 'They come one by one: the last is about {steps} steps behind the first. To gather them first: a post [s] and Hold [i], and Pursue when all are there.',
   'ui.military.one_by_one.squads': 'The {n} squads sent there come one by one: the last is about {steps} steps behind the first. To gather them first, each: a post [s] and Hold [i], and Pursue when all are there.',
   // A kill order for a monster of the caverns (16 § Squads, Gathering first).
+  'ui.military.one_by_one.gathered': 'They come one by one: the last is about {steps} steps behind the first.',
+  'ui.military.one_by_one.gathered.squads': 'The {n} squads sent there come one by one: the last is about {steps} steps behind the first.',
   'ui.military.gathers_first': 'They gather first, then go in together.',
   'ui.military.gave_ground': '{squad} is out of the way of {target}, which nobody in it can strike from the post. It goes back when it can, or when {target} is out of sight.',
   'ui.military.now.on_raid': '{n} on our raid',
@@ -5279,6 +5285,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.artifact.stood': '{dwarf} should have fallen. {name} will not have it.',
   'announce.summon_turned': 'Something came through the call that was not called: {dwarf} turns on the fortress.',
   'announce.firebloom_burned': '{caster}\'s firebloom caught {target}.',
+  'announce.stone_set.plain': '{smith} has finished a setting at the runeforge: {item}.',
   'announce.stone_set': '{smith} has set a masterwork stone: {item}.',
   'announce.door_broken': 'A door has been broken.',
   'announce.door_broken_at': 'The {face} has been broken!',
@@ -5755,7 +5762,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.infection': '{dwarf} has developed an infection.',
   // 17 § Registrations (T-1643): what is done about it.
   'announce.infection.cure': '{dwarf} has developed an infection: the medic will clean it with {cure} ({n} in store).',
-  'announce.infection.no_cure': '{dwarf} has developed an infection, and there is no brightleaf or brimstone salve in store to clean it with.',
+  'announce.infection.no_cure': '{dwarf} has developed an infection, and there is no brightleaf or brimstone salve in store to clean it with.{todo}',
   'announce.infection.no_bucket': '{dwarf} has developed an infection, and there is no bucket to bring the medic water in: order one at a carpenter\'s workshop.',
   'announce.infection.no_medic': '{dwarf} has developed an infection, and no one else has Medicine enabled to clean it: turn it on in [l] Labors.',
   // 14 § Room behaviors, Bedroom (T-1643): a dormitory given to one dwarf.
@@ -6178,6 +6185,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.far_shore.here.shrooms': 'A wood of mushrooms stands there, and no axe has been in it.',
   'ui.far_shore.here.nothing': 'There is not a footprint on the ground.',
   'ui.far_shore.water': 'across the water',
+  'ui.far_shore.magma': 'across the magma',
   'ui.far_shore.rock': 'behind the rock',
   'ui.far_shore.floors': '{n|floor|floors}',
   'ui.far_shore.dig': '{n|tile|tiles} of rock dug away',

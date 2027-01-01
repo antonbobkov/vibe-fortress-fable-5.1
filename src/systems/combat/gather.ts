@@ -69,7 +69,7 @@ export function beforeDoor(ctx: Pick<TickContext, 'readers'>, from: TileIndex, t
 /**
  * Where a party gathers: at a post of its squads, else at a barracks of theirs, else before the door nearest to them on the way
  * to the creature, else where the foremost stands. A post or a barracks that the last of them could not come to in the time there
- * is, or that the creature sees, is none.
+ * is, or that the creature sees, is none; of more than one, it is the one that makes the shortest way in all, there and on.
  */
 function meetingPlace(ctx: TickContext, sent: readonly Sent[], tiles: readonly TileIndex[], foremost: TileIndex, at: TileIndex): TileIndex {
   const { pathing } = ctx.readers;
@@ -77,12 +77,16 @@ function meetingPlace(ctx: TickContext, sent: readonly Sent[], tiles: readonly T
   const seen = (tile: TileIndex): boolean => tilesApart(map, tile, at) <= PERCEPTION_RADIUS && pathing.lineOfSight(at, tile);
   const best = (places: readonly (TileIndex | null | undefined)[]): TileIndex => {
     let tile = -1;
-    let least = GATHER_STEPS + 1;
+    let least = Infinity;
     for (const place of places) {
       if (place === null || place === undefined || seen(place)) continue;
       const ways = tiles.map((from) => pathing.wayLength(from, place, 'walker'));
       const far = ways.some((way) => way < 0) ? Infinity : Math.max(...ways);
-      if (far < least) { least = far; tile = place; }
+      if (far > GATHER_STEPS) continue;
+      // All the way, there and on to the creature: the nearest post may lie on the far side of them.
+      const on = pathing.wayLength(place, at, 'walker');
+      const whole = on < 0 ? Infinity : far + on;
+      if (whole < least) { least = whole; tile = place; }
     }
     return tile;
   };

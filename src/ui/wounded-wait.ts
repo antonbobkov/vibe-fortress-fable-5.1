@@ -24,7 +24,7 @@ import type { PlantsReader } from '@systems/plants';
 import type { TradeReader } from '@systems/trade';
 import type { WorkshopsReader } from '@systems/workshops';
 import { jobWait } from './job-wait';
-import { sourceOf, type MessageEnv } from './messages';
+import { capitalize, sourceOf, type MessageEnv } from './messages';
 import { TRADE_CIVILIZATIONS } from './panels/civilizations';
 
 /** How long a treatment waits before the alert speaks of it. */
@@ -98,6 +98,13 @@ function remedy(env: MessageEnv, supply: typeof SUPPLIES[number]): string | null
   }
   const { where } = sourceOf(env, [supply.item]);
   return where === '' ? env.strings.get('announce.wounded_wait.buy') : env.strings.get('announce.wounded_wait.order', { where });
+}
+
+/** What to do for an infection's cure with none in store, as a sentence after the line that says so; '' once the player has done it. */
+export function cureTodo(env: MessageEnv): string {
+  const supply = SUPPLIES.find((s) => s.id === 'cure');
+  const todo = supply === undefined ? null : remedy(env, supply);
+  return todo === null ? '' : ` ${capitalize(todo)}.`;
 }
 
 /** The line of the wounded who wait for a treatment, or null when none waits for something the player can see to. */

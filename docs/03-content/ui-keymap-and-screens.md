@@ -807,7 +807,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.titled_name` | "{name}, {titles}," |
 | `announce.the_title` | "the {title}" |
 | `announce.trade_missed` | "The {civ} caravan is leaving without trading. {why}" |
-| `announce.caravan_leaving` | "The {civ} caravan trades until this time tomorrow: [c] [t] to trade." |
+| `announce.caravan_leaving` | "The {civ} caravan trades until this time tomorrow, and nothing of ours is at the depot: [c] [d] to send goods, [c] [t] to trade." |
 | `announce.caravan_leaving_asleep` | "The {civ} caravan leaves tomorrow, and its merchants lie unconscious: no trade unless one wakes before then." |
 | `announce.caravan_leaving_waiting` | "The {civ} caravan leaves tomorrow: build a trade depot it can reach." |
 | `announce.caravan_depot_lost` | "The {civ} caravan has no depot to trade at: build another before it leaves." |

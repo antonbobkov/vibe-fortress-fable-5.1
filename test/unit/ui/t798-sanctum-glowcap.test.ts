@@ -70,13 +70,13 @@ describe('T-798 the sanctum says what it lacks', () => {
     expect(panelText(f)).toContain('Requirements met');
   });
 
-  it('the apprentice picker shows profession and Wits, the wittiest first', () => {
+  it('the apprentice picker shows Wits and profession, the wittiest first', () => {
     const f = sanctum('t798-picker', 0);
     const lines = f.tool.ownerLines(f.ctx).filter((line) => line.id.startsWith('apprentice:')).map((line) => line.text);
     expect(lines).toHaveLength(3);
-    expect(lines[0]).toMatch(/^○ Asa Deepdelver · .+ · Wits 75$/);
-    expect(lines[1]).toMatch(/^○ Orm Ashbrow · .+ · Wits 60$/);
-    expect(lines[2]).toBe('○ Kolbein Frosthelm · Mason · Wits 40');
+    expect(lines[0]).toMatch(/^○ Asa Deepdelver · Wits 75 · .+$/);
+    expect(lines[1]).toMatch(/^○ Orm Ashbrow · Wits 60 · .+$/);
+    expect(lines[2]).toBe('○ Kolbein Frosthelm · Wits 40 · Mason');
   });
 });
 
