@@ -137,6 +137,32 @@ test('Safari itself', async () => {
       if (by.most > (display === 'graphics' ? 16 : 0)) wrong.push(`${display} looks otherwise`);
       await page.close();
     }
+    // Its own Cmd+S and Ctrl + click, from Safari's driver (T-1956), and what the Load screen says of the saves (T-1955).
+    await ask('POST', `${at}/url`, { url: `${OWN}?start=flat-test&embark=default&display=glyphs` });
+    const GAME = `for (let k = 0; k < 300 && window.__deepholm === undefined; k += 1) await new Promise((r) => setTimeout(r, 100)); const h = window.__deepholm;
+      const press = (key) => { for (const type of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true })); };`;
+    const state = (): Promise<unknown> => safari(`${GAME} await new Promise((r) => setTimeout(r, 500)); return [h.screen(), h.readers.ui.panel, window.buttons ?? null];`);
+    await safari(`${GAME} window.buttons = []; for (const type of ['mousedown', 'mouseup', 'contextmenu']) window.addEventListener(type, (e) => window.buttons.push([type, e.button, e.ctrlKey, e.defaultPrevented]));`);
+    const [CTRL, CMD, ESC] = ['\uE009', '\uE03D', '\uE00C'];
+    const keys = (...steps: [string, string][]): unknown => ({ type: 'key', id: 'keys', actions: steps.map(([type, value]) => (value === '' ? { type: 'pause' } : { type, value })) });
+    const before = await state();
+    await ask('POST', `${at}/actions`, { actions: [keys(['keyDown', CMD], ['keyDown', 's'], ['keyUp', 's'], ['keyUp', CMD])] });
+    const menu = await state();
+    await ask('POST', `${at}/actions`, { actions: [keys(['keyDown', ESC], ['keyUp', ESC])] });
+    await ask('POST', `${at}/actions`, { actions: [
+      keys(['pause', ''], ['keyDown', CTRL], ['pause', ''], ['pause', ''], ['keyUp', CTRL]),
+      { type: 'pointer', id: 'mouse', parameters: { pointerType: 'mouse' }, actions: [{ type: 'pointerMove', x: 600, y: 400 }, { type: 'pause' }, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 }, { type: 'pause' }] },
+    ] });
+    console.log(`Safari's own keys: ${JSON.stringify({ before, 'Cmd+S': menu, 'Ctrl + click': await state() })}`);
+    if ((menu as [string])[0] !== 'game_menu') wrong.push('Cmd+S');
+    await safari(`${GAME} press('Escape'); press('F5'); await new Promise((r) => setTimeout(r, 1000)); await h.settled(); return h.lastSaveId();`);
+    console.log(`the store after a save: ${await safari<boolean>('return navigator.storage.persisted();') ? 'kept' : 'not kept'}`);
+    for (const display of ['glyphs', 'graphics']) {
+      await ask('POST', `${at}/url`, { url: `${OWN}?display=${display}&soft` });
+      const shown = await safari<Picture & { text: string }>(`${GAME} await new Promise((r) => setTimeout(r, 1000)); press('l'); await new Promise((r) => setTimeout(r, 1000)); const text = h.text().join('\\n'); const seen = await (async () => { ${DRAWN} })(); return { ...seen, text };`);
+      writeFileSync(`${OUT}/safari/load-${display}.png`, Buffer.from(shown.picture.slice(shown.picture.indexOf(',') + 1), 'base64'));
+      if (!shown.text.includes('Safari deletes saves after a week without playing.')) wrong.push(`no word of the saves, ${display}`);
+    }
     console.log(`the store: ${JSON.stringify(await safari('return { before: await navigator.storage.persisted(), asked: await navigator.storage.persist(), after: await navigator.storage.persisted() };'))}`);
 
     await ask('POST', `${at}/url`, { url: 'http://127.0.0.1:5176/?playground=meadow&display=glyphs' });

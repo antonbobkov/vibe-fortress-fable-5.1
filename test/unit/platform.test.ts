@@ -11,8 +11,10 @@ import { CanvasSurface, domCanvasFactory, type CanvasLike } from '@platform/canv
 import {
   InputSource,
   normalizeKey,
+  swallowedByDefault,
   type EventTargetLike,
   type KeyPress,
+  type Modifiers,
   type PointerAction,
   type WheelAction,
 } from '@platform/input';
@@ -23,6 +25,8 @@ import {
   browserNow,
   type FrameScheduler,
 } from '@platform/realtime';
+import { loadContent } from '@content/loader';
+import { Keymap, type KeymapRow } from '@ui/keymap';
 import { MockCanvas } from './render/canvas-mock';
 
 describe('T-M0-12 platform: the canvas surface', () => {
@@ -222,6 +226,90 @@ describe('T-M0-12 platform: input normalisation', () => {
     win.fire('mouseup', event);
     expect(ups).toHaveLength(2);
     expect(ups[1]).toMatchObject({ x: 45, y: 45, button: 0 });
+  });
+
+  describe('T-1956: on a Mac', () => {
+    const none = { shiftKey: false, ctrlKey: false, altKey: false, metaKey: false };
+    /** The keys the game hears and those it keeps from the browser, with the game's own keymap, which binds `Ctrl+Z`. */
+    function typed(mac: boolean, presses: readonly (Partial<typeof none> & { key: string })[]): { heard: string[]; kept: string[] } {
+      const keymap = Keymap.fromRows(loadContent().derived<readonly KeymapRow[]>('keymap'));
+      const [heard, kept]: [string[], string[]] = [[], []];
+      const dom = target();
+      const spell = (k: { key: string } & Modifiers): string => `${k.ctrl ? 'Ctrl+' : ''}${k.meta ? 'Cmd+' : ''}${k.alt ? 'Alt+' : ''}${k.shift ? 'Shift+' : ''}${k.key}`;
+      new InputSource(dom, dom, { onKey: (key) => heard.push(spell(key)) }, { mac, swallow: (key) => swallowedByDefault(key) || (key.ctrl && keymap.binds(key)) }).attach();
+      for (const press of presses) dom.fire('keydown', { ...none, ...press, preventDefault: () => kept.push(press.key) });
+      return { heard, kept };
+    }
+    const cmd = (...keys: string[]): { key: string; metaKey: true }[] => keys.map((key) => ({ key, metaKey: true as const }));
+    const GAMES = cmd('z', 's', 'a', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown');
+    const THEIRS = [...cmd('w', 'q', 't', 'r', 'l', 'Tab', 'c', 'v', 'x', 'n', 'm', 'h', 'f', 'p', ',', '`', '/', ' ', '1', '0', '+', '-', '=', 'Backspace', 'F5', 'b'), { key: 'Z', metaKey: true, shiftKey: true }, { key: 'M', metaKey: true, shiftKey: true }, { key: 'ArrowLeft', metaKey: true, altKey: true }, { key: 'f', metaKey: true, ctrlKey: true }];
+
+    it('takes Cmd for Ctrl with the keys the game knows, and leaves the system and the browser theirs', () => {
+      expect(typed(true, GAMES)).toEqual({ heard: ['Ctrl+z', 'Ctrl+s', 'Ctrl+a', 'Ctrl+←', 'Ctrl+→', 'Ctrl+↑', 'Ctrl+↓'], kept: GAMES.map((press) => press.key) });
+      // Nor does the game act on them: Cmd+1 goes to a tab, and sets no speed.
+      expect(typed(true, THEIRS)).toEqual({ heard: [], kept: [] });
+      expect(typed(true, [{ key: 'z', ctrlKey: true }, { key: 'z' }, { key: 'Meta', metaKey: true }]).heard).toEqual(['Ctrl+z', 'z', 'Cmd+Meta']);
+    });
+
+    it('elsewhere every key with the Windows key is as it was', () => {
+      const all = [...GAMES, ...THEIRS];
+      const { heard, kept } = typed(false, all);
+      expect(heard).toHaveLength(all.length);
+      expect(heard.slice(0, 4)).toEqual(['Cmd+z', 'Cmd+s', 'Cmd+a', 'Cmd+←']);
+      expect(kept).toEqual(all.map((press) => press.key).filter((key) => swallowedByDefault({ key: normalizeKey(key), shift: false, ctrl: false, alt: false, meta: true, repeat: false })));
+    });
+
+    it('takes Space as let go when Cmd is, as a Mac tells of no key let go while it is held', () => {
+      const up = (mac: boolean): string[] => {
+        const ups: string[] = [];
+        const dom = target();
+        new InputSource(dom, dom, { onKeyUp: (key) => ups.push(key.key) }, { mac }).attach();
+        dom.fire('keydown', { ...none, key: ' ' });
+        dom.fire('keyup', { ...none, key: 'Meta' });
+        return ups;
+      };
+      expect([up(true), up(false)]).toEqual([[' ', 'Meta'], ['Meta']]);
+    });
+
+    it('takes Ctrl + click for a right click, wherever and however it is let go', () => {
+      const click = (mac: boolean): unknown[] => {
+        const seen: unknown[] = [];
+        const [win, canvas] = [target(), target()];
+        const say = (what: string) => (p: PointerAction) => seen.push([what, p.button, p.ctrl]);
+        new InputSource(win, canvas, { onPointerDown: say('down'), onPointerUp: say('up') }, { mac }).attach();
+        const at = { ...none, clientX: 1, clientY: 1, button: 0 };
+        canvas.fire('mousedown', { ...at, ctrlKey: true });
+        canvas.fire('mouseup', at);
+        canvas.fire('mousedown', { ...at, ctrlKey: true });
+        win.fire('mouseup', { ...at, ctrlKey: true });
+        canvas.fire('mousedown', at);
+        canvas.fire('mouseup', at);
+        return seen;
+      };
+      expect(click(true)).toEqual([['down', 2, false], ['up', 2, false], ['down', 2, false], ['up', 2, false], ['down', 0, false], ['up', 0, false]]);
+      expect(click(false)).toEqual([['down', 0, true], ['up', 0, false], ['down', 0, true], ['up', 0, true], ['down', 0, false], ['up', 0, false]]);
+    });
+
+    it('zooms the map with a pinch in Safari and with Cmd + wheel, and keeps the page from it', () => {
+      const look = (mac: boolean): { turns: unknown[]; kept: number } => {
+        const turns: unknown[] = [];
+        const dom = target();
+        const kept = vi.fn();
+        new InputSource(dom, dom, { onWheel: (w) => turns.push([w.x, w.dy, w.ctrl, w.meta]) }, { mac, toLocal: (x, y) => ({ x: x - 10, y }) }).attach();
+        const at = { ...none, clientX: 50, clientY: 60, preventDefault: kept };
+        dom.fire('gesturestart', { ...at, scale: 1 });
+        for (const scale of [1.1, 1.3, 1.5, 2.1, 1.6, 1.35, 1.2]) dom.fire('gesturechange', { ...at, scale });
+        dom.fire('gestureend', { ...at, scale: 1.2 });
+        // The next pinch begins anew.
+        dom.fire('gesturestart', { ...at, scale: 1 });
+        dom.fire('gesturechange', { ...at, scale: 0.7 });
+        dom.fire('wheel', { ...at, metaKey: true, deltaY: 120 });
+        return { turns, kept: kept.mock.calls.length };
+      };
+      // In at 1.4 and 1.96, out at 1.4 and 1; then out at 1/1.4; the wheel last.
+      expect(look(true)).toEqual({ turns: [[40, -1, true, false], [40, -1, true, false], [40, 1, true, false], [40, 1, true, false], [40, 120, true, false]], kept: 12 });
+      expect(look(false)).toEqual({ turns: [[40, 120, false, true]], kept: 0 });
+    });
   });
 
   it('removes every listener it added', () => {

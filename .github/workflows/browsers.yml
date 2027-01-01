@@ -92,7 +92,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        what: [safari, same-game, page, pace]
+        what: [safari, same-game, page, pace, mac-keys]
     steps:
       - uses: actions/checkout@v4
         with:

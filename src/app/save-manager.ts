@@ -530,11 +530,14 @@ export class SaveManager {
   private readonly clock: () => number;
   /** The page's release: what a later one wrote is not opened, written over or rolled away here. */
   readonly release: number | null;
+  /** Told of each save that has been written. */
+  private readonly written: () => void;
 
-  constructor(storage: StorageAdapter, clock: () => number = () => Date.now(), release: number | null = RELEASE) {
+  constructor(storage: StorageAdapter, clock: () => number = () => Date.now(), release: number | null = RELEASE, written: () => void = () => {}) {
     this.storage = storage;
     this.clock = clock;
     this.release = release;
+    this.written = written;
   }
 
   /** Whether a later release than this page's wrote the save. */
@@ -556,6 +559,7 @@ export class SaveManager {
     const header = readSaveHeader(blob);
     const record: StoredSave = { header, blob: bytesToBase64(blob), writtenAt: this.clock() };
     if (!(await this.storage.replace('saves', id, record, this.stays))) throw new LaterSaveThere(id);
+    this.written();
   }
 
   async read(id: string): Promise<Uint8Array | undefined> {

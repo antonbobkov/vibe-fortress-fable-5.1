@@ -56,6 +56,14 @@ Typed arrays are written raw with their element type in the section name (`map.k
 
 Save ids: `manual-<unixMs>`, `auto-<year>-<season>` (numbered from the second hall that comes to that season of that year), `snapshot-<n>`, `final-<fortressSlug>`, numbered from the second ended hall of one name on.
 
+### How long a browser keeps the saves
+
+A browser may clear a page's store when the disk is nearly full, and Safari does it sooner: it deletes what a page has stored after seven days on which Safari was used and the player neither clicked nor typed in that page ([WebKit, Tracking Prevention](https://webkit.org/tracking-prevention/)). A page may ask for its store to be kept (`navigator.storage.persist()`).
+
+- After the first save of a visit that was written, an import too, the game asks for it, once, unless the browser has promised it already (`StoreKeeper`, `platform/storage.ts`). It asks only Safari and the browsers of Chrome's engine, which answer by themselves; Firefox would show the player a question, so it is not asked.
+- Safari says yes only to a page that it does not clear after a week anyway, such as a web app on the home screen ([WebKit, 2023](https://webkit.org/blog/14403/updates-to-storage-policy/), and `NetworkStorageManager::persistOrigin` in its source, read 2027-01-01). In a window of Safari it says no.
+- So while Safari has not promised it, the Load screen says so (`ui.load.safari`, `04-implementation/ui-screens/menus-and-world.md` § Load). No other browser is named, and in none of them is there such a line.
+
 ## Autosave and snapshots
 
 - `F5` writes a manual save; `F9`, after confirmation, loads the newest manual save.
