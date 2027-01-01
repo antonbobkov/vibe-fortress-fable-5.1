@@ -48,6 +48,8 @@ export interface SpawnEntry {
   readonly name?: string;
   /** An artifact an older hall left (02 § Ruins), and that hall's name; absent is none. */
   readonly relic?: { readonly design: ArtifactDesign; readonly road: ArtifactRoad; readonly from: string };
+  /** Nobody's until a dwarf takes it up (`ItemFlag.Foreign`), as what lies in a sealed vault is; absent: the hall's. */
+  readonly foreign?: boolean;
   /** The trait that asked for it. */
   readonly source: string;
 }

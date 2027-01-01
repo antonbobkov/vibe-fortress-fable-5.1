@@ -199,7 +199,7 @@ export function carveHall(g: LocalGen, st: RngStream): HallLayout | null {
   const treasure = ['axe', 'helm', 'breastplate'];
   for (let k = 0; k < VAULT_TREASURE; k += 1) {
     const tile = map.index(vault.x - 1 + k, vault.y - 1, vaultZ);
-    g.spawns.push({ kind: 'item', type: treasure[k % treasure.length] as string, material: 'deepsilver', tile, source: 'sunken_halls' });
+    g.spawns.push({ kind: 'item', type: treasure[k % treasure.length] as string, material: 'deepsilver', tile, foreign: true, source: 'sunken_halls' });
   }
   g.spawns.push({
     kind: 'creature',

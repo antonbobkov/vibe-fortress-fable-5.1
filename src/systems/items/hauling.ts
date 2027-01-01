@@ -24,7 +24,7 @@
 import { C, ItemFlag, type Corpse, type Item } from '@core/components';
 import { entityIndex } from '@core/entities';
 import type { GameEvent } from '@core/events';
-import { Designation, TileKind } from '@core/map3d';
+import { Designation, TileFlag, TileKind } from '@core/map3d';
 import type { JobsApi, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemCore, ItemChange } from './api';
@@ -477,9 +477,15 @@ export class Hauling {
     return this.roomAsked;
   }
 
-  /** How many items of the set lie where no dwarf can walk (T-1790). */
+  /** How many items of the set lie where no dwarf can walk (T-1790), less those on ground nobody has seen: no panel tells of them. */
   beyondCount(): number {
-    return this.beyond.size;
+    const map = this.core.host.map;
+    let n = 0;
+    for (const id of this.beyond) {
+      const t = this.core.tileOf(id);
+      if (t < 0 || (map.flagsAt(t) & TileFlag.Discovered) !== 0) n += 1;
+    }
+    return n;
   }
 
   /**

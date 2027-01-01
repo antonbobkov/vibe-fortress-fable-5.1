@@ -288,7 +288,7 @@ Filters: `{ type | types (any of several types) | category | tag, materialClass 
 - `items.countReachable(filter, from)` — the units a reservable search from the tile could find, all of them; it asks each item of the filter's types, so it is for an hourly scan or a panel (07's fertilizer)
 - `items.waitsForRoom(stockpile)` — whether a thing with no home would lie on this stockpile if it had room (24's line of a full stockpile)
 - `items.wantRoom()` — how many things wait for room since every stockpile that takes them is full, their top categories, the most first, and how many of them (`binless`) would go into bins where no stockpile that takes them has a bin or wants one; counted once an hour (24's lines of the idle)
-- `items.beyondReachCount()` — the items of the wants set that lie where no dwarf can walk (§ The "wants hauling" set)
+- `items.beyondReachCount()` — the items of the wants set that lie where no dwarf can walk (§ The "wants hauling" set), less those on undiscovered tiles, which no panel tells of
 - `items.foundWithin(filter, needed, units, fromTile, area, allowed?)` — whether a reservable search allowed only the tiles of an area finds enough (§ Searching)
 - `items.reservableUnits(filter)` — no fewer units than a reservable search under the filter could find (§ Searching); read from the kept counts
 - `items.stockpileAt(i)`, `items.stockpileAccepts(stockpileId, itemId)`, `items.freeSlots(stockpileId)`
