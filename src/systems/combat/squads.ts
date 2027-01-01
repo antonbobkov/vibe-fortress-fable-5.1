@@ -113,6 +113,13 @@ export function goesForBeast(entities: EntityStore, registry: Registry, id: Enti
   return metal('body') && (!pack || (metal('head') && metal('legs'))) && goesToKill(entities, registry, id, readers, out);
 }
 
+/** The same: whether a member keeps the post while the rest of his squad is out for a beast by itself, for want of a weapon or of armor. */
+export function keepsPost(entities: EntityStore, registry: Registry, readers: ReaderSetLike | undefined, squad: Squad, id: EntityId): boolean {
+  const order = orderNow(squad);
+  return order?.kind === 'kill' && order.unasked === true &&
+    !goesForBeast(entities, registry, id, readers, squad.orders.filter((o) => o.kind === 'kill' && o.unasked === true).length > 1, true);
+}
+
 /**
  * Whether a member is on duty (16 § Squads): as its squad ({@link isSquadEffectiveActive}), save that
  * an `off` squad on duty for its kill orders alone leaves its unarmed members at work. Without the
@@ -446,6 +453,9 @@ export function squadOrder(
 
   if (order.kind === 'cancel') {
     squad.orders = [];
+    // What the squad had done of it, gathered or waited, goes with it: an order given next, before the game runs on, is a new hunt.
+    delete squad.gather;
+    delete squad.muster;
     for (const m of squad.members) endDuel(entities, m, squad);
     emit({ type: 'SquadOrderIssued', squadId, order });
     return OK;
@@ -661,15 +671,16 @@ function fixedPost(
 
 /**
  * A member's fixed post now, as positioning gives it (`combat.postOf`, 16 § Squads): null for a
- * creature in no squad, and as {@link fixedPost} says; `standing`: the one he has when no kill takes him off. A read: nothing moves, nothing is stored.
+ * creature in no squad, and as {@link fixedPost} says; `standing`: the one he has when no kill takes him off, as one who {@link keepsPost} has it. A read: nothing moves, nothing is stored.
  */
-export function memberPost(ctx: PostContext, alert: Alert, m: EntityId, standing = false): TileIndex | null {
+export function memberPost(ctx: PostContext & { readonly registry?: Registry }, alert: Alert, m: EntityId, standing = false): TileIndex | null {
   const entities = ctx.world.entities;
   const squadId = entities.get(m, C.Soldier)?.squadId ?? 0;
   const squad = squadId === 0 ? undefined : entities.get(squadId, C.Squad);
   const pos = entities.get(m, C.Position);
   if (squad === undefined || pos === undefined || !squad.members.includes(m)) return null;
-  return fixedPost(ctx, squadId, squad, m, ctx.world.map.index(pos.x, pos.y, pos.z), alert, standing ? standingOrder(squad) : orderNow(squad));
+  return fixedPost(ctx, squadId, squad, m, ctx.world.map.index(pos.x, pos.y, pos.z), alert,
+    standing || (ctx.registry !== undefined && keepsPost(entities, ctx.registry, ctx.readers, squad, m)) ? standingOrder(squad) : orderNow(squad));
 }
 
 export function stepSquads(
@@ -772,7 +783,7 @@ export function stepSquads(
     const wounded = squad.standBy === undefined || squad.standBy.over === true ? 0 : squad.standBy.memberId;
     const killWaits = currentOrder?.kind === 'kill' && killWaitsFor(squad, currentOrder.targetId);
     const gathers = currentOrder?.kind === 'kill' && squad.gather?.targetId === currentOrder.targetId && squad.gather.closed !== true;
-    const waiting = currentOrder?.kind === 'kill' && !killWaits && !gathers ? stepMuster(ctx, squad, currentOrder.targetId, targets) : null;
+    const waiting = currentOrder?.kind === 'kill' && !killWaits && !gathers ? stepMuster(ctx, squad, currentOrder.targetId, targets, (m) => !keepsPost(entities, ctx.registry, ctx.readers, squad, m)) : null;
     if (currentOrder?.kind !== 'kill' && squad.muster !== undefined) delete squad.muster;
 
     // § Squads, giving ground: where a squad on hold stands while a foe it cannot answer shoots at it.
@@ -853,7 +864,7 @@ export function stepSquads(
 
       const stands = wounded !== 0 && standsBy(ctx.readers, squad, m);
       // § Squads, a beast at one of ours: of a squad that goes by itself, whoever is not armed and armored for it keeps the post.
-      const order = currentOrder?.kind === 'kill' && currentOrder.unasked === true && !goesForBeast(entities, ctx.registry, m, ctx.readers, squad.orders.filter((o) => o.kind === 'kill' && o.unasked === true).length > 1, true) ? standingOrder(squad) : currentOrder;
+      const order = keepsPost(entities, ctx.registry, ctx.readers, squad, m) ? standingOrder(squad) : currentOrder;
 
       // § Targeting, a breaker at work (T-839): with no kill order, a soldier whose launcher reaches
       // a hostile breaking a door or wall shoots it first, leaving a held target that is not one

@@ -2,7 +2,7 @@
  * 16 § Squads, a medic leaves the drill (T-1629): a drill is not a fight, so a soldier that only trains goes to a
  * patient when no medic off duty is free for the treatment that waits, and is back at the drill once it is done.
  */
-import { C, type Squad } from '@core/components';
+import { C, type Squad, type SquadOrder } from '@core/components';
 import type { ReaderSetLike } from '@core/system';
 import type { Alert, EntityId, Tick } from '@core/types';
 import { bleedsOn } from '@systems/health/wounds';
@@ -18,6 +18,13 @@ const TREATMENTS: readonly string[] = ['stop_bleeding', 'set_bone', 'suture', 'c
 /** Behaviors in which a dwarf takes no job now. */
 const AWAY: ReadonlySet<string> = new Set(['need', 'patient', 'flee', 'retreat']);
 const NOBODY: ReadonlySet<EntityId> = new Set();
+
+const unasked = (order: SquadOrder): boolean => order.kind === 'kill' && order.unasked === true;
+
+/** The squad without the orders nobody gave it (§ Squads, a beast at one of ours): what it would be at. */
+export function asOrdered<S extends Squad>(squad: S): S {
+  return squad.orders.some(unasked) ? { ...squad, orders: squad.orders.filter((o) => !unasked(o)) } : squad;
+}
 
 /** Whether a member of the squad would now be on duty for its training alone: `train`, a calm alert, no order, no patrol, nobody to stand by, and no station shift. */
 export function drillsOnly(squad: Squad, id: EntityId, alert: Alert, tick: Tick): boolean {
@@ -45,9 +52,12 @@ export function medicsCalled(readers: ReaderSetLike, squads: readonly Squad[], a
     return job !== undefined && job.workerId === id && TREATMENTS.includes(jobs.typeOf(job.id) ?? '');
   };
   const tick = readers.calendar.tick;
-  const drilling = squads.flatMap((s) => s.members.filter((id) => drillsOnly(s, id, alert, tick) && entities.alive(id) && jobs.laborEnabled(id, LABOR)));
-  if (drilling.length === 0) return NOBODY;
-  const called = new Set(drilling.filter(inHand));
+  const medics = (s: Squad): EntityId[] => s.members.filter((id) => drillsOnly(s, id, alert, tick) && entities.alive(id) && jobs.laborEnabled(id, LABOR));
+  const drilling = squads.flatMap(medics);
+  // A squad that has left its drill for a beast by itself leaves her the treatment she has in hand, and calls her to no other.
+  const out = squads.filter((s) => s.orders.some(unasked)).flatMap((s) => medics(asOrdered(s)));
+  if (drilling.length === 0 && out.length === 0) return NOBODY;
+  const called = new Set([...drilling, ...out].filter(inHand));
   // The patients nobody treats, and whom a treatment that waits is for: a diagnosis is the Chief medic's alone.
   const waiting: EntityId[] = [];
   const named: EntityId[] = [];

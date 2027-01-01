@@ -12,6 +12,7 @@
 import { C } from '@core/components';
 import type { Command } from '@core/commands';
 import type { EntityId, TileIndex, Alert } from '@core/types';
+import type { EntityStore } from '@core/entities';
 import { liesAsleep } from '@core/movement';
 import type { ReaderSet } from '@core/readers';
 import { SQUAD_MAX_COUNT, SQUAD_MAX_SIZE, TICKS_PER_YEAR } from '@core/constants';
@@ -22,10 +23,10 @@ import { CARELESS_SAFE_SKILL } from '@systems/combat/constants';
 import { ownWeaponClass } from '@systems/combat/equipment';
 import { gatheredAt } from '@systems/combat/gather';
 import { gathersFirst, gathersFor, nearPrey } from '@systems/combat/muster';
-import { orderNow } from '@systems/combat/squads';
+import { keepsPost, orderNow } from '@systems/combat/squads';
 import { carriesHome, standsBy } from '@systems/combat/stand-by';
 import { waitsAtStair } from '@systems/combat/stair-end';
-import { drillsOnly } from '@systems/combat/ward-call';
+import { asOrdered, drillsOnly } from '@systems/combat/ward-call';
 import { type CombatReader, type KitKept, kitKept, type SquadWithId } from '@systems/combat';
 import { Strings } from '../strings';
 import type { Surface } from '../surface';
@@ -243,11 +244,12 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   if (brain?.behavior === 'need') return NEED_STATES[brain.activity] ?? 'on_break';
   const combat = readers.of<CombatReader>('16');
   // 16 § Squads: a medic who left the drill, or his post, for the wounded.
-  if (!combat.onDuty(id) && (drillsOnly(squad, id, combat.alert(), readers.calendar.tick) || (readers.has('11') && readers.of<JobsReader>('11').bandages(id)))) return 'with_wounded';
+  if (!combat.onDuty(id) && (drillsOnly(asOrdered(squad), id, combat.alert(), readers.calendar.tick) || (readers.has('11') && readers.of<JobsReader>('11').bandages(id)))) return 'with_wounded';
   if (combat.targetOf(id) === 0 && standsBy(readers, squad, id)) return 'standing_by';
   // 16 § Squads, the end of a stair: he waits there, whatever he was on his way to.
   if (combat.targetOf(id) === 0 && waitsAtStair(readers, squad, id, readers.calendar.tick)) return squad.stairEnd?.up === true ? 'at_foot' : 'at_head';
-  const first = squad.orders[0];
+  // 16 § Squads, a beast at one of ours: who is not armed and armored for it keeps the post, and no order is his to carry out.
+  const first = keepsPost(readers.entities as unknown as EntityStore, ctx.registry, readers, squad, id) ? undefined : squad.orders[0];
   const held = first?.kind === 'kill' ? heldBack(readers, ctx.registry, id, first.targetId) : null;
   // One it fights at hand on the way is a fight, whatever the order waits for.
   if (held !== null && first?.kind === 'kill' && (combat.targetOf(id) === 0 || combat.targetOf(id) === first.targetId)) return HELD_STATES[held.by];

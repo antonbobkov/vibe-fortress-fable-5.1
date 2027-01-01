@@ -139,8 +139,10 @@ export function stepWalkIn(ctx: TickContext, sent: readonly (Sent & { readonly p
     if (way === undefined) {
       way = new Map();
       const at = map.index(p.x, p.y, p.z);
+      // One whose squad goes there no more, or who has left it, is not waited for.
+      const going = new Set(sent.flatMap((s) => (s.prey === prey ? s.squad.members : [])));
       for (const id of gather.party) {
-        const q = entities.get(id, C.Position);
+        const q = going.has(id) && entities.get(id, C.Soldier)?.duel === undefined ? entities.get(id, C.Position) : undefined;
         const steps = q === undefined || !waitsFor(entities, id) || entities.get(id, C.Brain)?.behavior === 'need' ? -1 : ctx.readers.pathing.wayLength(map.index(q.x, q.y, q.z), at, 'walker');
         if (steps >= 0) way.set(id, steps);
       }
