@@ -160,17 +160,17 @@ describe('T-621 an alert before food rots', () => {
     const log = announcer(w);
     for (let k = 0; k < 7; k += 1) w.spawnDwarf({ at: w.index(20 + k, 20, Z) });
     const food = (type: string, x: number, n: number): void => { w.submit({ type: 'ForbidItem', itemId: w.spawnItem(type, 'boar_meat', warm(w, x, 10), n), on: true }); };
-    food('cured_meat', 10, 60);
+    food('cured_meat', 10, 100);
     food('raw_meat', 11, 10);
     w.step(4 * TICKS_PER_DAY);
     expect(log.rotAlert(w.readers, w.tick)?.line.text).toMatch(/^10 food will rot within 3 days\. The stores hold \d+ food/);
     food('raw_meat', 12, 10);
     w.step(4 * TICKS_PER_DAY);
-    food('raw_meat', 13, 60);
+    food('raw_meat', 13, 90);
     // Ten of them are due again, eight days later: known already.
     expect(log.rotAlert(w.readers, w.tick)).toBeNull();
     w.step(4 * TICKS_PER_DAY);
-    expect(log.rotAlert(w.readers, w.tick)?.line.text).toMatch(/^60 food will rot within 3 days\. The stores hold 1\d\d food/);
+    expect(log.rotAlert(w.readers, w.tick)?.line.text).toMatch(/^90 food will rot within 3 days\. The stores hold 1\d\d food/);
     w.step(TICKS_PER_DAY);
     expect(log.rotAlert(w.readers, w.tick)).toBeNull();
   });
