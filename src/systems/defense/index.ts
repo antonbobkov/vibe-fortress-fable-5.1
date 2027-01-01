@@ -235,7 +235,7 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
           if (hostile?.stealthed !== true || pos === undefined || pos.z !== ctx.world.map.zOf(at)) continue;
           if (Math.max(Math.abs(pos.x - ctx.world.map.xOf(at)), Math.abs(pos.y - ctx.world.map.yOf(at))) <= SPOT_RADIUS_DOG && ctx.readers.pathing.lineOfSight(at, ctx.world.map.index(pos.x, pos.y, pos.z))) {
             // 18 § Stealth: as its bark does it, so a thief runs, an ambush is sprung and told of, and nobody else is called a thief.
-            spottedBySentry(hostileId, ctx);
+            spottedBySentry(hostileId, ctx, animalId);
           }
         }
       }
