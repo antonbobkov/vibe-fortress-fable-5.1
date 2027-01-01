@@ -1692,6 +1692,11 @@ export class AnnouncementLog {
     if (event.type === 'MereQuiet' && fields['buried'] !== fields['total']) key = 'announce.mere.quiet_gone';
     if (((event.type === 'VaultCarvingRead' && params['x'] === undefined) || (event.type === 'VaultOpened' && (params['x'] === undefined || params['hoard'] === undefined)))) key = `${event.type === 'VaultOpened' ? 'announce.vault_opened_unplaced' : 'announce.vault_read_unplaced'}.${String(fields['kind'])}`;
     if (event.type === 'OreNoticed' && fields['waited'] === true) key = 'announce.ore_noticed_waited';
+    // 14 § Doors and hatches: the alert's end opens its doors, and lowers no bridge.
+    if (event.type === 'AlertLocksCleared') {
+      const up = this.leveredBridgeUp(readers);
+      if (up !== null) { key = 'announce.alert_locks_cleared.bridge'; params['bridge'] = up.bridge; params['lever'] = up.lever; }
+    }
     if (event.type === 'ArtifactGained' && fields['how'] === 'vault' && params['dwarf'] === undefined) key = 'announce.artifact.gained.vault_held';
     // 27 § What is brought home: a party laid it down at the hearth, and nobody of the hall found it alone.
     if (event.type === 'ArtifactGained' && fields['how'] === 'found' && fields['byId'] === undefined) key = 'announce.artifact.gained.brought';
@@ -2674,6 +2679,16 @@ export class AnnouncementLog {
       done = { line, severity: 'alert', focus };
     }
     return done;
+  }
+
+  /** A drawbridge that stands raised and the lever that lowers it, by name; null when none does. */
+  private leveredBridgeUp(readers: ReaderSet): { bridge: string; lever: string } | null {
+    const buildings = readers.of<BuildingsReader>('14');
+    for (const leverId of buildings.byTag('lever')) {
+      const up = buildings.get(leverId)?.linkedIds.find((id) => buildings.byTag('bridge').includes(id) && buildings.mechanismState(id) === 'raised');
+      if (up !== undefined) return { bridge: buildingName({ readers, registry: this.registry }, up), lever: buildingName({ readers, registry: this.registry }, leverId) };
+    }
+    return null;
   }
 
   /** Whether the log has the line of the alarm that stands: one told since the last alarm's doors opened. */

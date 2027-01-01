@@ -89,6 +89,25 @@ describe('T-769 Watch keeps the gate the Hearth alert locked; Calm opens it', ()
     expect(f.sidebar()).toContain(CALM_DOORS);
   });
 
+  // Play-test 75: a hall sat shut in for a day after the raid: the alert opens the doors, but the bridge stays as the lever left it.
+  it('the doors open at Calm with a drawbridge still raised: the line names it and its lever', () => {
+    const f = gate('pt75-bridge-up');
+    const bridge = f.w.build('drawbridge', f.w.index(40, 22, z), 'granite');
+    const lever = f.w.build('lever', f.w.index(38, 16, z), 'granite');
+    const at = f.w.game.world;
+    f.w.spawnItem('mechanism', 'granite', f.w.index(38, 17, z), 2, 1);
+    f.w.setLabor(f.w.spawnDwarf({ at: f.w.index(39, 17, z), name: 'Mechanic Stone' }), 'mechanics');
+    expect(at.applyCommand({ type: 'LinkMechanism', sourceId: lever, targetId: bridge }).ok).toBe(true);
+    const buildings = f.w.readers.of<BuildingsReader>('14');
+    f.w.until(() => (buildings.get(lever)?.linkedIds.length ?? 0) > 0, 6000);
+    f.lockUp();
+    expect(at.applyCommand({ type: 'PullLever', leverId: lever }).ok).toBe(true);
+    f.w.until(() => buildings.mechanismState(bridge) === 'raised', 3000);
+    expect(buildings.mechanismState(bridge)).toBe('raised');
+    f.alert('calm');
+    expect(f.notes('announce.alert_locks_cleared.bridge')).toEqual([`${CLEARED} Drawbridge #1 is still up: Lever #1 lowers it.`]);
+  });
+
   it('raising Hearth again from Watch never opens the doors, not for a tick', () => {
     const f = gate('t769-watch-hearth');
     f.lockUp();

@@ -5546,6 +5546,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.room_plan_short.room': 'No {zoneType} could be made here: nothing is left to stand on.',
   'announce.alert_locks_held': 'The Lock on alert doors stay locked under Watch: [m] [1] Calm opens them.',
   'announce.alert_locks_cleared': 'The Lock on alert doors are open: the alert is Calm.',
+  'announce.alert_locks_cleared.bridge': 'The Lock on alert doors are open: the alert is Calm. {bridge} is still up: {lever} lowers it.',
   'announce.buried': '{dwarf} has been laid to rest.',
   'announce.buried.tomb': '{dwarf} has been laid to rest in {tomb}.',
   'announce.buried.many': '{dwarves} have been laid to rest.',
