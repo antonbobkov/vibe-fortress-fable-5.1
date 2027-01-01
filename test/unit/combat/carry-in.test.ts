@@ -131,6 +131,19 @@ describe('T-1948 a soldier who lies outside the locked doors is brought in', () 
     expect(f.locked(f.door)).toBe(true);
   });
 
+  it('not while one who is out there with him is at his bandage', () => {
+    const f = hall('t1948-medic-out');
+    expect(f.w.game.movement.teleport(f.medic, f.w.index(28, 30, Z))).toBe(true);
+    f.w.spawnItem('cloth', 'flax_cloth', f.w.index(29, 30, Z), 3);
+    f.w.step(1);
+    f.fell();
+    f.w.step(40);
+    const body = f.entities.get(f.soldier, C.Body)!;
+    f.w.until(() => body.parts[0]!.wounds.every((w) => w.bandaged) || f.w.events('CarryInBegan').length > 0, 300);
+    expect(f.w.events('CarryInBegan')).toHaveLength(0);
+    expect(f.entities.get(f.soldier, C.Body)!.parts[0]!.wounds.every((w) => w.bandaged)).toBe(true);
+  });
+
   it('not one who would bleed to death on the way', () => {
     const f = hall('t1948-late', { inside: true, bleed: 6 });
     f.fell();
