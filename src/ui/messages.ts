@@ -56,6 +56,7 @@ import { otherBedsFor } from './other-beds';
 import { bridgeBlocking, joinedToHall } from './bridge-landing';
 import { type Barrier, barriersTo } from './no-way';
 import { BUILD_MAGMA_NAMED } from './constants';
+import { canMakeOf } from './order-materials';
 import { unheld, wordsOf, wrapHang } from './widgets/label';
 
 /** Parts in a line: "a, b and c" (`ui.list.and`) or "a, b or c" (`ui.list.or`); one part alone, '' for none. */
@@ -1192,22 +1193,24 @@ export function stoneOrders(env: MessageEnv): string {
  * stone); `where` names them as {@link whereMade} does, `count` says how many there are. For stone
  * or blocks, when none of them is built and the stock cannot build one, `advice` says where the
  * rock is ({@link stoneAdvice}) and `where` is empty. Asked for in one `material` that a recipe gives
- * of its own (glass: the kiln), only the workshops of such recipes are named.
+ * of its own (glass: the kiln), only the workshops of such recipes are named; of what is to be `made` of one, only those that
+ * work it (an iron door: the forge).
  */
-export function sourceOf(env: MessageEnv, itemIds: readonly string[], material?: string): { where: string; count: number; advice: string } {
+export function sourceOf(env: MessageEnv, itemIds: readonly string[], material?: string, made?: string): { where: string; count: number; advice: string } {
   const b = buildingsOf(env.readers);
   const items = env.registry.table<{ id: string; category?: string }>('items');
   const buildingRows = env.registry.table<BuildingInputsRow>('buildings');
-  const recipes = env.registry.table<RecipeRow>('recipes');
+  const recipes = env.registry.table<WorkshopRecipe>('recipes');
   const wanted = new Set(itemIds);
   const makers = new Set<string>();
   const own = new Set<string>();
   for (const id of recipes.ids()) {
     const recipe = recipes.byId(id);
     if (recipe === undefined) continue;
-    if (recipe.outputs.some((o) => wanted.has(o.item))) makers.add(recipe.workshop);
+    if (recipe.outputs.some((o) => wanted.has(o.item) && (made === undefined || canMakeOf(env.registry, recipe, o.item, made)))) makers.add(recipe.workshop);
     if (material !== undefined && recipe.outputs.some((o) => wanted.has(o.item) && 'fixed' in o.material && o.material.fixed === material)) own.add(recipe.workshop);
   }
+  if (made !== undefined && makers.size === 0) return sourceOf(env, itemIds, material);
   if (own.size > 0) return { where: workshopList(env.registry, Array.from(own), env.strings, env.readers, itemIds), count: own.size, advice: '' };
   const wantedTypes = new Set(itemIds.filter((id) => items.has(id)).map((id) => items.index(id)));
   const takes = (row: BuildingInputsRow): boolean =>
@@ -1570,6 +1573,9 @@ function drownedStair(env: MessageEnv, job: BlockedJob): string | null {
   return env.strings.get((map.fluidAt(over) & FLUID_TYPE_BIT) !== 0 ? 'ui.jobs.reason_long.unreachable_flooded_magma' : 'ui.jobs.reason_long.unreachable_flooded', { x, y, z: z + 1 });
 }
 
+/** The designations that open a tile of rock to a walker. */
+const DIG_MARKS: ReadonlySet<Designation> = new Set([Designation.Dig, Designation.StairsUp, Designation.StairsDown, Designation.StairsUpDown, Designation.Ramp]);
+
 /**
  * `panels.md` § Jobs, *No path*: what stands between the job and those with its labor, or every dwarf
  * for a job that asks for none, with what opens the way when it is one thing ("No path: the door at
@@ -1599,6 +1605,8 @@ export function noWayText(env: MessageEnv, job: BlockedJob, from?: readonly Enti
   const [first, second] = parts as [string, string | undefined];
   if (second !== undefined) return s.get('ui.no_way.two', { first, second });
   const only = found[0] as Barrier;
+  // Rock that is marked already wants no second mark: the dig has only to come to it.
+  if (only.kind === 'rock' && DIG_MARKS.has(map.designationAt(only.tile))) return s.get('ui.no_way.one', { first, fix: s.get('ui.no_way.fix.rock_marked') });
   return s.get('ui.no_way.one', { first, fix: s.get(`ui.no_way.fix.${only.kind === 'level' && airBetween(readers, only) ? (only.to as TileIndex) < only.tile ? 'level_drop' : 'level_air' : only.kind}`) });
 }
 
@@ -1724,6 +1732,11 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): JobBlockText {
       if (short === undefined && it !== null) {
         // Every input is counted available: one the job's own retry cannot find lies out of reach.
         const far = job.id !== undefined && env.readers.has('11') ? job.inputs[env.readers.of<JobsReader>('11').unfoundInput(job.id)] : undefined;
+        // 14 § Placement 2, Any material: what there is is left to a build that asks for it by name.
+        if (far !== undefined && job.id !== undefined && env.readers.of<JobsReader>('11').leftToNamed(job.id)) {
+          const text = s.get('ui.jobs.reason.left_to_named', { what: filterText(env.registry, far.filter as Readonly<Record<string, unknown>>, Math.max(1, owed(far)), s) });
+          return { short: text, long: s.get('ui.jobs.reason_long.left_to_named', { text }) };
+        }
         if (far !== undefined) {
           const text = s.get('ui.jobs.reason.input_out_of_reach', { what: filterText(env.registry, far.filter as Readonly<Record<string, unknown>>, Math.max(1, owed(far)), s) });
           return { short: text, long: s.get('ui.jobs.reason_long.input_out_of_reach', { text }) };
@@ -1739,7 +1752,9 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): JobBlockText {
         needs: s.get('ui.jobs.reason.needs', { what: what.replace(/^1 /, '') }),
         get long(): string {
           if (filter['occupied'] === true) return s.get('ui.block.advice', { text, advice: s.get('ui.advice.caged_creature') });
-          const source = sourceOf(env, filterItemIds(env.registry, filter));
+          // Of a material asked for by name, only who works it: a forge makes the iron door.
+          const asked = typeof filter['materialId'] === 'number' ? env.registry.table<{ id: string }>('materials').byIndex(filter['materialId'])?.id : undefined;
+          const source = sourceOf(env, filterItemIds(env.registry, filter), undefined, asked);
           const made = source.advice !== '' ? s.get('ui.block.advice', { text, advice: source.advice })
             : source.where === '' ? text : s.get('ui.block.order_at', { text, where: source.where });
           // 14 § Zones, Another kind of bed: one is to be made, and others lie in stock.

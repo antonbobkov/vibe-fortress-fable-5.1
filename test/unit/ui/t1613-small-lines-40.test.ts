@@ -136,7 +136,7 @@ describe('T-1613 words', () => {
   });
 
   it('a squad\'s name takes either number', () => {
-    expect(strings.get('announce.squad_gave_ground', { squad: 'The Cold Bolts', foe: 'a troll' })).toMatch(/^The Cold Bolts had to give ground: a troll strikes/);
+    expect(strings.get('announce.squad_gave_ground', { squad: 'The Cold Bolts', foe: 'a troll', help: '' })).toMatch(/^The Cold Bolts had to give ground: a troll strikes/);
   });
 });
 

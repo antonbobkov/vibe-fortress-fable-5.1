@@ -195,6 +195,8 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.unburied.shut_coffin': [],
   'announce.unburied.order_no_tomb': [],
   'announce.unburied.few_order': [],
+  'announce.unburied.placed': [],
+  'announce.unburied.ordered': [],
   'announce.unburied.tomb_full': [],
   'announce.unburied.tombs_full': [],
   'announce.unburied.unreachable': [],

@@ -12,6 +12,7 @@
 import { C } from '@core/components';
 import type { Command } from '@core/commands';
 import type { EntityId, TileIndex, Alert } from '@core/types';
+import type { EntityStore } from '@core/entities';
 import { liesAsleep } from '@core/movement';
 import type { ReaderSet } from '@core/readers';
 import { SQUAD_MAX_COUNT, SQUAD_MAX_SIZE, TICKS_PER_YEAR } from '@core/constants';
@@ -22,10 +23,10 @@ import { CARELESS_SAFE_SKILL } from '@systems/combat/constants';
 import { ownWeaponClass } from '@systems/combat/equipment';
 import { gatheredAt } from '@systems/combat/gather';
 import { gathersFirst, gathersFor, nearPrey } from '@systems/combat/muster';
-import { orderNow } from '@systems/combat/squads';
+import { keepsPost, orderNow } from '@systems/combat/squads';
 import { carriesHome, standsBy } from '@systems/combat/stand-by';
 import { waitsAtStair } from '@systems/combat/stair-end';
-import { drillsOnly } from '@systems/combat/ward-call';
+import { asOrdered, drillsOnly } from '@systems/combat/ward-call';
 import { type CombatReader, type KitKept, kitKept, type SquadWithId } from '@systems/combat';
 import { Strings } from '../strings';
 import type { Surface } from '../surface';
@@ -39,6 +40,7 @@ import type { KeyPress } from '@platform/input';
 import type { FortressHost } from '../screens/fortress';
 import { creaturesAt } from './look';
 import { creatureWords } from '../announcements';
+import { archersAlone, clubs, clubWords } from '../archers';
 import { gaveGroundText, heldBack, killHeldText } from '../held-back';
 import { squadToolsText } from '../job-wait';
 import { listText, militaryNoSquad, wrapHang, wrapText, zoneName, zonesByNumber } from '../messages';
@@ -201,7 +203,7 @@ function readyToKill(ctx: PanelContext, id: EntityId): boolean {
 }
 
 /** What a member of a squad on duty is doing, in the order the status line counts them. */
-const SQUAD_STATES = ['on_raid', 'duel', 'at_post', 'standing', 'in_cover', 'fighting', 'at_foot', 'at_head', 'shut_in', 'holding', 'waiting', 'gathering', 'gathered', 'to_gather', 'standing_by', 'carrying', 'with_wounded', 'to_comrade', 'too_few', 'on_the_way', 'no_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'in_shelter', 'down', 'fled'] as const;
+const SQUAD_STATES = ['on_raid', 'duel', 'at_post', 'standing', 'in_cover', 'fighting', 'clubbing', 'at_foot', 'at_head', 'shut_in', 'holding', 'waiting', 'gathering', 'gathered', 'to_gather', 'standing_by', 'carrying', 'with_wounded', 'to_comrade', 'too_few', 'on_the_way', 'no_way', 'at_work', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'hurt_out', 'in_hospital', 'in_shelter', 'down', 'fled'] as const;
 type SquadState = typeof SQUAD_STATES[number];
 
 /** What a member that its kill order cannot send is doing, by what holds it back ({@link heldBack}). */
@@ -242,17 +244,18 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   if (brain?.behavior === 'need') return NEED_STATES[brain.activity] ?? 'on_break';
   const combat = readers.of<CombatReader>('16');
   // 16 § Squads: a medic who left the drill, or his post, for the wounded.
-  if (!combat.onDuty(id) && (drillsOnly(squad, id, combat.alert(), readers.calendar.tick) || (readers.has('11') && readers.of<JobsReader>('11').bandages(id)))) return 'with_wounded';
+  if (!combat.onDuty(id) && (drillsOnly(asOrdered(squad), id, combat.alert(), readers.calendar.tick) || (readers.has('11') && readers.of<JobsReader>('11').bandages(id)))) return 'with_wounded';
   if (combat.targetOf(id) === 0 && standsBy(readers, squad, id)) return 'standing_by';
   // 16 § Squads, the end of a stair: he waits there, whatever he was on his way to.
   if (combat.targetOf(id) === 0 && waitsAtStair(readers, squad, id, readers.calendar.tick)) return squad.stairEnd?.up === true ? 'at_foot' : 'at_head';
-  const first = squad.orders[0];
+  // 16 § Squads, a beast at one of ours: who is not armed and armored for it keeps the post, and no order is his to carry out.
+  const first = keeps(ctx, squad, id) ? undefined : squad.orders[0];
   const held = first?.kind === 'kill' ? heldBack(readers, ctx.registry, id, first.targetId) : null;
   // One it fights at hand on the way is a fight, whatever the order waits for.
   if (held !== null && first?.kind === 'kill' && (combat.targetOf(id) === 0 || combat.targetOf(id) === first.targetId)) return HELD_STATES[held.by];
   // 16 § Squads, giving ground: one whose post is under a fire the squad cannot answer.
   if (squad.cover?.tiles.some(([m, at, tile]) => m === id && at !== tile) === true) return 'in_cover';
-  if (combat.targetOf(id) !== 0) return 'fighting';
+  if (combat.targetOf(id) !== 0) return clubs(readers, ctx.registry, id, combat.targetOf(id)) ? 'clubbing' : 'fighting';
   // 16 § Squads, to a comrade: on the way to one of the hall who is fought, or too few to go.
   const aid = combat.aidOf(id);
   if (aid !== null) return aid.few ? 'too_few' : 'to_comrade';
@@ -296,7 +299,7 @@ export function squadStatus(ctx: PanelContext, squad: SquadWithId): { readonly t
   const name = (id: EntityId): string => shortDwarfName(ctx.readers.entities.get(id, C.Creature)?.name ?? '');
   const parts = SQUAD_STATES.filter((state) => counts.has(state)).map((state) => {
     const ids = counts.get(state) ?? [];
-    return strings.get(`ui.military.now.${state}`, { n: ids.length, names: ids.map(name).join(', '), who: state === 'carrying' ? name(carriedHome(ctx, squad, ids[0] as EntityId))
+    return strings.get(`ui.military.now.${state}${state === 'clubbing' && ids.length === 1 ? '_one' : ''}`, { n: ids.length, names: ids.map(name).join(', '), ...(state === 'clubbing' ? { weapons: clubWords(ctx.readers, ctx.registry, strings, ids) } : {}), who: state === 'carrying' ? name(carriedHome(ctx, squad, ids[0] as EntityId))
       : state === 'to_comrade' || state === 'too_few' ? name(ctx.readers.of<CombatReader>('16').aidOf(ids[0] as EntityId)?.who ?? 0) : name(squad.standBy?.memberId ?? 0) });
   });
   const list = parts.join(' · ');
@@ -348,7 +351,7 @@ function strengthText(ctx: PanelContext, id: EntityId): string {
  * goblin captain and 2 more; follow: Liv H."; '' with neither. A target gone from the map is not
  * named (16 drops its order).
  */
-export function squadOrdersText(ctx: PanelContext, squad: Pick<SquadWithId, 'orders'> & Partial<Pick<SquadWithId, 'members' | 'mode' | 'modeBefore'>>): string {
+export function squadOrdersText(ctx: PanelContext, squad: Pick<SquadWithId, 'orders' | 'stance'> & Partial<Pick<SquadWithId, 'members' | 'mode' | 'modeBefore'>>): string {
   const alive = (id: EntityId): boolean => ctx.readers.entities.alive(id) && ctx.readers.entities.get(id, C.Creature) !== undefined;
   const kills = squad.orders.flatMap((o) => (o.kind === 'kill' && alive(o.targetId) ? [o.targetId] : []));
   const follow = squad.orders.flatMap((o) => (o.kind === 'follow' && alive(o.dwarfId) ? [o.dwarfId] : []));
@@ -358,7 +361,11 @@ export function squadOrdersText(ctx: PanelContext, squad: Pick<SquadWithId, 'ord
     const c = ctx.readers.entities.get(first, C.Creature);
     const target = creatureWords(ctx.strings, ctx.registry, c?.name, c?.species);
     const kill = kills.length === 1 ? ctx.strings.get('ui.military.orders_kill', { target }) : ctx.strings.get('ui.military.orders_kill_more', { target, n: kills.length - 1 });
-    parts.push(killGoers(ctx, squad.members ?? [], kill, squad.mode === undefined || calledForKill(ctx, { ...squad, mode: squad.mode })));
+    // § Squads, a beast at one of ours: who is not armed and armored for it keeps the post, until he goes for one he sees himself.
+    const combat = ctx.readers.has('16') ? ctx.readers.of<CombatReader>('16') : null;
+    const stay = (squad.members ?? []).filter((id) => !isDown(ctx, id) && keeps(ctx, squad, id) && !kills.includes(combat?.targetOf(id) ?? 0)).length;
+    parts.push(stay > 0 ? ctx.strings.get('ui.military.kill_with', { orders: kill, list: ctx.strings.get('ui.military.kill_part_post', { n: stay }) })
+      : killGoers(ctx, squad.members ?? [], kill, squad.mode === undefined || calledForKill(ctx, { ...squad, mode: squad.mode })));
   }
   const whom = follow[follow.length - 1];
   if (whom !== undefined) parts.push(ctx.strings.get('ui.military.orders_follow', { dwarf: shortDwarfName(ctx.readers.entities.get(whom, C.Creature)?.name ?? '') }));
@@ -391,6 +398,11 @@ function killGoers(ctx: PanelContext, members: readonly EntityId[], kill: string
   if (unarmed > 0) parts.push(ctx.strings.get(called ? 'ui.military.kill_part_stay' : 'ui.military.kill_part_too', { n: unarmed }));
   for (const d of outOfAmmo(ctx, up)) parts.push(ctx.strings.get('ui.military.no_ammo', { ammo: ammoWord(ctx.registry, d.ammo), names: short(d.ids) }));
   return ctx.strings.get('ui.military.kill_with', { orders: kill, list: parts.join('; ') });
+}
+
+/** 16 § Squads, a beast at one of ours: whether a member keeps the post while the rest of his squad is out for it. */
+function keeps(ctx: PanelContext, squad: Pick<SquadWithId, 'orders' | 'stance'>, id: EntityId): boolean {
+  return keepsPost(ctx.readers.entities as unknown as EntityStore, ctx.registry, ctx.readers, squad, id);
 }
 
 /** Those a squad's kill order sends: whoever is up, and of a squad called from work the armed alone (16 § Squads). */
@@ -1291,7 +1303,7 @@ export function drawMilitaryPanel(
   const cloth = shelterCloth(ctx.readers);
   if (cloth !== 'inside') {
     const doors = alertDoors(ctx.readers);
-    const key = `ui.military.cloth.${cloth === 'none' ? 'none' : doors === 'none' ? 'away' : doors === 'held' ? 'shut_out' : 'outside'}`;
+    const key = `ui.military.cloth.${cloth === 'none' ? 'none' : doors === 'none' ? 'away' : doors === 'held' && currentAlert !== 'calm' ? 'shut_out' : 'outside'}`;
     for (const line of wrapHang(ctx.strings.get(key), width, 2)) {
       label(s, col, row, line, { fg: currentAlert === 'calm' ? t.dim : t.alert, width });
       row += 1;
@@ -1545,6 +1557,11 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
       label(s, col, row, part, { fg: t.alert, width });
       row += 1;
     }
+  }
+  // 16 § Squads: archers with nobody before them strike with their bows once a foe is at hand.
+  if (!panel.settingStation && archersAlone(ctx.readers, ctx.registry, squad, ctx.readers.of<CombatReader>('16').squads())) for (const part of wrapHang(ctx.strings.get('ui.military.archers_alone'), width, 2)) {
+    label(s, col, row, part, { fg: t.dim, width });
+    row += 1;
   }
 
   // Patrol line

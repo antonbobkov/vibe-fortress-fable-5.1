@@ -93,15 +93,8 @@ export class ShutOutWatch {
     const combat = readers.of<CombatReader>('16');
     const hurt = [...new Set(events.flatMap((event) => (event.type === 'PatientAdmitted' ? [Number(event['id'])] : [])))]
       .filter((id) => !this.bled.has(id) && readers.entities.alive(id) && (this.told.has(id) || combat.onDuty(id))).sort((a, b) => a - b);
-    const home = hurt.length === 0 ? null : homeOf(readers);
-    if (home === null) return null;
-    const inside = homeLabels(readers, home.footprint);
-    if (inside.size === 0) return null;
-    const buildings = readers.of<BuildingsReader>('14');
-    const shut = ['door', 'hatch', 'bridge', 'floodgate'].flatMap((tag) => buildings.byTag(tag)).flatMap((id) =>
-      closingOf({ id, state: buildings.mechanismState(id) }, 'BuildingStateChanged', readers) ?? []);
-    if (shut.length === 0) return null;
-    const parted = partedFrom(readers, inside, shut);
+    const parted = hurt.length === 0 ? null : partedNow(readers);
+    if (parted === null) return null;
     const ways = hurt.flatMap((id) => {
       const closers = parted.get(labelOf(readers, id));
       return closers === undefined ? [] : [{ id, closers }];
@@ -163,6 +156,24 @@ export class ShutOutWatch {
       }, empty,
     };
   }
+}
+
+/** The labels that a door, a hatch, a bridge or a floodgate that is shut now parts from home's, each with the closings on the way; null for none. */
+function partedNow(readers: ReaderSet): Map<number, readonly Closing[]> | null {
+  const home = homeOf(readers);
+  const inside = home === null ? null : homeLabels(readers, home.footprint);
+  if (inside === null || inside.size === 0) return null;
+  const buildings = readers.of<BuildingsReader>('14');
+  const shut = ['door', 'hatch', 'bridge', 'floodgate'].flatMap((tag) => buildings.byTag(tag)).flatMap((id) =>
+    closingOf({ id, state: buildings.mechanismState(id) }, 'BuildingStateChanged', readers) ?? []);
+  return shut.length === 0 ? null : partedFrom(readers, inside, shut);
+}
+
+/** What is shut now between a dwarf and home, the one of several that the player opens most easily; null when he has a way home, or nothing that opens is what parts him. */
+export function shutBeforeHome(readers: ReaderSet, id: EntityId): Closing | null {
+  if (!readers.has('pathing') || !readers.has('14')) return null;
+  const closers = partedNow(readers)?.get(labelOf(readers, id)) ?? [];
+  return ORDER.flatMap((by) => closers.filter((c) => c.by === by))[0] ?? null;
 }
 
 /** Whether they all stand within `SHUT_OUT_NEAR_TILES` of the first. */

@@ -744,8 +744,10 @@ export class BuildingPanel {
     const material = ctx.registry.table<{ id: string; name: string }>('materials').byIndex(view.material)?.name ?? '';
     const doomed = view.settings['deconstruct'] === true;
     const state = s.get(doomed ? 'ui.building.state.doomed' : view.settings['cold'] !== undefined ? 'ui.building.state.cold' : `ui.building.state.${view.state}`);
+    // A floodgate has no list of modes: whether it is open stands after what it is.
+    const gate = tags.includes('floodgate') && view.state === 'built' ? s.get(`ui.building.state.${reader.mechanismState(this.id)}`) : '';
     out.push({ id: 'title', text: name, tone: 'value', icon: buildingIcon(ctx.registry, view.typeId) });
-    out.push({ id: 'state', text: material === '' ? state : `${capitalize(material)} · ${state}`, tone: view.state === 'built' && !doomed ? 'text' : 'alert' });
+    out.push({ id: 'state', text: [capitalize(material), state, gate].filter((part) => part !== '').join(' · '), tone: view.state === 'built' && !doomed ? 'text' : 'alert' });
     if (view.state === 'ruined') {
       // 14 § Carry the hearth: the old hearth after the fire has gone, or the new one before it has come.
       const cold = view.settings['cold'];
@@ -787,11 +789,19 @@ export class BuildingPanel {
       } else if (current === 'lock_on_alert') {
         out.push({ id: 'alert', text: s.get(reader.mechanismState(this.id) === 'locked' ? 'ui.building.alert_locked' : 'ui.building.alert_open'), tone: 'dim' });
       }
+      // 14 § Doors and hatches, breaking: what its material does in a siege.
+      if (tags.includes('door')) {
+        const cls = ctx.registry.table<{ id: string; class?: string }>('materials').byIndex(view.material)?.class ?? '';
+        out.push({ id: 'ram', text: s.get(`ui.building.ram.${cls === 'wood' || cls === 'bone' ? 'wood' : cls === 'metal' ? 'metal' : 'stone'}`), tone: 'dim' });
+      }
       out.push({ id: 'modes', text: s.get('ui.building.modes'), tone: 'key' });
       for (const mode of modes) {
         out.push({ id: `mode:${mode}`, text: `${mode === current ? '●' : '○'} ${s.get(`ui.building.mode.${mode}`)}`, run: () => void this.setMode(ctx, mode), help: s.get(`ui.building.mode_help.${tags.includes('hatch') && mode === 'open' ? 'hatch_open' : mode}`) });
       }
     }
+    // 04 § Player-facing behavior: a door holds no water, and how long an open gate makes a field and not a lake.
+    if (tags.includes('door')) out.push({ id: 'door_water', text: s.get('ui.building.door_water'), tone: 'dim' });
+    if (tags.includes('floodgate')) out.push({ id: 'gate_water', text: s.get('ui.building.gate_water'), tone: 'dim' });
     if (tags.includes('lever')) {
       out.push({ id: 'lever', text: s.get('ui.building.lever_state', { state: s.get(`ui.building.state.${view.toggled ? 'on' : 'off'}`) }) });
       out.push({ id: 'pull', text: key('y', s.get('ui.building.pull_caption')), key: 'y', run: () => void this.pull(ctx), help: s.get('ui.building.pull_help') });

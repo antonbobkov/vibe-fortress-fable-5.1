@@ -153,6 +153,9 @@ export interface TreeState {
   readonly expanded: Set<string>;
 }
 
+/** The cells a row's name should have after its indent and arrow: a list where a deep row has fewer steps in by one cell a level. */
+const NAME_CELLS_MIN = 8;
+
 /**
  * Draw the rows: `▸`/`▾` (expandable) and the name, then the `[■]` box; a click on the box toggles,
  * a click on the name expands. `extra` adds a right-hand text per row (counts, values).
@@ -171,6 +174,11 @@ export function tree(
   if (state.selected < state.scroll) state.scroll = state.selected;
   if (state.selected >= state.scroll + rect.rows) state.scroll = state.selected - rect.rows + 1;
   state.scroll = Math.max(0, Math.min(Math.max(0, rows.length - rect.rows), state.scroll));
+  const fixed = Math.max(4, Math.min(rect.cols - 6, 18));
+  // The right-hand text (a count, a value) is a fact: it takes the cells it needs, and the name gives them up.
+  const nameCells = (right: string): number => Math.max(4, Math.min(fixed, rect.cols - (checked !== null ? 4 : 0) - Array.from(right).length));
+  // Deep in a list with boxes and values two cells a level leave a name two letters ("tu»"): such a list steps in by one.
+  const step = checked !== null && rows.some(({ node, depth }) => depth > 2 && nameCells(extra?.(node) ?? '') - 1 - 2 * depth - 2 < NAME_CELLS_MIN) ? ' ' : '  ';
   for (let r = 0; r < rect.rows; r += 1) {
     const index = state.scroll + r;
     const row = rect.row + r;
@@ -179,11 +187,9 @@ export function tree(
     if (item === undefined) continue;
     const n = item.node;
     const arrow = !openable(n) ? ' ' : state.expanded.has(n.id) ? '▾' : '▸';
-    // The right-hand text (a count, a value) is a fact: it takes the cells it needs, and the name gives them up.
     const right = extra === undefined ? '' : extra(n);
-    const fixed = Math.max(4, Math.min(rect.cols - 6, 18));
-    const nameWidth = Math.max(4, Math.min(fixed, rect.cols - (checked !== null ? 4 : 0) - Array.from(right).length));
-    const indent = `${'  '.repeat(item.depth)}${arrow} `;
+    const nameWidth = nameCells(right);
+    const indent = `${step.repeat(item.depth)}${arrow} `;
     const head = n.short !== undefined && Array.from(indent + n.name).length > nameWidth ? indent + n.short : indent + n.name;
     // Graphics mode: with `markChecked`, a row checked in whole or in part is ticked (the depot picker's picks).
     const ticked = handlers.markChecked === true && checked !== null && checked(n) !== 'none';

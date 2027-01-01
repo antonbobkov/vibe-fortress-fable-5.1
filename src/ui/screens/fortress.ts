@@ -95,6 +95,7 @@ import { drawPastureChoice, moveAllGrazers, PastureChoice, pastureFootText, past
 import type { ItemFilter, ItemsReader } from '@systems/items';
 import { drawLogPanel, drawLogStrip, filterLines, LogView, matchLines, type LogFilter } from '../panels/log';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
+import { stairColumn } from '../stair-column';
 import { markHoverPicture, markStatusRow1, speedText, statusDate, statusFields, statusRight, statusRow1, statusFieldSpacing, statusPanelStrip, statusShort, type Speed } from '../status';
 import { NotificationFeed } from '../graphical/feed';
 import { RaidBanner, type BannerScene } from '../graphical/banner';
@@ -112,6 +113,7 @@ import { resetFortressState, type UiState } from '../ui-state';
 import { treeLanding } from '../bridge-landing';
 import { captionButtons, captionHits, drawTooltip, editText, keyCells, label, labelRow, scrollKey, typedChar, wrapHang } from '../widgets';
 import { blockedText, buildingName, commandFocus, dwarvesReach, lockedBetween, pluralName, rejectionText, speciesPlural, unreachableFrom, whimOrder, whimPlaceItem, whimPlaceTile, zoneName, zoneEditorMessage } from '../messages';
+import { willUse } from '../will-use';
 
 /** The panels the UI draws itself (24 § Panels: `designate` (03), `log`, `look`), by id and hotkey. */
 const UI_PANEL_KEYS: readonly (readonly [id: string, hotkey: string])[] = [
@@ -2316,11 +2318,18 @@ export class FortressScreen implements Screen {
         const d = boxLevels(a, b);
         // 11 § Concepts: the priority says which end of the scale it is at, "2 (urgent)".
         const priority = priorityWithWord(s, this.tool.priority);
-        return this.boxBesideWater(d > 1 ? s.get('ui.status.drag_box', { tool: name, w, h, d, n: w * h * d, priority })
+        const box = this.boxBesideWater(d > 1 ? s.get('ui.status.drag_box', { tool: name, w, h, d, n: w * h * d, priority })
           : s.get('ui.status.drag', { tool: name, w, h, n: w * h, priority }), a, b);
+        const shaft = w * h === 1 ? this.stairsEndInAir(a, b) : '';
+        return shaft === '' ? box : `${shaft} · ${box}`;
       }
       if (this.tool.kind === 'traffic') return s.get('ui.status.tool_mode', { tool: name, mode: s.get(`ui.tool.traffic.${this.tool.traffic}`) });
       const text = s.get('ui.status.tool', { tool: name, priority: priorityWithWord(s, this.tool.priority) });
+      // 24 § Input model, The way down: what lies under the tile the stairs would start on.
+      const from = this.tool.kind === 'stairs' && !this.tool.clearing ? this.aimPoint() : null;
+      const column = from === null || !this.host.readers.map.inBounds(from.x, from.y, from.z) ? ''
+        : [stairColumn(this.host.readers.map, this.host.registry, s, from.x, from.y, from.z), this.stairsEndInAir(from, from)].filter((part) => part !== '').join(' ');
+      if (column !== '') return `${column} · ${text}`;
       // 24 § Input model, Powder past a fire: said of the tile under the pointer, where a charge can be laid.
       const p = this.tool.kind === 'blast' ? this.aimPoint() : null;
       const at = p === null ? undefined : this.chargeTile(p);
@@ -2358,6 +2367,14 @@ export class FortressScreen implements Screen {
       return strip === '' ? line : `${line}  ${strip}`;
     }
     return statusPanelStrip(s, cols);
+  }
+
+  /** 24 § Input model, The way down: where the shaft from one corner to the other would end over open air, said before the click; '' when it would not. */
+  private stairsEndInAir(a: TilePoint, b: TilePoint): string {
+    const map = this.host.readers.map;
+    if (this.tool.kind !== 'stairs' || this.tool.clearing) return '';
+    const over = stairOverAir(map, this.tool.plan({ map, precondition: (i, kind) => this.host.precondition(i, kind) }, a, b).commands);
+    return over < 0 ? '' : this.strings.get('ui.status.stairs_here_over_air', { z: map.unpack(over).z - 1 });
   }
 
   /**
@@ -3155,9 +3172,9 @@ export class FortressScreen implements Screen {
   }
 
   /**
-   * A left click with no tool and no panel picking (24 § Inspection, the click ladder): the creature
-   * the map shows there, else the loose item, else the tile list for a crowd, else the building's
-   * panel, else the zone's inspector, else the bare tile. A second click on the tile whose one
+   * A left click with no tool and no panel picking (24 § Inspection, the click ladder): a trade depot,
+   * whoever stands on it, else the creature the map shows there, else the loose item, else the tile
+   * list for a crowd, else the building's panel, else the zone's inspector, else the bare tile. A second click on the tile whose one
    * creature or one item is open lists the tile.
    */
   private clickLook(at: TilePoint, onPress = false): void {
@@ -3758,6 +3775,12 @@ export class FortressScreen implements Screen {
     return true;
   }
 
+  /** "Door placed" with what it will be made of, when that is known and none waits for its goods: "Door placed: pine". */
+  private placedOf(text: string, commands: readonly Command[]): string {
+    const material = willUse(this.ctx, this.build.current(this.ctx), commands);
+    return material === '' ? text : this.strings.get('ui.status.build_placed_of', { text, material });
+  }
+
   /** Place the build tool's building at a point ("Placing keeps the tool active until `Esc`"); null also while it asks first. */
   place(p: TilePoint, asked = false): Command | null {
     const ctx = this.ctx;
@@ -3769,7 +3792,7 @@ export class FortressScreen implements Screen {
       if (ghost?.reason === null) {
         this.build.placed(ctx, 1);
         const stock = this.stockText(0);
-        let text = this.strings.get('ui.status.build_placed_one', { tool: this.build.name(ctx) });
+        let text = this.placedOf(this.strings.get('ui.status.build_placed_one', { tool: this.build.name(ctx) }), stock === '' ? [cmd] : []);
         // 20 § Movement step 6: a depot placed where a caravan cannot come from its edge says so, in the log too.
         const depot = this.build.current(ctx)?.tags.includes('depot') === true;
         const who = depot ? unreachableFrom(ctx, ghost.tiles) : '';
@@ -3863,7 +3886,7 @@ export class FortressScreen implements Screen {
     const tool = this.build.name(ctx);
     const rule = plan.rules.slice(0, 2).join(', ');
     const n = commands.length;
-    let text = plan.blocked === 0 ? s.get('ui.status.build_placed', { tool, n })
+    let text = plan.blocked === 0 ? this.placedOf(s.get('ui.status.build_placed', { tool, n }), commands)
       : n === 0 ? s.get('ui.status.build_none', { tool, blocked: plan.blocked, rule })
       : s.get(plan.blocked === 1 ? 'ui.status.build_skipped_one' : 'ui.status.build_skipped', { tool, n, blocked: plan.blocked, rule });
     const landing = this.bridgeTree(plan.ok);
@@ -4119,7 +4142,7 @@ export class FortressScreen implements Screen {
     // 24 § Input model: a stair that ends over open air has no way on down, and says so after the count.
     const overAir = this.tool.kind === 'stairs' && !this.tool.clearing ? stairOverAir(map, commands) : -1;
     if (overAir >= 0) {
-      const text = this.strings.get('ui.status.stairs_over_air', { z: map.unpack(overAir).z });
+      const text = this.strings.get('ui.status.stairs_over_air', { z: map.unpack(overAir).z - 1 });
       this.notice(said === null ? text : `${said} ${text}`);
       this.log.append('note', text, this.host.readers.calendar.tick, overAir);
     }
@@ -4144,7 +4167,10 @@ export class FortressScreen implements Screen {
     const marked = tilesOf(['Designate', 'DesignateHarvest']);
     const cleared = marksOn(this.ctx, tilesOf(['UndoDesignation']));
     const traffic = tilesOf(['SetTraffic']);
-    if (marked.length > 0) this.history.add({ kind: 'marks', name, tiles: marked, tick });
+    if (marked.length > 0) {
+      const over = marksOn(this.ctx, marked);
+      this.history.add({ kind: 'marks', name, tiles: marked, tick, ...(over.length > 0 ? { over } : {}) });
+    }
     if (cleared.length > 0) this.history.add({ kind: 'cleared', marks: cleared });
     if (traffic.length > 0) this.history.add({ kind: 'traffic', name, were: trafficOn(this.ctx, traffic) });
     for (const c of commands) this.host.submit(c);
@@ -5287,7 +5313,7 @@ export class FortressScreen implements Screen {
             this.animals.trainChoice.selected = this.animals.trainChoice.selected === 0 ? 1 : 0;
             return true;
           }
-          if (k === 'Enter') return submit(this.animals.finishTrain());
+          if (k === 'Enter') return submit(this.animals.finishTrain(ctx));
           if (k === 'Backspace' || k === 'Esc' || k === 'Escape') {
             this.animals.trainChoice = null;
             return true;

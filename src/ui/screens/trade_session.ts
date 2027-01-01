@@ -460,8 +460,9 @@ export class TradeSessionScreen implements Screen {
         label(surface, col, below, this.strings.get('ui.trade.more_on_way', { n: hauls }), { fg: t.dim, width });
       } else if (side === 'fortress' && rows.length === 0) {
         // 20 § The session: nothing of ours is there; what to do, and how long there is for it.
-        const days = trade.activeCaravan()?.daysRemaining ?? 0;
-        const taken = wrapLabel(surface, col, 4, this.strings.get(days > 1 ? 'ui.trade.nothing_here' : 'ui.trade.nothing_here_last', { days }), { fg: t.dim, width, relabel: ['trade_session', 'panel'] });
+        const caravan = trade.activeCaravan();
+        const days = caravan?.daysRemaining ?? 0;
+        const taken = wrapLabel(surface, col, 4, this.strings.get(caravan?.held === true ? 'ui.trade.nothing_here_held' : days > 1 ? 'ui.trade.nothing_here' : 'ui.trade.nothing_here_last', { days }), { fg: t.dim, width, relabel: ['trade_session', 'panel'] });
         surface.hit({ col, row: 4, cols: width, rows: taken }, () => this.moveGoods());
       }
       for (let i = state.scroll; i < Math.min(rows.length, state.scroll + shown); i += 1) {

@@ -574,9 +574,14 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
   if (omenOnly(ctx.readers, ctx.readers.calendar.tick)) row += wrapLabel(s, col, row, ctx.strings.get('ui.threats.omen'), { fg: t.alert, width, indent: 2, maxRows: rect.row + rect.rows - row, keys: false });
 
   // In a quiet region the line under the renown has said what is owed.
+  // Of the quiet after a siege and the one a camp taken bought, the longer is told; neither while a raid is on its way or here
+  // all the same, nor the first while a siege is.
+  const about = new Set([...(threats?.coming() ?? []).map((c) => c.kind), ...(threats?.activeParties() ?? []).map((id) => ctx.readers.entities.get(id, C.Party)?.purpose)]);
+  const resting = answer?.rest !== undefined && answer.rest > (answer.lull?.until ?? 0);
   const answered: [string, typeof t.alert][] = [
     ...(quiet ? [] : owed).map((o): [string, typeof t.alert] => [ctx.strings.get('ui.threats.owed', o), t.alert]),
-    ...(answer?.lull === undefined ? [] : [[ctx.strings.get('ui.threats.lull', { place: placeWords(ctx, answer.lull.place), date: dayWords(answer.lull.until) }), t.good] as [string, typeof t.alert]]),
+    ...(answer?.lull === undefined || resting || about.has('raid') ? [] : [[ctx.strings.get('ui.threats.lull', { place: placeWords(ctx, answer.lull.place), date: dayWords(answer.lull.until) }), t.good] as [string, typeof t.alert]]),
+    ...(!resting || about.has('raid') || about.has('siege') ? [] : [[ctx.strings.get('ui.threats.rest', { date: dayWords(answer?.rest ?? 0) }), t.good] as [string, typeof t.alert]]),
   ];
   for (const [text, fg] of answered) {
     for (const part of wrapHang(text, width, 2)) {

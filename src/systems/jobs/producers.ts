@@ -55,6 +55,12 @@ export interface ItemSource {
   findItems(filter: ItemFilter, n: number, from: TileIndex, allowed?: (tile: TileIndex) => boolean): EntityId[];
   /** Craft inputs count units even when several units share a stack. */
   findUnits?(filter: ItemFilter, n: number, from: TileIndex, split?: boolean, allowed?: (tile: TileIndex) => boolean): EntityId[];
+  /** The searches a build of any material makes, one after another until one finds enough: of a finished piece the cheapest stuff first, metal last (14 § Placement 2). */
+  cheapestFirst?(filter: ItemFilter): readonly ItemFilter[];
+  /** Whether a filter of a build's input takes any material. */
+  takesAny?(filter: ItemFilter): boolean;
+  /** Whether it asks for a finished piece (a door, a barrel), not for stone, wood, metal or cloth. */
+  asksForPiece?(filter: ItemFilter): boolean;
   /** Whether `findItems` (or, with `units`, `findUnits` unsplit) finds `n` on the tiles of `area` that `allowed` takes, without a search of the whole stock (T-1796). */
   foundWithin?(filter: ItemFilter, n: number, units: boolean, from: TileIndex, area: ReadonlySet<TileIndex>, allowed?: (tile: TileIndex) => boolean): boolean;
   /** No fewer units than `findItems` or `findUnits` could find under the filter from anywhere (13 `reservableUnits`); Infinity when unknown. */

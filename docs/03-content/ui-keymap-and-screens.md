@@ -701,6 +701,7 @@ The offer of raiders shut in on their way home, in the Threats panel (18 § Part
 | arrows | move the cursor (`Shift`: 8) |
 | `f` | filter panel |
 | `n` | next region the filter keeps |
+| `o` | only the land under the filter's cursor |
 | `Enter` | embark on the region |
 | `?` | biome legend |
 | `+` `=` `-` | adjust the selected filter |
@@ -752,7 +753,7 @@ The mouse is not rebindable; § Mouse lists its gestures.
 
 | Gesture | With no tool | With a tool |
 |---|---|---|
-| Left click | open what the map shows there (24 § Inspection): a creature's view, else a loose item's view, else the tile list for a crowd, else a building's panel, else a zone's inspector, else the tile list; a second click on an open creature or item lists its tile; in a creature's or an item's view, a click on a name opens what it names; in graphics mode, on the minimap: centre the view on the tile (held and dragged, the view follows the pointer over it), and on the level gauge's ▲, ▼ or track: a level up or down (24 § Graphical interface) | a designation tool: the first corner of its box, then the opposite corner, which designates (the box may span the levels between) / a zone: one tile / place building; the minimap and the level gauge as with no tool |
+| Left click | open what the map shows there (24 § Inspection): a trade depot's panel, else a creature's view, else the panel of a door, hatch, lever, plate, floodgate, trap or workshop, else a loose item's view, else the tile list for a crowd, else a building's panel, else a zone's inspector, else the tile list; a second click on an open creature or item lists its tile; in a creature's or an item's view, a click on a name opens what it names; in graphics mode, on the minimap: centre the view on the tile (held and dragged, the view follows the pointer over it), and on the level gauge's ▲, ▼ or track: a level up or down (24 § Graphical interface) | a designation tool: the first corner of its box, then the opposite corner, which designates (the box may span the levels between) / a zone: one tile / place building; the minimap and the level gauge as with no tool |
 | Left drag | select a rectangle (then `Delete`, `[f]` forbid, `[d]` dump, `[t]` move to depot); in graphics mode it pans, and `Shift` + left drag selects | designate a box on one level / draw zone rectangle |
 | Right click | the tile list: everything the map shows on the tile | cancel the tool |
 | Wheel | z-level on the map: up goes down a level and down goes up a level, or the other way round with Settings' `Wheel up goes` (§ Settings); over the sidebar, scrolls the list under the pointer three rows a notch and never changes the level | same |
@@ -936,6 +937,8 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.unburied.order` | "{n\|dead dwarf waits\|dead wait} for burial and no coffin is free or in stock: [o] order coffins, or set {tomb}'s coffins ready [z]." |
 | `announce.unburied.order_no_tomb` | "{n\|dead dwarf waits\|dead wait} for burial and no coffin is free or in stock: [o] order coffins, and zone a tomb [z] to keep them ready." |
 | `announce.unburied.few_order` | "{n\|dead dwarf waits\|dead wait} for burial, only {free\|coffin is\|coffins are} free and none in stock: [o] order {more} more." |
+| `announce.unburied.placed` | "{n\|dead dwarf waits\|dead wait} for burial: {placed\|coffin is\|coffins are} placed and not built yet." |
+| `announce.unburied.ordered` | "{n\|dead dwarf waits\|dead wait} for burial: {ordered\|coffin is\|coffins are} on order. Build [b > Furniture] sets each in a tomb when it is made." |
 | `announce.unburied.tomb_full` | "{n\|dead dwarf waits\|dead wait} for burial: {tomb} is full. Zone another tomb [z]." |
 | `announce.unburied.tombs_full` | "{n\|dead dwarf waits\|dead wait} for burial: every tomb is full. Zone another tomb [z]." |
 | `announce.unburied.unreachable` | "{n\|dead dwarf waits\|dead wait} for burial: {who} {far\|!lies\|!lie} where no one can reach ({x},{y},z{z})." |
@@ -1082,7 +1085,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_breach` | first cavern a walker can enter (`CavernBreached` with `open`, or `CavernOpened`; 03 § Discovery) | "A cavern lies open to the fortress, and what lives there can walk in. Wall the opening off [b > Constructions] or hang a door in it set to Lock on alert." |
 | `hint_panel_letters` | a panel's own letter acts where that letter also opens a panel (§ Panels) | "Inside a panel its own letters come first. Esc, then a letter, opens another panel." |
 | `hint_paused` | the first designation, zone, building or work order made while the fortress is paused and has not run since it was entered (embarked or loaded); not while the tutorial runs | "Time is paused, so nothing happens yet. [Space] runs the fortress, [+] and [-] change the speed." |
-| `hint_water` | the first dig, channel, ramp or stair marked beside deep water (24 § Input model, Beside deep water) | "Water runs along its own level for some twenty to thirty tiles and stops. With full water above it, it runs to the end of the tunnel. [?] Later says how deep to dig, and how to shut it." |
+| `hint_water` | the first dig, channel, ramp or stair marked beside deep water (24 § Input model, Beside deep water) | "Water runs along its own level for some twenty to thirty tiles and stops. With full water above it, it runs to the end of the tunnel. A door does not hold it; a floodgate does. [?] Later says how deep to dig, and how to shut it." |
 | `hint_mood` | the first miserable line of the fortress, after it (`MoodTierChanged`) | "A miserable dwarf works slower and may sulk. The Mood panel [e] says what helps." |
 | `hint_quality` | the first item of fine quality or better made in the fortress by a maker not Legendary in its recipe's skill (`ItemCrafted`), naming its maker and the item | "{dwarf} made {what}. Quality comes from skill: a dwarf who works one craft gets better at it, and from Master (18) can make a masterwork. Give a workshop one worker [w]." |
 | `hint_cap` | the living dwarves of the fortress reach its population cap (21), hourly | "The fortress has reached its population cap: [p] raises it. The idle wait in the hearth hall. For more to do, put a squad on Train [m], dig down to the caverns and what the deep holds, or build a runeforge [b > Workshops] for runecraft." |
@@ -1108,6 +1111,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_shallow_farm` | a farm plot in the dark lies where a clear winter night is under what every cave crop bears (2°C) | "A cave farm so near the surface stands still in winter: under 2°C nothing grows. Three levels down it stays warm all year, and a farm there needs soil, or mud from water let in." |
 | `hint_no_room` | DayPassed: at least ROOM_WAIT_IDLE dwarves idle and ROOM_WAIT_THINGS things lying about (fewer in a small hall, 11 § Hauling) that every stockpile taking them has no room for, naming the kinds with the most | "{idle} dwarves are idle, and {things} things lie about for want of room (most: {kinds}). Every stockpile that takes them is full. Lay another [z], or let one have bins: a bin holds many things on one tile." |
 | `hint_thief` | first `ThiefEscaped` of a thief (not of raiders or bandits), after its line | "Thieves take what lies outside first: at the depot, or where somebody fell. Bring it in, or keep a war dog beside it. A dwarf sees a thief only 6 tiles off, a war dog 10." |
+| `hint_dry_land` | from day 6 of the first spring to the end of its summer, on a site with few trees (02 § Site summary: none, or about fewer than 100); `{shore}` is "The sea is good to drink and full of fish. " (`ui.hint.dry_land_shore`) on a coast, else nothing | "Few trees grow here. {shore}Ask the caravans for logs in [c]. The first cavern has trees, soil and water." |
 
 `hint_starving`'s `{food}` is what the fortress could eat now, read when the hint shows, as clauses joined by "; " in this order and only those that hold (`ui.starving_hint.*`, § Announcement strings):
 

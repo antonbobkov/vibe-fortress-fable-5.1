@@ -33,6 +33,24 @@
 
 Two of the suggestions differ from the own picks above: 3 and 4, once seen in the picture.
 
+## Seen again in play-test 74
+
+Two years and three quarters in ASCII alone ([the report](../../reports/audits/2027-01-01-playtest-74.md)). What I was unsure of, each at the first sight:
+
+| Sign | I took it for | It was |
+|---|---|---|
+| `≈` in clay red | water, later cloth | a load of earth (point 6). `≈` is water, cloth, leather and a pallet too |
+| `~` on the grass | a puddle | flax fiber |
+| a white flake on the floor | snow | rough quartz |
+| `+` in a row of `+` | more smooth floor | a closed door. A smooth floor has the door's sign; the door is found only by the gap in the wall |
+| `+` in gray | a door of stone | a door that is planned |
+| `♣` | trees to be cut | bramble bushes; maple and oak have it too, and the legend gives a shrub as `"` |
+| nothing at all | open ground | a stair under a load of earth |
+| `☼` on each engraved tile | the same picture | each has a picture of its own, which Look tells; the hearth has the sign as well |
+| `▒` in slate | a cliff | the frozen sea ([T-1932](T-1932-ascii-snow-ice-and-questions.md)) |
+
+Points 1 to 4 did not trouble me here: the land has no old battlefield, and nobody bore an artifact. New for the pick: **a closed door with a sign of its own on a smooth floor**, for instance the floor's `+` a step darker, or a door on a ground of its wood or stone. A stair should lie above loose earth.
+
 ## Done when
 
 The owner has picked from pictures, and each of the four is found at a glance in the saves named here (`h1-su9-loss` for the dead).

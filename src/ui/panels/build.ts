@@ -16,6 +16,7 @@ import { PRIORITY_DEFAULT } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import type { Rgb } from '@render/palette';
 import type { Rect } from '@render/cellbuffer';
+import { materialRank } from '@systems/buildings/any-material';
 import { buildTicksOf, inputsOf, isLamp, LAMP_BUILDING, LAMP_MATERIAL, linksItem, mayBeOfBlocks, onRuleOf, type BuildGhost, type BuildingRow } from '@systems/buildings';
 import type { StudyRow, StudyView, WorkshopsReader } from '@systems/workshops';
 import { keptDressings } from '@systems/health/supplies';
@@ -26,6 +27,7 @@ import { acceleratorLabel } from '../keymap';
 import { leaveByName, leftByName } from '@systems/items';
 import { alternativesName, unitsFor, blockedText, buildingName, cagedInStock, capitalize, finePiece, itemName, listText, sourceOf, waitingFor, withArticle, wrapHang, wrapText } from '../messages';
 import { onlyTraded } from '../workshop-cost';
+import { waitingBuilds } from '../will-use';
 import { fullCages, type FullCage } from '../full-cages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
@@ -197,6 +199,8 @@ export interface StockOffer {
   readonly caged?: boolean;
   /** Units of the input in stock now. */
   readonly have: number;
+  /** Further units in stock that other builds wait for by name; absent: none. */
+  readonly named?: number;
   /** Buildings that wait for it. */
   readonly waiting: number;
   /** The item a workshop order makes, or null when no recipe makes the input. */
@@ -261,8 +265,10 @@ export class BuildTool {
   }
   /** Units placed on this tick that the stock covers: the count does not know of them yet. */
   private tally: { tick: number; covered: number } | null = null;
+  /** The units other builds waited for by name when this tool first placed on the tick. */
+  private owed = 0;
   /** The choices of a type on a tick, and its free pieces of fine quality or better, the finest first. */
-  private cache: { key: string; materials: MaterialChoice[]; fine: readonly { readonly id: EntityId; readonly material: number }[] } | null = null;
+  private cache: { key: string; cheapest: number; /** Units of a material beyond those that builds wait for by name. */ spare: ReadonlyMap<number, number>; materials: MaterialChoice[]; fine: readonly { readonly id: EntityId; readonly material: number }[] } | null = null;
   /** The fine pieces that placements of this tick were given: no planned building names them yet. */
   private given: { tick: number; ids: Set<EntityId> } = { tick: -1, ids: new Set() };
   /** The studies the list offers, taken again on a new tick or when a study is ordered or done (a paused game's orders). */
@@ -510,6 +516,15 @@ export class BuildTool {
     return row?.tags.includes('cage') === true ? cagedInStock(ctx.readers) : this.units(ctx, match);
   }
 
+  /** Of any material, the finished pieces that other builds wait for by name are not there for one placed now (14 § Placement 2): `n` without them. */
+  private unowed(ctx: PanelContext, match: string, n: number): number {
+    const row = this.current(ctx);
+    if (row === undefined || !linksItem(row) || row.inputs[0]?.match !== match || row.tags.includes('cage') || ctx.playground !== undefined || this.material(ctx) !== 0) return n;
+    // What this tool placed on this tick is counted already ({@link covered}).
+    if (this.tally === null || this.tally.tick !== ctx.readers.calendar.tick) this.owed = Math.max(0, n - Array.from(this.cache?.spare.values() ?? []).reduce((sum, k) => sum + Math.max(0, k), 0));
+    return Math.max(0, n - this.owed);
+  }
+
   /**
    * The input the stock covers least: the fewest buildings' worth of it in stock, the first of
    * equals; undefined for a building with no counted input (none, or one per tile).
@@ -626,23 +641,29 @@ export class BuildTool {
       const full = fullCages(ctx.strings, ctx.registry, ctx.readers);
       return [{ material: 0, count: full.reduce((n, c) => n + c.count, 0) }, ...full.map((caged) => ({ material: 0, count: caged.count, caged }))];
     }
-    const key = `${row.id}:${ctx.readers.calendar.tick}`;
+    // While paused, what was placed a moment ago counts too.
+    const key = `${row.id}:${ctx.readers.calendar.tick}:${ctx.worldStamp?.() ?? ''}:${ctx.readers.entities.with(C.Building).length}`;
     if (this.cache?.key === key) return this.cache.materials;
     const types = new Set(this.inputTypes(ctx, row, false));
     const per = new Map<number, number>();
+    const spare = new Map<number, number>();
     let total = 0;
     const best = new Map<number, Item>();
     const pieces: MaterialChoice[] = [];
     // The very pieces that planned furniture is to be built of are no longer to be had.
     const named = new Set<number>();
+    let byMaterial = false;
     if (linksItem(row)) {
       for (const id of ctx.readers.entities.with(C.Building)) {
         const b = ctx.readers.entities.get(id, C.Building);
         const piece = b?.state === 'planned' || b?.state === 'constructing' ? b.settings['pieceId'] : undefined;
         if (typeof piece === 'number') named.add(piece);
+        else if (b?.state === 'planned' && Number(b.settings['materialChoice'] ?? 0) > 0) byMaterial = true;
       }
     }
     const fine: { id: EntityId; material: number; quality: number }[] = [];
+    // 14 § Placement 2, Any material: of any, the finest of the cheapest there is.
+    let cheapest = Number.POSITIVE_INFINITY;
     const but = leftByName(ctx.registry, it, { types: [...types] });
     for (const id of ctx.readers.entities.with(C.Item)) {
       const rec = it.get(id as EntityId);
@@ -654,11 +675,18 @@ export class BuildTool {
       if (rec.art !== undefined) { pieces.push({ material: rec.material, count: 1, piece: { ...rec, id: id as EntityId } }); continue; }
       per.set(rec.material, (per.get(rec.material) ?? 0) + rec.count);
       if (!but.includes(rec.material)) total += rec.count;
+      if (!named.has(id)) spare.set(rec.material, (spare.get(rec.material) ?? 0) + rec.count);
       if (rec.quality < BUILD_BEST_QUALITY || it.def(rec.type)?.quality !== true || named.has(id)) continue;
       fine.push({ id: id as EntityId, material: rec.material, quality: rec.quality });
-      for (const m of [0, rec.material]) if (rec.quality > (best.get(m)?.quality ?? -1)) best.set(m, rec);
+      if (rec.quality > (best.get(rec.material)?.quality ?? -1)) best.set(rec.material, rec);
     }
-    const finest = (m: number): { best?: Item } => { const found = best.get(m); return found === undefined ? {} : { best: found }; };
+    fine.sort((a, b) => b.quality - a.quality || a.id - b.id);
+    // What other builds are to be made of by name is left to them, the very piece and the material alike.
+    if (byMaterial) for (const w of waitingBuilds(ctx, buildings(ctx), [...types])) if (w.material !== undefined) spare.set(w.material, (spare.get(w.material) ?? 0) - 1);
+    for (const [m, n] of spare) if (n > 0) cheapest = Math.min(cheapest, materialRank(ctx.registry, m));
+    const first = fine.find((f) => materialRank(ctx.registry, f.material) === cheapest && (spare.get(f.material) ?? 0) > 0);
+    const anyBest = first === undefined ? undefined : it.get(first.id);
+    const finest = (m: number): { best?: Item } => { const found = m === 0 ? anyBest : best.get(m); return found === undefined ? {} : { best: found }; };
     const out: MaterialChoice[] = [{ material: 0, count: total, ...finest(0), ...(but.length > 0 ? { but } : {}) }];
     for (const m of Array.from(per.keys()).sort((a, b) => (per.get(b) as number) - (per.get(a) as number) || a - b)) {
       out.push({ material: m, count: per.get(m) as number, ...finest(m) });
@@ -670,7 +698,7 @@ export class BuildTool {
     }
     // The named ones first after "any": there are few, and they were made to be set up.
     if (linksItem(row)) out.splice(1, 0, ...pieces);
-    this.cache = { key, materials: out, fine: fine.sort((a, b) => b.quality - a.quality || a.id - b.id) };
+    this.cache = { key, cheapest, spare, materials: out, fine };
     return out;
   }
 
@@ -715,7 +743,7 @@ export class BuildTool {
 
   /**
    * The very piece a placement is built of (`fortress-screen.md` § Build tool): the one chosen by its
-   * name, else, of furniture, the finest free piece of the chosen material while there is one of fine
+   * name, else, of furniture, the finest free piece of the chosen material (of any: of the cheapest there are) while there is one of fine
    * quality or better. Each placement takes the next.
    */
   private takePiece(ctx: PanelContext): { pieceId?: EntityId } {
@@ -725,7 +753,7 @@ export class BuildTool {
     const tick = ctx.readers.calendar.tick;
     if (this.given.tick !== tick) this.given = { tick, ids: new Set() };
     const material = this.material(ctx);
-    const next = this.cache?.fine.find((f) => (material === 0 || f.material === material) && !this.given.ids.has(f.id));
+    const next = this.cache?.fine.find((f) => (material === 0 ? materialRank(ctx.registry, f.material) === this.cache?.cheapest && (this.cache.spare.get(f.material) ?? 0) > 0 : f.material === material) && !this.given.ids.has(f.id));
     if (next === undefined) return {};
     this.given.ids.add(next.id);
     return { pieceId: next.id };
@@ -870,7 +898,7 @@ export class BuildTool {
   /** Units of `input` the stock cannot give `n` more buildings of the current type. */
   private shortFor(ctx: PanelContext, input: { match: string; count: number }, n: number): number {
     if (input.count <= 0 || n <= 0) return 0;
-    return Math.max(0, n * input.count - Math.max(0, this.stockOf(ctx, this.current(ctx), input.match) - this.covered(ctx)));
+    return Math.max(0, n * input.count - Math.max(0, this.unowed(ctx, input.match, this.stockOf(ctx, this.current(ctx), input.match)) - this.covered(ctx)));
   }
 
   /** Record `n` buildings of the current type as placed: those the stock cannot supply wait (D-U6). */
@@ -931,7 +959,9 @@ export class BuildTool {
     // stone or blocks with none of those at hand, where the rock is (no recipe makes raw stone).
     const source = sourceOf(ctx, itemId !== null ? [itemId] : first.match.split('|'));
     const workshops = source.where || (source.count > 0 ? ctx.strings.get('ui.build.stock.a_workshop') : '');
-    return { match: first.match, have: this.units(ctx, first.match), waiting: Math.ceil(units / per), itemId, recipeId, workshops, advice: source.advice };
+    const stock = this.units(ctx, first.match);
+    const have = this.unowed(ctx, first.match, stock);
+    return { match: first.match, have, ...(stock > have ? { named: stock - have } : {}), waiting: Math.ceil(units / per), itemId, recipeId, workshops, advice: source.advice };
   }
 
   /** `n` buildings of a type were taken back: what they lacked waits for no order any more, and their tiles are free again. */
@@ -953,7 +983,10 @@ export class BuildTool {
   /** "0 doors in stock: 5 will wait", then "[o] order 5" or the workshop to build first; `key` is the Orders key. */
   offerText(ctx: PanelContext, offer: StockOffer, key: string): { stock: string; action: string } {
     const s = ctx.strings;
-    const stock = offer.caged === true ? s.get('ui.build.stock.caged', { have: offer.have, n: offer.waiting }) : s.get('ui.build.stock.short', { have: offer.have, items: alternativesName(ctx.registry, offer.match, offer.have, s), n: offer.waiting });
+    const all = offer.have + (offer.named ?? 0);
+    const stock = offer.caged === true ? s.get('ui.build.stock.caged', { have: offer.have, n: offer.waiting })
+      : offer.named !== undefined ? s.get('ui.build.stock.short_named', { have: all, items: alternativesName(ctx.registry, offer.match, all, s), named: offer.named, n: offer.waiting })
+      : s.get('ui.build.stock.short', { have: offer.have, items: alternativesName(ctx.registry, offer.match, offer.have, s), n: offer.waiting });
     if (offer.recipeId !== null) return { stock, action: s.get('ui.build.stock.order', { key, n: offer.waiting }) };
     if (offer.advice !== undefined && offer.advice !== '') return { stock, action: offer.advice };
     if (offer.itemId === null || offer.workshops === '') return { stock, action: '' };

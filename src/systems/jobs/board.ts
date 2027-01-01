@@ -1237,14 +1237,13 @@ export class JobBoard implements JobsApi, JobSink {
   }
 
   /** Whether the units an input still needs are found from `from`, as a blocked job's retry searches (labels only, nothing reserved), on the tiles `clear` allows. */
-  private inputFound(job: Job, input: JobInput, from: TileIndex, clear: ((tile: TileIndex) => boolean) | null = null): boolean {
+  private inputFound(job: Job, input: JobInput, from: TileIndex, clear: ((tile: TileIndex) => boolean) | null = null, filter: ItemFilter = this.askedFor(job, input)): boolean {
     const units = job.data['inputUnits'] === true && input.wholeItem !== true;
     const count = (id: EntityId): number => (units ? (this.items.countOf?.(id) ?? 1) : 1);
     const needed = this.inputNeeded(job, input);
     if (needed <= 0) return true;
     if (from < 0) return false;
     if (this.inputUnbounded(job, input)) return false;
-    const filter = { ...input.filter, excludeIds: [...(input.filter.excludeIds ?? []), ...input.reserved, ...input.delivered] };
     // T-1433: whether the search finds the units depends on where it starts only through the label and the pocket (it
     // takes every item it accepts before it fails, and accepts by those): within a retry pass, which moves nothing, the
     // retries of one input from one region search once.
@@ -1261,6 +1260,65 @@ export class JobBoard implements JobsApi, JobSink {
     const ok = found.reduce((sum, id) => sum + count(id), 0) >= needed;
     memo?.set(key, ok);
     return ok;
+  }
+
+  /** Whether an input is of a build that takes any material for it (14 § Placement 2). */
+  private ofAnyMaterial(job: Job, input: JobInput): boolean {
+    return this.typeId(job) === 'build' && this.items.takesAny?.(input.filter) === true;
+  }
+
+  /** What an input is searched for with: its filter, without what it has already; and of any material, without what is left to the builds that name theirs. */
+  private askedFor(job: Job, input: JobInput): ItemFilter {
+    const filter = this.stillAsked(input);
+    return this.ofAnyMaterial(job, input) ? this.leaveToNamed(job, filter) : filter;
+  }
+
+  private stillAsked(input: JobInput): ItemFilter {
+    return { ...input.filter, excludeIds: [...(input.filter.excludeIds ?? []), ...input.reserved, ...input.delivered] };
+  }
+
+  /**
+   * 14 § Placement 2, *Any material*: a filter without the pieces other builds are to be made of by name, and without a material
+   * of which there is no more than such builds still wait for. One that nobody can come to has no claim on them. Only finished
+   * pieces are left: of stone, logs, blocks and bars each build takes what it finds.
+   */
+  private leaveToNamed(job: Job, filter: ItemFilter): ItemFilter {
+    if (this.items.asksForPiece?.(filter) !== true) return filter;
+    const pieces: EntityId[] = [];
+    const owed = new Map<string, { readonly types: readonly number[]; readonly materialId: number; units: number }>();
+    const leave = ({ itemId, materialId, types }: ItemFilter, units: number): void => {
+      if (units <= 0 || types?.some((t) => filter.types?.includes(t)) !== true) return;
+      if (itemId !== undefined) pieces.push(itemId);
+      else if (materialId !== undefined) {
+        const key = `${materialId}|${types.join()}`;
+        const known = owed.get(key);
+        if (known === undefined) owed.set(key, { types, materialId, units });
+        else known.units += units;
+      }
+    };
+    // Those that wait for a tree to be felled have no job yet.
+    const unready = this.readers.has('14') ? this.readers.of<{ unreadyInputs?(): readonly { filter: ItemFilter; count: number }[] }>('14').unreadyInputs?.() ?? [] : [];
+    for (const input of unready) leave(input.filter, input.count);
+    for (const id of this.ids) {
+      const other = this.jobs.get(id) as Job;
+      if (id === job.id || this.typeId(other) !== 'build' || (other.state === 'blocked' && other.blockedReason === 'unreachable')) continue;
+      for (const input of other.inputs) {
+        if (input.filter.itemId !== undefined || input.filter.materialId !== undefined) leave(input.filter, this.inputNeeded(other, input));
+      }
+    }
+    const materials = Array.from(owed.values()).filter((o) => (this.items.reservableUnits?.({ types: o.types.slice(), materialId: o.materialId }) ?? Number.POSITIVE_INFINITY) <= o.units).map((o) => o.materialId);
+    return pieces.length === 0 && materials.length === 0 ? filter
+      : { ...filter, excludeIds: [...(filter.excludeIds ?? []), ...pieces], excludeMaterialIds: [...(filter.excludeMaterialIds ?? []), ...materials] };
+  }
+
+  /** `jobs.leftToNamed(id)`: whether a build of any material waits only because what is there is left to builds that name it. */
+  leftToNamed(job: Job): boolean {
+    return job.inputs.some((input) => {
+      if (!this.ofAnyMaterial(job, input) || this.inputUnbounded(job, input) || this.inputNeeded(job, input) <= 0) return false;
+      const from = this.retryOrigin(job);
+      // But for the named builds it would have its piece: one that lies out of reach is left to nobody.
+      return !this.inputFound(job, input, from) && this.inputFound(job, input, from, null, this.stillAsked(input));
+    });
   }
 
   /** The units (or items) of an input a job still needs: its count less what is delivered and what is reserved. */
@@ -1396,21 +1454,25 @@ export class JobBoard implements JobsApi, JobSink {
       const needed = input.count - input.delivered.reduce((sum, id) => sum + count(id), 0)
         - input.reserved.filter((id) => !input.delivered.includes(id)).reduce((sum, id) => sum + count(id), 0);
       if (needed <= 0) continue;
-      const excluded = [...(input.filter.excludeIds ?? []), ...input.reserved, ...input.delivered];
-      if (typeof avoid === 'number') excluded.push(avoid);
-      const filter = { ...input.filter, excludeIds: excluded };
+      const asked = this.askedFor(job, input);
+      const filter = typeof avoid === 'number' ? { ...asked, excludeIds: [...(asked.excludeIds ?? []), avoid] } : asked;
       // A sheltering civilian looks only at items inside its shelter, so it finds what `workedInside` saw;
       // nobody takes an item it reaches only through forbidden tiles (T-859).
       // Nor an item by a hostile, unless the job is for that very item (T-1504): then nobody was offered it.
       const clear = threatened === null || input.filter.itemId !== undefined ? inside : (t: TileIndex): boolean => !threatened(t) && inside?.(t) !== false;
       let found: EntityId[] = [];
+      const searches = this.ofAnyMaterial(job, input) ? this.items.cheapestFirst?.(filter) ?? [filter] : [filter];
       // 17 § Patients and hospitals, *Supplies in a raid* (T-1556): place after place, until one has enough.
       for (const place of input.filter.itemId === undefined ? places : [null]) {
         const allowed = this.searchAllowed(from, place === null ? clear : (t: TileIndex): boolean => clear?.(t) !== false && place(t)) ?? undefined;
-        // A partial stack is split, for a build as for a workshop (T-568): seven pallets share one stack of cloth.
-        found = units && this.items.findUnits !== undefined
-          ? this.items.findUnits(filter, needed, from, true, allowed)
-          : this.items.findItems(filter, needed, from, allowed);
+        // 14 § Placement 2, *Any material*: search after search, until one finds enough.
+        for (const search of searches) {
+          // A partial stack is split, for a build as for a workshop (T-568): seven pallets share one stack of cloth.
+          found = units && this.items.findUnits !== undefined
+            ? this.items.findUnits(search, needed, from, true, allowed)
+            : this.items.findItems(search, needed, from, allowed);
+          if (found.reduce((sum, id) => sum + count(id), 0) >= needed) break;
+        }
         if (found.reduce((sum, id) => sum + count(id), 0) >= needed) break;
       }
       if (found.reduce((sum, id) => sum + count(id), 0) < needed) return false;
@@ -2404,7 +2466,7 @@ export class JobBoard implements JobsApi, JobSink {
     const needed = input.count - input.delivered.reduce((sum, id) => sum + count(id), 0) -
       input.reserved.filter((id) => !input.delivered.includes(id)).reduce((sum, id) => sum + count(id), 0);
     if (needed <= 0) return true;
-    const filter = { ...input.filter, excludeIds: [...(input.filter.excludeIds ?? []), ...input.reserved, ...input.delivered] };
+    const filter = this.askedFor(job, input);
     const from = this.workerTile(workerId);
     const allowed = this.searchAllowed(from, inside) ?? inside;
     // T-1796: only whether it is found is asked, so only what lies inside the shelter is looked at.

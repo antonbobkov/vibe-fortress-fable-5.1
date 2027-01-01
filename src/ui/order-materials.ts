@@ -77,6 +77,16 @@ function materialsOfItem(registry: Registry, itemId: string): MaterialRow[] {
   return rows.filter((m) => !trophy(m) && rule(m, kinds));
 }
 
+/** Whether a recipe can make its `item` of the material: a forge makes an iron door, a carpenter does not. */
+export function canMakeOf(registry: Registry, recipe: Pick<RecipeRow, 'inputs' | 'outputs'>, item: string, material: string): boolean {
+  return recipe.outputs.some((o) => {
+    if (o.item !== item) return false;
+    if ('fixed' in o.material) return o.material.fixed === material;
+    const input = 'from' in o.material ? recipe.inputs[o.material.index] : undefined;
+    return input !== undefined && input.match.split('|').some((id) => materialsOfItem(registry, id).some((m) => m.id === material));
+  });
+}
+
 /** The options for a recipe: any; its classes, where it takes several; the materials in the store A to Z; the rest A to Z. `asked` is a material kept in the list whatever the rest says. */
 export function orderMaterials(env: MessageEnv, recipe: RecipeRow, asked?: string): MaterialOption[] {
   const { registry, strings } = env;

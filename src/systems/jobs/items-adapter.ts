@@ -16,6 +16,7 @@ import type { Registry } from '@core/registry';
 import type { ItemsApi } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { underWater } from '@core/wading';
+import { asksForPiece, cheapestFirst, takesAnyMaterial } from '@systems/buildings/any-material';
 import type { ItemsReader } from '@systems/items';
 import type { TickContext } from '@core/system';
 import type { JobBoard } from './board';
@@ -210,6 +211,11 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
       return out;
     },
     foundWithin: (filter, n, units, from, area, allowed) => reader.foundWithin(noArt(filter), n, units, from, area, allowed),
+    ...(registry === undefined ? {} : {
+      cheapestFirst: (filter: ItemFilter) => cheapestFirst(registry, reader, filter),
+      takesAny: (filter: ItemFilter) => takesAnyMaterial(registry, filter),
+      asksForPiece: (filter: ItemFilter) => asksForPiece(registry, filter),
+    }),
     reservableUnits: (filter) => reader.reservableUnits(filter),
     countOf: (itemId) => reader.get(itemId)?.count ?? 0,
     ...(api.placeNotices === undefined ? {} : { placeNotices: () => api.placeNotices ?? 0 }),

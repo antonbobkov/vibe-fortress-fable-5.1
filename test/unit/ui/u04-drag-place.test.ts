@@ -126,7 +126,7 @@ describe('U-04 drag to place many (D-U6, M6, S9)', () => {
     release(f, 24, 20);
     expect(placements(f).map((c) => c['origin'])).toEqual([20, 21, 22, 23, 24].map((x) => f.w.index(x, 20, z)));
     for (const c of placements(f)) expect(c).toMatchObject({ type: 'PlaceBuilding', buildingType: 'door', orientation: 0, materialChoice: 0, priority: 5 });
-    expect(f.screen.statusRow2()).toBe('Door ×5 placed');
+    expect(f.screen.statusRow2()).toBe('Door ×5 placed: oak');
     // The tool stays active ("Placing keeps the tool active until Esc"), and the world takes all five.
     expect(f.screen.build.active).toBe(true);
     f.w.step(1);
