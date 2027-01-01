@@ -423,5 +423,10 @@
     "id": "hint_dry_land",
     "trigger": "from day 6 of the first spring to the end of its summer, on a site with few trees (02 § Site summary: none, or about fewer than 100); {shore} is \"The sea is good to drink and full of fish. \" (ui.hint.dry_land_shore) on a coast, else nothing",
     "text": "Few trees grow here. {shore}Ask the caravans for logs in [c]. The first cavern has trees, soil and water."
+  },
+  {
+    "id": "hint_soil",
+    "trigger": "DayPassed: from the season before sappers can first come at the schedule peril (18 § Siege breakers), while a room of the hall lies in soil (18 § A hall in soil); never once hint_sapper has shown. {when} is \"from spring on\" before they can, then \"from now on\", and adds \", once renown is 20\" below the row's renown; {rooms} names six rooms and counts the rest; for a single room the words are ui.soil.hint_one",
+    "text": "Sappers may come {when}. They dig through soil: {rooms} lie in it. Line them with built walls and floors, or move them into rock. [t] lists them."
   }
 ]

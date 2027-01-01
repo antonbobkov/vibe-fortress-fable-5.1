@@ -46,6 +46,7 @@ import { farBedNews } from './far-bed';
 import type { TerrainReader } from '@systems/terrain/reader';
 import { plotWaitNews } from './plot-wait';
 import { looseGoods, type LooseGoods } from './loose-goods';
+import { namedWaitNews } from './named-wait';
 import { standsInRooms } from './panels/look-artifact';
 import { recipeInputFilter, type RecipeRow, type WorkshopsReader } from '@systems/workshops';
 import { droveWords } from './drove-off';
@@ -2867,6 +2868,15 @@ export class AnnouncementLog {
     const line = this.append('note', said.text, tick, focus, undefined, 'announce.loose_goods');
     line.goods = true;
     return { line, severity: 'note', focus };
+  }
+
+  /** 13 § Artifacts, A named piece first: one that waited a day for room in a stockpile, once a piece; `told` is `UiState.onceTold`. */
+  namedWaitNote(readers: ReaderSet, told: string[], tick: number): Announced | null {
+    const news = namedWaitNews({ readers, registry: this.registry, strings: this.strings }, told);
+    if (news === null) return null;
+    const line = this.append('note', news.text, tick, news.tile, undefined, 'announce.named_waits');
+    line.goods = true;
+    return { line, severity: 'note', focus: news.tile };
   }
 
   /** 18 § Player-facing behavior, The hall lies open: the way in that the Hearth alert's doors leave open, or would; its focus is the place. */

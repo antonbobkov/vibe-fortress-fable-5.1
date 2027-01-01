@@ -1112,3 +1112,4 @@ Every new row of every table goes at the end of this table, including generated 
 | confirmations | c_sortie_artifacts |
 | hints | hint_thief |
 | hints | hint_dry_land |
+| hints | hint_soil |

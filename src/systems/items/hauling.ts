@@ -689,6 +689,25 @@ export class Hauling {
   private noHomeReturns(): void {
     const at = this.review?.at ?? 0;
     this.review = { at, lapStart: at, wrapped: false };
+    // 13 § Artifacts, A named piece first: it does not wait for its number.
+    const named = this.namedIn((id) => this.inNoHome(id));
+    if (named.length === 0) return;
+    this.settle();
+    for (const id of named) {
+      this.leaveNoHome(id);
+      sortedInsert(this.wants, id);
+    }
+  }
+
+  /** The artifacts on the map that pass a test, ascending: there are few, and the list knows them, so no set is searched. */
+  private namedIn(test: (id: EntityId) => boolean): EntityId[] {
+    return this.core.artifacts.onMap().filter(test).sort((a, b) => a - b);
+  }
+
+  /** The goods that want hauling in the order a pass reads them: the named pieces first (13 § Artifacts), then by id. */
+  private passOrder(): EntityId[] {
+    const named = this.namedIn((id) => sortedHas(this.wants, id));
+    return named.length === 0 ? this.wants.slice() : [...named, ...this.wants.filter((id) => !named.includes(id))];
   }
 
   /** The next `NO_HOME_RETURNS_PER_TICK` goods of the review return to `wants`. */
@@ -1184,7 +1203,7 @@ export class Hauling {
     let roomKey = this.roomKey(epoch);
     let worked = false;
     try {
-      for (const id of this.wants.slice()) {
+      for (const id of this.passOrder()) {
         if (created >= HAUL_JOBS_PER_TICK) break;
         const waiting = this.parked.get(id);
         if (waiting !== undefined) {
@@ -2055,11 +2074,11 @@ export class Hauling {
 
   /**
    * 13 § Stockpiles: a haul whose turn is up gives its slot to the next good waiting for room there: the first good
-   * without a home (`noHome`) that the stockpile accepts, in id order after the haul's own good and round again from
-   * the lowest, that finds a slot in the stockpile once the haul's slot is released. The haul is cancelled (`waited`)
-   * and that good gets a haul at the stockpile's priority; the haul's own good stays in the set and looks for a home
-   * in this tick's pass, where it finds the stockpile full again and joins `noHome` to wait for its next turn. With no
-   * good waiting that the stockpile accepts, the haul keeps its slot.
+   * without a home (`noHome`) that the stockpile accepts, a named piece before all others (§ Artifacts) and then in id
+   * order after the haul's own good and round again from the lowest, that finds a slot in the stockpile once the haul's
+   * slot is released. The haul is cancelled (`waited`) and that good gets a haul at the stockpile's priority; the haul's
+   * own good stays in the set and looks for a home in this tick's pass, where it finds the stockpile full again and joins
+   * `noHome` to wait for its next turn. With no good waiting that the stockpile accepts, the haul keeps its slot.
    */
   private takeTurns(due: readonly { readonly jobId: number; readonly item: EntityId; readonly sp: EntityId }[]): void {
     if (due.length === 0) return;
@@ -2111,8 +2130,11 @@ export class Hauling {
           }
           order = new TurnOrder([waiting.slice()], turn.item);
         }
-        let id = order.next();
-        while (id !== 0 && !takes(id)) id = order.next();
+        // A named piece that waits has the turn before them all.
+        const named = this.namedIn((id) => sortedHas(waiting, id));
+        const next = (): EntityId => named.shift() ?? order.next();
+        let id = next();
+        while (id !== 0 && !takes(id)) id = next();
         if (id === 0) {
           none.add(turn.sp);
           continue;
@@ -2120,7 +2142,7 @@ export class Hauling {
         jobs.cancel(turn.jobId, 'waited');
         // Nothing changes between the slots asked for below until one is taken: the stockpile's scans are read once.
         const memo: SlotMemo = { containers: new Map(), empty: null };
-        for (; id !== 0; id = order.next()) {
+        for (; id !== 0; id = next()) {
           if (!takes(id)) continue;
           const slot = store.findSlot(turn.sp, id, memo);
           if (slot === null || 'needContainer' in slot) continue;

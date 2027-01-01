@@ -347,6 +347,7 @@
   "hint.hint_shelter": "Wild beasts will come. Dig a hall into rock and put a door on it. Make a squad in [m] and arm it with iron spears, not clubs. Order a kill when a beast comes.",
   "hint.hint_siege": "A siege is more than a squad can meet on open ground. Station the squads inside [m], behind your traps, and bring in what you would miss. [?] Later says more.",
   "hint.hint_skylight": "A glass floor is a skylight: crops below grow in every season, as warm as the rock around them.",
+  "hint.hint_soil": "Sappers may come {when}. They dig through soil: {rooms} lie in it. Line them with built walls and floors, or move them into rock. [t] lists them.",
   "hint.hint_spider_ranch": "The spider does not need feeding. Nobody has asked it.",
   "hint.hint_staff": "A staff is a stone on a stick: the stone is the spell, the dwarf is the fuel.",
   "hint.hint_starving": "Dwarves are starving, and there is food at hand: {food}.",

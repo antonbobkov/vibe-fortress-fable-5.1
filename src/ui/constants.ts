@@ -330,6 +330,8 @@ export const HINT_FOOD_DAYS_PER_ITEM = 4;
 export const ROOM_WAIT_IDLE = 10;
 export const ROOM_WAIT_THINGS = 300;
 export const ROOM_WAIT_KINDS = 3;
+/** 18 § Siege breakers, A hall in soil: this many rooms are named, and the rest counted. */
+export const SOIL_ROOMS_NAMED = 6;
 /** They name bins too when this share of the things would go into bins and no stockpile that takes them has any. */
 export const ROOM_WAIT_BIN_PERCENT = 25;
 /** In a small hall fewer do: this share of its dwarves idle, and this many things waiting for each of them. */

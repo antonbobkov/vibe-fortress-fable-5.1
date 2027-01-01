@@ -1033,6 +1033,14 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.threats.who.thief': 'A snatcher is a thief. It takes the dearest thing that lies outside, or a small animal, but no children. It comes in only if it finds nothing there.',
   'ui.threats.thieves': 'Thieves {when}',
   'ui.threats.breakers': 'Breakers: {list}.',
+  // 18 § Siege breakers, A hall in soil. The hint's own words are content (`hint.hint_soil`).
+  'ui.threats.in_soil': 'In soil: {rooms}.',
+  'ui.zone.in_soil': 'In soil: sappers can dig in here.',
+  'ui.zone.in_soil_from': 'In soil: sappers can dig in here {when}.',
+  'ui.soil.from_season': 'from {season} on',
+  'ui.soil.from_now': 'from now on',
+  'ui.soil.renown': ', once renown is {renown}',
+  'ui.soil.hint_one': 'Sappers may come {when}. They dig through soil: {rooms} lies in it. Line it with built walls and floor, or move it into rock. [t] lists it.',
   'ui.threats.breaker_group': '{roles} {when}',
   'ui.threats.breaker_renown': '{role} (renown {renown})',
   'ui.threats.breaker_role.ram': 'rams',
@@ -2611,6 +2619,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.stocks.art.tab': 'Artifacts ({n})',
   'ui.stocks.art.here': 'Here ({n})',
   'ui.stocks.art.strength': 'strength',
+  // On the map and not brought in yet: where it lies, and why no stockpile has it.
+  'ui.stocks.art.left': 'Not recovered ({n})',
+  'ui.stocks.art.left.full': '{at}, stockpiles full',
+  'ui.stocks.art.left.no_stockpile': '{at}, no stockpile for it',
   'ui.stocks.art.away': 'Away ({n})',
   'ui.stocks.art.borne': 'borne by {name}',
   'ui.stocks.art.carried': 'carried by {name}',
@@ -6066,6 +6078,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.loose_goods': '{things} lie loose: no stockpile takes them. Zones [z] sets what each takes.',
   'announce.loose_goods.one': '{things} lies loose: no stockpile takes it. Zones [z] sets what each takes.',
   'announce.loose_goods.more': 'other things',
+  // 13 § Artifacts, A named piece first: once a piece, a day after it began to wait.
+  'announce.named_waits': '{name} lies at ({x},{y},z{z}): no stockpile has room for it. Lay out another [z].',
   // 24 § Announcements and the log, The great moments: the way to what the hall is at.
   'announce.watch': ' [v] watch.',
   'announce.watch_paused': ' [v] watch, [Space] go on.',

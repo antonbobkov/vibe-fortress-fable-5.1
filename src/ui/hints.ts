@@ -32,6 +32,7 @@ import { raidArrival, theftKey, withRam } from './raid-lines';
 import { DESIGNATION_IDS, fortressReach } from './panels/designate';
 import { foodAtHand } from './food-at-hand';
 import { roomWaitText } from './room-wait';
+import { soilHintText } from './soil-rooms';
 import { onlyTraded } from './workshop-cost';
 import { CARAVAN_DAY_MIN } from '@systems/trade/constants';
 import { magmaAt, noOreYet, oreSeenText } from './ore-hint';
@@ -66,6 +67,7 @@ export interface HintFacts {
   haulingPressure?: boolean;
   /** Many idle while much waits for room (`roomWait`; shown on `DayPassed`, T-1864). */
   roomWanted?: boolean;
+  roomsInSoil?: boolean;
   /** The third cavern was breached (the way to deepsilver). */
   cavernThreeBreached?: boolean;
   squadExists?: boolean;
@@ -182,6 +184,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_no_path': return f.noPath === true;
     case 'hint_haulers': return f.haulingPressure === true;
     case 'hint_no_room': return f.roomWanted === true;
+    case 'hint_soil': return f.roomsInSoil === true;
     case 'hint_dig': return f.tick >= 1 && f.tutorial !== true;
     case 'hint_still': return f.stillMissing && f.drinkLow;
     case 'hint_stockpile': return f.stockpileMissing && f.groundItems > 20;
@@ -337,6 +340,7 @@ const SAYS_ALSO: Readonly<Record<string, readonly string[]>> = {
   hint_walk_food: ['hint_walk_beds'],
   hint_predator: ['hint_alert'],
   hint_alert: ['hint_predator'],
+  hint_sapper: ['hint_soil'],
 };
 
 /** What the fortress's map was made from; null for a map of no site. */
@@ -553,6 +557,11 @@ export class HintEngine {
       if (event.type === 'AnimalBorn' && !this.ui.hintsShown.includes('hint_born')) this.show('hint_born', readers.calendar.tick, true, this.bornText(events));
       if (event.type === 'JobCompleted' && event['jobType'] === 'engrave') this.show('hint_carving', readers.calendar.tick);
       if (event.type === 'ArtifactGained') this.show('hint_artifact', readers.calendar.tick);
+      // 18 § Siege breakers, A hall in soil: the rooms a sapper can dig into, a season before the first may come.
+      if (event.type === 'DayPassed' && !this.ui.hintsShown.includes('hint_soil')) {
+        const soil = soilHintText({ readers, registry: this.registry, strings: this.log.strings });
+        if (soil !== '') this.show('hint_soil', readers.calendar.tick, true, soil);
+      }
       if (event.type === 'DayPassed' && readers.has('11')) {
         const jobs = readers.of<JobsReader>('11');
         if (jobs.wantsHaulingCount() > IDLE_HAULER_WARNING && jobs.workersWithLabor('hauling').length < HAULER_WARNING_MIN_WORKERS) {
