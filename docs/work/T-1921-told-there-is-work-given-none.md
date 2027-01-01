@@ -60,3 +60,5 @@ All dead a run: `work` +0.005 (−0.053 to +0.075), `shelter` +0.020 (−0.045 t
 rolls in each; with that in, the same 320 pairs give −0.019 to +0.166.
 
 Under way: the sieges fought again (`base`, `shelter`, and the arms of T-1922 and T-1923), then the probe and the speed.
+
+**The sieges fought again** (run 53092045099, 12 saves, two modes, 24 rolls, 576 pairs): all dead a siege 4.52 to 4.44, −0.08 (−0.48 to +0.27, saves and rolls drawn). No harm there either.

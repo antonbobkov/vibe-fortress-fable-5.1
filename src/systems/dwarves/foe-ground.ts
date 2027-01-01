@@ -332,3 +332,19 @@ export function groundPast(view: GroundView, hostile: EntityId, shared?: SharedW
   };
   return shared?.groundPast(hostile, make) ?? make();
 }
+
+const fledMemo = new WeakMap<EntityStore, { readonly tick: number; readonly byFoe: Map<EntityId, { readonly ground: ReadonlySet<TileIndex>; readonly ways: SharedWays }> }>();
+
+/**
+ * 10 § Behavior selection step 1, *Past the foe*: where one whom `hostile` drove off lately may set out for: the places with a
+ * way round its ground, and that of a party on the map. All who fled one foe share what is found in a tick. Derived; not saved.
+ */
+export function roundFled(view: GroundView, id: EntityId, from: TileIndex, hostile: EntityId): SupplyPlace {
+  const { entities } = view.world;
+  const tick = view.readers.calendar.tick;
+  let memo = fledMemo.get(entities);
+  if (memo?.tick !== tick) fledMemo.set(entities, memo = { tick, byFoe: new Map() });
+  let known = memo.byFoe.get(hostile);
+  if (known === undefined) memo.byFoe.set(hostile, known = { ground: groundPast(view, hostile), ways: new SharedWays() });
+  return wayTo(view, id, from, known.ground, known.ways);
+}

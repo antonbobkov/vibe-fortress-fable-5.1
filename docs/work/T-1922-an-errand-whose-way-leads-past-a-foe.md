@@ -39,3 +39,12 @@ ground of the foe that drove him off, or of a party on the map (`roundFled` in `
 - forced ambushes, 16 saves, two modes, rolls 10 to 29 (640 pairs); sieges fought again, 12 saves, two modes, 24 rolls (576 pairs); the probe over the 48 saves in three modes;
 - it goes in when neither ambushes nor sieges show more dead (all dead, and civilians: the interval holds 0 or lies below it, and the middle is at most +0.03 a run in ambushes and +0.1 a siege), when the
   probe's hours for work and wants dropped because of a foe fall by half or more on the siege saves, and when a tick gets no slower by more than 5%. Else it stays out.
+
+**What the fights say** (runs 53097419513 and 53092045099; the intervals draw the saves and the rolls):
+
+| | pairs | all dead a run | civilians |
+|---|---|---|---|
+| forced ambushes | 640 | 1.83 to 1.75, −0.08 (−0.21 to +0.04) | 0.98 to 0.91, −0.07 (−0.18 to +0.02) |
+| sieges again | 576 | 4.44 to 4.37, −0.08 (−0.32 to +0.17) | −0.10 (−0.24 to +0.02, saves drawn) |
+
+Passed: no more dead in either.

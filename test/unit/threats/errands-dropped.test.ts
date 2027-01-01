@@ -11,6 +11,7 @@ import type { CombatReader } from '@systems/combat';
 import type { DefenseReader } from '@systems/defense';
 import { FIRE_LINE_REFRESH_TICKS } from '@systems/defense/constants';
 import { Activities } from '@systems/dwarves/activities';
+import { FLED_AVOID_TICKS, THREAT_RADIUS } from '@systems/dwarves/constants';
 import type { ItemsReader } from '@systems/items';
 import type { JobBoard } from '@systems/jobs';
 import { spawnHostileMember } from '@systems/threats/parties';
@@ -307,5 +308,67 @@ describe('a soldier called to his squad as he runs from a foe', () => {
     mode('active');
     w.step(2);
     expect(ent.get(id, C.Brain)!.behavior).toBe('duty');
+  });
+});
+
+describe('a foe on the only way (T-1922)', () => {
+  /** A street under the ground, a beast that stands in the middle of it, and one dwarf at the west end who has nothing to want. */
+  function street(seed: string) {
+    const w = yard(seed);
+    const S = Z - 3;
+    w.digRoom(4, 20, S, 60, 3);
+    for (let x = 4; x < 64; x += 1) for (let y = 20; y < 23; y += 1) w.discover(w.index(x, y, S));
+    const ent = w.game.world.entities;
+    const id = w.spawnDwarf({ at: w.index(8, 21, S) });
+    const at = w.index(36, 21, S);
+    const foe = w.spawnCreature('giant_cave_spider', at, 'hostile:cavern');
+    ent.add(foe, C.Hostile, { partyId: 0, role: 'cavern_monster', behaviorState: 'loiter', stealthed: false, spotted: true, breakingDoorId: 0, breakingSince: 0 } as never);
+    const needs = (of: Partial<Record<'hunger' | 'thirst' | 'social' | 'comfort' | 'joy' | 'rest', number>>): void => { for (const n of ['hunger', 'thirst', 'social', 'comfort', 'joy', 'rest'] as const) if (n !== 'rest' || of.rest !== undefined) w.setNeed(id, n, of[n] ?? 0); };
+    needs({});
+    w.step(1);
+    /** The ticks on which he began to run. */
+    const flights: number[] = [];
+    const run = (ticks: number): void => {
+      for (let k = 0; k < ticks; k += 1) {
+        const before = ent.get(id, C.Brain)!.behavior;
+        needs({});
+        w.movement.teleport(foe, at);
+        w.step(1);
+        if (before !== 'flee' && ent.get(id, C.Brain)!.behavior === 'flee') flights.push(w.tick);
+      }
+    };
+    /** Between one flight and the next he keeps the foe in mind, and sets out for nothing beyond it. */
+    const onceEach = (): void => {
+      expect(flights.length).toBeGreaterThan(0);
+      for (let n = 1; n < flights.length; n += 1) expect(flights[n]! - flights[n - 1]!).toBeGreaterThan(FLED_AVOID_TICKS);
+    };
+    return { w, S, id, ent, run, needs, flights, onceEach };
+  }
+
+  it('turns a tired dwarf back from his bed once, and he lies down on his own side', () => {
+    const { w, S, id, ent, run, needs, flights, onceEach } = street('bed');
+    w.build('bed', w.index(58, 21, S), 'oak');
+    needs({ rest: 65 });
+    while (flights.length === 0 && w.tick < 24 * TICKS_PER_HOUR) run(1);
+    let slept = 0;
+    for (let k = 0; k < FLED_AVOID_TICKS; k += 1) {
+      run(1);
+      if (ent.get(id, C.Brain)!.activity === 'sleep' && w.map.xOf(w.movement.tileOf(id)) < 36 - THREAT_RADIUS) slept += 1;
+    }
+    expect(slept).toBeGreaterThan(0);
+    run(12 * TICKS_PER_HOUR);
+    onceEach();
+  });
+
+  it('turns a hauler back once, and he works on his own side', () => {
+    const { w, S, run, flights, onceEach } = street('haul');
+    for (const x of [54, 56, 58, 60]) w.spawnItem('helm', 'iron', w.index(x, 21, S));
+    expect(w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: w.zone('stockpile', rect(w, 4, 20, S, 2, 3)), filter: { categories: ['armor'] } } as never)).toEqual({ ok: true });
+    while (flights.length === 0 && w.tick < 24 * TICKS_PER_HOUR) run(1);
+    const near = w.spawnItem('helm', 'iron', w.index(20, 21, S));
+    run(FLED_AVOID_TICKS);
+    expect(w.map.xOf(w.readers.of<ItemsReader>('13').tileOf(near))).toBeLessThan(6);
+    run(12 * TICKS_PER_HOUR);
+    onceEach();
   });
 });
