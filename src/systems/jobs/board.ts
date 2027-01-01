@@ -696,6 +696,11 @@ export class JobBoard implements JobsApi, JobSink {
     return this.pocketOf(from) !== this.pocketOf(to) || (from !== to && !this.readers.pathing.passable(to, 'walker', FORTRESS_WALKER));
   }
 
+  /** What lies on the side of the forbidden tiles that `from` is on, for a search for an item; null when they part nothing. */
+  sideOf(from: TileIndex): ((tile: TileIndex) => boolean) | null {
+    return this.searchAllowed(from, null);
+  }
+
   /** The two tiles share a connectivity label, and a pocket of the forbidden set does not part them. */
   private joined(from: TileIndex, label: number, t: TileIndex): boolean {
     return this.readers.pathing.labelOf(t, 'walker') === label && this.pocketOf(t) === this.pocketOf(from);

@@ -117,6 +117,9 @@ const NO_WAY_KNOWN = 1e9;
 const NOTHING_NEAR = Number.MAX_SAFE_INTEGER;
 const SKY_SIGHT_LEVELS = PC.SKY_SIGHT_LEVELS;
 const FLIER: MovementClass = 'flier';
+/** `22` § A*, *No way out*: the searches kept, and the tiles one must have looked at to be worth keeping. Speed only: no answer depends on them. */
+const CLOSED_GROUNDS_KEPT = 8;
+const CLOSED_GROUND_MIN_NODES = 500;
 const K_BOULDER = TileKind.Boulder;
 const K_FORTIFICATION = TileKind.Fortification;
 const K_OPEN = TileKind.Open;
@@ -820,7 +823,12 @@ interface PathRequest {
   expanded: number;
   bestNode: TileIndex;
   bestH: number;
+  /** The kept ground that answered it in place of a search (`shutIn`). */
+  shutIn?: ClosedGround;
 }
+
+/** The ground of a search that found no way: how many tiles it looked at, and a 1 at each of them. */
+interface ClosedGround { readonly nodes: number; readonly reached: Uint8Array }
 
 /** An in-progress A* in a save: the open heap and the touched part of the scratch arrays. */
 export interface PathSearchState {
@@ -917,6 +925,12 @@ export class Pathfinder {
   /** The tile graph's answers within one {@link tick}, for one class and mover (`memoKey`); derived, never saved. */
   private memo: EdgeMemo | null = null;
   private memoKey = '';
+  /**
+   * `22` § A*, *No way out*: the ground of the last searches that came to its end without the target, by the tile, class
+   * and mover they began with, while nothing changes where anybody may go (`Map3D.wayWrites`). Derived, never saved.
+   */
+  private readonly closedGround = new Map<string, ClosedGround>();
+  private closedGroundWrites = -1;
   private ticks = 0;
   /** Requests settled so far; presentation only (see {@link servedRequests}). */
   private served = 0;
@@ -1144,6 +1158,13 @@ export class Pathfinder {
     const scratch = r.scratch;
     const open = r.open;
     if (scratch === null || open === null) return 0;
+    const shut = r.expanded === 0 ? this.shutIn(r, budget) : undefined;
+    if (shut !== undefined) {
+      r.shutIn = shut;
+      r.expanded = shut.nodes;
+      this.fail(r, 'unreachable');
+      return shut.nodes;
+    }
     let used = 0;
     const memo = this.edgeMemo(r);
     // `heuristic(to, r.to)` with the target's coordinates read once; one edge sink for the whole advance.
@@ -1220,9 +1241,57 @@ export class Pathfinder {
     }
     if (open.size === 0) {
       if (r.opts.nearest === true) this.succeed(r, this.reconstruct(r, r.bestNode));
-      else this.fail(r, r.far ? 'too_far' : 'unreachable');
+      else {
+        // One begun in an earlier tick may have looked at a map that has changed since.
+        if (used === r.expanded) this.keepClosedGround(r, scratch);
+        this.fail(r, r.far ? 'too_far' : 'unreachable');
+      }
     }
     return used;
+  }
+
+  /** What a kept search is known by; null for one that is not kept. Water of every depth lets the largest wade or not, which `wayWrites` does not count. */
+  private groundKey(r: PathRequest): string | null {
+    const m = r.mover;
+    if (r.opts.nearest === true || r.far || r.cls === FLIER || (r.cls === 'large' && (m.size ?? 0) >= LARGE_SIZE) || m.zone !== undefined) return null;
+    return `${r.from}|${r.cls}|${m.faction}|${m.magmaSafe}|${m.opensDoors}|${m.tame}|${m.openSky}`;
+  }
+
+  /**
+   * `22` § A*, *No way out*: the ground a search would look over only to find that no way leads to its target, undefined
+   * when that is not known or `budget` would cut the search short. Its tiles are charged as if it had run, so a request is answered in the
+   * same tick with this or without, after a load too.
+   */
+  private shutIn(r: PathRequest, budget: number): ClosedGround | undefined {
+    if (this.closedGround.size === 0 || this.closedGroundWrites !== this.map.wayWrites) return undefined;
+    const key = this.groundKey(r);
+    const ground = key === null ? undefined : this.closedGround.get(key);
+    return ground === undefined || ground.nodes >= budget || ground.reached[r.to] === 1 ? undefined : ground;
+  }
+
+  /** The tile nearest the target that the search would have come to, which a save tells of every request. */
+  private nearestReached(r: PathRequest, ground: ClosedGround): { bestNode: TileIndex; bestH: number } {
+    let { bestNode, bestH } = r;
+    for (let i = 0; i < ground.reached.length; i += 1) {
+      if (ground.reached[i] !== 1) continue;
+      const h = this.heuristic(i, r.to);
+      if (h < bestH || (h === bestH && i < bestNode)) { bestH = h; bestNode = i; }
+    }
+    return { bestNode, bestH };
+  }
+
+  /** Keeps the ground of a search that found no way; a small one is as soon looked over again. */
+  private keepClosedGround(r: PathRequest, scratch: Scratch): void {
+    const key = r.expanded < CLOSED_GROUND_MIN_NODES ? null : this.groundKey(r);
+    if (key === null) return;
+    if (this.closedGroundWrites !== this.map.wayWrites) this.closedGround.clear();
+    this.closedGroundWrites = this.map.wayWrites;
+    const reached = new Uint8Array(this.map.tileCount);
+    const { closed, gen } = scratch;
+    for (let i = 0; i < closed.length; i += 1) if (closed[i] === gen) reached[i] = 1;
+    this.closedGround.delete(key);
+    this.closedGround.set(key, { nodes: r.expanded, reached });
+    if (this.closedGround.size > CLOSED_GROUNDS_KEPT) this.closedGround.delete(this.closedGround.keys().next().value as string);
   }
 
   /** The memo of the tile graph's answers for this request's class and mover, begun afresh for another or a new tick. */
@@ -1414,8 +1483,7 @@ export class Pathfinder {
         ...(r.far ? { far: true } : {}),
         ...(r.pastBeasts ? { pastBeasts: true } : {}),
         expanded: r.expanded,
-        bestNode: r.bestNode,
-        bestH: r.bestH,
+        ...(r.shutIn === undefined ? { bestNode: r.bestNode, bestH: r.bestH } : this.nearestReached(r, r.shutIn)),
         search,
       });
     });

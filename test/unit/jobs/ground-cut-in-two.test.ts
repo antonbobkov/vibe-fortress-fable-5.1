@@ -60,6 +60,14 @@ describe('Work out of reach after a raid: ground that forbidden tiles cut in two
     w.until((v) => v.events('JobCompleted').some((e) => e['jobId'] === id), 3 * BLOCKED_RETRY_TICKS + 900);
   });
 
+  it.each([75, 97])('a dwarf at thirst %i drinks on its own side, though a barrel across lies nearer', (thirst) => {
+    const { w, worker, beyond } = cutWorld('cut-thirst');
+    w.spawnItem('drink', 'ale', w.index(40, 40, Z));
+    w.setNeed(worker, 'thirst', thirst);
+    w.until((v) => v.events('DrankAlcohol').length > 0, 900);
+    for (const item of beyond) expect(w.game.world.entities.alive(item)).toBe(true);
+  });
+
   it('tells the parts as a walk over every tile does, on random ground', () => {
     let seed = 7;
     const rand = (n: number): number => { seed = (Math.imul(seed, 48271) >>> 0) % 2147483647; return seed % n; };
