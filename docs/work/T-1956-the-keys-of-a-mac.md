@@ -1,6 +1,6 @@
 # T-1956 — On a Mac some keys do not reach the game
 
-**Source:** [the other browsers](../../reports/audits/2027-01-01-other-browsers.md) · **Kind:** input · **Severity:** medium on a Mac, none elsewhere · **Size:** S to M · **Needs:** somebody with a Mac to try it; 2 picked (2027-01-01) · **Status:** open
+**Source:** [the other browsers](../../reports/audits/2027-01-01-other-browsers.md) · **Kind:** input · **Severity:** medium on a Mac, none elsewhere · **Size:** S to M · **Needs:** somebody with a Mac to try it; 2 picked (2027-01-01) · **Status:** done (2027-01-01)
 
 Read from the code and from how macOS behaves; nobody has tried the game on a Mac.
 
@@ -23,3 +23,15 @@ I would take 2.
 ## Done when
 
 The owner has picked, and it has been tried on a Mac in Safari and in Chrome.
+
+## Progress
+
+Built as 2, in `platform/input.ts`, on a Mac alone (`InputOptions.mac`).
+
+- `Cmd` is `Ctrl` with each key that the keymap binds with `Ctrl`: undo, the save menu, select-all in a filter, and the arrows, which so turn and zoom the map where macOS keeps `Ctrl` + arrows. `Ctrl` itself goes on working. Not with the keys that `Cmd` makes the system's or the browser's (`CMD_KEYS_OF_OTHERS`), even if the player binds `Ctrl` + such a key; `Cmd+M` puts the window away, so the music stays on `Ctrl+M`.
+- Those keys no longer do anything in the game either: `Cmd+1` went to a tab and set the speed as well.
+- `Ctrl` + click is a right click, also when `Ctrl` is let go first or the button outside the map. `Cmd` + wheel zooms.
+- A pinch in Safari zooms a level at 1.4 times the distance between the fingers, and the page stays as it is.
+- Key names on the screen stay `Ctrl`: they are in some fifteen texts and in the names under which changed keys are saved, so it is not a few lines.
+
+Seen on GitHub's Mac (`mac-keys.spec.ts`, run 53213644898): all of it in Chromium, Firefox and WebKit, the pinch as events made by the test; and `Cmd+S` and `Ctrl` + click in Safari itself, from its own driver. Nobody has tried it with a hand on a Mac: what macOS takes before the browser, and a true pinch. `T-NEW-a-touchpad-goes-too-fast` came out of this.
