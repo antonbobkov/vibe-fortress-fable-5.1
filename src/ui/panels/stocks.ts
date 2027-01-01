@@ -12,6 +12,7 @@ import { LAMP_MATERIAL } from '@systems/buildings';
 import { PanelFilter, drawPanelFilter } from './filter';
 import { C, ItemFlag } from '@core/components';
 import type { Command } from '@core/commands';
+import { TileFlag } from '@core/map3d';
 import type { EntityId } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import { CATEGORY_TREE, categoryUnder } from '@systems/items';
@@ -68,6 +69,12 @@ export function unusableReason(rec: { flags: number; carriedBy: EntityId; occupa
 function foeHolds(ctx: PanelContext, carrier: EntityId): boolean {
   if (carrier === 0 || !ctx.readers.entities.has(carrier, C.Hostile)) return false;
   return (ctx.readers.entities.get(carrier, C.Creature)?.cagedIn ?? 0) === 0;
+}
+
+/** Whether it lies on ground nobody has seen: the arms in an old hall's shut vault are no news to read off a list. */
+function unseen(ctx: PanelContext, it: { tileOf(id: EntityId): number }, id: EntityId): boolean {
+  const tile = it.tileOf(id);
+  return tile >= 0 && (ctx.readers.map.flagsAt(tile) & TileFlag.Discovered) === 0;
 }
 
 /** The id prefix of a row of like stacks under a type: `stacks:<type>:<what they share>`. */
@@ -186,7 +193,7 @@ export class StocksPanel {
     if (it !== null) {
       for (const id of ctx.readers.entities.with(C.Item)) {
         const rec = it.get(id as EntityId);
-        if (rec === undefined || (rec.flags & ItemFlag.Merchant) !== 0 || foeHolds(ctx, rec.carriedBy)) continue;
+        if (rec === undefined || (rec.flags & ItemFlag.Merchant) !== 0 || foeHolds(ctx, rec.carriedBy) || unseen(ctx, it, id as EntityId)) continue;
         let ids = itemIds.get(rec.type);
         if (ids === undefined) { ids = []; itemIds.set(rec.type, ids); }
         ids.push(id as EntityId);

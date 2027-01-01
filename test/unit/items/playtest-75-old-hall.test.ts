@@ -12,6 +12,8 @@ import { TileFlag } from '@core/map3d';
 import type { EntityId } from '@core/types';
 import type { CombatReader } from '@systems/combat';
 import type { ItemsReader } from '@systems/items';
+import { StocksPanel } from '@ui/panels/stocks';
+import { strings } from '../ui/ui-fixture';
 import { TestWorld } from '../../scenarios/test-world';
 
 describe('play-test 75: the treasure of an old hall', () => {
@@ -28,6 +30,13 @@ describe('play-test 75: the treasure of an old hall', () => {
       expect(w.map.flagsAt(goods.tileOf(id)) & TileFlag.Discovered).toBe(0);
     }
     for (const type of ['helm', 'breastplate']) expect(goods.stock(type).total).toBe(0);
+  });
+
+  it('is not in the list of Stocks, which would give the vault away on the first day', () => {
+    const ctx = { readers: w.readers, registry: w.game.registry, strings, submit: () => {}, focusOn: () => {}, look: () => {}, openPanel: () => {}, shiftClick: () => false };
+    const listed = [...new StocksPanel().totals(ctx).itemIds.values()].flat();
+    expect(listed.length).toBeGreaterThan(20);
+    for (const id of treasure) expect(listed).not.toContain(id);
   });
 
   it('no squad has it, nothing tells of it, and the first dwarf to take a piece up has it for the hall', () => {
