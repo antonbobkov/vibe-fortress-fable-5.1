@@ -48,7 +48,7 @@ export interface JobsView {
   /** `get` without the copy, read within the call (11's `jobs.peek`). */
   peek?(id: number): ReturnType<JobsView['get']>;
   byKey(key: string): { readonly id: number; readonly state?: string; readonly blockedReason?: string | null } | undefined;
-  list(): readonly { readonly id: number; readonly producer: string; readonly workTile: unknown; readonly target?: { readonly ref: number }; readonly data: Readonly<Record<string, unknown>> }[];
+  list(state?: 'blocked'): readonly { readonly id: number; readonly producer: string; readonly workTile: unknown; readonly target?: { readonly ref: number }; readonly data: Readonly<Record<string, unknown>> }[];
 }
 
 export interface HaulHost {
@@ -513,7 +513,7 @@ export class Hauling {
    * off. The items stay in the set, and get a job when there is a way.
    */
   letGoBeyond(): void {
-    for (const job of this.host.jobsView()?.list() ?? []) {
+    for (const job of this.host.jobsView()?.list('blocked') ?? []) {
       const id = job.target?.ref;
       if (job.producer !== 'items' || id === undefined || (typeof job.data['stockpile'] !== 'number' && typeof job.data['aside'] !== 'number')) continue;
       if (!this.core.isItem(id) || !this.outOfTheHall(id) || this.host.jobsView()?.get(job.id)?.state !== 'blocked') continue;

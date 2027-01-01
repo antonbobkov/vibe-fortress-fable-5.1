@@ -17,7 +17,7 @@ export interface JobCounts {
 }
 
 export interface JobsReader {
-  list(state?: JobState): Job[];
+  list(state?: JobState, producer?: string): Job[];
   get(id: number): Job | undefined;
   /** The job with that id, or undefined, not copied: read only, and only within the call that asked (13's sweep of its reservations each items tick). */
   peek(id: number): Readonly<Job> | undefined;
@@ -128,10 +128,10 @@ export function makeReader(board: JobBoard): JobsReader {
   const laborIdx = (labor: string | number): number => (typeof labor === 'number' ? labor : board.laborOf(labor));
   const claimedStates: readonly JobState[] = ['claimed', 'fetching', 'travelling', 'working', 'completing'];
   return {
-    list: (state) =>
+    list: (state, producer) =>
       board.ids
         .map((id) => board.jobs.get(id) as Job)
-        .filter((j) => state === undefined || j.state === state)
+        .filter((j) => (state === undefined || j.state === state) && (producer === undefined || j.producer === producer))
         .map((j) => copy(j) as Job),
     get: (id) => copy(board.jobs.get(id)),
     peek: (id) => board.jobs.get(id),

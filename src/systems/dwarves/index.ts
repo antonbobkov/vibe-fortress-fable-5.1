@@ -683,7 +683,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       },
       jobName: (id) => {
         if (!ctx.readers.has('11')) return '';
-        const t = ctx.readers.of<{ forWorker(id: EntityId): { type: number } | undefined }>('11').forWorker(id);
+        // (Asked of every dwarf every tick: no copy of the job.)
+        const t = ctx.readers.of<{ peek(id: number): { readonly type: number } | undefined }>('11').peek(ctx.readers.entities.get(id, C.Worker)?.jobId ?? 0);
         return t === undefined ? '' : (jobTypes.byIndex(t.type)?.name ?? '');
       },
       activities: this.activities,
