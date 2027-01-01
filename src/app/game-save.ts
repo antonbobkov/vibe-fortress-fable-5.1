@@ -35,6 +35,7 @@ import {
   contentSourceOf,
   jsonSection,
   jsonSectionSteps,
+  orDamaged,
   readJsonSection,
   readSave,
   packSections,
@@ -443,7 +444,7 @@ export async function validateImport(blob: Uint8Array, registry: Registry = cont
   const save = await readSave(blob);
   const entities = json<EntityStoreState>(save, 'entities');
   const tableHas = (table: string, id: string): boolean => registry.hasTable(table) && registry.table(table).has(id);
-  const content = checkContent(save.header, contentSourceOf(registry), referencedIds(entities.components, tableHas));
+  const content = orDamaged(() => checkContent(save.header, contentSourceOf(registry), referencedIds(entities.components, tableHas)));
   if (content.match === 'failed') {
     throw new SaveLoadError('header', `the save needs content that is missing: ${content.missing.join(', ')}`, content.missing);
   }
@@ -472,6 +473,10 @@ export function roundTrip(game: HeadlessGame, options: Pick<SaveOptions, 'worldM
 
 /** `save-format.md` § Load procedure steps 2 to 6 over an opened save. */
 export function restoreGame(save: LoadedSave, registryIn?: Registry, now?: () => number): LoadedGame {
+  return orDamaged(() => restore(save, registryIn, now));
+}
+
+function restore(save: LoadedSave, registryIn?: Registry, now?: () => number): LoadedGame {
   const registry = registryIn ?? contentRegistry();
   const header = save.header;
 
