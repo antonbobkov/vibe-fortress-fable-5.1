@@ -698,6 +698,7 @@ This entire document.
 | `HUD_STOCKS` | food, drink, wood, stone, bars, cloth, ammo | The stock bar's entries, left to right: food and drink, whose running out kills; wood (logs), the first year's want for beds, barrels, charcoal and building; raw stone, for blocks, workshops and walls; metal bars ("Metal"), for the arms and armour raids call for; cloth, without which no wound is dressed; ammunition for the marksdwarves |
 | `STOCKS_USE_ROWS` | 2 | Rows under the stocks tree for the selected row's usable line (*unmeasured*) |
 | `STOCKS_USE_ROWS_MAX` | 4 | The most rows that line takes, for a row with many reasons (*unmeasured*) |
+| `TREASURE_QUIET_DAYS` | 28 | Days after the line of an old treasure in which its other pieces are not told (13 § Value, *Old treasure*; *unmeasured*) |
 | `BUILD_MAGMA_NAMED` | 3 | The magma-safe materials in stock a magma workshop's material line names at most (14 § Player-facing behavior) (*unmeasured*) |
 | `STOCKS_PLAIN_QUALITY` | 1 | The quality tier (12's common, the ordinary make) that a Stocks row does not name |
 | `MOOD_SUMMARY_THOUGHTS` | 5 | Thoughts the Mood panel's summary lists, those held by most dwarves (*unmeasured*) |

@@ -393,6 +393,9 @@ describe('T-1170 the Animals panel\'s tabs and key rows', () => {
       expect(sent.map((c) => c.type)).toContain('MarkSlaughter');
       sent.length = 0;
       clickPart('[a] assign');
+      // The click opens the list of the hall's dwarves; a click on "Nobody" chooses it.
+      expect(sent).toEqual([]);
+      clickPart('Nobody');
       expect(sent.map((c) => c.type)).toContain('AssignAnimal');
       clickPart('[n] name');
       expect(f.animals.name.focused).toBe(true);
