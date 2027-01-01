@@ -1,23 +1,26 @@
 # Faster checks
 
-A unit shard takes 8.3 minutes on average where it took 14.9, and the slowest of a run 10.7 where it took 18.2: a little short of the half that was asked
-for. Part of that is a fifth shard; all the unit jobs of a run together take 42 minutes of GitHub's machines where they took 60. No test was taken out,
+A unit shard takes 8.1 minutes on average where it took 14.9, and the slowest of a run 10.7 where it took 18.2: a little short of the half that was asked
+for. Part of that is a fifth shard; all the unit jobs of a run together take 41 minutes of GitHub's machines where they took 60. No test was taken out,
 skipped or made weaker, and no game code was changed.
 
 ## Before and after
 
 Minutes of a whole job on GitHub, set-up included.
 
-| | Before (11 green runs) | After (3 runs with green unit jobs) ¹ |
+| | Before (11 green runs) | After (4 runs) ¹ |
 |---|---|---|
-| A unit shard, mean | 14.9 (11.0 to 20.8) | **8.3** (5.7 to 10.8) |
+| A unit shard, mean | 14.9 (11.0 to 20.8) | **8.1** (5.6 to 10.8) |
 | The slowest unit shard of a run, mean | 18.2 | **10.7** |
 | Unit jobs | 4 | 5 |
-| Runner minutes of all unit jobs | 60 | 42 |
-| e2e | 9.3 | 9.9 |
-| checks | 4.7 | 4.8 |
+| Runner minutes of all unit jobs | 60 | 41 |
+| e2e | 9.3 | 10.2 ² |
+| checks | 4.7 | 4.6 |
 
-¹ Runs 53175290163, 53183285473 and 53185220260.
+¹ Runs 53175290163, 53183285473, 53185220260 and 53187232236. Every unit job was green. In the first, two e2e tests failed: they play test worlds in the
+browser, and the copied world used a part of Node. That is mended, and the other three runs are green throughout.
+
+² Nothing was done to make the e2e suite faster. Whether the difference is more than chance was not looked into.
 
 GitHub's machines differ by more than two to one in speed, so the same shard takes 6 minutes one time and 10 the next. The fair comparison is both set-ups on
 one machine, one after the other. Seconds, from the five jobs of the fault proof below:
@@ -55,13 +58,13 @@ split was out of date: 598 files were missing from it, 45 minutes' worth.
 
 | | What it gave |
 |---|---|
-| **Test files share their processes.** The game is loaded once a process, not once a file. Scenarios, property tests and files that replace a module keep a process of their own | loading: 2,400 s to about 500 |
-| **The flat world is copied.** Map, path labels and the magma's heat are made once a process by the game's own code; each world gets a copy | a flat world and its first tick: 220 ms to 45 |
-| **Two games are compared without hashing the map.** Fourteen test files hashed two games every tick. There the map is now compared byte by byte, the rest by its hash | hashes: 660 s to about 160 |
+| **Test files share their processes.** The game is loaded once a process, not once a file. Scenarios, property tests and files that replace a module keep a process of their own | importing: 1,900 s to about 480. jsdom is made once a process too; what that gave was not measured apart |
+| **The flat world is copied.** Map, path labels and the magma's heat are made once a process by the game's own code; each world gets a copy | a flat world: 220 ms to about 50; the heat on its first tick: 75 ms to under 2 |
+| **Two games are compared without hashing the map.** Fourteen test files hashed two games every tick. There the map is now compared byte by byte, the rest by its hash | one comparison takes a fifth of the time; the sum over the suite was not measured again |
 | **Long scenarios have files of their own**, and the command fuzz has three | no file but `defence_year` and `inventory` is longer than 5 minutes |
 | **Five shards, and a new table of durations** | shares that are even again |
 
-Tried and dropped, for they gave nothing: threads in place of processes, more memory for young objects, other settings of the memory allocator, a fourth test
+Tried and dropped, for they gave nothing or a few hundredths: threads in place of processes, more memory for young objects, other settings of the memory allocator, a fourth test
 process (the machine has two real cores).
 
 ## What keeps shared processes honest
@@ -70,7 +73,7 @@ process (the machine has two real cores).
 - A file that leaves something changed (the content registry, the graphics kit, a method of the world, `Math`, `Date`, a global, an environment variable) fails, and is told what it left.
 - Timers, frames and key listeners a file leaves running are ended after it, and the page is emptied.
 - Six files that need an untouched process are named in `ALONE` of `test/projects.ts`, each with its reason.
-- **Shuffled orders**: every unit test passed in runs 53168728787, 53170245056, 53175290163 and 53185220260, four orders in all. In the second the link check alone failed, since this report was not written yet. The last is on the finished code, as is 53183285473 in the usual order but for the last merge.
+- **Shuffled orders**: every unit test passed in runs 53168728787, 53170245056, 53175290163 and 53185220260, four orders in all. In the second the link check alone failed, since this report was not written yet. The last has all the code as it is now. Run 53187232236, in the usual order, is the finished commit but for this report.
 - `gh workflow run ci.yml --ref <branch> -f order=<any word>` shuffles again at any time.
 
 The first shared runs found one real weakness: two scripts of the three-year hall read a priority from each other while they load, and had none when another
@@ -110,18 +113,23 @@ changed nothing.
 
 ## What was left
 
-- **`defence_year`** is one game of two years and cannot be split. No shard is shorter than it: 6 to 10 minutes. With `inventory` it decides the slowest shard.
-- The **e2e suite** (9 to 10 minutes) is now as long as the slowest shard. It was not looked at.
+- **`defence_year`** is one game of two years and cannot be split. The shard that holds it is never shorter than it: 6 to 10 minutes. With `inventory` it decides the slowest shard.
+- The **e2e suite** (about 10 minutes) is now as long as the slowest shard. It was not looked at.
 - The raid tests (`test/unit/sorties`) play the same hall for weeks in a dozen files, some 500 s. Each has another end to its raid, so there is no common piece to keep.
 - 233 test files load the content tables once more for themselves, about 0.1 s each. Sharing one copy needs a look at which of them change it.
 - Three follow-ups are filed: the first tick and the path labels, the world hash, and the modules that import each other in a circle.
 
 ## Coverage
 
-@COVERAGE@
+Coverage still counts right when files share a process: two test files run in one process cover exactly the 22,413 statements that they cover run apart.
+It takes as long as with a process per file (40 s against 43 for those two).
+
+The whole suite with coverage, which only a milestone gate runs (`scripts/gate.mjs`), was **not** seen to its end: on one machine of GitHub's it was stopped
+unfinished after an hour and 45 minutes. So it is not known whether the thresholds still hold.
 
 ## Not checked
 
+- The coverage thresholds over the whole suite, as said above.
 - Whether the suite stays even as it grows: the table of durations still has to be refreshed by hand (`docs/04-implementation/tooling.md`).
 - The five faults were looked for in the test files that belong to them, not in the whole suite.
-- Memory: up to 8 GB of the runner's 16 were in use. A local run of the whole suite was not tried.
+- How much memory the shared processes take. No run on GitHub failed for it; a local run of the whole suite was not tried.
