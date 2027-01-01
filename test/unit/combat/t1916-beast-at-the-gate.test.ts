@@ -166,6 +166,17 @@ describe('T-1916 a beast at one of ours', () => {
     expect(f.squad(0).orders).toEqual([{ kind: 'kill', targetId: bear, unasked: true }]);
   });
 
+  it('nor does one that is called away to a raid abroad', () => {
+    const f = yard('abroad', { squads: [POST, 10] });
+    const called = f.squad(1).members;
+    Object.assign(f.w.readers.of<object>('27'), { marchTile: (id: EntityId) => (called.includes(id) ? f.w.index(3, ROW, Z) : -1) });
+    f.w.step(2);
+    const bear = f.attack();
+    f.cmd({ type: 'SquadOrder', squadId: f.ids[1], order: { kind: 'kill', targetId: bear } });
+    f.w.step(6);
+    expect(f.squad(0).orders).toEqual([{ kind: 'kill', targetId: bear, unasked: true }]);
+  });
+
   it('a beast in the water, where nobody can come at it, sends the squad home after an hour, and does not call it again that day', () => {
     const f = yard('water', { before: (w) => { for (let px = 60; px <= 70; px += 1) for (let y = ROW - 5; y <= ROW + 5; y += 1) w.carve(w.index(px, y, Z - 1), 0); } });
     const croc = f.attack('crocodile');

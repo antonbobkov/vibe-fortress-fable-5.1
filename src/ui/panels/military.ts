@@ -249,7 +249,7 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   // 16 § Squads, the end of a stair: he waits there, whatever he was on his way to.
   if (combat.targetOf(id) === 0 && waitsAtStair(readers, squad, id, readers.calendar.tick)) return squad.stairEnd?.up === true ? 'at_foot' : 'at_head';
   // 16 § Squads, a beast at one of ours: who is not armed and armored for it keeps the post, and no order is his to carry out.
-  const first = keepsPost(readers.entities as unknown as EntityStore, ctx.registry, readers, squad, id) ? undefined : squad.orders[0];
+  const first = keeps(ctx, squad, id) ? undefined : squad.orders[0];
   const held = first?.kind === 'kill' ? heldBack(readers, ctx.registry, id, first.targetId) : null;
   // One it fights at hand on the way is a fight, whatever the order waits for.
   if (held !== null && first?.kind === 'kill' && (combat.targetOf(id) === 0 || combat.targetOf(id) === first.targetId)) return HELD_STATES[held.by];
@@ -351,7 +351,7 @@ function strengthText(ctx: PanelContext, id: EntityId): string {
  * goblin captain and 2 more; follow: Liv H."; '' with neither. A target gone from the map is not
  * named (16 drops its order).
  */
-export function squadOrdersText(ctx: PanelContext, squad: Pick<SquadWithId, 'orders'> & Partial<Pick<SquadWithId, 'members' | 'mode' | 'modeBefore'>>): string {
+export function squadOrdersText(ctx: PanelContext, squad: Pick<SquadWithId, 'orders' | 'stance'> & Partial<Pick<SquadWithId, 'members' | 'mode' | 'modeBefore'>>): string {
   const alive = (id: EntityId): boolean => ctx.readers.entities.alive(id) && ctx.readers.entities.get(id, C.Creature) !== undefined;
   const kills = squad.orders.flatMap((o) => (o.kind === 'kill' && alive(o.targetId) ? [o.targetId] : []));
   const follow = squad.orders.flatMap((o) => (o.kind === 'follow' && alive(o.dwarfId) ? [o.dwarfId] : []));
@@ -361,7 +361,10 @@ export function squadOrdersText(ctx: PanelContext, squad: Pick<SquadWithId, 'ord
     const c = ctx.readers.entities.get(first, C.Creature);
     const target = creatureWords(ctx.strings, ctx.registry, c?.name, c?.species);
     const kill = kills.length === 1 ? ctx.strings.get('ui.military.orders_kill', { target }) : ctx.strings.get('ui.military.orders_kill_more', { target, n: kills.length - 1 });
-    parts.push(killGoers(ctx, squad.members ?? [], kill, squad.mode === undefined || calledForKill(ctx, { ...squad, mode: squad.mode })));
+    // § Squads, a beast at one of ours: who is not armed and armored for it keeps the post.
+    const stay = (squad.members ?? []).filter((id) => !isDown(ctx, id) && keeps(ctx, squad, id)).length;
+    parts.push(stay > 0 ? ctx.strings.get('ui.military.kill_with', { orders: kill, list: ctx.strings.get('ui.military.kill_part_post', { n: stay }) })
+      : killGoers(ctx, squad.members ?? [], kill, squad.mode === undefined || calledForKill(ctx, { ...squad, mode: squad.mode })));
   }
   const whom = follow[follow.length - 1];
   if (whom !== undefined) parts.push(ctx.strings.get('ui.military.orders_follow', { dwarf: shortDwarfName(ctx.readers.entities.get(whom, C.Creature)?.name ?? '') }));
@@ -394,6 +397,11 @@ function killGoers(ctx: PanelContext, members: readonly EntityId[], kill: string
   if (unarmed > 0) parts.push(ctx.strings.get(called ? 'ui.military.kill_part_stay' : 'ui.military.kill_part_too', { n: unarmed }));
   for (const d of outOfAmmo(ctx, up)) parts.push(ctx.strings.get('ui.military.no_ammo', { ammo: ammoWord(ctx.registry, d.ammo), names: short(d.ids) }));
   return ctx.strings.get('ui.military.kill_with', { orders: kill, list: parts.join('; ') });
+}
+
+/** 16 § Squads, a beast at one of ours: whether a member keeps the post while the rest of his squad is out for it. */
+function keeps(ctx: PanelContext, squad: Pick<SquadWithId, 'orders' | 'stance'>, id: EntityId): boolean {
+  return keepsPost(ctx.readers.entities as unknown as EntityStore, ctx.registry, ctx.readers, squad, id);
 }
 
 /** Those a squad's kill order sends: whoever is up, and of a squad called from work the armed alone (16 § Squads). */

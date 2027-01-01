@@ -85,12 +85,12 @@ export function isSquadEffectiveActive(squad: Squad, alert: Alert): boolean {
 }
 
 /** The order a squad carries out: the first; on `hold` the first that is no kill, which sends nobody from his post (16 § Squads, T-1679). */
-export function orderNow(squad: Squad): SquadOrder | undefined {
+export function orderNow(squad: Pick<Squad, 'orders' | 'stance'>): SquadOrder | undefined {
   return squad.stance === 'hold' ? standingOrder(squad) : squad.orders[0];
 }
 
 /** The order a squad carries out when it goes for no kill. */
-function standingOrder(squad: Squad): SquadOrder | undefined {
+function standingOrder(squad: Pick<Squad, 'orders'>): SquadOrder | undefined {
   return squad.orders.find((order) => order.kind !== 'kill');
 }
 
@@ -114,7 +114,7 @@ export function goesForBeast(entities: EntityStore, registry: Registry, id: Enti
 }
 
 /** The same: whether a member keeps the post while the rest of his squad is out for a beast by itself, for want of a weapon or of armor. */
-export function keepsPost(entities: EntityStore, registry: Registry, readers: ReaderSetLike | undefined, squad: Squad, id: EntityId): boolean {
+export function keepsPost(entities: EntityStore, registry: Registry, readers: ReaderSetLike | undefined, squad: Pick<Squad, 'orders' | 'stance'>, id: EntityId): boolean {
   const order = orderNow(squad);
   return order?.kind === 'kill' && order.unasked === true &&
     !goesForBeast(entities, registry, id, readers, squad.orders.filter((o) => o.kind === 'kill' && o.unasked === true).length > 1, true);

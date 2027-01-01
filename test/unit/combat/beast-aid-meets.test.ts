@@ -11,7 +11,7 @@ import type { EntityId } from '@core/types';
 import type { JobsReader } from '@systems/jobs';
 import type { CombatReader } from '@systems/combat/reader';
 import type { PanelContext } from '@ui/panels/context';
-import { squadStatus } from '@ui/panels/military';
+import { squadOrdersText, squadStatus } from '@ui/panels/military';
 import { strings } from '../ui/ui-fixture';
 import { TestWorld } from '../../scenarios/test-world';
 
@@ -55,9 +55,11 @@ function yard(seed: string, { mode = 'train', bare = 0, soldiers = 4, natural, b
   };
   const letGo = (beast: EntityId): void => { wild(beast, { state: 'eat', stateUntil: w.tick + TICKS_PER_DAY }); w.game.world.services.combat?.setTarget(beast, 0); };
   const x = (id: EntityId): number => ent.get(id, C.Position)?.x ?? -1;
-  /** The squad's line in the Military panel. */
-  const now = (): string | undefined => squadStatus({ readers: w.readers, registry: w.game.registry, strings } as unknown as PanelContext, w.readers.of<CombatReader>('16').squads()[0]!)?.text;
-  return { w, ent, now, cmd, squadId, members, urist, wild, attack, letGo, x, squad: (): Squad => ent.get(squadId, C.Squad) as Squad };
+  /** The squad's lines in the Military panel. */
+  const ctx = { readers: w.readers, registry: w.game.registry, strings } as unknown as PanelContext;
+  const orders = (): string => squadOrdersText(ctx, w.readers.of<CombatReader>('16').squads()[0]!);
+  const now = (): string | undefined => squadStatus(ctx, w.readers.of<CombatReader>('16').squads()[0]!)?.text;
+  return { w, ent, now, orders, cmd, squadId, members, urist, wild, attack, letGo, x, squad: (): Squad => ent.get(squadId, C.Squad) as Squad };
 }
 
 describe('a squad out for a beast by itself', () => {
@@ -67,6 +69,7 @@ describe('a squad out for a beast by itself', () => {
     f.w.step(6);
     expect(f.squad().orders).toHaveLength(1);
     expect(f.now()).toBe('Now: 2 at post · 4 on the way');
+    expect(f.orders()).toBe('kill: a bear (2 stay at the post)');
     // It lies there with what it has killed, and minds nobody until they are at it.
     const close = (): number => Math.min(...f.members.map((m) => Math.abs(f.x(m) - f.x(bear))));
     f.w.until(() => { f.letGo(bear); return close() <= 2; }, 250);

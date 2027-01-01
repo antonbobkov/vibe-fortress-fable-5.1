@@ -42,11 +42,11 @@ export function foeGoesForOurs(entities: Pick<EntityStore, 'get' | 'alive'>, tar
   return [...targets.targets].some(([foe, target]) => entities.alive(foe) && !ours(foe) && ours(target));
 }
 
-/** Whether a squad that gathers waits for this member: on duty and up; not one asleep or in his sickbed, nor one in flight. */
+/** Whether a squad that gathers waits for this member: on duty and up; not one asleep or in his sickbed, nor one in flight or called to a raid abroad. */
 export function waitsFor(entities: Pick<EntityStore, 'get'>, id: EntityId): boolean {
   const brain = entities.get(id, C.Brain);
   if (entities.get(id, C.Soldier)?.onDuty !== true || entities.get(id, C.Body)?.conscious === false) return false;
-  return !(brain?.behavior === 'flee' || brain?.behavior === 'retreat' || brain?.behavior === 'patient' || (brain?.behavior === 'need' && brain.activity === 'sleep'));
+  return !(brain?.behavior === 'flee' || brain?.behavior === 'retreat' || brain?.behavior === 'patient' || brain?.behavior === 'march' || (brain?.behavior === 'need' && brain.activity === 'sleep'));
 }
 
 /** Whether a creature can strike anybody now: it is conscious, and its kind has a blow to give. */

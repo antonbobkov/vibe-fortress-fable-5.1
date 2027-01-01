@@ -10,7 +10,7 @@ import type { Alert, EntityId, TileIndex } from '@core/types';
 import type { JobsReader } from '@systems/jobs';
 import { BEAST_AID_TICKS, BEAST_LEASH_TILES, BEAST_OUT_TICKS, BEAST_REST_TICKS, BEAST_SQUAD_MIN, BEAST_WAY_STEPS, COMRADE_ODDS_PERCENT, COMRADE_TILES, INSIDE_LOOK_TICKS } from './constants';
 import { foeAfoot } from './foe-inside';
-import { nearPrey } from './muster';
+import { nearPrey, waitsFor } from './muster';
 import { goesForBeast, isSquadEffectiveActive, memberPost } from './squads';
 import type { TargetManager } from './targets';
 import { soldierReaches, walksTo } from './threats';
@@ -105,7 +105,7 @@ function sentAt(ctx: View, beasts: readonly EntityId[]): EntityId {
     const squad = entities.get(id, C.Squad);
     return squad !== undefined && squad.stance !== 'hold' && squad.orders.some((o) => o.kind === 'kill' && beasts.includes(o.targetId) && squad.members.some((m) => {
       const at = tileOf(ctx, m);
-      return at >= 0 && entities.get(m, C.Soldier)?.onDuty === true && entities.get(m, C.Body)?.conscious !== false && !entities.has(m, C.Patient) &&
+      return at >= 0 && waitsFor(entities, m) && !entities.has(m, C.Patient) &&
         soldierReaches(ctx.readers, entities, ctx.registry, m, at, tileOf(ctx, o.targetId));
     }));
   }) ?? 0;

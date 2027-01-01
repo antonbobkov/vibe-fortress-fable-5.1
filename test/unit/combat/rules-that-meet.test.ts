@@ -3,11 +3,15 @@
  * keep the post when the squad goes for a beast by itself, an order called off and a new one given while the game stands still.
  */
 import { describe, expect, it } from 'vitest';
+import { roundTrip } from '@app/game-save';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { C, type Squad } from '@core/components';
+import type { GameEvent } from '@core/events';
+import type { TickContext } from '@core/system';
 import type { EntityId } from '@core/types';
 import { GATHER_WAIT_TICKS } from '@systems/combat/constants';
 import type { CombatReader } from '@systems/combat/reader';
+import { killCreature } from '@systems/health/tick';
 import { TestWorld } from '../../scenarios/test-world';
 
 const ROW = 60;
@@ -46,13 +50,20 @@ function cave(seed: string, squads: readonly (readonly number[])[], prey: readon
   w.step(1);
   const order = (k: number, o: Record<string, unknown>): void => cmd({ type: 'SquadOrder', squadId: ids[k], order: o });
   const x = (id: EntityId | undefined): number => ent.get(id as EntityId, C.Position)?.x ?? -1;
-  return { w, ent, ids, members, crawlers, cmd, order, x, squad: (k = 0): Squad => ent.get(ids[k] as EntityId, C.Squad) as Squad };
+  /** They are called to the depot for a raid abroad, at the far end (27 § The muster). */
+  const abroad = (who: readonly EntityId[]): void => {
+    Object.assign(w.readers.of<object>('27'), { marchTile: (id: EntityId) => (who.includes(id) ? w.index(12, ROW, DEEP) : -1) });
+  };
+  return { w, ent, ids, members, crawlers, cmd, order, abroad, x, squad: (k = 0): Squad => ent.get(ids[k] as EntityId, C.Squad) as Squad };
 }
 
 describe('a party that walks in as one', () => {
   it.each<[string, (f: ReturnType<typeof cave>) => void]>([
     ['called off', (f) => f.order(1, { kind: 'cancel' })],
     ['put on hold', (f) => f.cmd({ type: 'SetSquadStance', squadId: f.ids[1], stance: 'hold' })],
+    ['called away to a raid abroad', (f) => f.abroad(f.members[1]!)],
+    ['dead', (f) => { for (const id of f.members[1]!) killCreature({ world: f.w.game.world, readers: f.w.readers, registry: f.w.game.registry, tick: f.w.tick, emit: (e: GameEvent) => f.w.game.world.emit(e) } as unknown as TickContext, id, 'killed'); }],
+    ['senseless', (f) => { for (const id of f.members[1]!) f.ent.add(id, C.Body, { ...f.ent.get(id, C.Body)!, conscious: false }); }],
     ['dismissed', (f) => { f.order(1, { kind: 'cancel' }); f.cmd({ type: 'SetSquadMode', squadId: f.ids[1], mode: 'off' }); }],
   ])('does not wait for a squad of it that is %s', (_, change) => {
     const f = cave('sent-home', [[38, 39, 40], [41, 42, 43]]);
@@ -63,6 +74,15 @@ describe('a party that walks in as one', () => {
     change(f);
     f.w.step(200);
     expect(Math.min(...f.members[0]!.map(f.x))).toBeGreaterThan(60);
+  });
+
+  it('nor does a party that gathers, and goes in without those who are called away', () => {
+    const f = cave('called', [[20, 21, 22], [41, 42, 43]]);
+    f.abroad(f.members[0]!);
+    f.w.step(1);
+    for (const k of [0, 1]) f.order(k, { kind: 'kill', targetId: f.crawlers[0] });
+    f.w.step(60);
+    expect(f.squad(1).gather?.party).toEqual(f.members[1]);
   });
 
   it('nor for one who has left for another squad on duty', () => {
@@ -89,5 +109,18 @@ describe('a kill order called off and another given while the game stands still'
     f.w.step(2);
     expect(f.squad().gather).toMatchObject({ targetId: f.crawlers[1] });
     expect(f.squad().gather?.closed).toBeUndefined();
+  });
+});
+
+describe('a hunting party saved and loaded', () => {
+  it.each([1, 5, 20, 45, 90, 150, 220])('plays on as the one that was not, %i ticks in', (n) => {
+    const f = cave(`saved-${n}`, [[16, 18, 22], [41, 42, 43]]);
+    for (const k of [0, 1]) f.order(k, { kind: 'kill', targetId: f.crawlers[0] });
+    // The first load enters a crawler put there by hand in 18's book of a cavern's beasts.
+    const game = roundTrip(f.w.game).game;
+    game.step(n);
+    const loaded = roundTrip(game).game;
+    expect(loaded.hash()).toBe(game.hash());
+    for (let k = 0; k < 10; k += 1) { loaded.step(60); game.step(60); expect(loaded.hash()).toBe(game.hash()); }
   });
 });
