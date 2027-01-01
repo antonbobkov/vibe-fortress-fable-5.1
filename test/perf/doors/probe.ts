@@ -8,6 +8,7 @@ import { TileFlag } from '@core/map3d';
 type Arm = 'base' | 'foe' | 'carry' | 'both';
 const [part = '0/1', set = 'states', ways = 'd', lucksArg = '0', out = ''] = process.argv.slice(2);
 const [PART, OF] = part.split('/').map(Number) as [number, number];
+const ONLY = process.env['P_ONLY'] === '1' ? new Set<string>(JSON.parse(readFileSync('test/perf/doors/only.json', 'utf8'))) : null;
 const DIRS = (process.env['T_DIRS'] ?? '').split(',').filter(Boolean);
 const DEFENCE = new Set(['SetAlert', 'SetDoorMode', 'SetHatchMode', 'SquadOrder', 'SetSquadMode']);
 interface Said { at: number; via: string; cmd: any }
@@ -48,7 +49,9 @@ async function play(f: Fight, way: string, arm: Arm, luck: number): Promise<any>
   const queue = f.commands.slice(); const held: Said[] = []; let alarmAt = -1; let calm = false; let inside = -1; let most = 0; let known0 = -1;
   const opens = (c: any): boolean => (c.type === 'SetAlert' && c.level !== 'hearth') || ((c.type === 'SetDoorMode' || c.type === 'SetHatchMode') && c.mode !== 'locked' && c.mode !== 'lock_on_alert');
   const late = way.endsWith('3') ? 300 : f.forced ? 30 : 0; const LONG = f.forced ? 3000 : 6 * TICKS_PER_DAY;
-  while (now() < LONG && (ended < 0 || now() < ended + 600)) {
+  const past = new Set<number>(); let pastAt = -1;
+  // Fights fought a second time (`P_ONLY`) go on for the same time in every arm: one that ends later would else see more of what comes after.
+  while (now() < LONG && (ONLY !== null || ended < 0 || now() < ended + 600)) {
     if (f.forced && now() === 5) {
       const n = f.kind === 'siege' ? Math.max(8, Math.min(20, Math.round(folk.length / 2.5))) : Math.max(4, Math.min(9, Math.round(folk.length / 8)));
       (w.scheduler.byId('18') as any).pendingArrivals.push({ kind: f.kind, civ: 'gloam', size: n, arrivalTick: w.calendar.tick + 1, edge: ['n', 'e', 's', 'w'][luck % 4], warningEmitted: true, breakers: [] });
@@ -63,15 +66,17 @@ async function play(f: Fight, way: string, arm: Arm, luck: number): Promise<any>
     if (now() % 5 === 0) {
       for (const id of groups.keys()) { const p = e.get(id, C.Position); if (p !== undefined) where.set(id, map.hasFlag(map.index(p.x, p.y, p.z), TileFlag.Outdoor) ? 1 : 0); }
       if (ended < 0) { let n = 0; for (const h of e.with(C.Hostile)) { const q = e.get(h, C.Hostile); const p = e.get(h, C.Position); if (q.partyId !== 0 && p !== undefined && !q.nerveLost && e.get(h, C.Body)?.conscious !== false && !e.get(h, C.Creature)?.cagedIn && !map.hasFlag(map.index(p.x, p.y, p.z), TileFlag.Outdoor)) n += 1; } if (n > 0 && inside < 0) inside = now(); most = Math.max(most, n); }
+      if (ONLY !== null && known0 >= 0 && w.fortress.alert === 'hearth' && now() % 10 === 0) { const layers = store.alertLayers(); if (layers !== null) for (const h of e.with(C.Hostile)) { const q = e.get(h, C.Hostile); const p = e.get(h, C.Position); if (q.partyId !== 0 && p !== undefined && !past.has(h) && !e.get(h, C.Creature)?.cagedIn && layers.get(map.index(p.x, p.y, p.z)) === 0) { past.add(h); if (pastAt < 0) pastAt = now(); } } }
     }
     g.step(1);
   }
   const n = (k: string): number => dead.filter((d) => d[1] === k).length;
   const brought = [...new Set(acts.filter((a) => a[1] === 'carried' || a[1] === 'walks').map((a) => a[2]))].map((id) => [id, e.alive(id) ? 1 : 0]);
-  return { set, state: f.name, kind: f.kind, way, arm, luck, folk: folk.length, n0: { s: [...groups.values()].filter((v) => v === 's').length, c: [...groups.values()].filter((v) => v === 'c').length }, doors, lost: dead.length, s: n('s'), a: n('a'), c: n('c'), dead, acts, brought, inside, most, shutOut, ended, alarmAt, ticks: now(), hash: g.hash() };
+  return { set, state: f.name, kind: f.kind, way, arm, luck, folk: folk.length, n0: { s: [...groups.values()].filter((v) => v === 's').length, c: [...groups.values()].filter((v) => v === 'c').length }, doors, lost: dead.length, s: n('s'), a: n('a'), c: n('c'), dead, acts, brought, inside, most, past: past.size, pastAt, shutOut, ended, alarmAt, ticks: now(), hash: g.hash() };
 }
 const all = fights(); let i = 0;
 for (const luck of lucksArg.split('+').map(Number)) for (const way of ways.split('+')) for (const f of all) {
+  if (ONLY !== null && !ONLY.has(`${set}|${f.name}|${way}|${luck}`)) continue;
   if (i++ % OF !== PART) continue;
   const row = async (arm: Arm): Promise<any> => { let r: any; try { r = await play(f, way, arm, luck); } catch (x) { r = { set, state: f.name, way, arm, luck, failed: String((x as Error).stack).slice(0, 500) }; } appendFileSync(out, `${JSON.stringify(r)}\n`); return r; };
   // Where neither rule acts the four arms are one.
