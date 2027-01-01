@@ -1909,18 +1909,18 @@ export class JobBoard implements JobsApi, JobSink {
 
   /** True when an open job is available that this worker could take (F-11). */
   hasWork(workerId: EntityId): boolean {
-    if (this.avoidedThreatTile(workerId) >= 0 || this.fledFrom(workerId) !== 0) {
+    const from = this.workerTile(workerId);
+    // One who minds a foe, fled a fire lately or stands behind forbidden tiles: each job is asked about.
+    if (this.avoidedThreatTile(workerId) >= 0 || this.fledFrom(workerId) !== 0 || this.avoidsFire(workerId) || (from >= 0 && this.pocketOf(from) !== 0)) {
       return this.ids.some((id) => {
         const job = this.jobs.get(id) as Job;
         return job.state === 'open' && this.mayTake(job, workerId);
       });
     }
-    // One who shelters takes little of what lies open: asked of each job, as for one who fled a fire or stands behind forbidden tiles.
+    // One who shelters takes little of what lies open.
     if (this.sheltersWorker(workerId)) return this.hasUrgent(workerId, PRIORITY_MAX);
     if (this.workAvailabilityTick !== this.now) this.rebuildWorkAvailability();
-    const from = this.workerTile(workerId);
     if (from < 0) return false;
-    const exact = this.avoidsFire(workerId) || this.pocketOf(from) !== 0;
     const label = this.readers.pathing.labelOf(from, 'walker');
     const byLabor = this.workAvailability.get(label);
     if (byLabor === undefined) return false;
@@ -1929,13 +1929,6 @@ export class JobBoard implements JobsApi, JobSink {
       const available = byLabor.get(labor);
       if (available === undefined) continue;
       if (labor !== 0 && !this.laborEnabled(workerId, labor)) continue;
-      if (exact) {
-        if (this.ids.some((id) => {
-          const job = this.jobs.get(id) as Job;
-          return job.state === 'open' && this.jobLabor(job) === labor && this.mayTake(job, workerId);
-        })) return true;
-        continue;
-      }
       if (available.plain) return true;
       for (const job of available.tools) {
         if (job.tool === 'ranged' && this.items.wieldsOtherWeapon?.(workerId) === true) continue;
