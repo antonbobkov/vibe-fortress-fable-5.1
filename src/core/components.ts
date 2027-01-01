@@ -460,6 +460,8 @@ export interface WorkOrder {
   forWish?: { by: EntityId; quality: number };
   /** The tick from which a workshop has started other orders before this one (`12` § Work orders, Turns); absent: it waits for nobody. */
   waitingSince?: number;
+  /** It had its turn, or was set aside for a beast, while a less urgent order could run: it lets one other order through (`12` § Work orders, Turns); absent: it has not. */
+  hadTurn?: true;
   /** It takes the cloth kept for wounds too (`12` § Cloth kept for dressings, Let go); absent: it leaves it. */
   takesKept?: true;
 }

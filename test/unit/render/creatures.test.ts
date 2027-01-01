@@ -56,6 +56,27 @@ describe('T-M1-15 compositor: creatures', () => {
     expect(compositor.rankOf(w.readers, wolf)).toBe(CreatureRank.Wild);
   });
 
+  it('T-1933: with Reduced motion a foe at large is drawn above a dwarf on its tile, a caged or hidden one is not', () => {
+    const w = new TestWorld({ seed: 'creature-reduced', world: 'flat-test', embark: 'none', startTick: DAYLIGHT_TICK });
+    const at = w.index(X, Y, Z);
+    w.spawnDwarf({ at });
+    w.spawnCreature('dog', at, 'fortress');
+    const foe = w.spawnCreature('gloam_warrior', at, 'hostile:gloam');
+    w.step(1);
+    const shown = (view: { reducedMotion?: boolean; animFrame?: number }): number => new Compositor({ registry, palette })
+      .compose(w.readers, { camX: X, camY: Y, z: Z, sidebarOpen: false, cursor: null, ...view }, 4, 4 + LOG_ROWS + STATUS_ROWS).get(0, 0).glyph;
+    for (const animFrame of [0, 2, 4]) expect(shown({ reducedMotion: true, animFrame })).toBe(glyphOf('G'));
+    // With motion they take turns, from the dwarf on.
+    expect([0, 2, 4].map((animFrame) => shown({ animFrame }))).toEqual(['☺', 'G', 'd'].map(glyphOf));
+    const { entities } = w.game.world;
+    const creature = entities.get(foe, C.Creature)!;
+    entities.add(foe, C.Creature, { ...creature, cagedIn: foe });
+    expect(shown({ reducedMotion: true })).toBe(glyphOf('☺'));
+    entities.add(foe, C.Creature, creature);
+    entities.add(foe, C.Hostile, { ...entities.get(foe, C.Hostile)!, stealthed: true, spotted: false });
+    expect(shown({ reducedMotion: true })).toBe(glyphOf('☺'));
+  });
+
   it('draws a wild beast of a dangerous species in the hostile red, awake or asleep, a deer and a tame one in their own colours', () => {
     const w = new TestWorld({ seed: 'creature-threat', world: 'flat-test', embark: 'none', startTick: DAYLIGHT_TICK });
     const at = w.index(X, Y, Z);

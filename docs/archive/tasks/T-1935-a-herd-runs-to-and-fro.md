@@ -1,6 +1,8 @@
 # T-1935 — "The aurochs are running, west to east", 29 times in half a day
 
-**Source:** [play-test 74](../../reports/audits/2027-01-01-playtest-74.md) · **Kind:** noise in the log · **Severity:** low · **Size:** S · **Status:** open
+**Closed:** 2027-01-01.
+
+**Source:** [play-test 74](../../../reports/audits/2027-01-01-playtest-74.md) · **Kind:** noise in the log · **Severity:** low · **Size:** S · **Status:** done
 
 ## What happened
 
@@ -13,3 +15,7 @@ A herd's run is told once until the herd has stood still for a day, whichever wa
 ## Done when
 
 A test has a herd turn three times within a day and finds one line; a herd that runs again two days later is told again.
+
+## What was done (1 January 2027)
+
+A herd's run is told once, until none of the species has run for a day, and not at all while a dwarf is at a hunt of that species. A herd that makes a ring is told of as before. Tests: `test/unit/animals/t1935-a-run-told-once.test.ts`, both fail without the change.

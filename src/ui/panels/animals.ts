@@ -445,6 +445,18 @@ export class AnimalsPanel {
     this.sayTraining(ctx, animalId, kind);
     return { type: 'TrainAnimal', animalId, kind };
   }
+  /** `Shift+Enter` on the choice: every animal of the row goes to training, a command each, and the status row says how many. */
+  finishTrainAll(ctx: PanelContext): Command[] {
+    if (this.trainChoice === null) return [];
+    const { animalId, selected } = this.trainChoice;
+    const row = this.selectedGroup(ctx);
+    const r = this.reader(ctx);
+    if (r === null || row.length < 2 || !row.includes(animalId)) return [this.finishTrain(ctx)].filter((cmd) => cmd !== null);
+    this.trainChoice = null;
+    const kind: 'war' | 'hunting' = selected === 0 ? 'war' : 'hunting';
+    ctx.notice?.(ctx.strings.get(`ui.animals.to_training.${kind}`, { animals: groupWords(ctx, r, row) }));
+    return row.map((id) => ({ type: 'TrainAnimal', animalId: id, kind }));
+  }
 }
 
 /**
@@ -701,7 +713,9 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
         row += 1;
       }
       const n = button(s, col, row, 'Enter', ctx.strings.get('ui.animals.train'), () => { const cmd = panel.finishTrain(ctx); if (cmd) ctx.submit(cmd); });
-      button(s, col + n + 1, row, 'Esc', ctx.strings.get('ui.text_input.cancel'), () => { panel.trainChoice = null; });
+      button(s, col + n + 1, row, 'Esc', ctx.strings.get('ui.text_input.cancel'), () => { panel.trainChoice = null; }); row += 1;
+      const many = panel.selectedGroup(ctx).length;
+      if (many > 1) captionButtons(s, col, row, ctx.strings.get('ui.animals.train_all', { n: many }), [() => { for (const cmd of panel.finishTrainAll(ctx)) ctx.submit(cmd); }], { width });
     } else {
       // The panel's letters come before the panel letters; slaughter stays on `Shift` (D-253).
       // Every action row is clickable (`panels.md`): each piece does what its key does, or nothing with no animal selected.
