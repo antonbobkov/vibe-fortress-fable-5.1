@@ -103,7 +103,7 @@ import { foodFor, foodGone } from './larder-days';
 import type { CutOff } from './cut-off';
 import type { NoWayHome } from './way-home';
 import type { PostCutOff } from './post-cut-off';
-import type { ShutOut } from './shut-out';
+import { shutBeforeHome, type ShutOut } from './shut-out';
 import { huntAmmo } from './hunt-ammo';
 import { isRisenDwarf } from './creature-name';
 import { wentAstray } from '@systems/combat/factions';
@@ -2638,7 +2638,8 @@ export class AnnouncementLog {
    * 24 § Announcements and the log: a starving dwarf that the fortress's food (drink) is out of reach
    * of ({@link shutAway}) has a line of its own, which says where it is shut in and focuses there:
    * "Lida Crageye is starving, shut in at (10,13,z14) with no way to food." Shut in by forbidden traffic it names that
-   * tile and what to do ({@link forbiddenBefore}). A standing alert, one per
+   * tile and what to do ({@link forbiddenBefore}); shut from home by a lock or a raised bridge, what opens it
+   * ({@link shutBeforeHome}). A standing alert, one per
    * dwarf: the day after, it folds into its line ("… (14 days)").
    */
   private announceShutAway(id: number, name: string, need: 'hunger' | 'thirst', readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced {
@@ -2649,7 +2650,10 @@ export class AnnouncementLog {
     const focus = p === undefined ? undefined : readers.map.index(p.x, p.y, p.z);
     // T-1827: dying of thirst behind a wall is a life lost unless the player acts, so it stops the clock, for the first of them in a day.
     const first = need === 'thirst' && !this.lines.some((l) => l.key === key && l.severity === 'danger' && tick - (l.last ?? l.tick) < TICKS_PER_DAY && l.subject !== id);
-    const done = this.appendStanding(first ? 'danger' : spec.severity, this.strings.get(key, { dwarf: name, x: at.x, y: at.y, z: at.z }), tick, focus, spec.category, key);
+    const shut = gate < 0 ? shutBeforeHome(readers, id) : null;
+    const opens = shut === null ? '' : ` ${this.strings.get(`announce.shut_away.open.${shut.by}`, { what: buildingName({ readers, registry: this.registry }, shut.id) })}`;
+    const text = `${this.strings.get(key, { dwarf: name, x: at.x, y: at.y, z: at.z })}${opens}`;
+    const done = this.appendStanding(first ? 'danger' : spec.severity, text, tick, focus, spec.category, key);
     done.line.subject = id;
     return done;
   }

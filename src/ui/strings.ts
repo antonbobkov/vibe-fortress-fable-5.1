@@ -5517,6 +5517,11 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.shut_out.open.lock': 'unlock {what} to let them in',
   'announce.shut_out.open.bridge': 'lower {what} to let them in',
   'announce.shut_out.open.built': 'open a way in for them',
+  // 24 § Announcements and the log, Shut away from food: what opens the way out of where the dwarf is shut in.
+  'announce.shut_away.open.alert': '[m] [1] opens {what}.',
+  'announce.shut_away.open.lock': 'Unlock {what}.',
+  'announce.shut_away.open.bridge': 'Lower {what}.',
+  'announce.shut_away.open.built': 'Open {what}.',
   'announce.fortress_shut_out': 'Every dwarf is outside the locked gate ({doors}). Set the alert back to Calm [m] [1] to open it.',
   'announce.room_plan_short.door': 'The {zoneType} is cut, but its door has no wall to hang between.',
   'announce.room_plan_short.piece': 'The {zoneType} is cut, but there is no place in it for its bed.',
