@@ -16,7 +16,7 @@ The twelve usual halls, nine years each, on `4e8321d8c` (the mend) and on its pa
 | Halls that end in the same hash | 7 of 12 | | p2-2, p2-3, p3-2, p4-1 and p4-3 part, in Years 5 to 9 |
 | Jobs "unreachable with a path" | 0 | 0 | nothing to judge by |
 | Dead | 240 | 252 | +1.00 (0.00 to +2.33) |
-| Jobs done | 862,674 | 861,183 | −124 (−805 to +349) |
+| Jobs done | 869,961 | 868,470 | −124 (−805 to +349) |
 
 The bar for the work done was "no fewer", and it is not met: 1,491 jobs fewer, all of them from p3-2, which has 3,308 fewer. The dead lie at the edge of theirs. Single halls swing by more than this through chance, so the run settles neither. Two more are made, and this is written before they are sent:
 
