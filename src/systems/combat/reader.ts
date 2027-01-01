@@ -51,7 +51,7 @@ export interface CombatReader extends BearerRules {
   foeWants(id: EntityId): InsideCall;
   /** § Squads, one of theirs is fought: for whom of its squad a soldier is called, and the foe; `who` 0 for a foe near its station; null for nobody, and when a foe is inside the doors. */
   calledFor(id: EntityId): { readonly who: EntityId; readonly foe: EntityId } | null;
-  /** § Squads, a beast at one of ours: the squad near by that would go by itself if the beast attacked the dwarf, or that is on hold; null for none. */
+  /** § Squads, a beast at one of ours: the squad that is on the way to the beast, or near by and would go by itself if it attacked the dwarf, or is on hold; null for none. */
   beastHelp(beast: EntityId, dwarf: EntityId): BeastHelp | null;
   /** § Squads, gathering first: whether he is one of a party that has gathered and has not come to its creature yet. */
   onTheHunt(id: EntityId): boolean;

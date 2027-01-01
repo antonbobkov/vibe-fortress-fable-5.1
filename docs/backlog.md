@@ -35,5 +35,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1924 | [A walk begun half way turns round and comes back](work/T-1924-back-and-forth-in-one-chunk.md) | [T-1918](archive/tasks/T-1918-six-hours-for-one-who-eats.md) | — | open |
 | T-1926 | [A dig plan cannot be seen on dark ground](work/T-1926-dig-plan-on-black.md) | [play-test 73](../reports/audits/2026-12-31-playtest-73.md) | — | open |
 | T-1930 | [After a raid got in, work stays "out of reach" though there is a way](work/T-1930-work-out-of-reach-after-a-raid.md) | the long halls, run 53082602539 | — | open |
+| T-1931 | [A foe steps out of the door while another is shut in](work/T-1931-one-steps-out-while-another-is-shut-in.md) | [faults in the fights](../reports/audits/2027-01-01-faults-in-the-fights.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

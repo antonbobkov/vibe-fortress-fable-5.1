@@ -10,7 +10,7 @@ import type { Alert, EntityId, TileIndex } from '@core/types';
 import type { JobsReader } from '@systems/jobs';
 import { BEAST_AID_TICKS, BEAST_LEASH_TILES, BEAST_OUT_TICKS, BEAST_REST_TICKS, BEAST_SQUAD_MIN, BEAST_WAY_STEPS, COMRADE_ODDS_PERCENT, COMRADE_TILES, INSIDE_LOOK_TICKS } from './constants';
 import { foeAfoot } from './foe-inside';
-import { nearPrey } from './muster';
+import { nearPrey, waitsFor } from './muster';
 import { goesForBeast, isSquadEffectiveActive, memberPost } from './squads';
 import type { TargetManager } from './targets';
 import { soldierReaches, walksTo } from './threats';
@@ -19,8 +19,8 @@ import { foeWorth } from './to-comrade';
 type View = Pick<TickContext, 'world' | 'readers' | 'registry' | 'tick'>;
 type Kill = Extract<SquadOrder, { kind: 'kill' }>;
 
-/** What a squad near by would do for a dwarf a beast is close to: go by itself, or stay because it is on hold. */
-export interface BeastHelp { readonly squadId: EntityId; readonly how: 'goes' | 'holds' }
+/** What a squad does for a dwarf a beast is close to: it is on the way to the beast, would go by itself, or stays because it is on hold. */
+export interface BeastHelp { readonly squadId: EntityId; readonly how: 'sent' | 'goes' | 'holds' }
 
 const unasked = (o: SquadOrder): o is Kill => o.kind === 'kill' && o.unasked === true;
 const tileOf = (ctx: View, id: EntityId): TileIndex => {
@@ -98,13 +98,28 @@ function enough(ctx: View, near: readonly Near[], beasts: readonly EntityId[]): 
   return [];
 }
 
-/** What comes of it when the beast, with those of its kind about him, goes for the dwarf: the nearest squad that would go by itself, else the nearest that holds; null for nobody. */
+/** The squad with a kill order for one of the beasts, given or unasked, that somebody of it on his feet can carry out; 0 for none. */
+function sentAt(ctx: View, beasts: readonly EntityId[]): EntityId {
+  const entities = ctx.world.entities as EntityStore;
+  return entities.with(C.Squad).find((id) => {
+    const squad = entities.get(id, C.Squad);
+    return squad !== undefined && squad.stance !== 'hold' && squad.orders.some((o) => o.kind === 'kill' && beasts.includes(o.targetId) && squad.members.some((m) => {
+      const at = tileOf(ctx, m);
+      return at >= 0 && waitsFor(entities, m) && !entities.has(m, C.Patient) &&
+        soldierReaches(ctx.readers, entities, ctx.registry, m, at, tileOf(ctx, o.targetId));
+    }));
+  }) ?? 0;
+}
+
+/** What comes of it when the beast, with those of its kind about him, goes for the dwarf: the squad that is on the way to it, else the nearest that would go by itself, else the nearest that holds; null for nobody. */
 export function beastHelp(ctx: View, beast: EntityId, dwarf: EntityId, alert: Alert, raid: boolean): BeastHelp | null {
   const to = tileOf(ctx, dwarf);
   if (alert !== 'calm' || raid || to < 0) return null;
   const entities = ctx.world.entities as EntityStore;
   const kind = entities.get(beast, C.Creature)?.species;
   const beasts = [beast, ...entities.with(C.Wild).filter((b) => b !== beast && entities.get(b, C.Creature)?.species === kind && foeAfoot(entities, b) && nearPrey(entities, b, dwarf))];
+  const sent = sentAt(ctx, [beast]);
+  if (sent !== 0) return { squadId: sent, how: 'sent' };
   const near = squadsNear(ctx, alert, to, beasts);
   const goes = enough(ctx, near, beasts)[0];
   if (goes !== undefined) return { squadId: goes.squadId, how: 'goes' };
@@ -192,7 +207,7 @@ export function stepBeastAid(ctx: TickContext, alert: Alert, targets: TargetMana
   if (stays || entities.with(C.Squad).length === 0) return;
   for (const { who, beasts } of attacked(ctx, targets)) {
     // Somebody is sent already, by the player or by himself.
-    if (entities.with(C.Squad).some((id) => entities.get(id, C.Squad)?.stance !== 'hold' && entities.get(id, C.Squad)?.orders.some((o) => o.kind === 'kill' && beasts.includes(o.targetId)))) continue;
+    if (sentAt(ctx, beasts) !== 0) continue;
     for (const { squadId, squad } of enough(ctx, squadsNear(ctx, alert, tileOf(ctx, who), beasts), beasts)) {
       const kills: Kill[] = beasts.filter((b) => squad.members.some((m) => walksTo(ctx.readers, entities, m, tileOf(ctx, m), tileOf(ctx, b)))).map((targetId) => ({ kind: 'kill', targetId, unasked: true }));
       if (kills.length === 0) continue;

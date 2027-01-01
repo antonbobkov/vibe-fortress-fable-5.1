@@ -156,6 +156,27 @@ describe('T-1916 a beast at one of ours', () => {
     expect(f.squad().beastAid).toBeUndefined();
   });
 
+  it('a squad sent at it that is shut in keeps nobody else from going', () => {
+    const f = yard('shut-in', { squads: [POST, 10], before: (w) => { for (let y = 0; y < w.map.h; y += 1) if (y !== ROW) w.carve(w.index(20, y, Z), 1); w.build('door', w.index(20, ROW, Z), 'granite'); } });
+    f.cmd({ type: 'SetDoorMode', buildingId: f.w.readers.map.buildingAt(f.w.index(20, ROW, Z)), mode: 'locked' });
+    f.w.step(2);
+    const bear = f.attack();
+    f.cmd({ type: 'SquadOrder', squadId: f.ids[1], order: { kind: 'kill', targetId: bear } });
+    f.w.step(6);
+    expect(f.squad(0).orders).toEqual([{ kind: 'kill', targetId: bear, unasked: true }]);
+  });
+
+  it('nor does one that is called away to a raid abroad', () => {
+    const f = yard('abroad', { squads: [POST, 10] });
+    const called = f.squad(1).members;
+    Object.assign(f.w.readers.of<object>('27'), { marchTile: (id: EntityId) => (called.includes(id) ? f.w.index(3, ROW, Z) : -1) });
+    f.w.step(2);
+    const bear = f.attack();
+    f.cmd({ type: 'SquadOrder', squadId: f.ids[1], order: { kind: 'kill', targetId: bear } });
+    f.w.step(6);
+    expect(f.squad(0).orders).toEqual([{ kind: 'kill', targetId: bear, unasked: true }]);
+  });
+
   it('a beast in the water, where nobody can come at it, sends the squad home after an hour, and does not call it again that day', () => {
     const f = yard('water', { before: (w) => { for (let px = 60; px <= 70; px += 1) for (let y = ROW - 5; y <= ROW + 5; y += 1) w.carve(w.index(px, y, Z - 1), 0); } });
     const croc = f.attack('crocodile');
@@ -226,11 +247,56 @@ describe('T-1916 the clock stops for a beast that is close', () => {
     expect(f.near()).toEqual([{ severity: 'alert', text: 'A bear is close to Urist Lonebeard, who is outdoors. The Red Spears will go if it attacks.' }]);
   });
 
+  it('once it was said that a squad will go, and none would any more', () => {
+    const f = yard('will-not', { victim: 55 });
+    const bear = sleeper(f);
+    f.w.step(60);
+    expect(f.near().map((l) => l.severity)).toEqual(['alert']);
+    f.cmd({ type: 'SetSquadStance', squadId: f.ids[0], stance: 'hold' });
+    f.w.step(20);
+    expect(f.near().map((l) => l.severity)).toEqual(['alert', 'danger']);
+    expect(f.near()[1]?.text).toContain('On hold near by: The Red Spears.');
+    // And then no more, whatever the squad does.
+    f.cmd({ type: 'SetSquadStance', squadId: f.ids[0], stance: 'pursue' });
+    f.w.step(20);
+    f.cmd({ type: 'SetSquadStance', squadId: f.ids[0], stance: 'hold' });
+    f.w.step(100);
+    expect(f.near()).toHaveLength(2);
+    expect(f.ent.get(bear, C.Wild)?.warned?.stops).toBe(1);
+  });
+
+  it('after an alert under which it was told of, if it is still there and nobody will go', () => {
+    const f = yard('after-alert', far);
+    f.cmd({ type: 'SetAlert', level: 'watchful' });
+    f.w.step(2);
+    sleeper(f);
+    f.w.step(60);
+    expect(f.near().map((l) => l.severity)).toEqual(['alert']);
+    f.cmd({ type: 'SetAlert', level: 'calm' });
+    f.w.step(20);
+    expect(f.near().map((l) => l.severity)).toEqual(['alert', 'danger']);
+  });
+
   it('with a squad near that is on hold, and the line says who holds', () => {
     const f = yard('holds', { victim: 55, mode: 'active', stance: 'hold' });
     sleeper(f);
     f.w.step(60);
     expect(f.near()).toEqual([{ severity: 'danger', text: 'A bear is close to Urist Lonebeard, who is outdoors. On hold near by: The Red Spears. [m] [i] lets them go. [m] [3] calls everyone in.' }]);
+  });
+
+  it('not while a squad is on the way to it, sent or by itself, and the line says so', () => {
+    for (const sent of [true, false]) {
+      const f = yard(`on-the-way-${sent}`, { victim: 55 });
+      const bear = sent ? sleeper(f) : f.attack();
+      if (sent) f.cmd({ type: 'SquadOrder', squadId: f.ids[0], order: { kind: 'kill', targetId: bear } });
+      f.w.step(6);
+      expect(f.squad().orders).toHaveLength(1);
+      // It has drawn blood and let go, and lies near him.
+      f.w.game.world.services.combat?.setTarget(bear, 0);
+      f.wild(bear, { state: 'eat', stateUntil: f.w.tick + TICKS_PER_DAY, blood: f.w.tick });
+      f.w.step(12);
+      expect(f.near()).toEqual([{ severity: 'alert', text: 'A bear is close to Urist Lonebeard, who is outdoors. On the way to it: The Red Spears.' }]);
+    }
   });
 
   it('a boar, which goes for nobody by itself, is told of only when it has drawn blood', () => {

@@ -42,11 +42,11 @@ export function foeGoesForOurs(entities: Pick<EntityStore, 'get' | 'alive'>, tar
   return [...targets.targets].some(([foe, target]) => entities.alive(foe) && !ours(foe) && ours(target));
 }
 
-/** Whether a squad that gathers waits for this member: on duty and up; not one asleep or in his sickbed, nor one in flight. */
+/** Whether a squad that gathers waits for this member: on duty and up; not one asleep or in his sickbed, nor one in flight or called to a raid abroad. */
 export function waitsFor(entities: Pick<EntityStore, 'get'>, id: EntityId): boolean {
   const brain = entities.get(id, C.Brain);
   if (entities.get(id, C.Soldier)?.onDuty !== true || entities.get(id, C.Body)?.conscious === false) return false;
-  return !(brain?.behavior === 'flee' || brain?.behavior === 'retreat' || brain?.behavior === 'patient' || (brain?.behavior === 'need' && brain.activity === 'sleep'));
+  return !(brain?.behavior === 'flee' || brain?.behavior === 'retreat' || brain?.behavior === 'patient' || brain?.behavior === 'march' || (brain?.behavior === 'need' && brain.activity === 'sleep'));
 }
 
 /** Whether a creature can strike anybody now: it is conscious, and its kind has a blow to give. */
@@ -60,9 +60,9 @@ export function couldHurt(ctx: TickContext, id: EntityId): boolean {
  * One tick of a squad with a kill order: the members who are there and hold back for the others, or null when nobody
  * does: all are there, a foe goes for anybody of the hall, or `MUSTER_WAIT_TICKS` are out (twice that while somebody is
  * walking there). From then on the squad gathers no more for this creature. The squad waits for whoever is on the way or
- * on a short errand, not for one asleep or in bed, and for nobody at all before a creature that can hurt none.
+ * on a short errand, not for one asleep or in bed nor for one who does not go (`goes`), and for nobody at all before a creature that can hurt none.
  */
-export function stepMuster(ctx: TickContext, squad: Squad, prey: EntityId, targets: TargetManager): ReadonlySet<EntityId> | null {
+export function stepMuster(ctx: TickContext, squad: Squad, prey: EntityId, targets: TargetManager, goes: (id: EntityId) => boolean = () => true): ReadonlySet<EntityId> | null {
   const entities = ctx.world.entities as EntityStore;
   const { map } = ctx.world;
   const was = squad.muster?.targetId === prey ? squad.muster : undefined;
@@ -81,7 +81,7 @@ export function stepMuster(ctx: TickContext, squad: Squad, prey: EntityId, targe
   for (const id of squad.members) {
     const q = entities.get(id, C.Position);
     const brain = entities.get(id, C.Brain);
-    if (q === undefined || !waitsFor(entities, id)) continue;
+    if (q === undefined || !waitsFor(entities, id) || !goes(id)) continue;
     if (brain?.behavior !== 'need' && nearPrey(entities, id, prey)) here.push(id);
     else if (entities.get(prey, C.Motion)?.movementClass === 'flier' || walksTo(ctx.readers, entities, id, map.index(q.x, q.y, q.z), to)) {
       away += 1;
