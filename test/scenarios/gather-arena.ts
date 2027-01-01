@@ -7,7 +7,8 @@
  * - `cavern`: the same with no passage: the door opens on one cave, whose monsters are as far off.
  * - `field`: the open ground; a goblin raid comes from the north for a hearth and five civilians, and the squads are sent after all of it when it is
  *   within `FIELD_AT` tiles of the station. The soldiers stand as scattered as in the hall.
- * - `late`: the last soldier eats, drinks and is hungry again until so many ticks are over (T-1918).
+ * - `far`: `cave` with a winding passage of some ninety steps.
+ * `late` and `laters`: the last so many soldiers eat and are hungry again, the first of them until a share of `late` ticks is over, the last until all are (T-1918).
  * - `rescue`: `cave`, with a miner in it whom the monsters can see.
  */
 import { C, type Party } from '@core/components';
@@ -19,7 +20,7 @@ import { MORALE_START } from '@systems/threats/constants';
 import { TestWorld } from './test-world';
 import { equip, makeSquad, onMap, standing, type Kit } from './wild-squad-arena';
 
-export type GatherSite = 'cave' | 'cavern' | 'field' | 'rescue';
+export type GatherSite = 'cave' | 'cavern' | 'field' | 'rescue' | 'far';
 /** Three Novices with a spear each and no armour (the play-test's), five Novices in iron, five Skilled in iron. */
 export const GATHER_SQUADS = {
   spears3: { n: 3, level: 2, weapon: 'spear', armour: false },
@@ -56,7 +57,7 @@ function lcg(seed: number): () => number {
 }
 
 /** `foe`: a species and how many, `cave_crawler:2`; on the field a raid's size and peril, `raid:6:1`. `squads` shares the soldiers out among so many. */
-export function gatherTrial(site: GatherSite, squad: GatherSquad, squads: number, foe: string, seed: number, log?: (line: string) => void, late = 0): GatherResult {
+export function gatherTrial(site: GatherSite, squad: GatherSquad, squads: number, foe: string, seed: number, log?: (line: string) => void, late = 0, laters = 1): GatherResult {
   const w = new TestWorld({ seed: `t1902-${seed}`, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
   const ent = w.game.world.entities;
   const rand = lcg(seed);
@@ -65,7 +66,12 @@ export function gatherTrial(site: GatherSite, squad: GatherSquad, squads: number
   const z = field ? TOP : Z;
   if (!field) {
     w.digRoom(20, 56, z, 28, 7);
-    w.digRoom(48, POST.y, z, 21, 1);
+    if (site === 'far') {
+      for (const [x, y, wide, high] of [[48, POST.y, 5, 1], [52, 20, 1, 40], [52, 20, 9, 1], [60, 20, 1, 36], [60, 55, 10, 1]] as const) {
+        w.digRoom(x, y, z, wide, high);
+        for (let dx = 0; dx < wide; dx += 1) for (let dy = 0; dy < high; dy += 1) w.discover(w.index(x + dx, y + dy, z));
+      }
+    } else w.digRoom(48, POST.y, z, 21, 1);
     if (site === 'cavern') w.digRoom(49, 52, z, 20, 15);
     w.digRoom(69, 52, z, 16, 15);
     for (let x = 20; x <= 84; x += 1) for (let y = 52; y <= 66; y += 1) if (x < 48 ? y >= 56 && y <= 62 : x < 69 && site !== 'cavern' ? y === POST.y : x > 48 || y === POST.y) w.discover(w.index(x, y, z));
@@ -128,9 +134,9 @@ export function gatherTrial(site: GatherSite, squad: GatherSquad, squads: number
   let setOut = -1;
   let ticks = LONGEST;
   let alone = 0;
-  const sitter = fighters[fighters.length - 1] as EntityId;
+  const sitters = fighters.slice(fighters.length - laters);
   for (let t = 1; t <= LONGEST; t += 1) {
-    if (t < late && t % 5 === 1) w.setNeed(sitter, 'hunger', 80);
+    if (t % 5 === 1) sitters.forEach((id, k) => { if (t < (late * (k + 1)) / laters && ent.alive(id)) w.setNeed(id, 'hunger', 80); });
     w.step(1);
     const close = fighters.filter((id) => { const p = at(id); return p !== undefined && standing(w, id) && foes.some((f) => { const q = at(f); return q !== undefined && standing(w, f) && apart(p, q) <= 10; }); });
     if (close.length === 1 && !fighters.some((id) => { const [p, q] = [at(id), at(close[0] as EntityId)]; return id !== close[0] && standing(w, id) && p !== undefined && q !== undefined && apart(p, q) <= 10; })) alone += 1;

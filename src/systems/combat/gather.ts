@@ -112,8 +112,8 @@ export function quorum(party: number): number {
 }
 
 /**
- * Whether a soldier is one of a party that stands at its meeting place or walks from it to the creature: he sees to no hunger, thirst,
- * bed or talk until they have come there, but for a critical need.
+ * Whether a soldier is one of a party that stands at its meeting place, or that set out from it: he sees to no hunger, thirst, bed or
+ * talk before the creature is dead, for `GATHER_WALK_TICKS` at most, but for a critical need.
  */
 export function onTheHunt(entities: Pick<EntityStore, 'get'>, map: Pick<MapReader, 'unpack'>, squad: Squad, id: EntityId): boolean {
   const [order, gather] = [squad.orders[0], squad.gather];
@@ -134,12 +134,12 @@ export function stepWalkIn(ctx: TickContext, sent: readonly (Sent & { readonly p
     const gather = squad.gather;
     if (gather?.party === undefined || gather.targetId !== prey) continue;
     const p = entities.get(prey, C.Position);
-    const over = p === undefined || ctx.tick - (gather.set ?? 0) >= GATHER_WALK_TICKS || foeGoesForOurs(entities, targets) || gather.party.some((id) => nearPrey(entities, id, prey));
-    if (over) {
-      delete gather.party;
-      delete gather.set;
+    if (p === undefined || ctx.tick - (gather.set ?? 0) >= GATHER_WALK_TICKS) {
+      for (const field of ['party', 'set', 'in'] as const) delete gather[field];
       continue;
     }
+    if (gather.in !== true && (foeGoesForOurs(entities, targets) || gather.party.some((id) => nearPrey(entities, id, prey)))) gather.in = true;
+    if (gather.in === true) continue;
     let way = ways.get(prey);
     if (way === undefined) {
       way = new Map();

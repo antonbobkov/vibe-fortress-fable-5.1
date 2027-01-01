@@ -894,10 +894,12 @@ export function stepSquads(
           else ctx.world.services.movement?.walkTo(m, meets, 'combat', ctx);
           continue;
         }
-        if (waiting?.has(m) === true || ahead.has(m)) {
+        if (waiting?.has(m) === true) {
           ctx.world.services.movement?.stopWalking(m);
           continue;
         }
+        // § Squads, gathering first: he stands until the last of them is nearer, and keeps the way he has found.
+        if (ahead.has(m)) continue;
         const posT = entities.get(order.targetId, C.Position);
         if (posT !== undefined && (Math.abs(posM.z - posT.z) > 2 ||
             Math.max(Math.abs(posM.x - posT.x), Math.abs(posM.y - posT.y)) > PERCEPTION_RADIUS)) {
