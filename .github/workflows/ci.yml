@@ -1,10 +1,15 @@
 name: Verification
 # On demand only (the owner, 2026-11-05): gh workflow run ci.yml --ref <branch>
 # The merge gate and an agent's final full run: the static checks, the build and the old saves, the
-# unit suite in four parallel shards, and the e2e suite. The long measurements are in measure.yml.
+# unit suite in five parallel shards, and the e2e suite. The long measurements are in measure.yml.
 # How to run it and read it: docs/04-implementation/tooling.md § Running tests on GitHub.
 on:
   workflow_dispatch:
+    inputs:
+      order:
+        description: "Any word: play the unit files in an order drawn from it, to see that none depends on the order (testing-strategy.md § Shared processes). Empty: the longest first"
+        type: string
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -37,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,8 +52,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: npm test, shard ${{ matrix.shard }} of 4
-        run: npx vitest run --shard=${{ matrix.shard }}/4 2>&1 | tee unit-${{ matrix.shard }}.log; exit ${PIPESTATUS[0]}
+      - name: npm test, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
+        env:
+          DEEPHOLM_TEST_ORDER: ${{ inputs.order }}
+        run: npx vitest run --shard=${{ matrix.shard }}/${{ strategy.job-total }} 2>&1 | tee unit-${{ matrix.shard }}.log; exit ${PIPESTATUS[0]}
         shell: bash
       - if: always()
         uses: actions/upload-artifact@v4

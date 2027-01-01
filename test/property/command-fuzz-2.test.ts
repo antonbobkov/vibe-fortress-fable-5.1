@@ -1,0 +1,8 @@
+import { describe, it } from 'vitest';
+import { sweepCommands } from './command-fuzz-sweep';
+
+describe('T-176 command fuzz, part 2 of 3', () => {
+  it('sweeps every field and 40 random trials per command, then saves accepted states', () => {
+    sweepCommands(1);
+  }, 600_000);
+});

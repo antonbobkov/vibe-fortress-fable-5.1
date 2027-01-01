@@ -18,6 +18,7 @@ import { AnimalsSystem } from '@systems/animals';
 import type { DwarvesSystem } from '@systems/dwarves';
 import type { WorkshopsSystem } from '@systems/workshops';
 import { NotYetImplementedError } from '@core/system';
+import { flatMap } from './flat-world';
 import { C } from '@core/components';
 import { cumulativeXp } from '@systems/dwarves/rules/skills';
 import { dwarfComponents } from '@systems/dwarves/rules/components';
@@ -56,8 +57,11 @@ export class TestWorld {
           ? new AnimalsSystem({ spec: { biome: 'ocean', traits: [] } })
           : system);
     }
+    // A flat world of the game's own content, with no hooks that could change how its ground is labelled, begins on a copy.
+    const plain = (options.world ?? 'flat-test') === 'flat-test' && options.map === undefined && options.registry === undefined && options.hooks === undefined && options.deferLabels !== true;
     this.game = new HeadlessGame({
       ...options,
+      ...(plain ? { map: flatMap() } : {}),
       ...(systems === undefined ? {} : { systems }),
       hooks: {
         blocksMovementAt: (i) => this.blocking.has(i),

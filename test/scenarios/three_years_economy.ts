@@ -18,6 +18,7 @@ import type { TradeReader } from '@systems/trade/reader';
 import type { WorkshopsReader } from '@systems/workshops';
 import { merchantPrice, requiredValue } from '@systems/trade/valuation';
 import { hospitalDressings } from '@systems/health/supplies';
+import { ROUTINE } from './three_years_priorities';
 import { designateDig, designateEngraveTiles, hallBlockSite, onWagonSide, opensToHillside, siteTiles, treesBeyondPlan, type FortressState } from './three_years_fortress';
 import type { TestWorld } from './test-world';
 import { command, isKeptOff } from './script-commands';
@@ -100,11 +101,7 @@ export interface EconomyState {
   halls?: { halls: { tiles: number[]; day: number }[]; lookedDay: number };
 }
 
-/**
- * F-17g: routine production, hauling, mining and smoothing run at the default priority, so a
- * want-level need interrupts them (`10` lets only a job of priority <= NEED_DEFER_PRIORITY defer one).
- */
-export const ROUTINE = 5;
+export { ROUTINE };
 /**
  * Construction shares the default priority with its input producers.
  */

@@ -13,6 +13,7 @@ import {
   rnd,
   N,
 } from './command-fuzz-fixture';
+import { expectSameWorld } from '../same-world';
 
 describe('T-184 paused command catalog continuation', () => {
   it('accepts every catalog command and preserves every one of its next 50 hashes', () => {
@@ -57,7 +58,7 @@ describe('T-184 paused command catalog continuation', () => {
         for (let tick = 0; tick < 50; tick += 1) {
           game.step(1);
           loaded.step(1);
-          expect(loaded.hash(), `T-184 ${type} resumed tick ${game.tick}`).toBe(game.hash());
+          expectSameWorld(loaded, game, `T-184 ${type} resumed tick ${game.tick}`);
         }
         break;
       }
