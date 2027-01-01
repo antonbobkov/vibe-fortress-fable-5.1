@@ -428,5 +428,10 @@
     "id": "hint_soil",
     "trigger": "DayPassed: from the season before sappers can first come at the schedule peril (18 § Siege breakers), while a room of the hall lies in soil (18 § A hall in soil); never once hint_sapper has shown. {when} is \"from spring on\" before they can, then \"from now on\", and adds \", once renown is 20\" below the row's renown; {rooms} names six rooms and counts the rest; for a single room the words are ui.soil.hint_one",
     "text": "Sappers may come {when}. They dig through soil: {rooms} lie in it. Line them with built walls and floors, or move them into rock. [t] lists them."
+  },
+  {
+    "id": "hint_loot",
+    "trigger": "DayPassed: where raids, sieges or ambushes come, once the spare arms and armor of the hall that nobody here made are worth LOOT_RENOWN_MIN renown and LOOT_RENOWN_PERCENT percent of it (18 § Renown)",
+    "text": "The spare arms and armor here draw bigger raids. Melt them at a smelter ([S-m] in [s]), or give them to a caravan. Selling them raises renown too, for a year."
   }
 ]

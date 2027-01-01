@@ -335,6 +335,9 @@ export const ROOM_WAIT_THINGS = 300;
 export const ROOM_WAIT_KINDS = 3;
 /** 18 § Siege breakers, A hall in soil: this many rooms are named, and the rest counted. */
 export const SOIL_ROOMS_NAMED = 6;
+/** 18 § Renown, What loot does: the renown spare arms and armor come to, and their share of the whole in percent, for the line about them. */
+export const LOOT_RENOWN_MIN = 5;
+export const LOOT_RENOWN_PERCENT = 20;
 /** They name bins too when this share of the things would go into bins and no stockpile that takes them has any. */
 export const ROOM_WAIT_BIN_PERCENT = 25;
 /** In a small hall fewer do: this share of its dwarves idle, and this many things waiting for each of them. */

@@ -32,6 +32,7 @@ import { raidArrival, theftKey, withRam } from './raid-lines';
 import { DESIGNATION_IDS, fortressReach } from './panels/designate';
 import { foodAtHand } from './food-at-hand';
 import { roomWaitText } from './room-wait';
+import { lootDrawsRaids } from './loot-renown';
 import { soilHintText } from './soil-rooms';
 import { onlyTraded } from './workshop-cost';
 import { CARAVAN_DAY_MIN } from '@systems/trade/constants';
@@ -68,6 +69,7 @@ export interface HintFacts {
   /** Many idle while much waits for room (`roomWait`; shown on `DayPassed`, T-1864). */
   roomWanted?: boolean;
   roomsInSoil?: boolean;
+  lootDraws?: boolean;
   /** The third cavern was breached (the way to deepsilver). */
   cavernThreeBreached?: boolean;
   squadExists?: boolean;
@@ -185,6 +187,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_haulers': return f.haulingPressure === true;
     case 'hint_no_room': return f.roomWanted === true;
     case 'hint_soil': return f.roomsInSoil === true;
+    case 'hint_loot': return f.lootDraws === true;
     case 'hint_dig': return f.tick >= 1 && f.tutorial !== true;
     case 'hint_still': return f.stillMissing && f.drinkLow;
     case 'hint_stockpile': return f.stockpileMissing && f.groundItems > 20;
@@ -563,6 +566,8 @@ export class HintEngine {
         const soil = soilHintText({ readers, registry: this.registry, strings: this.log.strings });
         if (soil !== '') this.show('hint_soil', readers.calendar.tick, true, soil);
       }
+      // 18 § Renown, What loot does: the spare arms raids have left here bring bigger ones.
+      if (event.type === 'DayPassed' && !this.ui.hintsShown.includes('hint_loot') && lootDrawsRaids(readers, this.registry)) this.show('hint_loot', readers.calendar.tick);
       if (event.type === 'DayPassed' && readers.has('11')) {
         const jobs = readers.of<JobsReader>('11');
         if (jobs.wantsHaulingCount() > IDLE_HAULER_WARNING && jobs.workersWithLabor('hauling').length < HAULER_WARNING_MIN_WORKERS) {
