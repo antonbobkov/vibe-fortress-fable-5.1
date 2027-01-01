@@ -17,14 +17,18 @@ export interface TextFieldState {
   readonly maxLength: number;
 }
 
+/** The keymap's names of the arrow keys (`platform/input.ts`): they move, they type nothing. */
+const ARROW_KEYS = ['←', '→', '↑', '↓'];
+
 /**
  * The character a key event types, or null (24 § Rules, text input): a key whose `key` is one
  * printable character, `Space` being a space. Control (Cc), format (Cf), private-use (Co) and
- * unassigned (Cn) code points are refused; a character the font lacks is accepted and drawn `?`.
+ * unassigned (Cn) code points are refused, and so are the arrow keys, whose names are one character
+ * (`←`, `→`, `↑`, `↓`); a character the font lacks is accepted and drawn `?`.
  */
 export function typedChar(key: string): string | null {
   const ch = key === 'Space' ? ' ' : key;
-  if (Array.from(ch).length !== 1) return null;
+  if (Array.from(ch).length !== 1 || ARROW_KEYS.includes(ch)) return null;
   return /[\p{Cc}\p{Cf}\p{Co}\p{Cn}]/u.test(ch) ? null : ch;
 }
 

@@ -144,6 +144,8 @@
   "announce.unburied.order": "{n|dead dwarf waits|dead wait} for burial and no coffin is free or in stock: [o] order coffins, or set {tomb}'s coffins ready [z].",
   "announce.unburied.order_no_tomb": "{n|dead dwarf waits|dead wait} for burial and no coffin is free or in stock: [o] order coffins, and zone a tomb [z] to keep them ready.",
   "announce.unburied.few_order": "{n|dead dwarf waits|dead wait} for burial, only {free|coffin is|coffins are} free and none in stock: [o] order {more} more.",
+  "announce.unburied.placed": "{n|dead dwarf waits|dead wait} for burial: {placed|coffin is|coffins are} placed and not built yet.",
+  "announce.unburied.ordered": "{n|dead dwarf waits|dead wait} for burial: {ordered|coffin is|coffins are} on order. Build [b > Furniture] sets each in a tomb when it is made.",
   "announce.unburied.tomb_full": "{n|dead dwarf waits|dead wait} for burial: {tomb} is full. Zone another tomb [z].",
   "announce.unburied.tombs_full": "{n|dead dwarf waits|dead wait} for burial: every tomb is full. Zone another tomb [z].",
   "announce.unburied.unreachable": "{n|dead dwarf waits|dead wait} for burial: {who} {far|!lies|!lie} where no one can reach ({x},{y},z{z}).",
