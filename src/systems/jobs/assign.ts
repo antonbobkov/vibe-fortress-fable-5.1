@@ -49,16 +49,30 @@ export interface Candidate {
   readonly waited?: number;
 }
 
+/** The order of step 2; two candidates are never equal, for their job ids differ. */
+function before(a: Candidate, b: Candidate): number {
+  return a.eff - b.eff || Number(b.workshopWorker) - Number(a.workshopWorker) || (b.waited ?? 0) - (a.waited ?? 0) || a.distance - b.distance || b.skill - a.skill || a.jobId - b.jobId;
+}
+
+/** The first `limit` in that order. Of a thousand candidates most are behind the last one kept at a glance, so they are never sorted. */
+function foremost(candidates: readonly Candidate[], limit: number): Candidate[] {
+  const kept: Candidate[] = [];
+  for (const c of candidates) {
+    if (kept.length === limit && before(c, kept[limit - 1] as Candidate) > 0) continue;
+    let k = kept.length < limit ? kept.length : limit - 1;
+    for (; k > 0 && before(c, kept[k - 1] as Candidate) < 0; k -= 1) kept[k] = kept[k - 1] as Candidate;
+    kept[k] = c;
+  }
+  return kept;
+}
+
 /**
- * Steps 2 and 3: sort, keep the first `CANDIDATE_LIMIT`, and choose the minimum score, ties by job
+ * Steps 2 and 3: the first `CANDIDATE_LIMIT` in order, and of them the minimum score, ties by job
  * id. Returns the chosen job id, or 0.
  */
 export function choose(candidates: readonly Candidate[], limit: number = CANDIDATE_LIMIT): number {
   if (candidates.length === 0) return 0;
-  const sorted = candidates
-    .slice()
-    .sort((a, b) => a.eff - b.eff || Number(b.workshopWorker) - Number(a.workshopWorker) || (b.waited ?? 0) - (a.waited ?? 0) || a.distance - b.distance || b.skill - a.skill || a.jobId - b.jobId)
-    .slice(0, limit);
+  const sorted = foremost(candidates, limit);
   let best = sorted[0] as Candidate;
   let bestScore = score(best.eff, best.distance, best.skill, best.workshopWorker);
   for (let k = 1; k < sorted.length; k += 1) {

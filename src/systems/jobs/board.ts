@@ -829,7 +829,10 @@ export class JobBoard implements JobsApi, JobSink {
   }
 
   keysWithPrefix(prefix: string): string[] {
-    return Array.from(this.byKeyMap.keys()).filter((key) => key.startsWith(prefix)).sort();
+    // (Asked every tick: a hall with thousands of jobs has no list of their keys made for it.)
+    const out: string[] = [];
+    for (const key of this.byKeyMap.keys()) if (key.startsWith(prefix)) out.push(key);
+    return out.sort();
   }
 
   byKey(key: string): Readonly<Job> | undefined {
@@ -1136,10 +1139,12 @@ export class JobBoard implements JobsApi, JobSink {
    * and `unreachable` (D-054), and `missing_input` and `no_tool` (Decision F-01a, D-153).
    */
   retryBlocked(): void {
-    const due = this.ids.filter((id) => {
+    const due: number[] = [];
+    for (const id of this.ids) {
       const job = this.jobs.get(id) as Job;
-      return (job.state === 'blocked' || (job.state === 'open' && job.data['clearFor'] !== undefined)) && job.retryTick <= this.now;
-    });
+      if (job.retryTick > this.now) continue;
+      if (job.state === 'blocked' || (job.state === 'open' && job.data['clearFor'] !== undefined)) due.push(id);
+    }
     if (due.length === 0) return;
     this.toolOnHandMemo = new Map();
     this.seatsMemo = new Map();
@@ -1547,8 +1552,9 @@ export class JobBoard implements JobsApi, JobSink {
   private lapseReservations(): void {
     for (const id of this.ids) {
       const job = this.jobs.get(id) as Job;
+      if (job.state !== 'open' && job.state !== 'blocked') continue;
       const until = job.data['reserveUntil'];
-      if ((job.state !== 'open' && job.state !== 'blocked') || typeof until !== 'number' || until > this.now) continue;
+      if (typeof until !== 'number' || until > this.now) continue;
       this.releaseReservations(job, true);
     }
   }
@@ -1630,12 +1636,12 @@ export class JobBoard implements JobsApi, JobSink {
     const near: { other: Job; d: number }[] = [];
     for (const id of this.ids) {
       const other = this.jobs.get(id) as Job;
-      if (other.state !== 'open' || other.type !== job.type || other.workTile !== job.workTile || this.items.free?.(other.target.ref) !== true) continue;
+      if (other.state !== 'open' || other.type !== job.type || other.workTile !== job.workTile) continue;
       const tile = this.items.tileOf(other.target.ref);
       if (tile < 0) continue;
       const to = map.unpack(tile);
-      const d = estDistance(at, to);
-      if (to.z === at.z && d <= ARMFUL_TILES && this.eligible(other, workerId)) near.push({ other, d });
+      const d = to.z === at.z ? estDistance(at, to) : Infinity;
+      if (d <= ARMFUL_TILES && this.items.free?.(other.target.ref) === true && this.eligible(other, workerId)) near.push({ other, d });
     }
     const along: number[] = [];
     for (const { other } of near.sort((a, b) => a.d - b.d || a.other.id - b.other.id)) {
