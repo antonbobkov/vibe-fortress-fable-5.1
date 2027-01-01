@@ -9,6 +9,7 @@ import { cageAnimalKey, SALE_STATES, trainKey, type AnimalsReader } from '@syste
 import type { ItemsReader } from '@systems/items';
 import type { TradeReader } from '@systems/trade';
 import type { ForagingReader } from '@systems/foraging';
+import type { CombatReader } from '@systems/combat';
 import type { JobsReader } from '@systems/jobs';
 import type { Surface } from '../surface';
 import { asWritten, button, captionButtons, CursorHold, label, normalizeName, numberField, separator, table, textField, wrapLabel, type ListState, type TextFieldState } from '../widgets';
@@ -373,7 +374,11 @@ export class AnimalsPanel {
     const id = this.selected(ctx);
     const tame = ctx.readers.entities.get(id, C.Tame);
     if (tame === undefined) return null;
-    const candidates = [0, ...dwarvesOf(ctx)];
+    const dwarves = dwarvesOf(ctx);
+    // A war dog is for a soldier: those of the squads come first, and not after every farmer and child of the hall.
+    const combat = tame.trained === 'war' && ctx.readers.has('16') ? ctx.readers.of<CombatReader>('16') : null;
+    const fights = (dwarf: EntityId): boolean => combat?.squadOf(dwarf) !== undefined;
+    const candidates = [0, ...dwarves.filter(fights), ...dwarves.filter((dwarf) => !fights(dwarf))];
     const at = candidates.indexOf(tame.assignedTo);
     return { type: 'AssignAnimal', animalId: id, dwarfId: candidates[(at + 1) % candidates.length] ?? 0 };
   }
