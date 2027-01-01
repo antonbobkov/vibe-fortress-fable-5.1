@@ -41,7 +41,7 @@ import type { IsoMapView } from '@render/iso/map-view-iso';
 import { type GraphicalUiPainter, SHIFT_SIGN } from '@ui/graphical/painter';
 import { graphicsKit, loadGraphics, type GraphicsKit } from '@app/graphics-slot';
 import { inSlices, type Pace, seen } from '@app/slices';
-import { PartError, type Trouble } from '@app/parts';
+import { PartError, troubleNow, type Trouble } from '@app/parts';
 import type { Front } from '@app/front';
 import { FIGHT_REST_MS, FightRunner } from '@app/fight-runner';
 import { SortieTrials } from '@app/sortie-record';
@@ -61,7 +61,8 @@ import {
   newestManualId,
   newestPlayable,
   errorWords,
-  readSaveHeader,
+  isDamage,
+  NEWER_KEY,
   rollAutosaves,
   rollSnapshots,
   SNAPSHOTS_KEPT,
@@ -157,6 +158,8 @@ export interface GameOptions {
   /** The export download and import picker (`platform/files.ts`); none in the unit tests. */
   readonly files?: FileBridge;
   readonly settingsStore?: SettingsStore;
+  /** Whether the site has a newer release than this page (`troubleNow`), asked when a save does not open; not known without it. */
+  readonly siteNow?: () => Promise<Trouble>;
   /** The saved embark loadouts (`02` § Loadouts); a store without storage when none is given. */
   readonly loadouts?: LoadoutStore;
   readonly legends?: LegendStore;
@@ -312,6 +315,7 @@ export class Game {
   private screenBuffer: CellBuffer | null = null;
   private lastSurface: Surface | null = null;
   private readonly saves: SaveManager | null;
+  private readonly siteNow: (() => Promise<Trouble>) | null;
   private readonly files: FileBridge | null;
   /** The season an autosave is owed for, taken after the tick that announced it (D-083). */
   private autosaveDue: { year: number; season: number } | null = null;
@@ -394,6 +398,7 @@ export class Game {
     this.glyphs = GlyphMap.of(this.registry);
     this.theme = themeOf(this.palette);
     this.saves = options.saves ?? null;
+    this.siteNow = options.siteNow ?? null;
     this.settingsStore = options.settingsStore ?? null;
     this.loadouts = options.loadouts ?? new LoadoutStore(null);
     this.legends = options.legends ?? null;
@@ -1673,14 +1678,14 @@ export class Game {
     if (saves === null) return Promise.resolve();
     return this.track(
       (async (): Promise<void> => {
-        const blob = await saves.read(id);
-        if (blob === undefined) {
-          // §4.2: a listed save whose data is gone says so.
-          this.loadFault('alert', this.strings.get('ui.load.unreadable_save'));
-          return;
-        }
-        await this.working(this.strings.get('ui.busy.load'));
         try {
+          const blob = await saves.read(id);
+          if (blob === undefined) {
+            // §4.2: a listed save whose data is gone says so.
+            this.loadFault('alert', this.strings.get('ui.load.unreadable_save'));
+            return;
+          }
+          await this.working(this.strings.get('ui.busy.load'));
           const loaded = await this.host.load(blob);
           this.busy = null;
           this.enterLoaded(loaded);
@@ -1689,17 +1694,27 @@ export class Game {
           this.lastSaveCommands = 0;
         } catch (error) {
           // `persistence.md` § Failure handling: the save's fault in the player's words (`ui.load.error.*`).
+          const { newer, reason } = await this.saveFault(error);
           this.busy = null;
-          const reason = errorWords(this.strings, error);
-          const row = this.listing.find((s) => s.id === id);
-          if (row) {
-            const at = this.listing.indexOf(row);
-            this.listing[at] = { ...row, unreadable: reason };
-          }
+          const at = this.listing.findIndex((s) => s.id === id);
+          const row = this.listing[at];
+          // A save of a newer version is whole, and so is one the store did not give: the row stays as it is.
+          if (row !== undefined && !newer && error instanceof WordedError) this.listing[at] = { ...row, unreadable: reason };
           this.loadFault('danger', this.strings.get('ui.load.failed', { reason }));
+          // The page is to be loaded again, and there is a hall in it.
+          if (newer && this.host.started && !this.host.viewOnly) this.note('danger', this.strings.get('ui.part.save_first'));
         }
       })(),
     );
+  }
+
+  /**
+   * Why a save did not open, in the player's words. A page opened before an update does not know all that a newer version
+   * saves, and such a save may look damaged to it: where the site has a newer release, that is the reason given.
+   */
+  private async saveFault(error: unknown): Promise<{ readonly newer: boolean; readonly reason: string }> {
+    const newer = (error instanceof WordedError && error.key === NEWER_KEY) || (isDamage(error) && (await this.siteNow?.()) === 'newer');
+    return { newer, reason: newer ? this.strings.get(NEWER_KEY) : errorWords(this.strings, error) };
   }
 
   /** Say why a save did not open: in the fortress's log, and on the Load screen or the main menu when one stands there. */
@@ -1812,8 +1827,9 @@ export class Game {
   async exportSave(id: string): Promise<void> {
     if (this.saves === null || this.files === null) return;
     const blob = await this.saves.read(id);
-    if (blob === undefined) return;
-    const header = readSaveHeader(blob);
+    // The header the store lists: a container of a newer version is not opened.
+    const header = (await this.saves.list()).find((s) => s.id === id)?.header;
+    if (blob === undefined || header === undefined) return;
     this.files.download(exportFileName(header.fortress, header.calendar.year, header.calendar.season), blob);
   }
 
@@ -1832,7 +1848,7 @@ export class Game {
         this.render();
       }
     } catch (error) {
-      const message = errorWords(this.strings, error);
+      const message = (await this.saveFault(error)).reason;
       this.note('alert', this.strings.get('ui.load.import_failed', { reason: message }));
       if (this.top() instanceof LoadScreen) {
         (this.top() as LoadScreen).setMessage(this.strings.get('ui.load.import_failed', { reason: message }));
@@ -3190,6 +3206,7 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     saves: new SaveManager(storage),
     legends: new LegendStore(storage),
     settingsStore: new SettingsStore(storage),
+    siteNow: troubleNow,
     loadouts: new LoadoutStore(storage),
     files: browserFiles(document),
     // 23 § Animation: a test build draws as with Reduced motion (e2e and screenshots).

@@ -45,5 +45,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1941 | [A hall of two draws the raid of a rich one](work/T-1941-two-dwarves-and-a-horde.md) | [play-test 75](../reports/audits/2027-01-01-playtest-75.md) | — | open |
 | T-1942 | [A captain's named hammer lies on the stair for two seasons](work/T-1942-loot-by-worth.md) | [play-test 75](../reports/audits/2027-01-01-playtest-75.md) | — | open |
 | T-1943 | [Small things the game could say, from play-test 75](work/T-1943-small-lines-75.md) | [play-test 75](../reports/audits/2027-01-01-playtest-75.md) | — | open |
+| T-1944 | [A page from before an update opens a newer save and drops what it does not know](work/T-1944-an-old-page-half-reads-a-newer-save.md) | [old saves](../reports/audits/2027-01-01-old-saves.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

@@ -89,7 +89,7 @@ Entity ids are written as numbers with generation. Content references are writte
 ## Load procedure
 
 1. Read magic and versions; refuse if `formatVersion > supported`.
-2. Parse header; check `contentHash`; on mismatch run the soft match over referenced content ids (`checkContent(header, content, referencedIds)`); if any is missing from the registry, fail with the sorted list.
+2. Parse header; check `contentHash`; on mismatch run the soft match over referenced content ids (`checkContent(header, content, referencedIds)`); if any is missing from the registry, fail with the sorted list (the error's, for the console; the player reads that the save is from a newer version).
 3. Inflate the body; parse sections into a map by name.
 4. Construct `Map3D` from `world.mapSize`; restore the six grids, `map.buildingAt`, and `map.chunkFluidCounts`.
 5. Construct `HeadlessGame` / `World` with the seed, map, and spec, with deferred labels (`deferLabels: true`) and load bootstrap (`loading: true`). Initialize readers, services and registrations without embark arrival or initial populations and their map side effects. Cavern monsters and spider webs come from the saved entities, grids and system state, not another initial spawn pass.
@@ -112,7 +112,7 @@ Entity ids are written as numbers with generation. Content references are writte
 
 ## Migration
 
-Each system keeps `migrations: Record<number, (old) => new>`; `deserialize` applies them in sequence from the saved `stateVersion`. Core migrations live in `core/serialize.ts`. A migration never reads other systems' state. Fixture saves for every published `formatVersion` are kept in the test suite and loaded in CI.
+Each system keeps `migrations: Record<number, (old) => new>`; `deserialize` applies them in sequence from the saved `stateVersion`. Core migrations live in `core/serialize.ts`. A migration never reads other systems' state. Saves of earlier versions are kept in `test/fixtures/old-saves/` and loaded and played in CI ([testing-strategy.md](../process/testing-strategy.md) § Old saves).
 
 The header's play time is simulated time since embark at 1×: `(tick − embarkTick) / SIM_TICKS_PER_SECOND`. The thumbnail is 48×27 map cells around the wagon at its z-level (map centre and z 32 without one). Its base64 payload is ten bytes per cell: `u16` glyph, `i32` foreground, `i32` background, all little-endian.
 
@@ -122,7 +122,7 @@ Save ids: `manual-<unixMs>`, `auto-<year>-<season>` (`auto-<year>-<season>-2` an
 
 ## Export file
 
-`<fortress-slug>-y<year>-<season>.deepholm` is the container above, unchanged. Import validates and stores it as `manual-<unixMs>`.
+`<fortress-slug>-y<year>-<season>.deepholm` is the container above, unchanged. Import validates and stores it as `manual-<unixMs>`, unchanged; the store lists an `auto` or `snapshot` header under such an id as `manual`.
 
 ## Size estimate
 
