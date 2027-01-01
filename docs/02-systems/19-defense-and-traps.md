@@ -135,7 +135,7 @@ Fortifications are constructions (03, 14) and their firing rules are in 16. This
 
 ### Events emitted
 
-`TrapTriggered`, `TrapSpent { trapId }`, `TrapJammed { trapId }`, `TrapRearmed { trapId }`, `CreatureCaged { creatureId, species, cageItemId }`, `MechanismTriggered { sourceId, on }`, `LeverIdle { leverId, linked, tile }` (§ Levers), and three events that other systems own: 16's `DamageDealt` (a stone-fall trap's hit), 18's `ThiefSpotted` (a chained animal spots a stealthed hostile within `SPOT_RADIUS_DOG`) and 13's `PowderSpoiled` (a blast trap's keg spoiled by water). A blast trap's blast is 03's, through the terrain API's `blast(spec, ctx)`, and 03 announces it.
+`TrapTriggered`, `TrapSpent { trapId }`, `TrapJammed { trapId }`, `TrapRearmed { trapId }`, `CreatureCaged { creatureId, species, cageItemId }`, `MechanismTriggered { sourceId, on }`, `LeverIdle { leverId, linked, tile }` (§ Levers), and three events that other systems own: 16's `DamageDealt` (a stone-fall trap's hit), 18's `ThiefSpotted` and `AmbushSprung` (a chained animal spots a thief or an ambush within `SPOT_RADIUS_DOG`, as a sentry animal's call does) and 13's `PowderSpoiled` (a blast trap's keg spoiled by water). A blast trap's blast is 03's, through the terrain API's `blast(spec, ctx)`, and 03 announces it.
 
 ### Registrations
 

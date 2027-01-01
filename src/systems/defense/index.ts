@@ -18,6 +18,7 @@ import { FIRE_LINE_REFRESH_TICKS } from './constants';
 import type { DefenseStateV1, PlateRecord, TrapKind, TrapRecord } from './state';
 import { triggerTrap } from './traps';
 import { blastTrapHazards, blastTrapLoad, fireBlastTrap } from './blast-trap';
+import { spottedBySentry } from '@systems/threats/ai';
 import { SPOT_RADIUS_DOG } from '@systems/threats/constants';
 
 export type { DefenseReader } from './reader';
@@ -233,8 +234,8 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
           const pos = ctx.world.entities.get(hostileId, C.Position);
           if (hostile?.stealthed !== true || pos === undefined || pos.z !== ctx.world.map.zOf(at)) continue;
           if (Math.max(Math.abs(pos.x - ctx.world.map.xOf(at)), Math.abs(pos.y - ctx.world.map.yOf(at))) <= SPOT_RADIUS_DOG && ctx.readers.pathing.lineOfSight(at, ctx.world.map.index(pos.x, pos.y, pos.z))) {
-            ctx.world.entities.add(hostileId, C.Hostile, { ...hostile, stealthed: false, spotted: true });
-            ctx.emit({ type: 'ThiefSpotted', id: hostileId, animalId });
+            // 18 § Stealth: as its bark does it, so a thief runs, an ambush is sprung and told of, and nobody else is called a thief.
+            spottedBySentry(hostileId, ctx);
           }
         }
       }
