@@ -44,6 +44,12 @@ const PACE = `
   return { pan: panned, play: 8000 / n, ticks, tick };`;
 const HASHES = 'const out = [h.hash()]; for (let k = 0; k < 48; k += 1) { h.step(50); out.push(h.hash()); } return out;';
 
+/** What the page is at, and whether Safari gives it frames: a window that lies behind another gets none. */
+const LOOK = `await new Promise((r) => setTimeout(r, 4000)); let n = 0; let on = true; const count = () => { n += 1; if (on) requestAnimationFrame(count); }; requestAnimationFrame(count);
+  await new Promise((r) => setTimeout(r, 1000)); on = false;
+  return { game: window.__deepholm !== undefined, front: document.querySelector('canvas#front') !== null, seen: document.visibilityState, focus: document.hasFocus(), frames: n, size: [innerWidth, innerHeight, devicePixelRatio],
+    fonts: [...document.fonts].map((f) => f.status), said: document.body.innerText.slice(0, 300), came: performance.getEntriesByType('resource').map((e) => [e.name.split('/').pop(), Math.round(e.responseEnd), e.responseStatus]) };`;
+
 interface Picture { picture: string; width: number; height: number; ratio: number }
 
 test('Safari itself', async () => {
@@ -71,13 +77,16 @@ test('Safari itself', async () => {
     if (given.error !== undefined) throw new Error(given.error);
     return given.ok as T;
   };
+  const shot = async (name: string): Promise<void> => { writeFileSync(`${OUT}/safari/${name}.png`, Buffer.from(await ask<string>('GET', `${at}/screenshot`), 'base64')); };
   try {
     await ask('POST', `${at}/timeouts`, { script: 300_000, pageLoad: 60_000 });
     await ask('POST', `${at}/window/rect`, { x: 0, y: 0, width: 1920, height: 1080 });
     for (const display of ['glyphs', 'graphics']) {
       await ask('POST', `${at}/url`, { url: `${SITE}?display=${display}` });
+      for (let k = 0; k < 4; k += 1) console.log(`${display}, the page ${k * 5} s after it was opened: ${JSON.stringify(await safari(LOOK))}`);
+      await shot(`${display}-start`);
       const own = await safari<Picture>(`${OPEN} ${DRAWN}`);
-      writeFileSync(`${OUT}/safari/${display}.png`, Buffer.from(await ask<string>('GET', `${at}/screenshot`), 'base64'));
+      await shot(display);
       const page = await chromium.newPage({ viewport: { width: own.width, height: own.height }, deviceScaleFactor: own.ratio });
       await page.goto(`${SITE}?display=${display}`);
       const theirs = await page.evaluate<Picture, string>((body) => (new Function(`return (async () => { ${body} })()`) as () => Promise<Picture>)(), `${OPEN} ${DRAWN}`);

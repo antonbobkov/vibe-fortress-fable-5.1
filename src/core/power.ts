@@ -7,6 +7,9 @@
  *
  * It is the power of Sun's fdlibm (`e_pow.c`) for the base 2, as Node 22 has it: with its second bracket in the
  * line of `r`, which is not Sun's. So the world hashes that the tests keep stay as they were.
+ *
+ * fdlibm: Copyright (C) 2004 by Sun Microsystems, Inc. All rights reserved. Permission to use, copy, modify, and
+ * distribute this software is freely granted, provided that this notice is preserved.
  */
 
 const LN2 = 6.93147180559945286227e-1;
