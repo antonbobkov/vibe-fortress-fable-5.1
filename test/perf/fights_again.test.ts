@@ -70,7 +70,7 @@ async function fight(s: FightState, tree: string, way: string, luck: number): Pr
     if (gone < 0 && !entities.alive(s.party as EntityId)) { gone = game.tick; outcome = 'no more'; }
     if (way !== 'script' && !called && gone < 0 && (s.kind !== 'ambush' || sprung >= 0)) {
       called = true;
-      world.applyCommand({ type: 'SetAlert', level: way } as never);
+      world.applyCommand({ type: 'SetAlert', level: way === 'watch' ? 'watchful' : way } as never);
       for (const squadId of entities.with(C.Squad)) {
         world.applyCommand({ type: 'SquadOrder', squadId, order: { kind: 'cancel' } } as never);
         world.applyCommand({ type: 'SetSquadMode', squadId, mode: 'active' } as never);
