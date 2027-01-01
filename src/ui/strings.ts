@@ -1809,6 +1809,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.undo.none_left': '{what}: nothing left to take back.',
   'ui.undo.marked_again': 'Marked again: {n|tile|tiles}.',
   'ui.undo.resized': '{name} is back to {n|tile|tiles}.',
+  'ui.undo.resized_part': '{name} is back to {n|tile|tiles}. {lost} more {lost|!is|!are} no longer free.',
   'ui.undo.room_made': 'The room is already made. Nothing is taken back.',
   'ui.status.no_goods': 'No goods in the selection to move.',
   'ui.status.click_creature': 'Click a creature to attack · [Esc] cancel',

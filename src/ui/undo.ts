@@ -13,13 +13,14 @@ import type { TerrainReader } from '@systems/terrain';
 import { UNDO_BATCHES_MAX } from './constants';
 import { zoneName } from './messages';
 import type { PanelContext } from './panels/context';
+import { zoneTileFree } from './panels/zones';
 
 /** Tiles that were marked alike: what a clearing box took away. */
 export interface MarksWere { readonly designation: Designation; readonly priority: number; readonly tiles: readonly TileIndex[] }
 
 /** One thing done with a map tool. `name` is the tool's, as the player read it; `tick`, when it was sent. */
 export type Deed =
-  | { readonly kind: 'marks'; readonly name: string; readonly tiles: readonly TileIndex[]; readonly tick: Tick }
+  | { readonly kind: 'marks'; readonly name: string; readonly tiles: readonly TileIndex[]; readonly tick: Tick; /** The marks that were on its tiles before it. */ readonly over?: readonly MarksWere[] }
   | { readonly kind: 'cleared'; readonly marks: readonly MarksWere[] }
   | { readonly kind: 'traffic'; readonly name: string; readonly were: ReadonlyMap<string, readonly TileIndex[]> }
   | { readonly kind: 'buildings'; readonly name: string; readonly type: string; readonly tiles: readonly TileIndex[]; readonly tick: Tick }
@@ -75,19 +76,35 @@ export function trafficOn(ctx: PanelContext, tiles: readonly TileIndex[]): Map<s
   return by;
 }
 
-function takeMarks(ctx: PanelContext, deed: Extract<Deed, { kind: 'marks' }>): TakeBack {
+type May = (tile: TileIndex, designation: Designation) => boolean;
+
+const markAgain = ({ designation, priority, tiles }: MarksWere): Command =>
+  (designation === Designation.Harvest ? { type: 'DesignateHarvest', tiles } : { type: 'Designate', tiles, kind: designation, priority });
+
+/** Of marks that were, those on tiles that `free` takes and that could be made now. */
+function stillToMark(ctx: PanelContext, marks: readonly MarksWere[], free: (tile: TileIndex) => boolean, may: May): MarksWere[] {
+  const { map } = ctx.readers;
+  return marks.map((m) => ({ ...m, tiles: m.tiles.filter((i) => free(i) &&
+    ((map.flagsAt(i) & TileFlag.Discovered) === 0 || m.designation === Designation.Harvest || may(i, m.designation))) })).filter((m) => m.tiles.length > 0);
+}
+
+/** A box's marks go, and what it was drawn over is marked as it was. */
+function takeMarks(ctx: PanelContext, deed: Extract<Deed, { kind: 'marks' }>, may: May): TakeBack {
+  const back = (tiles: readonly TileIndex[]): Command[] => {
+    const gone = new Set(tiles);
+    return [{ type: 'UndoDesignation', tiles }, ...stillToMark(ctx, deed.over ?? [], (i) => gone.has(i), may).map(markAgain)];
+  };
   const s = ctx.strings;
   const said = (n: number): string => s.get('ui.undo.tiles', { name: deed.name, n });
-  const all: Command = { type: 'UndoDesignation', tiles: deed.tiles };
   // Sent on this very tick, the marks may not be on the map yet; in a playground they were carried out at once, and are erased.
-  if (deed.tick === ctx.readers.calendar.tick || ctx.playground !== undefined) return { commands: [all], text: s.get('ui.undo.back', { what: said(deed.tiles.length) }) };
+  if (deed.tick === ctx.readers.calendar.tick || ctx.playground !== undefined) return { commands: back(deed.tiles), text: s.get('ui.undo.back', { what: said(deed.tiles.length) }) };
   const terrain = ctx.readers.of<TerrainReader>('03');
   const tiles = new Set(deed.tiles);
   const marked = terrain.designations().filter((d) => tiles.has(d.tile));
   const begun = new Set(marked.filter((d) => d.progress > 0).map((d) => d.tile));
   const n = marked.length - begun.size + terrain.charges().filter((c) => tiles.has(c.tile) && c.litAt < 0).length;
   if (n === 0) return { commands: [], text: s.get(begun.size > 0 ? 'ui.undo.begun' : 'ui.undo.none_left', { what: deed.name }) };
-  return { commands: [begun.size === 0 ? all : { type: 'UndoDesignation', tiles: deed.tiles.filter((i) => !begun.has(i)) }],
+  return { commands: back(begun.size === 0 ? deed.tiles : deed.tiles.filter((i) => !begun.has(i))),
     text: s.get(begun.size > 0 ? 'ui.undo.back_part' : 'ui.undo.back', { what: said(n), kept: begun.size }) };
 }
 
@@ -116,10 +133,10 @@ function takeBuildings(ctx: PanelContext, deed: Extract<Deed, { kind: 'buildings
 }
 
 /** What takes a deed back now. A room is its own tool's to take back ({@link RoomTool}); `may`: 03's precondition of a mark. */
-export function takeBack(ctx: PanelContext, deed: Exclude<Deed, { kind: 'room' }>, paused: boolean, may: (tile: TileIndex, designation: Designation) => boolean): TakeBack {
+export function takeBack(ctx: PanelContext, deed: Exclude<Deed, { kind: 'room' }>, paused: boolean, may: May): TakeBack {
   const s = ctx.strings;
   switch (deed.kind) {
-    case 'marks': return takeMarks(ctx, deed);
+    case 'marks': return takeMarks(ctx, deed, may);
     case 'buildings': return takeBuildings(ctx, deed, paused);
     case 'traffic': {
       const n = Array.from(deed.were.values()).reduce((sum, tiles) => sum + tiles.length, 0);
@@ -127,23 +144,23 @@ export function takeBack(ctx: PanelContext, deed: Exclude<Deed, { kind: 'room' }
     }
     case 'cleared': {
       const { map } = ctx.readers;
-      const again = deed.marks.map((m) => ({ ...m, tiles: m.tiles.filter((i) => map.designationAt(i) === Designation.None &&
-        ((map.flagsAt(i) & TileFlag.Discovered) === 0 || m.designation === Designation.Harvest || may(i, m.designation))) })).filter((m) => m.tiles.length > 0);
+      const again = stillToMark(ctx, deed.marks, (i) => map.designationAt(i) === Designation.None, may);
       if (again.length === 0) return 'gone';
-      const mark = ({ designation, priority, tiles }: MarksWere): Command => {
-        if (designation === Designation.Harvest) return { type: 'DesignateHarvest', tiles };
-        return { type: 'Designate', tiles, kind: designation, priority };
-      };
-      return { commands: again.map(mark),
+      return { commands: again.map(markAgain),
         text: s.get('ui.undo.marked_again', { n: again.reduce((sum, m) => sum + m.tiles.length, 0) }) };
     }
     case 'zone':
     case 'resized': {
-      const zone = ctx.readers.of<BuildingsReader>('14').zone(deed.zoneId);
+      const reader = ctx.readers.of<BuildingsReader>('14');
+      const zone = reader.zone(deed.zoneId);
       if (zone === undefined) return 'gone';
       const name = zoneName(ctx, deed.zoneId);
+      // What another zone has taken since, and what is built over, does not come back.
+      const tiles = deed.kind === 'zone' ? [] : deed.tiles.filter((i) => zone.tiles.includes(i) || zoneTileFree(reader, zone.type, i, deed.zoneId));
+      if (deed.kind === 'resized' && tiles.length === 0) return { commands: [], text: s.get('ui.undo.none_left', { what: name }) };
       return deed.kind === 'zone' ? { commands: [{ type: 'RemoveZone', zoneId: deed.zoneId }], text: s.get('ui.undo.back', { what: s.get('ui.undo.tiles', { name, n: zone.tiles.length }) }) }
-        : { commands: [{ type: 'ResizeZone', zoneId: deed.zoneId, tiles: deed.tiles }], text: s.get('ui.undo.resized', { name, n: deed.tiles.length }) };
+        : { commands: [{ type: 'ResizeZone', zoneId: deed.zoneId, tiles }],
+          text: s.get(tiles.length < deed.tiles.length ? 'ui.undo.resized_part' : 'ui.undo.resized', { name, n: tiles.length, lost: deed.tiles.length - tiles.length }) };
     }
   }
 }

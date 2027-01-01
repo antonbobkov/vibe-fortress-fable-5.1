@@ -27,7 +27,8 @@ function ofOne(row: BuildingRow): string {
 }
 
 /** The builds of the same goods that wait and have none yet; of finished pieces, those that name theirs first, since they are left to them. */
-function waiting(ctx: PanelContext, buildings: BuildingsReader, types: readonly number[]): Wants[] {
+export function waitingBuilds(ctx: PanelContext, buildings: BuildingsReader | null, types: readonly number[]): Wants[] {
+  if (buildings === null) return [];
   const jobs = ctx.readers.has('11') ? ctx.readers.of<JobsReader>('11') : null;
   const rows = new Map(buildings.types().map((row) => [row.id, row]));
   const table = ctx.registry.table<{ id: string }>('buildings');
@@ -58,7 +59,7 @@ export function willUse(ctx: PanelContext, row: BuildingRow | undefined, command
   const items = ctx.readers.of<ItemsReader>('13');
   const buildings = ctx.readers.of<BuildingsReader>('14');
   const types = buildings.inputTypes(match);
-  const ahead = waiting(ctx, buildings, types);
+  const ahead = waitingBuilds(ctx, buildings, types);
   if (types.length === 0 || commands.length === 0 || ahead.length + commands.length > WORKED_OUT) return '';
   const mine = commands.map((c): Wants => ({
     at: c['origin'] as TileIndex,
