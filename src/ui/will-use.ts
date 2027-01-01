@@ -6,7 +6,7 @@
 import { C } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingRow, BuildingsReader } from '@systems/buildings';
-import { cheapestFirst, takesAnyMaterial } from '@systems/buildings/any-material';
+import { asksForPiece, cheapestFirst, takesAnyMaterial } from '@systems/buildings/any-material';
 import { type ItemFilter, type ItemsReader, leaveByName } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
 import type { PanelContext } from './panels/context';
@@ -26,7 +26,7 @@ function ofOne(row: BuildingRow): string {
   return row.inputs.length === 1 && input?.count === 1 && !row.tags.includes('cage') ? input.match : '';
 }
 
-/** The builds of the same goods that wait and have none yet, those that name theirs first. */
+/** The builds of the same goods that wait and have none yet; of finished pieces, those that name theirs first, since they are left to them. */
 function waiting(ctx: PanelContext, buildings: BuildingsReader, types: readonly number[]): Wants[] {
   const jobs = ctx.readers.has('11') ? ctx.readers.of<JobsReader>('11') : null;
   const rows = new Map(buildings.types().map((row) => [row.id, row]));
@@ -43,7 +43,8 @@ function waiting(ctx: PanelContext, buildings: BuildingsReader, types: readonly 
     const material = b.settings['materialChoice'];
     out.push({ at: b.origin, ...(typeof pieceId === 'number' ? { pieceId } : typeof material === 'number' && material !== 0 ? { material } : {}) });
   }
-  const names = (w: Wants): number => (w.pieceId !== undefined || w.material !== undefined ? 0 : 1);
+  const pieces = asksForPiece(ctx.registry, { types: [...types] });
+  const names = (w: Wants): number => (!pieces || w.pieceId !== undefined || w.material !== undefined ? 0 : 1);
   return out.sort((a, b) => names(a) - names(b));
 }
 

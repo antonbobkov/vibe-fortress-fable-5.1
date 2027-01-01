@@ -103,6 +103,15 @@ describe('T-1910 a build of any material', () => {
     g.w.setLabor(g.dwarf, 'smithing', true);
     expect(g.built(named)).toBe('iron');
   });
+
+  it('a long wall ordered of granite keeps no workshop waiting for two of its stones', () => {
+    const g = ground('t1910-granite');
+    g.w.setLabor(g.dwarf, 'construction', false);
+    g.w.spawnItem('raw_stone', 'granite', g.w.index(20, 22, Z), 1);
+    g.w.spawnItem('raw_stone', 'granite', g.w.index(21, 22, Z), 1);
+    for (let x = 10; x < 16; x += 1) g.place('wall', g.w.index(x, 28, Z), { materialChoice: 'granite' });
+    expect(g.built(g.place('mason', g.w.index(22, 24, Z)))).toBe('granite');
+  });
 });
 
 describe('T-1910 the order of the searches', () => {

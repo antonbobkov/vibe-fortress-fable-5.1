@@ -1,6 +1,6 @@
 /**
  * 14 § Placement 2, *Any material*: what a build that names no material takes. The common stuff first, the nearest of it;
- * then the dearer, by its worth; metal last of all. What a build that names its material still waits for is left to it.
+ * then the dearer, by its worth; metal last of all. A finished piece that another build waits for by name is left to it.
  */
 
 import type { Registry } from '@core/registry';
@@ -15,6 +15,8 @@ interface Ranks {
   /** By material index. */
   readonly of: readonly number[];
   readonly weapons: ReadonlySet<number>;
+  /** The finished pieces: furniture, doors, mechanisms, barrels. */
+  readonly pieces: ReadonlySet<number>;
 }
 
 const RANKS = new WeakMap<object, Ranks>();
@@ -27,10 +29,12 @@ function ranksOf(registry: Registry): Ranks {
       return row?.class === 'metal' ? METAL_RANK + value : value <= ANY_COMMON_VALUE ? 0 : value;
     });
     const weapons = new Set<number>();
+    const pieces = new Set<number>();
     Array.from(registry.table<{ id: string; category?: string }>('items').rows, (row, index) => {
       if (row?.category?.startsWith('weapon/') === true || row?.category === 'furniture/trap_part') weapons.add(index);
+      if (row?.category?.startsWith('furniture/') === true || row?.category?.startsWith('container/') === true) pieces.add(index);
     });
-    ranks = { of, weapons };
+    ranks = { of, weapons, pieces };
     RANKS.set(registry, ranks);
   }
   return ranks;
@@ -46,6 +50,12 @@ export function takesAnyMaterial(registry: Registry, filter: ItemFilter): boolea
   if (filter.types === undefined || filter.materialId !== undefined || filter.itemId !== undefined || filter.occupied === true) return false;
   const { weapons } = ranksOf(registry);
   return !filter.types.some((type) => weapons.has(type));
+}
+
+/** Whether an input asks for a finished piece, which somebody made to be built with, and not for stone, wood, metal or cloth, of which there is always more. */
+export function asksForPiece(registry: Registry, filter: ItemFilter): boolean {
+  const { pieces } = ranksOf(registry);
+  return filter.types !== undefined && filter.types.length > 0 && filter.types.every((type) => pieces.has(type));
 }
 
 /**

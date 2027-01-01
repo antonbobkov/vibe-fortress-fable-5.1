@@ -1254,9 +1254,11 @@ export class JobBoard implements JobsApi, JobSink {
 
   /**
    * 14 § Placement 2, *Any material*: a filter without the pieces other builds are to be made of by name, and without a material
-   * of which there is no more than such builds still wait for. One that nobody can come to has no claim on them.
+   * of which there is no more than such builds still wait for. One that nobody can come to has no claim on them. Only finished
+   * pieces are left: of stone, logs, blocks and bars each build takes what it finds.
    */
   private leaveToNamed(job: Job, filter: ItemFilter): ItemFilter {
+    if (this.items.asksForPiece?.(filter) !== true) return filter;
     const pieces: EntityId[] = [];
     const owed = new Map<string, { readonly types: readonly number[]; readonly materialId: number; units: number }>();
     for (const id of this.ids) {

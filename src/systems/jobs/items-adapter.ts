@@ -16,7 +16,7 @@ import type { Registry } from '@core/registry';
 import type { ItemsApi } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { underWater } from '@core/wading';
-import { cheapestFirst, takesAnyMaterial } from '@systems/buildings/any-material';
+import { asksForPiece, cheapestFirst, takesAnyMaterial } from '@systems/buildings/any-material';
 import type { ItemsReader } from '@systems/items';
 import type { TickContext } from '@core/system';
 import type { JobBoard } from './board';
@@ -214,6 +214,7 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
     ...(registry === undefined ? {} : {
       cheapestFirst: (filter: ItemFilter) => cheapestFirst(registry, reader, filter),
       takesAny: (filter: ItemFilter) => takesAnyMaterial(registry, filter),
+      asksForPiece: (filter: ItemFilter) => asksForPiece(registry, filter),
     }),
     reservableUnits: (filter) => reader.reservableUnits(filter),
     countOf: (itemId) => reader.get(itemId)?.count ?? 0,
