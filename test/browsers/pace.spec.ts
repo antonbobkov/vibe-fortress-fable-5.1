@@ -42,6 +42,14 @@ test('ticks and frames', async () => {
       for (const engine of NAMES) {
         const browser = await ENGINES[engine].launch();
         const row: Figures = {};
+        // The first page of a browser just started waits for the browser too: WebKit on a Mac is then up to a second and a
+        // half at its first drawing (T-1957). It is a figure of its own, and the starts below are of a browser that runs.
+        const first = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+        const opened = Date.now();
+        await first.goto(`${SITE}?display=graphics`);
+        await first.waitForFunction(() => (window as unknown as { __deepholm?: unknown }).__deepholm !== undefined);
+        row['first page'] = Date.now() - opened;
+        await first.close();
         for (const display of ['graphics', 'glyphs']) {
           const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
           await context.addInitScript(watchFrames);
