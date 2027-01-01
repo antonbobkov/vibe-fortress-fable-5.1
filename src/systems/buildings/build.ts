@@ -2658,12 +2658,12 @@ export class BuildingStore {
     return inputs?.[0]?.type ?? null;
   }
 
-  /** The material of a floor nobody built that has no wall under it (a room was dug beneath), or -1. */
+  /** The material of a floor nobody built that has no rock under it (a room was dug beneath, and a wall the player built there may go again), or -1. */
   private floorOverRoom(tile: TileIndex): number {
     const { map } = this;
     if (map.kindAt(tile) !== TileKind.Floor || map.hasFlag(tile, TileFlag.Constructed)) return -1;
     const below = map.below(tile);
-    return below >= 0 && map.kindAt(below) === TileKind.Wall ? -1 : map.materialAt(tile);
+    return below >= 0 && map.kindAt(below) === TileKind.Wall && !map.hasFlag(below, TileFlag.Constructed) ? -1 : map.materialAt(tile);
   }
 
   /** The built construction that holds a tile, or undefined. */
