@@ -190,11 +190,26 @@ export function brinkWords(readers: ReaderSet, registry: Registry, strings: Stri
 export function farShoreParams(readers: ReaderSet, registry: Registry, strings: Strings, e: Readonly<Record<string, unknown>>): Record<string, string> {
   const [at, shore, floors] = [Number(e['tile']), Number(e['shore']), Number(e['floors'])];
   return {
-    across: strings.get(floors > 0 ? 'ui.far_shore.water' : 'ui.far_shore.rock'),
+    across: strings.get(floors === 0 ? 'ui.far_shore.rock' : overMagma(readers, at, shore) ? 'ui.far_shore.magma' : 'ui.far_shore.water'),
     way: strings.get(`ui.brink.way.${wayTo(readers, at, shore, 0)}`),
     price: farShorePrice(strings, floors, Number(e['rock'])),
     thing: thingWords(strings, 'ui.far_shore', overThere(readers, registry, strings, Number(e['cavern']), shore)),
   };
+}
+
+/** Whether the straight way from one shore to the other goes over magma: the Sea of Fire is no water. */
+export function overMagma(readers: ReaderSet, from: TileIndex, to: TileIndex): boolean {
+  const { map } = readers;
+  const [a, b] = [map.unpack(from), map.unpack(to)];
+  const n = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+  for (let k = 0; k <= n; k += 1) {
+    const [x, y] = [Math.round(a.x + ((b.x - a.x) * k) / Math.max(1, n)), Math.round(a.y + ((b.y - a.y) * k) / Math.max(1, n))];
+    for (let z = a.z; z >= Math.max(0, a.z - 2); z -= 1) {
+      const fluid = map.fluidAt(map.index(x, y, z));
+      if ((fluid & FLUID_LEVEL_MASK) !== 0) { if ((fluid & FLUID_TYPE_BIT) !== 0) return true; break; }
+    }
+  }
+  return false;
 }
 
 /** "2 floors", "2 tiles of rock dug away", "1 floor and 2 tiles of rock dug away". */

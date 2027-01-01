@@ -5,9 +5,10 @@ export interface TradeReader {
   /**
    * The caravan here or on its way: its depot, and whether a trade was asked for before it reached it
    * (20 § The session). `daysRemaining` counts down its stay at the depot, or, while it waits at the
-   * edge (`state` `waiting`, with that `edge`), its wait (§ Movement step 2).
+   * edge (`state` `waiting`, with that `edge`), its wait (§ Movement step 2);
+   * `held`: raiders or a great beast hold the clock of its stay at the depot (step 4).
    */
-  activeCaravan(): { civ: Civ; state: string; daysRemaining: number; depotId?: EntityId; tradeAsked?: boolean; merchantsDown?: true; edge?: Edge } | null;
+  activeCaravan(): { civ: Civ; state: string; daysRemaining: number; depotId?: EntityId; tradeAsked?: boolean; merchantsDown?: true; held?: true; edge?: Edge } | null;
   schedule(): Readonly<Record<string, string>>;
   /** The next caravan to come, its day and its edge, as 18's goblins learn of it; null with none. Never told to the player. */
   nextDue(): { readonly civ: Civ; readonly tick: number; readonly edge: Edge } | null;

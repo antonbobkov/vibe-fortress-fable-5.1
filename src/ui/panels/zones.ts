@@ -466,7 +466,7 @@ export class ZoneTool {
     const plot = zone === undefined ? null : farmPlotFacts(ctx, zone);
     // 07 § Player-facing behavior: a cave plot's list says first what its crops are.
     const header: DropdownOption[] = kind === 'surface' ? [] : [{ id: '', label: ctx.strings.get('ui.zone.farm_cave_header'), dim: true }];
-    return [{ id: '0', label: ctx.strings.get('ui.zone.farm_none') }, ...header, ...ctx.registry.table<PlantRow>('plants').rows
+    return [{ id: '0', label: ctx.strings.get('ui.zone.farm_none') }, ...header, ...this.underLamps(ctx, zone, kind), ...ctx.registry.table<PlantRow>('plants').rows
       .filter((p) => (p.kind === 'crop' || p.kind === 'cave_crop') && lightMatches(p, kind))
       .map((p): DropdownOption => {
         const why = plot === null ? null : farmUnfit(ctx, plot, p, season);
@@ -478,6 +478,18 @@ export class ZoneTool {
         const warm = plot === null ? null : farmWarm(ctx, plot, p, season);
         return { id: p.id, label, note, noteDim: true, ...(warm === null ? {} : { detail: warm, detailBad: true }) };
       })];
+  }
+
+  /**
+   * A cave plot that could grow a crop of the lamps (glowcap) but for its dark tiles says so in that crop's place, and how many
+   * of its tiles lie under a lamp: only on a plot a lamp reaches, or with such seeds in stock. It cannot be chosen.
+   */
+  private underLamps(ctx: PanelContext, zone: ZoneView | undefined, kind: string): DropdownOption[] {
+    if (kind !== 'cave' || zone === undefined) return [];
+    const under = tilesUnderLamps(ctx, zone);
+    return ctx.registry.table<PlantRow>('plants').rows
+      .filter((p) => p.light === 'glow' && p.kind === 'cave_crop' && (under > 0 || this.seedsOf(ctx, p) > 0))
+      .map((p) => ({ id: '', label: p.name, detail: ctx.strings.get('ui.zone.farm_why_lamps', { n: under, m: zone.tiles.length }), dim: true, detailBad: true }));
   }
 
   /**
@@ -945,6 +957,9 @@ function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
       + (blocked.ash > 0 ? ctx.strings.get('ui.zone.farm_unplantable_ash', { n: blocked.ash, days: ASH_DURATION_DAYS }) : '');
     row += wrapLabel(s, rect.col + 1, row, crops, { width: rect.cols - 2, indent: 2, maxRows: Math.max(1, rect.row + rect.rows - row) });
   } else row += 1;
+  // A dark plot that lamps light only in part offers no glowcap: say what it takes (07 § Farm plots).
+  const under = plants.plotKind(zone.id) === 'cave' ? tilesUnderLamps(ctx, zone) : 0;
+  if (under > 0 && row < rect.row + rect.rows) row += wrapLabel(s, rect.col + 1, row, ctx.strings.get('ui.zone.farm_half_lit', { n: under, m: zone.tiles.length }), { width: rect.cols - 2, indent: 2, fg: t.alert, maxRows: Math.max(1, rect.row + rect.rows - row) });
   // An empty plot nobody sows says why (T-1790).
   const wait = plotWaits(ctx, zone.id)[0];
   if (wait !== undefined && row < rect.row + rect.rows) row += wrapLabel(s, rect.col + 1, row, ctx.strings.get('ui.zone.farm_waits', { n: wait.n, days: wait.days, why: wait.why }), { width: rect.cols - 2, indent: 2, fg: t.alert, maxRows: Math.max(1, rect.row + rect.rows - row) });
@@ -979,6 +994,12 @@ function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     row += 1;
   }
   return row;
+}
+
+/** How many of a plot's tiles lie under a glowstone lamp, or beside a caged glowing beast, as the plot's kind counts them (07 § Farm plots). */
+function tilesUnderLamps(ctx: PanelContext, zone: ZoneView): number {
+  const reader = buildings(ctx);
+  return reader === null ? 0 : zone.tiles.filter((tile) => reader.lampCoveredAt(tile) || reader.beetleLitAt(tile)).length;
 }
 
 /**

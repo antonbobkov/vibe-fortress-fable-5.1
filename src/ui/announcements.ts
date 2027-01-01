@@ -109,7 +109,7 @@ import { missileOf } from '@systems/combat/mishap';
 import { fortressLabels, reachesFortress } from './cavern-reach';
 import { cageArtifacts } from './full-cages';
 import { noCageFor, spentTraps } from './spent-traps';
-import { woundedWait } from './wounded-wait';
+import { cureTodo, woundedWait } from './wounded-wait';
 import { coffinBefore, coffinLack, coffinReached, stairsCut } from './seal-check';
 import { hearthForNothing } from './status';
 import type { Strings } from './strings';
@@ -1763,6 +1763,7 @@ export class AnnouncementLog {
         key = `announce.infection.${care.how}`;
         params['n'] = care.n;
         params['cure'] = itemName(this.registry, this.strings, care.item);
+        if (care.how === 'no_cure') params['todo'] = cureTodo({ readers, registry: this.registry, strings: this.strings });
       }
     }
     // 12 § Registrations: the order the missing input holds up (T-1641).
@@ -1785,7 +1786,9 @@ export class AnnouncementLog {
     // 27: who of ours is out and does not know of it.
     const abroad = event.type === 'ThreatWarning' ? awayWarned({ readers, registry: this.registry, strings: this.strings }) : null;
     const tail = own === null ? abroad : abroad === null ? own : `${abroad} ${own}`;
-    const text = tail === null ? said : `${said} ${tail}`;
+    // 18 § Stealth: an ambush comes with no warning, so the door that locks on alert is not locked.
+    const door = event.type === 'AmbushSprung' && readers.has('18') && readers.of<ThreatsReader>('18').openFrontDoor() !== 0 ? `${this.strings.get('announce.ambush_sprung.door_open')} ` : '';
+    const text = tail === null ? `${said} ${door}`.trimEnd() : `${said} ${door}${tail}`;
     // A tantrum's line shows the piece it smashes, not the sulker.
     // A pet's adoption shows the pet, not its dwarf (08 § Player-facing behavior).
     const pet = event.type === 'PetAdopted' && typeof fields['animalId'] === 'number' ? fields['animalId'] : undefined;
@@ -2066,7 +2069,7 @@ export class AnnouncementLog {
    */
   engage(event: GameEvent, readers: ReaderSet, tick: number): Announced | null {
     const fields = event as unknown as Record<string, unknown>;
-    if (event.type === 'CreatureDied') this.fighterFell(Number(fields['id']));
+    if (event.type === 'CreatureDied') this.fighterFell(Number(fields['id']), tick);
     if (event.type !== 'AttackResolved') return null;
     const attacker = fields['attackerId'];
     const defender = fields['defenderId'];
@@ -2183,9 +2186,10 @@ export class AnnouncementLog {
       ?? late.filter((f) => f.foes.some((x) => x.id === killer) || (party !== 0 && f.parties.has(party))).pop() ?? late.pop())?.fight ?? null;
   }
 
-  /** One of the open engagement has died: its line counts the living and names the dead (T-1783). */
-  private fighterFell(id: number): void {
+  /** One of an engagement of the last day has died: its line counts the living and names the dead (T-1783). An older line keeps its words: that fight is over. */
+  private fighterFell(id: number, tick: number): void {
     for (const fight of this.engagements) {
+      if (tick - fight.last > FIGHT_QUIET_TICKS) continue;
       const fighter = [...fight.ours, ...fight.foes].find((f) => f.id === id);
       if (fighter === undefined) continue;
       fighter.fallen = true;

@@ -69,6 +69,8 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
   private weather: () => WeatherLike | null = () => null;
   /** 14's `warmthAt`: what a hearth, or a pyre on fire, adds to a tile's degrees. */
   private warmthAt: (i: TileIndex) => number = () => 0;
+  /** 14's `cropLitAt`, turned round: the tile's light is a glowstone lamp's and no daylight. */
+  private lampLit: (i: TileIndex) => boolean = () => false;
 
   // Property arrays (`05` § Material properties), rebuilt from the registry; not saved.
   hardnessOf = new Int32Array(0);
@@ -184,6 +186,7 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
     const readers = ctx.readers;
     this.weather = () => (readers.has(WEATHER_ID) ? readers.of<WeatherLike>(WEATHER_ID) : null);
     this.warmthAt = (i) => (readers.has('14') ? readers.of<{ warmthAt(tile: TileIndex): number }>('14').warmthAt(i) : 0);
+    this.lampLit = (i) => readers.has('14') && !readers.of<{ cropLitAt(tile: TileIndex): boolean }>('14').cropLitAt(i);
     this.warmSprings.length = 0;
     for (const s of [...(this.options.warmSprings ?? [])].sort((a, b) => a - b)) this.warmSprings.push(s);
     this.springSet = new Set(this.warmSprings);
@@ -226,7 +229,7 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
   temperatureAt(i: TileIndex): number {
     const forced = this.forced.get(i);
     if (forced !== undefined) return forced;
-    return temperatureOf(this.map, i, this.surfaceTempC()) + this.warmthAt(i);
+    return temperatureOf(this.map, i, this.surfaceTempC(), this.lampLit) + this.warmthAt(i);
   }
 
   /**
@@ -241,7 +244,7 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
     const now = this.surfaceTempC();
     const [low, high] = this.weather()?.seasonDayTempsC?.(season) ?? [now, now];
     const hearth = this.warmthAt(i);
-    return [temperatureOf(this.map, i, low) + hearth, temperatureOf(this.map, i, high) + hearth];
+    return [temperatureOf(this.map, i, low, this.lampLit) + hearth, temperatureOf(this.map, i, high, this.lampLit) + hearth];
   }
 
   /** `TestWorld.forceTemperature(tile, c)`: pin a tile's temperature (null releases it). D-093. */
@@ -292,7 +295,7 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
     const forced = this.forced.get(i);
     if (forced !== undefined) return forced;
     const sources: OverrideSources = { isBurning: (j) => this.burning.has(j), isWarmSpring: (j) => this.springSet.has(j), isIce: null, ...this.cold };
-    return baseTemperature(this.map, i, this.surfaceTempC()) + overrideAt(this.map, i, sources) * 5 + this.warmthAt(i);
+    return baseTemperature(this.map, i, this.surfaceTempC(), this.lampLit) + overrideAt(this.map, i, sources) * 5 + this.warmthAt(i);
   }
 
   /**

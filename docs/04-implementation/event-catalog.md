@@ -149,7 +149,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ItemCrafted` | `itemId, quality, crafterId, workshopId, recipeId` | 12 | 10 (the smokehouse's hunger), 13, 14 (a slab made to order), 15, 16 (better gear), 24 (milestones) |
 | `MasterworkCreated` | `itemId, crafterId[, tile]` | 12, 03 | 10 (a wish), 15, ui |
 | `WorkOrderCompleted` | `workshopId, recipeId[, memorialDwarfId]` | 12 | ui (none) |
-| `StoneSet` | `itemId, enchantId, tier, smithId` | 12 | 24 (legend), ui (a masterwork setting: 25's announcement) |
+| `StoneSet` | `itemId, enchantId, tier, smithId` | 12 | 24 (legend), ui (25's announcement) |
 | `SmokyFuelBurned` | `workshopId, tile` | 12, 10 | 05 (smoke), 15 (`smoky_hall`) |
 | `DeepsilverWorked` | `amount, tile` | 12 (a `rune_work` building consumed a metal with `runePressure`), 03 (a burst rune spent, as one bar) | 18 |
 | `WorkshopBlocked` / `WorkshopIdle` | `workshopId, reason[, container, input]` / `workshopId` | 12 | ui |

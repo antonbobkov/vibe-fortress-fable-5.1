@@ -4,8 +4,12 @@
  * the games, comma-separated; `W_AT_ONCE` (4) at once, each in a process of its own:
  *
  *   bot:<seed>:<peril>:<years>:<tree>   on the code of `tree`: `new` (this one), or the full id of a pushed commit
+ *   ...:<day>-<n>                       the same, but `n` rolls of 16 and 18 are thrown away on that day: another path from there by chance alone
  *
- * `W_NEEDS=1`: who goes without food or drink, and why (`need-watch.ts`). `W_BESIDE=1`: every 41 days the game is saved, loaded and played beside itself for 1,500 ticks, which must come out the same.
+ * `W_NEEDS=1`: who goes without food or drink, and why (`need-watch.ts`).
+ * `W_BESIDE=1`: every 41 days the game is saved, loaded and played beside itself for 1,500 ticks, which must come out the same.
+ * `W_FIGHTS=1`: `fights` in the file says of each of the hall's dead what he had in hand, where and against whom, who had which
+ * weapon when, when a squad gathered, and a figure of the hall every 100 ticks, by which two arms are seen to part.
  * Each writes `out/bot_*.json`; `node scripts/halls-compare.mjs <folder> <tree> <folder> <tree>` sets two trees side by side.
  */
 import { execFileSync, spawn } from 'node:child_process';
@@ -16,6 +20,7 @@ import { gameHeader, gameSections } from '@app/game-save';
 import type { HeadlessGame } from '@app/headless';
 import { writeSave } from '@app/save-manager';
 import { C, ItemFlag } from '@core/components';
+import { TileFlag } from '@core/map3d';
 import { DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { compressor } from '@platform/compress';
 import { watchInvariants, type Finding } from '../scenarios/invariants';
@@ -272,15 +277,131 @@ class Watch {
   }
 }
 
-async function bot(seed: string, peril: number, years: number): Promise<Record<string, unknown>> {
+type Gather = { targetId: number; since: number; tile: number; closed?: true };
+
+/** `W_FIGHTS`: the fights from close by; read only, and on older trees too. */
+class Fights {
+  /** Of each of the hall's dead: how he stood when a foe last hit him. */
+  readonly fallen: Record<string, unknown>[] = [];
+  /** Who of a squad had which weapon, a line for each change, looked at every 100 ticks. */
+  readonly arms: [day: number, squad: string, members: string][] = [];
+  readonly gathers: { squad: string; prey: string; from: number; to?: number; closed?: true; near?: string[]; hit?: number }[] = [];
+  /** A figure of where the dwarves are and what they hold, every 100 ticks. */
+  readonly digest: number[] = [];
+  /** By squad and weapon in hand: blows and shots struck, those that hit, and those taken, of raiders and of the caverns. */
+  readonly blows: Record<string, number> = {};
+  private readonly last = new Map<number, Record<string, unknown>>();
+  private readonly struck = new Map<number, number>();
+  private readonly told = new Map<string, string>();
+  private readonly open = new Map<number, Fights['gathers'][number]>();
+
+  constructor(private readonly game: HeadlessGame) {
+    const { world } = game;
+    world.onEvents((batch) => { for (const e of batch) this.see(e as never); });
+    const step = world.step;
+    world.step = (): void => { step.call(world); this.tick(); };
+  }
+
+  private row(table: string, index: number): string { return this.game.registry.table<{ id: string }>(table).byIndex(index)?.id ?? '?'; }
+  private species(id: number): string { return this.row('creatures', this.game.world.entities.get(id, C.Creature)?.species ?? -1); }
+
+  private weapon(id: number): string {
+    const { entities } = this.game.world;
+    const item = entities.get(entities.get(id, C.Equipment)?.weapon ?? 0, C.Item);
+    return item === undefined ? 'none' : this.row('items', item.type);
+  }
+
+  /** What a foe came with: the purpose of its party, else its role. */
+  private kind(id: number): string {
+    const { entities } = this.game.world;
+    const hostile = entities.get(id, C.Hostile);
+    return entities.get(hostile?.partyId ?? 0, C.Party)?.purpose ?? hostile?.role ?? 'wild';
+  }
+
+  private squadOf(id: number) { return this.game.world.entities.get(this.game.world.entities.get(id, C.Soldier)?.squadId ?? 0, C.Squad); }
+  private gather(squad: unknown): Gather | undefined { return (squad as { gather?: Gather } | undefined)?.gather; }
+
+  private see(e: Record<string, unknown> & { type: string }): void {
+    const { tick, map, world: { entities } } = this.game;
+    if (e.type === 'AttackResolved') {
+      const [by, at] = [Number(e['attackerId']), Number(e['defenderId'])];
+      const ours = (id: number): boolean => entities.has(id, C.Labors) && entities.get(id, C.Creature)?.faction === 'fortress';
+      if (ours(by) === ours(at)) return;
+      const [us, foe] = ours(by) ? [by, at] : [at, by];
+      const squad = this.squadOf(us);
+      const add = (what: string): void => { const key = `${squad?.name ?? '-'}|${this.weapon(us)}|${this.kind(foe)}|${what}`; this.blows[key] = (this.blows[key] ?? 0) + 1; };
+      add(us === by ? 'struck' : 'met');
+      if (us === by) this.struck.set(us, tick);
+      if (e['outcome'] !== 'hit') return;
+      add(us === by ? 'hit' : 'taken');
+      if (us === by) return;
+      for (const g of this.open.values()) g.hit = (g.hit ?? 0) + 1;
+      const p = entities.get(us, C.Position);
+      const q = entities.get(foe, C.Position);
+      const brain = entities.get(us, C.Brain);
+      const gather = this.gather(squad);
+      const order = squad?.orders[0];
+      this.last.set(us, { hitDay: dayOf(tick), squad: squad?.name ?? '', shoots: squad?.equipment.ranged === true, duty: entities.get(us, C.Soldier)?.onDuty === true, weapon: this.weapon(us),
+        fought: tick - (this.struck.get(us) ?? -TICKS_PER_DAY) < TICKS_PER_DAY, at: p === undefined ? null : [p.x, p.y, p.z], out: p !== undefined && map.hasFlag(map.index(p.x, p.y, p.z), TileFlag.Outdoor),
+        doing: `${brain?.behavior ?? '?'}/${brain?.activity ?? '?'}`, foe: this.species(foe), kind: this.kind(foe), far: p === undefined || q === undefined ? -1 : Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)),
+        order: order === undefined ? '' : order.kind === 'kill' ? `kill ${this.species(order.targetId)}` : order.kind, gather: gather === undefined ? '' : gather.closed === true ? 'gone in' : 'gathers' });
+    } else if (e.type === 'CreatureDied' && this.row('creatures', Number(e['species'])) === 'dwarf' && e['faction'] === 'fortress') {
+      this.fallen.push({ day: dayOf(tick), id: Number(e['id']), cause: String(e['cause']), ...this.last.get(Number(e['id'])) });
+    }
+  }
+
+  private tick(): void {
+    const { tick, world: { entities } } = this.game;
+    for (const squadId of entities.with(C.Squad)) {
+      const squad = entities.get(squadId, C.Squad);
+      const gather = this.gather(squad);
+      let row = this.open.get(squadId);
+      const on = gather !== undefined && gather.closed !== true;
+      if (squad !== undefined && row === undefined && (on || (gather?.closed === true && gather.since === tick))) {
+        row = { squad: squad.name, prey: this.species(gather!.targetId), from: dayOf(tick) };
+        this.gathers.push(row);
+        this.open.set(squadId, row);
+      }
+      if (row === undefined) continue;
+      if (tick % 10 === 0) row.near = [...new Set([...(row.near ?? []), ...entities.with(C.Party).map((id) => entities.get(id, C.Party)?.purpose ?? '')])].filter((k) => k !== '' && k !== 'caravan');
+      if (on) continue;
+      row.to = dayOf(tick);
+      if (gather?.closed === true) row.closed = true;
+      this.open.delete(squadId);
+    }
+    if (tick % 100 !== 0) return;
+    let sum = 17;
+    for (const id of entities.with(C.Labors)) {
+      const p = entities.get(id, C.Position);
+      for (const n of [id, p?.x ?? 0, p?.y ?? 0, p?.z ?? 0, entities.get(id, C.Equipment)?.weapon ?? 0]) sum = (Math.imul(sum, 31) + n) | 0;
+    }
+    this.digest.push(sum);
+    for (const squadId of entities.with(C.Squad)) {
+      const squad = entities.get(squadId, C.Squad);
+      if (squad === undefined) continue;
+      const line = squad.members.map((id) => `${id}:${this.weapon(id)}`).join(' ');
+      if (this.told.get(squad.name) === line) continue;
+      this.told.set(squad.name, line);
+      this.arms.push([dayOf(tick), squad.name, line]);
+    }
+  }
+
+  figures(): Record<string, unknown> { const { fallen, arms, gathers, digest, blows } = this; return { fallen, arms, gathers, digest, blows }; }
+}
+
+async function bot(seed: string, peril: number, years: number, chance = ''): Promise<Record<string, unknown>> {
   const w = threeYearsWorld(seed, peril);
   const watch = new Watch(w.game, process.env['W_BESIDE'] === '1' ? { every: 41 * TICKS_PER_DAY, ticks: 1500 } : null, true);
   const needs = watchNeeds(w.game, seed, OUT);
+  const fights = process.env['W_FIGHTS'] === '1' ? new Fights(w.game) : null;
   const state = setupThreeYearsFortress(w);
   let failed: string | undefined;
+  const [day = 0, thrown = 0] = chance.split('-').map(Number);
+  let rolls = thrown;
   try {
     for (let y = 1; y <= years; y += 1) {
       while (w.tick < y * TICKS_PER_YEAR && watch.folk().length > 0) {
+        if (rolls > 0 && dayOf(w.tick) >= day) for (; rolls > 0; rolls -= 1) for (const id of ['16', '18'] as const) w.game.world.rngFor(id).int(0, 99);
         playThreeYears(w, state, Math.min(w.tick < 20 * TICKS_PER_DAY ? 100 : 300, y * TICKS_PER_YEAR - w.tick));
         await watch.between();
         checkFortressWorkOrders(w, state);
@@ -293,12 +414,12 @@ async function bot(seed: string, peril: number, years: number): Promise<Record<s
     }
   } catch (e) { failed = `${dayOf(w.tick)}: ${String((e as Error).stack).slice(0, 1500)}`; }
   await needs();
-  return { peril, end: w.tick, hash: w.game.hash(), ...(failed === undefined ? {} : { failed }), ...watch.figures() };
+  return { peril, end: w.tick, hash: w.game.hash(), ...(failed === undefined ? {} : { failed }), ...watch.figures(), ...(fights === null ? {} : { fights: fights.figures() }) };
 }
 
 async function game(one: string): Promise<void> {
-  const [, seed = '', peril = '', years = ''] = one.split(':');
-  writeFileSync(`${OUT}/${nameOf(one)}.json`, JSON.stringify({ game: one, ...(await bot(seed, Number(peril), Number(years))) }));
+  const [, seed = '', peril = '', years = '', , chance] = one.split(':');
+  writeFileSync(`${OUT}/${nameOf(one)}.json`, JSON.stringify({ game: one, ...(await bot(seed, Number(peril), Number(years), chance)) }));
 }
 
 /** The folder of a tree: this one, or a commit of the repository fetched beside it with this file put in. */

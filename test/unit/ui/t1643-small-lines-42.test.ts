@@ -62,7 +62,7 @@ describe('T-1643 small lines', () => {
     const infected = { type: 'InfectionStarted', id: hurt };
     expect(tell(infected)).toEqual(['Snorri Saltward has developed an infection, and no one else has Medicine enabled to clean it: turn it on in [l] Labors.']);
     medicine(medic, true);
-    expect(tell(infected)).toEqual(['Snorri Saltward has developed an infection, and there is no brightleaf or brimstone salve in store to clean it with.']);
+    expect(tell(infected)).toEqual(['Snorri Saltward has developed an infection, and there is no brightleaf or brimstone salve in store to clean it with. Buy some from a caravan [c].']);
     w.spawnItem('brightleaf', 'brightleaf', w.index(24, 20, Z), 5);
     expect(tell(infected)).toEqual(['Snorri Saltward has developed an infection, and there is no bucket to bring the medic water in: order one at a carpenter\'s workshop.']);
     w.spawnItem('bucket', 'oak', w.index(25, 20, Z));

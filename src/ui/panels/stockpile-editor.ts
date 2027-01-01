@@ -383,8 +383,8 @@ export function drawStockpileEditor(s: Surface, rect: Rect, editor: StockpileEdi
   }
   row += 1;
   // T-1830: what the container counts mean (the most it may have, not what it fetches at once).
-  const note = sp.containersWanted.barrel + sp.containersWanted.bag + sp.containersWanted.bin > 0 || editor.focus === 'barrel' || editor.focus === 'bag' || editor.focus === 'bin'
-    ? wrapText(strings.get('ui.stockpile.containers_note'), width, 3) : [];
+  // It always stands there: a line that came with the first click moved the next rows, and their [+], under the mouse.
+  const note = wrapText(strings.get('ui.stockpile.containers_note'), width, 3);
   const treeRows = Math.max(1, rect.rows - (row - rect.row) - 14 - note.length);
   const names = (nodes: readonly TreeNode[]): TreeNode[] => nodes.map((n) => ({ ...n, name: capitalize(n.name.replaceAll('_', ' ')), children: names(n.children) }));
   if (s.mode === 'graphics') drawCategoryTiles(s, { col, row, cols: width, rows: treeRows }, editor, ctx, zoneId, names(editor.categories()), sp.filter.categories);
