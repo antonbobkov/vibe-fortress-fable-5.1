@@ -1,6 +1,6 @@
 # T-1929 — A click on the depot opens everything but the depot
 
-**Source:** [play-test 73](../../reports/audits/2026-12-31-playtest-73.md) · **Kind:** fault · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Source:** [play-test 73](../../reports/audits/2026-12-31-playtest-73.md) · **Kind:** fault · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** done
 
 ## What happens
 
@@ -13,3 +13,14 @@ A click on a tile of a built depot opens the depot, whatever stands or lies on i
 ## Done when
 
 A test clicks a depot with a caravan's goods, a merchant and a log on its tiles, and the depot's panel opens each time and takes `[m]`.
+
+## Built
+
+A left click on any tile of a built depot opens the depot, whatever stands or lies on it, and `[m]` moves goods there. A right click lists what is on the tile, the depot first (14, 24 § Inspection; `clickRung` in `src/ui/panels/look.ts`).
+
+## Other buildings
+
+- **The same fault, mended in the same place:** traps, and a floodgate that stands open. Loose goods on them took the click.
+- **No fault:** workshops, doors, hatches, levers and pressure plates open over goods already. A dwarf on a workshop's tile opens the dwarf, as meant: the shop's other tiles open the shop.
+- **Nothing can lie there:** coffins and slabs.
+- **Left as the rules say:** on beds, tables, chairs, wells, bridges and the wagon, what lies on top comes first.
