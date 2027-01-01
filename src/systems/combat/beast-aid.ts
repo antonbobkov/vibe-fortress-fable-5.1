@@ -44,8 +44,8 @@ function postNear(ctx: View, squad: Squad, alert: Alert, to: TileIndex): TileInd
   return tiles.reduce((best, t) => (best < 0 || far(ctx, t, to) < far(ctx, best, to) ? t : best), -1);
 }
 
-/** The members who could go now: on duty, up and about, with a weapon and body armor, no patient, and near enough to come in time. */
-function fit(ctx: View, squad: Squad, to: TileIndex): EntityId[] {
+/** The members who could go now: on duty, up and about, armed and armored for one beast or for a pack, no patient, and near enough to come in time. */
+function fit(ctx: View, squad: Squad, to: TileIndex, pack: boolean): EntityId[] {
   const entities = ctx.world.entities as EntityStore;
   return squad.members.filter((m) => {
     const soldier = entities.get(m, C.Soldier);
@@ -53,7 +53,7 @@ function fit(ctx: View, squad: Squad, to: TileIndex): EntityId[] {
     const brain = entities.get(m, C.Brain);
     if (brain?.behavior === 'flee' || brain?.behavior === 'march' || (brain?.behavior === 'need' && brain.activity === 'sleep')) return false;
     const steps = way(ctx, tileOf(ctx, m), to);
-    return steps >= 0 && steps <= BEAST_WAY_STEPS && goesForBeast(entities, ctx.registry, m, ctx.readers);
+    return steps >= 0 && steps <= BEAST_WAY_STEPS && goesForBeast(entities, ctx.registry, m, ctx.readers, pack);
   });
 }
 
@@ -78,7 +78,7 @@ function squadsNear(ctx: View, alert: Alert, to: TileIndex, beasts: readonly Ent
     if (post < 0 || far(ctx, post, to) > COMRADE_TILES) continue;
     const steps = way(ctx, post, to);
     if (steps < 0 || steps > BEAST_WAY_STEPS) continue;
-    const members = fit(ctx, squad, to);
+    const members = fit(ctx, squad, to, beasts.length > 1);
     if (members.length >= BEAST_SQUAD_MIN) out.push({ squadId, squad, steps, fit: members });
   }
   return out.sort((a, b) => a.steps - b.steps || a.squadId - b.squadId);
@@ -98,12 +98,15 @@ function enough(ctx: View, near: readonly Near[], beasts: readonly EntityId[]): 
   return [];
 }
 
-/** What comes of it when the beast goes for the dwarf: the nearest squad that would go by itself, else the nearest that holds; null for nobody. */
+/** What comes of it when the beast, with those of its kind about him, goes for the dwarf: the nearest squad that would go by itself, else the nearest that holds; null for nobody. */
 export function beastHelp(ctx: View, beast: EntityId, dwarf: EntityId, alert: Alert, raid: boolean): BeastHelp | null {
   const to = tileOf(ctx, dwarf);
   if (alert !== 'calm' || raid || to < 0) return null;
-  const near = squadsNear(ctx, alert, to, [beast]);
-  const goes = enough(ctx, near, [beast])[0];
+  const entities = ctx.world.entities as EntityStore;
+  const kind = entities.get(beast, C.Creature)?.species;
+  const beasts = [beast, ...entities.with(C.Wild).filter((b) => b !== beast && entities.get(b, C.Creature)?.species === kind && foeAfoot(entities, b) && nearPrey(entities, b, dwarf))];
+  const near = squadsNear(ctx, alert, to, beasts);
+  const goes = enough(ctx, near, beasts)[0];
   if (goes !== undefined) return { squadId: goes.squadId, how: 'goes' };
   const holds = near.find((s) => s.squad.stance === 'hold');
   return holds === undefined ? null : { squadId: holds.squadId, how: 'holds' };
