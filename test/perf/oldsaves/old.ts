@@ -145,9 +145,18 @@ async function time(): Promise<void> {
   const t = performance.now(); const loaded = await load(); if (loaded === null) return;
   out['loadMs'] = performance.now() - t;
   const g = loaded.game; const ms = new Float64Array(TICKS); const began = performance.now();
+  out['forbidden'] = ((g.world.scheduler.byId('03') as any).serialize?.()?.forbiddenTiles ?? []).length;
+  if (process.env['COUNT'] !== undefined) {
+    // Tiles looked at by the path queue, and by searches that found no way.
+    const pf = (g.movement as any).pathing.pathfinder; const graph = pf.graph; let looked = 0; let before = 0; const no = { walks: 0, tiles: 0 };
+    const each = graph.forEachEdgeMemo; graph.forEachEdgeMemo = function (...a: any[]) { looked += 1; return each.apply(this, a); };
+    const advance = pf.advance; pf.advance = function (...a: any[]) { before = looked; const n = advance.apply(this, a); if (a[0].state === 'failed') { no.walks += 1; no.tiles += looked - before; } return n; };
+    out['no'] = no; out['looked'] = (): number => looked;
+  }
   try {
     for (let k = 0; k < TICKS; k += 1) { const s = performance.now(); g.step(1); ms[k] = performance.now() - s; if (k % 100 === 99) await new Promise((r) => setImmediate(r)); }
   } catch (x) { out['threw'] = why(x); }
+  if (out['looked'] !== undefined) out['looked'] = (out['looked'] as () => number)();
   out['ms'] = performance.now() - began; out['days'] = Array.from({ length: Math.floor(TICKS / DAY) }, (_, d) => ms.slice(d * DAY, (d + 1) * DAY).reduce((a, b) => a + b, 0));
   const sorted = ms.slice().sort(); out['p50'] = sorted[Math.floor(TICKS * 0.5)]; out['p99'] = sorted[Math.floor(TICKS * 0.99)]; out['max'] = sorted[TICKS - 1];
   out['over16'] = ms.filter((x) => x > 16).length; out['after'] = g.world.entities.with(C.Labors).length; out['hostiles'] = g.world.entities.with(C.Hostile).length; out['hash'] = g.hash();
