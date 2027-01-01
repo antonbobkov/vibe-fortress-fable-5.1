@@ -26,7 +26,7 @@ import { liesAsleep } from '@core/movement';
 import { atArmsLength } from '@core/pathfinding';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { HealthReader } from '@systems/health/reader';
-import { roundFled, WayRoundFoe } from './foe-ground';
+import { WayRoundFoe } from './foe-ground';
 import { awaitsBandage, bedridden, bleedsOn, roofTile } from '@systems/health/wounds';
 import type { JobsReader } from '@systems/jobs';
 import { PATIENT_SUMMON_PRIORITY } from '@systems/jobs/constants';
@@ -575,19 +575,10 @@ function shunned(ctx: TickContext, id: EntityId): ((tile: TileIndex) => boolean)
 
 /** Noncritical targets stay outside the remembered danger around `avoidTile`, and off the ground that is {@link shunned}. */
 function safeTargetOf(ctx: TickContext, avoidTile: TileIndex, id: EntityId = 0): ((tile: TileIndex) => boolean) | undefined {
-  const near = andRound(ctx, id, safeOfDanger(ctx, avoidTile, id));
+  const near = safeOfDanger(ctx, avoidTile, id);
   const shut = id === 0 ? null : shunned(ctx, id);
   if (shut === null) return near;
   return (tile: TileIndex): boolean => tile >= 0 && !shut(tile) && near?.(tile) !== false;
-}
-
-/** Step 1, *Past the foe*: `near`, and for one whom a foe drove off lately a way there round that foe. */
-function andRound(ctx: TickContext, id: EntityId, near: ((tile: TileIndex) => boolean) | undefined): ((tile: TileIndex) => boolean) | undefined {
-  const foe = id === 0 || !ctx.readers.has('10') || !ctx.readers.has('pathing') ? 0 : ctx.readers.of<{ fledFrom(id: EntityId): EntityId }>('10').fledFrom(id);
-  const from = foe === 0 ? -1 : ctx.world.services.movement?.tileOf(id) ?? -1;
-  if (from < 0) return near;
-  let round: ((tile: TileIndex) => boolean) | null = null;
-  return (tile) => tile >= 0 && near?.(tile) !== false && (round ??= roundFled(ctx, id, from, foe))(tile);
 }
 
 function safeOfDanger(ctx: TickContext, avoidTile: TileIndex, id: EntityId = 0): ((tile: TileIndex) => boolean) | undefined {

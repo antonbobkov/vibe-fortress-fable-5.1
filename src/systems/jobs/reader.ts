@@ -201,7 +201,7 @@ export function makeReader(board: JobBoard): JobsReader {
     keptByThreat: (jobId, dwarfId) => {
       const job = board.jobs.get(jobId);
       const threat = board.avoidedThreatTileOf(dwarfId);
-      return job !== undefined && ((threat >= 0 && board.avoidsThreat(job, threat, board.avoidedThreat(dwarfId))) || board.beginsByFoe(job, dwarfId) || board.liesPast(job, dwarfId));
+      return job !== undefined && ((threat >= 0 && board.avoidsThreat(job, threat, board.avoidedThreat(dwarfId))) || board.beginsByFoe(job, dwarfId));
     },
     carrierOf: (creatureId) => board.carrierOf(creatureId),
     carriedBy: (dwarfId) => board.carriedBy(dwarfId),
