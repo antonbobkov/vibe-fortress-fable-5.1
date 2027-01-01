@@ -122,8 +122,11 @@ export interface InputOptions {
   readonly swallow?: (key: KeyPress) => boolean;
 }
 
-/** Keys the game owns that the browser would act on: scrolling, focus, and `F5` (reload), `F9`, `F12` (24 § Input model). */
-const DEFAULT_SWALLOW = new Set(['←', '→', '↑', '↓', ' ', 'Tab', 'F5', 'F9', 'F12']);
+/**
+ * Keys the game owns that the browser would act on: scrolling, focus, and `F5` (reload), `F9`, `F12` (24 § Input model).
+ * `/` and `'` open Firefox's search in the page, which then has the keyboard.
+ */
+const DEFAULT_SWALLOW = new Set(['←', '→', '↑', '↓', ' ', 'Tab', 'F5', 'F9', 'F12', '/', "'"]);
 
 /**
  * Whether the browser's own use of a key is suppressed whatever the keymap says: the keys of

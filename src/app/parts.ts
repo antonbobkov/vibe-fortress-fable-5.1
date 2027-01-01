@@ -65,25 +65,31 @@ let names = 0;
 
 /**
  * Another name for the script an import could not fetch, from the browser's message, or null when it names none.
- * Chromium keeps a script that did not come as failed for as long as the page is open: asked for by the same name it
- * fails at once, though the line is back. The site gives the same file whatever follows the `?`.
+ * Chromium and Safari keep a script that did not come as failed for as long as the page is open: asked for by the same
+ * name it fails at once, though the line is back. The site gives the same file whatever follows the `?`.
  */
 export function anotherName(message: string): string | null {
   const url = /https?:\/\/[^\s?"“”]+\.js/.exec(message)?.[0];
   return url === undefined ? null : `${url}?${(names += 1)}`;
 }
 
+/** The address of the script that `load` imports, as the built page has it written; Safari's message names none. */
+export function addressIn(load: () => unknown, base: string): string {
+  const file = /import\(\s*["'`](\.\/[^"'`]+\.js)["'`]/.exec(load.toString())?.[1];
+  return file === undefined ? '' : new URL(file, base).href;
+}
+
 /**
  * Fetch a part: `load` is its `import()`, and `from` imports a script by its address. Asked for again after a moment,
- * twice; then it rejects with a {@link PartError}.
+ * twice (`base`: where the page's scripts are); then it rejects with a {@link PartError}.
  */
-export async function loadPart<T>(load: () => Promise<T>, page?: PageNow, from = (url: string): Promise<unknown> => import(/* @vite-ignore */ url)): Promise<T> {
+export async function loadPart<T>(load: () => Promise<T>, page?: PageNow, from = (url: string): Promise<unknown> => import(/* @vite-ignore */ url), base = import.meta.url): Promise<T> {
   let renamed: string | null = null;
   for (let tries = 0; ; tries += 1) {
     try {
       return await (renamed === null ? load() : (from(renamed) as Promise<T>));
     } catch (error) {
-      renamed = anotherName(error instanceof Error ? error.message : String(error));
+      renamed = anotherName(error instanceof Error ? error.message : String(error)) ?? anotherName(addressIn(load, base));
       const at = page ?? browserPage();
       const trouble = await troubleNow(at);
       const wait = PART_RETRY_MS[tries];

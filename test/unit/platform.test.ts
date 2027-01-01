@@ -144,6 +144,16 @@ describe('T-M0-12 platform: input normalisation', () => {
     expect(prevented).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps / and \' from Firefox, which opens its search in the page on them', () => {
+    const keys: string[] = [];
+    const dom = target();
+    new InputSource(dom, dom, { onKey: (key) => keys.push(key.key) }).attach();
+    const prevented = vi.fn();
+    for (const key of ['/', "'"]) dom.fire('keydown', { key, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, preventDefault: prevented });
+    expect(keys).toEqual(['/', "'"]);
+    expect(prevented).toHaveBeenCalledTimes(2);
+  });
+
   it('maps pointer and wheel events into the canvas', () => {
     const downs: PointerAction[] = [];
     const moves: PointerAction[] = [];

@@ -148,6 +148,16 @@ const NO_RANDOM_PROPERTIES = [
   { object: 'Math', property: 'random', message: 'Determinism: use core/rng.ts streams.' },
   { object: 'Date', property: 'now', message: 'Determinism: use the calendar tick.' },
   { object: 'performance', property: 'now', message: 'Determinism: no wall-clock in the simulation.' },
+  // Their last digits are the browser's own (architecture-overview.md § Determinism rules).
+  ...['acos', 'acosh', 'asin', 'asinh', 'atan', 'atan2', 'atanh', 'cbrt', 'cos', 'cosh', 'exp', 'expm1', 'hypot', 'log', 'log10', 'log1p', 'log2', 'pow', 'sin', 'sinh', 'tan', 'tanh']
+    .map((property) => ({ object: 'Math', property, message: 'Determinism: its last digits differ from browser to browser; compare squares, or use core/power.ts.' })),
+];
+
+const NO_ENGINE_POWERS = [
+  {
+    selector: "BinaryExpression[operator='**'][right.type!='Literal']",
+    message: 'Determinism: a power to the last digit is the browser\'s own; use pow2 of core/power.ts.',
+  },
 ];
 
 // `for (const x of someMap)` cannot be recognised without type information; this catches the
@@ -254,7 +264,7 @@ export default [
     rules: {
       'no-restricted-globals': ['error', ...NO_DETERMINISM_BREAKERS],
       'no-restricted-properties': ['error', ...NO_RANDOM_PROPERTIES],
-      'no-restricted-syntax': ['error', ...NO_UNORDERED_ITERATION],
+      'no-restricted-syntax': ['error', ...NO_UNORDERED_ITERATION, ...NO_ENGINE_POWERS],
     },
   },
   {
