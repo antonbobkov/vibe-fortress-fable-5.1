@@ -32,4 +32,6 @@ soldier leaves his meal once. The fights of the arenas are lost no more often th
 - **To a comrade**: left. It needs a field of its own on the soldier, and `t-beast-at-the-gate` is changing how a squad answers a beast at one of ours, which is the same case.
 
 **What the fights say**, the half inside the doors (runs 53097419513 and 53092045099; the intervals draw the saves and the rolls): forced ambushes, 640 pairs, all dead 1.83 to 1.82, −0.01
-(−0.05 to +0.03), civilians −0.01 (−0.04 to +0.02); sieges again, 576 pairs, all dead 4.44 to 4.38, −0.07 (−0.21 to +0.01). Passed.
+(−0.05 to +0.03), civilians −0.01 (−0.04 to +0.02); sieges again, 576 pairs, all dead 4.44 to 4.38, −0.07 (−0.21 to +0.01). Passed. So it goes in.
+
+**What the probe says** (run 53101075680): meals, talks and seats broken off again and again for a call, 139 dwarf-hours to 88 over the 48 saves. The task stays open for the other half, *To a comrade*.

@@ -1,6 +1,6 @@
 # T-1921 — An idle dwarf is told there is work and given none, and stands still; the mend may cost lives
 
-**Source:** [errands begun and dropped](../../reports/audits/2026-12-31-errands-begun-and-dropped.md) · **Kind:** fault · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
+**Source:** [errands begun and dropped](../../reports/audits/2026-12-31-errands-begun-and-dropped.md) · **Kind:** fault · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** done
 
 ## What happens
 
@@ -59,9 +59,12 @@ horde the hours at a need or a talk went from 1,412 to 2,614 in 400 ticks. `shel
 All dead a run: `work` +0.005 (−0.053 to +0.075), `shelter` +0.020 (−0.045 to +0.098). Both pass by the measure above, so `shelter` goes in. The old interval (+0.009 to +0.122) drew whole saves and left out the chance of ten
 rolls in each; with that in, the same 320 pairs give −0.019 to +0.166.
 
-Under way: the sieges fought again (`base`, `shelter`, and the arms of T-1922 and T-1923), then the probe and the speed.
-
 **The sieges fought again** (run 53092045099, 12 saves, two modes, 24 rolls, 576 pairs): all dead a siege 4.52 to 4.44, −0.08 (−0.48 to +0.27, saves and rolls drawn). No harm there either.
 
 **What the probe says** (run 53101075680, 48 saves in three modes, 525,000 dwarf-hours): told of work and given none, 898 dwarf-hours to 1; to and fro between "no job" and work, 2,089 to 404. Work and wants dropped
 because of a foe go up, 1,668 to 1,931: those who stood there now set out, and some are turned back (T-1922).
+
+**Both mends that go in, together** (this and the half of T-1923), against the code before them, with saves and rolls drawn: ambushes +0.01 dead a run (−0.09 to +0.13), sieges −0.14 dead a siege (−0.58 to +0.22).
+
+**Speed** (run 53103444202, before and after in turn on one machine): no slower. Twelve siege saves with and without the alert, 1,000 ticks each: 5.47 ms a tick before, 5.45 after (the jobs 0.99 and 0.99). The
+repository's own probes: the reference fortress 4.33 to 4.23 ms, a siege of the sixth year 5.47 to 5.19 ms, the same worlds to the last bit; differences of this size are the machine's.
