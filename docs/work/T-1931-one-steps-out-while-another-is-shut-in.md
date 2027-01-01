@@ -12,3 +12,10 @@ Mostly the second one keeps the soldiers up by himself. He does not when they ca
 - A test with one foe shut in and one who steps in and out ends a soldier's meal once, not each time.
 - A load in the middle gives the same world, by hash.
 - A paired sweep shows no more soldiers dead or worn out than before.
+
+## Progress
+
+- **Built on `t-loose-ends`** (16 § Squads, *A foe inside the doors*; `combat/foe-inside.ts`): who steps out counts as in for an hour, whether others are still in or not. New state `inside.out`, only for
+  who stepped out while another stayed in; absent in older saves and in a hall that never meets the case, whose world hash stays. Test in `test/unit/combat/t1825-come-when-called.test.ts`, with a load in
+  the middle: 16 calls and 16 broken meals without the mend, 4 and none with it.
+- **Written down before the run:** sieges and forced ambushes fought again, this alone against its parent, by the same seeds. It goes in unless the interval of all dead lies wholly above 0.
