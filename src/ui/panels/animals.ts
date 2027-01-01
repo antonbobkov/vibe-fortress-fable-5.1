@@ -493,6 +493,13 @@ export function groupWords(ctx: PanelContext, r: AnimalsReader, ids: readonly En
   return ids.length === 1 ? `1 ${def?.name ?? '?'}` : `${ids.length} ${speciesPlural(row)}`;
 }
 
+/** "the dog", or an animal by its own name. */
+function theAnimal(ctx: PanelContext, r: AnimalsReader, id: EntityId): string {
+  const creature = ctx.readers.entities.get(id, C.Creature);
+  const def = r.def(creature?.species ?? 0);
+  return creature !== undefined && named(creature.name, def) ? creature.name : ctx.strings.get('ui.creature.the_species', { species: def?.name ?? '?' });
+}
+
 /** Cages with nothing in them, to be had now. */
 function freeCages(ctx: PanelContext): number {
   return ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').countAvailable({ type: ctx.registry.table('items').index('cage'), unoccupied: true }) : 0;
@@ -688,7 +695,7 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
   }
   if (panel.tab === 0) {
     if (giving > 0) {
-      drawOwnerChoice(s, { col: rect.col, row, cols: rect.cols, rows: rect.row + rect.rows - row }, ctx, panel.ownerChoice, groupWords(ctx, r, [panel.ownerChoice.animalId]),
+      drawOwnerChoice(s, { col: rect.col, row, cols: rect.cols, rows: rect.row + rect.rows - row }, ctx, panel.ownerChoice, theAnimal(ctx, r, panel.ownerChoice.animalId),
         (cmd) => { if (cmd !== null) ctx.submit(cmd); });
     } else if (picking) {
       // A click on a row chooses as `Enter` does: the highlight follows the animals.

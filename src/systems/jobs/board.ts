@@ -126,6 +126,11 @@ interface WorkAvailability {
 /** Why work may be blocked while the goods brought to it serve nobody: nobody who does it or comes to it, or no tool for it. */
 const LEFT_LYING: readonly string[] = ['no_worker', 'unreachable', 'no_tool'];
 
+/** A key's head: up to and with its first colon; '' for a key with none. */
+function headOf(key: string): string {
+  return key.slice(0, key.indexOf(':') + 1);
+}
+
 export class JobBoard implements JobsApi, JobSink {
   readonly jobs = new Map<number, Job>();
   /** Every job id, ascending (creation order). */
@@ -165,6 +170,8 @@ export class JobBoard implements JobsApi, JobSink {
   private blockWrites = 0;
   private readonly triggered = new Map<string, { readonly now: number; readonly writes: number }>();
   private readonly byKeyMap = new Map<string, number>();
+  /** The live keys by their head, the part up to and with the first colon (`give_draught:`). */
+  private readonly keysByHead = new Map<string, Set<string>>();
   private readonly byEntityTarget = new Map<EntityId, Set<number>>();
   /**
    * Jobs a loaded save holds whose entity, building or zone target is gone (a save made before a
@@ -828,11 +835,17 @@ export class JobBoard implements JobsApi, JobSink {
     return this.byEntityTarget.has(ref);
   }
 
+  private setKey(key: string, id: number): void {
+    this.byKeyMap.set(key, id);
+    const head = headOf(key);
+    const keys = this.keysByHead.get(head);
+    if (keys === undefined) this.keysByHead.set(head, new Set([key]));
+    else keys.add(key);
+  }
+
   keysWithPrefix(prefix: string): string[] {
-    // (Asked every tick: a hall with thousands of jobs has no list of their keys made for it.)
-    const out: string[] = [];
-    for (const key of this.byKeyMap.keys()) if (key.startsWith(prefix)) out.push(key);
-    return out.sort();
+    // (Asked every tick, for a head: the other jobs of the hall are not looked at.)
+    return Array.from(prefix.endsWith(':') && prefix.indexOf(':') === prefix.length - 1 ? this.keysByHead.get(prefix) ?? [] : this.byKeyMap.keys()).filter((key) => key.startsWith(prefix)).sort();
   }
 
   byKey(key: string): Readonly<Job> | undefined {
@@ -882,7 +895,7 @@ export class JobBoard implements JobsApi, JobSink {
     this.anchorWrites += 1;
     if (this.mayCallOf(job)) this.mayCall.push(id);
     if (row.id === BENCH_WORK) this.bench.push(id);
-    this.byKeyMap.set(key, id);
+    this.setKey(key, id);
     this.notify(job, { type: 'JobCreated', jobId: id, jobType: row.id, target: job.target.ref });
     const reason = this.openProblem(job);
     if (reason !== null) this.block(job, reason);
@@ -920,6 +933,7 @@ export class JobBoard implements JobsApi, JobSink {
     this.unindexTarget(job);
     this.jobs.delete(job.id);
     this.byKeyMap.delete(job.key);
+    this.keysByHead.get(headOf(job.key))?.delete(job.key);
     // (Ascending: found by halves.)
     const at = ascendingIndex(this.ids, job.id);
     if (at >= 0) this.ids.splice(at, 1);
@@ -3773,6 +3787,7 @@ export class JobBoard implements JobsApi, JobSink {
     this.workAvailability.clear();
     this.jobs.clear();
     this.byKeyMap.clear();
+    this.keysByHead.clear();
     this.byEntityTarget.clear();
     this.blockedBy.clear();
     this.triggered.clear();
@@ -3790,7 +3805,7 @@ export class JobBoard implements JobsApi, JobSink {
       if (this.typeId(job) === BENCH_WORK) this.bench.push(job.id);
       if ((job.target.kind === 'entity' || job.target.kind === 'building' || job.target.kind === 'zone') &&
         !this.world.entities.alive(job.target.ref)) this.goneOnLoad.push(job.id);
-      this.byKeyMap.set(job.key, job.id);
+      this.setKey(job.key, job.id);
     }
     this.ids.sort((a, b) => a - b);
     this.mayCall.sort((a, b) => a - b);

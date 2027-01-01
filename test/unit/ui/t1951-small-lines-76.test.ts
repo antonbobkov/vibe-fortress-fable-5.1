@@ -37,7 +37,7 @@ describe('T-1951 small lines of play-test 76', () => {
     for (let y = 17; y <= 23; y += 1) for (let x = 17; x <= 23; x += 1) w.discover(w.index(x, y, Z - 4));
     w.build('hearth', w.index(20, 20, Z - 4), 'granite');
     w.step(200);
-    expect(said()).toMatch(/^Ketil Ironvein has frostbite: [a-z][^,]*, outdoors\. The Hearth alert keeps civilians inside on nights as cold as this: \[m\] \[3\]\.$/);
+    expect(said()).toMatch(/^Ketil Ironvein has frostbite\. Outdoors now: [a-z][^.]*\. The Hearth alert keeps civilians inside on nights as cold as this: \[m\] \[3\]\.$/);
     w.game.world.entities.add(dwarf, C.Soldier, { ...w.game.world.entities.get(dwarf, C.Soldier), onDuty: true } as never);
     expect(said()).toContain('on duty outdoors. Set the squad to Off on nights as cold as this, or give it a post inside');
   });
