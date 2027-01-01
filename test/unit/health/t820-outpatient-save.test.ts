@@ -14,6 +14,7 @@ import { TICKS_PER_DAY } from '@core/constants';
 import type { HealthSystem } from '@systems/health';
 import type { JobBoard } from '@systems/jobs';
 import { TestWorld } from '../../scenarios/test-world';
+import { expectSameWorld } from '../../same-world';
 
 const NEEDS = ['hunger', 'thirst', 'rest', 'social', 'comfort', 'purpose', 'joy'] as const;
 const LIMBS = ['torso', 'left_arm', 'right_arm', 'left_leg', 'right_leg'];
@@ -57,7 +58,7 @@ describe('T-820 dwarves discharged with uncleaned cuts save and load', () => {
     for (let tick = 0; tick < 300; tick += 1) {
       a.w.step(1);
       loaded.step(1);
-      expect(loaded.hash(), `tick ${a.w.tick}`).toBe(a.w.hash());
+      expectSameWorld(loaded, a.w, `tick ${a.w.tick}`);
     }
   });
 });

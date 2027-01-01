@@ -136,8 +136,8 @@ describe('T-332 panels: Build, Zones, Stocks, Units, Jobs and Labors', () => {
     for (const category of ['food', 'drink', 'seed', 'wood', 'bar', 'furniture', 'container', 'weapon', 'ammo', 'clothing', 'tool', 'textile', 'medical']) {
       expect(rows.some((row) => new RegExp(`^[► ] ${category} +\\d+ +\\d+ ☼$`).test(row)), category).toBe(true);
     }
-    // The value column is 15 cells, five digits and ☼ (T-703).
-    expect(rows.find((row) => row.includes(' food '))).toBe('► food                90    180 ☼');
+    // The figures take the cells the longest of them needs (T-703, play-test 76).
+    expect(rows.find((row) => row.includes(' food '))).toBe('► food                    90 180 ☼');
     // Every category with stock inside can be opened: ammunition files under `ammo` itself (T-774).
     expect(rows.find((row) => row.includes(' ammo '))).toMatch(/^► ammo/);
     expect(rows.find((row) => row.includes(' food '))).toMatch(/^► food/);

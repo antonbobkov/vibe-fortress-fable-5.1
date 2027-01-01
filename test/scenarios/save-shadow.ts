@@ -14,6 +14,7 @@ import type { HeadlessGame } from '@app/headless';
 import { entityIndex, type ComponentType } from '@core/entities';
 import type { Command, CommandResult } from '@core/commands';
 import { foldPath, graphDiff, graphDiffRoots, type GraphDiff } from './graph-diff';
+import { sameWorld } from '../same-world';
 
 export interface ShadowResult {
   readonly label: string;
@@ -171,7 +172,7 @@ export function startShadow(a: HeadlessGame, options: ShadowOptions): Shadow {
     ran += 1;
     if (ran === 1 && objects) unrestoredAfterTick = objectDiff(a, b);
     if (divergedAt === null && (ran <= closeTicks || ran % every === 0 || ran === options.ticks)) {
-      if (a.hash() === b.hash()) lastEqual = a.tick;
+      if (sameWorld(a, b)) lastEqual = a.tick;
       else {
         divergedAt = a.tick;
         diff = stateDiff(a, b);

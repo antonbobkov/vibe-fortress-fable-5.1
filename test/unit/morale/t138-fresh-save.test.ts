@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HeadlessGame } from '@app/headless';
 import { roundTrip } from '@app/game-save';
 import { C } from '@core/components';
+import { expectSameWorld } from '../../same-world';
 
 describe('T-138 morale bootstrap survives a fresh embark save', () => {
   for (const bootstrapTicks of [0, 1]) {
@@ -19,7 +20,7 @@ describe('T-138 morale bootstrap survives a fresh embark save', () => {
       for (let next = 0; next < 50; next += 1) {
         original.step(1);
         loaded.step(1);
-        expect(loaded.hash(), `tick ${original.tick}`).toBe(original.hash());
+        expectSameWorld(loaded, original, `tick ${original.tick}`);
         expect(loaded.world.scheduler.byId('15')!.serialize()).toEqual(original.world.scheduler.byId('15')!.serialize());
       }
       for (const id of original.world.entities.with(C.Brain)) {

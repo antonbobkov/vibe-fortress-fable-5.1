@@ -69,7 +69,7 @@ describe('T-1427 a fact is never cut at the sidebar\'s width', () => {
   it('a name before a box keeps a blank cell before it', () => {
     const s = surface(34, 4);
     const node = { id: 'x', name: 'cavewheat flour sack', children: [] };
-    tree(s, { col: 0, row: 0, cols: 34, rows: 2 }, [node], { selected: 0, scroll: 0, expanded: new Set() }, () => 'none', {}, () => '36     72 ☼');
+    tree(s, { col: 0, row: 0, cols: 34, rows: 2 }, [node], { selected: 0, scroll: 0, expanded: new Set() }, () => 'none', {}, () => ['36', '   72 ☼']);
     const line = s.lines()[0] ?? '';
     expect(line).toMatch(/» \[/);
   });

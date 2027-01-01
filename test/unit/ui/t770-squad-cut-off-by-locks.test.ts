@@ -53,7 +53,7 @@ function airlock(seed: string, mode: 'off' | 'active', soldiers = 1) {
     expect(w.game.world.applyCommand(cmd).ok).toBe(true);
   }
 
-  const layout = computeLayout(80, 42, true);
+  const layout = computeLayout(80, 46, true);
   const host: FortressHost = {
     readers: w.readers, registry: w.game.registry, ui: defaultUiState(z), submit: (c) => w.submit(c),
     speed: () => 1, setSpeed: () => {}, pan: () => {}, changeZ: () => {}, centerOn: () => {}, home: () => {}, zoom: () => {},
@@ -64,7 +64,7 @@ function airlock(seed: string, mode: 'off' | 'active', soldiers = 1) {
   const screen = new FortressScreen(host, keymap, strings);
   w.game.world.onEvents((batch) => screen.onEvents(batch));
   screen.openPanel('military');
-  const draw = () => { const s = surface(80, 42); screen.draw(s); return s; };
+  const draw = () => { const s = surface(80, 46); screen.draw(s); return s; };
   const sidebarRows = (): string[] => draw().lines().map((l) => (l.split('│')[1] ?? '').trim());
   const sidebar = (): string => sidebarRows().join(' ').replace(/\s+/g, ' ');
   const alert = (level: 'calm' | 'watchful' | 'hearth'): void => {

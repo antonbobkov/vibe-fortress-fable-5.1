@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import { relative } from 'node:path';
 import { BaseSequencer, type TestSpecification } from 'vitest/node';
+import { PROJECTS, type ProjectName } from './projects';
 import recorded from './unit-durations.json';
 
 // T-1396: ci.yml's unit job lasts as long as its slowest shard. Vitest's own sequencer shards by a hash
@@ -9,19 +11,26 @@ import recorded from './unit-durations.json';
 // recorded duration (`test/unit-durations.json`, refreshed by `scripts/unit-durations.mjs`):
 // - shard: longest file first, each to the shard with the least recorded time so far (ties to the
 //   lower shard, then by path), so every job computes the same split from the same file list;
-// - sort: longest file first within a run, whatever its project, so the long ones start at once and
-//   the short ones fill in around them.
+// - sort: a project at a time, the files that run alone first (the longest are among them), and the
+//   longest file first within a project. Vitest hands a worker process on to the next file in the
+//   queue only while that is of the same project, so projects mixed would start a process for nearly
+//   every file (docs/process/testing-strategy.md § Shared processes).
 // A file not in the table (a new one) counts as UNKNOWN_SECONDS until the table is refreshed. Every
-// file also costs PER_FILE_SECONDS for its import and environment, which the table (test time alone)
-// leaves out. Neither changes what runs, only where and in what order.
+// file also costs something for its environment and its own imports, which the table (test time
+// alone) leaves out, and one that runs alone loads the game besides. Neither changes what runs, only
+// where and in what order.
+//
+// `DEEPHOLM_TEST_ORDER=<any word>` shuffles the files within each project by that word, for a check
+// that no file depends on the order (`gh workflow run ci.yml -f order=<word>`).
 const UNKNOWN_SECONDS = 2;
-const PER_FILE_SECONDS = 1;
+const PER_FILE_SECONDS = { alone: 2, jsdom: 0.5, node: 0.1 } as const;
 const durations: Readonly<Record<string, number>> = recorded;
 
 export class DurationSequencer extends BaseSequencer {
   private estimate(spec: TestSpecification): number {
     const path = relative(this.ctx.config.root, spec.moduleId).split('\\').join('/');
-    return (durations[path] ?? UNKNOWN_SECONDS) + PER_FILE_SECONDS;
+    const { name } = spec.project;
+    return (durations[path] ?? UNKNOWN_SECONDS) + PER_FILE_SECONDS[name.endsWith('-alone') ? 'alone' : name.startsWith('jsdom') ? 'jsdom' : 'node'];
   }
 
   private longestFirst(files: TestSpecification[]): TestSpecification[] {
@@ -50,6 +59,12 @@ export class DurationSequencer extends BaseSequencer {
   }
 
   override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
-    return this.longestFirst(files);
+    const word = process.env['DEEPHOLM_TEST_ORDER'] ?? '';
+    const ordered = this.longestFirst(files);
+    if (word !== '') {
+      const key = new Map(files.map((spec) => [spec, createHash('sha1').update(`${word}|${spec.moduleId}`).digest('hex')]));
+      ordered.sort((a, b) => (key.get(a)! < key.get(b)! ? -1 : 1));
+    }
+    return ordered.sort((a, b) => PROJECTS.indexOf(a.project.name as ProjectName) - PROJECTS.indexOf(b.project.name as ProjectName));
   }
 }

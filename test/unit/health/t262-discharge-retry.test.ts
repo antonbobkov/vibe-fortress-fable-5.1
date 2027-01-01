@@ -8,6 +8,7 @@ import { TREAT_FAIL_PERMILLE, type HealthSystem } from '@systems/health';
 import type { ItemsReader } from '@systems/items';
 import type { JobBoard } from '@systems/jobs';
 import { TestWorld } from '../../scenarios/test-world';
+import { expectSameWorld } from '../../same-world';
 
 function surgery() {
   const w = new TestWorld({ seed: 't262-discharge-retry', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
@@ -70,7 +71,7 @@ describe('T-262 treatment retry after discharge', () => {
     const loaded = roundTrip(a.w.game).game;
     expect(loaded.hash()).toBe(a.w.hash());
     for (let tick = 0; tick < 50; tick += 1) {
-      a.w.step(1); loaded.step(1); expect(loaded.hash()).toBe(a.w.hash());
+      a.w.step(1); loaded.step(1); expectSameWorld(loaded, a.w);
     }
     expect(a.board.byKey(a.key)?.id).toBeDefined();
     expect(a.board.byKey(a.key)?.id).not.toBe(a.first.id);
@@ -130,7 +131,7 @@ describe('T-262 treatment retry after discharge', () => {
     const loaded = roundTrip(a.w.game).game;
     expect(loaded.hash()).toBe(a.w.hash());
     for (let tick = 0; tick < 50; tick += 1) {
-      a.w.step(1); loaded.step(1); expect(loaded.hash()).toBe(a.w.hash());
+      a.w.step(1); loaded.step(1); expectSameWorld(loaded, a.w);
     }
   });
 

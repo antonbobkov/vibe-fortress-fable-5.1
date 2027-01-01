@@ -13,6 +13,7 @@ import type { ItemsReader } from '@systems/items';
 import { HAUL_TURN_TICKS } from '@systems/items/constants';
 import type { JobsReader } from '@systems/jobs';
 import { TestWorld } from '../../scenarios/test-world';
+import { expectSameWorld } from '../../same-world';
 
 const apply = (w: TestWorld, cmd: Record<string, unknown>): { ok: boolean } => w.game.world.applyCommand(cmd as unknown as Command) as { ok: boolean };
 const world = (seed: string): TestWorld => new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
@@ -104,7 +105,7 @@ describe('the standing orders', () => {
     for (let k = 0; k < 220; k += 1) {
       w.step(1);
       loaded.step(1);
-      expect(loaded.hash(), `tick ${k}`).toBe(w.game.hash());
+      expectSameWorld(loaded, w.game, `tick ${k}`);
     }
     expect(w.readers.of<ItemsReader>('13').tileOf(bones)).toBe(w.index(20, 10, Z));
   });
