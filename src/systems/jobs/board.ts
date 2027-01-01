@@ -20,7 +20,7 @@ import { hostileReaches, walksTo } from '@systems/combat/threats';
 import { ADULT_AGE_YEARS, THREAT_RADIUS } from '@systems/dwarves/constants';
 import { burnsNear } from '@systems/dwarves/fire';
 import { CRITICAL } from '@systems/dwarves/needs';
-import { groundPast, keptGround, placesNotPast, SharedWays, supplyPlaces } from '@systems/dwarves/foe-ground';
+import { groundPast, keptGround, placesNotPast, roundFled, SharedWays, supplyPlaces } from '@systems/dwarves/foe-ground';
 import { shelterArea, type ShelterArea } from '@systems/dwarves/shelter';
 import { AMMO_FETCH } from '@systems/foraging/constants';
 import type { ForagingReader } from '@systems/foraging';
@@ -2652,7 +2652,20 @@ export class JobBoard implements JobsApi, JobSink {
 
   /** Whether the worker would take the job when he is given it: `eligible`, and not {@link leftToWhoFetches}, which is asked last, of a job that passed. */
   private mayTake(job: Job, workerId: EntityId): boolean {
-    return this.eligible(job, workerId) && !this.leftToWhoFetches(job, workerId);
+    return this.eligible(job, workerId) && !this.liesPast(job, workerId) && !this.leftToWhoFetches(job, workerId);
+  }
+
+  /**
+   * `11` § Assignment step 1, *Past the foe*: whether every way to a job, or to a thing it names and has not fetched, leads over the
+   * ground of the foe that drove the worker off lately. Not asked of what is never held (a patient, a lever, a call).
+   */
+  private liesPast(job: Job, workerId: EntityId): boolean {
+    const foe = this.fledFrom(workerId);
+    if (foe === 0 || job.producer === 'health' || this.typeId(job) === 'pull_lever' || job.data['summon'] === true || this.underTruce(job, foe)) return false;
+    const from = this.workerTile(workerId);
+    if (from < 0 || !this.readers.has('pathing')) return false;
+    const round = roundFled({ world: this.world, readers: this.readers }, workerId, from, foe);
+    return !this.namedInputTiles(job, foe).every((t) => round(t)) || !round.any(this.standTiles(job));
   }
 
   /**
@@ -3203,7 +3216,7 @@ export class JobBoard implements JobsApi, JobSink {
         if (idx >= 0) pool.splice(idx, 1);
         continue;
       }
-      if (!this.leftToWhoFetches(job, workerId) && this.claim(workerId, job)) return job.id;
+      if (!this.liesPast(job, workerId) && !this.leftToWhoFetches(job, workerId) && this.claim(workerId, job)) return job.id;
       const idx = pool.findIndex((c) => c.jobId === chosen);
       if (idx >= 0) pool.splice(idx, 1);
     }
