@@ -212,7 +212,7 @@ E2E starts a test-mode development server and a separate static server (Vite pre
   - `real-keys`: browsers with a window of their own on a virtual display, with the keys and the wheel given to the system (`xdotool`) and not to the page, so that the browser can take them first.
   - `pace`: the time of a frame, a tick and a hash in each on the same save. It measures and asserts nothing.
 
-The same tests but `look` and `real-keys` run on a Mac too, with `safari`: **Safari itself**, driven by `safaridriver`. It opens an old save, plays it for two days to Chromium's hashes, holds the drawn picture against Chromium's, measures its pace and hears whether the sound runs. GitHub's Macs are virtual: Safari cannot read its canvases back there and its screenshots are black, so the picture is taken with every canvas drawn on the processor. GitHub may have no Mac free; a job it gave up on is started again (`gh run rerun <run> --failed`).
+The same tests but `look` and `real-keys` run on a Mac too, with `safari`: **Safari itself**, driven by `safaridriver`. It opens an old save, plays it for two days to Chromium's hashes, holds the drawn picture against Chromium's, measures its pace and how soon the game is there, and hears whether the sound runs. GitHub's Macs are virtual: Safari cannot read its canvases back there and its screenshots are black, so the picture is taken with every canvas drawn on the processor. GitHub may have no Mac free; a job it gave up on is started again (`gh run rerun <run> --failed`).
 
 `mac-keys` runs on the Mac alone: `Cmd` for `Ctrl`, `Ctrl` + click, a pinch as Safari tells of one, and the Load screen's line about Safari. The keys are given to the page, and `safari` gives two of them by Safari's own driver.
 

@@ -57,6 +57,9 @@ const LOOK = `await new Promise((r) => setTimeout(r, 4000)); let n = 0; let on =
  * window with a graphics card stays unseen.
  */
 const SOFT = `<script>{ const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, given) { return real.call(this, kind, kind === '2d' ? { ...given, willReadFrequently: true } : given); }; }</script>`;
+/** The page says when the game was there, in ms from its opening (`?timed`). */
+const TIMED = `<script>Object.defineProperty(window, '__deepholm', { configurable: true, set(game) { window.there = performance.now(); Object.defineProperty(window, '__deepholm', { value: game }); } });</script>`;
+const THERE = 'for (let k = 0; k < 3000 && window.there === undefined; k += 1) await new Promise((r) => setTimeout(r, 20)); return Math.round(window.there);';
 /** Whether a canvas is read back here. */
 const READS = `const read = (o) => { const x = Object.assign(document.createElement('canvas'), { width: 16, height: 16 }).getContext('2d', o); x.fillRect(1, 1, 5, 5); try { x.getImageData(0, 0, 16, 16); return true; } catch (e) { return String(e); } };
   return { plain: read({}), willReadFrequently: read({ willReadFrequently: true }) };`;
@@ -73,6 +76,7 @@ test('Safari itself', async () => {
     void fetch(new URL(path, SITE)).then(async (own) => {
       let body = Buffer.from(await own.arrayBuffer());
       if (path.includes('soft')) body = Buffer.from(body.toString().replace('<head>', `<head>${SOFT}`));
+      if (path.includes('timed')) body = Buffer.from(body.toString().replace('<head>', `<head>${TIMED}`));
       answer.writeHead(own.status, { 'content-type': own.headers.get('content-type') ?? '' }).end(body);
     });
   });
@@ -114,6 +118,19 @@ test('Safari itself', async () => {
         console.log(`the save for two days: ${apart === -1 ? 'the same hashes' : `another from tick ${apart * 50}`}, ${one.at(-1)} and ${other.at(-1)}`);
         if (apart !== -1) wrong.push('another hash');
       }
+      // The same page opened again and again in each: Playwright's pages are new ones, with nothing kept.
+      const starts: [number[], number[]] = [[], []];
+      for (let round = 0; round < 6; round += 1) {
+        await ask('POST', `${at}/url`, { url: `${OWN}?display=${display}&timed` });
+        starts[0].push(await safari<number>(THERE));
+        await page.goto(`${OWN}?display=${display}&timed`);
+        starts[1].push(await theirs<number>(THERE));
+      }
+      console.log(`the game is there after, ${display}: Safari ${starts[0].join(', ')} ms; Chromium ${starts[1].join(', ')} ms`);
+      await ask('POST', `${at}/url`, { url: `${OWN}?display=${display}` });
+      await safari(OPEN);
+      await page.goto(`${OWN}?display=${display}`);
+      await theirs(OPEN);
       console.log(`pace, ${display}, Safari: ${JSON.stringify(await safari(`const h = window.__deepholm; ${PACE}`))}`);
       console.log(`pace, ${display}, Chromium: ${JSON.stringify(await theirs(`const h = window.__deepholm; ${PACE}`))}`);
 
