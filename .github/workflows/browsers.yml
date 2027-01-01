@@ -1,0 +1,41 @@
+name: Browsers
+# The game in Firefox and in WebKit, Safari's engine (docs/process/testing-strategy.md § Other browsers).
+on:
+  workflow_dispatch:
+  push:
+    branches: [t-other-browsers]
+    paths: ['.github/workflows/browsers.yml']
+permissions:
+  contents: read
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node node_modules/@playwright/test/cli.js install --with-deps ${{ matrix.browser }}
+      - name: e2e in ${{ matrix.browser }}, shard ${{ matrix.shard }} of 3
+        run: npx playwright test -c playwright.browsers.config.ts --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/3 2>&1 | tee e2e.log; exit ${PIPESTATUS[0]}
+        shell: bash
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ matrix.browser }}-${{ matrix.shard }}
+          path: |
+            e2e.log
+            test-results/
+            reports/screenshots/
+          retention-days: 14
+          if-no-files-found: ignore
