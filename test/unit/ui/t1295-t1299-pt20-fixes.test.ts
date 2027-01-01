@@ -124,7 +124,7 @@ describe('T-1295 a fortification says its rule', () => {
 });
 
 describe('play-test 71 the first theft', () => {
-  it('says what sees a thief and what stops it, with the radii the rule has; raiders\' loot says nothing of it', () => {
+  it('says where a thief looks first and what sees it, with the radii the rule has (T-1915); raiders\' loot says nothing of it', () => {
     const hinted = (purpose: string): string[] => {
       const w = new TestWorld({ seed: 'pt71-thief-hint', embark: 'none' });
       const log = new AnnouncementLog(strings, w.game.registry, defaultUiState(0));
@@ -137,7 +137,8 @@ describe('play-test 71 the first theft', () => {
       return log.lines.map((l) => l.text).filter((text) => text.includes('sees a thief'));
     };
     expect(hinted('thief')).toHaveLength(1);
-    expect(hinted('thief')[0]).toContain(`${SPOT_RADIUS} tiles off, a dog trained for war or the hunt ${SPOT_RADIUS_DOG}.`);
+    expect(hinted('thief')[0]).toContain('Thieves take what lies outside first');
+    expect(hinted('thief')[0]).toContain(`${SPOT_RADIUS} tiles off, a war dog ${SPOT_RADIUS_DOG}.`);
     expect(hinted('raid')).toEqual([]);
   });
 });
