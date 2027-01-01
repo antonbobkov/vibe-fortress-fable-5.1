@@ -586,18 +586,21 @@ export class SaveManager {
   }
 }
 
+/** So often a place is looked for anew: two tabs do not meet at one so often. */
+const SLOT_TRIES = 8;
+
 /**
  * Writes a save under the id that `find` gives, and returns it. Another tab may be open on a later release and write there
  * between the two: then `find` is asked again, and now sees that save.
  */
 export async function writeInto(saves: SaveManager, find: () => Promise<string>, blob: Uint8Array): Promise<string> {
-  for (;;) {
+  for (let tries = 1; ; tries += 1) {
     const id = await find();
     try {
       await saves.write(id, blob);
       return id;
     } catch (error) {
-      if (!(error instanceof LaterSaveThere)) throw error;
+      if (!(error instanceof LaterSaveThere) || tries === SLOT_TRIES) throw error;
     }
   }
 }
