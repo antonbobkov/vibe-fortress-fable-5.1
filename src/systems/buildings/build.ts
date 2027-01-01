@@ -2400,7 +2400,8 @@ export class BuildingStore {
    * inner side, and the region of its other side is reached in the next round (an airlock's outer door then has the
    * vestibule's). A door no round decides, with both sides in one region (a way round it) or neither reached, has
    * the inner side of {@link fallbackInner} (T-1473: the hearth's x and y alone took a courtyard gate's hillside for
-   * its inside when the hall lay a level down beyond it).
+   * its inside when the hall lay a level down beyond it). The hearth's own region is always among them: play-test 76
+   * walled off the stair under a locked hatch, and a hall at its hearth was told to open up to the siege.
    */
   private innerRegions(doors: readonly Building[], regionOf: (i: TileIndex) => number): Set<number> {
     const map = this.map;
@@ -2438,6 +2439,8 @@ export class BuildingStore {
       const label = regionOf(tile);
       if (label !== 0) inner.add(label);
     }
+    // Whoever is with the hearth is in the hall, whatever doors the alert has locked elsewhere.
+    if (home !== 0) inner.add(home);
     return inner;
   }
 

@@ -228,6 +228,15 @@ describe('a hatch that locks on the alert', () => {
     expect(w.events('FortressShutOut')).toHaveLength(1);
   });
 
+  it('a hall at its hearth is not said to be shut out, when a wall parts it from the hatch', () => {
+    const { w, lid } = hall('lid-walled-off', { front: 'none' });
+    w.build('wall', w.index(33, 23, HALL_Z), 'granite');
+    alarm(w);
+    w.step(SOON);
+    expect(locked(w, lid)).toBe(true);
+    expect(w.events('FortressShutOut')).toHaveLength(0);
+  });
+
   it('one shut in the cellar shelters where he stands, as behind a door', () => {
     const { w, lid, dwarves, to } = hall('lid-shelter');
     to(dwarves[0] as EntityId, 38, 23, CELLAR_Z);
