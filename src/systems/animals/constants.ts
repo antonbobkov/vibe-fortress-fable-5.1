@@ -328,7 +328,7 @@ export const BEAST_ALERT_TICKS = 600;
 export const BEAST_NOTE_DAYS = 7;
 /** `08` § Habits, `pilfer`: the tiles tried for a place to drop a thing. */
 export const SCATTER_TRIES = 12;
-/** `08` § Habits, herd_response: a run or a ring this near a dwarf is always told of; another only as the day's first. */
+/** `08` § Habits, herd_response: a ring this near a dwarf is always told of; another only as the day's first. */
 export const HERD_TOLD_RADIUS = 25;
 
 /** `08` § Cages, *Sold*: the states of a caravan (20) with which an animal to be sold is led to the depot. */
