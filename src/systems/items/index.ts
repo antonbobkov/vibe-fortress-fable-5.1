@@ -34,11 +34,12 @@ import { StockpileStore } from './stockpiles';
 import { GraveReturns, returnKey } from './grave-returns';
 import { Hauling, type HolderWant, type JobsView } from './hauling';
 import { wieldedItem } from './item-effects';
-import { AUTO_HAUL_REFUSE, WEALTH_EVENT_STEP } from './constants';
+import { AUTO_HAUL_REFUSE, BODY_DOOR_RADIUS, WEALTH_EVENT_STEP } from './constants';
 import { removeLeavingEquipment } from './leaving';
 import { TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
 import { dayIndexOf } from '@core/calendar';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
+import { cavernAt } from '@systems/terrain/api';
 import { speciesHas } from '@core/species-flags';
 import { C, ItemFlag } from '@core/components';
 import type { MaterialsReader } from '@systems/materials/reader';
@@ -269,6 +270,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       zoneAt(i: TileIndex): number;
       zone(id: number): { readonly type: string; readonly tiles: readonly TileIndex[] } | undefined;
       zonesOfType(type: string): number[];
+      doorAt(i: TileIndex): boolean;
     };
     const b = (): BuildingsView | null => (readers.has('14') ? readers.of<BuildingsView>('14') : null);
     const zoneTypes = new Map<EntityId, string>();
@@ -331,6 +333,21 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
         return peopled;
       },
       emit: (event) => world.emit(event),
+      inTheWay: (diedTick, from, to) => {
+        const { map } = world;
+        if (world.calendar.tick - diedTick < TICKS_PER_DAY) return false;
+        if (map.hasFlag(from, TileFlag.Outdoor)) {
+          // (Out of doors it gives no miasma: nobody hurries it in under a roof.)
+          if (to >= 0 && !map.hasFlag(to, TileFlag.Outdoor)) return false;
+        } else if (cavernAt(map.zOf(from)) === 0) return true;
+        const v = b();
+        if (v === null) return false;
+        for (let dy = -BODY_DOOR_RADIUS; dy <= BODY_DOOR_RADIUS; dy += 1) for (let dx = -BODY_DOOR_RADIUS; dx <= BODY_DOOR_RADIUS; dx += 1) {
+          const near = map.offset(from, dx, dy, 0);
+          if (near >= 0 && v.doorAt(near)) return true;
+        }
+        return false;
+      },
       holders: () => (readers.has('14') ? readers.of<HoldersView>('14').withWants() : []),
       holderWants: (id) => {
         const v = readers.has('14') ? readers.of<HoldersView>('14') : null;
@@ -612,6 +629,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       this.hauling.sweepForeign();
       this.hauling.drawArtifacts();
       this.hauling.letGoBeyond();
+      this.hauling.hurryBodies(ctx.tick);
     } else if (event.type === 'SeasonChanged' || event.type === 'IceMelted') {
       // 13 § Rot: a season's weather, or an ice larder's walls gone (05), changes rot speeds.
       this.rotRef?.resample();

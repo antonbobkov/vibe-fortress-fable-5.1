@@ -31,8 +31,8 @@ import type { ItemCore, ItemChange } from './api';
 import { UNRESERVABLE } from './counts';
 import type { RoomWanted } from './reader';
 import { categoryUnder } from './facts';
-import { CHUNK_SIZE, TICKS_PER_DAY } from '@core/constants';
-import { ASIDE_RADIUS, HAUL_JOBS_PER_TICK, HAUL_TURN_TICKS, JOB_KEYS_KEPT, NO_HOME_RETURNS_PER_TICK } from './constants';
+import { CHUNK_SIZE, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { ASIDE_RADIUS, BODY_HAUL_PRIORITY, HAUL_JOBS_PER_TICK, HAUL_TURN_TICKS, JOB_KEYS_KEPT, NO_HOME_RETURNS_PER_TICK } from './constants';
 import { HAUL_PRIORITY } from '@systems/jobs/constants';
 import { lowerBound, sortedHas, sortedInsert, sortedMerge, sortedRemove } from './state';
 import { NO_KIND, TurnOrder, WaitingIndex } from './waiting';
@@ -71,6 +71,8 @@ export interface HaulHost {
   /** The walkers' areas the hall's dwarves stand in (T-1790); null or absent: not told apart (no dwarf, or no labels). */
   peopled?(): ReadonlySet<number> | null;
   emit(event: GameEvent): void;
+  /** 13 § Corpses, a body in the way: one fallen at a tick lies in the way on a tile, and is no worse off at the other (-1: no stockpile). Absent: never. */
+  inTheWay?(diedTick: number, from: TileIndex, to: TileIndex): boolean;
   /** Ticks between two items ticks (the system's cadence); absent: 1. */
   readonly cadence?: number;
   /** 14's built buildings whose type has wants, ascending (13 § Buildings that want items); absent: none. */
@@ -1296,7 +1298,7 @@ export class Hauling {
           spare -= core.get(it)?.count ?? 1;
           this.host.jobs().create(haulKey(it), {
             type: 'haul_to_stockpile',
-            priority: HAUL_PRIORITY,
+            priority: this.bodyInTheWay(it, -1) ? BODY_HAUL_PRIORITY : HAUL_PRIORITY,
             target: { kind: 'entity', ref: it },
             workTile: 'adjacent',
             inputs: [{ filter: { itemId: it }, count: 1 }],
@@ -1373,7 +1375,7 @@ export class Hauling {
 
   private createHaul(id: EntityId, sp: EntityId, slot: Slot, jobs: JobsApi): void {
     const store = this.host.store;
-    const priority = store.stockpile(sp)?.priority;
+    const priority = !store.explicitPriority.includes(sp) && this.bodyInTheWay(id, slot.tile) ? BODY_HAUL_PRIORITY : store.stockpile(sp)?.priority;
     // A container that is built furniture (a hospital's chest) stands on a tile nobody walks: the
     // hauler fills it from a tile beside it.
     const beside = slot.container !== 0 && !this.host.walkable(slot.tile);
@@ -1386,6 +1388,31 @@ export class Hauling {
       data: { stockpile: sp, slotKey: slot.key, container: slot.container, merge: slot.merge, ...(beside ? { anchorTile: slot.tile } : {}) },
     });
     this.reserving(slot, () => store.reserve(slot, jobId));
+  }
+
+  /** 13 § Corpses, a body in the way: the body of a foe or beast, a day old, that lies inside the hall or near a door. */
+  private bodyInTheWay(id: EntityId, to: TileIndex): boolean {
+    const corpse = this.core.host.entities.get<Corpse>(id, C.Corpse);
+    const it = this.core.get(id);
+    if (corpse === undefined || corpse.dwarfName !== null || it === undefined || this.core.host.facts.row(it.type).category !== 'refuse/corpse') return false;
+    const from = this.core.tileOf(id);
+    return from >= 0 && this.host.inTheWay?.(corpse.diedTick, from, to) === true;
+  }
+
+  /** Each hour: the hauls of a body that has lain a day now go up to ordinary work, where nobody has set another priority. */
+  hurryBodies(tick: number): void {
+    const view = this.host.jobsView();
+    if (view === null) return;
+    for (const id of this.core.host.entities.with(C.Corpse)) {
+      const age = tick - (this.core.host.entities.get<Corpse>(id, C.Corpse)?.diedTick ?? tick);
+      if (age < TICKS_PER_DAY || age >= TICKS_PER_DAY + TICKS_PER_HOUR) continue;
+      for (const key of [haulKey(id), dumpKey(id), stripKey(id)]) {
+        const job = view.get(view.byKey(key)?.id ?? 0);
+        if (job === undefined || job.priority !== HAUL_PRIORITY || this.host.store.explicitPriority.includes(job.data['stockpile'] as EntityId)) continue;
+        const to = typeof job.data['stockpile'] === 'number' || key === dumpKey(id) ? job.workTile : -1;
+        if (this.bodyInTheWay(id, typeof to === 'number' ? to : -1)) this.host.jobs().setPriority?.(job.id, BODY_HAUL_PRIORITY);
+      }
+    }
   }
 
   /** The ordinary stockpile an item lies on loose and does not belong on (13 § Stockpiles, T-677), or 0. */
@@ -1869,7 +1896,7 @@ export class Hauling {
     }
     jobs.create(dumpKey(id), {
       type: 'haul_to_dump',
-      priority: HAUL_PRIORITY,
+      priority: this.bodyInTheWay(id, best.tile) ? BODY_HAUL_PRIORITY : HAUL_PRIORITY,
       target: { kind: 'entity', ref: id },
       workTile: best.tile,
       inputs: [{ filter: { itemId: id }, count: 1 }],
@@ -1892,7 +1919,7 @@ export class Hauling {
       if (it === undefined || (it.flags & ItemFlag.Forbidden) !== 0 || it.carriedBy !== 0) continue;
       const tile = this.core.tileOf(id);
       if (tile < 0) continue;
-      jobs.create(stripKey(id), { type: 'strip_corpse', priority: HAUL_PRIORITY, target: { kind: 'entity', ref: id }, workTile: 'adjacent', data: { anchorTile: tile } });
+      jobs.create(stripKey(id), { type: 'strip_corpse', priority: this.bodyInTheWay(id, -1) ? BODY_HAUL_PRIORITY : HAUL_PRIORITY, target: { kind: 'entity', ref: id }, workTile: 'adjacent', data: { anchorTile: tile } });
       n += 1;
     }
     return n;
@@ -2044,7 +2071,8 @@ export class Hauling {
     const age = now - Math.max(job.createdTick ?? now, job.claimedTick ?? 0);
     if (age < HAUL_TURN_TICKS || age % HAUL_TURN_TICKS >= (this.host.cadence ?? 1)) return false;
     const priority = this.host.store.stockpile(sp)?.priority;
-    return priority !== undefined && (job.priority ?? priority) >= priority;
+    // (A body in the way goes up by itself: that is no order of the player's.)
+    return priority !== undefined && ((job.priority ?? priority) >= priority || (job.priority === BODY_HAUL_PRIORITY && job.target !== undefined && this.core.host.entities.has(job.target.ref as EntityId, C.Corpse)));
   }
 
   /**
