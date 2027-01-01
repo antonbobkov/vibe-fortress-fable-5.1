@@ -395,6 +395,20 @@ async function bot(seed: string, peril: number, years: number, chance = ''): Pro
   const needs = watchNeeds(w.game, seed, OUT);
   const fights = process.env['W_FIGHTS'] === '1' ? new Fights(w.game) : null;
   const state = setupThreeYearsFortress(w);
+  // PROBE: when ground is cut in two, and a save as it begins (eight at most, five days apart).
+  const cuts: { from: number; to?: number; at: unknown }[] = [];
+  const kept: [number, ReturnType<typeof gameHeader>, ReturnType<typeof gameSections>][] = [];
+  const stepped = w.game.world.step;
+  let on = false;
+  w.game.world.step = (): void => {
+    stepped.call(w.game.world);
+    const now = (globalThis as { cutNow?: unknown }).cutNow;
+    if ((now !== undefined) === on) return;
+    on = !on;
+    if (!on) { cuts[cuts.length - 1]!.to = dayOf(w.tick); return; }
+    cuts.push({ from: dayOf(w.tick), at: now });
+    if (kept.length < 8 && (kept.length === 0 || w.tick - kept[kept.length - 1]![0] > 5 * TICKS_PER_DAY)) kept.push([w.tick, gameHeader(w.game, 'manual'), gameSections(w.game)]);
+  };
   let failed: string | undefined;
   const [day = 0, thrown = 0] = chance.split('-').map(Number);
   let rolls = thrown;
@@ -414,7 +428,8 @@ async function bot(seed: string, peril: number, years: number, chance = ''): Pro
     }
   } catch (e) { failed = `${dayOf(w.tick)}: ${String((e as Error).stack).slice(0, 1500)}`; }
   await needs();
-  return { peril, end: w.tick, hash: w.game.hash(), ...(failed === undefined ? {} : { failed }), ...watch.figures(), ...(fights === null ? {} : { fights: fights.figures() }) };
+  for (const [tick, header, sections] of kept) writeFileSync(`${OUT}/cut-${seed}-d${Math.floor(dayOf(tick))}.deepholm`, await writeSave(header, sections, compressor));
+  return { peril, cuts, end: w.tick, hash: w.game.hash(), ...(failed === undefined ? {} : { failed }), ...watch.figures(), ...(fights === null ? {} : { fights: fights.figures() }) };
 }
 
 async function game(one: string): Promise<void> {

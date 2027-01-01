@@ -658,6 +658,7 @@ export class JobBoard implements JobsApi, JobSink {
     const of = new Map<TileIndex, number>();
     if (!this.readers.has('03')) return { of, parts: null, closed: false };
     const forbidden = this.readers.of<{ forbiddenTiles(): readonly TileIndex[] }>('03').forbiddenTiles();
+    (globalThis as { cutNow?: unknown }).cutNow = undefined;
     if (forbidden.length === 0) return { of, parts: null, closed: false };
     const map = this.world.map;
     const pathing = this.readers.pathing;
@@ -683,11 +684,15 @@ export class JobBoard implements JobsApi, JobSink {
       }
     }
     const part = pathing.partsBeside(forbidden, 'walker', FORTRESS_WALKER);
+    (globalThis as { cutNow?: unknown }).cutNow = undefined;
     if (part === null) return { of, parts: null, closed: next > 1 };
     const hall = this.hallTile();
     let home = hall === undefined ? 0 : part(hall);
     // With no hall on ground that is cut: the first open ground beside a forbidden tile.
     if (home === 0) for (const [t, id] of of) if (id === 0 && home === 0) home = part(t);
+    // PROBE: a cut larger than a pocket, for those who watch.
+    const far = [...of].filter(([t, id]) => id === 0 && part(t) !== 0 && part(t) !== home).map(([t]) => t);
+    (globalThis as { cutNow?: unknown }).cutNow = far.length === 0 ? undefined : { at: far[0], home, parts: [...new Set(far.map((t) => part(t)))].length };
     return { of, parts: (t) => { const p = part(t); return p === 0 || p === home ? 0 : -p; }, closed: true };
   }
 
