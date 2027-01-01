@@ -140,6 +140,7 @@ interface WorkOrder { serial?: number /* stable global identity */; recipe: Idx<
                       targetType?: Idx<ItemTypeDef> /* a transform recipe's input 0 narrowed to one type; absent: any */;
                       forZoneId?: EntityId /* the tomb a standing coffin order makes coffins for, or the hospital a standing order for its supplies is for (12 § Work orders); absent: none */;
                       waitingSince?: Tick /* a workshop has started other orders before it since then (12 § Work orders, Turns); absent: it waits for nobody */;
+                      hadTurn?: true /* it had its turn, or was set aside for a beast, while a less urgent order could run: it lets one other through (12 § Work orders, Turns); absent: it has not */;
                       takesKept?: true /* it takes the cloth kept for wounds too (12 § Cloth kept for dressings, Let go); absent: it leaves it */ }
 interface OutOfReach { recipe: string /* recipe id */; material?: Idx<MaterialDef> | string /* the order's materialFilter; absent: null */;
                        target?: Idx<ItemTypeDef> /* the order's targetType; absent: none */; input: string /* item ids, '|'-joined */;

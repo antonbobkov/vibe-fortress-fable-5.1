@@ -783,8 +783,15 @@ export class Compositor {
     return this.stateColors[this.scene.stateKey(readers, id)];
   }
 
-  /** The creatures that take turns on a tile (step 6): vermin have none while another creature stands there, and one between them among goods. */
+  /**
+   * The creatures that take turns on a tile (step 6): vermin have none while another creature stands there, and one
+   * between them among goods. With Reduced motion nobody has a turn but the first, so a foe at large comes first.
+   */
   private inTurn(here: readonly SceneCreature[]): readonly SceneCreature[] {
+    if (here.length > 1 && this.scene.reducedMotion) {
+      const foe = here.find((c) => c.hostile && c.caged !== true);
+      if (foe !== undefined) return foe === here[0] ? here : [foe, ...here.filter((c) => c !== foe)];
+    }
     if (here.length < 2 || here[here.length - 1]?.rank !== CreatureRank.Vermin) return here;
     // Alone with goods, the first stands for them all: each with a turn of its own could miss every beat.
     if (here[0]?.rank === CreatureRank.Vermin) return here[0].amongGoods === undefined ? here : here.slice(0, 1);

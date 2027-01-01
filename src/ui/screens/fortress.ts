@@ -5318,7 +5318,7 @@ export class FortressScreen implements Screen {
             this.animals.trainChoice.selected = this.animals.trainChoice.selected === 0 ? 1 : 0;
             return true;
           }
-          if (k === 'Enter') return submit(this.animals.finishTrain(ctx));
+          if (k === 'Enter') return submit(press.shift === true ? this.animals.finishTrainAll(ctx) : this.animals.finishTrain(ctx));
           if (k === 'Backspace' || k === 'Esc' || k === 'Escape') {
             this.animals.trainChoice = null;
             return true;

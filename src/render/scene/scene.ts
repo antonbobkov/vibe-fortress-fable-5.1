@@ -994,6 +994,7 @@ export class SceneLayers {
       rank,
       state: rank === CreatureRank.Dwarf ? this.stateKey(readers, id) : null,
       hostile: rank === CreatureRank.Hostile,
+      ...((c?.cagedIn ?? 0) === 0 ? {} : { caged: true as const }),
       ...(rank === CreatureRank.Wild && readers.has('08') && readers.of<AnimalsReader>('08').isDangerous(species) ? { threat: true as const } : {}),
       ...(this.great.has(species) ? { great: true as const } : {}),
       ...(meal === undefined ? {} : { meal }),

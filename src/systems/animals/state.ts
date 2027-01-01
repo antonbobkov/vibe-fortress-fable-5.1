@@ -52,6 +52,8 @@ export interface AnimalsStateV1 {
   hart?: HartState;
   /** `08` § Habits, `herd_response`: the herds running or in a ring; omitted when none. */
   herds?: HerdAct[];
+  /** `08` § Habits, `herd_response`: the tick of each species' last run, by species id; omitted when none. */
+  herdsRan?: [string, number][];
   /** `08` § Habits, `works_terrain`: the dam tiles that stand; omitted when none. */
   dams?: TileIndex[];
   /** `08` § Habits, `works_terrain`: the tick of each species' last work, by species id; omitted when none. */

@@ -10,6 +10,10 @@
  * `W_BESIDE=1`: every 41 days the game is saved, loaded and played beside itself for 1,500 ticks, which must come out the same.
  * `W_FIGHTS=1`: `fights` in the file says of each of the hall's dead what he had in hand, where and against whom, who had which
  * weapon when, when a squad gathered, and a figure of the hall every 100 ticks, by which two arms are seen to part.
+ * `W_BODIES=1`: `bodies` in the file says of each foe's or beast's body how long it lay within five tiles of a door, or under a roof
+ * above the caverns, on no stockpile, and when it rotted there; `air` by year the tiles of miasma and the dwarves who stood in it.
+ * `W_PILE=1`: each hall is given a stockpile for bodies, eight tiles by five in the open, at least ten from any door, from day 20 on: the
+ * script's own one that takes them is always full, so that no body is ever hauled.
  * Each writes `out/bot_*.json`; `node scripts/halls-compare.mjs <folder> <tree> <folder> <tree>` sets two trees side by side.
  */
 import { execFileSync, spawn } from 'node:child_process';
@@ -23,6 +27,7 @@ import { C, ItemFlag } from '@core/components';
 import { TileFlag } from '@core/map3d';
 import { DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { compressor } from '@platform/compress';
+import { cavernAt } from '@systems/terrain';
 import { watchInvariants, type Finding } from '../scenarios/invariants';
 import { checkFortressCaveFarm, checkFortressDefense, checkFortressRooms, checkFortressWorkOrders, playThreeYears, setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
 import { watchNeeds } from './need-watch';
@@ -389,13 +394,100 @@ class Fights {
   figures(): Record<string, unknown> { const { fallen, arms, gathers, digest, blows } = this; return { fallen, arms, gathers, digest, blows }; }
 }
 
+/** `W_BODIES`: the bodies of foes and beasts that lie about; read only. */
+class Bodies {
+  /** By body: what it was, the day it fell, tiles to the nearest door on its level (99: none), under a roof, and the days it lay near a door or inside, in all and rotting; `end`: where it was last seen. */
+  readonly bodies = new Map<number, { what: string; day: number; door: number; roof: boolean; near: number; rotNear: number; far: number; end: string; endDay: number }>();
+  readonly air: Record<string, number>[] = [];
+
+  constructor(private readonly game: HeadlessGame) {
+    const { world } = game;
+    const step = world.step;
+    world.step = (): void => { step.call(world); if (game.tick % 100 === 0) this.look(); };
+  }
+
+  private look(): void {
+    const { tick, map, registry, world: { entities, readers, scheduler } } = this.game;
+    const buildings = readers.of<{ byType(type: string): number[]; get(id: number): { state: string; footprint?: number[]; origin: number } | undefined }>('14');
+    const doors = buildings.byType('door').map((id) => buildings.get(id)).filter((b) => b?.state === 'built').map((b) => map.unpack(b!.origin));
+    const items = scheduler.byId('13') as unknown as { core: { tileOf(id: number): number }; stockpiles: { stockpileAt(t: number): number }; rotRef: { miasma: ReadonlyMap<number, number> } | null };
+    const toDoor = (t: number): number => { const at = map.unpack(t); return doors.reduce((n, d) => (d.z === at.z ? Math.min(n, Math.max(Math.abs(d.x - at.x), Math.abs(d.y - at.y))) : n), 99); };
+    const sum = (this.air[yearOf(tick)] ??= {});
+    const add = (key: string, n: number): void => { sum[key] = (sum[key] ?? 0) + n; };
+    const bad = items.rotRef?.miasma ?? new Map<number, number>();
+    add('looks', 1);
+    add('tiles', bad.size);
+    for (const t of bad.keys()) if (toDoor(t) <= 5) add('tiles near a door', 1);
+    for (const id of entities.with(C.Labors)) {
+      const p = entities.get(id, C.Position);
+      if (p === undefined || entities.get(id, C.Creature)?.faction !== 'fortress') continue;
+      add('dwarves', 1);
+      if (bad.has(map.index(p.x, p.y, p.z))) add('dwarves in it', 1);
+    }
+    for (const id of entities.with(C.Corpse)) {
+      const corpse = entities.get(id, C.Corpse);
+      const it = entities.get(id, C.Item);
+      if (corpse === undefined || it === undefined || corpse.dwarfName !== null) continue;
+      const row = this.bodies.get(id);
+      const t = items.core.tileOf(id);
+      const pile = t >= 0 && items.stockpiles.stockpileAt(t) !== 0;
+      const roof = t >= 0 && !map.hasFlag(t, TileFlag.Outdoor);
+      const end = registry.table<{ id: string }>('items').byIndex(it.type)?.id !== 'corpse' ? 'bones' : it.carriedBy !== 0 ? 'carried' : it.containerId !== 0 ? 'held' : pile ? `pile, ${roof ? 'inside' : 'outside'}` : 'lies';
+      if (row !== undefined && row.end === 'bones') continue;
+      const door = t < 0 ? 99 : toDoor(t);
+      const now = row ?? { what: registry.table<{ id: string }>('creatures').byIndex(corpse.species)?.id ?? '?', day: dayOf(corpse.diedTick), door, roof, near: 0, rotNear: 0, far: 0, end, endDay: 0 };
+      if (end === 'lies') {
+        const near = door <= 5 || (roof && cavernAt(map.unpack(t).z) === 0);
+        if (near) { now.near += 1 / 12; add('bodies near', 1); } else now.far += 1 / 12;
+        if (near && it.rotStage === 2) { now.rotNear += 1 / 12; add('rotting near', 1); }
+      }
+      now.end = end;
+      now.endDay = dayOf(tick);
+      this.bodies.set(id, now);
+    }
+  }
+
+  figures(): Record<string, unknown> {
+    const r = (n: number): number => Math.round(n * 10) / 10;
+    return { bodies: Array.from(this.bodies.values(), (b) => ({ ...b, near: r(b.near), rotNear: r(b.rotNear), far: r(b.far) })), air: this.air };
+  }
+}
+
+/** `W_PILE`: a stockpile for bodies in the open, the nearest place to the hearth that is free and far from every door; whether it was made. */
+function bodyPile(game: HeadlessGame): boolean {
+  const { map, world } = game;
+  const { readers } = world;
+  const buildings = readers.of<{ byType(type: string): number[]; get(id: number): { state: string; origin: number } | undefined; at(t: number): number; zoneAt(t: number): number; hearth(): number }>('14');
+  const hearth = buildings.get(buildings.hearth());
+  const folk = world.entities.with(C.Labors).map((id) => world.entities.get(id, C.Position)).find((p) => p !== undefined);
+  if (hearth === undefined || folk === undefined) return false;
+  const home = map.unpack(hearth.origin);
+  const area = readers.pathing.labelOf(map.index(folk.x, folk.y, folk.z), 'walker');
+  const doors = buildings.byType('door').map((id) => map.unpack(buildings.get(id)!.origin));
+  let best: { tiles: number[]; far: number } | null = null;
+  for (let z = 0; z < map.d; z += 1) for (let y = 2; y < map.h - 7; y += 1) for (let x = 2; x < map.w - 10; x += 1) {
+    const far = Math.max(Math.abs(x + 4 - home.x), Math.abs(y + 2 - home.y)) + Math.abs(z - home.z) * 2;
+    if (best !== null && far >= best.far) continue;
+    if (!map.hasFlag(map.index(x, y, z), TileFlag.Outdoor)) continue;
+    if (doors.some((d) => d.z === z && Math.max(Math.abs(d.x - x - 4), Math.abs(d.y - y - 2)) < 14)) continue;
+    const tiles = Array.from({ length: 40 }, (_, k) => map.index(x + (k % 8), y + Math.floor(k / 8), z));
+    if (tiles.every((t) => map.hasFlag(t, TileFlag.Outdoor) && readers.pathing.labelOf(t, 'walker') === area && buildings.at(t) === 0 && buildings.zoneAt(t) === 0)) best = { tiles, far };
+  }
+  if (best === null || !world.applyCommand({ type: 'CreateZone', zoneType: 'stockpile', tiles: best.tiles } as never).ok) return false;
+  const zone = buildings.zoneAt(best.tiles[0]!);
+  return world.applyCommand({ type: 'SetStockpileFilter', zoneId: zone, filter: 'corpses' } as never).ok;
+}
+
 async function bot(seed: string, peril: number, years: number, chance = ''): Promise<Record<string, unknown>> {
   const w = threeYearsWorld(seed, peril);
   const watch = new Watch(w.game, process.env['W_BESIDE'] === '1' ? { every: 41 * TICKS_PER_DAY, ticks: 1500 } : null, true);
   const needs = watchNeeds(w.game, seed, OUT);
   const fights = process.env['W_FIGHTS'] === '1' ? new Fights(w.game) : null;
+  const bodies = process.env['W_BODIES'] === '1' ? new Bodies(w.game) : null;
   const state = setupThreeYearsFortress(w);
   let failed: string | undefined;
+  let pileDay = process.env['W_PILE'] === '1' ? 20 : Infinity;
+  let piled = 0;
   const [day = 0, thrown = 0] = chance.split('-').map(Number);
   let rolls = thrown;
   try {
@@ -404,6 +496,9 @@ async function bot(seed: string, peril: number, years: number, chance = ''): Pro
         if (rolls > 0 && dayOf(w.tick) >= day) for (; rolls > 0; rolls -= 1) for (const id of ['16', '18'] as const) w.game.world.rngFor(id).int(0, 99);
         playThreeYears(w, state, Math.min(w.tick < 20 * TICKS_PER_DAY ? 100 : 300, y * TICKS_PER_YEAR - w.tick));
         await watch.between();
+        if (dayOf(w.tick) >= pileDay) {
+          if (bodyPile(w.game)) { piled = dayOf(w.tick); pileDay = Infinity; } else pileDay += 1;
+        }
         checkFortressWorkOrders(w, state);
         checkFortressRooms(w, state);
         checkFortressCaveFarm(w, state);
@@ -414,7 +509,7 @@ async function bot(seed: string, peril: number, years: number, chance = ''): Pro
     }
   } catch (e) { failed = `${dayOf(w.tick)}: ${String((e as Error).stack).slice(0, 1500)}`; }
   await needs();
-  return { peril, end: w.tick, hash: w.game.hash(), ...(failed === undefined ? {} : { failed }), ...watch.figures(), ...(fights === null ? {} : { fights: fights.figures() }) };
+  return { peril, piled, end: w.tick, hash: w.game.hash(), ...(failed === undefined ? {} : { failed }), ...watch.figures(), ...(fights === null ? {} : { fights: fights.figures() }), ...(bodies === null ? {} : bodies.figures()) };
 }
 
 async function game(one: string): Promise<void> {
