@@ -40,6 +40,8 @@ export interface ComingParty {
 export interface GoblinsAnswer {
   readonly owed: readonly { readonly place: string; readonly notBefore: Tick }[];
   readonly lull?: { readonly place: string; readonly until: Tick };
+  /** 18 § Schedule, After a siege: until when no raid is warned of; absent: no siege ended lately. */
+  readonly rest?: Tick;
   /** Until when a camp taken at `tick` would keep their raids away; null: they are used to it. */
   ifTaken(tick: Tick): Tick | null;
 }

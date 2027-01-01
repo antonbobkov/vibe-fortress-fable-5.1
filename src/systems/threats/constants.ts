@@ -395,6 +395,8 @@ export const REPRISAL_SPRING_DAYS = 9;
 export const REPRISAL_WARNING_DAYS = 3;
 /** The days no goblin raid comes by the schedule once the hall has taken a camp: two seasons, for the second within a year one season more, for a third none. */
 export const LULL_DAYS: readonly number[] = [56, 28];
+/** § Schedule, After a siege: the days from a siege's end in which no raid is warned of. */
+export const SIEGE_REST_DAYS = 10;
 
 /** § What a grave wants back: days from one of the robbed dead to the next, the first counted from the party's return; and the nights one comes at the most. */
 export const GRAVE_DAYS: readonly [number, number] = [3, 7];

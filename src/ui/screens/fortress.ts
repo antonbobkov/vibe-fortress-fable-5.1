@@ -112,6 +112,7 @@ import { resetFortressState, type UiState } from '../ui-state';
 import { treeLanding } from '../bridge-landing';
 import { captionButtons, captionHits, drawTooltip, editText, keyCells, label, labelRow, scrollKey, typedChar, wrapHang } from '../widgets';
 import { blockedText, buildingName, commandFocus, dwarvesReach, lockedBetween, pluralName, rejectionText, speciesPlural, unreachableFrom, whimOrder, whimPlaceItem, whimPlaceTile, zoneName, zoneEditorMessage } from '../messages';
+import { willUse } from '../will-use';
 
 /** The panels the UI draws itself (24 § Panels: `designate` (03), `log`, `look`), by id and hotkey. */
 const UI_PANEL_KEYS: readonly (readonly [id: string, hotkey: string])[] = [
@@ -3758,6 +3759,12 @@ export class FortressScreen implements Screen {
     return true;
   }
 
+  /** "Door placed" with what it will be made of, when that is known and none waits for its goods: "Door placed: pine". */
+  private placedOf(text: string, commands: readonly Command[]): string {
+    const material = willUse(this.ctx, this.build.current(this.ctx), commands);
+    return material === '' ? text : this.strings.get('ui.status.build_placed_of', { text, material });
+  }
+
   /** Place the build tool's building at a point ("Placing keeps the tool active until `Esc`"); null also while it asks first. */
   place(p: TilePoint, asked = false): Command | null {
     const ctx = this.ctx;
@@ -3769,7 +3776,7 @@ export class FortressScreen implements Screen {
       if (ghost?.reason === null) {
         this.build.placed(ctx, 1);
         const stock = this.stockText(0);
-        let text = this.strings.get('ui.status.build_placed_one', { tool: this.build.name(ctx) });
+        let text = this.placedOf(this.strings.get('ui.status.build_placed_one', { tool: this.build.name(ctx) }), stock === '' ? [cmd] : []);
         // 20 § Movement step 6: a depot placed where a caravan cannot come from its edge says so, in the log too.
         const depot = this.build.current(ctx)?.tags.includes('depot') === true;
         const who = depot ? unreachableFrom(ctx, ghost.tiles) : '';
@@ -3863,7 +3870,7 @@ export class FortressScreen implements Screen {
     const tool = this.build.name(ctx);
     const rule = plan.rules.slice(0, 2).join(', ');
     const n = commands.length;
-    let text = plan.blocked === 0 ? s.get('ui.status.build_placed', { tool, n })
+    let text = plan.blocked === 0 ? this.placedOf(s.get('ui.status.build_placed', { tool, n }), commands)
       : n === 0 ? s.get('ui.status.build_none', { tool, blocked: plan.blocked, rule })
       : s.get(plan.blocked === 1 ? 'ui.status.build_skipped_one' : 'ui.status.build_skipped', { tool, n, blocked: plan.blocked, rule });
     const landing = this.bridgeTree(plan.ok);

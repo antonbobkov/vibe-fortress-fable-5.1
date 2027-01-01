@@ -787,6 +787,11 @@ export class BuildingPanel {
       } else if (current === 'lock_on_alert') {
         out.push({ id: 'alert', text: s.get(reader.mechanismState(this.id) === 'locked' ? 'ui.building.alert_locked' : 'ui.building.alert_open'), tone: 'dim' });
       }
+      // 14 § Doors and hatches, breaking: what its material does in a siege.
+      if (tags.includes('door')) {
+        const cls = ctx.registry.table<{ id: string; class?: string }>('materials').byIndex(view.material)?.class ?? '';
+        out.push({ id: 'ram', text: s.get(`ui.building.ram.${cls === 'wood' || cls === 'bone' ? 'wood' : cls === 'metal' ? 'metal' : 'stone'}`), tone: 'dim' });
+      }
       out.push({ id: 'modes', text: s.get('ui.building.modes'), tone: 'key' });
       for (const mode of modes) {
         out.push({ id: `mode:${mode}`, text: `${mode === current ? '●' : '○'} ${s.get(`ui.building.mode.${mode}`)}`, run: () => void this.setMode(ctx, mode), help: s.get(`ui.building.mode_help.${tags.includes('hatch') && mode === 'open' ? 'hatch_open' : mode}`) });
