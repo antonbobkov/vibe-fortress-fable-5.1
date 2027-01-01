@@ -131,7 +131,7 @@ describe('T-1948 a soldier who lies outside the locked doors is brought in', () 
     expect(f.locked(f.door)).toBe(true);
   });
 
-  it('not while one who is out there with him is at his bandage', () => {
+  it('not while somebody has his bandage in hand', () => {
     const f = hall('t1948-medic-out');
     expect(f.w.game.movement.teleport(f.medic, f.w.index(28, 30, Z))).toBe(true);
     f.w.spawnItem('cloth', 'flax_cloth', f.w.index(29, 30, Z), 3);
