@@ -19,3 +19,5 @@ Mostly the second one keeps the soldiers up by himself. He does not when they ca
   who stepped out while another stayed in; absent in older saves and in a hall that never meets the case, whose world hash stays. Test in `test/unit/combat/t1825-come-when-called.test.ts`, with a load in
   the middle: 16 calls and 16 broken meals without the mend, 4 and none with it.
 - **Written down before the run:** sieges and forced ambushes fought again, this alone against its parent, by the same seeds. It goes in unless the interval of all dead lies wholly above 0.
+- **What the fights say** (run 53127161974; the intervals draw saves and rolls). Forced ambushes, 640 pairs, 12 with another count of dead: 1.898 to 1.892, -0.006 (-0.041 to +0.017). Sieges again, 576
+  pairs, 8 with another count: 4.377 to 4.389, +0.012 (-0.005 to +0.047). No harm shown, so it goes in; it is seldom met, and no good for lives is shown either. No halls were swept: they say less than these.
