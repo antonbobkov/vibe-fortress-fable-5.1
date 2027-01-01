@@ -15,7 +15,7 @@ tickDwarf(id):
                                                                 // patientEats(id): the activity serves a critical hunger or thirst and not awaitsBandage(id)
   if b.behavior == 'need' or 'social' or 'idle': runActivity(id) ; if activity finished: b.behavior = 'none'
   else if b.behavior == 'work': if Worker.jobId: jobs.stepWorker(id)
-                                  else if not jobs.isQueued(id): leisureOrIdle(id, jobs.hasWork(id))
+                                  else if not jobs.isQueued(id): sheltersNow(id) ? select(id) : leisureOrIdle(id, jobs.hasWork(id))   // sheltersNow: alert 'hearth', a civilian, no patient on its way to bed, none of dwarves.unsheltered()
   else if b.behavior == 'duty': if health.isPatient(id) and health.isConscious(id) and not hostileInSight(id): select(id)   // otherwise 16 drives movement
   else if b.behavior == 'patient' and interruptFlag[id] and criticalHungerOrThirst(id) and not awaitsBandage(id): select(id)   // also each hour while it lasts
   else if b.behavior in {'flee','retreat','patient'}: runMovementBehavior(id) // patient goal follows only its current held bed; without one, stay here until 17 allocates one

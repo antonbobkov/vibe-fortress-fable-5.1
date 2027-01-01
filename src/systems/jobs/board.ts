@@ -7,7 +7,7 @@
  */
 
 import { C, ItemFlag, type Worker } from '@core/components';
-import { PRIORITY_DEFAULT, TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
+import { PRIORITY_DEFAULT, PRIORITY_MAX, TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import { mayMind } from '@core/keeper';
 import { TileFlag } from '@core/map3d';
@@ -1909,14 +1909,17 @@ export class JobBoard implements JobsApi, JobSink {
 
   /** True when an open job is available that this worker could take (F-11). */
   hasWork(workerId: EntityId): boolean {
-    if (this.avoidedThreatTile(workerId) >= 0 || this.fledFrom(workerId) !== 0) {
+    const from = this.workerTile(workerId);
+    // One who minds a foe, fled a fire lately or stands behind forbidden tiles: each job is asked about.
+    if (this.avoidedThreatTile(workerId) >= 0 || this.fledFrom(workerId) !== 0 || this.avoidsFire(workerId) || (from >= 0 && this.pocketOf(from) !== 0)) {
       return this.ids.some((id) => {
         const job = this.jobs.get(id) as Job;
         return job.state === 'open' && this.mayTake(job, workerId);
       });
     }
+    // One who shelters takes little of what lies open.
+    if (this.sheltersWorker(workerId)) return this.hasUrgent(workerId, PRIORITY_MAX);
     if (this.workAvailabilityTick !== this.now) this.rebuildWorkAvailability();
-    const from = this.workerTile(workerId);
     if (from < 0) return false;
     const label = this.readers.pathing.labelOf(from, 'walker');
     const byLabor = this.workAvailability.get(label);
@@ -1928,6 +1931,7 @@ export class JobBoard implements JobsApi, JobSink {
       if (labor !== 0 && !this.laborEnabled(workerId, labor)) continue;
       if (available.plain) return true;
       for (const job of available.tools) {
+        if (job.tool === 'ranged' && this.items.wieldsOtherWeapon?.(workerId) === true) continue;
         if (!this.toolHeldElsewhere(job, workerId, labor)) return true;
       }
       for (const job of available.restricted) {
@@ -1935,6 +1939,18 @@ export class JobBoard implements JobsApi, JobSink {
       }
     }
     return false;
+  }
+
+  /**
+   * Whether something of the place keeps some workers from an open job, or all of them, that the summary of `hasWork` does not
+   * see: a shooter's line of fire, a party of foes by the patient, a cavern kept out of between him and a carer, or
+   * forbidden tiles that part the job from others of its area. Such a job is asked about with each worker's own test: one
+   * told that there is work and given none stands where he is, tick after tick, and goes for no rest or talk meanwhile.
+   */
+  private heldFromSome(job: Job, stands: readonly TileIndex[]): boolean {
+    if (this.underFire(job, 0)) return true;
+    if (this.isPatientCare(job) && (this.cavernTiles() !== null || (!isLifted(job) && this.partyFoesBy(this.workerTile(job.target.ref)) >= CARE_PARTY_MIN))) return true;
+    return stands.some((t) => this.pocketOf(t) !== 0);
   }
 
   /** One pass over open jobs per tick, grouping by facts shared by workers in a connected area. */
@@ -1946,10 +1962,12 @@ export class JobBoard implements JobsApi, JobSink {
       const labor = this.jobLabor(job);
       if ((labor === 0 && job.data['assignedWorker'] === undefined) || this.keptOut(job)) continue;
       const labels: number[] = [];
-      for (const tile of this.standTiles(job)) {
+      const stands = this.standTiles(job);
+      for (const tile of stands) {
         const label = this.readers.pathing.labelOf(tile, 'walker');
         if (!labels.includes(label)) labels.push(label);
       }
+      const held = labels.length > 0 && this.heldFromSome(job, stands);
       for (const label of labels) {
         let byLabor = this.workAvailability.get(label);
         if (byLabor === undefined) {
@@ -1961,7 +1979,7 @@ export class JobBoard implements JobsApi, JobSink {
           availability = { plain: false, tools: [], restricted: [] };
           byLabor.set(labor, availability);
         }
-        if (this.typeId(job) === CARRY_PATIENT || job.data['assignedWorker'] !== undefined || job.data['minSkill'] !== undefined || job.data['toolMaterial'] !== undefined || this.handOf(job) !== 0 || job.data['clearFor'] !== undefined || this.fierceHunt(job) !== null || (labels.length > 1 && this.namedApart(job, label))) {
+        if (this.typeId(job) === CARRY_PATIENT || job.data['assignedWorker'] !== undefined || job.data['minSkill'] !== undefined || job.data['toolMaterial'] !== undefined || this.handOf(job) !== 0 || job.data['clearFor'] !== undefined || this.fierceHunt(job) !== null || held || (labels.length > 1 && this.namedApart(job, label))) {
           availability.restricted.push(job);
         } else if (job.tool === null) {
           availability.plain = true;
@@ -3057,8 +3075,12 @@ export class JobBoard implements JobsApi, JobSink {
 
   /** A dwarf that fled a fire lately is offered no job whose tile lies within `FIRE_AVOID_RADIUS` of a burning tile (10 § Behavior selection, step 1). */
   private nearFire(job: Job, workerId: EntityId): boolean {
-    if (!this.readers.has('10') || !this.readers.of<{ avoidsFire?(id: EntityId): boolean }>('10').avoidsFire?.(workerId)) return false;
-    return burnsNear(this.world.map, this.anchorTile(job));
+    return this.avoidsFire(workerId) && burnsNear(this.world.map, this.anchorTile(job));
+  }
+
+  /** 10's `avoidsFire` for a worker: he fled a fire lately. */
+  private avoidsFire(workerId: EntityId): boolean {
+    return this.readers.has('10') && this.readers.of<{ avoidsFire?(id: EntityId): boolean }>('10').avoidsFire?.(workerId) === true;
   }
 
   /** 10's `avoidedThreatTile` for a worker, or -1 (the jobs reader's `keptByThreat`). */
