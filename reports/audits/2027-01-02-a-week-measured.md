@@ -51,3 +51,5 @@ Of some thirty rows, one or two will lie past zero by chance. So the halls are p
 
 - 2027-01-01 09:42: a trial, two halls of two years on *old*, *before* and today's tree: all play, saves of the fights are kept and can be fought (run 53175042092).
 - 09:55: the first half, and *before*, *after* and *parent*: run 53176581270, 36 jobs, eight at once. Next: the fights from the states of its first six jobs, then seeds 25 to 48.
+- 15:10: 340 states drawn by lot, before any fight, from the 849 raids, sieges and ambushes of the 24 halls (branch t-week-measured-states, 367cfe611): 189 ambushes, 110 raids, 41 sieges.
+- 14:55: **one hall was cut by the job's five hours:** p1-4 on *now*, the last in the queue of job 164670486273, after p3-4 on *old* had taken four hours and eight minutes. A pair is not left out for that, as the slow halls are the large ones that live. p1-4 is played again, both sides in one job, when the first run is done. From now on a hall writes its years as it goes, and the second half has six halls to a job, not eight.

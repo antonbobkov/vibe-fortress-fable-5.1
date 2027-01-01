@@ -16,6 +16,7 @@
  * script's own one that takes them is always full, so that no body is ever hauled.
  * `W_SCRIPT=1`: a commit plays today's script (`test/scenarios` of this tree is laid over its own), so that two trees differ in the game alone.
  * `W_STATES=<start of a tree's id>`: the halls of that tree keep a save at every raid, siege and ambush, to fight it again (`fight-states.ts`).
+ * A hall cut off by its job's time leaves `out/bot_*.part.json`, its whole years; play that pair again, or both sides lose their largest halls.
  * Each writes `out/bot_*.json`; `node scripts/halls-compare.mjs <folder> <tree> <folder> <tree>` sets two trees side by side.
  */
 import { execFileSync, spawn } from 'node:child_process';
@@ -498,6 +499,7 @@ async function bot(seed: string, peril: number, years: number, tree: string, cha
   const fought = keepFights(w.game, seed, peril, tree, OUT);
   const fights = process.env['W_FIGHTS'] === '1' ? new Fights(w.game) : null;
   const bodies = process.env['W_BODIES'] === '1' ? new Bodies(w.game) : null;
+  const part = `${OUT}/${nameOf(ONE)}.part.json`;
   const state = setupThreeYearsFortress(w);
   let failed: string | undefined;
   let pileDay = process.env['W_PILE'] === '1' ? 20 : Infinity;
@@ -520,6 +522,7 @@ async function bot(seed: string, peril: number, years: number, tree: string, cha
         checkFortressDefense(w, state);
       }
       await watch.year();
+      writeFileSync(part, JSON.stringify({ peril, end: w.tick, ...watch.figures() }));
       if (watch.folk().length === 0) break;
     }
   } catch (e) { failed = `${dayOf(w.tick)}: ${String((e as Error).stack).slice(0, 1500)}`; }
@@ -531,6 +534,7 @@ async function bot(seed: string, peril: number, years: number, tree: string, cha
 async function game(one: string): Promise<void> {
   const [, seed = '', peril = '', years = '', tree = '', chance] = one.split(':');
   writeFileSync(`${OUT}/${nameOf(one)}.json`, JSON.stringify({ game: one, ...(await bot(seed, Number(peril), Number(years), tree, chance)) }));
+  rmSync(`${OUT}/${nameOf(one)}.part.json`, { force: true });
 }
 
 /** The folder of a tree: this one, or a commit of the repository fetched beside it with this file put in. */
