@@ -64,7 +64,7 @@ describe('T-495 an old channel on an old battlefield', () => {
     // T-1486: one of the skulls bears a name; without it they are the ones measured.
     // Play-test 75: the old hall's treasure is marked as nobody's; without the mark it is the one measured.
     const arms = result.spawns.filter((s) => !CHANNELS.includes(s.type)).map(({ name: _name, foreign: _foreign, ...rest }) => rest);
-    expect(new StateHasher().value(arms).digest()).toBe('e395cceab7c5cb88');
+    expect(new StateHasher().value(arms).digest()).toBe('410d181adf4e1282'); // Play-test 76: the old hall's twelve pieces of furniture are of rhyolite, not loam and clay (e395cceab7c5cb88 before).
     const tiles = new StateHasher().array(map.kind).array(map.material).array(map.fluid).array(map.flags).digest();
     // T-829: stage 8b's brimstone, on its own stream, changed the rock beside the magma (2d4839cf6e636e1f before it);
     // T-831: stage 10a's vaults their own tiles (4a672c9a1eb6e37c before them).
