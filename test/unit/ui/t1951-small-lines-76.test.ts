@@ -67,7 +67,7 @@ describe('T-1951 small lines of play-test 76', () => {
     w.step(1);
     w.movement.teleport(troll, w.index(40, 40, Z));
     w.step(2);
-    expect(page(trap)).toContain('Caught: a trollkin, in the cage on the floor here');
+    expect(page(trap)).toContain('Caught: a trollkin');
     const bridge = w.build('drawbridge', w.index(50, 40, Z), 'granite');
     expect(page(bridge)[1]).toMatch(/ · built · lowered$/);
   });

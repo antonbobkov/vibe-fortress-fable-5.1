@@ -310,7 +310,7 @@ Panel `jobs` (open jobs with worker and reason; labor priorities; standing order
 |---|---|---|
 | `ASSIGN_WORKERS_PER_TICK` | 8 | *unmeasured* |
 | `CANDIDATE_LIMIT` | 32 | *unmeasured* |
-| `HAUL_WAIT_DAYS` | 3 | Each time a haul has waited so many days it goes before nearer hauls that have waited less (chosen on seven saved halls over ten days: T-1949) |
+| `HAUL_WAIT_DAYS` | 3 | Each time a haul has waited so many days it goes before nearer hauls that have waited less (chosen on five saved halls, each played ten days from two moments) |
 | `ARMFUL_WEIGHT` | 10 | The weight a hauler takes at once of several goods for the depot: one heavy thing's (*unmeasured*) |
 | `ARMFUL_TILES` | 1 | How near the first good the others lie (*unmeasured*) |
 | `HAND_WAIT_TICKS` | 200 | How long a bench job is kept for its best hand: four hours (measured, T-1814) |

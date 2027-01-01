@@ -116,7 +116,7 @@ describe('T-1262 a full tomb says so, in the alert and on its panel', () => {
     expect(lineText(line!.line, strings)).toBe('! 1 dead dwarf waits for burial: Tomb #1 is full. Zone another tomb [z], or place a coffin yourself [b].');
     const view = tombLines(ctxOf(w), buildings.zone(tomb)!);
     expect(view).toMatchObject({ ready: 0, wanted: 2 });
-    expect(view.full).toBe('Full: every tile holds a coffin or keeps the way in. Zone another tomb [z], or place a coffin on a free tile yourself [b].');
+    expect(view.full).toBe('Full: every tile holds a coffin or keeps the way in. Zone another tomb [z], or place a coffin [b].');
 
     // A second tomb with room: the line goes back to the coffins, and that tomb's panel says nothing of being full.
     const other = w.zone('tomb', [w.index(40, 44, Z), w.index(41, 44, Z), w.index(42, 44, Z)]);

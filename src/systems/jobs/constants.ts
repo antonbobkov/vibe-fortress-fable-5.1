@@ -74,7 +74,7 @@ export const NEAR_HALL_TILES = 8;
 /** Hauling is below default work. */
 export const HAUL_PRIORITY = 6;
 export const HAUL_PRIORITY_FOOD = 5;
-/** § Assignment, *A haul that has waited*: each time so many days are gone, a haul goes before those that have waited less, however near they are (unmeasured). */
+/** § Assignment, *A haul that has waited*: each time so many days are gone, a haul goes before those that have waited less, however near they are. */
 export const HAUL_WAIT_DAYS = 3;
 /** § Hauling, *An armful for the depot*: the hauls whose worker takes along what lies beside his load for the same place. */
 export const ARMFUL_JOBS: readonly string[] = ['haul_to_depot'];
