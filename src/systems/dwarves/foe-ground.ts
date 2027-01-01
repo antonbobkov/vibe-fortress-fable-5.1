@@ -46,16 +46,24 @@ export function foeGroundOf(view: GroundView): ReadonlySet<TileIndex> | null {
   return party;
 }
 
-/** The ground of the hostiles of the parties on the map that are not hidden, caged, senseless or a great beast nobody has struck; null while there is no such hostile. */
-export function partyGroundOf(view: GroundView): Set<TileIndex> | null {
-  const { entities } = view.world;
-  let ground: Set<TileIndex> | null = null;
+/** The hostiles of the parties on the map that are not hidden, caged, senseless or a great beast nobody has struck. */
+function* ofParties({ world: { entities } }: GroundView): Generator<EntityId> {
   for (const id of entities.with(C.Hostile)) {
     const h = entities.get(id, C.Hostile);
     if (h === undefined || h.partyId === 0 || h.stealthed || h.quiet === true || !entities.has(id, C.Position) || (entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0 || isSenseless(entities, id)) continue;
-    ground ??= new Set();
-    addGroundOf(view, id, ground);
+    yield id;
   }
+}
+
+/** Whether such a hostile is on the map, without its ground, which is far dearer to draw. */
+export function partyAbout(view: GroundView): boolean {
+  return ofParties(view).next().done !== true;
+}
+
+/** The ground of the hostiles of the parties on the map ({@link ofParties}); null while there is no such hostile. */
+function partyGroundOf(view: GroundView): Set<TileIndex> | null {
+  let ground: Set<TileIndex> | null = null;
+  for (const id of ofParties(view)) addGroundOf(view, id, ground ??= new Set());
   return ground;
 }
 
@@ -304,7 +312,7 @@ export function supplyPlaces(view: GroundView, id: EntityId, from: TileIndex, sh
   const { readers, world: { map } } = view;
   if (from < 0 || !readers.has('pathing')) return null;
   const foe = keptGround(view);
-  const raid = foe !== null && partyGroundOf(view) !== null;
+  const raid = foe !== null && partyAbout(view);
   const hearth = readers.has('16') && readers.of<{ alert(): string }>('16').alert() === 'hearth';
   if (foe === null && !hearth) return null;
   const hall = new Set(readers.has('14') ? readers.of<BuildingsReader>('14').hearthHallTiles() : []);

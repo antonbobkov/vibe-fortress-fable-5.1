@@ -1035,7 +1035,8 @@ class Probe {
               if (at >= 0) joined.add(`${pathing.labelOf(at, 'walker')}/${board.pocketOf(at)}`);
             }
             for (const n of map.neighbors8(anchor)) {
-              if (pathing.passable(n, 'walker', { faction: 'fortress' }) && joined.has(`${pathing.labelOf(n, 'walker')}/${board.pocketOf(n)}`)) {
+              // Nobody stops under water to work (11 § Blocking and retry): such a job waits for the water, and the board says so.
+              if (pathing.passable(n, 'walker', { faction: 'fortress' }) && !board.sunk(n) && joined.has(`${pathing.labelOf(n, 'walker')}/${board.pocketOf(n)}`)) {
                 kind = 'anchor';
                 break;
               }

@@ -43,5 +43,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1936 | [A fallen raider lies in the gate for two weeks and rots](work/T-1936-a-foe-rots-in-the-gate.md) | [play-test 74](../reports/audits/2027-01-01-playtest-74.md) | — | open |
 | T-1937 | [Train every dog of a row at once](work/T-1937-train-the-whole-row.md) | [play-test 74](../reports/audits/2027-01-01-playtest-74.md) | — | open |
 | T-1938 | [Two who should keep the post run at the bear they see](work/T-1938-unarmored-chase-the-bear.md) | [faults in the hall](../reports/audits/2027-01-01-faults-in-the-hall.md) | — | open |
+| T-1939 | [A beast at a shut door looks for a way every other tick](work/T-1939-a-beast-at-a-shut-door-asks-for-a-way.md) | [old saves](../reports/audits/2027-01-01-old-saves.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

@@ -6,7 +6,7 @@ import type { EntityId, Tick } from '@core/types';
 import { FINISH_TILES } from '@systems/combat/constants';
 import { threatScan } from '@systems/combat/threats';
 import type { DwarvesReader } from '@systems/dwarves/reader';
-import { partyGroundOf } from '@systems/dwarves/foe-ground';
+import { partyAbout } from '@systems/dwarves/foe-ground';
 import type { JobsSystem } from '@systems/jobs';
 import { TestWorld } from '../../scenarios/test-world';
 import { equip, makeSquad } from '../../scenarios/wild-squad-arena';
@@ -51,7 +51,7 @@ describe('T-1859 a foe who lies senseless', () => {
     expect(dwarves.avoidedThreat(dwarf)).toBe(foe);
     const board = (w.game.world.scheduler.byId('11') as JobsSystem).board as unknown as { threatOf(id: EntityId): unknown; countPartyFoes(tile: number): number };
     const view = { world: w.game.world, readers: w.readers } as never;
-    const seen = (): unknown[] => [dwarves.avoidedThreat(dwarf) === foe, board.threatOf(foe) !== null, board.countPartyFoes(w.index(22, 20, Z)), partyGroundOf(view) !== null];
+    const seen = (): unknown[] => [dwarves.avoidedThreat(dwarf) === foe, board.threatOf(foe) !== null, board.countPartyFoes(w.index(22, 20, Z)), partyAbout(view)];
     expect(seen()).toEqual([true, true, 1, true]);
     fell(w, foe);
     expect(seen()).toEqual([false, false, 0, false]);
