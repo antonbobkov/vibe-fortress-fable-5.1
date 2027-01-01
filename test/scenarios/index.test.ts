@@ -6,7 +6,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { PERF_TIER_SCENARIOS } from './perf-tier';
+import { OWN_FILE_SCENARIOS, PERF_TIER_SCENARIOS } from './perf-tier';
 import type { Scenario } from './runner';
 
 const modules = import.meta.glob('./*.scenario.ts', { eager: true }) as Record<
@@ -34,6 +34,14 @@ describe('T-M0-11 scenarios', () => {
       expect(ids.has(id), `${id} is a scenario file`).toBe(true);
       expect(existsSync(file), `${file} exists`).toBe(true);
       expect(readFileSync(file, 'utf8'), `${file} runs ${id}`).toContain(`../scenarios/${id}.scenario`);
+    }
+  });
+
+  it('a scenario left out of its milestone\'s suite has a test file that runs it', () => {
+    const ids = new Set(scenarios.map(({ scenario }) => scenario.id));
+    for (const { id, file } of OWN_FILE_SCENARIOS) {
+      expect(ids.has(id), `${id} is a scenario file`).toBe(true);
+      expect(readFileSync(file, 'utf8'), `${file} runs ${id}`).toContain(`from './${id}.scenario'`);
     }
   });
 });

@@ -7,6 +7,7 @@ import { TICKS_PER_DAY } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { ImmigrationSystem } from '@systems/immigration';
 import { TestWorld } from '../../scenarios/test-world';
+import { expectSameWorld } from '../../same-world';
 
 function world(seed: string) {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none', startTick: 28 * TICKS_PER_DAY - 2 });
@@ -51,12 +52,12 @@ describe('T-260 reachable immigrant entry', () => {
     const loaded = roundTrip(a.w.game).game;
     expect(loaded.hash()).toBe(a.w.hash());
     for (let tick = 0; tick < 50; tick += 1) {
-      a.w.step(1); loaded.step(1); expect(loaded.hash()).toBe(a.w.hash());
+      a.w.step(1); loaded.step(1); expectSameWorld(loaded, a.w);
     }
     const gate = a.tile(4, 0);
     for (const game of [a.w.game, loaded]) game.world.services.terrain.setKind(gate, TileKind.Floor, game.map.materialAt(gate));
     for (let tick = 0; tick < 150; tick += 1) {
-      a.w.step(1); loaded.step(1); expect(loaded.hash()).toBe(a.w.hash());
+      a.w.step(1); loaded.step(1); expectSameWorld(loaded, a.w);
     }
     const ids = a.w.events('ImmigrantsArrived')[0]!['ids'] as number[];
     expect(ids.length).toBeGreaterThanOrEqual(2);

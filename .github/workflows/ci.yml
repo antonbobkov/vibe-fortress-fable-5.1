@@ -5,6 +5,11 @@ name: Verification
 # How to run it and read it: docs/04-implementation/tooling.md § Running tests on GitHub.
 on:
   workflow_dispatch:
+    inputs:
+      order:
+        description: "Any word: play the unit files in an order drawn from it, to see that none depends on the order (testing-strategy.md § Shared processes). Empty: the longest first"
+        type: string
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -48,7 +53,10 @@ jobs:
           cache: npm
       - run: npm ci
       - name: npm test, shard ${{ matrix.shard }} of 4
-        run: npx vitest run --shard=${{ matrix.shard }}/4 2>&1 | tee unit-${{ matrix.shard }}.log; exit ${PIPESTATUS[0]}
+        env:
+          DEEPHOLM_TEST_ORDER: ${{ inputs.order }}
+        # Four test processes on the runner's four threads: Vitest itself has little to do beside them, and would leave one idle for it.
+        run: npx vitest run --shard=${{ matrix.shard }}/4 --maxWorkers=4 2>&1 | tee unit-${{ matrix.shard }}.log; exit ${PIPESTATUS[0]}
         shell: bash
       - if: always()
         uses: actions/upload-artifact@v4

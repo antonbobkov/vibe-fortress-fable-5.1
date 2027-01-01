@@ -4,6 +4,7 @@ import { roundTrip, saveGame } from '@app/game-save';
 import { readLog, replay } from '@app/replay';
 import { CommandLog, OK, reject } from '@core/commands';
 import { serializeJson, SerializationError } from '@core/serialize';
+import { expectSameWorld } from '../same-world';
 
 function game(): HeadlessGame {
   const original = new HeadlessGame({ seed: 't133-save', world: 'flat-test', embark: 'default' });
@@ -19,7 +20,7 @@ function continues(original: HeadlessGame): void {
   for (let tick = 0; tick < 50; tick += 1) {
     original.step(1);
     loaded.step(1);
-    expect(loaded.hash(), `tick ${original.tick}`).toBe(original.hash());
+    expectSameWorld(loaded, original, `tick ${original.tick}`);
   }
 }
 
@@ -79,7 +80,7 @@ describe('T-133 malformed command history stays saveable', () => {
     for (let tick = 0; tick < 50; tick += 1) {
       original.step(1);
       loaded.step(1);
-      expect(loaded.hash()).toBe(original.hash());
+      expectSameWorld(loaded, original);
     }
   });
 

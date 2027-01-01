@@ -17,6 +17,7 @@ import {
   N,
   previouslyUnaccepted,
 } from './command-fuzz-fixture';
+import { expectSameWorld } from '../same-world';
 
 describe('T-176 command fuzz', () => {
   it('sweeps every field and 40 random trials per command, then saves accepted states', () => {
@@ -38,7 +39,7 @@ describe('T-176 command fuzz', () => {
       let acceptedSinceSave = 0;
       const save = (): void => {
         const copy = roundTrip(game).game;
-        expect(copy.hash(), `save after ${type}`).toBe(game.hash());
+        expectSameWorld(copy, game, `save after ${type}`);
         game = copy;
         acceptedSinceSave = 0;
         saves += 1;

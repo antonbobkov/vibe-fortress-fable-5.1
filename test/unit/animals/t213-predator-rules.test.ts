@@ -10,6 +10,7 @@ import type { ItemsReader } from '@systems/items';
 import { AnnouncementLog } from '@ui/announcements';
 import { Strings } from '@ui/strings';
 import { TestWorld } from '../../scenarios/test-world';
+import { expectSameWorld } from '../../same-world';
 
 function hunter(species = 'dwarf') {
   const w = new TestWorld({ seed: 't213-predator-rules', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
@@ -64,7 +65,7 @@ describe('T-213 the animal brain owns a saved fifty-tick attack grace', () => {
     expect(a.w.game.world.services.combat!.targetOf(a.wolf)).toBe(a.target);
     expect(a.e.get(a.wolf, C.Wild)?.state).toBe('attack');
     const loaded = roundTrip(a.w.game).game; expect(loaded.hash()).toBe(a.w.hash());
-    for (let tick = 0; tick < 50; tick += 1) { a.w.step(1); loaded.step(1); expect(loaded.hash()).toBe(a.w.hash()); }
+    for (let tick = 0; tick < 50; tick += 1) { a.w.step(1); loaded.step(1); expectSameWorld(loaded, a.w); }
   });
 
   it('still ends a defending attack immediately when the target leaves its defended ground', () => {
@@ -105,7 +106,7 @@ describe('T-213 a predator walks to and eats the corpse of its kill', () => {
     const a = kill(); expect(a.e.get(a.wolf, C.Wild)?.state).toBe('eat');
     a.w.until(() => a.e.get(a.wolf, C.Wild)!.stateUntil > a.w.tick, 200); a.w.step(EAT_CORPSE_TICKS / 2);
     const loaded = roundTrip(a.w.game).game; expect(loaded.hash()).toBe(a.w.hash());
-    for (let tick = 0; tick < EAT_CORPSE_TICKS / 2 + 1; tick += 1) { a.w.step(1); loaded.step(1); expect(loaded.hash()).toBe(a.w.hash()); }
+    for (let tick = 0; tick < EAT_CORPSE_TICKS / 2 + 1; tick += 1) { a.w.step(1); loaded.step(1); expectSameWorld(loaded, a.w); }
     expect(a.e.alive(a.corpse)).toBe(false);
   });
 
@@ -117,7 +118,7 @@ describe('T-213 a predator walks to and eats the corpse of its kill', () => {
     expect(a.e.get(a.wolf, C.Wild)?.pendingMeal).toBe(a.target);
     expect(a.w.events('CorpseCreated')).toHaveLength(0);
     const loaded = roundTrip(a.w.game).game; expect(loaded.hash()).toBe(a.w.hash());
-    for (let tick = 0; tick < 50; tick += 1) { a.w.step(1); loaded.step(1); expect(loaded.hash()).toBe(a.w.hash()); }
+    for (let tick = 0; tick < 50; tick += 1) { a.w.step(1); loaded.step(1); expectSameWorld(loaded, a.w); }
     expect(a.e.get(a.wolf, C.Wild)?.pendingMeal).toBeUndefined();
     expect(a.e.get(a.wolf, C.Wild)?.state).toBe('eat');
   });

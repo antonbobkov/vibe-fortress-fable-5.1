@@ -23,3 +23,15 @@ export const PERF_TIER_SCENARIOS: readonly PerfTierScenario[] = [
 export function isPerfTierScenario(id: string): boolean {
   return PERF_TIER_SCENARIOS.some((s) => s.id === id);
 }
+
+/**
+ * Scenarios of `npm test` with a test file of their own, apart from their milestone's suite: one that takes minutes would
+ * hold up every other of its file, since the files run side by side and the tests of a file one after another.
+ */
+export const OWN_FILE_SCENARIOS: readonly PerfTierScenario[] = [
+  { id: 'defence_year', file: 'test/scenarios/defence_year.test.ts' },
+];
+
+export function hasOwnFile(id: string): boolean {
+  return OWN_FILE_SCENARIOS.some((s) => s.id === id);
+}

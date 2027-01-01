@@ -4,6 +4,7 @@ import { C } from '@core/components';
 import type { WorkshopsReader } from '@systems/workshops';
 import { outputFilter } from '@systems/workshops/operate';
 import { TestWorld } from '../scenarios/test-world';
+import { expectSameWorld } from '../same-world';
 
 function setup() {
   const w = new TestWorld({ seed: 't174-save', world: 'flat-test', embark: 'none' });
@@ -26,7 +27,7 @@ describe('T-174 material filters have one in-memory form', () => {
     expect(roundTrip(loaded).game.hash()).toBe(loaded.hash());
     for (let i = 0; i < 50; i += 1) {
       w.step(1); loaded.step(1);
-      expect(loaded.hash()).toBe(w.game.hash());
+      expectSameWorld(loaded, w.game);
     }
   });
   it.each([false, true])('normalizes both adding and editing, global=%s', (global) => {
