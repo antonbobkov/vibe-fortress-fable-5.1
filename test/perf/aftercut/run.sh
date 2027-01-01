@@ -7,4 +7,4 @@ for a in ${ARMS//,/ }; do n=${a%%=*}; c=${a#*=}; names+=("$n"); T="$ROOT/../arm-
   mkdir -p "$T/test/perf/aftercut"; cp test/perf/aftercut/after.ts "$T/test/perf/aftercut/"
   (cd "$T" && npx esbuild test/perf/aftercut/after.ts --bundle --platform=node --format=esm --outfile="$ROOT/../after-$n.mjs" --log-level=error) || exit 1
 done
-i=0; for s in test/perf/aftercut/saves/*.deepholm; do if ((i % ${OF:-1} == ${PART:-0})); then for n in "${names[@]}"; do echo "$ROOT/../after-$n.mjs $s ${TICKS:-12000} $OUT/after.jsonl $n"; done; fi; i=$((i + 1)); done | xargs -P "${AT_ONCE:-2}" -L 1 node --max-old-space-size=3000; s=$?; wc -l "$OUT/after.jsonl"; exit $s
+i=0; for s in $(ls test/perf/aftercut/saves/*.deepholm | grep -E "${ONLY:-.}"); do if ((i % ${OF:-1} == ${PART:-0})); then for n in "${names[@]}"; do echo "$ROOT/../after-$n.mjs $s ${TICKS:-12000} $OUT/after.jsonl $n"; done; fi; i=$((i + 1)); done | xargs -P "${AT_ONCE:-2}" -L 1 node --max-old-space-size=3000; s=$?; wc -l "$OUT/after.jsonl"; exit $s

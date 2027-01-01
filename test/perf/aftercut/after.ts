@@ -4,7 +4,8 @@ import { basename } from 'node:path';
 import { loadGame } from '@app/game-save';
 import { C } from '@core/components';
 const [path = '', ticks = '12000', out = '', side = ''] = process.argv.slice(2);
-for (let roll = 0; roll < 8; roll += 1) {
+const first = Number(process.env['ROLL'] ?? 0);
+for (let roll = first; roll < first + Number(process.env['ROLLS'] ?? 8); roll += 1) {
   const g = (await loadGame(readFileSync(path))).game;
   for (let k = 0; k < roll; k += 1) for (const id of ['16', '18'] as const) g.world.rngFor(id).int(0, 99);
   let done = 0; let away = 0; let dead = 0;
