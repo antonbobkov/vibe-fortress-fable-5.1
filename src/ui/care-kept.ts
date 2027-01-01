@@ -7,10 +7,16 @@ import { C } from '@core/components';
 import type { EntityId } from '@core/types';
 import type { CombatReader } from '@systems/combat';
 import type { JobsReader } from '@systems/jobs';
+import { bleedsOutTold } from './bleeds-out';
 import { listText, type MessageEnv } from './messages';
 
 const TOLD = 'care_kept:';
 const JOB = 'stop_bleeding';
+
+/** Whether the hall was told that nobody goes to him. */
+export function careKeptTold(told: readonly string[], id: EntityId): boolean {
+  return told.includes(`${TOLD}${id}`);
+}
 
 /** The hour's look: those not yet told of, in one line; `told` keeps who was, until the bleeding stops (`onceTold`). */
 export function careKeptNews(env: Pick<MessageEnv, 'readers' | 'strings'>, told: string[]): { readonly text: string; readonly id: EntityId } | null {
@@ -28,7 +34,7 @@ export function careKeptNews(env: Pick<MessageEnv, 'readers' | 'strings'>, told:
   for (const job of jobs.list()) {
     if (job.workerId !== 0 || job.target.kind !== 'entity' || jobs.typeOf(job.id) !== JOB) continue;
     const id = job.target.ref;
-    const by = told.includes(`${TOLD}${id}`) || jobs.carrierOf(id) !== 0 ? 0 : jobs.partyByPatient(id);
+    const by = careKeptTold(told, id) || bleedsOutTold(told, id) || jobs.carrierOf(id) !== 0 ? 0 : jobs.partyByPatient(id);
     // One who stands and fights is no one to be fetched.
     if (by === 0 || (readers.entities.get(id, C.Body)?.conscious !== false && duty?.onDuty(id) === true)) continue;
     told.push(`${TOLD}${id}`);

@@ -285,6 +285,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     // § Squads, giving ground (T-1593): the post is left, for a while.
     ctx.register.announcement('SquadGaveGround', { severity: 'alert', stringKey: 'announce.squad_gave_ground' });
     ctx.register.announcement('SquadGoesForBeast', { severity: 'note', stringKey: 'announce.squad_goes_for_beast' });
+    ctx.register.announcement('CarryInBegan', { severity: 'note', stringKey: 'announce.carry_in', keyField: 'how', oneOf: { field: 'how', values: ['carried', 'walks'] } });
+    ctx.register.announcement('CarryInStopped', { severity: 'danger', stringKey: 'announce.carry_in_stopped' });
     ctx.register.announcement('SquadHoldsStair', { severity: 'note', stringKey: 'announce.squad_holds_stair', keyField: 'end', oneOf: { field: 'end', values: ['foot', 'head'] } });
     ctx.register.announcement('SquadsStoodDown', { severity: 'note', stringKey: 'announce.squads_stood_down' });
     ctx.register.announcement('TrainingIdle', { severity: 'alert', stringKey: 'announce.training_idle' });

@@ -32,7 +32,7 @@ import {
 import { depotDressings, dressingReached, takeOffTrade, type DepotDressing } from './depot-dressings';
 import { hospitalDressings } from './supplies';
 import { updatePatient } from './tick';
-import { awaitsBandage, bedridden, clearOfFire, needsCleaning, roofTile, onlyLightBurnsUndressed, woundTreatmentNeeds } from './wounds';
+import { awaitsBandage, bedridden, broughtIn, clearOfFire, needsCleaning, roofTile, onlyLightBurnsUndressed, woundTreatmentNeeds } from './wounds';
 
 /** The cloth `stop_bleeding`, `dress_burn` and `bandage_animal` take when no bandage is to be had. */
 /**
@@ -408,8 +408,11 @@ export class HealthProducer implements JobProducer {
         const held = carry !== undefined && carry.workerId !== 0 && carry.data['lifted'] === true;
         // 16 § Squads, standing by the wounded: a comrade beside it carries it, and nobody else sets out.
         const standBy = entities.get(entities.get(patientId, C.Soldier)?.squadId ?? 0, C.Squad)?.standBy;
-        const comrade = standBy?.memberId === patientId ? standBy.bearerId ?? 0 : 0;
+        const through = broughtIn(ctx.readers, patientId);
+        const comrade = through !== undefined ? through.bearerId ?? 0 : standBy?.memberId === patientId ? standBy.bearerId ?? 0 : 0;
         if (carry !== undefined && !held && carry.workerId !== 0 && comrade !== 0 && carry.workerId !== comrade) sink.cancelKey(carryKey, 'comrade_carries');
+        // A door has opened for the two of them: a carry that found no way is made again.
+        else if (carry !== undefined && through !== undefined && comrade !== 0 && carry.state === 'blocked' && carry.blockedReason === 'unreachable') sink.cancelKey(carryKey, 'remade');
         else if (carry !== undefined && !held && comrade !== 0) carry.data['assignedWorker'] = comrade;
         else if (carry !== undefined && !held) delete carry.data['assignedWorker'];
         if (down && bedTile >= 0 && (currentTile !== bedTile || held)) {

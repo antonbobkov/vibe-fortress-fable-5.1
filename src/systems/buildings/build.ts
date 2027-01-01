@@ -38,7 +38,7 @@ import type { ConstructionFloors, CoreServices, JobProducer, TickContext } from 
 import { BODY_SLOTS, type EntityId, type Idx, type MovementClass, type TileIndex } from '@core/types';
 import { isSenseless } from '@systems/combat/factions';
 import { killCreature } from '@systems/health/tick';
-import { corridorAxis, corridorEnds, fallbackInwardSign, hatchCrossed, hatchEnds, hearthDoorstep, searchGateGrounds, searchGateSides, type GateGrounds, type GateSides } from './gate-sides';
+import { corridorAxis, corridorEnds, fallbackInwardSign, hatchCrossed, hatchEnds, hearthDoorstep, searchGateGrounds, searchGateSides, type GateGrounds, type GateSide, type GateSides } from './gate-sides';
 import { keptDressings, type HospitalZones } from '@systems/health/supplies';
 import { type ItemFilter, type ItemsReader, leaveByName, leftByName } from '@systems/items';
 import { CLEAR_PLANT_TICKS } from '@systems/plants/constants';
@@ -2076,7 +2076,7 @@ export class BuildingStore {
     // the alert's when the doorway is clear. It has no grace to wait: nobody was let through it.
     const keepsLock = isHearth && b.mode === 'locked';
     // A mode set anew owes nothing to a foe who was at the door (§ Hearth alert retreat, A foe at the door).
-    const { gaveUp: _gaveUp, ...was } = b.settings;
+    const { gaveUp: _gaveUp, carryIn: _carryIn, ...was } = b.settings;
     const settings = mode === 'lock_on_alert' && keepsLock
       ? { ...was, alertAt: null, outsideClearSince: null, alertLocked: tag === 'hatch' || b.settings['lockHeld'] === true, lockHeld: false }
       : mode === 'lock_on_alert'
@@ -2270,27 +2270,29 @@ export class BuildingStore {
     for (const id of this.all()) {
       const b = this.get(id) as Building;
       if (b.mode !== 'lock_on_alert') continue;
-      const wasLocked = b.settings['alertLocked'] === true;
+      // One that stands open for somebody brought in is the alert's as much as a locked one.
+      const wasLocked = b.settings['alertLocked'] === true || b.settings['carryIn'] === true;
       if (wasLocked && alert === 'watchful') {
         held.push(id);
         this.write(id, { settings: { ...b.settings, alertAt: null, outsideClearSince: null, shutOutNoted: false } });
         continue;
       }
       const keep = wasLocked && isHearth;
-      const { gaveUp, ...was } = b.settings;
+      const { gaveUp, carryIn, ...was } = b.settings;
       if (wasLocked && alert === 'calm') cleared.push(id);
       const outside = isHearth && this.outsideDoor(b, false).length > 0;
       this.write(id, {
         settings: {
           ...was,
           ...(keep && gaveUp === true ? { gaveUp } : {}),
+          ...(keep && carryIn === true ? { carryIn } : {}),
           alertAt: isHearth ? this.host.tick() : null,
           outsideClearSince: isHearth && !outside ? this.host.tick() : null,
-          alertLocked: keep,
+          alertLocked: keep && carryIn !== true,
           shutOutNoted: false,
         },
       });
-      const locked = isHearth && this.alertLockDue(this.get(id) as Building);
+      const locked = isHearth && carryIn !== true && this.alertLockDue(this.get(id) as Building);
       if (locked && !keep) {
         this.write(id, { settings: { ...(this.get(id) as Building).settings, alertLocked: true } });
       }
@@ -2347,11 +2349,12 @@ export class BuildingStore {
    * locked it at once on every dwarf outside (one alert in ten, every alert at some script cadences).
    */
   tickAlertDoors(): void {
+    this.tickCarryDoors();
     if (this.host.alert() !== 'hearth' || this.alertHandled !== 'hearth') return;
     let locking = false;
     for (const id of this.all()) {
       const b = this.get(id) as Building;
-      if (b.mode !== 'lock_on_alert' || b.state !== 'built' || b.settings['alertLocked'] === true) continue;
+      if (b.mode !== 'lock_on_alert' || b.state !== 'built' || b.settings['alertLocked'] === true || b.settings['carryIn'] === true) continue;
       const outside = this.outsideDoor(b, false).length > 0;
       const clearSince = outside ? null : (typeof b.settings['outsideClearSince'] === 'number' ? b.settings['outsideClearSince'] : this.host.tick());
       this.write(id, { settings: { ...b.settings, outsideClearSince: clearSince } });
@@ -2395,6 +2398,97 @@ export class BuildingStore {
     }));
     return this.foesBy(door, foes, waited, ALERT_FOE_STEPS);
   }
+
+  /** One of the alert's doors, built, with its sides as the search found them; undefined when it found none. */
+  private alertGate(id: EntityId): { readonly door: Building; readonly gate: GateSide; readonly layers: ReadonlyMap<TileIndex, number> } | undefined {
+    const door = this.get(id);
+    if (door === undefined || door.state !== 'built' || door.mode !== 'lock_on_alert') return undefined;
+    const sides = this.alertGateSides();
+    const gate = sides?.gates.get(door.origin);
+    return sides === undefined || gate === undefined ? undefined : { door, gate, layers: sides.layers };
+  }
+
+  /** {@link BuildingsReader.withinDoor}. */
+  withinDoor(id: EntityId, tile: TileIndex): boolean {
+    const found = this.alertGate(id);
+    const layer = found?.layers.get(tile);
+    return found !== undefined && layer !== undefined && layer <= found.gate.layer;
+  }
+
+  /** {@link BuildingsReader.innerTile}. */
+  innerTile(id: EntityId): TileIndex {
+    return this.alertGate(id)?.gate.inner ?? -1;
+  }
+
+  /** {@link BuildingsReader.foesNearDoor}. */
+  foesNearDoor(id: EntityId, waited: ReadonlySet<TileIndex>, within: number): FoesAtDoor | null {
+    const found = this.alertGate(id);
+    const foes = found === undefined ? null : foesAbout(this.host.entities, this.map, found.door.origin, within);
+    return found === undefined || foes === null ? null : this.foesBy(found.door, foes, waited, within);
+  }
+
+  /** {@link BuildingsReader.lockedWay}: from region to region inward, through the nearest locked door whose outer side lies in each. */
+  lockedWay(from: TileIndex): EntityId[] {
+    const regionOf = this.host.regionOf;
+    const hearth = this.get(this.hearthId);
+    const sides = this.alertGateSides();
+    if (regionOf === undefined || hearth === undefined || sides === undefined) return [];
+    const home = new Set(hearthDoorstep(this.map, hearth.origin, (i) => this.host.walkable(i)).map(regionOf));
+    home.delete(0);
+    const shut = this.all().flatMap((id) => {
+      const b = this.get(id) as Building;
+      const gate = b.mode === 'lock_on_alert' && b.state === 'built' && b.settings['alertLocked'] === true ? sides.gates.get(b.origin) : undefined;
+      return gate === undefined ? [] : [{ id, at: this.map.unpack(b.origin), gate }];
+    });
+    const out: EntityId[] = [];
+    for (let tile = from; !home.has(regionOf(tile));) {
+      const region = regionOf(tile);
+      const here = this.map.unpack(tile);
+      let next: (typeof shut)[number] | undefined;
+      let nearest = Infinity;
+      for (const s of shut) {
+        if (region === 0 || out.includes(s.id) || !s.gate.outer.some((t) => regionOf(t) === region)) continue;
+        const far = Math.max(Math.abs(s.at.x - here.x), Math.abs(s.at.y - here.y)) + Math.abs(s.at.z - here.z);
+        if (far >= nearest) continue;
+        nearest = far;
+        next = s;
+      }
+      if (next === undefined) return [];
+      out.push(next.id);
+      tile = next.gate.inner;
+    }
+    return out;
+  }
+
+  /**
+   * 16 § Squads, brought in: the alert's locked doors a squad's record names stand open for its wounded, and lock again once it
+   * names them no more, a door when its doorway is clear.
+   */
+  private tickCarryDoors(): void {
+    let named: Set<EntityId> | null = null;
+    for (const squadId of this.host.entities.with(C.Squad)) {
+      const doors = this.host.entities.get(squadId, C.Squad)?.carryIn?.doors;
+      if (doors !== undefined) named = new Set([...(named ?? []), ...doors]);
+    }
+    if (named === null && !this.carryDoors) return;
+    this.carryDoors = false;
+    for (const id of this.all()) {
+      const b = this.get(id) as Building;
+      if (b.mode !== 'lock_on_alert' || b.state !== 'built') continue;
+      const open = b.settings['carryIn'] === true;
+      const wanted = named?.has(id) === true;
+      if (open) this.carryDoors = true;
+      if (open === wanted || (wanted && b.settings['alertLocked'] !== true) || (open && !this.isHatch(b) && this.occupied(b))) continue;
+      const { carryIn: _carryIn, ...was } = b.settings;
+      this.carryDoors ||= wanted;
+      this.write(id, { settings: { ...was, alertLocked: !wanted, ...(wanted ? { carryIn: true } : {}) } });
+      for (const tile of b.footprint) this.map.markChunkDirty(tile, true, true);
+      this.host.emit({ type: 'BuildingStateChanged', id, state: wanted ? 'open' : 'locked' });
+    }
+  }
+
+  /** Whether a door may stand open for somebody brought in: looked at once after a load, and while one does. Derived, never saved. */
+  private carryDoors = true;
 
   /** {@link foesAtDoor} for a door as the alert's doors stand in {@link alertGateSides}' last search. */
   private foesBy(door: Building, foes: ReadonlyMap<TileIndex, number>, waited: ReadonlySet<TileIndex>, within: number): FoesAtDoor | null {

@@ -86,6 +86,8 @@ export interface JobsReader {
   careWaiting(): number;
   /** The dwarf that has this creature in its arms (17's `carry_patient`, from the lift to the bed), or 0. */
   carrierOf(creatureId: EntityId): EntityId;
+  /** The ticks a creature lives with its unbandaged wounds as they bleed now; without end when they close by themselves. */
+  bleedsFor(creatureId: EntityId): number;
   /** The creature this dwarf has in its arms, or 0. */
   carriedBy(dwarfId: EntityId): EntityId;
   /** The foes of a party that stand by this patient, enough of them that nobody sets out for it (17 § Patients and hospitals, *A party by the patient*); else 0. */
@@ -213,6 +215,7 @@ export function makeReader(board: JobBoard): JobsReader {
       return job !== undefined && ((threat >= 0 && board.avoidsThreat(job, threat, board.avoidedThreat(dwarfId))) || board.beginsByFoe(job, dwarfId));
     },
     carrierOf: (creatureId) => board.carrierOf(creatureId),
+    bleedsFor: (creatureId) => board.bleedsFor(creatureId),
     carriedBy: (dwarfId) => board.carriedBy(dwarfId),
     partyByPatient: (patientId) => board.partyByPatient(patientId),
     careWaiting: () => board.careWaiting(),

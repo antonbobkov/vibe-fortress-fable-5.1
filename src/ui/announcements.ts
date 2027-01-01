@@ -105,6 +105,7 @@ import { foodFor, foodGone } from './larder-days';
 import type { CutOff } from './cut-off';
 import type { NoWayHome } from './way-home';
 import type { PostCutOff } from './post-cut-off';
+import { bleedsOutNews } from './bleeds-out';
 import { shutBeforeHome, type DoorGaveUp, type ShutOut } from './shut-out';
 import { huntAmmo } from './hunt-ammo';
 import { isRisenDwarf } from './creature-name';
@@ -612,6 +613,11 @@ export class AnnouncementLog {
       out['foe'] = theCreature(this.strings, this.registry, readers.entities.get(Number(e['targetId'] ?? 0), C.Creature));
       const squad = readers.entities.get(Number(e['squadId'] ?? 0), C.Squad);
       out['help'] = squad === undefined ? '' : groundHelp(readers, this.registry, this.strings, squad, Number(e['targetId'] ?? 0));
+    }
+    // 16 § Squads, brought in: who carries him, and the door that opens for the two.
+    if (event.type === 'CarryInBegan' || event.type === 'CarryInStopped') {
+      out['bearer'] = readers.entities.get(Number(e['bearerId'] ?? 0), C.Creature)?.name ?? '';
+      out['door'] = buildingName({ readers, registry: this.registry }, Number(e['doorId'] ?? 0));
     }
     if (event.type === 'TrainingIdle' || event.type === 'SquadHoldsStair') out['squad'] = readers.entities.get(Number(e['squadId'] ?? 0), C.Squad)?.name ?? '';
     if (event.type === 'SquadsStoodDown') {
@@ -3828,6 +3834,16 @@ export class AnnouncementLog {
     const line = this.append('danger', news.text, tick, focus, undefined, 'announce.care_kept');
     line.subject = news.id;
     return { line, severity: 'danger', focus };
+  }
+
+  /** 17 § Player-facing behavior, He will bleed to death ({@link bleedsOutNews}): once a bleeding, each hour's own after {@link careKeptAlert}. */
+  bleedsOutAlerts(readers: ReaderSet, told: string[], tick: number): Announced[] {
+    return bleedsOutNews({ readers, strings: this.strings }, told).map(({ id, text }) => {
+      const focus = entityTile(readers, id);
+      const line = this.append('danger', text, tick, focus, undefined, 'announce.bleeds_out');
+      line.subject = id;
+      return { line, severity: 'danger', focus };
+    });
   }
 
   /** 17 § Player-facing behavior, a bed too far off ({@link farBedNews}): once a season; `told` is `UiState.onceTold`. */

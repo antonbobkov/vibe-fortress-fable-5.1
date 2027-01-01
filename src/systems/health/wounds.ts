@@ -3,7 +3,7 @@
  * and `04-implementation/algorithms/combat-and-health.md` § Health tick.
  */
 
-import { C, type Body, type Wound } from '@core/components';
+import { C, type Body, type Squad, type Wound } from '@core/components';
 import type { ReaderSetLike } from '@core/system';
 import type { EntityId, Fixed, Severity, Tick, TileIndex, WoundType } from '@core/types';
 import type { EntityStore } from '@core/entities';
@@ -87,12 +87,20 @@ export function awaitsBandage(readers: ReaderSetLike, id: EntityId, tick: Tick):
   const wounds = readers.entities.get(id, C.Body)?.parts.flatMap(p => p.wounds.filter(w => w.bleed > 0 && !w.bandaged)) ?? [];
   if (wounds.length === 0 || !readers.has('11') || liesUnderFire(readers, id)) return false;
   const jobs = readers.of<JobsReader>('11');
+  // T-1948: a door stands open for him, and his bandage is behind it.
+  if (broughtIn(readers, id) !== undefined) return false;
   if (jobs.partyByPatient(id) > 0) return false;
   // T-1603: its medic is almost there. In a carrier's arms it is not laid down for her: the carrier waits (11).
   if (medicNear(readers, id)) return jobs.carrierOf(id) === 0;
   if (!wounds.some(w => tick - w.createdTick < RESERVE_KEEP_TICKS)) return false;
   if (wounds.some(w => w.severity !== 'light') && (broughtHome(readers, id) || meetsHalfway(readers, id))) return false;
   return jobs.byKey(`stop_bleeding:${id}`)?.state !== 'blocked' && jobs.workersWithLabor('medicine').some(w => w !== id);
+}
+
+/** 16 § Squads, brought in (T-1948): the record of a patient who is brought in through the alert's locked doors now. */
+export function broughtIn({ entities }: ReaderSetLike, id: EntityId): Squad['carryIn'] {
+  const c = entities.get(entities.get(id, C.Soldier)?.squadId ?? 0, C.Squad)?.carryIn;
+  return c?.memberId === id && c.over !== true ? c : undefined;
 }
 
 /**

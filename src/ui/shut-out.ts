@@ -139,8 +139,10 @@ export class ShutOutWatch {
     if (inside.size === 0) return null;
     const dwarves = readers.of<DwarvesReader>('10').list().map((id) => ({ id, label: labelOf(readers, id) }));
     const cut = new Set(dwarves.filter(({ label }) => label !== 0 && !inside.has(label)).map(({ id }) => id));
-    // A way was opened, or a dwarf is gone: the next closing tells of it again.
-    for (const id of this.told) if (!cut.has(id)) { this.told.delete(id); this.bled.delete(id); }
+    // A way was opened, or a dwarf is gone: the next closing tells of it again. A door that stands open for one who is brought in (16 § Squads)
+    // shuts again in a moment, and nobody is told of twice for it.
+    const forOne = readers.has('14') && readers.entities.with(C.Squad).some((id) => (readers.entities.get(id, C.Squad)?.carryIn?.doors.length ?? 0) > 0);
+    if (!forOne) for (const id of this.told) if (!cut.has(id)) { this.told.delete(id); this.bled.delete(id); }
     if (closings.length === 0 || cut.size === 0) return null;
     const parted = partedFrom(readers, inside, closings);
     const outside = openLabels(readers);

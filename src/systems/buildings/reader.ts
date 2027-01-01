@@ -9,6 +9,7 @@ import type { MoverOptions } from '@core/pathfinding';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import type { Bedding, BuildGhost, BuildingRow, BuildingStore, WantView } from './build';
 import type { DryingRow, HolderWantView, RackItemView, RackStore } from './racks';
+import type { FoesAtDoor } from './door-foes';
 import { HEARTH_WARMTH_C } from './constants';
 import type { PyreStore, PyreView } from './pyre';
 import { CANDLE_STAND, TALLOW, type CandleStore, type StandView } from './candles';
@@ -182,6 +183,14 @@ export interface BuildingsReader {
    * a tile it does not hold lies farther out than all it holds. Null when no such door has an inner side.
    */
   alertLayers(): ReadonlyMap<TileIndex, number> | null;
+  /** The alert's doors that are shut between a tile and the hearth, the outermost first, by the nearest of several ways in (16 § Squads, brought in); empty: it is not they that part them. */
+  lockedWay(from: TileIndex): EntityId[];
+  /** Whether a tile lies on the hearth's side of one of the alert's doors. */
+  withinDoor(id: EntityId, tile: TileIndex): boolean;
+  /** The tile next to one of the alert's doors on the hearth's side; -1 when it has none. */
+  innerTile(id: EntityId): TileIndex;
+  /** The foes on their feet with `within` steps or fewer to one of the alert's doors, when none of `waited` is as near (19 § Hearth alert retreat, A foe at the door); null: none. */
+  foesNearDoor(id: EntityId, waited: ReadonlySet<TileIndex>, within: number): FoesAtDoor | null;
   /** The tiles of the built hatches set to `lock_on_alert`, locked or not, ascending (14 § Doors and hatches). */
   alertHatches(): readonly TileIndex[];
   /** The built hearth's 5×5 comfort light; it does not set crop light. */
@@ -408,6 +417,10 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     hearthHallZone: () => rooms.hearthHallZone(),
     hearthHallTiles: () => rooms.hearthHallTiles(),
     alertLayers: () => buildings.alertLayers(),
+    lockedWay: (from) => buildings.lockedWay(from),
+    withinDoor: (id, tile) => buildings.withinDoor(id, tile),
+    innerTile: (id) => buildings.innerTile(id),
+    foesNearDoor: (id, waited, within) => buildings.foesNearDoor(id, waited, within),
     alertHatches: () => buildings.alertHatches(),
       hearthLightAt: (i) => rooms.hearthLightAt(i),
       cropLitAt: (i) => buildings.lampLight.get(i)?.baseLit ?? buildings.host.map.hasFlag(i, TileFlag.Lit),

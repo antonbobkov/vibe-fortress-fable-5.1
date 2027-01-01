@@ -167,6 +167,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `BearerSet` | `itemId, dwarfId, prevId[, fell, name, bearer, tile]` | 13 (`dwarfId` 0: nobody now; `fell`, when no order took it: `death` or `dropped`, with its `name`, the last bearer's (`bearer`) and the `tile` it lies on) | ui |
 | `ArtifactTakenUp` | `itemId, dwarfId, name` | 16 (a squad's look at kit takes up a plain artifact, by no order) | ui |
 | `SquadGaveGround` | `squadId, targetId` | 16 (a squad on hold leaves its posts for a foe that strikes from where none of it can strike back; once a party, or a lone foe) | ui |
+| `CarryInBegan` | `dwarfId, bearerId (0: he walks), doorId, tile, how: carried \| walks` | 16 (a wounded soldier is brought in through the alert's doors, § Squads, Brought in) | ui |
+| `CarryInStopped` | `dwarfId, bearerId, doorId, foes, tile` | 16 (foes came too near, and the doors shut on them) | ui |
 | `SquadGoesForBeast` | `squadId, dwarfId, targetId, tile` | 16 (a squad leaves its post by itself for a beast that attacks one of the hall, § Squads) | ui |
 | `SquadHoldsStair` | `squadId, tile, end` | 16 (a squad stops at the `foot` or the `head` of a stair that foes are on, to meet them there; once a party, or a lone foe) | ui |
 | `SquadsStoodDown` | `squads[]` | 16 (the squads that stayed on duty under a calm alert for a foe who is gone, and are what they were before it) | ui |
