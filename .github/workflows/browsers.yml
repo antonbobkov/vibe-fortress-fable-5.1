@@ -9,6 +9,7 @@ permissions:
   contents: read
 jobs:
   e2e:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     strategy:
@@ -42,6 +43,7 @@ jobs:
           if-no-files-found: ignore
 
   together:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:

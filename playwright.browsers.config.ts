@@ -15,11 +15,12 @@ export default defineConfig({
     // Each of its tests opens the three engines itself and holds them against each other.
     { name: 'together', testDir: './test/browsers' },
   ],
-  webServer: [...[base.webServer ?? []].flat(), {
+  // Two builds at once take a Mac runner over two minutes.
+  webServer: [...[base.webServer ?? []].flat().map((server) => ({ ...server, timeout: 480_000 })), {
     // The site's own build, which has sound: a test build makes none.
     command: 'npx vite build --outDir out/site && npx vite preview --outDir out/site --host 127.0.0.1 --port 5176 --strictPort',
     url: 'http://127.0.0.1:5176',
     reuseExistingServer: false,
-    timeout: 120_000,
+    timeout: 480_000,
   }],
 });
