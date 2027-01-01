@@ -17,11 +17,11 @@ const EVERY = 50;
 mkdirSync(`${OUT}/saves`, { recursive: true });
 const files = readdirSync(SAVES).filter((name) => name.endsWith('.deepholm')).sort();
 
-/** The tick after which each of the others first has another hash than Chromium; null: never. */
-const parted = (runs: Record<Engine, string[]>): Partial<Record<Engine, number | null>> =>
+/** The ticks at which each of the others has another hash than Chromium; null: never. */
+const parted = (runs: Record<Engine, string[]>): Partial<Record<Engine, number[] | null>> =>
   Object.fromEntries(OTHERS.map((name) => {
-    const at = runs[name].findIndex((hash, k) => hash !== runs.chromium[k]);
-    return [name, at < 0 ? null : at * EVERY];
+    const at = runs[name].flatMap((hash, k) => (hash === runs.chromium[k] ? [] : [k * EVERY]));
+    return [name, at.length === 0 ? null : at];
   }));
 
 const NEVER = Object.fromEntries(OTHERS.map((name) => [name, null]));

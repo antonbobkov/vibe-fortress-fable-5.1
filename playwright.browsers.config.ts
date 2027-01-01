@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 import base from './playwright.config';
 
-const viewport = { width: 1280, height: 800 };
+/** Chromium's in `playwright.config.ts` (Desktop Chrome): `full-year` is played for that window. */
+const viewport = { width: 1280, height: 720 };
 
 /** The whole suite in each of the three engines (`docs/process/testing-strategy.md` § Other browsers): `.github/workflows/browsers.yml` runs it. */
 export default defineConfig({

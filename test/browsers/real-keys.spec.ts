@@ -26,6 +26,26 @@ test('what the window shows after a key', async () => {
       console.log(`${name} ${what}: the page has the keyboard: ${String(has[0])}, panel ${String(has[1])}`);
       run('xdotool', 'key', 'Escape');
     }
+    for (const display of ['glyphs', 'graphics']) {
+      await page.goto(`${SITE}?start=flat-test&display=${display}`);
+      await page.waitForFunction(() => (window as unknown as { __deepholm?: unknown }).__deepholm !== undefined);
+      await page.evaluate(() => { window.addEventListener('wheel', (event) => { (window as unknown as { turned: unknown }).turned = [event.deltaX, event.deltaY, event.deltaMode, event.shiftKey, event.ctrlKey]; }); });
+      run('xdotool', 'mousemove', '500', '400');
+      const look = (): Promise<string> => page.evaluate(() => {
+        const h = (window as unknown as { __deepholm: { isoView(): { z: number; zoom: number; centre: { x: number; y: number } } | null; readers: { ui: { z: number; camX: number; camY: number } }; cells(): { cols: number } } }).__deepholm;
+        const v = h.isoView();
+        return JSON.stringify([v?.z ?? h.readers.ui.z, v === null ? [h.readers.ui.camX, h.readers.ui.camY] : [v.centre.x, v.centre.y], v?.zoom ?? h.cells().cols, (window as unknown as { turned: unknown }).turned]);
+      });
+      const rows = [await look()];
+      for (const held of [null, 'shift', 'ctrl']) {
+        if (held !== null) run('xdotool', 'keydown', held);
+        run('xdotool', 'click', '5');
+        await page.waitForTimeout(500);
+        if (held !== null) run('xdotool', 'keyup', held);
+        rows.push(await look());
+      }
+      console.log(`${name} wheel, ${display}: as it was, a notch, with Shift, with Ctrl: ${rows.join(' ')}`);
+    }
     await browser.close();
   }
 });

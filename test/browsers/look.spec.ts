@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { embarkNow, findEmbarkableRegion, screenOf, textOf } from '../e2e/helpers';
-import { call, type Engine, importSave, inAll, NAMES, open, OTHERS, OUT, SAVES } from './engines';
+import { call, type Engine, importSave, inAll, NAMES, open, OTHERS, OUT, SAVES, say } from './engines';
 
 /** The canvas's own pixels, as a digest: what the game drew, before the browser lays it on the window. */
 const drawn = (page: Page): Promise<string> => page.evaluate(async () => {
@@ -17,8 +17,11 @@ type Shots = Record<string, string>;
 
 async function shoot(page: Page, name: Engine, scene: string, into: Shots): Promise<void> {
   await call(page, 'h.cells();');
+  say(page, `${scene}: a frame`);
   await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
+  say(page, `${scene}: its pixels`);
   into[scene] = await drawn(page);
+  say(page, `${scene}: its picture`);
   mkdirSync(`${OUT}/look/${scene}`, { recursive: true });
   await page.screenshot({ path: `${OUT}/look/${scene}/${name}.png` });
 }

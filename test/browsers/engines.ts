@@ -14,8 +14,23 @@ export const NAMES = Object.keys(ENGINES) as Engine[];
 /** The engines Chromium is held against. */
 export const OTHERS = NAMES.filter((name) => name !== 'chromium');
 
+const began = Date.now();
+/** A line in the log with the engine and the second, to see where one hangs. */
+export const say = (page: Page, what: string): void => console.log(`[${((Date.now() - began) / 1000).toFixed(1)} s ${page.context().browser()?.browserType().name() ?? ''}] ${what}`);
+
+/** So long a page has to answer, ms. */
+const ANSWER_MS = 240_000;
 /** Run `body` against `window.__deepholm` (bound as `h`) in the page. */
-export const call = <T>(page: Page, body: string): Promise<T> => page.evaluate(`(async () => { const h = window.__deepholm; ${body} })()`);
+export async function call<T>(page: Page, body: string): Promise<T> {
+  let late: ReturnType<typeof setTimeout> | undefined;
+  const given = page.evaluate(`(async () => { const h = window.__deepholm; ${body} })()`) as Promise<T>;
+  const gone = new Promise<never>((_, fail) => { late = setTimeout(() => { fail(new Error(`${page.context().browser()?.browserType().name()} does not answer: ${body.slice(0, 200)}`)); }, ANSWER_MS); });
+  try {
+    return await Promise.race([given, gone]);
+  } finally {
+    clearTimeout(late);
+  }
+}
 
 /** Run `body` in every engine at once, each in a browser of its own, closed after. */
 export async function inAll<T>(body: (browser: Browser, name: Engine) => Promise<T>): Promise<Record<Engine, T>> {
@@ -50,20 +65,26 @@ export async function importSave(page: Page, file: string | { name: string; mime
   await page.locator('canvas#screen').click({ position: { x: 4, y: 4 } });
   await page.keyboard.press('l');
   await expect.poll(() => screen(page)).toBe('load');
+  say(page, 'the Load screen');
   const chooser = page.waitForEvent('filechooser');
   await page.keyboard.press('i');
   await (await chooser).setFiles(file);
   await expect.poll(() => call<string>(page, 'return h.text().join("\\n");'), { timeout: 30_000 }).toMatch(/Year \d+/);
   await page.waitForTimeout(300);
+  say(page, 'the save is listed');
   await page.keyboard.press('Enter');
   await expect.poll(() => screen(page), { timeout: 60_000 }).toBe('fortress');
+  say(page, 'the fortress screen');
   await call(page, 'await h.settled();');
+  say(page, 'the hall is loaded');
 }
 
 /** The open hall saved with F5 and exported from the Load screen: the file's bytes. The page is at the Load screen after. */
 export async function exportSave(page: Page, path: string): Promise<Buffer> {
+  say(page, 'played; to be saved');
   await page.keyboard.press('F5');
   await expect.poll(() => call<string | null>(page, 'await h.settled(); return h.lastSaveId();'), { timeout: 30_000 }).toMatch(/^manual-\d+$/);
+  say(page, 'saved');
   await page.goto(`${SITE}${path}`);
   await page.waitForFunction(() => (window as unknown as { __deepholm?: unknown }).__deepholm !== undefined);
   await expect.poll(() => screen(page), { timeout: 30_000 }).toBe('main_menu');

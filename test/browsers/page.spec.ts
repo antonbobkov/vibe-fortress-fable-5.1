@@ -98,6 +98,8 @@ test('the sound starts with the first key', async () => {
     for (let k = 0; k < 12; k += 1) {
       await page.waitForTimeout(1000);
       if (k % 3 === 2) rows.push(await look());
+      // Firefox counts a letter, Enter, Space or a click as the player's, not an arrow: a letter half way through.
+      if (k === 5) await page.keyboard.press('k');
     }
     await browser.close();
     return { rows, errors };
