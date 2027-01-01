@@ -198,7 +198,7 @@ describe('T-1948 a soldier who lies outside the locked doors is brought in', () 
     f.goblin(18, 23);
     f.w.step(15);
     expect(said(/shuts again/)).toEqual([`Foes came too near: Door #1 shuts again, and ${who} is still outside. [m] [1] opens it.`]);
-    expect(said(/shut outside/), 'nobody is told of twice').toHaveLength(1);
+    expect(screen.log.lines.filter((l) => /shut outside/.test(l.text)).reduce((n, l) => n + l.count, 0), 'nobody is told of twice').toBe(1);
   });
 
   it('the all-clear and a mode set anew leave no door marked', () => {
