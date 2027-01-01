@@ -36,16 +36,18 @@ import type { RngStream } from '@core/rng';
 import type { MoverOptions } from '@core/pathfinding';
 import type { ConstructionFloors, CoreServices, JobProducer, TickContext } from '@core/system';
 import { BODY_SLOTS, type EntityId, type Idx, type MovementClass, type TileIndex } from '@core/types';
+import { isSenseless } from '@systems/combat/factions';
 import { killCreature } from '@systems/health/tick';
 import { corridorAxis, corridorEnds, fallbackInwardSign, hatchCrossed, hatchEnds, hearthDoorstep, searchGateGrounds, searchGateSides, type GateGrounds, type GateSides } from './gate-sides';
 import { keptDressings, type HospitalZones } from '@systems/health/supplies';
 import { type ItemFilter, type ItemsReader, leaveByName, leftByName } from '@systems/items';
 import { CLEAR_PLANT_TICKS } from '@systems/plants/constants';
 import { nextNumber, numberUnnumbered } from './numbers';
+import { foesAbout, foesAtDoor, type FoesAtDoor } from './door-foes';
 import { tilesWithWayHome } from './way-home';
 import { CONSTRUCTION_KIND, constructionFlags, fellsTrees, isClearablePlant, onRuleHolds, onRuleOf, standsAt, supported, treeRefuses, type OnRule } from './constructions';
 import { BRIDGE_MAX, BUILD_BASE_TICKS, BUILD_WAIT_TICKS, BRIDGE_CRUSH_DAMAGE, DOOR_MODES, GATE_SEARCH_LIMIT, HATCH_MODES, HEARTH_MOVE_MIN, LINK_WORK_TICKS, MADE_UP_REST_PERCENT, STONE_WORKSHOP_TICKS_PERCENT, WAGON_CAPACITY, WELL_DEPTH } from './constants';
-import { ALERT_LOCK_GRACE_TICKS, ALERT_OUTSIDE_CLEAR_TICKS } from '@systems/defense/constants';
+import { ALERT_FOE_STEPS, ALERT_LOCK_GRACE_TICKS, ALERT_OUTSIDE_CLEAR_TICKS } from '@systems/defense/constants';
 
 export interface BuildingRow {
   readonly id: string;
@@ -2073,17 +2075,19 @@ export class BuildingStore {
     // alert, keeps its lock as the alert's (to `calm`); one whose lock still waits on its doorway takes
     // the alert's when the doorway is clear. It has no grace to wait: nobody was let through it.
     const keepsLock = isHearth && b.mode === 'locked';
+    // A mode set anew owes nothing to a foe who was at the door (§ Hearth alert retreat, A foe at the door).
+    const { gaveUp: _gaveUp, ...was } = b.settings;
     const settings = mode === 'lock_on_alert' && keepsLock
-      ? { ...b.settings, alertAt: null, outsideClearSince: null, alertLocked: tag === 'hatch' || b.settings['lockHeld'] === true, lockHeld: false }
+      ? { ...was, alertAt: null, outsideClearSince: null, alertLocked: tag === 'hatch' || b.settings['lockHeld'] === true, lockHeld: false }
       : mode === 'lock_on_alert'
       ? {
-          ...b.settings,
+          ...was,
           alertAt: isHearth ? this.host.tick() : null,
-          outsideClearSince: isHearth && !this.civilianOutsideDoor(b) ? this.host.tick() : null,
+          outsideClearSince: isHearth && this.outsideDoor(b, false).length === 0 ? this.host.tick() : null,
           alertLocked: false,
           lockHeld: false,
         }
-      : { ...b.settings, alertAt: null, outsideClearSince: null, alertLocked: false, lockHeld: tag === 'door' && mode === 'locked' && !this.occupied(b) };
+      : { ...was, alertAt: null, outsideClearSince: null, alertLocked: false, lockHeld: tag === 'door' && mode === 'locked' && !this.occupied(b) };
     this.write(id as EntityId, { mode, settings });
     // "locking a door dirties its chunk" (22 § Connectivity).
     for (const t of b.footprint) this.map.markChunkDirty(t, true, true);
@@ -2273,11 +2277,13 @@ export class BuildingStore {
         continue;
       }
       const keep = wasLocked && isHearth;
+      const { gaveUp, ...was } = b.settings;
       if (wasLocked && alert === 'calm') cleared.push(id);
-      const outside = isHearth ? this.civilianOutsideDoor(b) : false;
+      const outside = isHearth && this.outsideDoor(b, false).length > 0;
       this.write(id, {
         settings: {
-          ...b.settings,
+          ...was,
+          ...(keep && gaveUp === true ? { gaveUp } : {}),
           alertAt: isHearth ? this.host.tick() : null,
           outsideClearSince: isHearth && !outside ? this.host.tick() : null,
           alertLocked: keep,
@@ -2346,19 +2352,56 @@ export class BuildingStore {
     for (const id of this.all()) {
       const b = this.get(id) as Building;
       if (b.mode !== 'lock_on_alert' || b.state !== 'built' || b.settings['alertLocked'] === true) continue;
-      const outside = this.civilianOutsideDoor(b);
+      const outside = this.outsideDoor(b, false).length > 0;
       const clearSince = outside ? null : (typeof b.settings['outsideClearSince'] === 'number' ? b.settings['outsideClearSince'] : this.host.tick());
       this.write(id, { settings: { ...b.settings, outsideClearSince: clearSince } });
       const updated = this.get(id) as Building;
-      if (this.alertLockDue(updated)) {
-        this.write(id, { settings: { ...updated.settings, alertLocked: true } });
+      const due = this.alertLockDue(updated);
+      const foes = due || !outside ? null : this.foeAtDoor(updated);
+      if (due || (foes !== null && (this.isHatch(updated) || !this.occupied(updated)))) {
+        const left = foes === null ? [] : this.outsideDoor(updated, true);
+        this.write(id, { settings: { ...updated.settings, alertLocked: true, ...(foes === null ? {} : { gaveUp: true }) } });
         for (const tile of b.footprint) this.map.markChunkDirty(tile, true, true);
         this.host.emit({ type: 'BuildingStateChanged', id, state: 'locked' });
+        if (foes !== null) this.host.emit({ type: 'AlertDoorGaveUp', id, tile: b.origin, foes: foes.foes, steps: foes.steps, outside: left });
         locking = true;
       }
     }
     // The connectivity labels take a lock into account at the end of its tick: judge the next time.
     if (!locking) this.noteShutOut();
+  }
+
+  /** The tiles of the outer side of one of the alert's doors, one step from it: those the search found, else those the rules for a door it does not decide leave. */
+  private outerTiles(door: Building): readonly TileIndex[] {
+    const gate = this.alertGateSides(door)?.gates.get(door.origin);
+    if (gate !== undefined) return gate.outer;
+    const ends = this.gateEnds(door);
+    if (ends === null) return this.map.neighbors(door.origin).filter((t) => this.map.hasFlag(t, TileFlag.Outdoor));
+    const inner = this.fallbackInner(door);
+    return inner.length === 0 ? [] : ends.filter((t) => t >= 0 && !inner.includes(t));
+  }
+
+  /**
+   * 19 § Hearth alert retreat, *A foe at the door*: the foes for whom a door stops waiting, or null. One on his feet has `ALERT_FOE_STEPS`
+   * steps or fewer to it, and fewer than every dwarf it waits for who comes on his own feet or in a comrade's arms.
+   */
+  private foeAtDoor(door: Building): FoesAtDoor | null {
+    const { entities, searchSteps } = this.host;
+    const foes = searchSteps === undefined ? null : foesAbout(entities, this.map, door.origin, ALERT_FOE_STEPS);
+    if (foes === null) return null;
+    const waited = new Set(this.outsideDoor(door, true).filter((id) => !isSenseless(entities, id)).map((id) => {
+      const p = entities.get(id, C.Position) as { x: number; y: number; z: number };
+      return this.map.index(p.x, p.y, p.z);
+    }));
+    return this.foesBy(door, foes, waited, ALERT_FOE_STEPS);
+  }
+
+  /** {@link foesAtDoor} for a door as the alert's doors stand in {@link alertGateSides}' last search. */
+  private foesBy(door: Building, foes: ReadonlyMap<TileIndex, number>, waited: ReadonlySet<TileIndex>, within: number): FoesAtDoor | null {
+    const outer = this.outerTiles(door);
+    const memo = this.gateMemo;
+    return foesAtDoor(this.isHatch(door) ? -1 : door.origin, outer, memo?.shut ?? new Set(door.footprint), foes, waited,
+      (i) => this.host.walkable(i), this.stepsPast(memo?.lids ?? new Set()), within);
   }
 
   /**
@@ -2582,7 +2625,7 @@ export class BuildingStore {
   }
 
   /**
-   * A fortress dwarf stands outside the door (19 § Hearth alert retreat). A corridor door's outside, with a hearth,
+   * The fortress dwarves outside the door (19 § Hearth alert retreat), or with `all` false the first of them. A corridor door's outside, with a hearth,
    * is what the hearth does not reach with the alert's doors shut ({@link alertGateSides}; an airlock's inner door
    * counts its vestibule): a dwarf there, on any level, in the walker region of the door's outer side as the labels
    * stand, or in its doorway, holds it, but not one behind another of those doors, as a soldier at his post in the
@@ -2593,11 +2636,16 @@ export class BuildingStore {
    * A hatch's sides are what lies over it and under it; where the search does not decide it, every dwarf on the
    * levels of its outer side holds it ({@link hatchInward}).
    */
-  private civilianOutsideDoor(door: Building): boolean {
+  private outsideDoor(door: Building, all: boolean): EntityId[] {
     const map = this.map;
     const tile = door.origin;
     const entities = this.host.entities;
     const holds = (id: EntityId): boolean => entities.get(id, C.Creature)?.faction === 'fortress' && !entities.has(id, C.Tame) && !isBodiless(entities, id);
+    const those = (ids: readonly EntityId[], outside: (id: EntityId) => boolean): EntityId[] => {
+      if (all) return ids.filter(outside);
+      const one = ids.find(outside);
+      return one === undefined ? [] : [one];
+    };
     const hatch = this.isHatch(door);
     const axis = hatch ? null : corridorAxis(map, tile);
     if (hatch || axis !== null) {
@@ -2606,7 +2654,7 @@ export class BuildingStore {
       if (sides !== undefined && gate !== undefined) {
         const regionOf = this.host.regionOf;
         const outer = regionOf === undefined ? [0] : gate.outer.map(regionOf);
-        return entities.with(C.Creature, C.Position).some((id) => {
+        return those(entities.with(C.Creature, C.Position), (id) => {
           const pos = entities.get(id, C.Position);
           if (pos === undefined || !holds(id)) return false;
           const at = map.index(pos.x, pos.y, pos.z);
@@ -2621,7 +2669,7 @@ export class BuildingStore {
       }
       if (axis === null) {
         const inward = this.hatchInward(door);
-        return inward !== 0 && entities.with(C.Creature, C.Position).some((id) => {
+        return inward === 0 ? [] : those(entities.with(C.Creature, C.Position), (id) => {
           const pos = entities.get(id, C.Position);
           return pos !== undefined && holds(id) && (pos.z >= map.zOf(tile) ? 1 : -1) !== inward;
         });
@@ -2630,7 +2678,7 @@ export class BuildingStore {
       const inward = fallbackInwardSign(map, tile, axis, hearth === undefined ? null : hearth.origin);
       if (inward !== 0) {
         const at = axis === 'x' ? map.xOf(tile) : map.yOf(tile);
-        return entities.with(C.Creature, C.Position).some((id) => {
+        return those(entities.with(C.Creature, C.Position), (id) => {
           const pos = entities.get(id, C.Position);
           if (pos === undefined || !holds(id) || pos.z !== map.zOf(tile)) return false;
           const coord = axis === 'x' ? pos.x : pos.y;
@@ -2638,7 +2686,7 @@ export class BuildingStore {
         });
       }
     }
-    return map.neighbors(tile).some((next) => map.hasFlag(next, TileFlag.Outdoor) && this.host.creaturesAt(next).some(holds));
+    return those(map.neighbors(tile).flatMap((next) => (map.hasFlag(next, TileFlag.Outdoor) ? this.host.creaturesAt(next) : [])), holds);
   }
 
   /** Whether a well has water within `WELL_DEPTH` below (14: "`working` when water is present"). */

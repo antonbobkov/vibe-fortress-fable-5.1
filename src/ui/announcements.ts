@@ -105,7 +105,7 @@ import { foodFor, foodGone } from './larder-days';
 import type { CutOff } from './cut-off';
 import type { NoWayHome } from './way-home';
 import type { PostCutOff } from './post-cut-off';
-import { shutBeforeHome, type ShutOut } from './shut-out';
+import { shutBeforeHome, type DoorGaveUp, type ShutOut } from './shut-out';
 import { huntAmmo } from './hunt-ammo';
 import { isRisenDwarf } from './creature-name';
 import { wentAstray } from '@systems/combat/factions';
@@ -2790,7 +2790,7 @@ export class AnnouncementLog {
    * Stormfist are shut outside, at (52,40,z32) and near: open a way in for them." Its focus and its
    * subject are the first. With one of them wounded it is a danger line (T-1732).
    */
-  shutOutAlert(readers: ReaderSet, shut: ShutOut, tick: number): Announced | null {
+  shutOutAlert(readers: ReaderSet, shut: ShutOut, tick: number, gaveUp: DoorGaveUp | null = null): Announced | null {
     const first = shut.ids[0];
     const at = first === undefined ? undefined : readers.entities.get(first, C.Position);
     if (first === undefined || at === undefined) return null;
@@ -2800,9 +2800,29 @@ export class AnnouncementLog {
     const key = shut.wounded === true ? (shut.ids.length === 1 ? 'announce.shut_out.wounded' : 'announce.shut_out.wounded_all') : shut.ids.length === 1 ? 'announce.shut_out.one' : shut.near ? 'announce.shut_out.near' : 'announce.shut_out.apart';
     const focus = readers.map.index(at.x, at.y, at.z);
     const severity = shut.bleeds === true ? 'danger' : 'alert';
-    const line = this.append(severity, s.get(key, { names: listText(s, names, 'and'), x: at.x, y: at.y, z: at.z, open }), tick, focus, undefined, key);
+    const said = s.get(key, { names: listText(s, names, 'and'), x: at.x, y: at.y, z: at.z, open });
+    const text = gaveUp === null ? said : this.gaveUpText(readers, gaveUp, said);
+    const line = this.append(severity, text, tick, focus, undefined, key);
     line.subject = first;
     return { line, severity, focus };
+  }
+
+  /** The same section, A door that stopped waiting: why it shut, before who is outside. */
+  private gaveUpText(readers: ReaderSet, { id, foes, steps }: DoorGaveUp, rest: string): string {
+    return this.strings.get('announce.door_gave_up', { what: buildingName({ readers, registry: this.registry }, id), n: foes, steps, rest });
+  }
+
+  /** The same, with nobody outside but those the line above does not name, soldiers on duty: "Door #2 has shut: 3 foes were within 6 steps of it. Orm Brightborn is still outside, at (47,42,z28): [m] [1] opens it." */
+  doorGaveUpAlert(readers: ReaderSet, gaveUp: DoorGaveUp, tick: number): Announced | null {
+    const ids = gaveUp.outside.filter((id) => readers.entities.alive(id) && readers.entities.has(id, C.Position));
+    const at = ids[0] === undefined ? undefined : readers.entities.get(ids[0], C.Position);
+    if (at === undefined) return null;
+    const s = this.strings;
+    const rest = s.get(ids.length === 1 ? 'announce.door_gave_up.one' : 'announce.door_gave_up.many', { names: listText(s, this.shutNames(readers, ids), 'and'), x: at.x, y: at.y, z: at.z });
+    const focus = readers.map.index(at.x, at.y, at.z);
+    const line = this.append('alert', this.gaveUpText(readers, gaveUp, rest), tick, focus, undefined, 'announce.door_gave_up');
+    line.subject = ids[0] as EntityId;
+    return { line, severity: 'alert', focus };
   }
 
   /**

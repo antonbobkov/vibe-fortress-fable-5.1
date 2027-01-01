@@ -179,7 +179,7 @@ describe('U-05 the building panel (M4)', () => {
     // Play-test 76: under the Hearth alert it said so still, for the six hours it stood open and the goblins walked in.
     f.w.submit({ type: 'SetAlert', level: 'hearth' });
     f.w.step(1);
-    expect(panel(f).text.replace(/\s+/g, ' ')).toContain('Still open: it waits for dwarves outside, up to 8 hours. Locked shuts it now.');
+    expect(panel(f).text.replace(/\s+/g, ' ')).toContain('Still open: it waits for dwarves outside, up to 8 hours, or until a foe is nearer than they are. Locked shuts it now.');
     f.w.submit({ type: 'SetAlert', level: 'calm' });
     f.w.step(1);
     // By mouse.
