@@ -593,10 +593,9 @@ function safeOfDanger(ctx: TickContext, avoidTile: TileIndex, id: EntityId = 0):
 
 /** § Behavior selection step 2: whether the `hearth` alert holds the dwarf, a civilian, in a shelter it has. */
 function sheltersNow(ctx: TickContext, id: EntityId): boolean {
-  if (!ctx.readers.has('16') || !ctx.readers.has('19')) return false;
+  if (!ctx.readers.has('10') || !ctx.readers.has('16') || !ctx.readers.has('19')) return false;
   const combat = ctx.readers.of<CombatReader>('16');
-  return combat.alert() === 'hearth' && !combat.onDuty(id) && !walksToHospital(ctx, id) &&
-    ctx.readers.of<{ retreatTile(id: EntityId): TileIndex }>('19').retreatTile(id) >= 0;
+  return combat.alert() === 'hearth' && !combat.onDuty(id) && !walksToHospital(ctx, id) && !ctx.readers.of<{ isUnsheltered(id: EntityId): boolean }>('10').isUnsheltered(id);
 }
 
 /**
