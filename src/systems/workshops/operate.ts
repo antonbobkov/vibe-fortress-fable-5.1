@@ -545,12 +545,14 @@ export class WorkshopOperator {
   /**
    * `12` § Studies, A thing first: of a study whose trial takes rune vials, the recipe of the first `once` order for a
    * thing at this workshop that takes them too, is no less urgent, and runs or wants for nothing but the vials; else null.
+   * What lies out of the workshop's reach it wants for: a study would wait for a thing that nobody can make.
    */
   private thingFirst(trial: RecipeRow, order: WorkOrder, id: EntityId, ws: Workshop): RecipeRow | null {
     const items = this.ctx.registry.table<ItemRow>('items');
     const vials = (of: RecipeRow): RecipeRow['inputs'][number] | undefined => of.inputs.find((input) => items.byId(input.match)?.tags?.includes(VIAL_TAG) === true);
     if (vials(trial) === undefined) return null;
     const board = this.ctx.world.services.jobs as JobBoard;
+    const from = this.workTile(this.ctx.world.entities.get(id, C.Building) as Building);
     for (const other of [...ws.orders, ...this.globalOrders]) {
       const recipe = this.recipe(other.recipe);
       if (recipe === undefined || recipe.study !== undefined || other.mode !== 'once' || other.priority > order.priority) continue;
@@ -561,7 +563,7 @@ export class WorkshopOperator {
       if (lack !== null && lack !== `waiting for ${wanted.match}`) continue;
       const rest = recipe.inputs.every((input) => {
         const filter = input === wanted ? undefined : this.inputFilter(recipe, input, other);
-        return filter === undefined || (filter !== null && this.items.countAvailable(filter) >= input.count);
+        return filter === undefined || (filter !== null && this.items.countAvailable(filter) >= input.count && this.unitsInReach(filter, input.count, from) >= input.count);
       });
       if (rest) return recipe;
     }
@@ -595,9 +597,7 @@ export class WorkshopOperator {
     }
     if (recipe.container) needs.push({ filter: { emptyContainer: recipe.container }, count: 1, name: recipe.container });
     for (const need of needs) {
-      let units = 0;
-      for (const item of this.items.findItems(need.filter, need.count, from, 'walker', { reservable: true })) units += this.items.get(item)?.count ?? 1;
-      if (units >= need.count) continue;
+      if (this.unitsInReach(need.filter, need.count, from) >= need.count) continue;
       const input = this.unreached(need.filter, from) ?? need.name;
       const ws = this.workshop(id) as Workshop;
       const known = ws.outOfReach?.some((entry) => sameKind(entry, recipe.id, order)) === true;
@@ -612,6 +612,11 @@ export class WorkshopOperator {
       return input;
     }
     return null;
+  }
+
+  /** The units of the `count` items a filter finds within reach of `from`. */
+  private unitsInReach(filter: ItemFilter, count: number, from: TileIndex): number {
+    return this.items.findItems(filter, count, from, 'walker', { reservable: true }).reduce((sum, item) => sum + (this.items.get(item)?.count ?? 1), 0);
   }
 
   /**

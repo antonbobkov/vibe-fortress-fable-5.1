@@ -4167,7 +4167,10 @@ export class FortressScreen implements Screen {
     const marked = tilesOf(['Designate', 'DesignateHarvest']);
     const cleared = marksOn(this.ctx, tilesOf(['UndoDesignation']));
     const traffic = tilesOf(['SetTraffic']);
-    if (marked.length > 0) this.history.add({ kind: 'marks', name, tiles: marked, tick });
+    if (marked.length > 0) {
+      const over = marksOn(this.ctx, marked);
+      this.history.add({ kind: 'marks', name, tiles: marked, tick, ...(over.length > 0 ? { over } : {}) });
+    }
     if (cleared.length > 0) this.history.add({ kind: 'cleared', marks: cleared });
     if (traffic.length > 0) this.history.add({ kind: 'traffic', name, were: trafficOn(this.ctx, traffic) });
     for (const c of commands) this.host.submit(c);

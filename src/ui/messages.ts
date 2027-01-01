@@ -56,6 +56,7 @@ import { otherBedsFor } from './other-beds';
 import { bridgeBlocking, joinedToHall } from './bridge-landing';
 import { type Barrier, barriersTo } from './no-way';
 import { BUILD_MAGMA_NAMED } from './constants';
+import { canMakeOf } from './order-materials';
 import { unheld, wordsOf, wrapHang } from './widgets/label';
 
 /** Parts in a line: "a, b and c" (`ui.list.and`) or "a, b or c" (`ui.list.or`); one part alone, '' for none. */
@@ -1192,22 +1193,24 @@ export function stoneOrders(env: MessageEnv): string {
  * stone); `where` names them as {@link whereMade} does, `count` says how many there are. For stone
  * or blocks, when none of them is built and the stock cannot build one, `advice` says where the
  * rock is ({@link stoneAdvice}) and `where` is empty. Asked for in one `material` that a recipe gives
- * of its own (glass: the kiln), only the workshops of such recipes are named.
+ * of its own (glass: the kiln), only the workshops of such recipes are named; of what is to be `made` of one, only those that
+ * work it (an iron door: the forge).
  */
-export function sourceOf(env: MessageEnv, itemIds: readonly string[], material?: string): { where: string; count: number; advice: string } {
+export function sourceOf(env: MessageEnv, itemIds: readonly string[], material?: string, made?: string): { where: string; count: number; advice: string } {
   const b = buildingsOf(env.readers);
   const items = env.registry.table<{ id: string; category?: string }>('items');
   const buildingRows = env.registry.table<BuildingInputsRow>('buildings');
-  const recipes = env.registry.table<RecipeRow>('recipes');
+  const recipes = env.registry.table<WorkshopRecipe>('recipes');
   const wanted = new Set(itemIds);
   const makers = new Set<string>();
   const own = new Set<string>();
   for (const id of recipes.ids()) {
     const recipe = recipes.byId(id);
     if (recipe === undefined) continue;
-    if (recipe.outputs.some((o) => wanted.has(o.item))) makers.add(recipe.workshop);
+    if (recipe.outputs.some((o) => wanted.has(o.item) && (made === undefined || canMakeOf(env.registry, recipe, o.item, made)))) makers.add(recipe.workshop);
     if (material !== undefined && recipe.outputs.some((o) => wanted.has(o.item) && 'fixed' in o.material && o.material.fixed === material)) own.add(recipe.workshop);
   }
+  if (made !== undefined && makers.size === 0) return sourceOf(env, itemIds, material);
   if (own.size > 0) return { where: workshopList(env.registry, Array.from(own), env.strings, env.readers, itemIds), count: own.size, advice: '' };
   const wantedTypes = new Set(itemIds.filter((id) => items.has(id)).map((id) => items.index(id)));
   const takes = (row: BuildingInputsRow): boolean =>
@@ -1749,7 +1752,9 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): JobBlockText {
         needs: s.get('ui.jobs.reason.needs', { what: what.replace(/^1 /, '') }),
         get long(): string {
           if (filter['occupied'] === true) return s.get('ui.block.advice', { text, advice: s.get('ui.advice.caged_creature') });
-          const source = sourceOf(env, filterItemIds(env.registry, filter));
+          // Of a material asked for by name, only who works it: a forge makes the iron door.
+          const asked = typeof filter['materialId'] === 'number' ? env.registry.table<{ id: string }>('materials').byIndex(filter['materialId'])?.id : undefined;
+          const source = sourceOf(env, filterItemIds(env.registry, filter), undefined, asked);
           const made = source.advice !== '' ? s.get('ui.block.advice', { text, advice: source.advice })
             : source.where === '' ? text : s.get('ui.block.order_at', { text, where: source.where });
           // 14 § Zones, Another kind of bed: one is to be made, and others lie in stock.

@@ -744,8 +744,10 @@ export class BuildingPanel {
     const material = ctx.registry.table<{ id: string; name: string }>('materials').byIndex(view.material)?.name ?? '';
     const doomed = view.settings['deconstruct'] === true;
     const state = s.get(doomed ? 'ui.building.state.doomed' : view.settings['cold'] !== undefined ? 'ui.building.state.cold' : `ui.building.state.${view.state}`);
+    // A floodgate has no list of modes: whether it is open stands after what it is.
+    const gate = tags.includes('floodgate') && view.state === 'built' ? s.get(`ui.building.state.${reader.mechanismState(this.id)}`) : '';
     out.push({ id: 'title', text: name, tone: 'value', icon: buildingIcon(ctx.registry, view.typeId) });
-    out.push({ id: 'state', text: material === '' ? state : `${capitalize(material)} · ${state}`, tone: view.state === 'built' && !doomed ? 'text' : 'alert' });
+    out.push({ id: 'state', text: [capitalize(material), state, gate].filter((part) => part !== '').join(' · '), tone: view.state === 'built' && !doomed ? 'text' : 'alert' });
     if (view.state === 'ruined') {
       // 14 § Carry the hearth: the old hearth after the fire has gone, or the new one before it has come.
       const cold = view.settings['cold'];

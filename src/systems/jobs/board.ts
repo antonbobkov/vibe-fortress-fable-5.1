@@ -1226,14 +1226,13 @@ export class JobBoard implements JobsApi, JobSink {
   }
 
   /** Whether the units an input still needs are found from `from`, as a blocked job's retry searches (labels only, nothing reserved), on the tiles `clear` allows. */
-  private inputFound(job: Job, input: JobInput, from: TileIndex, clear: ((tile: TileIndex) => boolean) | null = null): boolean {
+  private inputFound(job: Job, input: JobInput, from: TileIndex, clear: ((tile: TileIndex) => boolean) | null = null, filter: ItemFilter = this.askedFor(job, input)): boolean {
     const units = job.data['inputUnits'] === true && input.wholeItem !== true;
     const count = (id: EntityId): number => (units ? (this.items.countOf?.(id) ?? 1) : 1);
     const needed = this.inputNeeded(job, input);
     if (needed <= 0) return true;
     if (from < 0) return false;
     if (this.inputUnbounded(job, input)) return false;
-    const filter = this.askedFor(job, input);
     // T-1433: whether the search finds the units depends on where it starts only through the label and the pocket (it
     // takes every item it accepts before it fails, and accepts by those): within a retry pass, which moves nothing, the
     // retries of one input from one region search once.
@@ -1259,8 +1258,12 @@ export class JobBoard implements JobsApi, JobSink {
 
   /** What an input is searched for with: its filter, without what it has already; and of any material, without what is left to the builds that name theirs. */
   private askedFor(job: Job, input: JobInput): ItemFilter {
-    const filter = { ...input.filter, excludeIds: [...(input.filter.excludeIds ?? []), ...input.reserved, ...input.delivered] };
+    const filter = this.stillAsked(input);
     return this.ofAnyMaterial(job, input) ? this.leaveToNamed(job, filter) : filter;
+  }
+
+  private stillAsked(input: JobInput): ItemFilter {
+    return { ...input.filter, excludeIds: [...(input.filter.excludeIds ?? []), ...input.reserved, ...input.delivered] };
   }
 
   /**
@@ -1272,21 +1275,24 @@ export class JobBoard implements JobsApi, JobSink {
     if (this.items.asksForPiece?.(filter) !== true) return filter;
     const pieces: EntityId[] = [];
     const owed = new Map<string, { readonly types: readonly number[]; readonly materialId: number; units: number }>();
+    const leave = ({ itemId, materialId, types }: ItemFilter, units: number): void => {
+      if (units <= 0 || types?.some((t) => filter.types?.includes(t)) !== true) return;
+      if (itemId !== undefined) pieces.push(itemId);
+      else if (materialId !== undefined) {
+        const key = `${materialId}|${types.join()}`;
+        const known = owed.get(key);
+        if (known === undefined) owed.set(key, { types, materialId, units });
+        else known.units += units;
+      }
+    };
+    // Those that wait for a tree to be felled have no job yet.
+    const unready = this.readers.has('14') ? this.readers.of<{ unreadyInputs?(): readonly { filter: ItemFilter; count: number }[] }>('14').unreadyInputs?.() ?? [] : [];
+    for (const input of unready) leave(input.filter, input.count);
     for (const id of this.ids) {
       const other = this.jobs.get(id) as Job;
       if (id === job.id || this.typeId(other) !== 'build' || (other.state === 'blocked' && other.blockedReason === 'unreachable')) continue;
       for (const input of other.inputs) {
-        const { itemId, materialId, types } = input.filter;
-        if ((itemId === undefined && materialId === undefined) || types?.some((t) => filter.types?.includes(t)) !== true) continue;
-        const units = this.inputNeeded(other, input);
-        if (units <= 0) continue;
-        if (itemId !== undefined) pieces.push(itemId);
-        else if (materialId !== undefined) {
-          const key = `${materialId}|${types.join()}`;
-          const known = owed.get(key);
-          if (known === undefined) owed.set(key, { types, materialId, units });
-          else known.units += units;
-        }
+        if (input.filter.itemId !== undefined || input.filter.materialId !== undefined) leave(input.filter, this.inputNeeded(other, input));
       }
     }
     const materials = Array.from(owed.values()).filter((o) => (this.items.reservableUnits?.({ types: o.types.slice(), materialId: o.materialId }) ?? Number.POSITIVE_INFINITY) <= o.units).map((o) => o.materialId);
@@ -1296,8 +1302,12 @@ export class JobBoard implements JobsApi, JobSink {
 
   /** `jobs.leftToNamed(id)`: whether a build of any material waits only because what is there is left to builds that name it. */
   leftToNamed(job: Job): boolean {
-    return job.inputs.some((input) => this.ofAnyMaterial(job, input) && !this.inputUnbounded(job, input) && this.inputNeeded(job, input) > 0 &&
-      !this.inputFound(job, input, this.retryOrigin(job)) && this.leaveToNamed(job, input.filter) !== input.filter);
+    return job.inputs.some((input) => {
+      if (!this.ofAnyMaterial(job, input) || this.inputUnbounded(job, input) || this.inputNeeded(job, input) <= 0) return false;
+      const from = this.retryOrigin(job);
+      // But for the named builds it would have its piece: one that lies out of reach is left to nobody.
+      return !this.inputFound(job, input, from) && this.inputFound(job, input, from, null, this.stillAsked(input));
+    });
   }
 
   /** The units (or items) of an input a job still needs: its count less what is delivered and what is reserved. */

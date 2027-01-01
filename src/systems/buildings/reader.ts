@@ -18,6 +18,7 @@ import type { BurialStore, MemorialDead, MemorialSoon, RemainsOrder, SlabCut, St
 import type { TombKeeper, TombShortfall } from './tombs';
 import type { Remembered, RememberedStore } from './remembered';
 import type { RoomPlan, RoomPlans } from './room-plans';
+import type { ItemFilter } from '@systems/items/search';
 
 export interface BuildingView extends Building {
   readonly id: EntityId;
@@ -142,6 +143,8 @@ export interface BuildingsReader {
   cageOccupant(id: EntityId): EntityId;
   /** The cage items that planned Cages were ordered with, each by its creature (14 § Cages). */
   pledgedCages(): readonly EntityId[];
+  /** What the planned builds without a job yet, their trees still to fell, are to be made of, where they name the piece or its material (§ Placement 2). */
+  unreadyInputs(): readonly { readonly filter: ItemFilter; readonly count: number }[];
   /** The tile a building's container contents lie on (the wagon), or -1. */
   holderTile(id: EntityId): TileIndex;
   /** The wagon, or 0. */
@@ -374,6 +377,7 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
     ancestorTier: () => remembered?.ancestorTier() ?? null,
     cageOccupant: (id) => (buildings.get(id)?.settings['occupantId'] as number | undefined) ?? 0,
     pledgedCages: () => buildings.pledgedCages(),
+    unreadyInputs: () => buildings.unreadyInputs(),
     holderTile: (id) => buildings.holderTile(id),
     wagon: () => buildings.byType('wagon')[0] ?? 0,
     ghost: (typeId, origin, orientation, width, height, planned, material) => buildings.ghost(typeId, origin, orientation, width, height, planned, material),

@@ -47,7 +47,7 @@ Two years and three quarters in ASCII alone ([the report](../../reports/audits/2
 | `♣` | trees to be cut | bramble bushes; maple and oak have it too, and the legend gives a shrub as `"` |
 | nothing at all | open ground | a stair under a load of earth |
 | `☼` on each engraved tile | the same picture | each has a picture of its own, which Look tells; the hearth has the sign as well |
-| `▒` in slate | a cliff | the frozen sea ([T-NEW](T-1932-ascii-snow-ice-and-questions.md)) |
+| `▒` in slate | a cliff | the frozen sea ([T-1932](T-1932-ascii-snow-ice-and-questions.md)) |
 
 Points 1 to 4 did not trouble me here: the land has no old battlefield, and nobody bore an artifact. New for the pick: **a closed door with a sign of its own on a smooth floor**, for instance the floor's `+` a step darker, or a door on a ground of its wood or stone. A stair should lie above loose earth.
 
