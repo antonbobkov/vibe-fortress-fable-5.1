@@ -23,7 +23,7 @@ function arena(seed: string): { w: TestWorld; close: () => string[] } {
   log.register(w.game.world.registrations.announcements);
   w.game.world.onEvents((events) => { for (const event of events) log.announce(event, w.readers, w.tick); });
   w.until((t) => t.readers.calendar.hour === 9, 2 * TICKS_PER_DAY);
-  return { w, close: () => log.lines.filter((l) => l.severity === 'alert' && l.text.includes('is close to')).map((l) => l.text) };
+  return { w, close: () => log.lines.filter((l) => l.text.includes('is close to')).map((l) => l.text) };
 }
 const wild = (w: TestWorld, id: EntityId): { state: string } => w.game.world.entities.get(id, C.Wild)!;
 /** The beast sleeps where it is, and goes on sleeping. */

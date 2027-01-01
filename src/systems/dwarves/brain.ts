@@ -1207,8 +1207,9 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     // below their marks, or with none takes a turn off its post (`reliefTurn`), and comes back to a
     // new watch; one that left its post for a need starts a new watch on its return.
     const ordered = onWatch(ctx, id, alert);
-    // T-1599: at Calm a kill order holds a soldier from when it sets out; hungry or thirsty, it eats and drinks first.
-    if (ordered && alert === 'calm' && b.watchSince === undefined && n !== undefined && !hasHostileInSight(ctx, id)) {
+    // T-1599: at Calm a kill order holds a soldier from when it sets out; hungry or thirsty, it eats and drinks first, but when a beast is at one of ours.
+    const first = combat?.squadOf(id)?.orders[0];
+    if (ordered && !(first?.kind === 'kill' && first.unasked === true) && alert === 'calm' && b.watchSince === undefined && n !== undefined && !hasHostileInSight(ctx, id)) {
       for (const want of wants) {
         if ((want === 'hunger' || want === 'thirst') && host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), safeTarget)) {
           host.setCombatTarget(id, 0);

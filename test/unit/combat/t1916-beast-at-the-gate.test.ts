@@ -82,6 +82,15 @@ describe('T-1916 a beast at one of ours', () => {
     expect(f.squad().members.some((m) => Math.abs(f.x(m) - POST) <= 3)).toBe(true);
   });
 
+  it.each([1, 2])('nobody of it eats first, for a pack of %i either', (pack) => {
+    const f = yard('hungry', { before: (w) => { w.zone('stockpile', [w.index(20, ROW, Z)]); w.spawnItem('easy_meal', 'dimcap', w.index(20, ROW, Z), 20); } });
+    for (let k = 0; k < pack; k += 1) f.attack('wolf', 57 + k);
+    f.w.until(() => f.squad().orders.length === pack, 6);
+    for (const m of f.squad().members) f.w.setNeed(m, 'hunger', 60);
+    f.w.step(4);
+    expect(f.squad().members.map((m) => f.ent.get(m, C.Brain)?.behavior)).toEqual(['duty', 'duty', 'duty', 'duty']);
+  });
+
   it('of two squads the nearest goes, and the other stays', () => {
     const f = yard('nearest', { squads: [POST, 40] });
     f.attack();
