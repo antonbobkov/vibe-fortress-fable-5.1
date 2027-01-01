@@ -8,3 +8,18 @@ The twelve usual halls, nine years each, on `4e8321d8c` (the mend) and on its pa
 - **In the halls that part,** the jobs found "unreachable with a path" must be fewer, all together, and the jobs done no fewer. The dead are given with their interval and decide only if it lies wholly above zero.
 - **The hall of the finding** (`bot:three-years-p1-2:1:9` on `a7c859800`, which ended in `db92e366dcec6b54`) is played again with the mend laid on that code: the 250 jobs must be gone from days 957 to 980.
 - **The tick** may not be slower in a hall with no forbidden tile, and by no more than a tenth of a millisecond on average in one with some.
+
+## The twelve halls, and what they left open (run 53116761807)
+
+| | Parent | Mend | Change a hall (middle 95 of 100) |
+|---|---|---|---|
+| Halls that end in the same hash | 7 of 12 | | p2-2, p2-3, p3-2, p4-1 and p4-3 part, in Years 5 to 9 |
+| Jobs "unreachable with a path" | 0 | 0 | nothing to judge by |
+| Dead | 240 | 252 | +1.00 (0.00 to +2.33) |
+| Jobs done | 862,674 | 861,183 | −124 (−805 to +349) |
+
+The bar for the work done was "no fewer", and it is not met: 1,491 jobs fewer, all of them from p3-2, which has 3,308 fewer. The dead lie at the edge of theirs. Single halls swing by more than this through chance, so the run settles neither. Two more are made, and this is written before they are sent:
+
+- **Was there a cut?** The twelve halls once more on the mend, with each cut larger than a pocket written down. The five must have had one before they part, the seven none. A save is kept as a cut begins.
+- **The days after a cut.** Each such save is played on for ten days on both codes with eight rolls of chance, without the script. The mend stands only if the work done is not fewer, by the interval over the saves.
+- **The halls by six paths of chance**, from days before they part: p2-2 from day 780, p2-3 from 450, p3-2 from 630, to the end of Year 9 on both codes, 18 pairs. The mend falls if the interval of the dead lies wholly above zero, or that of the work done wholly below.
