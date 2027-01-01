@@ -124,9 +124,9 @@ export interface InputOptions {
 
 /**
  * Keys the game owns that the browser would act on: scrolling, focus, and `F5` (reload), `F9`, `F12` (24 § Input model).
- * `/` and `'` open Firefox's search in the page, which then has the keyboard.
+ * `/` and `'` open Firefox's search in the page, which then has the keyboard. `Backspace` leaves the page in Safari's engine on a Mac.
  */
-const DEFAULT_SWALLOW = new Set(['←', '→', '↑', '↓', ' ', 'Tab', 'F5', 'F9', 'F12', '/', "'"]);
+const DEFAULT_SWALLOW = new Set(['←', '→', '↑', '↓', ' ', 'Tab', 'F5', 'F9', 'F12', '/', "'", 'Backspace']);
 
 /**
  * Whether the browser's own use of a key is suppressed whatever the keymap says: the keys of

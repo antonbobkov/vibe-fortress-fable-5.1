@@ -49,9 +49,6 @@ export async function inAll<T>(body: (browser: Browser, name: Engine) => Promise
 export async function open(browser: Browser, path: string, options: BrowserContextOptions = {}): Promise<{ page: Page; errors: string[] }> {
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, acceptDownloads: true, ...options });
   const page = await context.newPage();
-  // Listened for from the start: where Playwright has to begin at the moment it waits for one, Chromium now and then
-  // takes the game's asking for a file as called off.
-  page.on('filechooser', () => {});
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
@@ -64,6 +61,9 @@ const screen = (page: Page): Promise<string> => call(page, 'return h.screen();')
 
 /** From the main menu, as a player does it: the Load screen, a file chosen, and its hall opened. */
 export async function importSave(page: Page, file: string | { name: string; mimeType: string; buffer: Buffer }): Promise<void> {
+  // Listened for ahead: where Playwright has to begin at the moment it waits for one, Chromium now and then
+  // takes the game's asking for a file as called off.
+  page.on('filechooser', () => {});
   await expect.poll(() => screen(page), { timeout: 30_000 }).toBe('main_menu');
   await page.locator('canvas#screen').click({ position: { x: 4, y: 4 } });
   await page.keyboard.press('l');

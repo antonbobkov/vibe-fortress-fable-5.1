@@ -149,9 +149,9 @@ describe('T-M0-12 platform: input normalisation', () => {
     const dom = target();
     new InputSource(dom, dom, { onKey: (key) => keys.push(key.key) }).attach();
     const prevented = vi.fn();
-    for (const key of ['/', "'"]) dom.fire('keydown', { key, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, preventDefault: prevented });
-    expect(keys).toEqual(['/', "'"]);
-    expect(prevented).toHaveBeenCalledTimes(2);
+    for (const key of ['/', "'", 'Backspace']) dom.fire('keydown', { key, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, preventDefault: prevented });
+    expect(keys).toEqual(['/', "'", 'Backspace']);
+    expect(prevented).toHaveBeenCalledTimes(3);
   });
 
   it('takes the wheel turned with Shift, which a Mac and WebKit turn sideways, and no swipe to the side', () => {

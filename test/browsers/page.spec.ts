@@ -15,7 +15,7 @@ mkdirSync(OUT, { recursive: true });
 test('the keys a browser takes for itself', async () => {
   test.setTimeout(300_000);
   const seen = await inAll(async (browser) => {
-    const out: Record<string, boolean | null> = {};
+    const out: Record<string, boolean | string | null> = {};
     for (const key of KEYS) {
       const { page } = await open(browser, '?start=flat-test&display=glyphs');
       await page.locator('canvas#screen').click();
@@ -23,7 +23,8 @@ test('the keys a browser takes for itself', async () => {
         window.addEventListener('keydown', (event) => { (window as unknown as { kept: boolean }).kept = event.defaultPrevented; });
       });
       await page.keyboard.press(key);
-      out[key] = await page.evaluate(() => (window as unknown as { kept?: boolean }).kept ?? null);
+      // A key may be the browser's for leaving the page.
+      out[key] = await page.evaluate(() => (window as unknown as { kept?: boolean }).kept ?? null).catch(() => `LEFT THE PAGE for ${page.url()}`);
       await page.context().close();
     }
     return out;
