@@ -19,9 +19,9 @@ In Runehearth that is some 6% of the tick over the five days, and far more while
 
 ## Progress
 
-2027-01-01, branch t-path-faults. A search that looks over all the ground its mover can come to keeps it until something changes where anybody may go (22 § A*, *No way out*). A second search from the same tile fails at once, in the same tick and charged the same nodes, so nothing in the world may differ.
+2027-01-01, branch t-path-faults. A search that looks over all the ground its mover can come to keeps it until something changes where anybody may go on it or beside it (22 § A*, *No way out*). A second search from any tile of it fails at once, in the same tick and charged the same nodes, so nothing in the world may differ.
 
-**What will decide, written before the run.** The 150 old saves of `t-old-saves-probe` for five days on 5cc17c9df and on d0d8eeeeb, twice each:
+**What will decide, written before the run.** The 150 old saves of `t-old-saves-probe` for five days on 5cc17c9df and on this branch, twice each:
 
 - Every hall without forbidden tiles that part something must end in the same hash. One that does not is a fault of the mend.
 - The two halls above look at less than a tenth of the tiles that the failed walks of the beast looked at.

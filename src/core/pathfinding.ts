@@ -827,8 +827,11 @@ interface PathRequest {
   shutIn?: ClosedGround;
 }
 
-/** The ground of a search that found no way: how many tiles it looked at, and a 1 at each of them. */
-interface ClosedGround { readonly nodes: number; readonly reached: Uint8Array }
+/**
+ * The ground of a search that found no way: for which movers (`groundKey`), how many tiles it looked at, a 1 at each of them,
+ * the chunks they and the tiles beside them lie in, and the map's `wayWrites` when those were last seen unchanged.
+ */
+interface ClosedGround { readonly key: string; readonly nodes: number; readonly reached: Uint8Array; readonly chunks: readonly ChunkIndex[]; writes: number }
 
 /** An in-progress A* in a save: the open heap and the touched part of the scratch arrays. */
 export interface PathSearchState {
@@ -926,11 +929,10 @@ export class Pathfinder {
   private memo: EdgeMemo | null = null;
   private memoKey = '';
   /**
-   * `22` § A*, *No way out*: the ground of the last searches that came to its end without the target, by the tile, class
-   * and mover they began with, while nothing changes where anybody may go (`Map3D.wayWrites`). Derived, never saved.
+   * `22` § A*, *No way out*: the ground of the last searches that came to its end without the target, while nothing changes
+   * where anybody may go on it or beside it (`Map3D.chunkWays`), the latest last. Derived, never saved.
    */
-  private readonly closedGround = new Map<string, ClosedGround>();
-  private closedGroundWrites = -1;
+  private readonly closedGround: ClosedGround[] = [];
   private ticks = 0;
   /** Requests settled so far; presentation only (see {@link servedRequests}). */
   private served = 0;
@@ -1254,7 +1256,7 @@ export class Pathfinder {
   private groundKey(r: PathRequest): string | null {
     const m = r.mover;
     if (r.opts.nearest === true || r.far || r.cls === FLIER || (r.cls === 'large' && (m.size ?? 0) >= LARGE_SIZE) || m.zone !== undefined) return null;
-    return `${r.from}|${r.cls}|${m.faction}|${m.magmaSafe}|${m.opensDoors}|${m.tame}|${m.openSky}`;
+    return `${r.cls}|${m.faction}|${m.magmaSafe}|${m.opensDoors}|${m.tame}|${m.openSky}`;
   }
 
   /**
@@ -1263,10 +1265,20 @@ export class Pathfinder {
    * same tick with this or without, after a load too.
    */
   private shutIn(r: PathRequest, budget: number): ClosedGround | undefined {
-    if (this.closedGround.size === 0 || this.closedGroundWrites !== this.map.wayWrites) return undefined;
-    const key = this.groundKey(r);
-    const ground = key === null ? undefined : this.closedGround.get(key);
-    return ground === undefined || ground.nodes >= budget || ground.reached[r.to] === 1 ? undefined : ground;
+    const key = this.closedGround.length === 0 ? null : this.groundKey(r);
+    if (key === null) return undefined;
+    const at = this.closedGround.findIndex((g) => g.key === key && g.reached[r.from] === 1);
+    const ground = this.closedGround[at];
+    if (ground === undefined) return undefined;
+    const { chunkWays, wayWrites } = this.map;
+    if (ground.writes !== wayWrites) {
+      if (ground.chunks.some((c) => (chunkWays[c] as number) > ground.writes)) {
+        this.closedGround.splice(at, 1);
+        return undefined;
+      }
+      ground.writes = wayWrites;
+    }
+    return ground.nodes >= budget || ground.reached[r.to] === 1 ? undefined : ground;
   }
 
   /** The tile nearest the target that the search would have come to, which a save tells of every request. */
@@ -1280,18 +1292,28 @@ export class Pathfinder {
     return { bestNode, bestH };
   }
 
-  /** Keeps the ground of a search that found no way; a small one is as soon looked over again. */
+  /**
+   * Keeps the ground of a search that found no way; a small one is as soon looked over again. Every step but a flier's leads
+   * both ways between two tiles the mover may stand on, so from each tile of the ground a search looks over the same.
+   */
   private keepClosedGround(r: PathRequest, scratch: Scratch): void {
-    const key = r.expanded < CLOSED_GROUND_MIN_NODES ? null : this.groundKey(r);
+    const key = r.expanded < CLOSED_GROUND_MIN_NODES || !this.graph.passable(r.from, r.cls, r.mover) ? null : this.groundKey(r);
     if (key === null) return;
-    if (this.closedGroundWrites !== this.map.wayWrites) this.closedGround.clear();
-    this.closedGroundWrites = this.map.wayWrites;
-    const reached = new Uint8Array(this.map.tileCount);
+    const map = this.map;
+    const reached = new Uint8Array(map.tileCount);
+    const chunks = new Set<ChunkIndex>();
     const { closed, gen } = scratch;
-    for (let i = 0; i < closed.length; i += 1) if (closed[i] === gen) reached[i] = 1;
-    this.closedGround.delete(key);
-    this.closedGround.set(key, { nodes: r.expanded, reached });
-    if (this.closedGround.size > CLOSED_GROUNDS_KEPT) this.closedGround.delete(this.closedGround.keys().next().value as string);
+    for (let i = 0; i < closed.length; i += 1) {
+      if (closed[i] !== gen) continue;
+      reached[i] = 1;
+      // An edge reads nothing farther than one tile from where it begins.
+      for (const dz of [-1, 0, 1]) {
+        for (const dx of [-1, 1]) for (const dy of [-1, 1]) { const t = map.offset(i, dx, dy, dz); if (t >= 0) chunks.add(map.chunkOf(t)); }
+      }
+      chunks.add(map.chunkOf(i));
+    }
+    this.closedGround.push({ key, nodes: r.expanded, reached, chunks: [...chunks], writes: map.wayWrites });
+    if (this.closedGround.length > CLOSED_GROUNDS_KEPT) this.closedGround.shift();
   }
 
   /** The memo of the tile graph's answers for this request's class and mover, begun afresh for another or a new tick. */
