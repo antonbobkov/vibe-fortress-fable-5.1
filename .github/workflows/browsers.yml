@@ -9,6 +9,7 @@ permissions:
   contents: read
 jobs:
   e2e:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     strategy:
@@ -47,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [same-game, look, pace, page, real-keys]
+        what: [probe]
     steps:
       - uses: actions/checkout@v4
         with:

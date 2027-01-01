@@ -88,6 +88,8 @@ export async function importSave(page: Page, file: string | { name: string; mime
 /** The open hall saved with F5 and exported from the Load screen: the file's bytes. The page is at the Load screen after. */
 export async function exportSave(page: Page, path: string): Promise<Buffer> {
   say(page, 'played; to be saved');
+  // The season's own save, made while it was played, is not to be written after this one.
+  await call(page, 'await h.settled();');
   await page.keyboard.press('F5');
   await expect.poll(() => call<string | null>(page, 'await h.settled(); return h.lastSaveId();'), { timeout: 30_000 }).toMatch(/^manual-\d+$/);
   say(page, 'saved');
