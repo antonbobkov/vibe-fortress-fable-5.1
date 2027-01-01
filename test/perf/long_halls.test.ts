@@ -52,6 +52,9 @@ class Watch {
   readonly tradeYears: { given: number; taken: number; trades: number }[] = [];
   /** By year: the jobs done, by kind. */
   readonly jobsYears: Record<string, number>[] = [];
+  /** By year: what was built of what (`type/class/named or any`), and the days builds waited for goods (`type/named, any or left`). */
+  readonly builtYears: Record<string, number>[] = [];
+  readonly waitYears: Record<string, number>[] = [];
   private readonly soldiers = new Map<number, number>();
   private readonly seenJobs = new Set<number>();
   private readonly at = new Map<number, { tile: string; since: number; told: number }>();
@@ -105,6 +108,12 @@ class Watch {
       if (kind === 'dwarf' && e['faction'] === 'fortress') this.deaths.push([dayOf(tick), String(e['cause']), this.hitBy.get(Number(e['id'])) ?? '', tick - (this.soldiers.get(Number(e['id'])) ?? -100) <= 20]);
     } else if (e.type === 'RaidArrived') this.raids.push({ day: dayOf(tick), kind: String(e['kind']), size: Number(e['size']), id: Number(e['partyId']), way: this.wayIn() });
     else if (e.type === 'RaidEnded') { const r = this.raids.find((x) => x.id === Number(e['partyId']) && x.outcome === undefined); if (r !== undefined) r.outcome = String(e['outcome']); }
+    else if (e.type === 'BuildingCompleted') {
+      const b = this.game.world.entities.get(Number(e['id']), C.Building);
+      const done = (this.builtYears[yearOf(tick)] ??= {});
+      const key = `${String(e['buildingType'])}/${this.game.registry.table<{ id: string; class?: string }>('materials').byIndex(b?.material ?? 0)?.class ?? '?'}/${this.named(b?.settings)}`;
+      done[key] = (done[key] ?? 0) + 1;
+    }
     else if (e.type === 'AmbushSprung') this.sprung.push(dayOf(tick));
     else if (e.type === 'ItemCrafted') {
       const item = this.game.world.entities.get(Number(e['itemId']), C.Item);
@@ -235,7 +244,27 @@ class Watch {
     }
   }
 
+  private named(settings: Record<string, unknown> | undefined): string {
+    const m = settings?.['materialChoice'];
+    return settings?.['pieceId'] !== undefined || (m !== undefined && m !== 0 && m !== 'any') ? 'named' : 'any';
+  }
+
+  private buildsWait(): void {
+    const jobs = this.game.world.readers.of<{ list(): { id: number; state: string; blockedReason: string | null; data: Record<string, unknown> }[]; typeOf(id: number): string | null; leftToNamed?(id: number): boolean }>('11');
+    const sum = (this.waitYears[yearOf(this.game.tick)] ??= {});
+    for (const j of jobs.list()) {
+      if (jobs.typeOf(j.id) !== 'build') continue;
+      const b = this.game.world.entities.get(Number(j.data['building']), C.Building);
+      const type = this.game.registry.table<{ id: string }>('buildings').byIndex(b?.type ?? 0)?.id ?? '?';
+      const named = this.named(b?.settings);
+      const left = j.blockedReason === 'missing_input' && named === 'any' && jobs.leftToNamed?.(j.id) === true;
+      const key = `${type}/${left ? 'left' : named}/${j.state}${j.blockedReason === null ? '' : `/${j.blockedReason}`}`;
+      sum[key] = (sum[key] ?? 0) + 1;
+    }
+  }
+
   private whatWaits(): void {
+    this.buildsWait();
     const jobs = this.game.world.readers.of<{ list(): { id: number; state: string; createdTick: number; blockedReason: string | null; target: unknown; data: unknown; priority: number }[]; typeOf(id: number): string | null }>('11');
     for (const j of jobs.list()) {
       const days = Math.floor((this.game.tick - j.createdTick) / TICKS_PER_DAY);
@@ -267,8 +296,8 @@ class Watch {
   }
 
   figures(): Record<string, unknown> {
-    const { deaths, raids, years, events, findings, oldJobs, stood, shadows, sprung, folkYears, madeYears, tradeYears, jobsYears } = this;
-    return { deaths, raids, years, findings: findings.map((f) => ({ inv: f.inv, cls: f.cls, count: f.count, first: f.firstTick, last: f.lastTick, samples: f.samples.slice(0, 3) })), oldJobs, stood, shadows, sprung, folkYears, madeYears, tradeYears, jobsYears, events };
+    const { builtYears, waitYears, deaths, raids, years, events, findings, oldJobs, stood, shadows, sprung, folkYears, madeYears, tradeYears, jobsYears } = this;
+    return { builtYears, waitYears, deaths, raids, years, findings: findings.map((f) => ({ inv: f.inv, cls: f.cls, count: f.count, first: f.firstTick, last: f.lastTick, samples: f.samples.slice(0, 3) })), oldJobs, stood, shadows, sprung, folkYears, madeYears, tradeYears, jobsYears, events };
   }
 }
 
