@@ -397,7 +397,7 @@ function walksToHospital(ctx: TickContext, id: EntityId): boolean {
 
 /**
  * Medical work and levers under a `hearth` alert (step 2): a sheltering civilian that holds a job
- * for a patient or the pull of a lever inside its shelter keeps working it, and one that could claim
+ * for a patient, the pull of a lever inside its shelter or a wound it is sent to keeps working it, and one that could claim
  * such a job (the only jobs 11 offers it under the alert) asks for it. Returns whether the dwarf is on a patient-care job or waiting for one;
  * it is back in `retreat` when the job ends.
  */
@@ -406,8 +406,8 @@ function patientCareUnderAlert(host: BrainHost, ctx: TickContext, id: EntityId, 
   const jobs = ctx.readers.of<JobsReader>('11');
   if (jobIdOf(ctx, id) !== 0) {
     if (!jobs.holdsShelterWork(id)) {
-      // A lever it cannot go to is let go at once: another may have a way to it (11 § Assignment, a lever under the Hearth alert).
-      if (jobs.typeOf(jobIdOf(ctx, id)) === 'pull_lever') ctx.jobs.interrupt(id, true);
+      // A lever or a wound it cannot go to is let go at once: another may have a way to it (11 § Assignment, a lever under the Hearth alert).
+      if (jobs.holdsErrand(id)) ctx.jobs.interrupt(id, true);
       return false;
     }
     host.clearIdle(id);

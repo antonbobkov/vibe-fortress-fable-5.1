@@ -254,6 +254,7 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
   let duty = 0; let hurt = 0; let maimed = 0; let armed = 0; let sheltering = 0;
   // Under the Hearth alert whoever eats or sleeps in the shelter is in it as well, and what he does there comes to an end without this job.
   const alert = combat?.alert() === 'hearth';
+  const tended = alert && jobs.careUnderAlert(job.id);
   const outside = alert && DIGGING.includes(jobs.typeOf(job.id) ?? '') && !inHall(env, job);
   const available: EntityId[] = [];
   for (const id of workers) {
@@ -262,7 +263,7 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
     else if ((health !== null && (!health.isConscious(id) || health.isPatient(id))) || behavior === 'patient') hurt += 1;
     else if (health?.canWork(id) === false) maimed += 1;
     else if (jobs.armedOtherwise(job.id, id)) armed += 1;
-    else if (behavior === 'retreat' || (alert && (outside || jobs.forWorker(id) === undefined) && dwarves?.isUnsheltered(id) !== true)) sheltering += 1;
+    else if (!tended && (behavior === 'retreat' || (alert && (outside || jobs.forWorker(id) === undefined) && dwarves?.isUnsheltered(id) !== true))) sheltering += 1;
     else available.push(id);
   }
   if (available.length === 0) {
