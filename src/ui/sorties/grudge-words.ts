@@ -133,7 +133,9 @@ export function writtenText(ctx: SortieWords, lines: readonly GrudgeView[], now:
 /** What the log says of lines that are struck: "Home again: Dagny Boar's silver mug. Answered for: Urist Oak.". */
 export function struckText(ctx: SortieWords, lines: readonly GrudgeView[]): string {
   const avenged = lines.filter((line) => line.closed?.how === 'avenged');
-  const things = lines.flatMap((line) => (avenged.includes(line) ? kitOf(line) : line.things ?? []));
+  // Of a line that a raid closes, what an earlier raid brought home has been told.
+  const now = (line: GrudgeView) => (thing: LostThing): boolean => thing.home === undefined || thing.home === line.closed?.tick;
+  const things = lines.flatMap((line) => (avenged.includes(line) ? kitOf(line) : line.things ?? []).filter(now(line)));
   const back = lines.flatMap((line) => (line.kind === 'kin_held' && line.closed?.how === 'home' ? line.dead ?? [] : []));
   const dead = avenged.flatMap((line) => line.dead ?? []);
   return [

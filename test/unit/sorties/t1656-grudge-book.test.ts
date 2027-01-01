@@ -196,6 +196,8 @@ describe('T-1656 how much is written', () => {
     expect(grudgeText(words(h), lines(h)[0]!, h.w.game.tick)).toContain('Still there:');
     win(h, place);
     expect(lines(h)[0]!.closed?.how).toBe('home');
+    // Play-test 76: the second raid told over again all that the first had brought, a body buried a year before among it.
+    expect(h.lines.filter((l) => l.includes('Home again:')).at(-1)).toMatch(/Home again: a (fine )?steel (helm|mace)\.$/);
   }, LONG);
 });
 
