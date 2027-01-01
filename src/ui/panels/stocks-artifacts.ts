@@ -1,10 +1,10 @@
 /**
  * The Artifacts tab of the Stocks panel (`ui-screens/panels.md` § Stocks; 13 § Artifacts): every
- * artifact the hall holds with its strength, its bearer or its place, and under them the ones that
- * have left it, with where they went.
+ * artifact the hall holds with its strength, its bearer or its place, under them those that lie on the
+ * map and have not been brought in, and then the ones that have left it, with where they went.
  */
 
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
 import type { Rgb } from '@render/palette';
 import type { Rect } from '@render/cellbuffer';
@@ -33,17 +33,24 @@ export interface ArtifactEntry {
 /** How one left that the goblins or a thief has, and may bring back (18). */
 const WITH_THE_GLOAM: ReadonlySet<string> = new Set(['stolen', 'looted', 'carried_off']);
 
-/** The records the tab lists: held now, or held once. */
-function listed(ctx: PanelContext): { here: ArtifactRecord[]; away: ArtifactRecord[] } {
+/** The records the tab lists: held now, lying where nobody has fetched it yet, or held once. */
+function listed(ctx: PanelContext): { here: ArtifactRecord[]; left: ArtifactRecord[]; away: ArtifactRecord[] } {
   const records = items(ctx)?.artifactList?.() ?? [];
   const here = records.filter((r) => r.held === true && r.itemId !== 0);
-  return { here, away: records.filter((r) => r.held !== true && r.had === true) };
+  const left = records.filter((r) => r.held !== true && lies(ctx, r.itemId));
+  return { here, left, away: records.filter((r) => r.held !== true && r.had === true && !left.includes(r)) };
+}
+
+/** On the map in nobody's hands and no merchant's, where the hall has seen it: a fallen captain's piece, from the hour he fell. */
+function lies(ctx: PanelContext, id: EntityId): boolean {
+  const rec = id === 0 ? undefined : items(ctx)?.get(id);
+  return rec !== undefined && rec.carriedBy === 0 && (rec.flags & (ItemFlag.Merchant | ItemFlag.Installed)) === 0 && itemShown(ctx.readers, id);
 }
 
 /** How many are in the hall, and whether the tab is there at all: with none here and none away the panel is as it was. */
 export function artifactCount(ctx: PanelContext): { here: number; any: boolean } {
-  const { here, away } = listed(ctx);
-  return { here: here.length, any: here.length + away.length > 0 };
+  const { here, left, away } = listed(ctx);
+  return { here: here.length, any: here.length + left.length + away.length > 0 };
 }
 
 /** Where an item lies, in words: a stockpile, a container and the place it stands in, the ground, or another's hands. */
@@ -68,8 +75,8 @@ function placeText(ctx: PanelContext, id: EntityId): string {
   return strings.get(b?.zone(zoneId)?.type === 'stockpile' ? 'ui.stocks.art.stockpile' : 'ui.stocks.art.ground', { at: strings.get('ui.stocks.art.at', at) });
 }
 
-/** The rows of the tab: those here, borne ones first and then the strongest; those away, the goblins' first and then the latest gone. */
-export function artifactEntries(ctx: PanelContext): { here: ArtifactEntry[]; away: ArtifactEntry[] } {
+/** The rows of the tab: those here, borne ones first and then the strongest; those not recovered, the strongest first; those away, the goblins' first and then the latest gone. */
+export function artifactEntries(ctx: PanelContext): { here: ArtifactEntry[]; left: ArtifactEntry[]; away: ArtifactEntry[] } {
   const { strings, readers, registry } = ctx;
   const it = items(ctx);
   const records = listed(ctx);
@@ -86,7 +93,13 @@ export function artifactEntries(ctx: PanelContext): { here: ArtifactEntry[]; awa
     };
   };
   const here = records.here.map(present).sort((a, b) => Number(b.tone === 'value') - Number(a.tone === 'value') || b.strength - a.strength || a.itemId - b.itemId);
-  // One that left and is on the map again, in no hands of ours: a captain brought it, or he fell and it lies there.
+  // Where it lies, and why no stockpile has it yet.
+  const left = records.left.map(present).map((entry): ArtifactEntry => {
+    const wait = it?.haulState(entry.itemId);
+    if (wait !== 'full' && wait !== 'no_stockpile') return entry;
+    return { ...entry, line: strings.get(`ui.stocks.art.left.${wait}`, { at: strings.get('ui.stocks.art.at', readers.map.unpack(it?.tileOf(entry.itemId) ?? 0)) }) };
+  }).sort((a, b) => b.strength - a.strength || a.itemId - b.itemId);
+  // One that left and is on the map again, in no hands of ours: a captain brought it.
   const back = records.away.filter((r) => r.away === undefined && r.itemId !== 0).map((r): ArtifactEntry => ({
     ...present(r), tone: 'bad', line: itemShown(readers, r.itemId) ? placeText(ctx, r.itemId) : strings.get('ui.stocks.art.unseen'),
   }));
@@ -105,10 +118,10 @@ export function artifactEntries(ctx: PanelContext): { here: ArtifactEntry[]; awa
         tone: gloam ? 'bad' : 'dim', icon: type === undefined ? null : itemIcon(registry, type.id, registry.table('materials').index(design.material)),
       };
     });
-  return { here, away: [...back, ...gone] };
+  return { here, left, away: [...back, ...gone] };
 }
 
-/** The tab's cursor over its artifacts, those here and then those away. */
+/** The tab's cursor over its artifacts: those here, those not recovered, then those away. */
 export class ArtifactTab {
   /** 0: Goods; 1: Artifacts. */
   tab: 0 | 1 = 0;
@@ -117,11 +130,11 @@ export class ArtifactTab {
   private readonly hold = new CursorHold<string>();
 
   /** The tab's rows, the cursor brought back to its artifact's. */
-  entries(ctx: PanelContext): { here: ArtifactEntry[]; away: ArtifactEntry[] } {
+  entries(ctx: PanelContext): { here: ArtifactEntry[]; left: ArtifactEntry[]; away: ArtifactEntry[] } {
     const rows = artifactEntries(ctx);
     // The window goes by lines, not by rows: only the cursor is held.
     const at = { selected: this.list.selected, scroll: 0 };
-    this.hold.follow(at, [...rows.here, ...rows.away].map((e) => (e.itemId === 0 ? e.name : String(e.itemId))));
+    this.hold.follow(at, [...rows.here, ...rows.left, ...rows.away].map((e) => (e.itemId === 0 ? e.name : String(e.itemId))));
     this.list.selected = at.selected;
     return rows;
   }
@@ -137,14 +150,14 @@ export class ArtifactTab {
   }
 
   move(delta: number, ctx: PanelContext): void {
-    const { here, away } = this.entries(ctx);
-    this.list.selected = Math.max(0, Math.min(here.length + away.length - 1, this.list.selected + delta));
+    const { here, left, away } = this.entries(ctx);
+    this.list.selected = Math.max(0, Math.min(here.length + left.length + away.length - 1, this.list.selected + delta));
   }
 
-  /** The selected artifact in the hall; undefined for one away, which is neither looked at nor centred on. */
+  /** The selected artifact on the map; undefined for one away, which is neither looked at nor centred on. */
   private selected(ctx: PanelContext): EntityId | undefined {
-    const { here } = this.entries(ctx);
-    return here[this.list.selected]?.itemId;
+    const { here, left } = this.entries(ctx);
+    return [...here, ...left][this.list.selected]?.itemId;
   }
 
   /** `Enter`: the artifact's own view. */
@@ -174,15 +187,16 @@ export function drawStocksTabs(s: Surface, rect: Rect, panel: ArtifactTab, ctx: 
   return 1;
 }
 
-/** The tab under the tabs: the two parts under their heads, the keys at the foot. */
+/** The tab under the tabs: its parts under their heads, the keys at the foot. */
 export function drawArtifactTab(s: Surface, rect: Rect, panel: ArtifactTab, ctx: PanelContext): void {
   const t = s.theme;
   const { strings } = ctx;
-  const { here, away } = panel.entries(ctx);
+  const { here, left, away } = panel.entries(ctx);
+  const onMap = here.length + left.length;
   const col = rect.col + 1;
   const width = rect.cols - 2;
   const gold = s.color('artifact_gold');
-  const count = here.length + away.length;
+  const count = onMap + away.length;
   panel.list.selected = Math.max(0, Math.min(count - 1, panel.list.selected));
   type Line = { head: string; right?: string } | { entry: ArtifactEntry; k: number; second: boolean } | null;
   const lines: Line[] = [{ head: strings.get('ui.stocks.art.here', { n: here.length }), right: strings.get('ui.stocks.art.strength') }];
@@ -190,9 +204,13 @@ export function drawArtifactTab(s: Surface, rect: Rect, panel: ArtifactTab, ctx:
     lines.push({ entry, k: from + i, second: false }, { entry, k: from + i, second: true });
   });
   add(here, 0);
+  if (left.length > 0) {
+    lines.push(null, { head: strings.get('ui.stocks.art.left', { n: left.length }) });
+    add(left, here.length);
+  }
   if (away.length > 0) {
     lines.push(null, { head: strings.get('ui.stocks.art.away', { n: away.length }) });
-    add(away, here.length);
+    add(away, onMap);
   }
   const height = Math.max(1, rect.rows - 2);
   // The cursor's two lines stay in view, and the first of a part shows the part's head.
@@ -212,7 +230,7 @@ export function drawArtifactTab(s: Surface, rect: Rect, panel: ArtifactTab, ctx:
       continue;
     }
     const { entry, k, second } = line;
-    const isHere = k < here.length;
+    const isHere = k < onMap;
     const selected = k === panel.list.selected;
     if (second) label(s, col + 2, row, entry.line, { fg: tones[entry.tone], width: width - 2, keys: false });
     else {
@@ -234,7 +252,7 @@ export function drawArtifactTab(s: Surface, rect: Rect, panel: ArtifactTab, ctx:
   }
   const foot = rect.row + rect.rows - 2;
   separator(s, col, foot, width);
-  const can = panel.list.selected < here.length;
+  const can = panel.list.selected < onMap;
   let c = col;
   for (const [key, run] of [['ui.stocks.art.look', () => panel.look(ctx)], ['ui.stocks.art.center', () => panel.center(ctx)]] as const) {
     const text = strings.get(key);

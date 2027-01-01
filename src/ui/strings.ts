@@ -314,6 +314,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.part.graphics.newer': 'The graphics have not come: a newer release of the game is out. The game is drawn in glyphs until the page is loaded again.',
   'ui.part.graphics.broken': 'The graphics have not come. The game is drawn in glyphs; the display key tries again, and loading the page again may help.',
   'ui.part.save_first': 'Save before you load the page again.',
+  'ui.part.newer_out': 'A newer version of the game is out. Save, then load the page again.',
   // The playground (24 § Playground): its menu, its status line and what it does not do.
   'ui.playground.title': 'Playground',
   'ui.playground.subtitle': 'build and dig at once, for free, with no creatures',
@@ -363,10 +364,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.load.failed': 'Could not load that save: {reason}',
   // `persistence.md` § Failure handling: what is wrong with a save, as the Load screen and an import say it.
   'ui.load.error.not_a_save': 'this file is not a Deepholm save',
-  'ui.load.error.newer': 'this save needs a newer game version (save format {found}, this build reads {supported})',
+  'ui.load.error.newer': 'the save is from a newer version of the game. Load the page again to get it.',
   'ui.load.error.damaged': 'the save is damaged',
   'ui.load.error.section': 'the {section} section of the save is damaged or missing',
-  'ui.load.error.missing_content': 'the save needs content this game does not have: {ids}',
   'ui.load.error.no_store': 'this browser keeps no saves',
   'ui.load.unreadable_save': 'That save could not be read.',
   'ui.load.end.fell': 'fell in Year {year} (view only)',
@@ -791,6 +791,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.kill_with': '{orders} ({list})',
   'ui.military.kill_part_stay': '{n|unarmed stays|unarmed stay}',
   'ui.military.kill_part_too': '{n|unarmed goes|unarmed go} too',
+  'ui.military.kill_part_bare': '{n|poorly armored goes|poorly armored go} too',
   'ui.military.kill_part_post': '{n|stays|stay} at the post',
   'ui.military.kill_goes_none': 'no one goes',
   'ui.military.kill_goes_one': '{names} goes',
@@ -1032,6 +1033,14 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.threats.who.thief': 'A snatcher is a thief. It takes the dearest thing that lies outside, or a small animal, but no children. It comes in only if it finds nothing there.',
   'ui.threats.thieves': 'Thieves {when}',
   'ui.threats.breakers': 'Breakers: {list}.',
+  // 18 § Siege breakers, A hall in soil. The hint's own words are content (`hint.hint_soil`).
+  'ui.threats.in_soil': 'In soil: {rooms}.',
+  'ui.zone.in_soil': 'In soil: sappers can dig in here.',
+  'ui.zone.in_soil_from': 'In soil: sappers can dig in here {when}.',
+  'ui.soil.from_season': 'from {season} on',
+  'ui.soil.from_now': 'from now on',
+  'ui.soil.renown': ', once renown is {renown}',
+  'ui.soil.hint_one': 'Sappers may come {when}. They dig through soil: {rooms} lies in it. Line it with built walls and floor, or move it into rock. [t] lists it.',
   'ui.threats.breaker_group': '{roles} {when}',
   'ui.threats.breaker_renown': '{role} (renown {renown})',
   'ui.threats.breaker_role.ram': 'rams',
@@ -2062,6 +2071,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.build.note.floodgate_building': 'Shut, it holds water back, and it is built shut. Link a lever or a pressure plate to it to open it.',
   'ui.build.note.lever': 'A dwarf pulls it, and what is linked to it moves. Each link takes one mechanism more.',
   'ui.build.note.pressure_plate': 'It moves what is linked to it when something steps on it, and again when it steps off. Its panel sets by whom, or by what depth of water. Each link takes one mechanism more.',
+  'ui.build.note.spike_trap': 'The spikes come up only when a lever or a pressure plate sends them up. Link one to it, for one mechanism more.',
+  'ui.build.note.blast_trap': 'It goes off only by a lever or a pressure plate. Link one to it, for one mechanism more.',
   'ui.build.note.hatch': 'It lies over a stair down or the top of a ramp. Locked, nobody passes, and nothing falls through.',
   'ui.build.material_free': 'Material: [x] {material} (free)',
   'ui.build.magma_safe': 'magma-safe',
@@ -2136,6 +2147,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.build.order_study': '[Enter] research',
   'ui.build.rule.magma': 'needs magma (level {level} or more) directly below',
   'ui.build.rule.hinge': 'its {side} edge must rest on floor: [r] turns it',
+  'ui.build.rule.hinge_short': 'its {side} edge must rest on floor: make it longer, or [r] turns it',
   // Zones panel (`panels.md` § Zones).
   'ui.zone.type.stockpile': 'Stockpile',
   'ui.zone.type.farm_plot': 'Farm plot',
@@ -2569,6 +2581,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.stocks.why.carried': '{n} carried',
   'ui.stocks.why.reserved': '{n} reserved',
   'ui.stocks.why.foreign': '{n} not recovered',
+  'ui.stocks.why.foreign_full': 'no room in a stockpile for {n}',
+  'ui.stocks.why.foreign_no_stockpile': 'no stockpile takes {n}',
   // Dump and melt stay on `Shift` (D-253).
   'ui.stocks.forbid': '[f] forbid',
   'ui.stocks.dump': '[S-d] dump',
@@ -2605,6 +2619,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.stocks.art.tab': 'Artifacts ({n})',
   'ui.stocks.art.here': 'Here ({n})',
   'ui.stocks.art.strength': 'strength',
+  // On the map and not brought in yet: where it lies, and why no stockpile has it.
+  'ui.stocks.art.left': 'Not recovered ({n})',
+  'ui.stocks.art.left.full': '{at}, stockpiles full',
+  'ui.stocks.art.left.no_stockpile': '{at}, no stockpile for it',
   'ui.stocks.art.away': 'Away ({n})',
   'ui.stocks.art.borne': 'borne by {name}',
   'ui.stocks.art.carried': 'carried by {name}',
@@ -3595,6 +3613,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.building.lock_waiting': 'Waiting: it locks when nobody stands in the doorway.',
   'ui.building.alert_open': 'Open now: it locks when the alert is Hearth.',
   'ui.building.trap_state': 'Trap: {state}',
+  'ui.building.trap_unlinked': 'Does nothing yet: link a lever or a pressure plate to it.',
   'ui.building.lever_state': 'Lever: {state}',
   'ui.building.pull_caption': 'pull',
   'ui.building.pull_help': 'A pull turns all that is linked. If out of step, the first pull raises, locks or opens all.',
@@ -5390,6 +5409,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.tunnel_heard': 'Digging is heard in the soil {side} of the hearth: something is tunneling toward it.',
   'announce.tunnel_heard_miner': 'A miner hears digging in the soil {side} of the hearth: something is tunneling toward it.',
   'announce.tunnel_close': 'The digging {side} of the hearth is close: the goblins will break through soon!',
+  'announce.tunnel_close_into': 'The digging {side} of the hearth is close: the goblins will break into {place} soon! Wall it off from the hall, or post a squad there.',
   'announce.tunnel_broke': 'The goblins have tunneled in, {side} of the hearth!',
   'announce.tunnel_left_open': 'Their tunnel into the hall is still open, at ({x},{y},z{z}): a wall there, or on the tile inside it, shuts it.',
   'announce.tunnel_broke_into': 'The goblins have dug into {place}!',
@@ -5400,6 +5420,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.tunnel_heard_rock': 'The rock rings {side} of the hearth: something is gnawing toward it.',
   'announce.tunnel_heard_miner_rock': 'A miner hears the rock ring {side} of the hearth: something is gnawing toward it.',
   'announce.tunnel_close_rock': 'The gnawing {side} of the hearth is close: the rockgnaw will break through soon!',
+  'announce.tunnel_close_into_rock': 'The gnawing {side} of the hearth is close: the rockgnaw will break into {place} soon! Post a squad there.',
   'announce.tunnel_broke_rock': 'The rockgnaw has gnawed through, {side} of the hearth, and the goblins come behind it!',
   'announce.tunnel_broke_into_rock': 'The rockgnaw has gnawed into {place}, and the goblins come behind it!',
   'announce.tunnel_heard_rock_unplaced': 'The rock rings: something is gnawing toward the hearth.',
@@ -5544,6 +5565,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.room_plan_short.room': 'No {zoneType} could be made here: nothing is left to stand on.',
   'announce.alert_locks_held': 'The Lock on alert doors stay locked under Watch: [m] [1] Calm opens them.',
   'announce.alert_locks_cleared': 'The Lock on alert doors are open: the alert is Calm.',
+  'announce.alert_locks_cleared.bridge': 'The Lock on alert doors are open: the alert is Calm. {bridge} is still up: {lever} lowers it.',
   'announce.buried': '{dwarf} has been laid to rest.',
   'announce.buried.tomb': '{dwarf} has been laid to rest in {tomb}.',
   'announce.buried.many': '{dwarves} have been laid to rest.',
@@ -5730,6 +5752,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.animal_spawned': '{a_species_cap} has arrived.',
   'announce.animals_spawned': '{n} {species} have arrived.',
   'announce.pet_adopted': '{pet} has adopted {dwarf}.',
+  'announce.pet_adopted.many': '{n} {pets} have adopted {dwarf}.',
   // 12 § Registrations: a created masterwork names its maker and item; missing magma is an alert.
   'announce.masterwork': '{crafter} has created a masterwork {item}.',
   'announce.masterwork_many': '{crafter} has made {n} masterworks this season: {list}.',
@@ -5826,6 +5849,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.fallen_in_fight': '{death} Fallen in this fight: {n}.',
   'announce.pet_died': '{name} has died.',
   'announce.creature_died': '{name} has died.',
+  // 08 § Registrations: in place of a line for each, after the first few.
+  'announce.animals_killed': 'The animals in {place} are being killed: {n} dead so far.',
+  'announce.animals_killed.nowhere': 'Our animals are being killed: {n} dead so far.',
   'announce.summon_faded': '{name} fades.',
   // 25 Hexers, The bone-caller
   'announce.threat.bonecaller_drawn': 'The dead left lying drew a bone-caller. {bodies|body|bodies} in the open: burn them on a pyre [b > Special], or store them [z].',
@@ -5858,6 +5884,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.no_dressing': '{dwarf} is bleeding and there is no bandage or cloth: buy them from a caravan, or weave cloth at a loom.',
   'announce.no_medic': '{dwarf} is bleeding and no one else has Medicine enabled to bandage it: turn it on in [l] Labors.',
   // 17 § Player-facing behavior (T-1629): the wounded who wait for a treatment nobody gives, one line a day.
+  // 17 § Player-facing behavior, Nobody goes to them (play-test 75): once a bleeding.
+  'announce.care_kept': '{who} is bleeding, and {n} foes stand near. Nobody goes there until they are gone or killed.',
+  'announce.care_kept.many': '{who} are bleeding, and {n} foes stand near. Nobody goes there until they are gone or killed.',
   'announce.wounded_wait': '{who} for treatment. {why}',
   'announce.wounded_wait.one': '{dwarf} waits',
   'announce.wounded_wait.many': '{n} wounded wait',
@@ -6058,6 +6087,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.loose_goods': '{things} lie loose: no stockpile takes them. Zones [z] sets what each takes.',
   'announce.loose_goods.one': '{things} lies loose: no stockpile takes it. Zones [z] sets what each takes.',
   'announce.loose_goods.more': 'other things',
+  // 13 § Artifacts, A named piece first: once a piece, a day after it began to wait.
+  'announce.named_waits': '{name} lies at ({x},{y},z{z}): no stockpile has room for it. Lay out another [z].',
   // 24 § Announcements and the log, The great moments: the way to what the hall is at.
   'announce.watch': ' [v] watch.',
   'announce.watch_paused': ' [v] watch, [Space] go on.',

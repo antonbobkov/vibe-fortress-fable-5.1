@@ -1,7 +1,7 @@
 name: Verification
 # On demand only (the owner, 2026-11-05): gh workflow run ci.yml --ref <branch>
-# The merge gate and an agent's final full run: the static checks and the build, the unit suite in
-# four parallel shards, and the e2e suite. The long measurements are in measure.yml.
+# The merge gate and an agent's final full run: the static checks, the build and the old saves, the
+# unit suite in four parallel shards, and the e2e suite. The long measurements are in measure.yml.
 # How to run it and read it: docs/04-implementation/tooling.md § Running tests on GitHub.
 on:
   workflow_dispatch:
@@ -27,6 +27,9 @@ jobs:
       - run: npm run interface:check
       - run: npm run docs:check
       - run: npm run build
+      # Saves of earlier versions (testing-strategy.md § Old saves): about a minute, here because this job is the shortest.
+      - if: ${{ !cancelled() }}
+        run: npm run test:saves
 
   unit:
     runs-on: ubuntu-latest

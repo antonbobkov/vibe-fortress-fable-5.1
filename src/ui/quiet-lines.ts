@@ -45,7 +45,7 @@ export const QUIET_WORDS: Readonly<Record<string, string>> = Object.freeze({
   year_dead: 'It is {n|year|years} today since {dead} died. Nobody needed to be reminded.',
   nobody_died: 'Nobody has died here for {n} days. Nobody says so aloud.',
   wears_dead: '{a} still wears the {thing} that {dead} made. There will not be another.',
-  chairs_of_dead: '{dead} made {n|chair|chairs} for this hall. They are sat in like any other, only a little more carefully.',
+  chairs_of_dead: '{dead} made {n|chair|chairs} for this hall. The dwarves sit down there a little more carefully.',
   still_here: '{dead} has been here for {n} days since dying. {a} has begun to say good evening.',
   came_year: 'It is {n|year|years} today since {a} came. {He} says that it does not feel like it, and does not say which way.',
   newcomer: '{a} has been here for {n} days, and has stopped asking the way.',

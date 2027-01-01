@@ -41,7 +41,8 @@ import type { IsoMapView } from '@render/iso/map-view-iso';
 import { type GraphicalUiPainter, SHIFT_SIGN } from '@ui/graphical/painter';
 import { graphicsKit, loadGraphics, type GraphicsKit } from '@app/graphics-slot';
 import { inSlices, type Pace, seen } from '@app/slices';
-import { PartError, type Trouble } from '@app/parts';
+import { PartError, siteRelease, troubleNow, type Trouble } from '@app/parts';
+import { ReleaseWatch } from '@app/release';
 import type { Front } from '@app/front';
 import { FIGHT_REST_MS, FightRunner } from '@app/fight-runner';
 import { SortieTrials } from '@app/sortie-record';
@@ -55,13 +56,15 @@ import {
   SaveManager,
   autoSaveId,
   autoSaveSlot,
+  writeInto,
   exportFileName,
   manualSaveId,
   slugify,
   newestManualId,
   newestPlayable,
   errorWords,
-  readSaveHeader,
+  isDamage,
+  NEWER_KEY,
   rollAutosaves,
   rollSnapshots,
   SNAPSHOTS_KEPT,
@@ -91,7 +94,7 @@ import { TextInputScreen, type TextInputSpec } from '@ui/screens/text_input';
 import { SettingsScreen } from '@ui/screens/settings';
 import { LegendScreen } from '@ui/screens/legend';
 import { GameMenuScreen } from '@ui/screens/game_menu';
-import { killerWords } from '@ui/announcements';
+import { killerWords, type LogLine } from '@ui/announcements';
 import { composeLegend, LegendStore, type EndReason } from '@app/legend';
 import { composeRuin } from '@app/ruins';
 import { surveyRoosts } from '@systems/terrain/generate/roost-survey';
@@ -157,6 +160,10 @@ export interface GameOptions {
   /** The export download and import picker (`platform/files.ts`); none in the unit tests. */
   readonly files?: FileBridge;
   readonly settingsStore?: SettingsStore;
+  /** Whether the site has a newer release than this page (`troubleNow`), asked when a save does not open; not known without it. */
+  readonly siteNow?: () => Promise<Trouble>;
+  /** The release the site has now (`siteRelease`), asked seldom while a hall is open; never without it. */
+  readonly siteRelease?: () => Promise<number | null>;
   /** The saved embark loadouts (`02` § Loadouts); a store without storage when none is given. */
   readonly loadouts?: LoadoutStore;
   readonly legends?: LegendStore;
@@ -188,6 +195,9 @@ const START_Z = 32;
 
 /** The built-in fortress screen of the stack (its keys and drawing live on {@link Game}). */
 const FORTRESS = 'fortress' as const;
+
+/** Log lines about the page and not the hall: neither its save nor its legend keeps them. */
+const PAGE_LINES: ReadonlySet<string> = new Set(['ui.part.newer_out', 'ui.part.save_first', 'ui.load.failed', 'ui.load.import_failed']);
 
 /** Settings the game keeps for itself, not switched by the player: changing them makes no sound (26 § Interface sounds). */
 const UNHEARD_SETTINGS: ReadonlySet<string> = new Set(['introSeen', 'tutorialOffered', 'embarkPreset', 'interfaceSizeReset']);
@@ -312,6 +322,8 @@ export class Game {
   private screenBuffer: CellBuffer | null = null;
   private lastSurface: Surface | null = null;
   private readonly saves: SaveManager | null;
+  private readonly siteNow: (() => Promise<Trouble>) | null;
+  private readonly releases: ReleaseWatch;
   private readonly files: FileBridge | null;
   /** The season an autosave is owed for, taken after the tick that announced it (D-083). */
   private autosaveDue: { year: number; season: number } | null = null;
@@ -394,6 +406,8 @@ export class Game {
     this.glyphs = GlyphMap.of(this.registry);
     this.theme = themeOf(this.palette);
     this.saves = options.saves ?? null;
+    this.siteNow = options.siteNow ?? null;
+    this.releases = new ReleaseWatch(this.saves?.release ?? null, options.siteRelease ?? (() => Promise.resolve(null)));
     this.settingsStore = options.settingsStore ?? null;
     this.loadouts = options.loadouts ?? new LoadoutStore(null);
     this.legends = options.legends ?? null;
@@ -894,7 +908,7 @@ export class Game {
         this.graphicsTrouble = { why, text };
         this.note('danger', text);
         // A line of its own: the strip cuts a long one short, and this is the half that matters.
-        if (why !== 'offline' && this.host.started) this.note('danger', this.strings.get('ui.part.save_first'));
+        if (why !== 'offline' && this.host.started) this.note('danger', this.strings.get('ui.part.save_first'), 'ui.part.save_first');
         this.render();
       },
     );
@@ -1110,9 +1124,9 @@ export class Game {
     return this.host.readers.calendar.tick > this.savedAtTick();
   }
 
-  private note(severity: 'note' | 'alert' | 'danger', text: string): void {
+  private note(severity: 'note' | 'alert' | 'danger', text: string, key?: string): void {
     if (!this.host.started) return;
-    this.fortress.log.append(severity, text, this.host.readers.calendar.tick);
+    this.fortress.log.append(severity, text, this.host.readers.calendar.tick, undefined, undefined, key);
   }
 
   /** Called after every tick: the autosave and rolling snapshot a `SeasonChanged` asked for. */
@@ -1128,16 +1142,17 @@ export class Game {
     const snapshotPromise = blobs[0] as Promise<Uint8Array>;
     if (auto) {
       const own = autoSaveId(due.year, due.season);
+      const hall = { seed: this.host.world.seed, fortress: this.host.world.fortress.name };
       // Another hall may have an autosave of the same season of the same year, which stays.
-      void this.saveAs('auto', autoSaveSlot(saves, own, { seed: this.host.world.seed, fortress: this.host.world.fortress.name }), undefined, blobs[1]);
+      void this.saveAs('auto', () => autoSaveSlot(saves, own, hall), undefined, blobs[1]);
     }
     const saved = this.savedNow();
     void this.track(
       (async (): Promise<void> => {
-        const id = await rollSnapshots(saves, keep);
         const blob = await snapshotPromise;
+        let id: string;
         try {
-          await saves.write(id, blob);
+          id = await writeInto(saves, () => rollSnapshots(saves, keep), blob);
         } catch (error) {
           if (this.isQuotaError(error)) {
             this.handleQuotaError(blob);
@@ -1203,7 +1218,7 @@ export class Game {
     const journal = this.host.readers.of<LegendReader>('24');
     const world = this.host.worldMap;
     const regionId = this.host.world.fortress.regionId;
-    const record = composeLegend(this.host.headless, world, this.registry, journal, this.fortress.log.lines, reason);
+    const record = composeLegend(this.host.headless, world, this.registry, journal, this.hallLines(), reason);
     this.finalEnd = endOf(reason);
     // The state is taken now; the free id is known once the stores are read.
     const id = this.freeFinalId(record.name);
@@ -1324,16 +1339,17 @@ export class Game {
     return { cols: THUMBNAIL_COLS, rows: THUMBNAIL_ROWS, cells: bytesToBase64(bytes) };
   }
 
-  /** What a save has besides the game: the screen's own section, the time played and the picture. */
-  private savedBeside(): { ui: SaveSection; playTimeSeconds: number; thumbnail: SaveThumbnail } {
-    return { ui: this.uiSection(), playTimeSeconds: this.playTimeSeconds(), thumbnail: this.thumbnail() };
+  /** What a save has besides the game: the screen's own section, the time played, the picture and the page's release. */
+  private savedBeside(): { ui: SaveSection; playTimeSeconds: number; thumbnail: SaveThumbnail; release?: number } {
+    const release = this.saves?.release ?? null;
+    return { ui: this.uiSection(), playTimeSeconds: this.playTimeSeconds(), thumbnail: this.thumbnail(), ...(release === null ? {} : { release }) };
   }
 
   /**
-   * Save the running game under `id`, or `taken`, one of it taken just now. Its sections are taken between ticks;
+   * Save the running game under `id`, or the one it gives once the save is made, or `taken`, one of it taken just now. Its sections are taken between ticks;
    * compression and storage follow. An autosave keeps the four most recent autosaves (`persistence.md`).
    */
-  saveAs(kind: SaveKind, id: string | Promise<string>, end?: SaveEnd, taken?: Promise<Uint8Array>): Promise<void> {
+  saveAs(kind: SaveKind, id: string | Promise<string> | (() => Promise<string>), end?: SaveEnd, taken?: Promise<Uint8Array>): Promise<void> {
     const saves = this.saves;
     // 24 § Playground: a playground is never saved; the save keys say so.
     if (this.host.started && this.host.playground !== null) {
@@ -1354,9 +1370,10 @@ export class Game {
     return this.track(
       (async (): Promise<void> => {
         const data = await blob;
-        const to = await id;
+        let to: string;
         try {
-          await saves.write(to, data);
+          if (typeof id === 'function') to = await writeInto(saves, id, data);
+          else await saves.write(to = await id, data);
         } catch (error) {
           if (this.isQuotaError(error)) {
             this.handleQuotaError(data);
@@ -1673,14 +1690,15 @@ export class Game {
     if (saves === null) return Promise.resolve();
     return this.track(
       (async (): Promise<void> => {
-        const blob = await saves.read(id);
-        if (blob === undefined) {
-          // §4.2: a listed save whose data is gone says so.
-          this.loadFault('alert', this.strings.get('ui.load.unreadable_save'));
-          return;
-        }
-        await this.working(this.strings.get('ui.busy.load'));
         try {
+          const blob = await saves.read(id);
+          if (blob === undefined) {
+            // §4.2: a listed save whose data is gone says so.
+            this.loadFault('alert', this.strings.get('ui.load.unreadable_save'));
+            return;
+          }
+          saves.checkRelease(blob);
+          await this.working(this.strings.get('ui.busy.load'));
           const loaded = await this.host.load(blob);
           this.busy = null;
           this.enterLoaded(loaded);
@@ -1689,22 +1707,32 @@ export class Game {
           this.lastSaveCommands = 0;
         } catch (error) {
           // `persistence.md` § Failure handling: the save's fault in the player's words (`ui.load.error.*`).
+          const { newer, reason } = await this.saveFault(error);
           this.busy = null;
-          const reason = errorWords(this.strings, error);
-          const row = this.listing.find((s) => s.id === id);
-          if (row) {
-            const at = this.listing.indexOf(row);
-            this.listing[at] = { ...row, unreadable: reason };
-          }
+          const at = this.listing.findIndex((s) => s.id === id);
+          const row = this.listing[at];
+          // A save of a newer version is whole, and so is one the store did not give: the row stays as it is.
+          if (row !== undefined && !newer && error instanceof WordedError) this.listing[at] = { ...row, unreadable: reason };
           this.loadFault('danger', this.strings.get('ui.load.failed', { reason }));
+          // The page is to be loaded again, and there is a hall in it.
+          if (newer && this.host.started && !this.host.viewOnly) this.note('danger', this.strings.get('ui.part.save_first'), 'ui.part.save_first');
         }
       })(),
     );
   }
 
+  /**
+   * Why a save did not open, in the player's words. A page opened before an update does not know all that a newer version
+   * saves, and such a save may look damaged to it: where the site has a newer release, that is the reason given.
+   */
+  private async saveFault(error: unknown): Promise<{ readonly newer: boolean; readonly reason: string }> {
+    const newer = (error instanceof WordedError && error.key === NEWER_KEY) || (isDamage(error) && (await this.siteNow?.()) === 'newer');
+    return { newer, reason: newer ? this.strings.get(NEWER_KEY) : errorWords(this.strings, error) };
+  }
+
   /** Say why a save did not open: in the fortress's log, and on the Load screen or the main menu when one stands there. */
   private loadFault(severity: 'alert' | 'danger', text: string): void {
-    this.note(severity, text);
+    this.note(severity, text, 'ui.load.failed');
     const top = this.top();
     if (top instanceof LoadScreen) top.setMessage(text);
     else if (top instanceof MainMenuScreen) this.menuFault = text;
@@ -1812,8 +1840,9 @@ export class Game {
   async exportSave(id: string): Promise<void> {
     if (this.saves === null || this.files === null) return;
     const blob = await this.saves.read(id);
-    if (blob === undefined) return;
-    const header = readSaveHeader(blob);
+    // The header the store lists: a container of a newer version is not opened.
+    const header = (await this.saves.list()).find((s) => s.id === id)?.header;
+    if (blob === undefined || header === undefined) return;
     this.files.download(exportFileName(header.fortress, header.calendar.year, header.calendar.season), blob);
   }
 
@@ -1832,8 +1861,8 @@ export class Game {
         this.render();
       }
     } catch (error) {
-      const message = errorWords(this.strings, error);
-      this.note('alert', this.strings.get('ui.load.import_failed', { reason: message }));
+      const message = (await this.saveFault(error)).reason;
+      this.note('alert', this.strings.get('ui.load.import_failed', { reason: message }), 'ui.load.import_failed');
       if (this.top() instanceof LoadScreen) {
         (this.top() as LoadScreen).setMessage(this.strings.get('ui.load.import_failed', { reason: message }));
         this.render();
@@ -1845,6 +1874,7 @@ export class Game {
   async importBlob(blob: Uint8Array): Promise<string> {
     const saves = this.saves;
     if (saves === null) throw new WordedError('no save store', 'ui.load.error.no_store');
+    saves.checkRelease(blob);
     await validateImport(blob, this.registry);
     const id = manualSaveId(Date.now());
     await saves.write(id, blob);
@@ -1959,7 +1989,12 @@ export class Game {
 
   /** The `ui` save section (`save-format.md` § Sections; `system-state.md` § UiState). */
   uiSection(): SaveSection {
-    return jsonSection('ui', toSaved(this.ui, this.fortress.log.lines));
+    return jsonSection('ui', toSaved(this.ui, this.hallLines()));
+  }
+
+  /** The log's lines without the page's own. */
+  private hallLines(): LogLine[] {
+    return this.fortress.log.lines.filter((line) => !PAGE_LINES.has(line.key ?? ''));
   }
 
   // ---------- the screens outside the fortress (T-M1-12) ----------
@@ -2306,6 +2341,18 @@ export class Game {
     this.busy = message;
     this.render();
     await seen();
+  }
+
+  /**
+   * Once a frame: a player in a hall is told of a newer release of the site, at most once a day, for a page that stays open stays as it
+   * is (`persistence.md` § A page left open over a release). Not in a fight, and not where nothing can be saved.
+   */
+  updateRelease(nowMs: number, hidden: boolean): void {
+    if (hidden) return;
+    const good = (): boolean => this.stack[0] === FORTRESS && this.host.started && !this.host.viewOnly && this.host.playground === null && !this.fortress.inFight();
+    if (!this.releases.look(nowMs, good)) return;
+    this.note('alert', this.strings.get('ui.part.newer_out'), 'ui.part.newer_out');
+    this.render();
   }
 
   /** Once a frame: the world map, while it is on top, looks closer at the site its cursor rests on. */
@@ -3190,6 +3237,8 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     saves: new SaveManager(storage),
     legends: new LegendStore(storage),
     settingsStore: new SettingsStore(storage),
+    siteNow: troubleNow,
+    siteRelease: () => siteRelease(),
     loadouts: new LoadoutStore(storage),
     files: browserFiles(document),
     // 23 § Animation: a test build draws as with Reduced motion (e2e and screenshots).
@@ -3286,6 +3335,7 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     game.updateSounds();
     game.updateAmbience();
     game.updateSiteLook(nowMs, hidden);
+    game.updateRelease(nowMs, hidden);
     game.drawArtAhead(began, hidden);
   });
 

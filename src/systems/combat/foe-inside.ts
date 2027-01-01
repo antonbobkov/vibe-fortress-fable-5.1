@@ -12,8 +12,11 @@ import { INSIDE_LOOK_TICKS, INSIDE_STAY_TICKS, INSIDE_TILES, NOISE_TILES, RAID_Q
 import { isGuest } from './factions';
 import { classWalksTo } from './threats';
 
-/** Saved while there is one, and for `RAID_QUIET_TICKS` after. `since`: when the first came in; `last`: the last look that found one; `foes`: who are in, by id, or were within `INSIDE_STAY_TICKS`. */
-export interface FoesInside { readonly since: Tick; readonly last: Tick; readonly foes: readonly EntityId[] }
+/**
+ * Saved while there is one, and for `RAID_QUIET_TICKS` after. `since`: when the first came in; `last`: the last look that found one; `foes`: who are
+ * in, by id, or were within `INSIDE_STAY_TICKS`; `out`: of them who stepped out while another stayed in, and when he was last in. Who is not in it was in at `last`.
+ */
+export interface FoesInside { readonly since: Tick; readonly last: Tick; readonly foes: readonly EntityId[]; readonly out?: readonly (readonly [EntityId, Tick])[] }
 
 /** `none`: nobody he could come at; `up`: he is wanted; `near`: the same, and it is loud where he is; `turns`: it has gone on too long. */
 export type InsideCall = 'none' | 'up' | 'near' | 'turns';
@@ -54,14 +57,15 @@ export function stepFoesInside(ctx: TickContext, was: FoesInside | null): FoesIn
   const entities = ctx.world.entities as EntityStore;
   if (entities.with(C.Squad).length === 0) return null;
   const ids = new Set([...entities.with(C.Hostile), ...entities.with(C.Wild)]);
-  const foes = [...ids].filter((id) => foeAfoot(entities, id) && isInside(ctx, id)).sort((a, b) => a - b);
-  if (foes.length === 0) {
-    if (was === null || ctx.tick - was.last >= RAID_QUIET_TICKS) return null;
-    // Who has stepped out at the door counts as in for a while: he is back at the next look as often as not.
-    const out = ctx.tick - was.last >= INSIDE_STAY_TICKS ? [] : was.foes.filter((id) => foeAfoot(entities, id));
-    return out.length === was.foes.length ? was : { ...was, foes: out };
-  }
-  return { since: was?.since ?? ctx.tick, last: ctx.tick, foes };
+  const now = [...ids].filter((id) => foeAfoot(entities, id) && isInside(ctx, id)).sort((a, b) => a - b);
+  // Who has stepped out at the door counts as in for a while: he is back at the next look as often as not.
+  const seen = (id: EntityId): Tick => was?.out?.find(([who]) => who === id)?.[1] ?? was?.last ?? 0;
+  const left = (was?.foes ?? []).filter((id) => !now.includes(id) && ctx.tick - seen(id) < INSIDE_STAY_TICKS && foeAfoot(entities, id));
+  if (now.length === 0 && (was === null || ctx.tick - was.last >= RAID_QUIET_TICKS)) return null;
+  if (now.length === 0 && left.length === was?.foes.length) return was;
+  const last = now.length > 0 ? ctx.tick : was?.last ?? ctx.tick;
+  const out = left.filter((id) => seen(id) !== last).map((id) => [id, seen(id)] as const);
+  return { since: was?.since ?? ctx.tick, last, foes: [...now, ...left].sort((a, b) => a - b), ...(out.length > 0 ? { out } : {}) };
 }
 
 /** What the foes inside ask of one soldier on duty: nothing when he can walk to none of them. */

@@ -64,6 +64,7 @@ function steps() {
     { name: 'docs:check', script: 'docs:check' },
     // `--coverage` makes vitest enforce the thresholds of vitest.config.ts.
     { name: 'test', script: 'test', args: ['--coverage'] },
+    { name: 'test:saves', script: 'test:saves' },
     { name: 'test:e2e', script: 'test:e2e' },
     // T-M8-09: E2E builds test-mode dist; verify and leave production output for release.
     { name: 'build', script: 'build' },

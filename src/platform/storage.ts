@@ -19,6 +19,11 @@ export interface StoredRecord<T> {
 export interface StorageAdapter {
   readonly kind: 'indexeddb' | 'memory';
   put(store: StoreName, key: string, value: unknown): Promise<void>;
+  /**
+   * Put `value` under `key`, or delete what is there where `value` is undefined, unless `stays` says of what is there that
+   * it stays. Looked at and done in one step: no other tab writes between the two. False when it stayed.
+   */
+  replace(store: StoreName, key: string, value: unknown, stays: (held: unknown) => boolean): Promise<boolean>;
   get<T>(store: StoreName, key: string): Promise<T | undefined>;
   /** Keys of a store, ascending, so listings never depend on insertion order. */
   keys(store: StoreName): Promise<string[]>;
@@ -56,6 +61,12 @@ export class MemoryStorage implements StorageAdapter {
   put(store: StoreName, key: string, value: unknown): Promise<void> {
     this.storeOf(store).set(key, value);
     return Promise.resolve();
+  }
+
+  replace(store: StoreName, key: string, value: unknown, stays: (held: unknown) => boolean): Promise<boolean> {
+    const rows = this.storeOf(store);
+    if (rows.has(key) && stays(rows.get(key))) return Promise.resolve(false);
+    return (value === undefined ? this.delete(store, key) : this.put(store, key, value)).then(() => true);
   }
 
   get<T>(store: StoreName, key: string): Promise<T | undefined> {
@@ -165,6 +176,21 @@ export class IndexedDbStorage implements StorageAdapter {
 
   async put(store: StoreName, key: string, value: unknown): Promise<void> {
     await this.write(store, (objectStore) => objectStore.put(value, key));
+  }
+
+  async replace(store: StoreName, key: string, value: unknown, stays: (held: unknown) => boolean): Promise<boolean> {
+    let stayed = false;
+    await this.write(store, (objectStore) => {
+      const held = objectStore.get(key) as IDBRequest<unknown>;
+      held.onsuccess = (): void => {
+        stayed = held.result !== undefined && stays(held.result);
+        if (stayed) return;
+        if (value === undefined) objectStore.delete(key);
+        else objectStore.put(value, key);
+      };
+      return held;
+    });
+    return !stayed;
   }
 
   async get<T>(store: StoreName, key: string): Promise<T | undefined> {

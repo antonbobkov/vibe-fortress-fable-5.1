@@ -36,13 +36,24 @@ Typed array section names carry the element type after a colon: `map.kind:u8`, `
   "thumbnail": { "cols": 48, "rows": 27, "cells": "…base64 of glyph,fg,bg triples…" },
   "kind": "manual" | "auto" | "snapshot" | "final",
   "testing": true,
-  "end": "fell" | "retired" | "abandoned"
+  "end": "fell" | "retired" | "abandoned",
+  "release": 1798810390
 }
 ```
 
 `testing` is present, and `true`, only for a fortress started in the embark's testing mode (02 § Testing mode); the Load screen marks its row "(testing)".
 
 `end` is present only in a final save: how its fortress ended (the hall fell silent, it retired, or it was abandoned). The Load screen's Finished row says it ("fell in Year 4 (view only)") and the view-only status line names it; a final save without it reads "fell" when its population is 0 and "retired" otherwise.
+
+### Releases
+
+`release` says which release of the site wrote the save: a number that goes up with each. It is the time, in unix seconds, of the last commit on `master`'s first-parent line that changes `src/`, the content included (`scripts/release-number.mjs`). It is not the time of the build: two builds of the same source have the same number and are the same to the byte, and a deployment that changes only documents or the daily page makes no page old.
+
+- A page refuses a save whose `release` is higher than its own, before it reads the body, and keeps it in its store ([`../01-architecture/persistence.md`](../01-architecture/persistence.md) § A page left open over a release).
+- A save without `release` opens as it always did, and so does one of the same or a lower number.
+- **Only the site's build has a number.** Its workflow (`.github/workflows/pages.yml`) gives it in `DEEPHOLM_RELEASE`. Any other build (the development server, `npm run build` at home, with or without git or local changes) has none: it writes no `release` and refuses no save for one, so nobody is shut out from saves of their own, whichever commit they go back to, and the site opens theirs. The price is that such a build may read only part of a later save, as every page did before the number. A fork that publishes with the workflow has numbers by its own commits.
+- The page names its release in its HTML, `<meta name="release" content="…">`, for the pages left open from earlier ones.
+- The number holds nothing of the player or of the machine: it is the date of a public commit.
 
 ## Sections (in order)
 
@@ -89,7 +100,7 @@ Entity ids are written as numbers with generation. Content references are writte
 ## Load procedure
 
 1. Read magic and versions; refuse if `formatVersion > supported`.
-2. Parse header; check `contentHash`; on mismatch run the soft match over referenced content ids (`checkContent(header, content, referencedIds)`); if any is missing from the registry, fail with the sorted list.
+2. Parse header; refuse if `release` is higher than the page's (§ Releases); check `contentHash`; on mismatch run the soft match over referenced content ids (`checkContent(header, content, referencedIds)`); if any is missing from the registry, fail with the sorted list (the error's, for the console; the player reads that the save is from a newer version).
 3. Inflate the body; parse sections into a map by name.
 4. Construct `Map3D` from `world.mapSize`; restore the six grids, `map.buildingAt`, and `map.chunkFluidCounts`.
 5. Construct `HeadlessGame` / `World` with the seed, map, and spec, with deferred labels (`deferLabels: true`) and load bootstrap (`loading: true`). Initialize readers, services and registrations without embark arrival or initial populations and their map side effects. Cavern monsters and spider webs come from the saved entities, grids and system state, not another initial spawn pass.
@@ -112,17 +123,17 @@ Entity ids are written as numbers with generation. Content references are writte
 
 ## Migration
 
-Each system keeps `migrations: Record<number, (old) => new>`; `deserialize` applies them in sequence from the saved `stateVersion`. Core migrations live in `core/serialize.ts`. A migration never reads other systems' state. Fixture saves for every published `formatVersion` are kept in the test suite and loaded in CI.
+Each system keeps `migrations: Record<number, (old) => new>`; `deserialize` applies them in sequence from the saved `stateVersion`. Core migrations live in `core/serialize.ts`. A migration never reads other systems' state. Saves of earlier versions are kept in `test/fixtures/old-saves/` and loaded and played in CI ([testing-strategy.md](../process/testing-strategy.md) § Old saves).
 
 The header's play time is simulated time since embark at 1×: `(tick − embarkTick) / SIM_TICKS_PER_SECOND`. The thumbnail is 48×27 map cells around the wagon at its z-level (map centre and z 32 without one). Its base64 payload is ten bytes per cell: `u16` glyph, `i32` foreground, `i32` background, all little-endian.
 
 ## Snapshots and ids
 
-Save ids: `manual-<unixMs>`, `auto-<year>-<season>` (`auto-<year>-<season>-2` and on while a save of another hall, by seed or name, has it), `snapshot-<n>` (n = 0..3 rolling, written on `SeasonChanged` after the autosave), `final-<fortressSlug>` (`final-<fortressSlug>-2` and on when a legend or a save has it: an earlier hall of that name, or the same one resumed and ended again). The Load screen groups by kind. Deleting the four `snapshot-*` entries happens only by rolling; the player deletes manual saves explicitly.
+Save ids: `manual-<unixMs>`, `auto-<year>-<season>` (`auto-<year>-<season>-2` and on while a save of another hall, by seed or name, or of a later release has it), `snapshot-<n>` (n = 0..3 rolling, written on `SeasonChanged` after the autosave; a slot that holds a later release's is passed over for the next number), `final-<fortressSlug>` (`final-<fortressSlug>-2` and on when a legend or a save has it: an earlier hall of that name, or the same one resumed and ended again). The Load screen groups by kind. Deleting the four `snapshot-*` entries happens only by rolling; the player deletes manual saves explicitly.
 
 ## Export file
 
-`<fortress-slug>-y<year>-<season>.deepholm` is the container above, unchanged. Import validates and stores it as `manual-<unixMs>`.
+`<fortress-slug>-y<year>-<season>.deepholm` is the container above, unchanged. Import validates and stores it as `manual-<unixMs>`, unchanged; the store lists an `auto` or `snapshot` header under such an id as `manual`.
 
 ## Size estimate
 

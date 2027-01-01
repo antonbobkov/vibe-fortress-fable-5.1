@@ -20,13 +20,14 @@ import type { Surface } from '../surface';
 import { bar, button, label, scrolledBody, scrollKey, scrollView, separator, wrapHang, wrapLabel, type ScrollView } from '../widgets';
 import type { Strings } from '../strings';
 import { seasonName } from './calendar';
-import { accel, type PanelContext } from './context';
+import { accel, whileWorldStands, type PanelContext } from './context';
 import type { KeyPress } from '@platform/input';
 import type { EntityId, TileIndex } from '@core/types';
 import { dayIndexOf } from '@core/calendar';
 import { hostilesSeen } from '../status';
 import type { Rgb } from '@render/palette';
 import { capitalize, listText, speciesPlural, withArticle } from '../messages';
+import { roomsInSoil, sappersFrom, soilRoomsText } from '../soil-rooms';
 import { beastComingLines, beastHereLines, beastHidden, beastHiddenText, beastOutlookText, beastSendsText, outlookOf, type BeastLine } from '../beast-lines';
 import { omenOnly } from '@systems/sorties';
 import { spentTraps } from '../spent-traps';
@@ -55,7 +56,7 @@ export function deepQuote(level: number, strings: Strings): string {
 const DEEP_QUOTE_LAST = 5;
 
 /** A schedule preview's season and year as the panel writes it: "from Autumn, Y2". */
-function shortSchedule(strings: Strings, value: SchedulePreview | null | undefined): string {
+export function shortSchedule(strings: Strings, value: SchedulePreview | null | undefined): string {
   if (value === undefined) return strings.get('ui.threats.schedule_unknown');
   if (value === null) return strings.get('ui.threats.schedule_never');
   return strings.get('ui.threats.schedule_from', { season: seasonName(strings, value.season), year: value.year });
@@ -649,6 +650,16 @@ function drawThreatsLines(s: Surface, rect: Rect, ctx: PanelContext, deepFound: 
     for (const part of wrapHang(breakers, width, 2)) {
       if (row >= rect.row + rect.rows) break;
       label(s, col, row, part, { width, keys: false });
+      row += 1;
+    }
+  }
+  // 18 § Siege breakers, A hall in soil: the rooms a sapper can dig into from beside, while the row above names sappers.
+  const sappers = sappersFrom(ctx.readers);
+  const inSoil = sappers === null || sappers.year > ctx.readers.calendar.year + 1 ? [] : whileWorldStands(ctx, 'rooms-in-soil', () => roomsInSoil(ctx.readers, ctx.registry));
+  if (inSoil.length > 0) {
+    for (const part of wrapHang(ctx.strings.get('ui.threats.in_soil', { rooms: soilRoomsText({ readers: ctx.readers, strings: ctx.strings }, inSoil) }), width - 2, 2)) {
+      if (row >= rect.row + rect.rows) break;
+      label(s, col + 2, row, part, { width: width - 2, keys: false });
       row += 1;
     }
   }

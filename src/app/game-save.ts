@@ -35,6 +35,7 @@ import {
   contentSourceOf,
   jsonSection,
   jsonSectionSteps,
+  NEWER_KEY,
   orDamaged,
   readJsonSection,
   readSave,
@@ -105,6 +106,8 @@ export interface SaveOptions {
   readonly playTimeSeconds?: number;
   readonly thumbnail?: SaveThumbnail;
   readonly compress?: Compressor;
+  /** The release of the page that saves (the header's `release`); none for a build without a number. */
+  readonly release?: number;
 }
 
 const GRIDS: readonly ('kind' | 'material' | 'fluid' | 'designation' | 'flags' | 'tempOverride')[] = [
@@ -258,7 +261,7 @@ function* systemsPieces(game: HeadlessGame, never: Set<unknown>): Generator<stri
 export function gameHeader(
   game: HeadlessGame,
   kind: SaveKind,
-  extras: { readonly playTimeSeconds?: number; readonly thumbnail?: SaveThumbnail; readonly end?: SaveEnd } = {},
+  extras: { readonly playTimeSeconds?: number; readonly thumbnail?: SaveThumbnail; readonly end?: SaveEnd; readonly release?: number } = {},
 ): Omit<SaveHeader, 'formatVersion' | 'compressed'> {
   const world = game.world;
   const calendar = world.calendar;
@@ -278,6 +281,7 @@ export function gameHeader(
     kind,
     ...(world.fortress.testing === true ? { testing: true } : {}),
     ...(kind === 'final' && extras.end !== undefined ? { end: extras.end } : {}),
+    ...(extras.release === undefined ? {} : { release: extras.release }),
   };
 }
 
@@ -333,10 +337,12 @@ export class SaveLoadError extends WordedError {
   readonly section: string;
   readonly missing: readonly string[];
 
-  /** The player reads "the {section} section is damaged" (`ui.load.error.section`), or that content is missing (`ui.load.error.missing_content`). */
+  /**
+   * The player reads "the {section} section is damaged" (`ui.load.error.section`). With content `missing` it is that a
+   * newer version made the save: a row is never removed (`content-pipeline.md` § Saves and content), so an id that is not here is yet to come.
+   */
   constructor(section: string, message: string, missing: readonly string[] = []) {
-    super(message, missing.length > 0 ? 'ui.load.error.missing_content' : 'ui.load.error.section',
-      missing.length > 0 ? { ids: missing.join(', ') } : { section });
+    super(message, missing.length > 0 ? NEWER_KEY : 'ui.load.error.section', missing.length > 0 ? {} : { section });
     this.name = 'SaveLoadError';
     this.section = section;
     this.missing = missing;

@@ -1,12 +1,13 @@
 /** T-1825: a foe inside the doors ends breaks, meals and the walk to bed; an alert that is lowered with him about; a master's own weapon; training that cannot be held. */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
-import { loadGame, saveGame } from '@app/game-save';
+import { loadGame, roundTrip, saveGame } from '@app/game-save';
 import { C } from '@core/components';
 import { TICKS_PER_HOUR } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import type { EntityId } from '@core/types';
 import type { CombatReader } from '@systems/combat';
+import type { FoesInside } from '@systems/combat/foe-inside';
 import { NOISE_TILES, RAID_UP_TICKS } from '@systems/combat/constants';
 import { AnnouncementLog } from '@ui/announcements';
 import { ownKindLines } from '@ui/panels/military';
@@ -128,6 +129,39 @@ describe('T-1825 a foe inside the doors', () => {
     expect([s.w.events('SoldierCalled').length, atMeals]).toEqual([4, 0]);
     // Gone for good: an hour later they may sit down again.
     s.step(TICKS_PER_HOUR);
+    expect(s.men.map((id) => s.combat.insideCall(id))).toEqual(FOUR('none'));
+  }, 60_000);
+
+  it('the same while another is shut in where nobody can walk to him; a load in the middle plays on as the game that was not (T-1931)', () => {
+    const s = scene('shut-in');
+    s.w.digRoom(48, 22, Z, 20, 1);
+    // A room of the hall with no way to it.
+    s.w.digRoom(30, 32, Z, 3, 3);
+    s.w.zone('meeting_area', [s.w.index(31, 33, Z)]);
+    const shut = s.w.spawnCreature('giant_cave_spider', s.w.index(31, 33, Z), 'hostile:cavern');
+    s.ent.add(shut, C.Hostile, { partyId: 0, role: 'cavern_monster', behaviorState: 'loiter', stealthed: false, spotted: true, breakingDoorId: 0, breakingSince: 0 } as never);
+    s.step(2);
+    s.w.zone('stockpile', [s.w.index(26, 21, Z), s.w.index(27, 21, Z)]);
+    s.w.spawnItem('easy_meal', 'dimcap', s.w.index(26, 21, Z), 60);
+    s.needs({ hunger: 60 });
+    s.step(2);
+    for (let k = 0; k < 2 * TICKS_PER_HOUR && s.doing().includes('duty'); k += 1) s.step(1);
+    expect(s.doing()).not.toContain('duty');
+    let atMeals = 0;
+    for (let k = 0; k < 8; k += 1) {
+      s.comes(k % 2 === 0 ? 46 : 62);
+      s.needs({ hunger: 60 });
+      s.step(30);
+      atMeals += s.doing().filter((d) => d !== 'duty').length;
+    }
+    expect([s.w.events('SoldierCalled').length, atMeals]).toEqual([4, 0]);
+    // The spiders are put there by hand: the first load makes them monsters of the caverns to 18 as well, and the second is compared with it.
+    const played = roundTrip(s.w.game).game;
+    const loaded = roundTrip(played).game;
+    expect((loaded.world.scheduler.byId('16')?.serialize() as { inside: FoesInside }).inside.out).toHaveLength(1);
+    for (let k = 0; k < 10; k += 1) { played.step(20); loaded.step(20); expect(loaded.hash()).toBe(played.hash()); }
+    s.comes(62);
+    s.step(TICKS_PER_HOUR + 6);
     expect(s.men.map((id) => s.combat.insideCall(id))).toEqual(FOUR('none'));
   }, 60_000);
 

@@ -77,6 +77,7 @@ The full `npm test` runs once, on the merge commit, before `master` moves; the o
 | `npm run strings:check` | every string key that is used exists, and every key that exists is used; every material class has its `ui.stockpile.class.<class>` name; no code in `src/ui` or `src/app` writes player-facing text; no code in `src` builds a strings table without the registry (`new Strings()`); no word of the game is in the page's first load |
 | `npm run interface:check` | each system document's Interfaces section against the readers, events and commands in the code; it also fails on any line of the specification that starts with `Implementation note:` |
 | `npm run docs:check` | no relative link in `docs/`, `reports/`, `agents/` or the root `README.md` points at a file that does not exist |
+| `npm run test:saves` | saves of earlier versions load with all they hold and play a day; about a minute; run it when you change what is saved or how it is loaded ([testing-strategy.md § Old saves](testing-strategy.md#old-saves)) |
 | `npm test` | unit, scenario (every scenario), property and golden tests; eight to fourteen minutes locally, so run it on GitHub (`gh workflow run ci.yml --ref <branch>`) |
 
 Several of them read `docs/`, so run all of them even for a documentation-only change. Then, when the task needs it, on GitHub:
@@ -173,6 +174,22 @@ Before committing a gate report, check:
 1. every screenshot it commits has been looked at and shows no raw string keys or visual errors;
 2. every statement about a task matches the backlog;
 3. every performance number names what its fixture exercises, and a system the fixture does not exercise is reported as "not exercised", not as a timing.
+
+## Setting the site back
+
+When a release has to be taken back, **revert it on `master` and push**, after the gate as always. Nothing else is to be done:
+
+```
+git revert --no-edit -m 1 $(git rev-list --first-parent <the last good commit>..master)
+```
+
+It takes back every merge since that commit, the newest first. The revert changes `src/`, so the release has a higher number than the one it takes back ([save-format.md § Releases](../04-implementation/save-format.md#releases)), and it opens the saves players have made since.
+
+**Never publish the old commit itself**, by resetting `master` or by building it. Its number is lower, and every player who has played since would be refused his own saves until the next release. `pages.yml` fails rather than do it: it compares the number with the site's.
+
+What it costs: the older game drops what it does not know from a save of the release taken back, for good once the hall is saved again. A save that names content the older game does not have stays refused ("the save is from a newer version of the game"), is kept in the store, and opens when that content comes back. So where the fault can be mended, mend it forward; set the site back only when halls are being lost.
+
+The number is a commit's date, so the clock of the machine that merges has to be right. A commit dated in the future stops `pages.yml` until a later one is made.
 
 ## Ambiguity protocol
 

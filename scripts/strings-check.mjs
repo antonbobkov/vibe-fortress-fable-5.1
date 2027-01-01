@@ -351,7 +351,7 @@ export const LITERAL_ALLOWED = new Map([
   // scripts: a save's faults reach the player as their `WordedError` key (`ui.load.error.*`), never
   // as these messages.
   ['src/app/save-manager.ts', [
-    'SaveFormatError', 'SaveVersionError',
+    'SaveFormatError', 'SaveVersionError', 'SaveReleaseError', 'LaterSaveThere', 'this save is of release ${}, this page of ${}', 'a save of a later release lies under ${}',
     'this save needs a newer game version (save format ${}, this build reads ${})',
     'a JSON section name may not carry a type: ${}', 'section ${} carries no element type', 'section ${} is not JSON',
     'section ${} is not a typed array', 'the section stream is truncated', 'section ${} is truncated',

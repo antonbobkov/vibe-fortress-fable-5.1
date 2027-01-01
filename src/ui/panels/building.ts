@@ -782,6 +782,8 @@ export class BuildingPanel {
       if (trap) {
         const status = this.defense(ctx)?.trapState(this.id) ?? null;
         if (status !== null) out.push({ id: 'trap', text: s.get('ui.building.trap_state', { state: s.get(`ui.building.state.${status}`) }), tone: status === 'armed' ? 'good' : 'alert' });
+        // 19 § Trap kinds: spikes and a charge wait for their link, and do nothing under a foot.
+        if (view.linkedIds.length === 0 && (tags.includes('trap:spike') || tags.includes('trap:blast'))) out.push({ id: 'trap_unlinked', text: s.get('ui.building.trap_unlinked'), tone: 'alert' });
         // 19 § Trap targeting: a ruin's old trap is no one's until a mode is set, and springs on anyone.
         if (current === 'anyone') out.push({ id: 'old_trap', text: s.get('ui.building.old_trap'), tone: 'alert', help: s.get('ui.building.old_trap_help') });
       } else if (tags.includes('door') && current === 'locked' && reader.doorOpen(this.id)) {

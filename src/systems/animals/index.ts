@@ -76,7 +76,7 @@ import type { DueParty } from '@systems/threats/reader';
 import { AnimalFacts } from './facts';
 import { dropIfDown, flierLanded, flierStruck, isFlier, roostColony, tickFlier } from './fliers';
 import { cavernLedges } from '@systems/terrain/cavern-way';
-import { drewBlood, markBlood, ofACavern, timorous } from './nerve';
+import { drewBlood, markBlood, markKill, ofACavern, timorous } from './nerve';
 import { chunkCentre, fightNoise, hearsNoise, isDwarf, isHeavySleeperId, movementClassOf, packOf, senseless, strikeBack, tickAnimal, tileOf, wakeStruck, woundedToFlee, type BrainHost } from './brain';
 import { CONDITION_MAX, STARVE_TICKS, breedRadiusOk, conditionRise, isAdult, isDoorTile, pastureSide, stepOffDoor, thinkTame, type TameHost } from './tame';
 import { AnimalsProducer, cageAnimalKey, productKey, slaughterKey, trainKey, type AnimalsProducerHost } from './producer';
@@ -2011,6 +2011,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       this.letGo(ctx, id);
       // "Predators … stop hunting after a kill" (08 § Wild behavior): the pack shares the kill.
       const killer = (event['killerId'] ?? 0) as EntityId;
+      if (killer !== 0) markKill(this.brainOf(killer), killer, id);
       const killerWild = killer === 0 ? undefined : ctx.world.entities.get(killer, C.Wild);
       if (killerWild?.hungry === true) {
         for (const member of [killer, ...packOf(this.brain, killer)]) {

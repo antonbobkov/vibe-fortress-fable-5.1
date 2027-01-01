@@ -75,16 +75,17 @@ describe('a squad out for a beast by itself', () => {
     f.w.until(() => { f.letGo(bear); return close() <= 2; }, 250);
   });
 
-  it('who keeps the post and goes for the beast he sees from there is not said to stay', () => {
+  it('who keeps the post goes for the beast too when he sees it from there, in his shirt, and the panel says so (T-1938)', () => {
     const f = yard('sees', { bare: 2, mode: 'active' });
     const bear = f.attack();
     f.w.step(6);
     expect(f.orders()).toBe('kill: a bear (2 stay at the post)');
-    // It comes up to the post: on `pursue` the two go for it as for any foe in sight.
+    // It comes up to the post, busy with Urist: on `pursue` the two go for it as for any foe in sight.
     f.w.movement.teleport(bear, f.w.index(POST + 6, ROW, Z));
     const combat = f.w.readers.of<CombatReader>('16');
     f.w.until(() => f.members.slice(-2).every((m) => combat.targetOf(m) === bear), 20);
-    expect(f.orders()).toBe('kill: a bear');
+    expect(combat.targetOf(bear)).not.toBe(f.members.at(-1));
+    expect(f.orders()).toBe('kill: a bear (2 poorly armored go too)');
   });
 
   it('leaves a medic of it with the patient she has in hand', () => {

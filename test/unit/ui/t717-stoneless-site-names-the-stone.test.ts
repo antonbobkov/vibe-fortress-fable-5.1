@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { Command } from '@core/commands';
+import { TileFlag } from '@core/map3d';
 import type { BuildingsReader } from '@systems/buildings';
 import { siteSummary } from '@systems/embark';
 import type { TerrainReader } from '@systems/terrain';
@@ -159,6 +160,8 @@ describe('T-717 Stocks files soil loads under soil', () => {
     w.spawnItem('soil_load', 'peat', w.index(31, 30, Z), 1);
     w.spawnItem('soil_load', 'clay', w.index(32, 30, Z), 1);
     w.spawnItem('raw_stone', 'granite', w.index(33, 30, Z), 2);
+    // Stocks lists nothing on ground nobody has seen (play-test 75), and this is under the ground.
+    for (let x = 30; x <= 33; x += 1) w.map.setFlag(w.index(x, 30, Z), TileFlag.Discovered, true);
     w.step(1);
     const stocks = new StocksPanel();
     const roots = stocks.visibleForest(ctx).map((n) => n.id);

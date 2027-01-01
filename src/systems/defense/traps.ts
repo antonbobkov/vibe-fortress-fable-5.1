@@ -34,6 +34,13 @@ function corpseCount(ctx: TickContext, tile: TileIndex): number {
   return ctx.readers.entities.at(tile).filter((id) => ctx.world.entities.has(id, C.Corpse)).length;
 }
 
+/** Whether the trap has a cage and the creature goes into it; not a summon (25 § Summons): it would fade inside and leave the cage held. */
+function cageHolds(ctx: TickContext, trap: TrapRecord, creatureId: EntityId): boolean {
+  const entities = ctx.world.entities;
+  const creature = entities.get(creatureId, C.Creature);
+  return creature !== undefined && creature.sizeClass <= CAGE_MAX_SIZE && entities.get(trap.loaded[0] ?? 0, C.Item) !== undefined && !entities.has(creatureId, C.Summoned);
+}
+
 export function triggerTrap(ctx: TickContext, trapId: EntityId, creatureId: EntityId, trap: TrapRecord): void {
   // A blast trap goes off only by its link (§ Trap kinds), never underfoot.
   if (trap.kind === 'blast' || trap.state !== 'armed' || !trapTargets(ctx, creatureId, trap.mode)) return;
@@ -41,6 +48,9 @@ export function triggerTrap(ctx: TickContext, trapId: EntityId, creatureId: Enti
   const building = entities.get(trapId, C.Building);
   if (building?.state !== 'built') return;
   const tile = building.origin;
+  // Spikes that nothing has sent up and a cage that cannot hold it do nothing: who steps there stays as hidden as he was.
+  if (trap.kind === 'spike' && !building.toggled) return;
+  if (trap.kind === 'cage' && !cageHolds(ctx, trap, creatureId)) return;
   const hostile = entities.get(creatureId, C.Hostile);
   if (hostile?.stealthed) entities.add(creatureId, C.Hostile, { ...hostile, stealthed: false, spotted: true });
   let outcome = 'hit';
@@ -58,9 +68,7 @@ export function triggerTrap(ctx: TickContext, trapId: EntityId, creatureId: Enti
   } else if (trap.kind === 'cage') {
     const creature = entities.get(creatureId, C.Creature);
     const cageId = trap.loaded[0] ?? 0;
-    const cage = entities.get(cageId, C.Item);
-    // A cage cannot hold a summon (25 § Summons): it would fade inside and leave the cage held.
-    if (creature === undefined || creature.sizeClass > CAGE_MAX_SIZE || cage === undefined || entities.has(creatureId, C.Summoned)) return;
+    if (creature === undefined) return;
     trap.loaded.shift();
     const from = ctx.world.services.movement?.tileOf(creatureId) ?? tile;
     ctx.world.services.movement?.stopWalking(creatureId);
@@ -73,7 +81,6 @@ export function triggerTrap(ctx: TickContext, trapId: EntityId, creatureId: Enti
     outcome = 'caged';
     ctx.emit({ type: 'CreatureCaged', creatureId, species: creature.species, cageItemId: cageId });
   } else if (trap.kind === 'spike') {
-    if (!building.toggled) return;
     for (const weaponId of trap.loaded) {
       const result = resolveMelee(ctx, trapId, creatureId, new Map(), { weaponId, overrideSkill: TRAP_SKILL, overrideDamageType: 'pierce', surprised: true, skipXp: true });
       outcome = result.outcome;
