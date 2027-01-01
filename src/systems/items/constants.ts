@@ -34,10 +34,6 @@ export const FIND_RADIUS_MAX = 48;
 export const WEALTH_EVENT_STEP = 250;
 /** Default; species may override. */
 export const CORPSE_ROT_DAYS = 14;
-/** `13` § Corpses, a body in the way: how near a built door, in tiles, a foe's or beast's body is fetched before other hauls (*unmeasured*). */
-export const BODY_DOOR_RADIUS = 5;
-/** `13` § Corpses, a body in the way: the priority its hauls get, that of ordinary work. */
-export const BODY_HAUL_PRIORITY = 5;
 /** `13` § Rot: days an item of material class `ice` takes to melt at full speed (*unmeasured*). */
 export const ICE_MELT_DAYS = 7;
 /** An enchanted item's value adds its stone's value times this. */

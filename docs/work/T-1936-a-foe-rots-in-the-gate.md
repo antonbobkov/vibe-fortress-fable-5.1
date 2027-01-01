@@ -1,6 +1,6 @@
 # T-1936 — A fallen raider lies in the gate for two weeks and rots
 
-**Source:** [play-test 74](../../reports/audits/2027-01-01-playtest-74.md) · **Kind:** rule to weigh · **Severity:** low to medium · **Size:** S · **Status:** open
+**Source:** [play-test 74](../../reports/audits/2027-01-01-playtest-74.md) · **Kind:** rule to weigh · **Severity:** low to medium · **Size:** S · **Status:** done: built, measured and taken out again
 
 ## What happened
 
@@ -37,3 +37,22 @@ The same twelve halls and the same two commits, but each hall has a stockpile fo
 ## Done when
 
 In a test a body beside the door is fetched before an old haul of stone, one out on the moor is not; the sweep shows no loss; 13 says so.
+
+## What came of it (1 January 2027)
+
+Run 53157004555, the second sweep. The rule does not pass, and is taken out. It stands in commit 128009690, with its tests.
+
+| | before | with the rule | change (95 in 100) |
+|---|---|---|---|
+| days a body lay in the way | 8.9 | 7.7 | -1.25 (-2.98 to 0.51) |
+| of 100 such bodies, still there after 3 days | 53 | 51 | -2 (-12 to 8) |
+| of 100 such bodies, rotted there | 29 | 23 | -6 (-14 to 1) |
+| of 100 dwarves, standing in miasma | 3.6 | 3.9 | +0.4 (-0.2 to 1.2) |
+| things made, a dwarf and year | 17.2 | 18.2 | +0.9 (-0.5 to 3.2) |
+| wealth at the end, thousands | 338 | 337 | -1 (-54 to 57) |
+| mood | 64.6 | 64.2 | -0.4 (-1.3 to 0.2) |
+
+- It may help a little; twelve halls cannot tell it from nothing. With the rule hall p4-3 fell in its fourth year and without it did not: one hall of twelve, and its deaths were not looked into. That hall alone pulls mood, people and things made a hall.
+- Room matters more than priority. With no free stockpile for bodies one lies in the way for 22 days; with one, 9. (Two sweeps of the same halls, unpaired in chance: a rough comparison.)
+- Three halls had their stockpile for bodies late or not at all: p3-1 never, p4-1 on day 177, p4-2 after day 340.
+- `long_halls.test.ts` keeps `W_BODIES` and `W_PILE`.
