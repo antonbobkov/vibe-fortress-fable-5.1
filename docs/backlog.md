@@ -44,5 +44,8 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1952 | [The first tick and the path labels take longer than they need](work/T-1952-the-first-tick-and-the-path-labels.md) | [faster checks](../reports/audits/2027-01-01-faster-checks.md) | — | open |
 | T-1953 | [The world hash in a third of the time](work/T-1953-the-world-hash-in-a-third-of-the-time.md) | [faster checks](../reports/audits/2027-01-01-faster-checks.md) | — | open |
 | T-1954 | [A rule that depends on which module is loaded first](work/T-1954-modules-that-import-each-other.md) | [faster checks](../reports/audits/2027-01-01-faster-checks.md) | — | open |
+| T-1955 | [Safari deletes the halls of a player who stays away for a week](work/T-1955-safari-forgets-halls.md) | [other browsers](../reports/audits/2027-01-01-other-browsers.md) | — | open |
+| T-1956 | [On a Mac some keys do not reach the game](work/T-1956-the-keys-of-a-mac.md) | [other browsers](../reports/audits/2027-01-01-other-browsers.md) | — | open |
+| T-1957 | [In Safari's engine the game takes three times as long to start in graphics](work/T-1957-slow-start-in-safari.md) | [other browsers](../reports/audits/2027-01-01-other-browsers.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

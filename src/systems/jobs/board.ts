@@ -11,6 +11,7 @@ import { PRIORITY_DEFAULT, PRIORITY_MAX, TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PE
 import type { GameEvent } from '@core/events';
 import { mayMind } from '@core/keeper';
 import { TileFlag } from '@core/map3d';
+import { pow2 } from '@core/power';
 import type { JobProducer, JobsApi, MovementApi, ReaderSetLike, TickContext, WorldLike } from '@core/system';
 import type { Registry } from '@core/registry';
 import type { EntityId, Priority, TileIndex } from '@core/types';
@@ -1834,7 +1835,7 @@ export class JobBoard implements JobsApi, JobSink {
     if (times < TURN_BACK_TIMES) return;
     this.releaseReservations(job, true);
     this.block(job, 'turned_back');
-    job.retryTick = this.now + Math.min(TURN_BACK_WAIT_MAX_TICKS, TURN_BACK_WAIT_TICKS * 2 ** (times - TURN_BACK_TIMES));
+    job.retryTick = this.now + Math.min(TURN_BACK_WAIT_MAX_TICKS, TURN_BACK_WAIT_TICKS * pow2(Math.min(times - TURN_BACK_TIMES, 30)));
     const told = this.turnsTold.get(danger);
     // Of a party on the map the player knows: its flights fill the log already.
     if (danger === 'foe' && (this.world.entities.get(Number(job.data['threatHostile'] ?? 0), C.Hostile)?.partyId ?? 0) !== 0) return;

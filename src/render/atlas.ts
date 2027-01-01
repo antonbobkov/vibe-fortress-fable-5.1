@@ -83,7 +83,8 @@ export function readGlyphMasks(createCanvas: CanvasFactory, chars: readonly stri
   const design = ATLAS_FONT_DESIGN_PX;
   const size = design * ATLAS_FONT_SAMPLE;
   const canvas = createCanvas(chars.length * size, size);
-  const ctx = canvas.getContext('2d');
+  // Only read, never shown. A Safari that cannot read back what its graphics process drew (a virtual Mac) starts the game only so.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (ctx === null) throw new Error('atlas: no 2D context');
   ctx.font = `${size}px ${fontFamily}`;
   ctx.textAlign = 'center';

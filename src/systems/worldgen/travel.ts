@@ -42,7 +42,7 @@ export function travelCosts(world: WorldMap, from: number, limit: number): Reado
 export function roadTo(world: WorldMap, costs: ReadonlyMap<number, number>, to: number): number[] {
   const { size, regions } = world;
   const from = Array.from(costs.keys())[0] ?? to;
-  const far = (id: number): number => Math.hypot((id % size) - (from % size), Math.floor(id / size) - Math.floor(from / size));
+  const far = (id: number): number => ((id % size) - (from % size)) ** 2 + (Math.floor(id / size) - Math.floor(from / size)) ** 2;
   if (!costs.has(to)) return [];
   const road = [to];
   for (let id = to; costs.get(id) !== 0;) {

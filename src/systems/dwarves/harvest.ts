@@ -618,8 +618,8 @@ export class HarvestEvening {
     const free = (t: TileIndex): boolean => map.kindAt(t) === TileKind.Floor && map.hasFlag(t, TileFlag.Outdoor) && buildings.at(t) === 0 && buildings.zoneAt(t) === 0 && seen.has(t);
     const offsets: [number, number, number][] = [];
     for (let dy = -HARVEST_RING_MAX; dy <= HARVEST_RING_MAX; dy += 1) for (let dx = -HARVEST_RING_MAX; dx <= HARVEST_RING_MAX; dx += 1) {
-      const d = Math.hypot(dx, dy);
-      if (d >= HARVEST_RING_MIN && d <= HARVEST_RING_MAX) offsets.push([dx, dy, d]);
+      const d = dx * dx + dy * dy;
+      if (d >= HARVEST_RING_MIN * HARVEST_RING_MIN && d <= HARVEST_RING_MAX * HARVEST_RING_MAX) offsets.push([dx, dy, d]);
     }
     offsets.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
     const open: TileIndex[] = [];

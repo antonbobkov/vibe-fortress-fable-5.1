@@ -145,7 +145,8 @@ export function lossAtMost(lost: number, run: number): number {
   let high = 1;
   for (let step = 0; step < 40; step += 1) {
     const p = (low + high) / 2;
-    let term = (1 - p) ** run;
+    let term = 1;
+    for (let k = 0; k < run; k += 1) term *= 1 - p;
     let sum = term;
     for (let k = 1; k <= lost; k += 1) {
       term *= ((run - k + 1) / k) * (p / (1 - p));

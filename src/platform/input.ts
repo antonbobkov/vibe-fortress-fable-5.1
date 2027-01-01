@@ -122,8 +122,11 @@ export interface InputOptions {
   readonly swallow?: (key: KeyPress) => boolean;
 }
 
-/** Keys the game owns that the browser would act on: scrolling, focus, and `F5` (reload), `F9`, `F12` (24 § Input model). */
-const DEFAULT_SWALLOW = new Set(['←', '→', '↑', '↓', ' ', 'Tab', 'F5', 'F9', 'F12']);
+/**
+ * Keys the game owns that the browser would act on: scrolling, focus, and `F5` (reload), `F9`, `F12` (24 § Input model).
+ * `/` and `'` open Firefox's search in the page, which then has the keyboard. `Backspace` leaves the page in Safari's engine on a Mac.
+ */
+const DEFAULT_SWALLOW = new Set(['←', '→', '↑', '↓', ' ', 'Tab', 'F5', 'F9', 'F12', '/', "'", 'Backspace']);
 
 /**
  * Whether the browser's own use of a key is suppressed whatever the keymap says: the keys of
@@ -210,12 +213,16 @@ export class InputSource {
     this.on(this.pointerTarget, 'wheel', (event: MouseEventLike) => {
       // `Ctrl` + wheel is the game's zoom, not the browser's.
       if (event.ctrlKey === true) event.preventDefault?.();
+      const [dx, down] = [event.deltaX ?? 0, event.deltaY ?? 0];
+      // With `Shift` held a Mac, and WebKit, turn the wheel sideways. A swipe to the side on a touchpad is no turn of it.
+      const dy = down === 0 && event.shiftKey === true ? dx : down;
+      if (dy === 0) return;
       const at = this.toLocal(event.clientX, event.clientY);
       this.handlers.onWheel?.({
         x: at.x,
         y: at.y,
-        dx: event.deltaX ?? 0,
-        dy: event.deltaY ?? 0,
+        dx,
+        dy,
         ...modifiers(event),
       });
     });

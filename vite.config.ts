@@ -61,7 +61,9 @@ export default defineConfig({
   define: { __RELEASE__: JSON.stringify(release) },
   base: './',
   resolve: { alias: aliases },
-  build: { target: 'es2022', outDir: 'dist', sourcemap: true, assetsInlineLimit: 0 },
+  // No `modulepreload` links: Safari keeps a script whose link failed as failed, through a reload of the page too, and
+  // every part that imports it fails with it (`01-architecture/architecture-overview.md` § The parts of the page).
+  build: { target: 'es2022', outDir: 'dist', sourcemap: true, assetsInlineLimit: 0, modulePreload: false },
   // Agent worktrees live under .claude/; watching them reloads the page on every agent build and
   // can crash the watcher on a file a test holds open (EBUSY).
   // `warmup`: the game is imported once the menu is up, so a new server is asked for its modules late.

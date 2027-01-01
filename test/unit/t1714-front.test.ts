@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import '@app/graphics-kit';
 import { Front, type FrontOptions } from '@app/front';
 import { Game } from '@app/game';
-import { loadPart, PART_RETRY_MS, PartError, type PageNow } from '@app/parts';
+import { addressIn, loadPart, PART_RETRY_MS, PartError, type PageNow } from '@app/parts';
 import { fontMasksByChar, RasterCanvas, rasterCanvasFactory } from '@app/raster-canvas';
 import { firstContent } from '@content/first';
 import { loadContent } from '@content/loader';
@@ -120,6 +120,17 @@ describe('T-1714 a part of the page', () => {
     expect(await loadPart(() => Promise.reject(gone('https://x.test/assets/game-abc.js')), at, from)).toBe('here');
     expect(asked.map((url) => url.replace(/\d+$/, ''))).toEqual(Array(2).fill('https://x.test/assets/game-abc.js?'));
     expect(new Set(asked).size).toBe(2);
+  });
+
+  it('is asked for by another name where the browser does not say which script did not come, as Safari', async () => {
+    const at = page(() => Promise.reject(new Error('no line')));
+    // What the build makes of `() => import('./game')`.
+    const load = new Function('fetched', 'return () => fetched(() => import("./game-abc.js"), [0, 1])')(() => Promise.reject(new TypeError('Importing a module script failed.'))) as () => Promise<string>;
+    expect(addressIn(load, 'https://x.test/assets/index-def.js')).toBe('https://x.test/assets/game-abc.js');
+    const asked: string[] = [];
+    expect(await loadPart(load, at, (url) => { asked.push(url); return Promise.resolve('here'); }, 'https://x.test/assets/index-def.js')).toBe('here');
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toMatch(/\/game-abc\.js\?\d+$/);
   });
 
   it('that does not come says whether it is the line, a newer release or neither', async () => {

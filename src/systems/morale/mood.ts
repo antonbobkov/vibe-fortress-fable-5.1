@@ -1,6 +1,7 @@
 /** `15` §§ Mood, Tiers and effects, Thoughts; pure arithmetic shared with the reader and tests. */
 import { MOOD_BASELINE, MOOD_MAX, MOOD_MIN, TICKS_PER_HOUR } from '@core/constants';
 import type { ActiveThought } from '@core/components';
+import { pow2 } from '@core/power';
 import type { MoodTier } from '@core/types';
 import type { ThoughtDef } from './thoughts';
 
@@ -27,7 +28,7 @@ export function currentValue(thought: ActiveThought, def: ThoughtDef, tick: numb
   const ageHours = Math.max(0, tick - thought.startTick) / TICKS_PER_HOUR;
   if (def.decay === 'linear') return ageHours >= def.hours ? 0 : thought.baseValue * (1 - ageHours / def.hours);
   const halfHours = def.hours / 3;
-  const value = thought.baseValue * 2 ** (-ageHours / halfHours);
+  const value = thought.baseValue * pow2(-ageHours / halfHours);
   // T-569: within its hours a halflife thought keeps at least 1 (or its whole value, if smaller),
   // so a −1 row lasts its hours; after them it is removed once under 1.
   if (ageHours < def.hours) {
