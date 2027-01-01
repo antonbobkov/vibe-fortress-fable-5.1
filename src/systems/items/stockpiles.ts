@@ -556,9 +556,10 @@ export class StockpileStore {
    * `accepts(stockpile, item)`: "the item's category is under a selected node, its material class is
    * allowed, its quality is in range, it is not forbidden, and (if `linkedSources` is non-empty) the
    * item currently sits in one of those stockpiles or a workshop". A container with contents is
-   * accepted for its contents ("barrels of ale still accepted (they are containers)").
+   * accepted for its contents ("barrels of ale still accepted (they are containers)"). `lies`: the item lies there
+   * already, so a hospital's supply counts the others alone: the last splint it wants is its own.
    */
-  accepts(spId: EntityId, itemId: EntityId): boolean {
+  accepts(spId: EntityId, itemId: EntityId, lies = false): boolean {
     const sp = this.stockpile(spId);
     const it = this.core.get(itemId);
     if (sp === undefined || it === undefined) return false;
@@ -581,7 +582,7 @@ export class StockpileStore {
       const building = this.host.buildingAt(t);
       if (!sp.linkedSources.includes(pile) && !sp.linkedSources.includes(building)) return false;
     }
-    return this.hospitalAccepts(spId, it);
+    return this.hospitalAccepts(spId, it, lies);
   }
 
   /**
@@ -607,7 +608,7 @@ export class StockpileStore {
   }
 
   /** A hospital takes an item its supply wants and has not yet reached; any other stockpile has no such limit. */
-  private hospitalAccepts(spId: EntityId, it: Item): boolean {
+  private hospitalAccepts(spId: EntityId, it: Item, lies = false): boolean {
     const zone = this.zoneView(spId);
     if (zone?.type === 'hospital') {
       const wants = (zone.settings?.['desired supplies'] ?? zone.settings?.['wants'] ?? HOSPITAL_DEFAULT_SUPPLIES) as Record<string, number>;
@@ -617,7 +618,7 @@ export class StockpileStore {
         typeId === 'bandage' ? 'bandages' : typeId;
       const maxWanted = wants[wantKey] ?? wants[typeId] ?? 0;
       if (maxWanted <= 0) return false;
-      const current = this.countInStockpile(spId, it.type);
+      const current = this.countInStockpile(spId, it.type) - (lies ? it.count : 0);
       if (current >= maxWanted) return false;
     }
     return true;
@@ -1054,7 +1055,7 @@ export class StockpileStore {
     const t = this.core.tileOf(holder);
     if (t < 0 || this.core.get(holder)?.carriedBy !== 0) return false;
     const sp = this.stockpileAt(t);
-    return sp !== 0 && this.accepts(sp, holder);
+    return sp !== 0 && this.accepts(sp, holder, true);
   }
 
   // ---------- validation for the commands ----------

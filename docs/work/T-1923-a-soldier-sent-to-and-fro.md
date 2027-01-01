@@ -1,0 +1,26 @@
+# T-1923 — A soldier on duty walks to and fro when the fight he goes to comes and goes
+
+**Source:** [errands begun and dropped](../../reports/audits/2026-12-31-errands-begun-and-dropped.md) · **Kind:** fault · **Severity:** low · **Size:** M · **Needs:** nothing · **Status:** open
+
+## What happens
+
+Two rules ask what is so at this moment and forget it at the next.
+
+- **To a comrade** (`combat/to-comrade.ts`). He sets out for one of the hall whom a beast goes for, and turns back to his post when the beast looks away. When it
+  looks again he sets out again. In the save `67-s03-wi7-eight-dead`, from tick 1090, a soldier at 35,49,28 turns round nine times in 90 ticks between his post at
+  36,57,28 and a hunter fourteen levels down. He never leaves the head of the stair. 95 to 110 dwarf-hours in 48 saves, 38 soldiers.
+- **A foe inside the doors** (`combat/foe-inside.ts`). A meal, a talk or a seat ends when a foe comes in. When the foe steps back over the line, the call is gone at the
+  same tick, and the soldier sits down again. In `67-s13-su16-siege-coming` with the Hearth alert, dwarf 251660095 leaves his seat three times between ticks 2113 and
+  2168. About 160 dwarf-hours, nearly all in halls under siege.
+
+## What could be done
+
+Each call lasts a little after it is last heard: an hour, say. A soldier under way to a comrade goes on to where that one was fought, and one called from his meal
+stays up until the hour is over. `FoesInside.last` is there for the second already. The first needs a new optional field on the soldier (whom he goes to, and until when).
+
+It is a change of how squads fight, so it wants the fights fought again (the arenas), not only a sweep.
+
+## Done when
+
+A test holds a soldier whose comrade is gone for and let be in turn, every ten ticks: he comes to him. Another holds a foe who steps in and out at the door: the
+soldier leaves his meal once. The fights of the arenas are lost no more often than before.

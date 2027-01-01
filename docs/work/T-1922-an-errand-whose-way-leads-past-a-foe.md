@@ -1,0 +1,30 @@
+# T-1922 — An errand whose way leads past a foe is begun again and again
+
+**Source:** [errands begun and dropped](../../reports/audits/2026-12-31-errands-begun-and-dropped.md) · **Kind:** fault · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** open
+
+## What happens
+
+A tired dwarf sets out for his bed. The way leads past a goblin. He sees it, runs back a few tiles, forgets it, and sets out for his bed again. A hauler does the same
+with one load after another.
+
+- **A bed, a meal, a drink, a seat.** The save `60-s17-au9-goblins-tomorrow` (Hearth from tick 100, Calm at 700), dwarf 184549553 from tick 1840: he is at 75,44,24
+  and his bed at 58,37,24. He sets out at 1848, runs back at 1862, sets out at 1876 and runs back at 1912. About 600 dwarf-hours in 48 saves, in sieges nearly all.
+- **Hauls, harvests, a body's gear.** The largest is hauling: 900 to 1,100 dwarf-hours, some 400 dwarves. The job itself is held back after a few flights (11 § Job
+  steps, *Turned back*), but the dwarf takes the next one, whose way is the same.
+  In `67-s13-su16-siege-coming` with the Hearth alert, 21 crated animals wait at one spot from tick 2923. Each is a job of its own with three flights of its own:
+  some twenty dwarves set out for them and run back, over and over, for 600 ticks.
+
+What is asked today is whether the *goal* lies near the foe (10 § Behavior selection, step 1; 11 § Assignment). Nothing asks about the way.
+
+## What could be done
+
+When a dwarf runs from a foe, he keeps in mind what he was going to: the foe, and the goal. For a few hours he sets out for nothing beyond that foe unless the
+need is critical. "Beyond" can be asked cheaply once: whether the walk to the goal passes a tile the foe reaches in its next steps (the ground drawn for meals in
+10 § Eating and drinking does this already, `foeGround`). A tired dwarf would then sleep where he is safe, or work on his own side.
+
+It changes who sleeps, eats and works in a siege, so it wants the paired sweep, and a look at whether anybody starves on the safe side.
+
+## Done when
+
+A test holds a tired dwarf with a foe on the only way to his bed: he turns back once, and lies down or works on his side. The probe's hours for a need dropped at a
+threat scan fall by half or more on the siege saves.

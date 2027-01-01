@@ -186,13 +186,22 @@ function shelterAreaOf(ctx: TickContext, shelter: TileIndex): ShelterArea {
   return shelterArea(ctx.world.map, ctx.readers, shelter);
 }
 
+/** A shelter's area without the ground that is {@link shunned}: an errand to it for a want would be called off on the next tick, and begun again. */
+function offGround(area: ShelterArea, shut: ((tile: TileIndex) => boolean) | null): ShelterArea {
+  if (shut === null) return area;
+  const inside: ShelterArea = (tile) => area(tile) && !shut(tile);
+  if (area.tiles !== undefined) inside.tiles = area.tiles;
+  return inside;
+}
+
 /** Where a dwarf sleeps on the floor, looked for (over the whole hall) only for a need that may end there: no other errand reads it. */
 const floorFor = (host: BrainHost, id: EntityId, need: NeedName): TileIndex => (need === 'rest' ? host.idleGoal(id) : -1);
 
 /**
  * Step 2 of `10` § Behavior selection: a critical need overrides the retreat, a critical hunger or
  * thirst served from a target that is not outdoors first (T-905) and else by the usual rules; a
- * want-level hunger, thirst or rest is served only from a target inside the shelter, except that a
+ * want-level hunger, thirst or rest is served only from a target inside the shelter and off the ground
+ * that is {@link shunned}, except that a
  * hunger or thirst past its hold mark that nothing inside serves is served as a critical one is
  * (T-1178), outside the remembered danger of step 1 (`safeTarget`). At the end of a stretch in
  * shelter (`stretchOut`, T-1178) a rest over its want sleeps on the shelter's floor, and the dwarf,
@@ -204,18 +213,23 @@ function leaveShelterForNeed(host: BrainHost, ctx: TickContext, id: EntityId, b:
   const n = ctx.world.entities.get(id, C.Needs);
   if (n === undefined) return false;
   const indoors = (tile: TileIndex): boolean => !ctx.world.map.hasFlag(tile, TileFlag.Outdoor);
+  const away = shunned(ctx, id);
   for (const critical of ranked(n, true)) {
     // With a party on the map every search for food and drink looks indoors first, and round the foe (`sourceInRaid`).
-    const indoorsFirst = (critical === 'hunger' || critical === 'thirst') && !host.activities.partyAbout(ctx);
-    if ((indoorsFirst && host.activities.start(ctx, id, critical, b, floorFor(host, id, critical), host.dwarfIds(), indoors))
-      || host.activities.start(ctx, id, critical, b, floorFor(host, id, critical), host.dwarfIds())) {
+    const eats = critical === 'hunger' || critical === 'thirst';
+    const goes = (test?: (tile: TileIndex) => boolean, clear = false): boolean => host.activities.start(ctx, id, critical, b, floorFor(host, id, critical), host.dwarfIds(), test, clear);
+    const serves = (off: ((tile: TileIndex) => boolean) | null): boolean =>
+      (eats && !host.activities.partyAbout(ctx) && goes((tile) => indoors(tile) && off?.(tile) !== true, off !== null)) || goes(off === null ? undefined : (tile) => tile >= 0 && !off(tile), off !== null);
+    // Off the ground nobody goes to first, with a way clear of the beasts, as at step 4.
+    if ((away !== null && serves(away)) || serves(null)) {
       host.setCombatTarget(id, 0);
+      if (eats && keptOutOf(ctx, id) !== null && host.activities.goesPast(ctx, id)) tellPast(ctx, id, b, critical);
       return true;
     }
   }
   const wants = ranked(n, false).filter((want) => SHELTER_WANTS.includes(want));
   if (wants.length === 0 && !(stretchOut && turn)) return false;
-  const inside = shelterAreaOf(ctx, shelter);
+  const inside = offGround(shelterAreaOf(ctx, shelter), away);
   const indoorsSafe = (tile: TileIndex): boolean => indoors(tile) && (safeTarget === undefined || safeTarget(tile));
   for (const want of wants) {
     const before = { ...b };
@@ -1874,7 +1888,9 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
     const threatGone = threatId === 0 || !ctx.world.entities.alive(threatId) || !threatPos || !myPos ||
       (host.threatTile !== undefined && host.threatTile(id) < 0) ||
       // 27 § The muster, *A foe on the way*: one of a raid runs no farther than out of its sight.
-      (raidTile(ctx, id) >= 0 && !hasHostileInSight(ctx, id));
+      (raidTile(ctx, id) >= 0 && !hasHostileInSight(ctx, id)) ||
+      // Called to duty as he runs: the flight was a civilian's, and 16 walks him to the foe meanwhile.
+      (ctx.readers.has('16') && ctx.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(id));
     if (threatGone) {
       host.clearThreat(id);
       reselect = true;

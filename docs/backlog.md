@@ -30,11 +30,13 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1881 | [One wooden hatch holds a whole siege](work/T-1881-one-hatch-holds-a-siege.md) | [play-test 66](../reports/audits/2026-12-30-playtest-66.md) | — | open |
 | T-1884 | [The names hide the fight](work/T-1884-names-over-the-fight.md) | [play-test 66](../reports/audits/2026-12-30-playtest-66.md) | — | open |
 | T-1887 | [One shut door holds the Deep](work/T-1887-the-deep-behind-a-shut-door.md) | [play-test 67](../reports/audits/2026-12-30-playtest-67.md) | — | open |
-| T-1896 | [A thirsty dwarf in shelter sets out for water in a cavern that is kept out of, again and again](work/T-1896-a-drink-in-a-cavern-kept-out-of.md) | reports/audits/2026-12-31-the-tick-after-an-alarm.md | — | open |
 | T-1910 | [The only iron door goes to a bedroom](work/T-1910-the-iron-door-in-a-bedroom.md) | [playtest 71](../reports/audits/2026-12-31-playtest-71.md) | — | open |
 | T-1912 | [A second horde comes a day after the first siege](work/T-1912-second-horde-on-the-heels-of-a-siege.md) | [playtest 71](../reports/audits/2026-12-31-playtest-71.md) | — | open |
 | T-1913 | [Archers at arm's length club with their bows, and nothing says so](work/T-1913-archers-at-arms-length.md) | [playtest 71](../reports/audits/2026-12-31-playtest-71.md) | — | open |
-| T-1916 | [A beast at the gate, and sixteen soldiers look on](work/T-1916-a-beast-at-the-gate.md) | reports/audits/2026-12-31-playtest-72.md | — | open |
-| T-1918 | [A hunting party waits six hours for one who eats](work/T-1918-six-hours-for-one-who-eats.md) | reports/audits/2026-12-31-playtest-72.md | — | open |
+| T-1916 | [A beast at the gate, and sixteen soldiers look on](work/T-1916-a-beast-at-the-gate.md) | [playtest 72](../reports/audits/2026-12-31-playtest-72.md) | — | open |
+| T-1918 | [A hunting party waits six hours for one who eats](work/T-1918-six-hours-for-one-who-eats.md) | [playtest 72](../reports/audits/2026-12-31-playtest-72.md) | — | open |
+| T-1921 | [An idle dwarf is told there is work and given none, and stands still; the mend may cost lives](work/T-1921-told-there-is-work-given-none.md) | [errands dropped](../reports/audits/2026-12-31-errands-begun-and-dropped.md) | — | open |
+| T-1922 | [An errand whose way leads past a foe is begun again and again](work/T-1922-an-errand-whose-way-leads-past-a-foe.md) | [errands dropped](../reports/audits/2026-12-31-errands-begun-and-dropped.md) | — | open |
+| T-1923 | [A soldier on duty walks to and fro when the fight he goes to comes and goes](work/T-1923-a-soldier-sent-to-and-fro.md) | [errands dropped](../reports/audits/2026-12-31-errands-begun-and-dropped.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

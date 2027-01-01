@@ -680,6 +680,11 @@ export class JobBoard implements JobsApi, JobSink {
     return { of, closed: next > 1 };
   }
 
+  /** Whether forbidden tiles keep a fortress walker at `from` from `to`: `to` is one, or a pocket of theirs parts the two. No label is asked. */
+  shutOff(from: TileIndex, to: TileIndex): boolean {
+    return this.pocketOf(from) !== this.pocketOf(to) || (from !== to && !this.readers.pathing.passable(to, 'walker', FORTRESS_WALKER));
+  }
+
   /** The two tiles share a connectivity label, and a pocket of the forbidden set does not part them. */
   private joined(from: TileIndex, label: number, t: TileIndex): boolean {
     return this.readers.pathing.labelOf(t, 'walker') === label && this.pocketOf(t) === this.pocketOf(from);
@@ -1004,8 +1009,13 @@ export class JobBoard implements JobsApi, JobSink {
     this.seatsMemo = new Map();
     try {
       // (Asked of all before any is blocked: a producer may answer an event by making or dropping jobs.)
-      const cut = due.map((job) => [job, this.openProblem(job)] as const).filter(([, reason]) => reason === 'unreachable' || reason === 'no_worker');
-      for (const [job, reason] of cut) if (this.jobs.get(job.id) === job && job.state === 'open') this.block(job, reason as string);
+      const cut = due.map((job) => [job, this.openProblem(job)] as const).filter(([, reason]) => reason !== null && reason !== 'no_hunter');
+      for (const [job, reason] of cut) {
+        if (this.jobs.get(job.id) !== job || job.state !== 'open') continue;
+        // One made, or freed by its foe, while its ground is kept out of holds nothing meanwhile, as those set aside with the word.
+        if (reason === 'kept_out' || reason === 'death_place') this.releaseReservations(job, true);
+        this.block(job, reason as string);
+      }
     } finally {
       this.seatsMemo = null;
     }
@@ -1934,7 +1944,7 @@ export class JobBoard implements JobsApi, JobSink {
       const job = this.jobs.get(id) as Job;
       if (job.state !== 'open' || this.keptForDigger(id, 0)) continue;
       const labor = this.jobLabor(job);
-      if (labor === 0 && job.data['assignedWorker'] === undefined) continue;
+      if ((labor === 0 && job.data['assignedWorker'] === undefined) || this.keptOut(job)) continue;
       const labels: number[] = [];
       for (const tile of this.standTiles(job)) {
         const label = this.readers.pathing.labelOf(tile, 'walker');

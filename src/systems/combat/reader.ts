@@ -46,6 +46,8 @@ export interface CombatReader extends BearerRules {
   raidCall(): RaidCall;
   /** § Squads, a foe inside the doors, and one of theirs is fought: what they ask of a soldier on duty now; `none` for anybody else. */
   insideCall(id: EntityId): InsideCall;
+  /** The same, asked of a member whether he is on duty now or not: what they would ask of him were he. */
+  foeWants(id: EntityId): InsideCall;
   /** § Squads, one of theirs is fought: for whom of its squad a soldier is called, and the foe; `who` 0 for a foe near its station; null for nobody, and when a foe is inside the doors. */
   calledFor(id: EntityId): { readonly who: EntityId; readonly foe: EntityId } | null;
   /** Last melee/ranged attack opportunity, from the saved engagement map. */
@@ -102,6 +104,7 @@ export function makeCombatReader(
     aidOf,
     raidCall,
     insideCall: (id: EntityId): InsideCall => (entities.get(id, C.Soldier)?.onDuty === true ? insideCall(id) : 'none'),
+    foeWants: insideCall,
     calledFor,
     isHostile: (a: EntityId, b: EntityId): boolean => {
       return isCreatureHostile(entities, a, b, (id) => targets.targetOf(id));
