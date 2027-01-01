@@ -213,12 +213,16 @@ export class InputSource {
     this.on(this.pointerTarget, 'wheel', (event: MouseEventLike) => {
       // `Ctrl` + wheel is the game's zoom, not the browser's.
       if (event.ctrlKey === true) event.preventDefault?.();
+      const [dx, down] = [event.deltaX ?? 0, event.deltaY ?? 0];
+      // With `Shift` held a Mac, and WebKit, turn the wheel sideways. A swipe to the side on a touchpad is no turn of it.
+      const dy = down === 0 && event.shiftKey === true ? dx : down;
+      if (dy === 0) return;
       const at = this.toLocal(event.clientX, event.clientY);
       this.handlers.onWheel?.({
         x: at.x,
         y: at.y,
-        dx: event.deltaX ?? 0,
-        dy: event.deltaY ?? 0,
+        dx,
+        dy,
         ...modifiers(event),
       });
     });

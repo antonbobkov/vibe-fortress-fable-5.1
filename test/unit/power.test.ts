@@ -1,11 +1,11 @@
-/** `pow2` of `core/power.ts`: the same bits in every browser, and those Chromium's own `2 ** y` has had, so that no hall's hash moves. */
+/** `pow2` of `core/power.ts`: the same bits in every browser, and those of Node 22's own `2 ** y`, so that no hash the tests keep moves. */
 
 import { describe, expect, it } from 'vitest';
 import { pow2 } from '@core/power';
 
 describe('pow2', () => {
   it('has these digits, whatever the engine', () => {
-    // The second, the fourth and the fifth are one off the nearest number there is, as Chromium has them.
+    // The second, the fourth and the fifth are one off the nearest number there is, as Node 22 has them.
     expect([-2.205, -4.515, -5.565, -0.756, -0.5, 0.3].map(pow2)).toEqual([
       0.21688467178801699, 0.043737058299849876, 0.02112360676606446, 0.5921358059268162, 0.7071067811865475, 1.2311444133449163,
     ]);

@@ -5,8 +5,8 @@
  * The language leaves the last digits of `**` and of the functions of `Math` (`hypot`, `exp`, `sin`) to the browser, and
  * they differ from one to the next. Sums, products and divisions are the same everywhere, and this is made of them alone.
  *
- * It is the power of Sun's fdlibm (`e_pow.c`) for the base 2, as Chromium has it: with its second bracket in the
- * line of `r`, which is not Sun's. So halls that were played in Chromium play on as they did.
+ * It is the power of Sun's fdlibm (`e_pow.c`) for the base 2, as Node 22 has it: with its second bracket in the
+ * line of `r`, which is not Sun's. So the world hashes that the tests keep stay as they were.
  */
 
 const LN2 = 6.93147180559945286227e-1;

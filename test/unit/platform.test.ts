@@ -154,6 +154,19 @@ describe('T-M0-12 platform: input normalisation', () => {
     expect(prevented).toHaveBeenCalledTimes(2);
   });
 
+  it('takes the wheel turned with Shift, which a Mac and WebKit turn sideways, and no swipe to the side', () => {
+    const turns: number[] = [];
+    const dom = target();
+    new InputSource(dom, dom, { onWheel: (w) => turns.push(w.dy) }).attach();
+    const wheel = (deltaX: number, deltaY: number, shiftKey: boolean): void => dom.fire('wheel', { clientX: 0, clientY: 0, deltaX, deltaY, shiftKey, ctrlKey: false, altKey: false, metaKey: false });
+    wheel(81, 0, true);
+    wheel(-81, 0, true);
+    wheel(0, 120, true);
+    wheel(40, 0, false);
+    wheel(40, 3, false);
+    expect(turns).toEqual([81, -81, 120, 3]);
+  });
+
   it('maps pointer and wheel events into the canvas', () => {
     const downs: PointerAction[] = [];
     const moves: PointerAction[] = [];
