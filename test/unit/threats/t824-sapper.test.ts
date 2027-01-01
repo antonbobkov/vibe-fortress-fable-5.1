@@ -234,6 +234,21 @@ describe('T-824 the sapper', () => {
     expect(breakerLines(strings, w.game.registry, w.readers, party(w, partyId))).toEqual(['Tunnel open: north of the hearth.']);
   });
 
+  // Play-test 75: "will break through soon" stopped the clock two hours before the end, and did not say where or what helps.
+  it('says which room a close tunnel comes out in, and what helps', () => {
+    const w = new TestWorld({ world: 'flat-test', seed: 't824-lines', embark: 'none' });
+    fort(w, 'granite');
+    w.spawnDwarf({ at: w.index(24, 25, Z) });
+    raid(w);
+    w.until((tw) => tw.events('TunnelClose').length > 0, 3000);
+    const close = w.events('TunnelClose')[0]!;
+    w.zone('farm_plot', [Number(close['into']) as TileIndex]);
+    const log = new AnnouncementLog(new Strings(w.game.registry), w.game.registry);
+    log.register(w.game.world.registrations.announcements);
+    expect(log.announce(close, w.readers, w.tick)?.line.text).toBe('The digging north of the hearth is close: the goblins will break into Farm plot #1 soon! Wall it off from the hall, or post a squad there.');
+    expect(log.announce({ ...close, digger: 'rockgnaw' } as never, w.readers, w.tick)?.line.text).toBe('The gnawing north of the hearth is close: the rockgnaw will break into Farm plot #1 soon! Post a squad there.');
+  });
+
   it('a raid that ends with its tunnel open says where the hole is, and not once it is walled up (play-test 71)', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 't824-lines', embark: 'none' });
     fort(w, 'granite');

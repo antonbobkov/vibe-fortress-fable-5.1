@@ -12,6 +12,7 @@ import { LAMP_MATERIAL } from '@systems/buildings';
 import { PanelFilter, drawPanelFilter } from './filter';
 import { C, ItemFlag } from '@core/components';
 import type { Command } from '@core/commands';
+import { TileFlag } from '@core/map3d';
 import type { EntityId } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import { CATEGORY_TREE, categoryUnder } from '@systems/items';
@@ -68,6 +69,12 @@ export function unusableReason(rec: { flags: number; carriedBy: EntityId; occupa
 function foeHolds(ctx: PanelContext, carrier: EntityId): boolean {
   if (carrier === 0 || !ctx.readers.entities.has(carrier, C.Hostile)) return false;
   return (ctx.readers.entities.get(carrier, C.Creature)?.cagedIn ?? 0) === 0;
+}
+
+/** Whether it lies on ground nobody has seen: the arms in an old hall's shut vault are no news to read off a list. */
+function unseen(ctx: PanelContext, it: { tileOf(id: EntityId): number }, id: EntityId): boolean {
+  const tile = it.tileOf(id);
+  return tile >= 0 && (ctx.readers.map.flagsAt(tile) & TileFlag.Discovered) === 0;
 }
 
 /** The id prefix of a row of like stacks under a type: `stacks:<type>:<what they share>`. */
@@ -186,7 +193,7 @@ export class StocksPanel {
     if (it !== null) {
       for (const id of ctx.readers.entities.with(C.Item)) {
         const rec = it.get(id as EntityId);
-        if (rec === undefined || (rec.flags & ItemFlag.Merchant) !== 0 || foeHolds(ctx, rec.carriedBy)) continue;
+        if (rec === undefined || (rec.flags & ItemFlag.Merchant) !== 0 || foeHolds(ctx, rec.carriedBy) || unseen(ctx, it, id as EntityId)) continue;
         let ids = itemIds.get(rec.type);
         if (ids === undefined) { ids = []; itemIds.set(rec.type, ids); }
         ids.push(id as EntityId);
@@ -681,6 +688,7 @@ export class StocksPanel {
     let n = 0;
     let unusable = 0;
     const owners = new Set<EntityId>();
+    const homeless = { full: 0, no_stockpile: 0 };
     for (const id of this.selectedItems(ctx)) {
       const rec = it.get(id);
       if (rec === undefined || (rec.flags & ItemFlag.Merchant) !== 0) continue;
@@ -689,6 +697,9 @@ export class StocksPanel {
       if (reason === null) continue;
       by[reason] = (by[reason] ?? 0) + rec.count;
       unusable += rec.count;
+      // What raiders and the fallen left stays where it lies while no stockpile has room for it.
+      const wait = reason === 'foreign' ? it.haulState(id) : 'none';
+      if (wait === 'full' || wait === 'no_stockpile') homeless[wait] += rec.count;
       if (reason === 'owned') owners.add(rec.ownerId);
     }
     if (unusable === 0) return { text: '', alert: false };
@@ -696,6 +707,8 @@ export class StocksPanel {
     const name = owners.size === 1 ? ctx.readers.entities.get([...owners][0] as EntityId, C.Creature)?.name ?? '' : '';
     const key = (reason: UnusableReason): string => (reason === 'owned' && name !== '' ? 'ui.stocks.why.owned_by' : `ui.stocks.why.${reason}`);
     const reasons = UNUSABLE_REASONS.filter((reason) => (by[reason] ?? 0) > 0).map((reason) => ctx.strings.get(key(reason), { n: by[reason] ?? 0, name }));
+    if (homeless.full > 0) reasons.push(ctx.strings.get('ui.stocks.why.foreign_full', { n: homeless.full }));
+    if (homeless.no_stockpile > 0) reasons.push(ctx.strings.get('ui.stocks.why.foreign_no_stockpile', { n: homeless.no_stockpile }));
     return { text: ctx.strings.get('ui.stocks.usable', { usable: n - unusable, n, reasons: reasons.join(', ') }), alert: unusable === n };
   }
 

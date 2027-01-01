@@ -1514,12 +1514,12 @@ function letGo(m: EntityId, pos: TileIndex, leash: Leash, ctx: TickContext): voi
   ctx.world.services.movement?.stopWalking(m);
 }
 
-/** § Stealth: a hidden member is seen: a thief runs, an ambush is sprung. `byId`: the dead who saw it, or 0. */
-function spotted(m: EntityId, H: Hostile, P: Party | undefined, byId: EntityId, ctx: TickContext): void {
+/** § Stealth: a hidden member is seen: a thief runs, an ambush is sprung. `byId`: the dead who saw it, or 0; `animalId`: the chained animal that did. */
+function spotted(m: EntityId, H: Hostile, P: Party | undefined, byId: EntityId, ctx: TickContext, animalId: EntityId = 0): void {
   H.stealthed = false;
   H.spotted = true;
   if (P?.purpose === 'thief') {
-    ctx.emit({ type: 'ThiefSpotted', id: m, ...(byId === 0 ? {} : { byId }) });
+    ctx.emit({ type: 'ThiefSpotted', id: m, ...(byId === 0 ? {} : { byId }), ...(animalId === 0 ? {} : { animalId }) });
     if (P.state !== 'retreat') P.stateSince = ctx.tick;
     P.state = 'retreat';
     P.outcome = P.loot.length > 0 || (P.escapedLootCount ?? 0) > 0 ? 'looted' : 'withdrew';
@@ -1528,11 +1528,11 @@ function spotted(m: EntityId, H: Hostile, P: Party | undefined, byId: EntityId, 
   }
 }
 
-/** § Stealth; 08 § Habits, `signal`: a sentry animal has called at the hidden `m`, as a guard animal's bark. */
-export function spottedBySentry(m: EntityId, ctx: TickContext): void {
+/** § Stealth; 08 § Habits, `signal`: a sentry animal has called at the hidden `m`, as a guard animal's bark; or the chained `animalId` has (19 § War animals). */
+export function spottedBySentry(m: EntityId, ctx: TickContext, animalId: EntityId = 0): void {
   const H = ctx.world.entities.get(m, C.Hostile);
   if (H?.stealthed !== true || H.spotted || !ctx.world.entities.alive(m)) return;
-  spotted(m, H, H.partyId === 0 ? undefined : ctx.world.entities.get(H.partyId, C.Party), 0, ctx);
+  spotted(m, H, H.partyId === 0 ? undefined : ctx.world.entities.get(H.partyId, C.Party), 0, ctx, animalId);
 }
 
 

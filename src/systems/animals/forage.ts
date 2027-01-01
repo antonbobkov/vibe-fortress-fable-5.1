@@ -332,7 +332,7 @@ export class Foraging {
    * a beast that hunts dwarves, and where it can come at him, is named in an alert. The beast need not see him, nor
    * be awake: it hunts from the tick it does, and is on him in a second. At most one in `BEAST_ALERT_TICKS` and
    * `BEAST_ALERTS_SEASON` a season. With no squad near that would go by itself the line stops the clock, once for a beast and its
-   * pack, and once more after it has drawn blood, for a boar too: that one waits for no throttle. Nor does the first, when the last
+   * pack, and once more after it has drawn blood and after each dwarf it kills, for a boar too: that one waits for no throttle. Nor does the first, when the last
    * line stopped nothing, for a squad that would go or an alert that was up, and now nobody would go.
    */
   watch(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): void {

@@ -240,6 +240,22 @@ describe('T-1916 the clock stops for a beast that is close', () => {
     expect(f.near().map((l) => l.severity)).toEqual(['danger', 'alert', 'danger']);
   });
 
+  // Play-test 75: a warg that had eaten a hunter went for a farmer three days after, and nothing stopped: it had had its two.
+  it('and once more for each dwarf it has killed', () => {
+    const f = yard('kills', far);
+    const other = f.w.spawnDwarf({ at: f.w.index(5, 5, Z), name: 'Zon Lonebeard', ageYears: 40 });
+    const bear = sleeper(f);
+    f.w.step(60);
+    f.wild(bear, { blood: f.w.tick });
+    f.w.step(200);
+    expect(f.near().map((l) => l.severity)).toEqual(['danger', 'danger']);
+    f.w.game.world.emit({ type: 'CreatureDied', id: other, cause: 'bled_out', killerId: bear, tile: f.w.index(5, 5, Z), species: f.ent.get(other, C.Creature)!.species, name: 'Zon Lonebeard', faction: 'fortress', ageTicks: 0, wornItems: [] } as never);
+    f.w.step(200);
+    expect(f.near().map((l) => l.severity)).toEqual(['danger', 'danger', 'danger']);
+    f.w.step(200);
+    expect(f.near()).toHaveLength(3);
+  });
+
   it('not with a squad near that will go, and the line says so', () => {
     const f = yard('will-go', { victim: 55 });
     sleeper(f);

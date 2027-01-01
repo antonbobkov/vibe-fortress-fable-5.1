@@ -24,7 +24,7 @@ import { ARRIVAL_MAGMA_CLEARANCE, ARRIVAL_SEARCH_RADIUS, WAGON_LOGS } from './co
 import { TREE_LOGS_MAX, TREE_LOGS_MIN } from '@systems/terrain/constants';
 import type { SpawnEntry } from '@systems/terrain/generate/common';
 import type { RuinBuilding, RuinWreck } from '@systems/worldgen';
-import { C, type Tame } from '@core/components';
+import { C, ItemFlag, type Tame } from '@core/components';
 import { runeMaxMilli } from '@systems/magic/rune';
 import type { LocalMapSpec } from './spec';
 import type { SupplyLine } from './party';
@@ -464,6 +464,8 @@ export function spawnTraitItems(world: World, spawns: readonly SpawnEntry[]): En
       world.entities.add(id, C.Item, { ...item, stone: materials.index(s.stone) });
     }
     if (s.name !== undefined) world.services.items?.setName?.(id, s.name);
+    // 03 § Sealed vaults' rule: arms in a shut chamber would else be handed out from afar by a squad's look at kit.
+    if (s.foreign === true) world.services.items?.setFlag(id, ItemFlag.Foreign, true);
     out.push(id);
   }
   return out;

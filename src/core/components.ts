@@ -1151,7 +1151,7 @@ export interface Wild {
   cross?: { from: TileIndex; to: TileIndex; days: number };
   /** 08 § Habits, `keeps`: units eaten; absent: none. */
   eaten?: number;
-  /** 08 § Habits, *What is said of a beast*: the last tick the log spoke of it, that season, the alerts it has had in it, the tick of the last that named a dwarf in danger, and whether one of them stopped the clock (1) and one after it had drawn blood (2); absent: none yet. */
+  /** 08 § Habits, *What is said of a beast*: the last tick the log spoke of it, that season, the alerts it has had in it, the tick of the last that named a dwarf in danger, and whether one of them stopped the clock (1) and one after it had drawn blood (2; 1 again when it kills a dwarf); absent: none yet. */
   warned?: { at: Tick; season: number; alerts: number; danger?: Tick; stops?: 1 | 2 };
   /** 08 § Habits, *A dwarf in danger*: the tick it, or one of its pack, first wounded a dwarf; absent: it has not. */
   blood?: Tick;
