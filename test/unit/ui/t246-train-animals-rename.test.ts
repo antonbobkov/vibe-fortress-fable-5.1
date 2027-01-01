@@ -82,6 +82,51 @@ describe('T-246 training an animal and renaming the fortress have a UI', () => {
       expect(screen.ui.panel).toBe('animals');
     });
 
+    it('T-1937: Shift+Enter on the choice trains every animal of the row, Enter one, as a click on the line does', () => {
+      const w = new TestWorld({ seed: 't1937-row', world: 'flat-test', embark: 'none' });
+      const dogs = [0, 1, 2].map((k) => w.spawnTame('dog', w.index(20 + k, 20, z)));
+      const sent: Command[] = [];
+      const screen = new FortressScreen(fortressHost(w, sent), keymap, strings);
+      const draw = (): string => { const s = surface(80, 42); screen.draw(s); return s.lines().join('\n'); };
+      screen.openPanel('animals');
+      draw();
+      screen.key(press('T', { shift: true }));
+      const drawn = draw();
+      expect(drawn).toContain('[S-Enter] train all 3');
+      expect(screen.key(press('Enter', { shift: true }))).toBe(true);
+      expect(sent).toEqual(dogs.map((animalId) => ({ type: 'TrainAnimal', animalId, kind: 'war' })));
+      expect(screen.animals.trainChoice).toBeNull();
+      expect(draw()).toContain('3 dogs will be trained for war.');
+
+      // Hunting, and `Enter` for the one.
+      sent.length = 0;
+      screen.key(press('T', { shift: true }));
+      screen.key(press('ArrowDown'));
+      screen.key(press('Enter'));
+      expect(sent).toEqual([{ type: 'TrainAnimal', animalId: dogs[0], kind: 'hunting' }]);
+
+      // A click on the line.
+      sent.length = 0;
+      screen.key(press('T', { shift: true }));
+      const s = surface(80, 42); screen.draw(s);
+      const row = s.lines().findIndex((line) => line.includes('train all 3'));
+      screen.pointerDown({ col: s.lines()[row]!.indexOf('train all 3'), row, button: 0, shift: false, ctrl: false, alt: false, meta: false });
+      expect(sent).toHaveLength(3);
+    });
+
+    it('T-1937: a row of one has no such line, and Shift+Enter trains the one', () => {
+      const w = new TestWorld({ seed: 't1937-one', world: 'flat-test', embark: 'none' });
+      const dog = w.spawnTame('dog', w.index(20, 20, z));
+      const sent: Command[] = [];
+      const screen = new FortressScreen(fortressHost(w, sent), keymap, strings);
+      screen.openPanel('animals');
+      screen.key(press('T', { shift: true }));
+      const s = surface(80, 42); screen.draw(s);
+      expect(s.lines().join('\n')).not.toContain('S-Enter');
+      screen.key(press('Enter', { shift: true }));
+      expect(sent).toEqual([{ type: 'TrainAnimal', animalId: dog, kind: 'war' }]);
+    });
+
     it('Shift+T on a non-trainable species shows status notice without opening choice', () => {
       const w = new TestWorld({ seed: 't246-train-cow', world: 'flat-test', embark: 'none' });
       const cow = w.spawnTame('cow', w.index(20, 20, z));
