@@ -404,6 +404,11 @@ function gathering(squad: SquadWithId): boolean {
   return first?.kind === 'kill' && squad.stance !== 'hold' && squad.gather !== undefined && squad.gather.targetId === first.targetId && squad.gather.closed !== true;
 }
 
+/** 16 § Squads, gathering first: whether those who gathered are on their way in, as one; whoever came late follows. */
+function walksAsOne(squad: SquadWithId): boolean {
+  return squad.gather?.party !== undefined && squad.gather.in !== true;
+}
+
 /** Why nobody goes for the squad's first kill order; '' while somebody does, or with none. */
 function killHeld(ctx: PanelContext, squad: SquadWithId): string {
   const first = squad.orders[0];
@@ -412,7 +417,7 @@ function killHeld(ctx: PanelContext, squad: SquadWithId): string {
 
 /**
  * 16 § Squads, one by one: that those a kill order sends will come to its creature one at a time, by the steps between the first and the
- * last of them, and how to gather them first. '' for a squad that gathers by itself there (`gathersFor`; before a monster of the caverns, until it goes in), on hold, or near enough together. Other squads
+ * last of them, and how to gather them first. '' for a squad that gathers by itself there (`gathersFor`; before a monster of the caverns, until it has come there), on hold, or near enough together. Other squads
  * sent at the same creature, or at another of its party, count with it: "The 4 squads sent there come one by one: …".
  */
 function oneByOne(ctx: PanelContext, squad: SquadWithId): string {
@@ -422,7 +427,7 @@ function oneByOne(ctx: PanelContext, squad: SquadWithId): string {
   const prey = preyOf(squad);
   const party = entities.get(prey, C.Hostile)?.partyId ?? 0;
   if (prey === 0 || squad.stance === 'hold' || !readers.has('pathing') ||
-    (gathersFirst(entities, prey) ? squad.gather?.closed !== true : gathersFor(entities, prey))) return '';
+    (gathersFirst(entities, prey) ? squad.gather?.closed !== true || walksAsOne(squad) : gathersFor(entities, prey))) return '';
   const same = (id: EntityId): boolean => id === prey || (id !== 0 && party !== 0 && entities.get(id, C.Hostile)?.partyId === party);
   const sent = readers.of<CombatReader>('16').squads().filter((s) => s.stance !== 'hold' && same(preyOf(s)));
   const steps: number[] = [];

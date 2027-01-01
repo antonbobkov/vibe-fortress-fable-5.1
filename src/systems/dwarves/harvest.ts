@@ -131,7 +131,7 @@ interface Reach { readonly kind: string; has: number; field: number; bush: numbe
 
 interface PlantLike {
   readonly id: string; readonly kind: string; readonly stageDays?: number; readonly seasons?: readonly number[];
-  readonly minC?: number; readonly yield?: readonly [number, number]; readonly yieldItem?: string; readonly yieldMaterial?: string;
+  readonly minC?: number; readonly maxC?: number; readonly yield?: readonly [number, number]; readonly yieldItem?: string; readonly yieldMaterial?: string;
 }
 
 /** What one plant gives, about. */
@@ -141,7 +141,7 @@ const wantKey = (want: HarvestWant): string => (want.kind === undefined ? want.i
 /** A basket for a hall of so many. */
 const basketOf = (hall: number): number => Math.min(HARVEST_BASKET_MAX, Math.max(HARVEST_BASKET_MIN, Math.ceil(hall / HARVEST_SHARE)));
 
-/** The growth a crop has from `from` days on to the eve of an evening `days` off, in hundredths of a day; a surface crop has it in the seasons it grows in, where the nights are not too cold for it. */
+/** The growth a crop has from `from` days on to the eve of an evening `days` off, in hundredths of a day; a surface crop has it in the seasons it grows in, where the nights are not too cold for it and the days not too hot on the whole. */
 function growthTill(readers: ReaderSetLike, days: number): (row: PlantLike, from: number) => number {
   const growth = seasonGrowthOf(readers);
   const weather = readers.has('06') ? readers.of<WeatherReader>('06') : undefined;
@@ -149,7 +149,13 @@ function growthTill(readers: ReaderSetLike, days: number): (row: PlantLike, from
   return (row, from) => {
     const left = Math.max(0, days - from - 1);
     if (row.kind === 'cave_crop') return left * 100;
-    const grows = (season: number): number => (row.seasons?.includes(season) !== false && (weather === undefined || weather.seasonDayTempsC(season)[0] >= (row.minC ?? -99)) ? growth(season) : 0);
+    const grows = (season: number): number => {
+      if (row.seasons?.includes(season) === false) return 0;
+      if (weather === undefined) return growth(season);
+      const [low, high] = weather.seasonDayTempsC(season);
+      // The mean of the day is over a crop's maximum where the heat stops it (07 § Growth and stages).
+      return low >= (row.minC ?? -99) && (low + high) / 2 <= (row.maxC ?? 999) ? growth(season) : 0;
+    };
     const warm = Math.max(0, summer - from);
     return warm * grows(SUMMER) + Math.min(HARVEST_DAY - 1, left) * grows(AUTUMN);
   };
@@ -561,7 +567,7 @@ export class HarvestEvening {
     return { ring, indoors: '' };
   }
 
-  /** The building that shuts the hearth off from the sky: the nearest to the hearth, by a walker's steps, that has a way out behind it; 0 when no one of them does. */
+  /** The building that shuts the hearth off from the sky: the nearest to the hearth, by a walker's steps, that has a way out behind it, a door before anything else; 0 when no one of them does. */
   private inTheWay(ctx: InitContext): EntityId {
     const { map } = ctx.world;
     const { pathing } = ctx.readers;
@@ -589,7 +595,9 @@ export class HarvestEvening {
       }
     });
     const seen = new Set(inside);
-    return stands.find((id) => {
+    // A locked door is what shuts a hall; a lantern or a window by the hearth may have the open behind it as well, and is no way out.
+    const doors = new Set(buildings.byTag('door'));
+    return [...stands.filter((id) => doors.has(id)), ...stands.filter((id) => !doors.has(id))].find((id) => {
       const beyond = (buildings.get(id)?.footprint ?? []).flatMap((t) => (map.hasFlag(t, TileFlag.Outdoor) ? [t] : map.neighbors(t).filter((n) => !seen.has(n) && pathing.passable(n, 'walker'))));
       for (const t of beyond) seen.add(t);
       return beyond.length > 0 && walk(beyond, seen, () => undefined);

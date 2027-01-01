@@ -76,7 +76,7 @@ import type { DueParty } from '@systems/threats/reader';
 import { AnimalFacts } from './facts';
 import { dropIfDown, flierLanded, flierStruck, isFlier, roostColony, tickFlier } from './fliers';
 import { cavernLedges } from '@systems/terrain/cavern-way';
-import { drewBlood, ofACavern, timorous } from './nerve';
+import { drewBlood, markBlood, ofACavern, timorous } from './nerve';
 import { chunkCentre, fightNoise, hearsNoise, isDwarf, isHeavySleeperId, movementClassOf, packOf, senseless, strikeBack, tickAnimal, tileOf, wakeStruck, woundedToFlee, type BrainHost } from './brain';
 import { CONDITION_MAX, STARVE_TICKS, breedRadiusOk, conditionRise, isAdult, isDoorTile, pastureSide, stepOffDoor, thinkTame, type TameHost } from './tame';
 import { AnimalsProducer, cageAnimalKey, productKey, slaughterKey, trainKey, type AnimalsProducerHost } from './producer';
@@ -381,6 +381,7 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
     ctx.register.announcement('HabitActed', { severity: 'alert', stringKey: 'announce.animal_habit.body_eaten', oneOf: { field: 'told', values: ['eaten'] } });
     ctx.register.announcement('HabitActed', { severity: 'alert', stringKey: 'announce.animal_habit.smell', oneOf: { field: 'told', values: ['smell'] } });
     ctx.register.announcement('HabitActed', { severity: 'alert', stringKey: 'announce.animal_habit.danger', oneOf: { field: 'told', values: ['danger'] } });
+    ctx.register.announcement('HabitActed', { severity: 'danger', stringKey: 'announce.animal_habit.danger', oneOf: { field: 'told', values: ['danger_stop'] } });
     ctx.register.announcement('HabitActed', { severity: 'note', stringKey: 'announce.animal_habit', keyField: 'told', oneOf: { field: 'told', values: ['eat', 'nest', 'nest_full', 'carry_off', 'strip', 'pilfer', 'dam', 'smell_again'] } });
     ctx.register.announcement('HerdMoved', { severity: 'alert', stringKey: 'announce.herd_moved', keyField: 'told', oneOf: { field: 'told', values: ['run', 'ring'] } });
     ctx.register.announcement('HerdPassage', { severity: 'note', stringKey: 'announce.herd_passage', keyField: 'when', oneOf: { field: 'when', values: ['due', 'begun'] } });
@@ -2077,7 +2078,10 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
           if (flier) dropIfDown(brain, ctx, target);
         }
         // 08 § Wild behavior, *Loses its nerve* (T-1623), before a flier's dive ends with the blow.
-        if (event['outcome'] === 'hit' && (Number(event['amount']) || 0) > 0) drewBlood(this.brainOf(attacker), ctx, attacker, target);
+        if (event['outcome'] === 'hit' && (Number(event['amount']) || 0) > 0) {
+          markBlood(this.brainOf(attacker), ctx, attacker, target);
+          drewBlood(this.brainOf(attacker), ctx, attacker, target);
+        }
         // 08 § Fliers: a dive ends at its first blow that lands.
         const diver = ctx.world.entities.get(attacker, C.Wild);
         if (diver !== undefined && event['outcome'] === 'hit' && isFlier(this.brain, attacker)) {

@@ -21,7 +21,7 @@ import { shotAtSquads, stepCover, type Posted } from './cover';
 import { foeAtEnd, foesOnStairs, pastEnd, spreadsOut, stepStairEnd, type Climber } from './stair-end';
 import { isCreatureHostile, isGuest } from './factions';
 import { attackersOfTheHall, stepRescue } from './rescue';
-import { stepGather } from './gather';
+import { stepGather, stepWalkIn } from './gather';
 import { gathersFirst, gathersFor, nearPrey, stepMuster } from './muster';
 import { bringKillForward } from './kill-queue';
 import { goesToComrades, stepToComrades, type ToComrade } from './to-comrade';
@@ -86,7 +86,12 @@ export function isSquadEffectiveActive(squad: Squad, alert: Alert): boolean {
 
 /** The order a squad carries out: the first; on `hold` the first that is no kill, which sends nobody from his post (16 § Squads, T-1679). */
 export function orderNow(squad: Squad): SquadOrder | undefined {
-  return squad.stance === 'hold' ? squad.orders.find((order) => order.kind !== 'kill') : squad.orders[0];
+  return squad.stance === 'hold' ? standingOrder(squad) : squad.orders[0];
+}
+
+/** The order a squad carries out when it goes for no kill. */
+function standingOrder(squad: Squad): SquadOrder | undefined {
+  return squad.orders.find((order) => order.kind !== 'kill');
 }
 
 /**
@@ -96,6 +101,16 @@ export function orderNow(squad: Squad): SquadOrder | undefined {
  */
 export function goesToKill(entities: EntityStore, registry: Registry, id: EntityId, readers: ReaderSetLike | undefined, out = false): boolean {
   return weaponOf(entities, registry, id) !== null && (out || readers === undefined || hasShotToHand(readers, entities, registry, id));
+}
+
+/** § Squads, a beast at one of ours: whether a member goes for one beast, or for a pack, unasked: as for a kill order, and with metal on the body, and for a pack on head and legs too. */
+export function goesForBeast(entities: EntityStore, registry: Registry, id: EntityId, readers: ReaderSetLike | undefined, pack: boolean, out = false): boolean {
+  const armor = entities.get(id, C.Equipment)?.armor;
+  const metal = (slot: 'head' | 'body' | 'legs'): boolean => {
+    const item = entities.get(armor?.[slot] ?? 0, C.Item);
+    return item !== undefined && registry.table<{ id: string; class: string }>('materials').byIndex(item.material)?.class === 'metal';
+  };
+  return metal('body') && (!pack || (metal('head') && metal('legs'))) && goesToKill(entities, registry, id, readers, out);
 }
 
 /**
@@ -445,6 +460,8 @@ export function squadOrder(
   }
   if (order.kind === 'kill') {
     if (!entities.alive(order.targetId)) return reject('not_found');
+    // § Squads, a beast at one of ours: the player's word comes before what the squad does by itself.
+    squad.orders = squad.orders.filter((queued) => queued.kind !== 'kill' || queued.unasked !== true);
     const standing = squad.orders.findIndex((queued) => queued.kind !== 'kill');
     squad.orders.splice(standing < 0 ? squad.orders.length : standing, 0, order);
     // A kill order puts an `off` squad on duty (§ Squads): its armed members take the target now; the
@@ -644,15 +661,15 @@ function fixedPost(
 
 /**
  * A member's fixed post now, as positioning gives it (`combat.postOf`, 16 § Squads): null for a
- * creature in no squad, and as {@link fixedPost} says. A read: nothing moves, nothing is stored.
+ * creature in no squad, and as {@link fixedPost} says; `standing`: the one he has when no kill takes him off. A read: nothing moves, nothing is stored.
  */
-export function memberPost(ctx: PostContext, alert: Alert, m: EntityId): TileIndex | null {
+export function memberPost(ctx: PostContext, alert: Alert, m: EntityId, standing = false): TileIndex | null {
   const entities = ctx.world.entities;
   const squadId = entities.get(m, C.Soldier)?.squadId ?? 0;
   const squad = squadId === 0 ? undefined : entities.get(squadId, C.Squad);
   const pos = entities.get(m, C.Position);
   if (squad === undefined || pos === undefined || !squad.members.includes(m)) return null;
-  return fixedPost(ctx, squadId, squad, m, ctx.world.map.index(pos.x, pos.y, pos.z), alert, orderNow(squad));
+  return fixedPost(ctx, squadId, squad, m, ctx.world.map.index(pos.x, pos.y, pos.z), alert, standing ? standingOrder(squad) : orderNow(squad));
 }
 
 export function stepSquads(
@@ -705,12 +722,14 @@ export function stepSquads(
     return hurt !== 0 && !nearPrey(entities, hurt, prey);
   };
   // § Squads, gathering first: where those sent to a monster of the caverns meet before they set out.
-  const gathering = stepGather(ctx, entities.with(C.Squad).flatMap((squadId) => {
+  const sentToKill = entities.with(C.Squad).flatMap((squadId) => {
     const squad = entities.get(squadId, C.Squad);
     const order = squad === undefined ? undefined : orderNow(squad);
     if (squad?.gather !== undefined && order?.kind !== 'kill') delete squad.gather;
     return squad === undefined || order?.kind !== 'kill' || !entities.alive(order.targetId) || caged(entities, order.targetId) || killWaitsFor(squad, order.targetId) ? [] : [{ squadId, squad, prey: order.targetId }];
-  }), targets, (point, count) => stationPosts(ctx, point, count, false));
+  });
+  const gathering = stepGather(ctx, sentToKill, targets, (point, count) => stationPosts(ctx, point, count, false));
+  const ahead = stepWalkIn(ctx, sentToKill, targets);
 
   // § Squads, the end of a stair: a rule of the hall, as going to a comrade is.
   const onStairs = toComrades ? foesOnStairs(ctx) : [];
@@ -833,11 +852,13 @@ export function stepSquads(
       }
 
       const stands = wounded !== 0 && standsBy(ctx.readers, squad, m);
+      // § Squads, a beast at one of ours: of a squad that goes by itself, whoever is not armed and armored for it keeps the post.
+      const order = currentOrder?.kind === 'kill' && currentOrder.unasked === true && !goesForBeast(entities, ctx.registry, m, ctx.readers, squad.orders.filter((o) => o.kind === 'kill' && o.unasked === true).length > 1, true) ? standingOrder(squad) : currentOrder;
 
       // § Targeting, a breaker at work (T-839): with no kill order, a soldier whose launcher reaches
       // a hostile breaking a door or wall shoots it first, leaving a held target that is not one
       // and not at arm's length.
-      if (currentOrder?.kind !== 'kill') {
+      if (order?.kind !== 'kill') {
         const held = targets.targetOf(m);
         const heldPos = held === 0 ? undefined : entities.get(held, C.Position);
         const atArm = heldPos !== undefined && atArmsLength(map, ctx.readers.pathing, tileM, map.index(heldPos.x, heldPos.y, heldPos.z));
@@ -861,7 +882,7 @@ export function stepSquads(
       const activeTarget = targets.targetOf(m);
       if (activeTarget !== 0) {
         if (!stands && soldier.stance === 'hold') {
-          const post = cover?.get(m) ?? closeUp?.get(m) ?? fixedPost(ctx, squadId, squad, m, tileM, alert, currentOrder);
+          const post = cover?.get(m) ?? closeUp?.get(m) ?? fixedPost(ctx, squadId, squad, m, tileM, alert, order);
           if (post !== null) holdPosts.set(m, post);
         }
         continue;
@@ -876,7 +897,7 @@ export function stepSquads(
 
       // Kill order takes precedence. A target out of perception is walked toward, since the
       // targeting of 16 drops a target beyond perception (§ Squads).
-      if (currentOrder && currentOrder.kind === 'kill' && !(stands && killWaits) && entities.alive(currentOrder.targetId)) {
+      if (order && order.kind === 'kill' && !(stands && killWaits) && entities.alive(order.targetId)) {
         const meets = gathers ? gathering.get(m) : undefined;
         if (meets !== undefined) {
           if (meets === tileM) ctx.world.services.movement?.stopWalking(m);
@@ -887,13 +908,15 @@ export function stepSquads(
           ctx.world.services.movement?.stopWalking(m);
           continue;
         }
-        const posT = entities.get(currentOrder.targetId, C.Position);
+        // § Squads, gathering first: he stands until the last of them is nearer, and keeps the way he has found.
+        if (ahead.has(m)) continue;
+        const posT = entities.get(order.targetId, C.Position);
         if (posT !== undefined && (Math.abs(posM.z - posT.z) > 2 ||
             Math.max(Math.abs(posM.x - posT.x), Math.abs(posM.y - posT.y)) > PERCEPTION_RADIUS)) {
           ctx.world.services.movement?.walkTo(m, map.index(posT.x, posT.y, posT.z), 'combat', ctx);
           continue;
         }
-        targets.setTarget(m, currentOrder.targetId);
+        targets.setTarget(m, order.targetId);
         continue;
       }
 
@@ -950,18 +973,18 @@ export function stepSquads(
       if (comrade !== undefined) {
         destTile = comrade;
         if (comrade === tileM) ctx.world.services.movement?.stopWalking(m);
-      } else if (currentOrder?.kind === 'patrol') {
-        destTile = advancePatrol(m, currentOrder.tiles, tileM, patrolIndices);
-      } else if (currentOrder?.kind === 'follow') {
-        const followPos = entities.get(currentOrder.dwarfId, C.Position);
+      } else if (order?.kind === 'patrol') {
+        destTile = advancePatrol(m, order.tiles, tileM, patrolIndices);
+      } else if (order?.kind === 'follow') {
+        const followPos = entities.get(order.dwarfId, C.Position);
         if (followPos) {
           destTile = map.index(followPos.x, followPos.y, followPos.z);
         }
-      } else if (currentOrder === undefined && !trains(squad, alert) && squad.station === null &&
+      } else if (order === undefined && !trains(squad, alert) && squad.station === null &&
           squad.patrol !== null && squad.patrol.length > 0) {
         destTile = advancePatrol(m, squad.patrol, tileM, patrolIndices);
       } else {
-        destTile = cover?.get(m) ?? fixedPost(ctx, squadId, squad, m, tileM, alert, currentOrder);
+        destTile = cover?.get(m) ?? fixedPost(ctx, squadId, squad, m, tileM, alert, order);
       }
 
       if (destTile !== null && destTile !== tileM) {

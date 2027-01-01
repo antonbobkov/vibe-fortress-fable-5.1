@@ -66,6 +66,9 @@ export const BEAST_ABOUT_TILES = 24;
 export const DEATH_PLACE_TILES = 8;
 /** The body, and what fell with it: this near (unmeasured). */
 export const BODY_TILES = 2;
+/** A beast of the water that has killed within `SHORE_DAYS`: no work this near any water within `BEAST_ABOUT_TILES` of it and of the place (unmeasured). */
+export const SHORE_TILES = 2;
+export const SHORE_DAYS = 1;
 /** With a building of the hall this near the body alone waits, and only while the beast is beside it (unmeasured). */
 export const NEAR_HALL_TILES = 8;
 /** Hauling is below default work. */

@@ -4,14 +4,15 @@
  * most, or for as long as the player says so (`FetchDead`).
  */
 import { C } from '@core/components';
-import { TICKS_PER_DAY } from '@core/constants';
+import { FLUID_DEEP_LEVEL, TICKS_PER_DAY } from '@core/constants';
+import { FluidType, TileFlag } from '@core/map3d';
 import type { GameEvent } from '@core/events';
 import type { Registry } from '@core/registry';
 import type { ReaderSetLike, WorldLike } from '@core/system';
 import type { EntityId, Tick, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { THREAT_RADIUS } from '@systems/dwarves/constants';
-import { BEAST_ABOUT_TILES, BODY_TILES, DEATH_PLACE_TILES, DEATH_WAIT_DAYS, NEAR_HALL_TILES } from './constants';
+import { BEAST_ABOUT_TILES, BODY_TILES, DEATH_PLACE_TILES, DEATH_WAIT_DAYS, NEAR_HALL_TILES, SHORE_DAYS, SHORE_TILES } from './constants';
 
 /** What the player said of a body: it is left till the beast has gone, or fetched all the same; `wait` takes either back. */
 export type FetchDeadHow = 'leave' | 'now' | 'wait';
@@ -131,10 +132,44 @@ export class DeathPlaces {
     return place.near !== true && this.now < this.until(place) && this.beastAt(place) !== 0;
   }
 
+  /** The killer, while it is one of the water (`amphibious` or `aquatic`) that killed within `SHORE_DAYS` and is about still; 0 for none. */
+  private swimmer(place: DeathPlace): EntityId {
+    if (this.now >= place.since + SHORE_DAYS * TICKS_PER_DAY) return 0;
+    const { entities } = this.view.world;
+    const cls = entities.get(place.by, C.Motion)?.movementClass;
+    if ((cls !== 'amphibious' && cls !== 'aquatic') || (entities.get(place.by, C.Creature)?.cagedIn ?? 0) !== 0) return 0;
+    return this.off(place.by, place.tile) <= BEAST_ABOUT_TILES ? place.by : 0;
+  }
+
+  /** How far a creature is from a tile, a level counting for two; Infinity off the map. */
+  private off(id: EntityId, tile: TileIndex): number {
+    const p = this.view.world.entities.get(id, C.Position);
+    if (p === undefined) return Infinity;
+    const at = this.view.world.map.unpack(tile);
+    return Math.max(Math.abs(p.x - at.x), Math.abs(p.y - at.y)) + 2 * Math.abs(p.z - at.z);
+  }
+
+  /** Whether a tile lies by the water such a killer may be in: work there waits, close by the hall too. */
+  private shore(place: DeathPlace, tile: TileIndex): boolean {
+    const beast = this.swimmer(place);
+    if (beast === 0 || this.off(beast, tile) > BEAST_ABOUT_TILES) return false;
+    const { map } = this.view.world;
+    const [a, b] = [map.unpack(tile), map.unpack(place.tile)];
+    if (Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) + 2 * Math.abs(a.z - b.z) > BEAST_ABOUT_TILES || !map.hasFlag(tile, TileFlag.Outdoor)) return false;
+    // A bank lies one level above its water, or level with it.
+    for (let z = a.z - 1; z <= a.z; z += 1) for (let y = a.y - SHORE_TILES; y <= a.y + SHORE_TILES; y += 1) for (let x = a.x - SHORE_TILES; x <= a.x + SHORE_TILES; x += 1) {
+      if (!map.inBounds(x, y, z)) continue;
+      const t = map.index(x, y, z);
+      if (map.fluidLevelAt(t) >= FLUID_DEEP_LEVEL && map.fluidTypeAt(t) === FluidType.Water) return true;
+    }
+    return false;
+  }
+
   /** Whether a place keeps the hall from a tile now. */
   private keeps(place: DeathPlace, tile: TileIndex): boolean {
     const { map } = this.view.world;
     if (!map.validIndex(tile)) return false;
+    if (this.shore(place, tile)) return true;
     const [a, b] = [map.unpack(tile), map.unpack(place.tile)];
     const off = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
     if (off > DEATH_PLACE_TILES || Math.abs(a.z - b.z) > 1) return false;
@@ -144,7 +179,9 @@ export class DeathPlaces {
   /** The place that keeps the hall from one of these tiles now, the first death's first. */
   over(tiles: readonly TileIndex[]): DeathView | null {
     const place = this.list.find((p) => tiles.some((t) => this.keeps(p, t)));
-    return place === undefined ? null : this.seen(place);
+    if (place === undefined) return null;
+    const seen = this.seen(place);
+    return seen.beast !== 0 ? seen : { ...seen, beast: this.swimmer(place) };
   }
 
   /** The tiles the hall is kept from now; null while there are none. */
@@ -152,7 +189,7 @@ export class DeathPlaces {
     if (this.list.length === 0) return null;
     if (this.about.tick !== this.now) this.about = { tick: this.now, beasts: new Map() };
     if (this.about.shut === undefined) {
-      const held = this.list.filter((p) => this.bodyWaits(p) || this.workWaits(p));
+      const held = this.list.filter((p) => this.bodyWaits(p) || this.workWaits(p) || this.swimmer(p) !== 0);
       this.about.shut = held.length === 0 ? null : (tile) => held.some((p) => this.keeps(p, tile));
     }
     return this.about.shut;

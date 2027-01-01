@@ -319,8 +319,8 @@ export class Foraging {
   }
 
   /** The log has spoken of the beast, and so of the whole pack it came with. */
-  private spoken(host: BrainHost, id: EntityId, w: Wild, tick: number, alert: boolean, danger = w.warned?.danger): void {
-    w.warned = { at: tick, season: seasonNumber(tick), alerts: this.alertsOf(w, tick) + (alert ? 1 : 0), ...(danger === undefined ? {} : { danger }) };
+  private spoken(host: BrainHost, id: EntityId, w: Wild, tick: number, alert: boolean, danger = w.warned?.danger, stops = w.warned?.stops): void {
+    w.warned = { at: tick, season: seasonNumber(tick), alerts: this.alertsOf(w, tick) + (alert ? 1 : 0), ...(danger === undefined ? {} : { danger }), ...(stops === undefined ? {} : { stops }) };
     for (const mate of packOf(host, id)) {
       const other = host.entities.get(mate, C.Wild);
       if (other !== undefined) host.entities.add(mate, C.Wild, { ...other, warned: { ...w.warned } });
@@ -331,13 +331,15 @@ export class Foraging {
    * § Habits, A dwarf in danger: a dwarf outdoors, and not a soldier on duty, who is within `BEAST_NEAR_RADIUS` of
    * a beast that hunts dwarves, and where it can come at him, is named in an alert. The beast need not see him, nor
    * be awake: it hunts from the tick it does, and is on him in a second. At most one in `BEAST_ALERT_TICKS` and
-   * `BEAST_ALERTS_SEASON` a season.
+   * `BEAST_ALERTS_SEASON` a season. With no squad near that would go by itself the line stops the clock, once for a beast and its
+   * pack, and once more after it has drawn blood, for a boar too: that one waits for no throttle.
    */
   watch(host: BrainHost, ctx: TickContext, id: EntityId, w: Wild): void {
     if (!WATCHED_STATES.includes(w.state) || w.nerveLost !== undefined) return;
-    if (w.warned?.danger !== undefined && ctx.tick < w.warned.danger + BEAST_ALERT_TICKS) return;
     const species = host.entities.get(id, C.Creature)?.species ?? 0;
-    if (!host.facts.huntsDwarves(species) || this.alertsOf(w, ctx.tick) >= BEAST_ALERTS_SEASON) return;
+    const again = w.blood !== undefined && w.warned?.stops !== 2 && host.facts.alarms(species);
+    const due = host.facts.huntsDwarves(species) && (w.warned?.danger === undefined || ctx.tick >= w.warned.danger + BEAST_ALERT_TICKS) && this.alertsOf(w, ctx.tick) < BEAST_ALERTS_SEASON;
+    if (!due && !again) return;
     const at = tileOf(host, id);
     if (at < 0) return;
     const soldiers = host.readers.has('16') ? host.readers.of<CombatReader>('16') : null;
@@ -353,8 +355,13 @@ export class Foraging {
       best = far(to);
     }
     if (near === 0) return;
-    this.spoken(host, id, w, ctx.tick, true, ctx.tick);
-    ctx.emit({ type: 'HabitActed', id, species: host.facts.idOf(species), habit: host.facts.habitOf(species)?.id ?? 'hunt', act: 'near', count: best, tile: at, dwarfId: near, told: 'danger' });
+    const help = soldiers?.beastHelp(id, near) ?? null;
+    // Under an alert, and with a raid in view, the player is at it already.
+    const stop = (again || w.warned?.stops === undefined) && help?.how !== 'goes' && soldiers?.alert() !== 'hearth' && soldiers?.alert() !== 'watchful' && (soldiers?.raidCall() ?? 'none') === 'none';
+    if (!due && !stop) return;
+    this.spoken(host, id, w, ctx.tick, true, ctx.tick, stop ? (again ? 2 : 1) : undefined);
+    ctx.emit({ type: 'HabitActed', id, species: host.facts.idOf(species), habit: host.facts.habitOf(species)?.id ?? 'hunt', act: 'near', count: best, tile: at, dwarfId: near,
+      told: stop ? 'danger_stop' : 'danger', ...(help === null ? {} : { squadId: help.squadId, help: help.how }) });
   }
 
   private walk(host: BrainHost, ctx: TickContext, id: EntityId, to: TileIndex): 'pending' | 'moving' | 'arrived' | 'unreachable' {

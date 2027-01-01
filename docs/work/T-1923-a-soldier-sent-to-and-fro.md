@@ -29,7 +29,7 @@ soldier leaves his meal once. The fights of the arenas are lost no more often th
 
 - **A foe inside the doors**: who steps out at the door counts as in for an hour (`INSIDE_STAY_TICKS`), with no new state; `16470cbf5` on `t-word-of-work`, test in `test/unit/combat/t1825-come-when-called.test.ts` (16 calls before, 4 after).
   **Written down before the runs:** against `e2e6b7530`, this alone, by the same ambushes and sieges as T-1922, and it goes in by the same measure of the dead.
-- **To a comrade**: left. It needs a field of its own on the soldier, and `t-beast-at-the-gate` is changing how a squad answers a beast at one of ours, which is the same case.
+- **To a comrade**: left. It needs a field of its own on the soldier, and a squad on *pursue* now goes by itself to a beast at one of ours (T-1916), which is part of the same case: count again what is left of it first.
 
 **What the fights say**, the half inside the doors (runs 53097419513 and 53092045099; the intervals draw the saves and the rolls): forced ambushes, 640 pairs, all dead 1.83 to 1.82, −0.01
 (−0.05 to +0.03), civilians −0.01 (−0.04 to +0.02); sieges again, 576 pairs, all dead 4.44 to 4.38, −0.07 (−0.21 to +0.01). Passed. So it goes in.

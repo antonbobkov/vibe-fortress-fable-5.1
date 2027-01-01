@@ -104,6 +104,13 @@ export const MUSTER_WAIT_TICKS = 200;
 
 /** § Squads, gathering first: the longest a party waits at its meeting place for the last of it. */
 export const GATHER_WAIT_TICKS = 300;
+/** Gathering first: a party sets out with this share of those it waits for there, and at least `GATHER_MIN` of them (all, of fewer). */
+export const GATHER_SHARE = 2 / 3;
+export const GATHER_MIN = 4;
+/** Gathering first: on the way nobody of the party goes farther ahead of its last than this, in steps. */
+export const GATHER_LEAD_STEPS = 10;
+/** Gathering first: the longest the party goes together after it has set out (*unmeasured*). */
+export const GATHER_WALK_TICKS = 24 * TICKS_PER_HOUR;
 /** Gathering first: how near the meeting place, on its level, one counts as there. */
 export const GATHER_TILES = 5;
 /** Gathering first: the longest way to a post or a barracks at which a party meets there (*unmeasured*). */
@@ -172,6 +179,19 @@ export const COMRADE_ODDS_PERCENT = 150;
 
 /** § Squads, to a comrade: a foe of this size counts one against the odds, a larger one more. */
 export const COMRADE_FOE_SIZE = 60;
+
+/** § Squads, a beast at one of ours: the longest way from the post, and from a member, to the one who is attacked (*unmeasured*). */
+export const BEAST_WAY_STEPS = 45;
+/** § Squads, a beast at one of ours: the fewest a squad sends by itself: lone watchmen would come to the beast one by one. */
+export const BEAST_SQUAD_MIN = 2;
+/** § Squads, a beast at one of ours: how far from the post, a level counting two, a squad follows the beast (*unmeasured*). */
+export const BEAST_LEASH_TILES = 45;
+/** § Squads, a beast at one of ours: how long a squad is out for it at most (*unmeasured*). */
+export const BEAST_AID_TICKS = 18 * TICKS_PER_HOUR;
+/** § Squads, a beast at one of ours: how long none of the squad can come at the beast, in the water, when it goes home (*unmeasured*). */
+export const BEAST_OUT_TICKS = TICKS_PER_HOUR;
+/** § Squads, a beast at one of ours: how long a squad that gave up on a beast, or was called off, does not go for it by itself (*unmeasured*). */
+export const BEAST_REST_TICKS = 12 * TICKS_PER_HOUR;
 
 /** § Squads, to a comrade: who is at most so much farther off than one of those who go counts as being with him (*unmeasured*). */
 export const COMRADE_LEASH_TILES = 4;

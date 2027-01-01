@@ -105,7 +105,7 @@ interface NamedRow {
 interface RecipeRow {
   readonly id: string;
   readonly workshop: string;
-  readonly outputs: readonly { readonly item: string }[];
+  readonly outputs: readonly { readonly item: string; readonly material: object }[];
 }
 
 /** Settings failures use the same action and context wording as Help. */
@@ -1191,19 +1191,24 @@ export function stoneOrders(env: MessageEnv): string {
  * or the stock can build it (a mason's workshop, a kiln and a forge for blocks, on a site with no
  * stone); `where` names them as {@link whereMade} does, `count` says how many there are. For stone
  * or blocks, when none of them is built and the stock cannot build one, `advice` says where the
- * rock is ({@link stoneAdvice}) and `where` is empty.
+ * rock is ({@link stoneAdvice}) and `where` is empty. Asked for in one `material` that a recipe gives
+ * of its own (glass: the kiln), only the workshops of such recipes are named.
  */
-export function sourceOf(env: MessageEnv, itemIds: readonly string[]): { where: string; count: number; advice: string } {
+export function sourceOf(env: MessageEnv, itemIds: readonly string[], material?: string): { where: string; count: number; advice: string } {
   const b = buildingsOf(env.readers);
   const items = env.registry.table<{ id: string; category?: string }>('items');
   const buildingRows = env.registry.table<BuildingInputsRow>('buildings');
   const recipes = env.registry.table<RecipeRow>('recipes');
   const wanted = new Set(itemIds);
   const makers = new Set<string>();
+  const own = new Set<string>();
   for (const id of recipes.ids()) {
     const recipe = recipes.byId(id);
-    if (recipe !== undefined && recipe.outputs.some((o) => wanted.has(o.item))) makers.add(recipe.workshop);
+    if (recipe === undefined) continue;
+    if (recipe.outputs.some((o) => wanted.has(o.item))) makers.add(recipe.workshop);
+    if (material !== undefined && recipe.outputs.some((o) => wanted.has(o.item) && 'fixed' in o.material && o.material.fixed === material)) own.add(recipe.workshop);
   }
+  if (own.size > 0) return { where: workshopList(env.registry, Array.from(own), env.strings, env.readers, itemIds), count: own.size, advice: '' };
   const wantedTypes = new Set(itemIds.filter((id) => items.has(id)).map((id) => items.index(id)));
   const takes = (row: BuildingInputsRow): boolean =>
     b !== null && (row.inputs ?? []).some((input) => b.inputTypes(input.match).some((t) => wantedTypes.has(t)));
@@ -1606,6 +1611,13 @@ export function betweenText(env: MessageEnv, from: TileIndex, home: readonly Ent
   const only = found?.length === 1 ? found[0] as Barrier : undefined;
   if (only === undefined || only.kind === 'level' || only.kind === 'rock') return null;
   return `${capitalize(barrierText(env, only))}. ${env.strings.get(`ui.no_way.fix.${only.kind}`)}`;
+}
+
+/** The one locked door between dwarves and a place, and what opens it, or null when something else is between them as well, or instead. */
+export function lockedBetween(env: MessageEnv, tile: TileIndex, from: readonly EntityId[]): string | null {
+  const found = barriersTo(env.readers, `home:${tile}`, [tile], from);
+  const only = found?.length === 1 ? found[0] as Barrier : undefined;
+  return only?.kind === 'door' || only?.kind === 'alert' ? `${capitalize(barrierText(env, only))}. ${env.strings.get(`ui.no_way.fix.${only.kind}`)}` : null;
 }
 
 /** Whether the two levels of a `level` barrier have open air between them, where no stair can be cut (T-1768): one is built. */
@@ -2224,7 +2236,7 @@ export function workshopBlockText(env: MessageEnv, reason: string | null, recipe
         : s.get('ui.block.waiting_for', { item: lack === null || (lack.property === undefined && lack.flux !== true) ? waiting.item : lackItemName(env, lack), n: lack?.have ?? waiting.n });
     if (lack?.flux === true) return s.get('ui.block.advice', { text, advice: s.get('ui.advice.flux', { stones: fluxNames(env) }) });
     // Where it comes from, as a blocked job's line says it (jobBlockText): stone says where the rock is.
-    const source = sourceOf(env, waiting.match.split('|'));
+    const source = sourceOf(env, waiting.match.split('|'), recipe?.inputs.find((input) => input.match === waiting.match)?.material);
     // A still among plants that do not brew says which do.
     if (lack?.property === 'brewable' && other > 0) return s.get('ui.block.advice', { text, advice: brewsText(env) });
     if (source.advice !== '') return s.get('ui.block.advice', { text, advice: source.advice });
