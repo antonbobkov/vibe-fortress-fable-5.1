@@ -224,6 +224,8 @@ export class Map3D {
    * for the paths, the `outdoor` flag. A search kept while the count stands would find the same again. Derived, never saved.
    */
   wayWrites = 0;
+  /** What `wayWrites` stood at when it last counted something of the chunk: what was kept of some chunks alone is still good while none of theirs is later. */
+  readonly chunkWays: Uint32Array;
 
   readonly chunksPerRow: number;
   readonly chunksPerCol: number;
@@ -270,6 +272,7 @@ export class Map3D {
     const chunkCount = this.chunksPerRow * this.chunksPerCol * d;
     this.chunks = new Array<ChunkRecord>(chunkCount);
     this.chunkWrites = new Uint32Array(chunkCount);
+    this.chunkWays = new Uint32Array(chunkCount);
     for (let c = 0; c < chunkCount; c += 1) {
       this.chunks[c] = { dirtyRender: true, dirtyPath: true, activeFluidCount: 0, entities: [] };
     }
@@ -389,12 +392,17 @@ export class Map3D {
     this.material[i] = material;
     const c = this.chunkOf(i);
     this.chunkWrites[c] = (this.chunkWrites[c] as number) + 1;
-    this.wayWrites += 1;
+    this.countWay(c);
     const rec = this.chunks[c];
     if (rec !== undefined) {
       rec.dirtyRender = true;
       rec.dirtyPath = true;
     }
+  }
+
+  private countWay(c: ChunkIndex): void {
+    this.wayWrites += 1;
+    this.chunkWays[c] = this.wayWrites;
   }
 
   setMaterial(i: TileIndex, material: number): void {
@@ -444,14 +452,14 @@ export class Map3D {
     const after = value ? before | flag : before & ~flag & 0xffff;
     if (after === before) return;
     this.flags[i] = after;
-    if (((before ^ after) & TileFlag.Outdoor) !== 0) this.wayWrites += 1;
+    if (((before ^ after) & TileFlag.Outdoor) !== 0) this.countWay(this.chunkOf(i));
     const rec = this.chunks[this.chunkOf(i)];
     if (rec !== undefined) rec.dirtyRender = true;
   }
 
   clearFlags(i: TileIndex): void {
     this.flags[i] = 0;
-    this.wayWrites += 1;
+    this.countWay(this.chunkOf(i));
   }
 
   // ---------- designations ----------
@@ -553,7 +561,7 @@ export class Map3D {
     if (render) rec.dirtyRender = true;
     if (path) {
       rec.dirtyPath = true;
-      this.wayWrites += 1;
+      this.countWay(this.chunkOf(i));
     }
   }
 
@@ -629,6 +637,7 @@ export class Map3D {
     this.tempOverride.fill(0);
     this.buildingAt.clear();
     this.wayWrites += 1;
+    this.chunkWays.fill(this.wayWrites);
     for (let c = 0; c < this.chunkWrites.length; c += 1) this.chunkWrites[c] = (this.chunkWrites[c] as number) + 1;
     for (let c = 0; c < this.chunks.length; c += 1) {
       const rec = this.chunks[c];

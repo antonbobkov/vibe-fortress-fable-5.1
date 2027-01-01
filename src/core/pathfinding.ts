@@ -15,6 +15,7 @@ import { Connectivity, type ConnectivityGraph } from './connectivity';
 import { FluidType, Map3D, TileFlag, TileKind } from './map3d';
 import { OpenSet } from './open-set';
 import type { RegionGuide } from './region-guide';
+import { regionParts } from './region-parts';
 import { LOAD_SHEDDING_PATH_DIVISOR } from './performance-constants';
 import * as PC from './path-constants';
 import type { ChunkIndex, EntityId, MovementClass, TileIndex } from './types';
@@ -116,6 +117,9 @@ const NO_WAY_KNOWN = 1e9;
 const NOTHING_NEAR = Number.MAX_SAFE_INTEGER;
 const SKY_SIGHT_LEVELS = PC.SKY_SIGHT_LEVELS;
 const FLIER: MovementClass = 'flier';
+/** `22` § A*, *No way out*: the searches kept, and the tiles one must have looked at to be worth keeping. Speed only: no answer depends on them. */
+const CLOSED_GROUNDS_KEPT = 8;
+const CLOSED_GROUND_MIN_NODES = 500;
 const K_BOULDER = TileKind.Boulder;
 const K_FORTIFICATION = TileKind.Fortification;
 const K_OPEN = TileKind.Open;
@@ -819,7 +823,15 @@ interface PathRequest {
   expanded: number;
   bestNode: TileIndex;
   bestH: number;
+  /** The kept ground that answered it in place of a search (`shutIn`). */
+  shutIn?: ClosedGround;
 }
+
+/**
+ * The ground of a search that found no way: for which movers (`groundKey`), how many tiles it looked at, a 1 at each of them,
+ * the chunks they and the tiles beside them lie in, and the map's `wayWrites` when those were last seen unchanged.
+ */
+interface ClosedGround { readonly key: string; readonly nodes: number; readonly reached: Uint8Array; readonly chunks: readonly ChunkIndex[]; writes: number }
 
 /** An in-progress A* in a save: the open heap and the touched part of the scratch arrays. */
 export interface PathSearchState {
@@ -916,6 +928,11 @@ export class Pathfinder {
   /** The tile graph's answers within one {@link tick}, for one class and mover (`memoKey`); derived, never saved. */
   private memo: EdgeMemo | null = null;
   private memoKey = '';
+  /**
+   * `22` § A*, *No way out*: the ground of the last searches that came to its end without the target, while nothing changes
+   * where anybody may go on it or beside it (`Map3D.chunkWays`), the latest last. Derived, never saved.
+   */
+  private readonly closedGround: ClosedGround[] = [];
   private ticks = 0;
   /** Requests settled so far; presentation only (see {@link servedRequests}). */
   private served = 0;
@@ -1143,6 +1160,13 @@ export class Pathfinder {
     const scratch = r.scratch;
     const open = r.open;
     if (scratch === null || open === null) return 0;
+    const shut = r.expanded === 0 ? this.shutIn(r, budget) : undefined;
+    if (shut !== undefined) {
+      r.shutIn = shut;
+      r.expanded = shut.nodes;
+      this.fail(r, 'unreachable');
+      return shut.nodes;
+    }
     let used = 0;
     const memo = this.edgeMemo(r);
     // `heuristic(to, r.to)` with the target's coordinates read once; one edge sink for the whole advance.
@@ -1219,9 +1243,77 @@ export class Pathfinder {
     }
     if (open.size === 0) {
       if (r.opts.nearest === true) this.succeed(r, this.reconstruct(r, r.bestNode));
-      else this.fail(r, r.far ? 'too_far' : 'unreachable');
+      else {
+        // One begun in an earlier tick may have looked at a map that has changed since.
+        if (used === r.expanded) this.keepClosedGround(r, scratch);
+        this.fail(r, r.far ? 'too_far' : 'unreachable');
+      }
     }
     return used;
+  }
+
+  /** What a kept search is known by; null for one that is not kept. Water of every depth lets the largest wade or not, which `wayWrites` does not count. */
+  private groundKey(r: PathRequest): string | null {
+    const m = r.mover;
+    if (r.opts.nearest === true || r.far || r.cls === FLIER || (r.cls === 'large' && (m.size ?? 0) >= LARGE_SIZE) || m.zone !== undefined) return null;
+    return `${r.cls}|${m.faction}|${m.magmaSafe}|${m.opensDoors}|${m.tame}|${m.openSky}`;
+  }
+
+  /**
+   * `22` § A*, *No way out*: the ground a search would look over only to find that no way leads to its target, undefined
+   * when that is not known or `budget` would cut the search short. Its tiles are charged as if it had run, so a request is answered in the
+   * same tick with this or without, after a load too.
+   */
+  private shutIn(r: PathRequest, budget: number): ClosedGround | undefined {
+    const key = this.closedGround.length === 0 ? null : this.groundKey(r);
+    if (key === null) return undefined;
+    const at = this.closedGround.findIndex((g) => g.key === key && g.reached[r.from] === 1);
+    const ground = this.closedGround[at];
+    if (ground === undefined) return undefined;
+    const { chunkWays, wayWrites } = this.map;
+    if (ground.writes !== wayWrites) {
+      if (ground.chunks.some((c) => (chunkWays[c] as number) > ground.writes)) {
+        this.closedGround.splice(at, 1);
+        return undefined;
+      }
+      ground.writes = wayWrites;
+    }
+    return ground.nodes >= budget || ground.reached[r.to] === 1 ? undefined : ground;
+  }
+
+  /** The tile nearest the target that the search would have come to, which a save tells of every request. */
+  private nearestReached(r: PathRequest, ground: ClosedGround): { bestNode: TileIndex; bestH: number } {
+    let { bestNode, bestH } = r;
+    for (let i = 0; i < ground.reached.length; i += 1) {
+      if (ground.reached[i] !== 1) continue;
+      const h = this.heuristic(i, r.to);
+      if (h < bestH || (h === bestH && i < bestNode)) { bestH = h; bestNode = i; }
+    }
+    return { bestNode, bestH };
+  }
+
+  /**
+   * Keeps the ground of a search that found no way; a small one is as soon looked over again. Every step but a flier's leads
+   * both ways between two tiles the mover may stand on, so from each tile of the ground a search looks over the same.
+   */
+  private keepClosedGround(r: PathRequest, scratch: Scratch): void {
+    const key = r.expanded < CLOSED_GROUND_MIN_NODES || !this.graph.passable(r.from, r.cls, r.mover) ? null : this.groundKey(r);
+    if (key === null) return;
+    const map = this.map;
+    const reached = new Uint8Array(map.tileCount);
+    const chunks = new Set<ChunkIndex>();
+    const { closed, gen } = scratch;
+    for (let i = 0; i < closed.length; i += 1) {
+      if (closed[i] !== gen) continue;
+      reached[i] = 1;
+      // An edge reads nothing farther than one tile from where it begins.
+      for (const dz of [-1, 0, 1]) {
+        for (const dx of [-1, 1]) for (const dy of [-1, 1]) { const t = map.offset(i, dx, dy, dz); if (t >= 0) chunks.add(map.chunkOf(t)); }
+      }
+      chunks.add(map.chunkOf(i));
+    }
+    this.closedGround.push({ key, nodes: r.expanded, reached, chunks: [...chunks], writes: map.wayWrites });
+    if (this.closedGround.length > CLOSED_GROUNDS_KEPT) this.closedGround.shift();
   }
 
   /** The memo of the tile graph's answers for this request's class and mover, begun afresh for another or a new tick. */
@@ -1413,8 +1505,7 @@ export class Pathfinder {
         ...(r.far ? { far: true } : {}),
         ...(r.pastBeasts ? { pastBeasts: true } : {}),
         expanded: r.expanded,
-        bestNode: r.bestNode,
-        bestH: r.bestH,
+        ...(r.shutIn === undefined ? { bestNode: r.bestNode, bestH: r.bestH } : this.nearestReached(r, r.shutIn)),
         search,
       });
     });
@@ -1589,6 +1680,11 @@ export class PathingCore {
         this.connectivity.nearestReachable(from, target, cls, limit),
       labelOf: (i, cls) => this.connectivity.label(i, cls),
       labelSize: (i, cls) => this.connectivity.labelSize(i, cls),
+      partsBeside: (closed, cls, mover) =>
+        regionParts(this.graph.map, this.connectivity, cls, closed, {
+          passable: (i) => this.graph.passable(i, cls, mover),
+          eachStep: (i, fn) => { this.graph.forEachEdge(i, cls, fn, mover); },
+        }),
       chunkReaches: (from, c, cls) => this.connectivity.chunkHasLabel(c, this.connectivity.label(from, cls), cls),
       passable: (i, cls, mover) => this.graph.passable(i, cls, mover),
       cornerBlocks: (i, cls, mover) => this.graph.cornerBlocksFor(i, cls, mover),
@@ -1617,6 +1713,12 @@ export interface PathingCoreReader {
   labelOf(i: TileIndex, cls: MovementClass): number;
   /** How many tiles carry the tile's label: no walk from it, whoever walks, comes to more. */
   labelSize(i: TileIndex, cls: MovementClass): number;
+  /**
+   * `22` § Connectivity labels, *Parts*: the parts that the `closed` tiles, which the mover may not enter and the labels
+   * do not see, cut their labels into: the number of a tile's part, 0 where its label is whole. Null when none is cut.
+   * Good until the labels change.
+   */
+  partsBeside(closed: readonly TileIndex[], cls: MovementClass, mover: MoverOptions): ((i: TileIndex) => number) | null;
   /** T-1395: whether some tile of chunk `c` may be `reachable` from `from`; when not, none is. */
   chunkReaches(from: TileIndex, c: ChunkIndex, cls: MovementClass): boolean;
   passable(i: TileIndex, cls: MovementClass, mover?: MoverOptions): boolean;

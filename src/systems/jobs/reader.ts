@@ -50,6 +50,8 @@ export interface JobsReader {
   reachedBeside(jobType: string, tiles: readonly TileIndex[]): TileIndex[];
   /** Whether forbidden tiles keep a dwarf at `from` from `to`, which the labels of 22 do not know. */
   shutOff(from: TileIndex, to: TileIndex): boolean;
+  /** Which item places lie on the side of the forbidden tiles that `from` is on; null when they part nothing. */
+  sideOf(from: TileIndex): ((tile: TileIndex) => boolean) | null;
   counts(): JobCounts;
   /** `labor` is a labor id or registry index. */
   laborEnabled(dwarfId: EntityId, labor: string | number): boolean;
@@ -162,6 +164,7 @@ export function makeReader(board: JobBoard): JobsReader {
     },
     reachedBeside: (jobType, tiles) => board.reachedBeside(jobType, tiles),
     shutOff: (from, to) => board.shutOff(from, to),
+    sideOf: (from) => board.sideOf(from),
     counts: () => {
       let open = 0;
       let claimed = 0;

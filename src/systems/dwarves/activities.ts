@@ -1064,7 +1064,11 @@ export class Activities {
     const stocked = its !== null && ctx.world.services.items !== null ? its : null;
     const pick = (choices: readonly TileIndex[]): number => (choices.length === 0 ? -1 : way !== undefined ? way.nearest(choices)
       : byPath === undefined ? 0 : nearestByPath(ctx, byPath, from, choices));
-    const find = (filter: ItemFilter, opts: SearchOptions): EntityId => {
+    // Food and drink across forbidden tiles are no use to it: it would set out for the nearest again and again.
+    const side = ctx.readers.has('11') ? ctx.readers.of<{ sideOf(from: TileIndex): ((tile: TileIndex) => boolean) | null }>('11').sideOf(from) : null;
+    const find = (filter: ItemFilter, asked: SearchOptions): EntityId => {
+      const inside = asked.allowedTile;
+      const opts = side === null ? asked : { ...asked, allowedTile: (t: TileIndex): boolean => (inside === undefined || inside(t)) && side(t) };
       if (stocked === null || (area !== undefined && !stocked.foundWithin(filter, 1, false, from, area))) return 0;
       if (byPath === undefined) return stocked.findItem(filter, from, 'walker', opts);
       // The places of the nearest items, one item each, nearest first: an item of a place already taken is skipped.

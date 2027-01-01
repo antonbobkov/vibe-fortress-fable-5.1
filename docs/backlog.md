@@ -31,16 +31,13 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1884 | [The names hide the fight](work/T-1884-names-over-the-fight.md) | [play-test 66](../reports/audits/2026-12-30-playtest-66.md) | — | open |
 | T-1887 | [One shut door holds the Deep](work/T-1887-the-deep-behind-a-shut-door.md) | [play-test 67](../reports/audits/2026-12-30-playtest-67.md) | — | open |
 | T-1922 | [An errand whose way leads past a foe is begun again and again](work/T-1922-an-errand-whose-way-leads-past-a-foe.md) | [errands dropped](../reports/audits/2026-12-31-errands-begun-and-dropped.md) | — | open |
-| T-1924 | [A walk begun half way turns round and comes back](work/T-1924-back-and-forth-in-one-chunk.md) | [T-1918](archive/tasks/T-1918-six-hours-for-one-who-eats.md) | — | open |
 | T-1926 | [A dig plan cannot be seen on dark ground](work/T-1926-dig-plan-on-black.md) | [play-test 73](../reports/audits/2026-12-31-playtest-73.md) | — | open |
-| T-1930 | [After a raid got in, work stays "out of reach" though there is a way](work/T-1930-work-out-of-reach-after-a-raid.md) | the long halls, run 53082602539 | — | open |
 | T-1932 | [ASCII: black squares in the snow, a sea of rock, and a question on a black screen](work/T-1932-ascii-snow-ice-and-questions.md) | [play-test 74](../reports/audits/2027-01-01-playtest-74.md) | — | open |
 | T-1933 | [With Reduced motion a foe on a dwarf's tile is never seen](work/T-1933-a-foe-hidden-under-a-dwarf.md) | [play-test 74](../reports/audits/2027-01-01-playtest-74.md) | — | open |
 | T-1934 | [An order set to a sooner priority still waits its turn in the workshop](work/T-1934-a-sooner-order-goes-first.md) | [play-test 74](../reports/audits/2027-01-01-playtest-74.md) | — | open |
 | T-1935 | ["The aurochs are running, west to east", 29 times in half a day](work/T-1935-a-herd-runs-to-and-fro.md) | [play-test 74](../reports/audits/2027-01-01-playtest-74.md) | — | open |
 | T-1936 | [A fallen raider lies in the gate for two weeks and rots](work/T-1936-a-foe-rots-in-the-gate.md) | [play-test 74](../reports/audits/2027-01-01-playtest-74.md) | — | open |
 | T-1937 | [Train every dog of a row at once](work/T-1937-train-the-whole-row.md) | [play-test 74](../reports/audits/2027-01-01-playtest-74.md) | — | open |
-| T-1939 | [A beast at a shut door looks for a way every other tick](work/T-1939-a-beast-at-a-shut-door-asks-for-a-way.md) | [old saves](../reports/audits/2027-01-01-old-saves.md) | — | open |
 | T-1940 | [A hall dug in soil learns of sappers a day before they come](work/T-1940-a-hall-in-soil.md) | [play-test 75](../reports/audits/2027-01-01-playtest-75.md) | — | open |
 | T-1941 | [A hall of two draws the raid of a rich one](work/T-1941-two-dwarves-and-a-horde.md) | [play-test 75](../reports/audits/2027-01-01-playtest-75.md) | — | open |
 | T-1942 | [A captain's named hammer lies on the stair for two seasons](work/T-1942-loot-by-worth.md) | [play-test 75](../reports/audits/2027-01-01-playtest-75.md) | — | open |
