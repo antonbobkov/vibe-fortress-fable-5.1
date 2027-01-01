@@ -197,7 +197,7 @@ export class JobBoard implements JobsApi, JobSink {
   /** The ways round the foe that the retries of one pass share ({@link clearComers}). */
   private sharedWays: SharedWays | null = null;
   /** T-530: the small pockets forbidden tiles close, per connectivity revision ({@link pocketOf}). */
-  private pockets = { revision: -1, of: new Map<TileIndex, number>(), closed: false };
+  private pockets: { revision: number; of: Map<TileIndex, number>; parts: ((t: TileIndex) => number) | null; closed: boolean } = { revision: -1, of: new Map(), parts: null, closed: false };
   readonly producers: JobProducer[] = [];
   /** 13's item search and handling (the D-054 seam); the jobs system installs the real one. */
   items: ItemSource = NO_ITEMS;
@@ -640,20 +640,25 @@ export class JobBoard implements JobsApi, JobSink {
    * its footprint in, a room behind a forbidden doorway). The labels know the terrain only (22) and
    * join such a pocket to the region around it; only two tiles in the same pocket, or both outside
    * every pocket, are joined for a fortress walker. Computed from the forbidden tiles once per relabel.
+   * Where they cut larger ground in two (the only way in, forbidden), each part but the hearth hall's is a pocket too.
    */
   pocketOf(t: TileIndex): number {
     const pathing = this.readers.pathing;
     const revision = pathing.connectivityRevision();
     if (this.pockets.revision !== revision) this.pockets = { revision, ...this.findPockets() };
-    return this.pockets.of.get(t) ?? 0;
+    const pocket = this.pockets.of.get(t) ?? 0;
+    return pocket !== 0 || this.pockets.parts === null ? pocket : this.pockets.parts(t);
   }
 
-  /** Every closed pocket beside a forbidden tile: tile to pocket id (an open region's tiles map to 0), and whether any closed. */
-  private findPockets(): { of: Map<TileIndex, number>; closed: boolean } {
+  /**
+   * Every closed pocket beside a forbidden tile: tile to pocket id (an open region's tiles map to 0), the parts of larger
+   * ground (negative ids, 0 for the hearth hall's; null when it is whole), and whether anything is shut off.
+   */
+  private findPockets(): { of: Map<TileIndex, number>; parts: ((t: TileIndex) => number) | null; closed: boolean } {
     const of = new Map<TileIndex, number>();
-    if (!this.readers.has('03')) return { of, closed: false };
+    if (!this.readers.has('03')) return { of, parts: null, closed: false };
     const forbidden = this.readers.of<{ forbiddenTiles(): readonly TileIndex[] }>('03').forbiddenTiles();
-    if (forbidden.length === 0) return { of, closed: false };
+    if (forbidden.length === 0) return { of, parts: null, closed: false };
     const map = this.world.map;
     const pathing = this.readers.pathing;
     let next = 1;
@@ -677,7 +682,13 @@ export class JobBoard implements JobsApi, JobSink {
         for (const t of seen) of.set(t, id);
       }
     }
-    return { of, closed: next > 1 };
+    const part = pathing.partsBeside(forbidden, 'walker', FORTRESS_WALKER);
+    if (part === null) return { of, parts: null, closed: next > 1 };
+    const hall = this.hallTile();
+    let home = hall === undefined ? 0 : part(hall);
+    // With no hall on ground that is cut: the first open ground beside a forbidden tile.
+    if (home === 0) for (const [t, id] of of) if (id === 0 && home === 0) home = part(t);
+    return { of, parts: (t) => { const p = part(t); return p === 0 || p === home ? 0 : -p; }, closed: true };
   }
 
   /** Whether forbidden tiles keep a fortress walker at `from` from `to`: `to` is one, or a pocket of theirs parts the two. No label is asked. */
@@ -1526,9 +1537,14 @@ export class JobBoard implements JobsApi, JobSink {
     this.invalidateWorkAvailability();
   }
 
+  /** A tile of the hearth hall, if there is one. */
+  private hallTile(): TileIndex | undefined {
+    return this.readers.has('14') ? this.readers.of<{ hearthHallTiles(): TileIndex[] }>('14').hearthHallTiles()[0] : undefined;
+  }
+
   /** `jobs.farFromHall`: whether a dwarf stands `FAR_FACE_STEPS` steps of the way or more from the hearth hall. */
   farFromHall(workerId: EntityId): boolean {
-    const hall = this.readers.has('14') ? this.readers.of<{ hearthHallTiles(): TileIndex[] }>('14').hearthHallTiles()[0] : undefined;
+    const hall = this.hallTile();
     const from = this.workerTile(workerId);
     return hall !== undefined && from >= 0 && this.readers.pathing.wayLength(from, hall, 'walker') >= FAR_FACE_STEPS;
   }

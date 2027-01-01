@@ -15,6 +15,7 @@ import { Connectivity, type ConnectivityGraph } from './connectivity';
 import { FluidType, Map3D, TileFlag, TileKind } from './map3d';
 import { OpenSet } from './open-set';
 import type { RegionGuide } from './region-guide';
+import { regionParts } from './region-parts';
 import { LOAD_SHEDDING_PATH_DIVISOR } from './performance-constants';
 import * as PC from './path-constants';
 import type { ChunkIndex, EntityId, MovementClass, TileIndex } from './types';
@@ -1589,6 +1590,11 @@ export class PathingCore {
         this.connectivity.nearestReachable(from, target, cls, limit),
       labelOf: (i, cls) => this.connectivity.label(i, cls),
       labelSize: (i, cls) => this.connectivity.labelSize(i, cls),
+      partsBeside: (closed, cls, mover) =>
+        regionParts(this.graph.map, this.connectivity, cls, closed, {
+          passable: (i) => this.graph.passable(i, cls, mover),
+          eachStep: (i, fn) => { this.graph.forEachEdge(i, cls, fn, mover); },
+        }),
       chunkReaches: (from, c, cls) => this.connectivity.chunkHasLabel(c, this.connectivity.label(from, cls), cls),
       passable: (i, cls, mover) => this.graph.passable(i, cls, mover),
       cornerBlocks: (i, cls, mover) => this.graph.cornerBlocksFor(i, cls, mover),
@@ -1617,6 +1623,12 @@ export interface PathingCoreReader {
   labelOf(i: TileIndex, cls: MovementClass): number;
   /** How many tiles carry the tile's label: no walk from it, whoever walks, comes to more. */
   labelSize(i: TileIndex, cls: MovementClass): number;
+  /**
+   * `22` § Connectivity labels, *Parts*: the parts that the `closed` tiles, which the mover may not enter and the labels
+   * do not see, cut their labels into: the number of a tile's part, 0 where its label is whole. Null when none is cut.
+   * Good until the labels change.
+   */
+  partsBeside(closed: readonly TileIndex[], cls: MovementClass, mover: MoverOptions): ((i: TileIndex) => number) | null;
   /** T-1395: whether some tile of chunk `c` may be `reachable` from `from`; when not, none is. */
   chunkReaches(from: TileIndex, c: ChunkIndex, cls: MovementClass): boolean;
   passable(i: TileIndex, cls: MovementClass, mover?: MoverOptions): boolean;
