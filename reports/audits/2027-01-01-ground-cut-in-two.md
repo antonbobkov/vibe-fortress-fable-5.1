@@ -23,3 +23,9 @@ The bar for the work done was "no fewer", and it is not met: 1,491 jobs fewer, a
 - **Was there a cut?** The twelve halls once more on the mend, with each cut larger than a pocket written down. The five must have had one before they part, the seven none. A save is kept as a cut begins.
 - **The days after a cut.** Each such save is played on for ten days on both codes with eight rolls of chance, without the script. The mend stands only if the work done is not fewer, by the interval over the saves.
 - **The halls by six paths of chance**, from days before they part: p2-2 from day 780, p2-3 from 450, p3-2 from 630, to the end of Year 9 on both codes, 18 pairs. The mend falls if the interval of the dead lies wholly above zero, or that of the work done wholly below.
+
+## Was there a cut? (run 53129582355)
+
+Yes, and the first rule is met: the five halls that part had 2 to 6 cuts each, 21 in all, the first before the hall parts; the seven others had none. A cut lasted between a quarter of a day and seven days: the script forbids a way while a gate is mended, and lets it again.
+
+**A change to the plan before the replay from these saves was sent.** In a first try of 300 ticks nobody worked: the hall sits under the Hearth alert that the script called, and nobody calls it off. So the replay calls it off once no foe is about, and does nothing else: the forbidden tiles stay forbidden. It plays 20 saves on 5cc17c9df and on this branch, which now holds the two later mends as well (drink across forbidden tiles, T-1939).
