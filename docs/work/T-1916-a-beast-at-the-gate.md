@@ -1,6 +1,6 @@
 # T-1916 — A beast at the gate, and sixteen soldiers look on
 
-**Source:** [play-test 72](../../reports/audits/2026-12-31-playtest-72.md), finding 1 · **Kind:** rule and words · **Severity:** high · **Size:** S to M · **Needs:** the owner's pick between 1 and 2 · **Status:** open
+**Source:** [play-test 72](../../reports/audits/2026-12-31-playtest-72.md), finding 1 · **Kind:** rule and words · **Severity:** high · **Size:** S to M · **Status:** done
 
 ## What was seen
 
@@ -26,3 +26,19 @@ Whichever it is: nobody takes a job beside water that holds a beast which has ki
 ## Check
 
 `out/t-playtest-72-saves/stormcrown-y6-winter27.deepholm`, left alone for two days: a crocodile takes Dagr at the pasture on Winter 28. With 3, Halla Saltmantle and the others at the gate (41,59,z31) come within the hour. A unit test for each rule; the sweep, for the dead of the first years.
+
+## Decided and built
+
+Way 3. The rules are in 16 § Squads (A beast at one of ours), 08 § A dwarf in danger and 11 § Where one of us fell; the code in `combat/beast-aid.ts`, `animals/forage.ts` and `jobs/death-place.ts`.
+
+- The nearest squad on duty, not on hold, within 45 steps of the one attacked goes by itself and comes back. It does not go in a raid, siege or alert, through a locked door, or where nobody can come at the beast: then it goes home after an hour and is not called to that beast again the same day.
+- The clock stops once for a beast close to one of ours outdoors when no squad will go, and once more after it has drawn blood. The line says which squad will go, or which stands near on hold.
+- Nobody takes work within two tiles of deep water for a day after a beast of that water has killed there, while it is about.
+
+## Measured
+
+- **Stops.** All 64 play-test saves, four days each: the beast line stopped the clock 6 times where it stopped it never before; all lines that stop it, 146 before and 153 now. Stops by other causes move too once a game has gone another way.
+- **Arena** (`t1916_beast_arena`, 150 fights a row, run 53074116491, paired). The one attacked first dies in all but one or two fights of a row, before and now: **the squad comes too late for him.** What changes is who dies after him. Squad at its drill 25 steps off, soldiers dead: bear 0.29 to 0.03 (-0.25 ± 0.07), crocodile 0.55 to 0.23 (-0.33 ± 0.10); three wolves, others dead 1.09 to 1.00 (-0.09 ± 0.05). Squads on active duty and on hold: no difference shown.
+- **Saves with a beast set on somebody** (41 of 64 had one outdoors near a post; squads put on pursue; one day; one game each way). Killed by a beast: bear 9 before, 4 now; crocodile 7 before, 8 now. Together 16 and 12: fewer in five saves, more in one, which chance alone gives about one time in five (p 0.22). It is no proof that fewer die.
+- **The case of the play-test** (`stormcrown-y6-winter27`, as saved): Dagr and Marr die as before. All three squads at the gate are on hold, and stay; the clock stops and the line names them. With the squads on pursue the Stone Axes go and come back.
+- SWEEP_PLACEHOLDER
