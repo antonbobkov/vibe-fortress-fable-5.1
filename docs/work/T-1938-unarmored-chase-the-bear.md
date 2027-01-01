@@ -42,3 +42,5 @@ two out already, so it never relied on them.
 - **Who goes for a pack** (a remark in the report on the fights). Shown: with one wolf of two dead on the way, those in mail alone set out after the others. Mended: it is settled as the squad sets out
   (`Squad.beastAid.pack`). **Written down before the run:** the same arena, arms `loose` and `new`, two to four wolves at 20 and 25 tiles, three in full armor and two in mail, 300 fights a row. It stays
   in unless the interval of all dead lies wholly above 0.
+- **What the pack arena says** (run 53127785460, 1,800 pairs, the squad went in every one): all dead 1.012 to 1.008, -0.004 (-0.008 to -0.001), all of it those of the post who no longer set out late; 24
+  pairs differ at all. It stays in.
