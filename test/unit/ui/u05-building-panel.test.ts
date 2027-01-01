@@ -176,6 +176,12 @@ describe('U-05 the building panel (M4)', () => {
     expect(f.w.readers.of<BuildingsReader>('14').get(id)?.mode).toBe('lock_on_alert');
     expect(panel(f).text).toContain('• Lock on alert');
     expect(panel(f).text.replace(/\s+/g, ' ')).toContain('Open now: it locks when the alert is Hearth.');
+    // Play-test 76: under the Hearth alert it said so still, for the six hours it stood open and the goblins walked in.
+    f.w.submit({ type: 'SetAlert', level: 'hearth' });
+    f.w.step(1);
+    expect(panel(f).text.replace(/\s+/g, ' ')).toContain('Still open: it waits for dwarves outside, up to 8 hours. Locked shuts it now.');
+    f.w.submit({ type: 'SetAlert', level: 'calm' });
+    f.w.step(1);
     // By mouse.
     f.sent.length = 0;
     panel(f).click('Locked');

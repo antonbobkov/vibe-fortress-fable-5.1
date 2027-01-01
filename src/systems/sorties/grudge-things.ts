@@ -46,6 +46,10 @@ interface Row { readonly id: string; readonly category: string }
 /** Worth a line whatever it costs: a thing with a name, an owner, or a masterwork's quality; an animal, a body. */
 export const dear = (thing: LostThing): boolean => thing.kind !== 'item' || thing.name !== undefined || thing.owner !== undefined || (thing.quality ?? 0) >= GRUDGE_QUALITY;
 
+const dearness = (t: LostThing): number => (t.kind === 'body' ? 2 : dear(t) ? 1 : 0);
+/** The bodies first, then what is worth a line by itself, each the dearest first. */
+export const byDearness = (a: LostThing, b: LostThing): number => dearness(b) - dearness(a) || b.worth - a.worth;
+
 const nameOf = (ctx: TickContext, id: EntityId): string => (id === 0 ? '' : ctx.world.entities.get(id, C.Creature)?.name ?? '');
 
 /** What is written of an item; null for what is no loss of the hall's, or too small to write down. */

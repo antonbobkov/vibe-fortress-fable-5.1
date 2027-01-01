@@ -110,7 +110,7 @@ export const LOG_CROWDS: readonly string[] = Object.freeze([
   'announce.patient_admitted', 'announce.dwarf_unconscious', 'announce.limb_lost', 'announce.no_dressing',
   'announce.dressing_promised', 'announce.dressing_held', 'announce.dressing_shut_out', 'announce.dressing_out_of_reach',
   'announce.dressing_shut_out.depot', 'announce.dressing_out_of_reach.depot',
-  'announce.sulk.day_off', 'announce.sulk.argue', 'announce.sulk.weep',
+  'announce.put_to_flight', 'announce.sulk.day_off', 'announce.sulk.argue', 'announce.sulk.weep',
 ]);
 
 /** The line of a fight names at most this many kinds on a side and counts the others. */
@@ -165,6 +165,9 @@ export const HERD_WINTER_NOTE_DAYS = 20;
 
 /** 13 § Rot, the alert before food rots: with a surplus (a season's eating left after the rot) it is a note, at most once in this many days. */
 export const ROT_SURPLUS_NOTE_DAYS = 28;
+/** As above, but when this much of the stores is about to rot at once the note comes again after so many days: 196 cabbages went unsaid because 38 mushrooms had been told of. */
+export const ROT_SURPLUS_BIG_PERCENT = 33;
+export const ROT_SURPLUS_BIG_DAYS = 7;
 /** 08 § Hives: days a hive stands empty for want of flowers before the log says why. */
 export const HIVE_EMPTY_DAYS = 10;
 

@@ -158,7 +158,8 @@ const NAME_CELLS_MIN = 8;
 
 /**
  * Draw the rows: `▸`/`▾` (expandable) and the name, then the `[■]` box; a click on the box toggles,
- * a click on the name expands. `extra` adds a right-hand text per row (counts, values).
+ * a click on the name expands. `extra` adds right-hand columns per row (a count, a value), each as
+ * wide as the widest of the rows drawn needs and no wider, so that the names have the rest.
  */
 export function tree(
   s: Surface,
@@ -167,18 +168,20 @@ export function tree(
   state: TreeState,
   checked: ((node: TreeNode) => TriState) | null,
   handlers: { toggle?: (node: TreeNode) => void; select?: (index: number) => void; markChecked?: boolean },
-  extra?: (node: TreeNode) => string,
+  extra?: (node: TreeNode) => readonly string[],
 ): TreeRow[] {
   const rows = visibleRows(forest, state.expanded);
   state.selected = Math.max(0, Math.min(rows.length - 1, state.selected));
   if (state.selected < state.scroll) state.scroll = state.selected;
   if (state.selected >= state.scroll + rect.rows) state.scroll = state.selected - rect.rows + 1;
   state.scroll = Math.max(0, Math.min(Math.max(0, rows.length - rect.rows), state.scroll));
-  const fixed = Math.max(4, Math.min(rect.cols - 6, 18));
-  // The right-hand text (a count, a value) is a fact: it takes the cells it needs, and the name gives them up.
-  const nameCells = (right: string): number => Math.max(4, Math.min(fixed, rect.cols - (checked !== null ? 4 : 0) - Array.from(right).length));
+  // The right-hand columns (a count, a value) are facts: they take the cells they need, and the names have what is left.
+  const columns = extra === undefined ? [] : rows.slice(state.scroll, state.scroll + rect.rows).map(({ node }) => extra(node));
+  const widths = (columns[0] ?? []).map((_, k) => Math.max(...columns.map((c) => Array.from(c[k] ?? '').length)));
+  const rightCells = widths.reduce((sum, w) => sum + w + 1, 0);
+  const nameWidth = extra === undefined ? Math.max(4, Math.min(rect.cols - 6, 18)) : Math.max(4, rect.cols - (checked !== null ? 3 : 0) - rightCells);
   // Deep in a list with boxes and values two cells a level leave a name two letters ("tu»"): such a list steps in by one.
-  const step = checked !== null && rows.some(({ node, depth }) => depth > 2 && nameCells(extra?.(node) ?? '') - 1 - 2 * depth - 2 < NAME_CELLS_MIN) ? ' ' : '  ';
+  const step = checked !== null && rows.some(({ depth }) => depth > 2 && nameWidth - 1 - 2 * depth - 2 < NAME_CELLS_MIN) ? ' ' : '  ';
   for (let r = 0; r < rect.rows; r += 1) {
     const index = state.scroll + r;
     const row = rect.row + r;
@@ -187,8 +190,7 @@ export function tree(
     if (item === undefined) continue;
     const n = item.node;
     const arrow = !openable(n) ? ' ' : state.expanded.has(n.id) ? '▾' : '▸';
-    const right = extra === undefined ? '' : extra(n);
-    const nameWidth = nameCells(right);
+    const right = (columns[r] ?? []).map((text, k) => ` ${text.padStart(widths[k] ?? 0)}`).join('').slice(checked !== null ? 1 : 0);
     const indent = `${step.repeat(item.depth)}${arrow} `;
     const head = n.short !== undefined && Array.from(indent + n.name).length > nameWidth ? indent + n.short : indent + n.name;
     // Graphics mode: with `markChecked`, a row checked in whole or in part is ticked (the depot picker's picks).

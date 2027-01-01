@@ -917,7 +917,7 @@ export function drawStocksPanel(s: Surface, whole: Rect, panel: StocksPanel, ctx
       const v = isStackRow(n.id) || n.id.startsWith('type:') || (panel.filter.value !== '' && panel.isFiltered(n.id))
         ? panel.rowItems(ctx, n.id).reduce((sum, id) => ({ count: sum.count + (it?.get(id)?.count ?? 0), value: sum.value + (it?.value(id) ?? 0) }), { count: 0, value: 0 })
         : totals.get(n.id) ?? { count: 0, value: 0 };
-      return `${v.count.toLocaleString('en-US').padStart(6)} ${marks(v.value).padStart(8)}`;
+      return [v.count.toLocaleString('en-US'), marks(v.value)];
     },
   );
   panel.tree.selected = state.selected;

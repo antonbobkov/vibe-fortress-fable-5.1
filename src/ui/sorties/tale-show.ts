@@ -7,6 +7,7 @@
  */
 
 import { C } from '@core/components';
+import { effectValue } from '@core/effects';
 import { TileKind } from '@core/map3d';
 import type { PocketMoment, PocketOurs } from '@core/pocket';
 import type { ReaderSet } from '@core/readers';
@@ -197,7 +198,7 @@ export function middleOf(show: TaleShow): TilePoint | null {
   return { x: on.reduce((sum, p) => sum + p.x, 0) / on.length, y: on.reduce((sum, p) => sum + p.y, 0) / on.length, z };
 }
 
-export type Doing = 'fighting' | 'down' | 'carried' | 'dead' | 'standing' | 'carrying' | 'taken' | 'gone' | 'caged';
+export type Doing = 'fighting' | 'down' | 'carried' | 'dead' | 'standing' | 'dread' | 'carrying' | 'taken' | 'gone' | 'caged';
 
 /** What one of the party is doing now: `by`, who carries it, or whom it carries, or the foe. */
 export function doingOf(show: TaleShow, id: EntityId): { readonly doing: Doing; readonly by?: EntityId } {
@@ -221,6 +222,7 @@ export function doingOf(show: TaleShow, id: EntityId): { readonly doing: Doing; 
   }
   const load = lifts.filter((m) => m.by === id).pop();
   if (load?.who !== undefined && together(load.who, id)) return { doing: 'carrying', by: load.who };
+  if (effectValue(readers.entities, id, 'flee', tick) > 0) return { doing: 'dread' };
   const foe = foeOf(readers, id);
   return foe === null ? { doing: 'standing' } : { doing: 'fighting', by: foe };
 }

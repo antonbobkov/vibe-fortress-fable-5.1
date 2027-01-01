@@ -48,7 +48,7 @@ import { writeEmptyTale, writeTale, type TaleFacts } from './tale';
 export * from './constants';
 export { caveBeast, caveBeasts, foundStrength, placeHolders, placeStrength, placeTier, type HeldPlace, type Holders } from './holders';
 export { lostAt } from './held';
-export type { LostThing } from './grudge-things';
+export { byDearness, type LostThing } from './grudge-things';
 export { lostKey, type GrudgeEnd, type GrudgeLine, type GrudgeNews, type GrudgeView, type LostDwarf } from './grudge';
 export { goodAnswers, materialAnswers } from './lacks';
 export { cagesFor, comesOnARope } from './loot';

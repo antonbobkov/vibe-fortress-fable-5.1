@@ -455,12 +455,11 @@ describe('T-742 the scan opens Stocks to its stacks', () => {
     };
     open(stocks.visibleForest(f.screen.ctx));
     const rows = side(f).rows.join('\n');
-    expect(rows).toMatch(/\n {10}barley +1 /);
+    expect(rows).toMatch(/\n {10}barley x1 +1 /);
     expect(rows).toMatch(/\n {6}. poor steel +2 /);
-    // What may end with `»`: a stack's material, a name, four levels down ("poor st»"), its tier whole before it.
-    expect(scan(f, 'stocks opened')).toEqual(['stocks opened: poor steel']);
-    const cut = side(f).rows.filter((row) => row.includes('»'));
-    expect(cut).toHaveLength(2);
-    for (const row of cut) expect(row.trim()).toMatch(/^poor st» +1 +\d+ ☼$/);
+    // Play-test 76: a name has the cells the figures leave, so the stacks four levels down are whole too ("poor st»" before).
+    expect(rows.match(/\n {10}poor steel +1 +\d+ ☼/g)).toHaveLength(2);
+    expect(scan(f, 'stocks opened')).toEqual([]);
+    expect(rows).not.toContain('»');
   });
 });
