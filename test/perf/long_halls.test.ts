@@ -14,10 +14,12 @@
  * above the caverns, on no stockpile, and when it rotted there; `air` by year the tiles of miasma and the dwarves who stood in it.
  * `W_PILE=1`: each hall is given a stockpile for bodies, eight tiles by five in the open, at least ten from any door, from day 20 on: the
  * script's own one that takes them is always full, so that no body is ever hauled.
+ * `W_SCRIPT=1`: a commit plays today's script (`test/scenarios` of this tree is laid over its own), so that two trees differ in the game alone.
+ * `W_STATES=<start of a tree's id>`: the halls of that tree keep a save at every raid, siege and ambush, to fight it again (`fight-states.ts`).
  * Each writes `out/bot_*.json`; `node scripts/halls-compare.mjs <folder> <tree> <folder> <tree>` sets two trees side by side.
  */
 import { execFileSync, spawn } from 'node:child_process';
-import { copyFileSync, createWriteStream, existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, createWriteStream, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { gameHeader, gameSections } from '@app/game-save';
@@ -30,13 +32,14 @@ import { compressor } from '@platform/compress';
 import { cavernAt } from '@systems/terrain';
 import { watchInvariants, type Finding } from '../scenarios/invariants';
 import { checkFortressCaveFarm, checkFortressDefense, checkFortressRooms, checkFortressWorkOrders, playThreeYears, setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
+import { keepFights } from './fight-states';
 import { watchNeeds } from './need-watch';
 
 const GAMES = (process.env['W_GAMES'] ?? '').split(',').filter((g) => g !== '');
 const ONE = process.env['W_ONE'] ?? '';
 const OUT = process.env['W_OUT'] ?? resolve('out');
 const FILE = 'test/perf/long_halls.test.ts';
-const WATCH = 'test/perf/need-watch.ts';
+const WATCHES = ['test/perf/need-watch.ts', 'test/perf/fight-states.ts'];
 const nameOf = (one: string): string => one.replaceAll(/[:/]/g, '_');
 
 const dayOf = (tick: number): number => Math.round((tick / TICKS_PER_DAY + 1) * 100) / 100;
@@ -62,6 +65,9 @@ class Watch {
   readonly tradeYears: { given: number; taken: number; trades: number }[] = [];
   /** By year: the jobs done, by kind. */
   readonly jobsYears: Record<string, number>[] = [];
+  /** By tens of dwarves in the hall: ticks, and the milliseconds they took. */
+  readonly pace: Record<number, [ticks: number, ms: number]> = {};
+  private head = 0;
   private readonly soldiers = new Map<number, number>();
   private readonly seenJobs = new Set<number>();
   private readonly at = new Map<number, { tile: string; since: number; told: number }>();
@@ -84,6 +90,10 @@ class Watch {
       const ms = Number(process.hrtime.bigint() - t) / 1e6;
       this.ms += ms;
       this.ticks += 1;
+      if (this.ticks % 250 === 1) this.head = Math.floor(this.folk().length / 10) * 10;
+      const pace = (this.pace[this.head] ??= [0, 0]);
+      pace[0] += 1;
+      pace[1] += ms;
       [25, 50, 100].forEach((over, k) => { if (ms > over) this.over[k] = (this.over[k] ?? 0) + 1; });
       this.worst.push(ms);
     };
@@ -179,6 +189,9 @@ class Watch {
       if (brain?.behavior === 'work') add(`doing ${brain.activity}`);
       add('mood', moods.mood(id));
       add('pain', pain);
+      const needs = entities.get(id, C.Needs);
+      if ((needs?.hunger ?? 0) >= 85) add('hungry');
+      if ((needs?.thirst ?? 0) >= 85) add('thirsty');
       if (pain > 0) add('in pain');
       if (pain >= 20) add('in much pain');
       if (pain > 0 && body?.parts.every((p) => p.wounds.length === 0) === true) add('in pain, no wound');
@@ -277,8 +290,8 @@ class Watch {
   }
 
   figures(): Record<string, unknown> {
-    const { deaths, raids, years, events, findings, oldJobs, stood, shadows, sprung, folkYears, madeYears, tradeYears, jobsYears } = this;
-    return { deaths, raids, years, findings: findings.map((f) => ({ inv: f.inv, cls: f.cls, count: f.count, first: f.firstTick, last: f.lastTick, samples: f.samples.slice(0, 3) })), oldJobs, stood, shadows, sprung, folkYears, madeYears, tradeYears, jobsYears, events };
+    const { deaths, raids, years, events, findings, oldJobs, stood, shadows, sprung, folkYears, madeYears, tradeYears, jobsYears, pace } = this;
+    return { deaths, raids, years, findings: findings.map((f) => ({ inv: f.inv, cls: f.cls, count: f.count, first: f.firstTick, last: f.lastTick, samples: f.samples.slice(0, 3) })), oldJobs, stood, shadows, sprung, folkYears, madeYears, tradeYears, jobsYears, pace, events };
   }
 }
 
@@ -478,10 +491,11 @@ function bodyPile(game: HeadlessGame): boolean {
   return world.applyCommand({ type: 'SetStockpileFilter', zoneId: zone, filter: 'corpses' } as never).ok;
 }
 
-async function bot(seed: string, peril: number, years: number, chance = ''): Promise<Record<string, unknown>> {
+async function bot(seed: string, peril: number, years: number, tree: string, chance = ''): Promise<Record<string, unknown>> {
   const w = threeYearsWorld(seed, peril);
   const watch = new Watch(w.game, process.env['W_BESIDE'] === '1' ? { every: 41 * TICKS_PER_DAY, ticks: 1500 } : null, true);
   const needs = watchNeeds(w.game, seed, OUT);
+  const fought = keepFights(w.game, seed, peril, tree, OUT);
   const fights = process.env['W_FIGHTS'] === '1' ? new Fights(w.game) : null;
   const bodies = process.env['W_BODIES'] === '1' ? new Bodies(w.game) : null;
   const state = setupThreeYearsFortress(w);
@@ -495,6 +509,7 @@ async function bot(seed: string, peril: number, years: number, chance = ''): Pro
       while (w.tick < y * TICKS_PER_YEAR && watch.folk().length > 0) {
         if (rolls > 0 && dayOf(w.tick) >= day) for (; rolls > 0; rolls -= 1) for (const id of ['16', '18'] as const) w.game.world.rngFor(id).int(0, 99);
         playThreeYears(w, state, Math.min(w.tick < 20 * TICKS_PER_DAY ? 100 : 300, y * TICKS_PER_YEAR - w.tick));
+        await fought();
         await watch.between();
         if (dayOf(w.tick) >= pileDay) {
           if (bodyPile(w.game)) { piled = dayOf(w.tick); pileDay = Infinity; } else pileDay += 1;
@@ -508,13 +523,14 @@ async function bot(seed: string, peril: number, years: number, chance = ''): Pro
       if (watch.folk().length === 0) break;
     }
   } catch (e) { failed = `${dayOf(w.tick)}: ${String((e as Error).stack).slice(0, 1500)}`; }
+  await fought(true);
   await needs();
   return { peril, piled, end: w.tick, hash: w.game.hash(), ...(failed === undefined ? {} : { failed }), ...watch.figures(), ...(fights === null ? {} : { fights: fights.figures() }), ...(bodies === null ? {} : bodies.figures()) };
 }
 
 async function game(one: string): Promise<void> {
-  const [, seed = '', peril = '', years = '', , chance] = one.split(':');
-  writeFileSync(`${OUT}/${nameOf(one)}.json`, JSON.stringify({ game: one, ...(await bot(seed, Number(peril), Number(years), chance)) }));
+  const [, seed = '', peril = '', years = '', tree = '', chance] = one.split(':');
+  writeFileSync(`${OUT}/${nameOf(one)}.json`, JSON.stringify({ game: one, ...(await bot(seed, Number(peril), Number(years), tree, chance)) }));
 }
 
 /** The folder of a tree: this one, or a commit of the repository fetched beside it with this file put in. */
@@ -526,7 +542,8 @@ function tree(id: string): string {
     execFileSync('git', ['worktree', 'add', '--detach', dir, 'FETCH_HEAD'], { stdio: 'inherit' });
     symlinkSync(resolve('node_modules'), `${dir}/node_modules`);
     copyFileSync(FILE, `${dir}/${FILE}`);
-    copyFileSync(WATCH, `${dir}/${WATCH}`);
+    for (const watch of WATCHES) copyFileSync(watch, `${dir}/${watch}`);
+    if (process.env['W_SCRIPT'] === '1') { rmSync(`${dir}/test/scenarios`, { recursive: true }); cpSync('test/scenarios', `${dir}/test/scenarios`, { recursive: true }); }
   }
   return dir;
 }
