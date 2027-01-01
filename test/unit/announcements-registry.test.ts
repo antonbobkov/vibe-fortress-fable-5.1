@@ -85,6 +85,8 @@ const DOCUMENTED: readonly { event: string; severity: 'note' | 'alert' | 'danger
   { event: 'AttackResolved', severity: 'note', doc: '16' },
   { event: 'AlertChanged', severity: 'note', doc: '16' },
   { event: 'KillRecorded', severity: 'note', doc: '16' },
+  { event: 'CarryInBegan', severity: 'note', doc: '16' },
+  { event: 'CarryInStopped', severity: 'danger', doc: '16' },
   // `17` § Registrations.
   { event: 'PatientAdmitted', severity: 'note', doc: '17' },
   { event: 'CreatureUnconscious', severity: 'alert', doc: '17' },
@@ -183,6 +185,7 @@ const CONSUMED_ELSEWHERE: Readonly<Record<string, string>> = {
   GiftGiven: 'the civilizations panel’s reputation history',
   SpellBloomed: 'the compositor’s firebloom flash (25 § Player-facing behavior)',
   CaptiveLost: 'the panel of our raids and the roll; his death has the line (27 § The taken)',
+  AlertDoorGaveUp: 'the line of those shut out, which says why the door stopped waiting; the door’s page (T-1947)',
   ItemMerged: 'the look panel’s item view and the log’s subjects follow the stack (T-684)',
 };
 
@@ -232,7 +235,7 @@ describe('T-M7-10 announcement registry and the strings audit', () => {
       if (keys === null) {
         // A `keyField` spec has one line per value; at least one must exist.
         const prefix = `${spec.stringKey}.`;
-        const any = ['0', '1', '2', '3', 'leave', 'thirst', 'storm', 'snow', 'heatwave', 'skull', 'cold_snap', 'hit', 'miss', 'parried', 'blocked', 'day_off', 'argue', 'weep', 'raid', 'treasure', 'dawn', 'sold', 'caller_died', 'frozen', 'vault', 'bought', 'stolen', 'death', 'slain', 'broken', 'hidden', 'eat', 'run', 'due', 'pack', 'known', 'player', 'won', 'struck', 'lull', 'stays', 'along', 'down', 'felled', 'water', 'stair', 'door', 'crop', 'some', 'tale', 'lifted', 'chore', 'fire', 'edge', 'foot']
+        const any = ['0', '1', '2', '3', 'leave', 'thirst', 'storm', 'snow', 'heatwave', 'skull', 'cold_snap', 'hit', 'miss', 'parried', 'blocked', 'day_off', 'argue', 'weep', 'raid', 'treasure', 'dawn', 'sold', 'caller_died', 'frozen', 'vault', 'bought', 'stolen', 'death', 'slain', 'broken', 'hidden', 'eat', 'run', 'due', 'pack', 'known', 'player', 'won', 'struck', 'lull', 'stays', 'along', 'down', 'felled', 'water', 'stair', 'door', 'crop', 'some', 'tale', 'lifted', 'chore', 'fire', 'edge', 'foot', 'walks']
           .some((value) => strings.has(`${prefix}${value}`));
         expect(any, `${type}: no line under ${spec.stringKey}`).toBe(true);
         continue;

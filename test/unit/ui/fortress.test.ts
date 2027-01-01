@@ -312,6 +312,9 @@ describe('T-M1-14 announcements', () => {
       SquadGaveGround: 'alert',
       SquadHoldsStair: 'note',
       SquadGoesForBeast: 'note',
+      // T-1948: 16 § Squads, brought in.
+      CarryInBegan: 'note',
+      CarryInStopped: 'danger',
       SquadsStoodDown: 'note',
       SoldierCalled: 'note',
       TrainingIdle: 'alert',
