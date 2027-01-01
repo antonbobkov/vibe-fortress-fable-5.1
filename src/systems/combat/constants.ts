@@ -195,6 +195,3 @@ export const BEAST_REST_TICKS = 12 * TICKS_PER_HOUR;
 
 /** § Squads, to a comrade: who is at most so much farther off than one of those who go counts as being with him (*unmeasured*). */
 export const COMRADE_LEASH_TILES = 4;
-
-/** § Squads, to a comrade: how long one who has set out goes on after the foe has let the other be: an hour (*unmeasured*). */
-export const COMRADE_STAY_TICKS = TICKS_PER_HOUR;

@@ -1,6 +1,6 @@
 # T-1931 — A foe steps out of the door while another is shut in
 
-**Source:** reports/audits/2027-01-01-faults-in-the-fights.md, 12.
+**Source:** [faults in the fights](../../reports/audits/2027-01-01-faults-in-the-fights.md), 12 · **Kind:** fault · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** done
 
 A foe who steps out at the door counts as inside for an hour more (16 § Squads, *A foe inside the doors*), so that soldiers do not go to their meals and get up again each time he steps in and out. That holds only while nobody else is inside. With a second foe in the halls, the first is forgotten at the next look.
 

@@ -1,6 +1,6 @@
 # T-1923 — A soldier on duty walks to and fro when the fight he goes to comes and goes
 
-**Source:** [errands begun and dropped](../../reports/audits/2026-12-31-errands-begun-and-dropped.md) · **Kind:** fault · **Severity:** low · **Size:** M · **Needs:** nothing · **Status:** open
+**Source:** [errands begun and dropped](../../reports/audits/2026-12-31-errands-begun-and-dropped.md) · **Kind:** fault · **Severity:** low · **Size:** M · **Needs:** nothing · **Status:** done
 
 ## What happens
 
@@ -51,3 +51,11 @@ medic, no soldier, and of the 14 the soldiers turned back from 9 because they we
 **Built:** who has set out goes on for an hour after the foe has let the other be (`COMRADE_STAY_TICKS`, `Soldier.goesTo`), and stands by him.
 **Written down before the runs:** this alone against its parent. Forced ambushes, 16 saves with 20 rolls, plain and with the alarm; sieges again, 12 saves with 24 rolls, plain and under Hearth; and the count above
 with the same rolls. It goes in if the interval of all dead lies above 0 in neither, the two changes together are not above +0.05, and the lost hours fall by half. Else it comes out again and the task is closed.
+
+**What the fights say** (run 53131809971; the intervals draw saves and rolls). Forced ambushes, 640 pairs: all dead 1.892 to 1.848, -0.044 (-0.119 to +0.020). Sieges again, 576 pairs: 4.389 to 4.405, +0.016
+(-0.087 to +0.127). No harm and no good shown. **But it does not do what it was for:** the lost hours rise from 583 to 3,332. Of these 2,934 are one save, `66-s20-wi12-troll` (212 before); without it they are
+371 before and 398 after. The dead who had been gone for and dropped are 65 for 64. A dwarf walks some eight tiles in an hour, so he mostly goes a stretch farther and turns round all the same, and then
+has farther home. So by what was written down it is out again.
+
+**Closed without the half *To a comrade*.** What is left of it is 0.3 in a thousand hours on duty in halls as they were saved, and 1 to 2.5 in a thousand with every squad on pursue. It is not worth a field on
+the soldier. The code that was measured is `61a9554f9`; whoever takes it up again should look at why the foe lets go, not at how long the soldier remembers.

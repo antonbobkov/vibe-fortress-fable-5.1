@@ -96,8 +96,7 @@ interface Mood { value: number; tier: MoodTier; thoughts: ActiveThought[]; sulkC
 interface Equipment { weapon: EntityId; shield: EntityId; armor: Record<'head'|'body'|'arms'|'legs'|'feet', EntityId>;
                       clothing: Record<'body'|'legs'|'feet'|'over', EntityId>; quiver: EntityId }
 interface Soldier { squadId: EntityId; onDuty: boolean; stance: 'hold' | 'pursue'; targetId: EntityId;
-                    cooldownUntil: Tick; lastShiftTick: Tick; duel?: EntityId /* 16 § Squads, a duel: the captain he is sent out to alone; absent: none */;
-                    goesTo?: { who: EntityId; last: Tick } /* 16 § Squads, To a comrade: whom he is on his way to, and when that one was last fought; absent: nobody */ }
+                    cooldownUntil: Tick; lastShiftTick: Tick; duel?: EntityId /* 16 § Squads, a duel: the captain he is sent out to alone; absent: none */ }
 interface Patient { hospitalZoneId: EntityId; bedId: EntityId; needs: string[] /* job kinds */; admittedTick: Tick;
                     washed?: true /* washed with soap this admission (17); absent: not */;
                     noDressingAlerted?: Tick /* the tick of its `NoDressing` alert (17); absent: none raised */;

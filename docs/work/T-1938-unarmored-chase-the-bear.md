@@ -1,6 +1,6 @@
 # T-1938 — Two who should keep the post run at the bear they see
 
-**Source:** [faults in the hall](../../reports/audits/2027-01-01-faults-in-the-hall.md) · **Kind:** fault · **Severity:** medium · **Size:** S · **Needs:** the beast arenas · **Status:** open
+**Source:** [faults in the hall](../../reports/audits/2027-01-01-faults-in-the-hall.md) · **Kind:** fault · **Severity:** medium · **Size:** S · **Needs:** the beast arenas · **Status:** done
 
 ## What happens
 
@@ -44,3 +44,5 @@ two out already, so it never relied on them.
   in unless the interval of all dead lies wholly above 0.
 - **What the pack arena says** (run 53127785460, 1,800 pairs, the squad went in every one): all dead 1.012 to 1.008, -0.004 (-0.008 to -0.001), all of it those of the post who no longer set out late; 24
   pairs differ at all. It stays in.
+- **The other two remarks of that report.** *A guard who keeps the post is no guard for what stops the game*: true, mended in `atPost` (`ui/fight-watch.ts`; 24 § Announcements and the log), test in
+  `t1889-one-stop-for-a-fight.test.ts`. *After a load a second door stops the game again*: true and meant, 24 says so in as many words; left, and held by a test there.
