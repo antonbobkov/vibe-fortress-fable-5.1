@@ -757,6 +757,19 @@ export class Connectivity {
     return local === 0 ? -1 : (state.offsets[this.map.chunkOf(i)] as number) + local - 1;
   }
 
+  /** The chunk a region (`regionOf`) lies in: the last whose numbers begin at it or before. */
+  chunkOfRegion(region: number, cls: MovementClass): ChunkIndex {
+    const { offsets } = this.stateOf(cls);
+    let low = 0;
+    let high = this.map.chunkCount - 1;
+    while (low < high) {
+      const mid = (low + high + 1) >> 1;
+      if ((offsets[mid] as number) <= region) low = mid;
+      else high = mid - 1;
+    }
+    return low;
+  }
+
   /** `22` § Far walks: every edge that leaves the region (of chunk `c`): its tile, the tile beyond, and that one's region. */
   eachPortal(region: number, c: ChunkIndex, cls: MovementClass, fn: (from: TileIndex, to: TileIndex, beyond: number) => void): void {
     const state = this.stateOf(cls);

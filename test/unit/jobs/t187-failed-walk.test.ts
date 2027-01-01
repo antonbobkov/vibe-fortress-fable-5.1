@@ -5,15 +5,13 @@ import { contentRegistry } from '@content/loader';
 import { C } from '@core/components';
 import { TileKind } from '@core/map3d';
 import type { JobBoard } from '@systems/jobs';
-import { STAND_POCKET_TILES } from '@systems/jobs/constants';
 import { TestWorld } from '../../scenarios/test-world';
+import { shutToWalks } from './walk-only-gap';
 
 describe('T-187 failed walk stays blocked until a reachability trigger', () => {
-  it('does not repeatedly claim a labelled-reachable dig across forbidden traffic', () => {
+  it('does not repeatedly claim a labelled-reachable dig across a tile shut to walks', () => {
     const registry = contentRegistry();
-    // T-530: the corridor on either side of the forbidden tile is longer than STAND_POCKET_TILES; a shorter one is a
-    // pocket, whose stand tiles are not offered to the dwarf outside it at all (t530-forbidden-pocket).
-    const long = 2 * STAND_POCKET_TILES + 17;
+    const long = 65;
     const w = new TestWorld({ seed: 't187-forbidden-walk', world: 'flat-test', embark: 'none',
       registry, map: buildFlatTestMap(registry, long, 3) });
     for (let x = 0; x < long; x += 1) for (const y of [0, 2]) w.carve(w.index(x, y, 32), TileKind.Wall);
@@ -26,8 +24,8 @@ describe('T-187 failed walk stays blocked until a reachability trigger', () => {
     w.game.world.entities.add(dwarf, C.Worker, { jobId: 0, phase: 0, carrying: 0, toolId: pick });
     const equipment = w.game.world.entities.get(dwarf, C.Equipment)!;
     w.game.world.entities.add(dwarf, C.Equipment, { ...equipment, weapon: pick });
-    const barrier = w.index(STAND_POCKET_TILES + 8, 1, 32);
-    expect(w.game.world.applyCommand({ type: 'SetTraffic', tiles: [barrier], mode: 'forbidden' }).ok).toBe(true);
+    const barrier = w.index(33, 1, 32);
+    shutToWalks(w, barrier);
     expect(w.game.world.applyCommand({ type: 'Designate', kind: 'dig', tiles: [target] }).ok).toBe(true);
     w.step(300);
     const board = w.game.world.services.jobs as JobBoard;
@@ -39,9 +37,10 @@ describe('T-187 failed walk stays blocked until a reachability trigger', () => {
     const loaded = roundTrip(w.game).game;
     expect(loaded.hash()).toBe(w.game.hash());
     w.replaceGame(loaded);
+    const open = shutToWalks(w, barrier);
     w.step(150);
     expect(w.events('JobClaimed').filter((e) => e['jobId'] === job.id)).toHaveLength(1);
-    expect(w.game.world.applyCommand({ type: 'SetTraffic', tiles: [barrier], mode: 'normal' }).ok).toBe(true);
+    open();
     w.until((v) => v.events('JobCompleted').some((e) => e['jobId'] === job.id), 6000);
     expect(w.map.kindAt(target)).toBe(TileKind.Floor);
   });
