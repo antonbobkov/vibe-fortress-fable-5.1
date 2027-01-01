@@ -50,22 +50,26 @@ const LOOK = `await new Promise((r) => setTimeout(r, 4000)); let n = 0; let on =
   return { game: window.__deepholm !== undefined, front: document.querySelector('canvas#front') !== null, seen: document.visibilityState, focus: document.hasFocus(), frames: n, size: [innerWidth, innerHeight, devicePixelRatio],
     fonts: [...document.fonts].map((f) => f.status), said: document.body.innerText.slice(0, 300), came: performance.getEntriesByType('resource').map((e) => [e.name.split('/').pop(), Math.round(e.responseEnd), e.responseStatus]) };`;
 
-/** The page's first script run once more with an ear at whatever can say that a thing is in an invalid state. */
+/** PROBE: which canvases Safari reads back. */
 const WHY = `
-  const told = []; const store = [];
-  const ear = (proto, name) => { const real = proto[name]; if (typeof real !== 'function') return; proto[name] = function (...args) {
-    try { return real.apply(this, args); } catch (e) { told.push([name, String(e), args.map((a) => a && a.tagName ? a.tagName + ' ' + a.width + 'x' + a.height : String(a).slice(0, 60)), String(e.stack || new Error().stack).slice(0, 900)]); throw e; } }; };
-  for (const proto of [CanvasRenderingContext2D.prototype, HTMLCanvasElement.prototype, IDBDatabase.prototype, IDBObjectStore.prototype, IDBFactory.prototype, IDBTransaction.prototype, FontFaceSet.prototype, document])
-    for (const name of Object.getOwnPropertyNames(proto === document ? Document.prototype : proto)) { const d = Object.getOwnPropertyDescriptor(proto === document ? Document.prototype : proto, name); if (d && typeof d.value === 'function' && name !== 'constructor') ear(proto === document ? Document.prototype : proto, name); }
-  const open = indexedDB.open('probe', 1);
-  await new Promise((r) => { open.onupgradeneeded = () => { open.result.createObjectStore('s'); store.push('made'); }; open.onsuccess = () => { store.push('open'); r(); }; open.onerror = () => { store.push('failed ' + open.error); r(); }; setTimeout(() => { store.push('late'); r(); }, 5000); });
-  try { const tx = open.result.transaction('s', 'readwrite'); tx.objectStore('s').put(1, 'a'); await new Promise((r, no) => { tx.oncomplete = r; tx.onabort = () => no(tx.error); }); store.push('written'); } catch (e) { store.push('' + e); }
-  document.body.innerHTML = '<canvas id="screen"></canvas>';
-  const from = performance.getEntriesByType('resource').find((e) => /index-.*js$/.test(e.name)).name;
-  const late = []; window.addEventListener('unhandledrejection', (e) => late.push(String(e.reason) + ' ' + String(e.reason && e.reason.stack).slice(0, 900)));
-  await import(from + '?again').catch((e) => late.push('import ' + e));
-  await new Promise((r) => setTimeout(r, 4000));
-  return { told, store, late, said: document.body.innerText.slice(0, 300), game: window.__deepholm !== undefined };`;
+  const read = (w, h, options, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', options);
+    if (draw === 'text') { x.font = '32px DeepholmMono'; x.fillStyle = '#fff'; x.fillText('A', 2, 20); } else if (draw === 'rect') { x.fillStyle = '#fff'; x.fillRect(1, 1, 5, 5); }
+    try { const d = x.getImageData(0, 0, w, h).data; let n = 0; for (let k = 3; k < d.length; k += 4) n += d[k] > 0 ? 1 : 0; return 'ok ' + n; } catch (e) { return String(e).slice(0, 40); } };
+  const out = {};
+  for (const [w, h] of [[16, 16], [256, 32], [1024, 32], [2048, 32], [4096, 32], [4097, 32], [8192, 32], [8193, 32], [8960, 32], [16384, 32], [1024, 288], [1920, 1080], [3840, 2160]])
+    for (const draw of ['nothing', 'rect', 'text']) out[w + 'x' + h + ' ' + draw] = [read(w, h, undefined, draw), read(w, h, { willReadFrequently: true }, draw)];
+  const gl = document.createElement('canvas').getContext('webgl'); const info = gl && gl.getExtension('WEBGL_debug_renderer_info');
+  const real = HTMLCanvasElement.prototype.getContext;
+  const come = async (what, options) => {
+    HTMLCanvasElement.prototype.getContext = function (kind, given) { return real.call(this, kind, kind === '2d' ? { ...given, ...options(this) } : given); };
+    document.body.innerHTML = '<canvas id="screen"></canvas>';
+    await import(performance.getEntriesByType('resource').find((e) => /index-.*js$/.test(e.name)).name + '?' + what);
+    await new Promise((r) => setTimeout(r, 8000));
+    HTMLCanvasElement.prototype.getContext = real;
+    return [window.__deepholm !== undefined, document.body.innerText.slice(0, 200), window.__deepholm ? window.__deepholm.screen() : null];
+  };
+  const wide = await come('wide', (c) => (c.width > 8000 && c.height <= 32 ? { willReadFrequently: true } : {}));
+  return { out, renderer: gl && gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER), wide };`;
 
 interface Picture { picture: string; width: number; height: number; ratio: number }
 
