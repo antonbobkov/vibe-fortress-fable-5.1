@@ -62,3 +62,4 @@ At 1920 × 1080, in graphics and in ASCII, in a scripted hall: the squad's page 
 - Midwinter's feast was not offered in the probe. Its save has a test of its own.
 - Far lanes, and a study in other wood or stone, beyond reading.
 - Real long games: every world here was scripted and small.
+- No sweep was run. Two mends touch the simulation (2 and 3). The gate's hash tests and goldens did not change, but no nine-year halls were compared.
