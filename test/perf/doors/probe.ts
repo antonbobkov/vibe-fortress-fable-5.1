@@ -50,7 +50,7 @@ async function play(f: Fight, way: string, arm: Arm, luck: number): Promise<any>
   } });
   const queue = f.commands.slice(); const held: Said[] = []; let alarmAt = -1; let calm = false; let inside = -1; let most = 0; let known0 = -1;
   const opens = (c: any): boolean => (c.type === 'SetAlert' && c.level !== 'hearth') || ((c.type === 'SetDoorMode' || c.type === 'SetHatchMode') && c.mode !== 'locked' && c.mode !== 'lock_on_alert');
-  const late = way.endsWith('3') ? 300 : f.forced ? 30 : 0; const LONG = f.forced ? 3000 : 6 * TICKS_PER_DAY;
+  const late = way.endsWith('3') ? 300 : f.forced ? 30 : 0; const LONG = ONLY !== null ? 4000 : f.forced ? 3000 : 6 * TICKS_PER_DAY;
   const past = new Set<number>(); let pastAt = -1;
   // Fights fought a second time (`P_ONLY`) go on for the same time in every arm: one that ends later would else see more of what comes after.
   while (now() < LONG && (ONLY !== null || ended < 0 || now() < ended + 600)) {
