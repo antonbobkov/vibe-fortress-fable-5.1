@@ -29,3 +29,18 @@ The bar for the work done was "no fewer", and it is not met: 1,491 jobs fewer, a
 Yes, and the first rule is met: the five halls that part had 2 to 6 cuts each, 21 in all, the first before the hall parts; the seven others had none. A cut lasted between a quarter of a day and seven days: the script forbids a way while a gate is mended, and lets it again.
 
 **A change to the plan before the replay from these saves was sent.** In a first try of 300 ticks nobody worked: the hall sits under the Hearth alert that the script called, and nobody calls it off. So the replay calls it off once no foe is about, and does nothing else: the forbidden tiles stay forbidden. It plays 20 saves on 5cc17c9df and on this branch, which now holds the two later mends as well (drink across forbidden tiles, T-1939).
+
+## The days after a cut (run 53144991212)
+
+20 saves, eight rolls of chance, ten days, mean per play:
+
+| | Before | Change (middle 95 of 100 over the saves) |
+|---|---|---|
+| Jobs done | 294.7 | +2.0 (−0.8 to +6.9) |
+| Dead | 2.31 | +0.46 (−0.04 to +1.33) |
+| Jobs told as out of reach | 224.3 | +5.0 (+0.6 to +12.3) |
+| Tick | 2.30 ms | 0.00 (−0.02 to +0.02) |
+
+The work is not fewer. The dead are not settled: nearly all of the change is one save, p3-2 from day 307, with 17.3 dead for 9.4, and more in seven of the eight rolls. There nobody stands cut off; they die in another ambush eight days later.
+
+**Written before the next run:** that save again by 40 new rolls on both codes. If the interval of the change in the dead lies above zero, the mend does something to this hall that must be found before it is handed over. If not, the eight rolls were chance.
