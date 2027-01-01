@@ -151,6 +151,19 @@ describe('T-1948 a soldier who lies outside the locked doors is brought in', () 
     expect(f.w.events('CarryInBegan')).toHaveLength(1);
   });
 
+  it('not while a great beast that is let be goes for somebody near him', () => {
+    const f = hall('t1948-beast');
+    const beast = f.goblin(26, 31);
+    const h = f.entities.get(beast, C.Hostile)!;
+    h.quiet = true;
+    f.fell();
+    // In the hall of play-test 67 a rime wyrm fought two dwarves beside him.
+    for (let k = 0; k < 60; k += 1) { h.behaviorState = 'attack'; f.w.step(1); }
+    expect(f.w.events('CarryInBegan')).toHaveLength(0);
+    for (let k = 0; k < 30; k += 1) { h.behaviorState = 'loiter'; f.w.step(1); }
+    expect(f.w.events('CarryInBegan')).toHaveLength(1);
+  });
+
   it('not while somebody has his bandage in hand', () => {
     const f = hall('t1948-medic-out');
     expect(f.w.game.movement.teleport(f.medic, f.w.index(28, 30, Z))).toBe(true);
