@@ -1,7 +1,9 @@
 /** NOT FOR MASTER: node probe.mjs <part>/<of> <set> <ways> <lucks> <out>: fights played again by four arms (T-1947, T-1948); who dies, in three groups.
  *  set `states`: the 786 saved raids, ambushes and sieges; `forced:<kind>`: one forced on each of the play-tests' saves. */
-import { appendFileSync, readdirSync, readFileSync } from 'node:fs';
-import { loadGame } from '@app/game-save';
+import { appendFileSync, writeFileSync, readdirSync, readFileSync } from 'node:fs';
+import { gameHeader, gameSections, loadGame } from '@app/game-save';
+import { writeSave } from '@app/save-manager';
+import { compressor } from '@platform/compress';
 import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { TileFlag } from '@core/map3d';
@@ -69,6 +71,8 @@ async function play(f: Fight, way: string, arm: Arm, luck: number): Promise<any>
       if (ONLY !== null && known0 >= 0 && w.fortress.alert === 'hearth' && now() % 10 === 0) { const layers = store.alertLayers(); if (layers !== null) for (const h of e.with(C.Hostile)) { const q = e.get(h, C.Hostile); const p = e.get(h, C.Position); if (q.partyId !== 0 && p !== undefined && !past.has(h) && !e.get(h, C.Creature)?.cagedIn && layers.get(map.index(p.x, p.y, p.z)) === 0) { past.add(h); if (pastAt < 0) pastAt = now(); } } }
     }
     g.step(1);
+    // `P_KEEP=<tick>`: the game at that tick of the fight, as a save, for a picture.
+    if (Number(process.env['P_KEEP']) === now()) { writeFileSync(`out/keep-${f.name}-${way}-${luck}-${now()}.deepholm`, await writeSave(gameHeader(g, 'manual'), gameSections(g), compressor)); break; }
   }
   const n = (k: string): number => dead.filter((d) => d[1] === k).length;
   const brought = [...new Set(acts.filter((a) => a[1] === 'carried' || a[1] === 'walks').map((a) => a[2]))].map((id) => [id, e.alive(id) ? 1 : 0]);
