@@ -31,6 +31,8 @@ import type { PlantsReader } from '@systems/plants';
 import { SEASON_NAMES, yearOf } from '@core/calendar';
 import type { PlantRow } from '@systems/plants';
 import { plotWaits } from '../plot-wait';
+import { sappersFrom, seasonsUntil, zoneInSoil } from '../soil-rooms';
+import { shortSchedule } from './threats';
 import { ripeningOutlook, seasonAllows, seasonGrowthOf, type SeasonGrowth } from '@systems/plants/growth';
 import { FARM_PLOT, lightMatches } from '@systems/plants/plots';
 import { ASH_SOIL } from '@systems/plants/facts';
@@ -54,7 +56,7 @@ import type { Strings } from '../strings';
 import { CursorHold, cutText, drawnCols, keyCells, label, numberField, scrolledBody, scrolls, scrollView, separator, toggleNode, wrapLabel, type ScrollView, type TreeNode, type ListState } from '../widgets';
 import { acceleratorLabel } from '../keymap';
 import { seasonName } from './calendar';
-import { accel, buildings, items, type PanelContext } from './context';
+import { accel, buildings, items, whileWorldStands, type PanelContext } from './context';
 import { rectTiles, type TilePoint } from './designate';
 import { buildingName, deadName, itemPlace, stockpileName, stockpilePreset, wrapText, zoneEditorMessage, zoneName as zoneTitle, zoneNumber, zonesByNumber } from '../messages';
 import { breedingStoppedText, feedDetailText, feedsText, grassOutlook, grassOutlookText, overGrazed, pastureFeed, pasturesFeed } from '../pasture';
@@ -813,6 +815,11 @@ export function drawZonesPanel(s: Surface, rect: Rect, tool: ZoneTool, ctx: Pane
     row += 1;
   }
   const bottom = rect.row + rect.rows - 1;
+  // 18 § Siege breakers, A hall in soil: said of a room only where the peril brings sappers.
+  const sappers = sappersFrom(ctx.readers);
+  if (row < bottom && sappers !== null && whileWorldStands(ctx, `zone-in-soil:${zone.id}`, () => zoneInSoil(ctx.readers, ctx.registry, zone.tiles))) {
+    row += wrapLabel(s, rect.col + 1, row, seasonsUntil(ctx.readers, sappers) > 0 ? strings.get('ui.zone.in_soil_from', { when: shortSchedule(strings, sappers) }) : strings.get('ui.zone.in_soil'), { width: rect.cols - 2, indent: 2, fg: s.theme.alert, maxRows: bottom - row });
+  }
   if (zone.type === 'stockpile') {
     tool.settingsOf(0, null);
     drawStockpileEditor(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, tool.stockpile, ctx, zone.id, zone.tiles.length);

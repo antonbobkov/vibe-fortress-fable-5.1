@@ -1,6 +1,8 @@
 # T-1940 — A hall dug in soil learns of sappers a day before they come
 
-**Source:** [play-test 75](../../reports/audits/2027-01-01-playtest-75.md), saves `42-sp20-horde-and-root`, `46-sp23-walled`, `55-au27-horde2` · **Kind:** the game does not say · **Severity:** medium · **Size:** S to M · **Needs:** nothing · **Status:** open
+**Closed:** 2027-01-01.
+
+**Source:** [play-test 75](../../../reports/audits/2027-01-01-playtest-75.md), saves `42-sp20-horde-and-root`, `46-sp23-walled`, `55-au27-horde2` · **Kind:** the game does not say · **Severity:** medium · **Size:** S to M · **Needs:** nothing · **Status:** done
 
 Two hordes with sappers dug into Runehall in Year 3 and killed 11 of 13 and 16 of 18. Gate, drawbridge, bend and traps had beaten a siege of 48 in the autumn before; the tunnel passed them all by. The whole top level of the hall was loam. I had dug it there on Day 3, as the farm must be in soil, and nothing ever spoke of it until the hint on the day before the first of these raids:
 
@@ -23,3 +25,12 @@ The advice is exact. It comes two years late for the plan of a hall, and a day i
 
 - A hall with a room in soil at a peril with sappers gets the line once, a season ahead; a hall in rock never does. Each has a test.
 - Threats names the rooms, and a room lined with built walls is not among them.
+
+## Progress
+
+Built, proposals 1 to 3 (18 § Siege breakers, A hall in soil).
+
+- **What counts.** A zone lies in soil when one of its tiles, under a roof, has on one of its four sides a natural wall of soil that a sapper's tunnel can reach. Rock does not count, nor does a built wall, so a room lined with built walls is not named. Passages and workshops in no zone are not named.
+- **When.** Sappers first come in spring of Year 6, 5, 4 and 3 at perils 1 to 4, from renown 20, and never at peril 0 or in the serene vale. The hint (`hint_soil`) comes once, from the winter before, or on the day a room is dug in soil later. Not where the hall has been told of sappers already. Where renown raises the peril, the notice can be shorter than a season.
+- **What is left.** A lined room with a floor of natural soil can still be entered from below by a stair; so the hint says "built walls and floors".
+- Tests: `test/unit/ui/t1940-hall-in-soil.test.ts`.

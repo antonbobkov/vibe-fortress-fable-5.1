@@ -101,7 +101,8 @@ export async function verifyBuild(directory = 'dist', testBuild = false) {
   const chars = [...CP437, ...extras.map((row) => row.char)];
   const missing = missingGlyphs(readFileSync(join(directory, 'assets', font)), chars);
   if (missing.length) throw new Error(`font missing glyphs: ${missing.join(' ')}`);
-  return { mode: testBuild ? 'test' : 'production', glyphSlots: chars.length, firstLoad: report,
+  const release = /<meta name="release" content="(\d+)"/.exec(html)?.[1];
+  return { mode: testBuild ? 'test' : 'production', release: release === undefined ? null : Number(release), glyphSlots: chars.length, firstLoad: report,
     assets: [js, ...scripts.filter((file) => file !== js), css, font].map((file) => ({ file, bytes: statSync(join(directory, 'assets', file)).size })) };
 }
 

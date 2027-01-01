@@ -65,6 +65,7 @@ export function applyOrderCommand(op: WorkshopOperator, cmd: Command): CommandRe
     if (before.forWish !== undefined && order.recipe === before.recipe && order.mode === 'once') order.forWish = { ...before.forWish };
     // Another count or priority does not begin its wait again (12 § Work orders, Turns).
     if (before.waitingSince !== undefined) order.waitingSince = before.waitingSince;
+    if (before.hadTurn === true) order.hadTurn = true;
     cancelCurrent();
     orders[index] = order;
   } else if (cmd.type === 'RemoveWorkOrder') {

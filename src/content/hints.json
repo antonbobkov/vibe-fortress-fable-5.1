@@ -92,7 +92,7 @@
   {
     "id": "hint_line_of_fire",
     "trigger": "the first hit from beyond arm's reach by a hostile that attacks from range on a dwarf of the fortress indoors and not on duty",
-    "text": "Raiders are shooting into the halls. The tiles they can shoot into show red on the map, and dwarves keep out of them while they can. A raider beside a fortification shoots through it: wall off the way from the slits into the hall, or set the slits back behind a ditch."
+    "text": "Raiders are shooting into the halls. The tiles they can shoot into show red on the map, and dwarves keep out of them while they can. A raider beside a fortification shoots through it: wall off the way from the slits into the hall, or set the slits back behind a ditch. A passage with a bend behind the gate stops arrows."
   },
   {
     "id": "hint_cage",
@@ -417,11 +417,21 @@
   {
     "id": "hint_thief",
     "trigger": "first ThiefEscaped of a thief (not of raiders or bandits), after its line",
-    "text": "Thieves take what lies outside first: at the depot, or where somebody fell. Bring it in, or keep a war dog beside it. A dwarf sees a thief only 6 tiles off, a war dog 10."
+    "text": "Thieves take what lies outside first: at the depot, or where somebody fell. Bring it in, or keep a war dog beside it. A dwarf sees a thief only 6 tiles off, a war dog 10. Dogs are trained at a kennel, which takes a rope or a chain to build."
   },
   {
     "id": "hint_dry_land",
     "trigger": "from day 6 of the first spring to the end of its summer, on a site with few trees (02 § Site summary: none, or about fewer than 100); {shore} is \"The sea is good to drink and full of fish. \" (ui.hint.dry_land_shore) on a coast, else nothing",
     "text": "Few trees grow here. {shore}Ask the caravans for logs in [c]. The first cavern has trees, soil and water."
+  },
+  {
+    "id": "hint_soil",
+    "trigger": "DayPassed: from the season before sappers can first come at the schedule peril (18 § Siege breakers), while a room of the hall lies in soil (18 § A hall in soil); never once hint_sapper has shown. {when} is \"from spring on\" before they can, then \"from now on\", and adds \", once renown is 20\" below the row's renown; {rooms} names six rooms and counts the rest; for a single room the words are ui.soil.hint_one",
+    "text": "Sappers may come {when}. They dig through soil: {rooms} lie in it. Line them with built walls and floors, or move them into rock. [t] lists them."
+  },
+  {
+    "id": "hint_loot",
+    "trigger": "DayPassed: where raids, sieges or ambushes come, once the spare arms and armor of the hall that nobody here made are worth LOOT_RENOWN_MIN renown and LOOT_RENOWN_PERCENT percent of it (18 § Renown)",
+    "text": "The spare arms and armor here draw bigger goblin raids. Melt them at a smelter ([S-m] in [s]), or give them to a caravan. Selling them raises renown too, for a year."
   }
 ]

@@ -767,8 +767,8 @@ export class FortressScreen implements Screen {
       const blows = event.type !== 'AttackResolved' || this.settings.combatLog === 'all' || (this.settings.combatLog === 'hits only' && event['outcome'] === 'hit');
       const lines = !blows ? []
         : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick, this.ui.cropHarvested), this.log.foodOrderAlert(readers, readers.calendar.tick, this.ui), this.log.unburiedAlert(readers, readers.calendar.tick),
-          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.alertStillUp(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.newcomersAlert(readers, readers.calendar.tick), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), this.log.bedsWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.hiveAlerts(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick), this.log.looseGoodsNote(readers, this.ui, readers.calendar.tick), this.log.plotWaitNote(readers, this.ui.onceTold, readers.calendar.tick)]
-        : event.type === 'HourPassed' ? [this.log.announce(event, readers, readers.calendar.tick, this.ui.onceTold), this.drinkLine()]
+          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.alertStillUp(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.newcomersAlert(readers, readers.calendar.tick), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), this.log.bedsWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.hiveAlerts(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick), this.log.looseGoodsNote(readers, this.ui, readers.calendar.tick), this.log.namedWaitNote(readers, this.ui.onceTold, readers.calendar.tick), this.log.plotWaitNote(readers, this.ui.onceTold, readers.calendar.tick)]
+        : event.type === 'HourPassed' ? [this.log.announce(event, readers, readers.calendar.tick, this.ui.onceTold), this.drinkLine(), this.log.careKeptAlert(readers, this.ui.onceTold, readers.calendar.tick)]
         : [this.log.announce(event, readers, readers.calendar.tick, this.ui.onceTold)];
       for (const done of fight === null ? lines : [fight]) {
         if (done === null) continue;
@@ -939,6 +939,11 @@ export class FortressScreen implements Screen {
     if ((this.ui.panel !== null && this.ui.sidebar) || this.host.covered?.() === true) return true;
     if (this.toolActive || this.picking() || this.erasing || this.lookFollow || this.selection !== null) return true;
     if (this.dragging || this.selecting !== null || this.middle !== null || this.pressPan !== null || this.pressSelect !== null || this.scrollDrag !== null) return true;
+    return this.inFight();
+  }
+
+  /** Whether raiders are on the map, or a fight is on. */
+  inFight(): boolean {
     const readers = this.host.readers;
     return raidOnMap(readers) || this.fights.open(readers, readers.calendar.tick, this.log.lastBlow);
   }
@@ -5313,7 +5318,7 @@ export class FortressScreen implements Screen {
             this.animals.trainChoice.selected = this.animals.trainChoice.selected === 0 ? 1 : 0;
             return true;
           }
-          if (k === 'Enter') return submit(this.animals.finishTrain(ctx));
+          if (k === 'Enter') return submit(press.shift === true ? this.animals.finishTrainAll(ctx) : this.animals.finishTrain(ctx));
           if (k === 'Backspace' || k === 'Esc' || k === 'Escape') {
             this.animals.trainChoice = null;
             return true;

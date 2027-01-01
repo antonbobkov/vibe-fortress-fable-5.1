@@ -40,6 +40,9 @@ export const LOG_DEDUP_TICKS = 100;
 
 /** The fortress's engagement line stays open while its blows come within this many ticks of each other; a blow after a longer quiet opens a new one. */
 export const LOG_ENGAGEMENT_TICKS = 300;
+/** 08 § Registrations: after this many of the hall's animals killed one after another, each within so many ticks (two days) of the last, the rest are one line. */
+export const LOG_ANIMALS_KILLED_MIN = 3;
+export const LOG_ANIMALS_KILLED_TICKS = 2400;
 /** `24`: And this long a line stays theirs when the same two go on: a blow between two it names already only refreshes it (half a day). */
 export const LOG_ENGAGEMENT_SAME_TICKS = 600;
 /** A civilian's lone fight outside under Calm says how to send help once it has lasted this long (an hour). */
@@ -333,6 +336,11 @@ export const HINT_FOOD_DAYS_PER_ITEM = 4;
 export const ROOM_WAIT_IDLE = 10;
 export const ROOM_WAIT_THINGS = 300;
 export const ROOM_WAIT_KINDS = 3;
+/** 18 § Siege breakers, A hall in soil: this many rooms are named, and the rest counted. */
+export const SOIL_ROOMS_NAMED = 6;
+/** 18 § Renown, What loot does: the renown spare arms and armor come to, and their share of the whole in percent, for the line about them. */
+export const LOOT_RENOWN_MIN = 5;
+export const LOOT_RENOWN_PERCENT = 20;
 /** They name bins too when this share of the things would go into bins and no stockpile that takes them has any. */
 export const ROOM_WAIT_BIN_PERCENT = 25;
 /** In a small hall fewer do: this share of its dwarves idle, and this many things waiting for each of them. */

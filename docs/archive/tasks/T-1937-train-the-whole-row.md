@@ -1,6 +1,8 @@
 # T-1937 — Train every dog of a row at once
 
-**Source:** [play-test 74](../../reports/audits/2027-01-01-playtest-74.md) · **Kind:** idea, small · **Severity:** low · **Size:** S · **Status:** open
+**Closed:** 2027-01-01.
+
+**Source:** [play-test 74](../../../reports/audits/2027-01-01-playtest-74.md) · **Kind:** idea, small · **Severity:** low · **Size:** S · **Status:** done
 
 ## What happened
 
@@ -13,3 +15,7 @@ With more than one animal in the row the training choice has a third line, "all 
 ## Done when
 
 `Shift+Enter` on a row of three sends three commands and the status row says "3 dogs will be trained for war."; Enter does what it does today.
+
+## What was done (1 January 2027)
+
+The training choice of a row of several animals ends with `[Shift+Enter] train all 9`, a key and a click; the status row says "9 dogs will be trained for war." Enter trains one, as before. Seen in the browser at 1920 × 1080. Tests: `test/unit/ui/t246-train-animals-rename.test.ts`.
