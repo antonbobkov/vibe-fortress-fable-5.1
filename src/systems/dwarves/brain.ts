@@ -591,6 +591,14 @@ function safeOfDanger(ctx: TickContext, avoidTile: TileIndex, id: EntityId = 0):
     (!fire || !burnsNear(map, tile));
 }
 
+/** § Behavior selection step 2: whether the `hearth` alert holds the dwarf, a civilian, in a shelter it has. */
+function sheltersNow(ctx: TickContext, id: EntityId): boolean {
+  if (!ctx.readers.has('16') || !ctx.readers.has('19')) return false;
+  const combat = ctx.readers.of<CombatReader>('16');
+  return combat.alert() === 'hearth' && !combat.onDuty(id) && !walksToHospital(ctx, id) &&
+    ctx.readers.of<{ retreatTile(id: EntityId): TileIndex }>('19').retreatTile(id) >= 0;
+}
+
 /**
  * Steps 8 and 9, for a dwarf with no work: finish a talk in passing, else serve the highest of
  * social, comfort and joy over its want threshold, else idle. `workOpen` is false when the dwarf
@@ -1877,8 +1885,9 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
       ctx.jobs.stepWorker(id, ctx);
       reselect = jobIdOf(ctx, id) === 0;
     } else if (!(host.hasJobs && ctx.jobs.isQueued(id))) {
-      // 11 answered and had nothing for this dwarf.
-      leisureOrIdle(host, ctx, id, b, safeTargetOf(ctx, host.threatTile?.(id) ?? -1, id),
+      // 11 answered and had nothing for this dwarf. One with a shelter goes back to it, and sits down to no talk out of it.
+      if (sheltersNow(ctx, id)) reselect = true;
+      else leisureOrIdle(host, ctx, id, b, safeTargetOf(ctx, host.threatTile?.(id) ?? -1, id),
         host.hasJobs && ctx.readers.of<JobsReader>('11').hasWork(id));
     }
   } else if (b.behavior === 'flee') {
