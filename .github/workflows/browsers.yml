@@ -2,9 +2,6 @@ name: Browsers
 # The game in Firefox and in WebKit, Safari's engine (docs/process/testing-strategy.md § Other browsers).
 on:
   workflow_dispatch:
-  push:
-    branches: [t-other-browsers]
-    paths: ['.github/workflows/browsers.yml']
 permissions:
   contents: read
 jobs:
