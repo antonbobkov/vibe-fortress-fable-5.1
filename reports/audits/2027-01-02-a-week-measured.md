@@ -14,7 +14,7 @@
 | parent | 5d2ea9140 | the first parent of now: without "the order with the soonest priority goes first" |
 | now | c1d1cde7b | today |
 
-**The base is the older commit, guests and all.** The commit after the guests went would hide 29 merges of the 28th, among them that a raid leaves, that a squad gathers, and that a healed wound stops hurting. These are what the question is about. What the guests did is measured apart, *before* against *after*, and can be taken off.
+**The base is the older commit, guests and all.** The commit after the guests went would hide the 20 commits of the 28th before it, among them that a raid leaves, that a squad gathers, and that a healed wound stops hurting. These are what the question is about. What the guests did is measured apart, *before* against *after*, and can be taken off.
 
 **One script.** Every tree plays today's `test/scenarios`, laid over its own (`W_SCRIPT=1`). The old code runs it as it is.
 
@@ -46,3 +46,8 @@ Of some thirty rows, one or two will lie past zero by chance. So the halls are p
 **The fights.** Every raid, siege and ambush of 24 of the old halls is saved as it arrives. At most 340 are drawn, by lot, before any is fought. Each is fought on *old* and *now* from the same save, with the same moves of combat's chance, four times in each of three ways: as the script did; under Hearth with every squad active and without orders; the same under Watch. Worse is: dead a fight up, its interval by whole halls above zero; or fights with ten dead or more up by 1 in 100.
 
 **If something is worse,** the merges between are halved on the measure that moved, on the fights where it is a fight's measure, else on halls.
+
+## Progress
+
+- 2027-01-01 09:42: a trial, two halls of two years on *old*, *before* and today's tree: all play, saves of the fights are kept and can be fought (run 53175042092).
+- 09:55: the first half, and *before*, *after* and *parent*: run 53176581270, 36 jobs, eight at once. Next: the fights from the states of its first six jobs, then seeds 25 to 48.
