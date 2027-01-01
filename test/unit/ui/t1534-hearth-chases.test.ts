@@ -27,12 +27,12 @@ describe('T-1534 squads on pursue under Hearth', () => {
     const screen = new FortressScreen(host, keymap, strings);
     const panel = (): string => { const s = surface(100, 60); screen.draw(s); return s.lines().map((l) => l.split('│')[1] ?? '').join(' ').replace(/\s+/g, ' '); };
     screen.openPanel('military');
-    expect(panel()).not.toContain('chase foes outside');
+    expect(panel()).not.toContain('foes they see outside');
     screen.key(press('3'));
     w.step(1);
-    expect(panel()).toContain('Under Hearth The Hearthguard and The Cold Bolts still chase foes outside: [i] holds them at their post.');
+    expect(panel()).toContain('Under Hearth The Hearthguard and The Cold Bolts still chase the foes they see outside: [i] holds them at their post. They go out to nobody who is fought there: a kill order sends them, [S-k].');
     screen.key(press('i'));
     w.step(1);
-    expect(panel()).toContain('Under Hearth The Cold Bolts still chases foes outside: [i] holds it at its post.');
+    expect(panel()).toContain('Under Hearth The Cold Bolts still chases the foes it sees outside: [i] holds it at its post. It goes out to nobody who is fought there: a kill order sends it, [S-k].');
   });
 });
