@@ -16,3 +16,13 @@ In Runehearth that is some 6% of the tick over the five days, and far more while
 **Proposal:** remember a walk that found no way, by the mover's tile, its class and its faction, until a way of the map changes (`Map3D.wayWrites`, a door locked, opened or broken). A walk from that tile to a tile the search did not come to fails at once. The world must stay the same by hash, or the change needs a sweep: a walk that fails sooner may let the monster turn home sooner.
 
 **Done when:** the two halls above look at less than a tenth of these tiles, a test holds that the second walk searches nothing while the door stays shut and searches again when it opens, and the time of a tick is measured on both.
+
+## Progress
+
+2027-01-01, branch t-path-faults. A search that looks over all the ground its mover can come to keeps it until something changes where anybody may go (22 § A*, *No way out*). A second search from the same tile fails at once, in the same tick and charged the same nodes, so nothing in the world may differ.
+
+**What will decide, written before the run.** The 150 old saves of `t-old-saves-probe` for five days on 5cc17c9df and on d0d8eeeeb, twice each:
+
+- Every hall without forbidden tiles that part something must end in the same hash. One that does not is a fault of the mend.
+- The two halls above look at less than a tenth of the tiles that the failed walks of the beast looked at.
+- The tick over all halls is no slower than by 2 in 100.
