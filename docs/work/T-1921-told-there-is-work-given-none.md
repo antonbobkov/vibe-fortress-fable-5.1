@@ -68,3 +68,6 @@ because of a foe go up, 1,668 to 1,931: those who stood there now set out, and s
 
 **Speed** (run 53103444202, before and after in turn on one machine): no slower. Twelve siege saves with and without the alert, 1,000 ticks each: 5.47 ms a tick before, 5.45 after (the jobs 0.99 and 0.99). The
 repository's own probes: the reference fortress 4.33 to 4.23 ms, a siege of the sixth year 5.47 to 5.19 ms, the same worlds to the last bit; differences of this size are the machine's.
+
+After the measurements `sheltersNow` was made to ask who has no shelter as the jobs do, with no search of its own: the same worlds on the twelve siege saves, with and without the alert, after 3,600 ticks (run 53106594751).
+The fights were fought before T-1916 and T-1918 came in; the tests are green with them.
