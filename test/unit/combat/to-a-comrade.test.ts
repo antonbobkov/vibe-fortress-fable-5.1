@@ -1,12 +1,13 @@
 /** 16 § Squads, to a comrade (T-1696): an active squad on pursue goes to one of the hall who is fought out of its sight, together, and not when it is plainly outnumbered. */
 import { describe, expect, it } from 'vitest';
+import { roundTrip } from '@app/game-save';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { C } from '@core/components';
 import type { Command } from '@core/commands';
 import { TileFlag } from '@core/map3d';
 import type { EntityId } from '@core/types';
 import type { CombatReader } from '@systems/combat';
-import { COMRADE_TILES } from '@systems/combat/constants';
+import { COMRADE_STAY_TICKS, COMRADE_TILES, PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { TestWorld } from '../../scenarios/test-world';
 import { equip, makeSquad } from '../../scenarios/wild-squad-arena';
 
@@ -66,16 +67,16 @@ function scene(seed: string, o: { n?: number; steps: number; foes?: number; firs
     return { id, tile };
   });
   const whole = new Map<EntityId, unknown>([victim, ...foes.map((f) => f.id)].map((id) => [id, structuredClone(ent.get(id, C.Body)!)]));
-  const step = (ticks: number): void => {
+  const step = (ticks: number, goesFor = true): void => {
     for (let k = 0; k < ticks; k += 1) {
       for (const [id, body] of whole) ent.add(id, C.Body, structuredClone(body) as never);
       w.movement.teleport(victim, at);
-      for (const f of foes) { w.movement.teleport(f.id, f.tile); combat.setTarget(f.id, victim); }
+      for (const f of foes) { w.movement.teleport(f.id, f.tile); combat.setTarget(f.id, goesFor ? victim : 0); }
       w.step(1);
     }
   };
   const far = (id: EntityId): number => Math.abs(w.map.xOf(w.movement.tileOf(id)) - (30 + o.steps));
-  return { w, guards, victim, step, far, combat: w.readers.of<CombatReader>('16') };
+  return { w, guards, victim, foes: foes.map((x) => x.id), step, far, combat: w.readers.of<CombatReader>('16') };
 }
 
 describe('under the Hearth alert (T-1858)', () => {
@@ -112,6 +113,34 @@ describe('an active squad on pursue', () => {
       expect(s.guards.map((id) => [s.combat.aidOf(id), o.steps - s.far(id) <= 4])).toEqual(s.guards.map(() => [null, true]));
     }
   }, 60_000);
+
+  it('goes on for an hour when the foe lets the other be, so one that comes and goes does not hold him on the spot (T-1923)', () => {
+    const f = scene('comes-and-goes', { steps: 26 });
+    // He goes for him and lets him be by turns, out of the guards' sight.
+    for (let k = 0; k < 6 && Math.min(...f.guards.map(f.far)) > PERCEPTION_RADIUS; k += 1) { f.step(10); f.step(10, false); }
+    expect(Math.min(...f.guards.map(f.far))).toBeLessThanOrEqual(PERCEPTION_RADIUS);
+    const g = scene('let-be', { steps: 28 });
+    g.step(10);
+    g.step(5, false);
+    expect(g.guards.map((id) => g.combat.aidOf(id))).toEqual(g.guards.map(() => ({ who: g.victim, few: false })));
+    const loaded = roundTrip(g.w.game).game;
+    const again = roundTrip(loaded).game;
+    expect(loaded.world.entities.get(g.guards[0]!, C.Soldier)?.goesTo?.who).toBe(g.victim);
+    for (let k = 0; k < 8; k += 1) { loaded.step(20); again.step(20); expect(again.hash()).toBe(loaded.hash()); }
+  });
+
+  it('is his post\'s again an hour after the foe has let the other be', () => {
+    const f = scene('over', { steps: 18 });
+    f.step(10);
+    const set = Math.min(...f.guards.map(f.far));
+    for (const id of f.foes) f.w.game.world.entities.destroy(id);
+    f.w.step(COMRADE_STAY_TICKS - 2);
+    expect(Math.min(...f.guards.map(f.far))).toBeLessThanOrEqual(set - 6);
+    f.w.step(4);
+    expect(f.guards.map((id) => [f.combat.aidOf(id), f.w.game.world.entities.get(id, C.Soldier)?.goesTo])).toEqual(f.guards.map(() => [null, undefined]));
+    f.w.step(120);
+    expect(Math.min(...f.guards.map(f.far))).toBeGreaterThanOrEqual(set - 1);
+  });
 
   it('does not run into ten goblins by twos, and says that they are too few', () => {
     const s = scene('ten', { n: 2, steps: 24, foes: 10 });

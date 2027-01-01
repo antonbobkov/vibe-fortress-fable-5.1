@@ -42,3 +42,12 @@ ends because the foe looked away or they became too few, before the soldier came
 It *may have cost somebody* when the one who was gone for is killed or bleeds to death within six hours of such a turn, and the soldier had no more steps left to him than ticks were left.
 The first probe is played again beside it, for the hours as they were counted before. **Worth a field on the soldier** if the lost hours are more than one in a thousand of the soldiers' hours on duty, or if it
 may have cost more than one in a hundred of the dead. Else the numbers go here and the task is closed.
+
+**What the count says** (run 53126376637, 576 games, 567,000 soldier-hours on duty). Lost: 583 hours, 1.03 in a thousand: 0.29 as saved, 0.05 under Hearth, 1.16 with every squad on pursue, 2.5 with ambushes
+too. Of 1,256 killed or bled to death, 64 had been gone for and dropped within six hours before (5 in 100), 14 of them killed by a blow and 50 bled out. As saved it is 2 of 236. By the first probe (run
+53125468877) 56 dwarf-hours are left of some 100. Both marks are passed, narrowly the first. Whether it costs lives the count does not show: most of the 50 lay bleeding and would have needed a
+medic, no soldier, and of the 14 the soldiers turned back from 9 because they were too few, which is as it should be. So it is built, and the fights decide.
+
+**Built:** who has set out goes on for an hour after the foe has let the other be (`COMRADE_STAY_TICKS`, `Soldier.goesTo`), and stands by him.
+**Written down before the runs:** this alone against its parent. Forced ambushes, 16 saves with 20 rolls, plain and with the alarm; sieges again, 12 saves with 24 rolls, plain and under Hearth; and the count above
+with the same rolls. It goes in if the interval of all dead lies above 0 in neither, the two changes together are not above +0.05, and the lost hours fall by half. Else it comes out again and the task is closed.

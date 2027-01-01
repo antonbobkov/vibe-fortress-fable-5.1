@@ -6,7 +6,7 @@ import { C, type Squad } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import type { TickContext } from '@core/system';
 import type { Alert, EntityId, TileIndex } from '@core/types';
-import { COMRADE_FOE_SIZE, COMRADE_LEASH_TILES, COMRADE_ODDS_PERCENT, COMRADE_TILES, DRILL_COMRADE_TILES, HEARTH_COMRADE_STEPS } from './constants';
+import { COMRADE_FOE_SIZE, COMRADE_LEASH_TILES, COMRADE_ODDS_PERCENT, COMRADE_STAY_TICKS, COMRADE_TILES, DRILL_COMRADE_TILES, HEARTH_COMRADE_STEPS } from './constants';
 import { isCreatureHostile, isGuest } from './factions';
 import { isInside } from './foe-inside';
 import { nearPrey } from './muster';
@@ -16,12 +16,13 @@ import { walksTo } from './threats';
 /** Whom a member would go to, and whether they are too few to go (for the squad's status line). */
 export interface Aid { readonly who: EntityId; readonly few: boolean }
 
-/** Where the members who go to a comrade walk (a member who waits for those behind him has his own tile), and whom for, also for those who are too few. */
-export interface ToComrade { readonly tiles: ReadonlyMap<EntityId, TileIndex>; readonly aid: ReadonlyMap<EntityId, Aid> }
+/** Where the members who go to a comrade walk (a member who waits for those behind him has his own tile), and whom for, also for those who are too few; `late`: who of them goes on to one who is let be for now. */
+export interface ToComrade { readonly tiles: ReadonlyMap<EntityId, TileIndex>; readonly aid: ReadonlyMap<EntityId, Aid>; readonly late: ReadonlySet<EntityId> }
 
-interface Fight { readonly victim: EntityId; readonly tile: TileIndex; readonly foes: number }
+/** `late`: nobody goes for him now, and only who was on his way goes on. */
+interface Fight { readonly victim: EntityId; readonly tile: TileIndex; readonly foes: number; readonly late?: true }
 
-export const NOBODY: ToComrade = { tiles: new Map(), aid: new Map() };
+export const NOBODY: ToComrade = { tiles: new Map(), aid: new Map(), late: new Set() };
 
 /** What a foe counts for against the odds, in percent of one: by its size, one of `COMRADE_FOE_SIZE` or smaller 100. */
 export function foeWorth(ctx: Pick<TickContext, 'world' | 'registry'>, id: EntityId): number {
@@ -36,9 +37,9 @@ function up(entities: EntityStore, id: EntityId): boolean {
 
 /**
  * The dwarves of the hall somebody goes for within sight of him, by id, and the strength about him: every foe on its feet
- * within sight of him that has shown itself, one of `COMRADE_FOE_SIZE` counting one and a larger one more.
+ * within sight of him that has shown itself, one of `COMRADE_FOE_SIZE` counting one and a larger one more. With them those of `before` who are let be.
  */
-function fightsNow(ctx: TickContext, targets: Pick<TargetManager, 'targets' | 'targetOf'>): Fight[] {
+function fightsNow(ctx: TickContext, targets: Pick<TargetManager, 'targets' | 'targetOf'>, before: readonly EntityId[]): Fight[] {
   const entities = ctx.world.entities as EntityStore;
   const victims = new Map<EntityId, EntityId>();
   for (const [foe, victim] of targets.targets) {
@@ -48,9 +49,10 @@ function fightsNow(ctx: TickContext, targets: Pick<TargetManager, 'targets' | 't
     if (entities.get(victim, C.Soldier)?.duel === foe) continue;
     if (nearPrey(entities, foe, victim) && isCreatureHostile(entities, victim, foe, (e) => targets.targetOf(e))) victims.set(victim, foe);
   }
-  if (victims.size === 0) return [];
+  const late = new Set(before.filter((id) => !victims.has(id) && entities.alive(id) && entities.has(id, C.Position)));
+  if (victims.size === 0 && late.size === 0) return [];
   const about = [...new Set([...entities.with(C.Hostile), ...victims.values()])].filter((id) => up(entities, id) && entities.get(id, C.Hostile)?.stealthed !== true);
-  return [...victims.keys()].sort((a, b) => a - b).flatMap((victim) => {
+  return [...victims.keys(), ...late].sort((a, b) => a - b).flatMap((victim) => {
     const p = entities.get(victim, C.Position);
     if (p === undefined) return [];
     let foes = 0;
@@ -59,7 +61,7 @@ function fightsNow(ctx: TickContext, targets: Pick<TargetManager, 'targets' | 't
         foes += foeWorth(ctx, id);
       }
     }
-    return [{ victim, tile: ctx.world.map.index(p.x, p.y, p.z), foes }];
+    return [{ victim, tile: ctx.world.map.index(p.x, p.y, p.z), foes, ...(late.has(victim) ? { late: true as const } : {}) }];
   });
 }
 
@@ -87,11 +89,29 @@ function waysIndoors(ctx: TickContext, to: TileIndex, most: number): ReadonlySet
  * Each takes the nearest fight, one of his own squad's that is called ({@link stepSquadCalls}) at any distance and else within `COMRADE_TILES` of him (the larger horizontal offset plus twice the levels) that he can
  * walk to; for one of `drilling`, whose squad only drills, it must be `DRILL_COMRADE_TILES` of walk away at most (T-1784). They go when the foes are not more than `COMRADE_ODDS_PERCENT` of them and the hall's soldiers at the fight, he too if he is one;
  * and one who is ahead stands still while those not `COMRADE_LEASH_TILES` farther off than he are too few by that count.
+ * One who has set out goes on to the same one for `COMRADE_STAY_TICKS` after the foe has let him be, unless another is fought, and stands when he is
+ * `COMRADE_LEASH_TILES` from him (T-1923).
  * With `indoors` (the Hearth alert) they go only to one who is fought inside the doors, and only by a way under roofs (T-1858).
  */
 export function stepToComrades(ctx: TickContext, ready: readonly EntityId[], targets: TargetManager, drilling: ReadonlySet<EntityId> = new Set(), own: (id: EntityId, victim: EntityId) => boolean = () => false, indoors = false): ToComrade {
-  if (ready.length === 0) return NOBODY;
-  const fights = fightsNow(ctx, targets).filter((f) => !indoors || isInside(ctx, f.victim));
+  const entities = ctx.world.entities as EntityStore;
+  const before = new Map(ready.flatMap((id) => {
+    const was = entities.get(id, C.Soldier)?.goesTo;
+    return was !== undefined && ctx.tick - was.last < COMRADE_STAY_TICKS ? [[id, was.who] as const] : [];
+  }));
+  const out = ready.length === 0 ? NOBODY : stepWays(ctx, ready, targets, drilling, own, indoors, before);
+  for (const id of entities.with(C.Soldier)) {
+    const soldier = entities.get(id, C.Soldier);
+    const who = out.tiles.has(id) ? out.aid.get(id)?.who : undefined;
+    if (soldier === undefined || (who === undefined && soldier.goesTo === undefined) || out.late.has(id)) continue;
+    const { goesTo: _was, ...rest } = soldier;
+    entities.add(id, C.Soldier, who === undefined ? rest : { ...rest, goesTo: { who, last: ctx.tick } });
+  }
+  return out;
+}
+
+function stepWays(ctx: TickContext, ready: readonly EntityId[], targets: TargetManager, drilling: ReadonlySet<EntityId>, own: (id: EntityId, victim: EntityId) => boolean, indoors: boolean, before: ReadonlyMap<EntityId, EntityId>): ToComrade {
+  const fights = fightsNow(ctx, targets, [...new Set(before.values())]).filter((f) => !indoors || isInside(ctx, f.victim));
   if (fights.length === 0) return NOBODY;
   const entities = ctx.world.entities as EntityStore;
   const { map } = ctx.world;
@@ -105,8 +125,11 @@ export function stepToComrades(ctx: TickContext, ready: readonly EntityId[], tar
     let least = Infinity;
     for (const f of fights) {
       const far = Math.max(Math.abs(map.xOf(f.tile) - p.x), Math.abs(map.yOf(f.tile) - p.y)) + 2 * Math.abs(map.zOf(f.tile) - p.z);
-      const his = own(id, f.victim);
-      if (f.victim === id || far >= least || (!his && far > COMRADE_TILES) || !walksTo(ctx.readers, entities, id, at, f.tile)) continue;
+      if (f.late === true && before.get(id) !== f.victim) continue;
+      const his = f.late === true || own(id, f.victim);
+      // Whoever is fought now comes before one who is let be, however near.
+      const nearer = best === null || (best.late === f.late ? far < least : best.late === true);
+      if (f.victim === id || !nearer || (!his && far > COMRADE_TILES) || !walksTo(ctx.readers, entities, id, at, f.tile)) continue;
       if (!his && drilling.has(id) && walkLength(ctx, at, f.tile, DRILL_COMRADE_TILES) > DRILL_COMRADE_TILES) continue;
       if (indoors) {
         const way = ways.get(f) ?? waysIndoors(ctx, f.tile, HEARTH_COMRADE_STEPS);
@@ -120,6 +143,7 @@ export function stepToComrades(ctx: TickContext, ready: readonly EntityId[], tar
   }
   const tiles = new Map<EntityId, TileIndex>();
   const aid = new Map<EntityId, Aid>();
+  const late = new Set<EntityId>();
   for (const [f, going] of goers) {
     const there = entities.with(C.Soldier).filter((id) => entities.get(id, C.Soldier)?.onDuty === true && !going.some((g) => g.id === id) &&
       up(entities, id) && targets.targetOf(id) !== 0 && nearPrey(entities, id, f.victim)).length;
@@ -127,9 +151,10 @@ export function stepToComrades(ctx: TickContext, ready: readonly EntityId[], tar
     const few = !enough(going.length);
     for (const g of going) aid.set(g.id, { who: f.victim, few });
     if (few) continue;
-    for (const g of going) tiles.set(g.id, enough(going.filter((o) => o.far <= g.far + COMRADE_LEASH_TILES).length) ? f.tile : g.at);
+    if (f.late === true) for (const g of going) late.add(g.id);
+    for (const g of going) tiles.set(g.id, (f.late !== true || g.far > COMRADE_LEASH_TILES) && enough(going.filter((o) => o.far <= g.far + COMRADE_LEASH_TILES).length) ? f.tile : g.at);
   }
-  return { tiles, aid };
+  return { tiles, aid, late };
 }
 
 /**

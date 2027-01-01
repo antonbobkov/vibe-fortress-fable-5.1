@@ -723,7 +723,7 @@ export function stepSquads(
   const finishers = !toComrades || !quiet ? new Map<EntityId, TileIndex>() : stepFinish(ctx, () => entities.with(C.Squad).flatMap((squadId) => {
     const squad = entities.get(squadId, C.Squad);
     if (squad === undefined || !goesToFinish(squad, alert) || (squad.standBy !== undefined && squad.standBy.over !== true)) return [];
-    return squad.members.filter((m) => !comrades.tiles.has(m) && entities.alive(m) && entities.has(m, C.Position) && entities.get(m, C.Soldier)?.onDuty === true && entities.get(m, C.Soldier)?.duel === undefined &&
+    return squad.members.filter((m) => (!comrades.tiles.has(m) || comrades.late.has(m)) && entities.alive(m) && entities.has(m, C.Position) && entities.get(m, C.Soldier)?.onDuty === true && entities.get(m, C.Soldier)?.duel === undefined &&
       followsSquad(entities, m) && entities.get(m, C.Body)?.conscious !== false && !entities.has(m, C.Patient) && targets.targetOf(m) === 0 && goesToKill(entities, ctx.registry, m, ctx.readers));
   }), targets);
 
@@ -980,7 +980,7 @@ export function stepSquads(
       }
 
       let destTile: TileIndex | null = null;
-      const comrade = comrades.tiles.get(m) ?? finishers.get(m);
+      const comrade = (comrades.late.has(m) ? finishers.get(m) : undefined) ?? comrades.tiles.get(m) ?? finishers.get(m);
       if (comrade !== undefined) {
         destTile = comrade;
         if (comrade === tileM) ctx.world.services.movement?.stopWalking(m);

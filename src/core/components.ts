@@ -261,6 +261,8 @@ export interface Soldier {
   lastShiftTick: Tick;
   /** `16` § Squads, a duel: the foe he is sent out to alone, whatever his squad does; absent: none. */
   duel?: EntityId;
+  /** `16` § Squads, to a comrade: whom he is on his way to, and when that one was last fought; absent: nobody. */
+  goesTo?: { who: EntityId; last: Tick };
 }
 
 export interface Patient {
