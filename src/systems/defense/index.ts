@@ -81,6 +81,7 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
       trapAt: (tile) => this.trapTiles.get(tile) ?? 0,
       trapState: (id) => this.traps.get(id)?.state ?? null,
       trapMode: (id) => this.traps.get(id)?.mode ?? null,
+      trapArms: (id) => { const t = this.traps.get(id); return t?.kind === 'weapon' || t?.kind === 'spike' ? t.loaded.slice() : []; },
       trapLoadAt: (tile) => (this.world === null ? [] : blastTrapLoad({ world: this.world as TickContext['world'] }, this.traps.get(this.trapTiles.get(tile) ?? 0))),
       retreatTile: (id) => this.retreatOf(id),
       underFire: (tile) => this.fireSet.size > 0 && this.fireSet.has(tile),

@@ -9,9 +9,9 @@
  * one who cannot use it now holds it, the job waits for that tool (11 § Assignment: a dwarf without
  * the tool leaves the job to one who carries it). So it does when every one of the rest without the
  * tool leaves the job to its holders (11's `jobs.leavesForTool`) and no holder is free to take it,
- * whatever the holders are doing (at a job, asleep, eating). Of the rest, priority is strict and a job does not age, so a job waits while more
+ * whatever the holders are doing (at a job, asleep, eating). Of the rest, priority is strict, so a job waits while more
  * urgent jobs are open to them, while jobs of its own priority lie nearer them (11 takes the nearest
- * first), or while every one of them is at another job. A free dwarf who has
+ * first) or are hauls that have waited longer, or while every one of them is at another job. A free dwarf who has
  * not taken it is out of reach of it, at a need, or kept from it by something the panel does not see.
  *
  * Presentation only: every function reads, none writes.
@@ -30,7 +30,7 @@ import type { ItemsReader } from '@systems/items';
 import type { Job, JobsReader } from '@systems/jobs';
 import { estDistance } from '@systems/jobs/assign';
 import type { BuildingsReader } from '@systems/buildings';
-import { DIGGING, FACE_STAY_TILES, FAR_FACE_STEPS } from '@systems/jobs/constants';
+import { DIGGING, FACE_STAY_TILES, FAR_FACE_STEPS, HAUL_WAIT_DAYS } from '@systems/jobs/constants';
 import { jobKey } from '@systems/terrain';
 import { JOB_THREAT_FLIGHTS, TOOL_LINE_DAYS, TOOL_LINE_FEW, TOOL_LINE_JOBS } from './constants';
 import { capitalize, freesSoldier, jobBlockText, jobThreatText, listText, nothingToStandOn, noWayText, SURROUND, threatAtText, underWaterText, type MessageEnv } from './messages';
@@ -314,7 +314,10 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
     return { reason: 'ahead', text: s.get('ui.job_wait.ahead', { jobs: count, whom }) };
   }
   const near = nearer(env, job, mine, effective, available);
-  if (near > 0) return { reason: 'nearer', text: s.get(near === 1 ? 'ui.job_wait.nearer.one' : 'ui.job_wait.nearer.many', { n: near, whom }) };
+  if (near > 0) {
+    const days = jobs.waited(job.id) === undefined ? '' : 'haul.';
+    return { reason: 'nearer', text: s.get(`ui.job_wait.nearer.${days}${near === 1 ? 'one' : 'many'}`, { n: near, whom, days: HAUL_WAIT_DAYS }) };
+  }
   // 11 § Blocking and retry: every place to stand for it is under water.
   const wet = underWaterWait(env, job);
   if (wet !== null) return wet;
@@ -344,7 +347,8 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
  * 11 § Assignment sorts the jobs of one priority by distance, so a job waits while jobs of its own
  * effective priority lie nearer the dwarves who could take it: the open jobs of that priority, open
  * to one of them by labor (or for one of them), whose tile is nearer that dwarf than this job's is,
- * by the assignment's own estimate (`estDistance`). A dwarf with no tile counts no job nearer.
+ * by the assignment's own estimate (`estDistance`). A dwarf with no tile counts no job nearer. Among hauls the
+ * one that has waited longer comes first, and only then the nearer (11 § Assignment, *A haul that has waited*).
  */
 function nearer(env: MessageEnv, job: Job, mine: number, effective: (j: Pick<Job, 'priority' | 'type' | 'data'>) => number, available: readonly EntityId[]): number {
   const jobs = env.readers.of<JobsReader>('11');
@@ -360,15 +364,18 @@ function nearer(env: MessageEnv, job: Job, mine: number, effective: (j: Pick<Job
   }
   if (origins.length === 0) return 0;
   let count = 0;
+  const waited = jobs.waited(job.id) ?? 0;
   for (const other of jobs.list('open')) {
     if (other.id === job.id || effective(other) !== mine) continue;
+    const longer = (jobs.waited(other.id) ?? 0) - waited;
+    if (longer < 0) continue;
     const l = jobLabor(env, other);
     if (l === '') continue;
     const only = typeof other.data['assignedWorker'] === 'number' ? other.data['assignedWorker'] : 0;
     const tile = jobTile(env, other);
     if (tile < 0) continue;
     const there = at(tile);
-    if (origins.some((o) => (only === 0 || only === o.id) && jobs.laborEnabled(o.id, l) && estDistance(o.pos, there) < o.far)) count += 1;
+    if (origins.some((o) => (only === 0 || only === o.id) && jobs.laborEnabled(o.id, l) && (longer > 0 || estDistance(o.pos, there) < o.far))) count += 1;
   }
   return count;
 }

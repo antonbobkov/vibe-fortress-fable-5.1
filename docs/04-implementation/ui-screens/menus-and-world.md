@@ -387,7 +387,7 @@ Keys: `↑` `↓` and the wheel scroll the record a row, `PageUp` `PageDown` a p
 
 ## Sending a raid
 
-`send_sortie`, over the fortress or the far map. The simulation stands still while it is open and goes on at its old speed after, since what it says is of the party as it is now. One wide window, titled "Our raid on Cinder Hole" or "Our scouts to Cinder Hole". Over the columns: what the place is and who is there, what it holds, the days out, there and home with the day they would be back; while the passes are closed to them, in the alert colour, "Not before spring: they would be on the road in winter. 3 days out, 1 day there, 3 days home."
+`send_sortie`, over the fortress or the far map. The simulation stands still while it is open and goes on at its old speed after, since what it says is of the party as it is now. One wide window, titled "Our raid on Cinder Hole" or "Our scouts to Cinder Hole". Over the columns: what the place is and who is there, what it holds, the days out, there and home and the most they take to gather, with the day they would be back ("3 days out, 1 day there, 3 days home, and up to 3 days to gather first. Sent today, they are back by 24 Spring."); while the passes are closed to them, in the alert colour, "Not before spring: they would be on the road in winter. 3 days out, 1 day there, 3 days home."
 
 | Column | Raid | Scouts |
 |---|---|---|

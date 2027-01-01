@@ -148,7 +148,7 @@ describe('U-01 blocked jobs and workshops name the item, count and maker (Q4, §
     expect(stuckSummary(ctxOf(w), [], 31)).toBe('Nothing is stuck · 31 set aside');
     expect(stuckSummary(ctxOf(w), [], 0)).toBe('');
     // T-1790: what lies where nobody can walk makes no job; it is counted at the end.
-    expect(stuckSummary(ctxOf(w), three, 31, 122)).toBe('Stuck: 2 no path, 1 missing items · 31 set aside · 122 things lie where nobody can go');
+    expect(stuckSummary(ctxOf(w), three, 31, 122)).toBe('Stuck: 2 no path, 1 missing items · 31 set aside · 122 things lie where nobody can go: [g] shows the nearest');
     expect(stuckSummary(ctxOf(w), [], 0, 1)).toContain('1 thing lies where nobody can go');
   });
 

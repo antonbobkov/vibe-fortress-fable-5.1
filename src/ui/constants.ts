@@ -203,6 +203,7 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.unburied.few_order': [],
   'announce.unburied.placed': [],
   'announce.unburied.ordered': [],
+  'announce.unburied.hearth': [],
   'announce.unburied.tomb_full': [],
   'announce.unburied.tombs_full': [],
   'announce.unburied.unreachable': [],
@@ -358,6 +359,8 @@ export const ROT_ALERT_DAYS = 3;
 export const LOOSE_FOOD_NOTE_MIN = 40;
 /** Rows under the stocks tree for the selected row's usable line (`panels.md` § Stocks). */
 export const STOCKS_USE_ROWS = 2;
+/** The most it takes, for a row with many reasons. */
+export const STOCKS_USE_ROWS_MAX = 4;
 /** The magma-safe materials in stock a magma workshop's material line names at most (14 § Player-facing behavior). */
 export const BUILD_MAGMA_NAMED = 3;
 /** The quality tier (12's common, the ordinary make) that a Stocks row does not name (`panels.md` § Stocks). */
@@ -786,6 +789,8 @@ export const BRINK_STIRS = 30;
 export const HERD_NEWS_MIN = 4;
 /** 24 § Announcements and the log, Placed and waiting: a placed thing's build job this many days old that waits behind other work is told of, once in a hall (*unmeasured*). */
 export const PLACED_WAIT_DAYS = 5;
+/** 13 § Value, *Old treasure*: so many days after the line no other piece of one is told. */
+export const TREASURE_QUIET_DAYS = 28;
 /** 07 § Player-facing behavior: an empty farm plot whose `plant` jobs are this many days old says why, in its panel and once a season in the log (*unmeasured*). */
 export const PLOT_WAIT_DAYS = 3;
 /** Placed and waiting: the kinds of thing the line names at most, the most of a kind first (*unmeasured*). */

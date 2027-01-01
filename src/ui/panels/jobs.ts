@@ -12,6 +12,7 @@ import { DAYS_PER_YEAR, PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, TICKS_PER_
 import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { DwarvesReader } from '@systems/dwarves';
+import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { otherBedsFor, type OtherBeds } from '../other-beds';
 import type { JobsReader } from '@systems/jobs';
@@ -193,6 +194,18 @@ export class JobsPanel {
     const choices = ['', ...ctx.registry.table('labors').ids().filter(id => present.has(id))];
     this.labor = choices[(choices.indexOf(this.labor) + 1) % choices.length] ?? '';
     this.resetSelection();
+  }
+
+  /** `[g]`: the view goes to the nearest of the things that lie where nobody can go, from the hearth hall; false with none. */
+  goBeyond(ctx: PanelContext): boolean {
+    if (!ctx.readers.has('13')) return false;
+    const { map } = ctx.readers;
+    const hall = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14').hearthHallTiles()[0] : undefined;
+    const items = ctx.readers.of<ItemsReader>('13');
+    const id = items.beyondReachNearest(hall ?? map.index(map.w >> 1, map.h >> 1, 0));
+    if (id === 0) return false;
+    ctx.focusOn(items.tileOf(id));
+    return true;
   }
 
   cycleState(): void {
@@ -641,6 +654,8 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   const summary = stuckSummary(ctx, stuck, troubles.filter((p) => p.trouble.part === 'aside').length,
     ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').beyondReachCount() : 0);
   const summaryLines = summary === '' ? [] : wrapText(summary, width, 3);
+  const lost = ctx.readers.has('13') && ctx.readers.of<ItemsReader>('13').beyondReachCount() > 0;
+  if (lost) s.hit({ col: rect.col + 1, row: filterRow + 3, cols: width, rows: summaryLines.length }, () => panel.goBeyond(ctx));
   summaryLines.forEach((line, k) => label(s, rect.col + 1, filterRow + 3 + k, line, { fg: stuck.length > 0 ? t.alert : t.dim, width }));
   let wantRow = filterRow + 3 + summaryLines.length;
   // Who has the picks while the digs wait: a click opens the labor manager, where mining is put first.

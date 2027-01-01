@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { C, type Item } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { TickContext } from '@core/system';
+import { MARCH_DAYS, MUSTER_DAYS } from '@systems/sorties/constants';
 import { raidHall, type RaidHall } from './raid-hall';
 
 const LONG = 60_000;
@@ -74,6 +75,12 @@ describe('T-1648 the order for a raid', () => {
     const late = raidHall({ minDays: 1, startTick: 82 * TICKS_PER_DAY });
     expect(late.send()).toBe('winter_closed');
   }, LONG);
+
+  it('names the day they are back at the latest: the muster, the way to the edge and the trip (T-1951)', () => {
+    const h = raidHall();
+    const { days, due } = h.reader().check(h.order());
+    expect(due - h.w.tick).toBe((MUSTER_DAYS + MARCH_DAYS + days.total) * TICKS_PER_DAY);
+  });
 
   it('is of no use against a place the hall has just won', () => {
     const h = raidHall({ minDays: 1 });

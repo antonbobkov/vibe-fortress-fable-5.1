@@ -311,7 +311,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
       ctx.registry.table('skills').ids().map((skill) => [skill, dwarves.skill(id, skill)]),
     ));
     const covered = coverage(ctx.registry, adultSkills);
-    const taken = new Set(dwarves.list().map((id) => ctx.world.entities.get(id, C.Creature)?.name ?? ''));
+    const taken = new Set([...dwarves.list(), ...dwarves.away()].map((id) => ctx.world.entities.get(id, C.Creature)?.name ?? ''));
     const planned = planWave(ctx.registry, this.rng, size, covered, taken);
     const edge = this.spec?.civEdges.mountainhome ?? 'n';
     const tiles = findEdgeTiles(ctx.world.map, edge, planned.length);

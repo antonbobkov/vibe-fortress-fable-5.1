@@ -42,10 +42,12 @@ assign(w):
     t = workTileOf(job); if t == null: continue
     if pathing.label(t, 'walker') != wLabel: continue           // 'adjacent' jobs: any walkable 8-neighbor with the label (cached per job)
     cands.push(job)
-  cands.sort(effectivePriority, own bench first, distance, skill descending, job id); cands = first CANDIDATE_LIMIT
+  cands.sort(effectivePriority, own bench first, waited descending, distance, skill descending, job id); cands = first CANDIDATE_LIMIT
   if cands empty: return 'none'
   best = argmin over cands of score(w, job) with ties by job.id
   score(w, job) = effPriority(job) * 1000 + estDistance(position(w), workTileOf(job)) * 10 - skill(w, job.type.skill) * 15 - (ownBench(w, job) ? 500 : 0)
+  waited(job) = job.type.labor == hauling and job.priority >= HAUL_PRIORITY ? floor((tick - job.createdTick) / (HAUL_WAIT_DAYS * TICKS_PER_DAY)) : 0
+                 // among candidates of one effPriority only those with the most waited are scored (11 § Assignment, A haul that has waited)
   ownBench(w, job) = job.workshopWorker == w or handOf(job) == w     // a job kept for another hand is no candidate (11 § Assignment, A bench keeps its hand)
   effPriority(job) = job.priority + laborPriority[job.type.labor] - PRIORITY_DEFAULT
   estDistance = max(|dx|,|dy|) + |dz| * Z_DISTANCE_WEIGHT
@@ -87,6 +89,7 @@ stepWorker(w, ctx):
       if Worker[w].carrying == 0:                                                     // go pick it up
         from = fetchTile(tileOf(target), w)   // the item's tile; for an item in a built chest (label 0) the nearest walkable neighbor with the worker's label
         if at(w, from): items.attachToCarrier(target, w); Worker[w].carrying = target
+           if job.type == haul_to_depot: take along the open hauls to the same depot tile near `from` that fit (11 § Hauling, An armful for the depot); they complete with this job
            if target is tool: equip(w, target); Worker[w].carrying = 0; release its reservation; emit ItemReleased{itemId: target, jobId: job.id} if live; job.data.toolToFetch = null
         else: r = walkTo(w, from, 'job'); if r == 'unreachable': unclaim(job, 'unreachable', from, target)   // no failedWalk; data.unreachableItem = target
       else:                                                                            // deliver

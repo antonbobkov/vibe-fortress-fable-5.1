@@ -3,8 +3,8 @@
  * `algorithms/jobs-and-hauling.md` § Assignment. Pure functions, so the scoring formula is tested
  * on constructed cases.
  *
- * Candidates are sorted by effective priority, then the worker's own bench first, then by estimated
- * distance, then by the worker's skill descending, and the first `CANDIDATE_LIMIT` are scored
+ * Candidates are sorted by effective priority, then the worker's own bench first, then the hauls that have
+ * waited longest, then by estimated distance, then by the worker's skill descending, and the first `CANDIDATE_LIMIT` are scored
  * (docs/02-systems/11-jobs-and-labor.md § Assignment).
  */
 
@@ -45,22 +45,40 @@ export interface Candidate {
   readonly distance: number;
   readonly skill: number;
   readonly workshopWorker: boolean;
+  /** How many times `HAUL_WAIT_DAYS` a haul has waited (§ Assignment, *A haul that has waited*); absent: none. */
+  readonly waited?: number;
+}
+
+/** The order of step 2; two candidates are never equal, for their job ids differ. */
+function before(a: Candidate, b: Candidate): number {
+  return a.eff - b.eff || Number(b.workshopWorker) - Number(a.workshopWorker) || (b.waited ?? 0) - (a.waited ?? 0) || a.distance - b.distance || b.skill - a.skill || a.jobId - b.jobId;
+}
+
+/** The first `limit` in that order. Of a thousand candidates most are behind the last one kept at a glance, so they are never sorted. */
+function foremost(candidates: readonly Candidate[], limit: number): Candidate[] {
+  const kept: Candidate[] = [];
+  for (const c of candidates) {
+    if (kept.length === limit && before(c, kept[limit - 1] as Candidate) > 0) continue;
+    let k = kept.length < limit ? kept.length : limit - 1;
+    for (; k > 0 && before(c, kept[k - 1] as Candidate) < 0; k -= 1) kept[k] = kept[k - 1] as Candidate;
+    kept[k] = c;
+  }
+  return kept;
 }
 
 /**
- * Steps 2 and 3: sort, keep the first `CANDIDATE_LIMIT`, and choose the minimum score, ties by job
+ * Steps 2 and 3: the first `CANDIDATE_LIMIT` in order, and of them the minimum score, ties by job
  * id. Returns the chosen job id, or 0.
  */
 export function choose(candidates: readonly Candidate[], limit: number = CANDIDATE_LIMIT): number {
   if (candidates.length === 0) return 0;
-  const sorted = candidates
-    .slice()
-    .sort((a, b) => a.eff - b.eff || Number(b.workshopWorker) - Number(a.workshopWorker) || a.distance - b.distance || b.skill - a.skill || a.jobId - b.jobId)
-    .slice(0, limit);
+  const sorted = foremost(candidates, limit);
   let best = sorted[0] as Candidate;
   let bestScore = score(best.eff, best.distance, best.skill, best.workshopWorker);
   for (let k = 1; k < sorted.length; k += 1) {
     const c = sorted[k] as Candidate;
+    // Of two hauls of one priority the one that has waited longer goes first, however far it is.
+    if (c.eff === best.eff && (c.waited ?? 0) < (best.waited ?? 0)) continue;
     const s = score(c.eff, c.distance, c.skill, c.workshopWorker);
     if (s < bestScore || (s === bestScore && c.jobId < best.jobId)) {
       best = c;

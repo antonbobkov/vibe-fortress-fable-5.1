@@ -323,6 +323,13 @@ export function vaultTaken(readers: ReaderSet, registry: Registry, strings: Stri
   return { ours: say('ours', idsOf('ours')), left: say('left', idsOf('left')) };
 }
 
+/** 13 § Value, *Old treasure*: who took the first piece up, what lies there in words and what it is worth. */
+export function treasureTaken(readers: ReaderSet, registry: Registry, strings: Strings, event: Readonly<Record<string, unknown>>): { dwarf: string; things: string; worth: string } {
+  const ids = (Array.isArray(event['items']) ? event['items'] as EntityId[] : []).filter((id) => readers.entities.alive(id));
+  const worth = readers.has('13') ? ids.reduce((sum, id) => sum + readers.of<ItemsReader>('13').value(id), 0) : 0;
+  return { dwarf: readers.entities.get(Number(event['byId']), C.Creature)?.name ?? '', things: hoardWords(readers, registry, strings, ids), worth: worth.toLocaleString('en-US') };
+}
+
 /** Things of a hoard in words, the dearest stuff first and what has a name last: "6 deepsilver bars, 8 cut gems, 5 pieces of gold and Graniteward, a deepsilver helm". */
 function hoardWords(readers: ReaderSet, registry: Registry, strings: Strings, ids: readonly EntityId[]): string {
   const items = registry.table<{ id: string; name: string; plural?: string; category?: string }>('items');

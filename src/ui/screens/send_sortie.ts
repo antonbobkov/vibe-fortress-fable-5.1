@@ -28,6 +28,7 @@ import { gearName, heldWeapon } from '../panels/gear';
 import { graphics, rowMark } from '../panels/gfx';
 import { placeBare, placeEmpty, placeGoods, placeGoodText, placeHeldBy, placeSprite, placeStanding } from '../place-lines';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
+import { MARCH_DAYS, MUSTER_DAYS } from '@systems/sorties/constants';
 import { HAND_ROLES, SortieDraft, wearsMetal } from '../sorties/draft';
 import { answerLines, bestGo, healerGoesText, larderLines, noDresserText, noHealerText, offerNote, offerText, peopleWords, raidsMeanwhile, refusalText, tradeText, truceLine, turnBackAt, worstText } from '../sorties/send-words';
 import { drawTrials, trialsRows } from '../sorties/trials-view';
@@ -326,7 +327,7 @@ export class SendSortieScreen implements Screen {
     else label(s, col, box.row + 3, strings.get(place.known === 'scouted' ? 'ui.sorties.holds' : 'ui.sorties.said', { goods }), { fg: t.good, width, keys: false });
     const { out, there, home, total } = check.days;
     const winter = check.refusals.some((refusal) => refusal.reason === 'winter_closed');
-    label(s, col, box.row + 4, strings.get(winter ? 'ui.send_sortie.days_winter' : 'ui.send_sortie.days', { out, there, home, total, date: sortieDate(strings, check.due) }), { fg: winter ? t.alert : t.value, width, keys: false });
+    label(s, col, box.row + 4, strings.get(winter ? 'ui.send_sortie.days_winter' : 'ui.send_sortie.days', { out, there, home, total, muster: MUSTER_DAYS + MARCH_DAYS, date: sortieDate(strings, check.due) }), { fg: winter ? t.alert : t.value, width, keys: false });
   }
 
   private who(id: EntityId): string {

@@ -150,7 +150,7 @@ export class PlantsProducer implements JobProducer {
   /** Jobs whose tile grew a crop, left its plot, or grows another crop now, or whose crop is gone. */
   private cancelStale(sink: JobSink): void {
     if (!this.host.readers.has('11')) return;
-    const jobs = this.host.readers.of<JobsReader>('11').list().filter((j) => j.producer === this.id);
+    const jobs = this.host.readers.of<JobsReader>('11').list(undefined, this.id);
     for (const job of jobs) {
       if (job.key.startsWith('plant:')) {
         const tile = job.target.ref;

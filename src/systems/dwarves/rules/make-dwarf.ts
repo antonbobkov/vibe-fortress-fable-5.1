@@ -13,7 +13,7 @@
 import { ATTRIBUTE_BASELINE, ATTRIBUTE_MAX, ATTRIBUTE_MIN, NEED_MAX } from '@core/constants';
 import type { Attributes } from '@core/components';
 import type { Registry } from '@core/registry';
-import type { RngStream } from '@core/rng';
+import { RngStream } from '@core/rng';
 import { EMBARK_AGE_MAX, EMBARK_AGE_MIN } from '@systems/embark/constants';
 
 /** Each attribute is `ATTRIBUTE_BASELINE + sum of three rolls in −8..8`. */
@@ -124,8 +124,27 @@ export function uniqueName(rng: RngStream, names: NamesTable, sex: 0 | 1, taken:
   return `${name} ${n}`;
 }
 
+/** The stream a first name is drawn from anew, seeded by the name it replaces, so that no other draw moves. */
+const GIVEN_STREAM = 'names.given';
+
+/**
+ * `names.md`: no newcomer has the first name of a living dwarf of the hall, while there are others. A name whose first name one of
+ * `taken` has gets another of the lists of its sex, at the same odds; with none left it stays as it is.
+ */
+export function freshGiven(name: string, names: NamesTable, sex: 0 | 1, taken: ReadonlySet<string>): string {
+  const [given, hall] = name.split(' ');
+  const had = new Set(Array.from(taken, (t) => t.split(' ')[0]));
+  if (!had.has(given)) return name;
+  const own = (sex === 0 ? names.givenA : names.givenB).filter((n) => !had.has(n));
+  const shared = names.shared.filter((n) => !had.has(n));
+  if (own.length + shared.length === 0) return name;
+  const rng = RngStream.forStream(name, GIVEN_STREAM);
+  const list = own.length === 0 || (shared.length > 0 && rng.chance(SHARED_NAME_PERMILLE)) ? shared : own;
+  return `${rng.pick(list)} ${hall}`;
+}
+
 export interface MakeDwarfOptions {
-  /** Names of the living dwarves, so the new one differs from all of them. */
+  /** Names of the living dwarves, so the new one differs from all of them, by its first name too while there are any left. */
   readonly taken?: ReadonlySet<string>;
   readonly skills?: Readonly<Record<string, number>>;
   readonly needs?: number;
@@ -139,7 +158,8 @@ export interface MakeDwarfOptions {
 export function makeDwarf(rng: RngStream, registry: Registry, options: MakeDwarfOptions = {}): DwarfRecord {
   const names = registry.derived<NamesTable>('names');
   const sex = rng.int(0, 1) as 0 | 1;
-  const name = uniqueName(rng, names, sex, options.taken ?? new Set());
+  const taken = options.taken ?? new Set<string>();
+  const name = freshGiven(uniqueName(rng, names, sex, taken), names, sex, taken);
   const ageYears = rng.int(EMBARK_AGE_MIN, EMBARK_AGE_MAX);
   const attributes = rollAttributes(rng);
   const personality = rollPersonality(rng, registry);
