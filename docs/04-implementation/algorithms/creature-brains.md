@@ -41,7 +41,7 @@ select(id):
        if want = highest of hunger, thirst past its hold mark and (startNeed(id, want, targets not outdoor and safe) or startNeed(id, want, safe targets)): shelterLeft = true; return   // safe: outside the remembered danger
        if stretchOut and not shelterLeft and shelterTurn(id): shelterLeft = true; return
                                                                 // shelterTurn: drink or meal (nearer its want first, thirst on a tie) from safe targets in shelterArea(target), else startHallErrand(seats in shelterArea(target), safe)
-       if jobs.holdsShelterWork(id) or (able to work and not day off and jobs.hasUrgent(id, PRIORITY_MAX)):   // under the alert 11 offers a sheltering civilian patient-care jobs, pulls of levers inside its shelter and jobs done wholly inside it
+       if jobs.holdsShelterWork(id) or (able to work and not day off and jobs.hasUrgent(id, PRIORITY_MAX)):   // under the alert 11 offers a sheltering civilian patient-care jobs, pulls of levers inside its shelter, the levers and wounds it is sent to and jobs done wholly inside it
          jobs.assign(id) unless it holds the job; b.behavior = 'work'; shelterLeft = true; return   // back to 'retreat' when the job ends; a retreating dwarf looks for such a job every tick
        if shelterLeft or stretchOut: shelterSince = tick; shelterLeft = absent   // back from a need or a job, or nothing to take: a new stretch
        b.behavior = 'retreat'; goal = target; return          // otherwise continue; flee has precedence

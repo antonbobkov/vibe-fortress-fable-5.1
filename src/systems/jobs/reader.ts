@@ -86,8 +86,12 @@ export interface JobsReader {
   partyByPatient(patientId: EntityId): number;
   /** § Assignment, a lever under the Hearth alert: how the sheltering stand to a `pull_lever` job: a way round every foe, none but past one, or none; null for any other job, and when nobody shelters. */
   leverWay(jobId: number): 'clear' | 'foe' | 'shut' | null;
-  /** True while the dwarf holds a job a sheltering civilian works under a `hearth` alert: patient care, a pull of a lever, or a job done wholly inside its shelter. */
+  /** True while the dwarf holds a job a sheltering civilian works under a `hearth` alert: patient care, a pull of a lever, a wound it is sent to, or a job done wholly inside its shelter. */
   holdsShelterWork(dwarfId: EntityId): boolean;
+  /** True while the dwarf holds a job that one of the sheltering is sent out to: a lever's pull, or the care of one who is hurt and no patient. */
+  holdsErrand(dwarfId: EntityId): boolean;
+  /** Whether the sheltering tend to a job of care under a `hearth` alert: a patient's, or that of a wound one of them has a way to under the roof (17 § Patients and hospitals, *Wounds under the alert*). */
+  careUnderAlert(jobId: number): boolean;
   /** § Assignment, *The tile behind*: true while the dwarf has more to dig where it just dug, far from the hall. */
   digsOn(dwarfId: EntityId): boolean;
   /** True while the dwarf stands some eight hours' walk or more from the hearth hall. */
@@ -210,5 +214,10 @@ export function makeReader(board: JobBoard): JobsReader {
       const job = board.jobs.get(board.workerOf(dwarfId).jobId);
       return job !== undefined && board.isShelterWork(job, dwarfId);
     },
+    holdsErrand: (dwarfId) => {
+      const job = board.jobs.get(board.workerOf(dwarfId).jobId);
+      return job !== undefined && board.isErrand(job);
+    },
+    careUnderAlert: (jobId) => board.careUnderAlert(jobId),
   };
 }

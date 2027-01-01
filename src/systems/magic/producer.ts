@@ -46,6 +46,8 @@ export interface MagicHost {
   sanctumZones(): EntityId[];
   apprenticesOf(zoneId: EntityId): EntityId[];
   sessionsOf(id: EntityId): number;
+  /** The glowcap a sanctum's apprentices leave in stock. */
+  glowcapKept(zoneId: EntityId): number;
   countSession(id: EntityId): void;
   noteMishap(zoneId: EntityId, record: MishapRecord): void;
   /** The tile a creature stands on, or -1. */
@@ -124,8 +126,17 @@ export class MagicProducer implements JobProducer {
     let glowcap = ctx.readers.of<ItemsReader>('13').available('glowcap');
     const glowcapType = ctx.registry.table('items').index('glowcap');
     for (const [key, want] of wanted) {
-      if (sink.exists(key)) continue;
+      const kept = this.host.glowcapKept(want.zoneId);
+      const job = sink.byKey(key);
+      if (job !== undefined) {
+        // A session nobody has fetched for yet has its glowcap still to come; at the floor it waits with the rest.
+        if (kept === 0 || job.inputs.some((input) => input.reserved.length > 0 || input.delivered.length > 0)) continue;
+        if (glowcap > kept) glowcap -= 1;
+        else if (job.workerId === 0) sink.cancelKey(key, 'order_not_runnable');
+        continue;
+      }
       if (glowcap <= 0) break;
+      if (glowcap <= kept) continue;
       glowcap -= 1;
       sink.create(key, {
         type: 'attune',

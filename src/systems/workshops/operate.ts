@@ -326,6 +326,10 @@ export const FOOD_KEPT = 'food_kept';
  * for another order, before the input's match, the kept material's id and the keeping recipe's id.
  */
 export const MATERIAL_KEPT = 'material_kept';
+/** `12` § Studies, A thing first: the waiting reason of a study whose rune vials an order for a thing takes first, before that order's recipe. */
+export const THING_FIRST = 'thing_first';
+/** What both wait for: items of this tag. */
+const VIAL_TAG = 'rune_fuel';
 /** The keeper `MATERIAL_KEPT` names for a held idea of an inspired dwarf (10 § Inspiration), before its id. */
 export const KEPT_FOR_IDEA = 'inspiration:';
 /** The keeper `MATERIAL_KEPT` names for a material taken only by an order that names it (§ Scarce materials, Only by name). */
@@ -495,6 +499,8 @@ export class WorkshopOperator {
     if (ws.assignedWorker !== 0 && !this.ctx.world.entities.alive(ws.assignedWorker)) return 'no_worker';
     if (order.forWish !== undefined && !this.ctx.readers.of<JobsReader>('11').laborEnabled(order.forWish.by, this.laborFor(recipe))) return 'no_worker';
     if (this.row(this.ctx.world.entities.get(id, C.Building) as Building).magmaVariantOf && !this.isMagmaPowered(id)) return 'no_magma';
+    const first = recipe.study === undefined ? null : this.thingFirst(recipe, order, id, ws);
+    if (first !== null) return `${THING_FIRST} ${first.id}`;
     for (const input of recipe.inputs) {
       const filter = this.inputFilter(recipe, input, order);
       if (filter === null || this.items.countAvailable(filter) < input.count) {
@@ -533,6 +539,32 @@ export class WorkshopOperator {
     const tick = this.ctx.world.calendar.tick;
     const far = ws.outOfReach?.find((entry) => entry.until > tick && sameKind(entry, recipe.id, order));
     if (far !== undefined) return `${OUT_OF_REACH} ${far.input}`;
+    return null;
+  }
+
+  /**
+   * `12` § Studies, A thing first: of a study whose trial takes rune vials, the recipe of the first `once` order for a
+   * thing at this workshop that takes them too, is no less urgent, and runs or wants for nothing but the vials; else null.
+   */
+  private thingFirst(trial: RecipeRow, order: WorkOrder, id: EntityId, ws: Workshop): RecipeRow | null {
+    const items = this.ctx.registry.table<ItemRow>('items');
+    const vials = (of: RecipeRow): RecipeRow['inputs'][number] | undefined => of.inputs.find((input) => items.byId(input.match)?.tags?.includes(VIAL_TAG) === true);
+    if (vials(trial) === undefined) return null;
+    const board = this.ctx.world.services.jobs as JobBoard;
+    for (const other of [...ws.orders, ...this.globalOrders]) {
+      const recipe = this.recipe(other.recipe);
+      if (recipe === undefined || recipe.study !== undefined || other.mode !== 'once' || other.priority > order.priority) continue;
+      const wanted = recipe.workshop === trial.workshop ? vials(recipe) : undefined;
+      if (wanted === undefined) continue;
+      if (other.serial !== undefined && board.byKey(`craft:global:${other.serial}`) !== undefined) continue;
+      const lack = this.problem(other, id);
+      if (lack !== null && lack !== `waiting for ${wanted.match}`) continue;
+      const rest = recipe.inputs.every((input) => {
+        const filter = input === wanted ? undefined : this.inputFilter(recipe, input, other);
+        return filter === undefined || (filter !== null && this.items.countAvailable(filter) >= input.count);
+      });
+      if (rest) return recipe;
+    }
     return null;
   }
 
@@ -1394,7 +1426,7 @@ export class WorkshopOperator {
           if (far !== null) problem = `${OUT_OF_REACH} ${far}`;
         }
         if (problem !== null) {
-          if (reason === null && problem !== 'stocked' && problem !== 'complete') {
+          if (reason === null && problem !== 'stocked' && problem !== 'complete' && !problem.startsWith(THING_FIRST)) {
             // 12 § Operation 3: a wait for an empty container is its own reason and names the container class.
             const container = recipe.container !== undefined && problem === `waiting for ${recipe.container}` ? recipe.container : null;
             const far = problem.startsWith(`${OUT_OF_REACH} `);

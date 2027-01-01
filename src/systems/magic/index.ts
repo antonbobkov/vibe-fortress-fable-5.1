@@ -23,7 +23,7 @@ import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import { DEEP_DRAUGHT_LEVEL, SANCTUM_APPRENTICES } from './constants';
 import { MagicProducer, type MagicHost } from './producer';
-import type { MagicReader, RuneView, SpellView } from './reader';
+import { GLOWCAP_KEPT_SETTING, type MagicReader, type RuneView, type SpellView } from './reader';
 import type { SpellDef } from '@content/generate';
 import { refreshAuras } from './aura';
 import { dropExpiredEffects, mayWield, spellOfItem } from './cast';
@@ -221,6 +221,11 @@ export class MagicSystem extends BaseSystem<MagicStateV1> implements MagicHost, 
       .sort((a, b) => a - b);
   }
 
+  glowcapKept(zoneId: EntityId): number {
+    const kept = this.buildings()?.zone(zoneId)?.settings[GLOWCAP_KEPT_SETTING];
+    return typeof kept === 'number' ? kept : 0;
+  }
+
   sessionsOf(id: EntityId): number {
     return this.sessions.get(id) ?? 0;
   }
@@ -397,6 +402,7 @@ export class MagicSystem extends BaseSystem<MagicStateV1> implements MagicHost, 
       rune: (id) => this.runeOf(id),
       sanctums: () => this.sanctumZones(),
       apprentices: (zoneId) => this.apprenticesOf(zoneId),
+      glowcapKept: (zoneId) => this.glowcapKept(zoneId),
       sessionsToday: (id) => this.sessionsOf(id),
       mishapPermille: (zoneId, id) => {
         const world = this.worldRef;

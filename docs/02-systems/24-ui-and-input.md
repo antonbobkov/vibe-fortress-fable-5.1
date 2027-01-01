@@ -603,6 +603,9 @@ This entire document.
 | `PERSON_DEEDS` | 8 | The deeds kept of a dwarf beside how it came (§ Inspection, What the hall tells of him) |
 | `PERSON_LINES` | 5 | The lines its view tells of them at most |
 | `PERSON_DEAD` | 300 | The dead of whom craft, traits and deed are kept for their epitaphs |
+| `HALL_SHUT_TICKS` | 200 | How long a raid or a siege has waited with no way in, four hours, before the player is told that the hall can work (18 § Player-facing behavior; *unmeasured*) |
+| `GLOWCAP_KEPT_STEP` | 5 | The glowcap one press of `[-]` or `[+]` adds to what a sanctum leaves (25 § The sanctum) |
+| `GLOWCAP_PLOT_TILES` | 9 | The plot a study's harvests of glowcap are counted by (12 § Player-facing behavior) |
 | `FINE_STONE_VALUE` | 3 | A stone of this value or more is fine (§ Announcements and the log, Fine stone) |
 | `QUIET_HOUR` | 20 | The hour of the evening a quiet week's line comes at (§ Announcements and the log, Quiet weeks) |
 | `QUIET_AFTER_DAYS` | 3 | The days without news of anybody before one does |

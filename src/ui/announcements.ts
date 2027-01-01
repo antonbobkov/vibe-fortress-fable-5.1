@@ -35,6 +35,7 @@ import { tierOf } from '@systems/morale/mood';
 import { IMMIGRATION_SPIRIT_MIN, POPULATION_CAP_MIN } from '@systems/immigration/constants';
 import { HOSPITAL_ALERT_DWARVES } from '@systems/health/constants';
 import { barrowLineParams, toldByBarrow } from './barrows';
+import { hallCanWork } from './hall-can-work';
 import { noDressingToBeHad } from './hospital';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { cavernOver } from '@systems/terrain/api';
@@ -65,7 +66,7 @@ import { TileFlag } from '@core/map3d';
 import type { PlantsReader } from '@systems/plants';
 import { BEAST_PURPOSE, beastGoneText, beastName, beastTookText } from './beast-lines';
 import { aimWarned } from './aim-lines';
-import { aboutTime } from './hollow-lines';
+import { aboutTime, atVein } from './hollow-lines';
 import { bringing, calmTail, helpTail, civAdjective, civWords, faceWords, beastTail, raidArrival, raidEndedText, raidGone, raidGoneLine, sideWords, sizeWords, tunnelLeftOpen, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { wreckSaid } from './wreck-lines';
 import { baySaid } from './bay-lines';
@@ -234,7 +235,7 @@ interface Engagement {
   readonly foes: Fighter[];
   last: number;
   /** Where a cavern or Deep foe has fought, the halls before a cavern: the line is a danger line in the words of that place. '' without one. */
-  where: '' | 'cavern' | 'halls';
+  where: '' | 'cavern' | 'vein' | 'halls';
   /** The cavern of it (`where` cavern). */
   cavern: number;
   /** What follows the fighters: where a foe on another level stands, the Calm tail, and how to send help. */
@@ -2118,7 +2119,7 @@ export class AnnouncementLog {
     let turned = false;
     if (fight.where !== 'halls' && focus !== undefined && fight.foes.some((f) => f.deep)) {
       const cavern = cavernOver(readers.map, focus);
-      const where = inHalls(readers, focus) ? 'halls' : cavern !== 0 ? 'cavern' : fight.where;
+      const where = atVein(readers, focus) ? 'vein' : inHalls(readers, focus) ? 'halls' : cavern !== 0 ? 'cavern' : fight.where;
       turned = where !== fight.where;
       fight.where = where;
       if (cavern !== 0) fight.cavern = cavern;
@@ -2234,7 +2235,7 @@ export class AnnouncementLog {
     const said = ours.length === 0
       ? this.say(`announce.engagement.${fight.where === '' ? 'over' : fight.where}.${fight.where === '' ? many(dead) : many(foes)}_none`, { ...params, fallen: this.fightersText(dead) })
       : fight.where === 'halls' ? this.say(`announce.engagement.halls.${many(foes)}_${many(ours)}`, { ...params, ours: capitalize(params.ours) })
-        : fight.where === 'cavern' ? this.say(`announce.engagement.cavern.${many(foes)}`, params)
+        : fight.where !== '' ? this.say(`announce.engagement.${fight.where}.${many(foes)}`, params)
           : this.say(`announce.engagement.${many(ours)}`, params);
     const fallen = dead.length === 0 || (ours.length === 0 && fight.where === '') ? ''
       : capitalize(this.strings.get(`announce.engagement.fallen.${many(dead)}`, { fallen: this.fightersText(dead) }));
@@ -3678,6 +3679,14 @@ export class AnnouncementLog {
     if (said === undefined || said.key === 'announce.alert_still_up' || dayIndexOf(tick) - dayIndexOf(said.tick) !== 1) return null;
     const line = this.append('alert', this.strings.get('announce.alert_still_up'), tick, undefined, undefined, 'announce.alert_still_up');
     return { line, severity: 'alert', focus: undefined };
+  }
+
+  /** 18 § Player-facing behavior, The hall can work ({@link hallCanWork}): asked each game hour, said once of a party that waits. */
+  hallCanWorkAlert(readers: ReaderSet, tick: number): Announced | null {
+    const key = 'announce.hall_can_work';
+    const party = hallCanWork(readers);
+    if (party === null || this.lines.some((line) => line.key === key && line.tick >= party.arrivedTick)) return null;
+    return { line: this.append('alert', this.strings.get(key), tick, undefined, undefined, key), severity: 'alert', focus: undefined };
   }
 
   /** 17 § Player-facing behavior, the wounded who wait ({@link woundedWait}): the caller asks once a day, on `DayPassed`. A standing alert: it folds by day. */

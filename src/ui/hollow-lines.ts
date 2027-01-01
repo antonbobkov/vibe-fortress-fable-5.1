@@ -3,9 +3,11 @@ import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { Registry } from '@core/registry';
 import type { ReaderSet } from '@core/readers';
-import type { EntityId } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { faceWords } from './raid-lines';
+import type { ThreatsReader } from '@systems/threats';
+import { HOLLOW_AT_VEIN_RADIUS } from './constants';
 import type { Strings } from './strings';
 
 /** The hours up to which a time is said in hours, a day and a half. */
@@ -15,6 +17,14 @@ const SAID_IN_HOURS = 36;
 export function aboutTime(strings: Strings, ticks: number): string {
   const hours = Math.max(1, Math.round(ticks / TICKS_PER_HOUR));
   return hours <= SAID_IN_HOURS ? strings.get('ui.threats.hollow_hours', { hours }) : strings.get('ui.sorties.days', { days: Math.round(ticks / TICKS_PER_DAY) });
+}
+
+/** Whether a tile lies at the vein the Hollow-born come from: within `HOLLOW_AT_VEIN_RADIUS` of the emergence base, on its level or two above or below. */
+export function atVein(readers: ReaderSet, tile: TileIndex): boolean {
+  const base = readers.has('18') ? readers.of<ThreatsReader>('18').emergenceBase?.() ?? -1 : -1;
+  if (base < 0) return false;
+  const [p, at] = [readers.map.unpack(tile), readers.map.unpack(base)];
+  return Math.abs(p.z - at.z) <= 2 && Math.max(Math.abs(p.x - at.x), Math.abs(p.y - at.y)) <= HOLLOW_AT_VEIN_RADIUS;
 }
 
 /** The Threats panel's lines under the Hollow-born in view: each door they stand at or go to, by its side and its material; or that they find no way. */

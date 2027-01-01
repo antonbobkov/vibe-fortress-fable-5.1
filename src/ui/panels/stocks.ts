@@ -8,6 +8,7 @@
  * unless every item there already carries it (D-077).
  */
 
+import { LAMP_MATERIAL } from '@systems/buildings';
 import { PanelFilter, drawPanelFilter } from './filter';
 import { C, ItemFlag } from '@core/components';
 import type { Command } from '@core/commands';
@@ -299,7 +300,9 @@ export class StocksPanel {
       // 13 § Corpses: a corpse's row says whose it is ("goblin warrior ×1"), not its stand-in material.
       const plain = rec === undefined ? '?' : corpseWhose(ctx, id) ?? remainsWhose(ctx, id) ?? (rec.rotStage === 2 ? dishName(ctx.readers, id) : null) ?? ctx.registry.table<{ id: string; name: string }>('materials').byIndex(rec.material)?.name ?? '?';
       // 13 § Aging in a cellar: an aged stack names its stage and its years ("aged bellwine ×20 (aged, 1 year in the cellar)").
-      const material = agedMaterial(ctx.strings, plain, rec?.age);
+      // 14 § Special buildings: a statue of glowstone is a lamp, and is found by that word.
+      const lamp = rec !== undefined && ctx.registry.table('items').idOf(rec.type) === 'statue' && ctx.registry.table('materials').idOf(rec.material) === LAMP_MATERIAL;
+      const material = lamp ? ctx.strings.get('ui.build.lamp').toLowerCase() : agedMaterial(ctx.strings, plain, rec?.age);
       const note = rec === undefined ? '' : ageNote(ctx.strings, ctx.registry, rec, rec.containerId === 0 ? undefined : it.get(rec.containerId));
       // An enchanted stack carries its suffix (25 § Setting stones): "keen iron ×1"; a stack of a type
       // with quality names its tier first, unless it is the plain one ("fine steel ×1", "steel ×1").
