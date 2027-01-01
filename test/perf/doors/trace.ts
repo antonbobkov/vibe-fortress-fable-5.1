@@ -32,6 +32,7 @@ for (; k < Number(n); k += 1) {
     for (const id of hurt) log(`   ${state(id)}`);
   }
   if (process.env.WHO && k % 10 === 0) for (const id of store.all()) { const b = store.get(id); if (b.mode !== 'lock_on_alert' || b.settings.alertLocked) continue; const f = store.foesNearDoor(id, new Set(), 10); log(`W ${id} waits ${store.outsideDoor(b, true).map((i: number) => nm(i) + pos(i) + (e.get(i, C.Body)?.conscious ? '' : 'X')).join(' ')} foes ${f ? f.steps + 'x' + f.foes : '-'}`); }
+  if (process.env.EYE && k % 10 === 0) for (const id of folk) if (process.env.EYE.split(',').some((n) => nm(id).startsWith(n))) { const j = jobs.byKey?.(`stop_bleeding:${id}`); const wk = e.get(id, C.Worker); const jj = wk?.jobId ? jobs.jobs.get(wk.jobId) : undefined; log(`E ${nm(id)} ${pos(id)} ${e.get(id, C.Brain)?.behavior} job ${jj ? jobs.typeId(jj) + '/' + jj.state + '>' + nm(jj.target.ref) + ' res ' + JSON.stringify(jj.inputs?.map((i: any) => i.reserved.map((r: number) => { const pp = e.get(r, C.Position); return pp ? pos(r) : 'held'; }))) : '-'} region ${w.readers.pathing.labelOf(map.index(e.get(id, C.Position).x, e.get(id, C.Position).y, e.get(id, C.Position).z), 'walker')}`); }
   g.step(1);
 }
 console.log('alive', folk.filter((id: number) => e.alive(id)).length);
