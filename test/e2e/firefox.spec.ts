@@ -22,12 +22,11 @@ test('the menu comes up, the game starts and the trial fights have their threads
   expect(await screenOf(page)).toBe('fortress');
   await page.screenshot({ path: `reports/screenshots/${browserName}-hall.png` });
 
-  // The record comes from the dev server, on a page of its own: when such a page is left, Vite's script asks whether the
-  // server is still there, and WebKit calls the question cut short an error of the page.
-  const maker = await page.context().newPage();
-  await maker.goto('/?start=flat-test&display=glyphs');
-  const { cave } = await records(maker, ['cave']);
-  await maker.close();
+  await page.goto('/?start=flat-test&display=glyphs');
+  const { cave } = await records(page, ['cave']);
+  // Left while the game's code is still on its way, the page asks whether the site is there (`app/parts.ts`), and WebKit
+  // calls that question, cut short, an error of the page.
+  await page.waitForFunction(() => window.__deepholm !== undefined);
   if (cave === undefined) throw new Error('no record');
   await page.goto(`${SITE}?start=flat-test&display=glyphs`);
   const run = await trials(page, cave, 2);
