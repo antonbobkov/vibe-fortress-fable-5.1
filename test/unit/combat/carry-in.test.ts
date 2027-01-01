@@ -9,8 +9,12 @@ import { TileKind } from '@core/map3d';
 import type { EntityId } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import { ALERT_LOCK_GRACE_TICKS } from '@systems/defense/constants';
+import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
+import { defaultUiState } from '@ui/ui-state';
+import { computeLayout } from '@render/cellbuffer';
 import { TestWorld } from '../../scenarios/test-world';
 import { HALL_Z, Z } from '../../scenarios/three_years_fortress';
+import { keymap, strings } from '../ui/ui-fixture';
 
 /**
  * A hall x24..35, y20..26 with its hearth, a hospital and cloth; a corridor west along y23 with a door at x22 that locks on the alert, and with
@@ -170,6 +174,31 @@ describe('T-1948 a soldier who lies outside the locked doors is brought in', () 
     expect(f.locked(f.door)).toBe(true);
     expect(f.w.events('CarryInStopped')[0]).toMatchObject({ dwarfId: f.soldier, doorId: f.door, foes: 1 });
     expect(f.entities.get(f.squads[0] as EntityId, C.Squad)?.carryIn).toBeUndefined();
+  });
+
+  it('the log says who brings him in and which door opens, and when it shuts on them, and its page why it is open', () => {
+    const f = hall('t1948-said');
+    const host: FortressHost = {
+      readers: f.w.readers, registry: f.w.game.registry, ui: defaultUiState(Z), submit: (c) => { f.w.submit(c); },
+      speed: () => 1, setSpeed: () => {}, pan: () => {}, changeZ: () => {}, centerOn: () => {}, home: () => {}, zoom: () => {},
+      layout: () => computeLayout(120, 60, true), precondition: () => true,
+      registeredPanels: () => f.w.game.world.registrations.panels, announcements: () => f.w.game.world.registrations.announcements, now: () => 1000,
+    };
+    const screen = new FortressScreen(host, keymap, strings);
+    f.w.game.world.onEvents((batch) => screen.onEvents(batch));
+    const [who, by] = [f.soldier, f.comrade].map((id) => f.entities.get(id, C.Creature)?.name ?? '');
+    const said = (re: RegExp): string[] => screen.log.lines.filter((l) => re.test(l.text)).map((l) => l.text);
+    f.fell();
+    f.w.step(6);
+    expect(said(/shut outside/)).toHaveLength(1);
+    f.w.until(() => !f.locked(f.door), 100);
+    expect(said(/brings/)).toEqual([`${by} brings ${who} in: Door #1 opens for them.`]);
+    screen.openBuilding(f.door);
+    expect(screen.building.lines(screen.ctx, () => {}).map((l) => l.text)).toContain('Open for a wounded soldier. It locks again once they are in.');
+    f.goblin(18, 23);
+    f.w.step(15);
+    expect(said(/shuts again/)).toEqual([`Foes came too near: Door #1 shuts again, and ${who} is still outside. [m] [1] opens it.`]);
+    expect(screen.log.lines.filter((l) => /shut outside/.test(l.text)).reduce((n, l) => n + l.count, 0), 'nobody is told of twice').toBe(1);
   });
 
   it('the all-clear and a mode set anew leave no door marked', () => {
