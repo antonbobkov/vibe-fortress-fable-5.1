@@ -110,7 +110,8 @@ moveAlongPath(id, ctx):
   if m.progress ≥ 1000 and id is unconscious (17): return moving, m as it was      // it lies where it is
   while m.progress ≥ 1000 and path remains:
     next = path[m.stepIndex + 1]
-    if not passable(next, class) or the step is a diagonal past a corner that blocks the mover (§ Edges):
+    if not passable(next, class), or the step is a diagonal past a corner that blocks the mover (§ Edges),
+       or a locked hatch lies between the two levels of the step (14 § Doors and hatches):
         m.repathCount += 1; clear the path; return blocked
     Position(id) = next; m.stepIndex += 1; m.progress −= 1000
     spatial.move(id, prev, next); record (id, prev, next) in the tick's EntitiesMoved batch
@@ -119,7 +120,7 @@ moveAlongPath(id, ctx):
   return moving
 ```
 
-The corner check catches a path found before a door beside its diagonal was locked: the walker stops on the tile before the corner instead of stepping past the lock. `blocked` leaves the goal to the brain that asked for the path: the helper is not told the goal, so it issues no request itself, and the brain re-requests or gives up at `REPATH_LIMIT`. Creatures never block each other: any number may share a tile, a door's included, a dwarf and a hostile too, because a hostile that meets a mover stops it by engaging it in combat (16), not by holding its tile. Falling: from an `open` tile, drop to the first solid-bottomed tile below (or into fluid: a creature landing in deep water is submerged; in magma, burned) and emit `Fell { id, levels }` for 17.
+The corner check catches a path found before a door beside its diagonal was locked: the walker stops on the tile before the corner instead of stepping past the lock. The hatch check does the same for a lid locked after the path was found: a raider on its way in when the alert locks the hatch stands on it, and does not walk down through it. `blocked` leaves the goal to the brain that asked for the path: the helper is not told the goal, so it issues no request itself, and the brain re-requests or gives up at `REPATH_LIMIT`. Creatures never block each other: any number may share a tile, a door's included, a dwarf and a hostile too, because a hostile that meets a mover stops it by engaging it in combat (16), not by holding its tile. Falling: from an `open` tile, drop to the first solid-bottomed tile below (or into fluid: a creature landing in deep water is submerged; in magma, burned) and emit `Fell { id, levels }` for 17.
 
 **The unconscious** (T-1605). Whoever lies unconscious (17) takes no step, whichever brain sent it: the one rule for all who walk, asked only where a step is due. It keeps its path, and goes on along it when it wakes, unless its brain has thought better of it. What is not a walk still moves it: `teleport` (a carried patient, a cage, a bridge's push) and `fall`.
 
