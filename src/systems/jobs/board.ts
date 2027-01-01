@@ -10,6 +10,7 @@ import { C, ItemFlag, type Worker } from '@core/components';
 import { PRIORITY_DEFAULT, TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import { mayMind } from '@core/keeper';
+import { TileFlag } from '@core/map3d';
 import type { JobProducer, JobsApi, MovementApi, ReaderSetLike, TickContext, WorldLike } from '@core/system';
 import type { Registry } from '@core/registry';
 import type { EntityId, Priority, TileIndex } from '@core/types';
@@ -1884,14 +1885,14 @@ export class JobBoard implements JobsApi, JobSink {
 
   /**
    * False only when `isShelterWork` is false for a job that is not patient care, by its anchor alone: it is neither
-   * inside the shelter nor beside it. A lever may be anywhere.
+   * inside the shelter nor beside it. A lever or a wound may be anywhere.
    */
   private mayBeWorkedInside(job: Job, inside: (tile: TileIndex) => boolean): boolean {
     const map = this.world.map;
     const anchor = this.anchorTile(job);
     if (!map.validIndex(anchor)) return false;
     if (inside(anchor)) return true;
-    if (this.typeId(job) === 'pull_lever') return true;
+    if (this.isErrand(job)) return true;
     // The eight neighbours on the anchor's level, for adjacent work.
     if (job.workTile !== 'adjacent') return false;
     const x = map.xOf(anchor);
@@ -1978,6 +1979,19 @@ export class JobBoard implements JobsApi, JobSink {
    */
   isPatientCare(job: Job): boolean {
     return job.producer === 'health' && job.target.kind === 'entity' && this.world.entities.has(job.target.ref, C.Patient);
+  }
+
+  /**
+   * 17 § Patients and hospitals, *Wounds under the alert*: the treatment of a dwarf who has a wound to clean or dress and is
+   * no patient: on its feet, in shelter like the rest.
+   */
+  isWoundCare(job: Job): boolean {
+    return job.producer === 'health' && job.target.kind === 'entity' && this.world.entities.has(job.target.ref, C.Attributes) && !this.world.entities.has(job.target.ref, C.Patient);
+  }
+
+  /** The jobs that one of the sheltering is sent out to ({@link goerTo}): a lever, a wound. */
+  isErrand(job: Job): boolean {
+    return this.typeId(job) === 'pull_lever' || this.isWoundCare(job);
   }
 
   /** A patient's job at `PATIENT_SUMMON_PRIORITY`: its bandage while it bleeds, or its carry. */
@@ -2173,14 +2187,14 @@ export class JobBoard implements JobsApi, JobSink {
 
   /** Whether the job is one a civilian takes under a `hearth` alert only because it is done inside the shelter. */
   private sheltersWork(workerId: EntityId, job: Job): boolean {
-    if (!this.readers.has('16') || this.isPatientCare(job) || this.typeId(job) === 'pull_lever') return false;
+    if (!this.readers.has('16') || this.isPatientCare(job) || this.isErrand(job)) return false;
     const combat = this.readers.of<{ alert(): string; onDuty(id: EntityId): boolean }>('16');
     return combat.alert() === 'hearth' && !combat.onDuty(workerId) && !this.unsheltered(workerId);
   }
 
   /**
-   * Under a `hearth` alert a sheltering civilian takes patient care, the pulls of levers inside its shelter, and
-   * jobs done wholly inside it only. A civilian the alert finds no shelter for (10's `dwarves.unsheltered()`) is
+   * Under a `hearth` alert a sheltering civilian takes patient care, the pulls of levers inside its shelter, the
+   * wounds and levers it is sent to ({@link goerTo}), and jobs done wholly inside its shelter only. A civilian the alert finds no shelter for (10's `dwarves.unsheltered()`) is
    * offered every job, as under a `watchful` alert: holding it from work would leave it in the open for nothing.
    */
   shelteredFrom(job: Job, workerId: EntityId): boolean {
@@ -2228,7 +2242,7 @@ export class JobBoard implements JobsApi, JobSink {
    * The jobs a sheltering civilian works under a `hearth` alert (10 § Behavior selection, 11 § The
    * alert): patient care; the `pull_lever` job of a lever inside the civilian's shelter (the area 10
    * shelters it in around its retreat tile, 19 `retreatTile`, read by the same helper), or of one outside
-   * it to which this one goes ({@link leverGoer}); and a job done wholly inside that shelter: every tile it can be worked from, every input it still needs
+   * it to which this one goes ({@link goerTo}); the care of a wound that it goes to so; and a job done wholly inside that shelter: every tile it can be worked from, every input it still needs
    * and every item it holds, and the tool it works with, inside it or in the worker's hands.
    */
   isShelterWork(job: Job, workerId: EntityId): boolean {
@@ -2240,38 +2254,75 @@ export class JobBoard implements JobsApi, JobSink {
       const lever = this.anchorTile(job);
       if (!map.validIndex(lever)) return false;
       return inside(lever) || map.neighbors(lever).some((t) => map.zOf(t) === map.zOf(lever) && inside(t)) ||
-        (job.workerId === workerId && this.nearestToLever(job, [workerId], true) !== 0) || (job.state === 'open' && this.leverGoer(job) === workerId);
+        this.goesTo(job, workerId);
     }
+    if (this.isWoundCare(job)) return this.goesTo(job, workerId);
     return this.workedInside(job, workerId, inside);
   }
 
-  private leverMemo = { tick: -1, byJob: new Map<number, EntityId>() };
+  private goerMemo = { tick: -1, byJob: new Map<number, EntityId>() };
+
+  /** Whether this one is on its way to the errand and still has a way there, or is the one who is sent. */
+  private goesTo(job: Job, workerId: EntityId): boolean {
+    return (job.workerId === workerId && this.nearestToErrand(job, [workerId], true) !== 0) || (job.state === 'open' && this.goerTo(job) === workerId);
+  }
 
   /**
-   * § Assignment, a lever under the Hearth alert: the free one of the sheltering the fewest steps from the lever by a way that
-   * leads over no foe's ground, looked for every `LEVER_LOOK_TICKS`; 0 between, and when there is none.
+   * § Assignment, a lever under the Hearth alert, and 17 § Patients and hospitals, *Wounds under the alert*: the free one of the
+   * sheltering the fewest steps from the lever, or the wounded, by a way that leads over no foe's ground (and, to a wound, under no
+   * open sky), looked for every `LEVER_LOOK_TICKS`; 0 between, and when there is none.
    */
-  private leverGoer(job: Job): EntityId {
+  private goerTo(job: Job): EntityId {
     if (this.now % LEVER_LOOK_TICKS !== 0) return 0;
-    if (this.leverMemo.tick !== this.now) this.leverMemo = { tick: this.now, byJob: new Map() };
-    const known = this.leverMemo.byJob.get(job.id);
+    if (this.goerMemo.tick !== this.now) this.goerMemo = { tick: this.now, byJob: new Map() };
+    const known = this.goerMemo.byJob.get(job.id);
     if (known !== undefined) return known;
     const labor = this.jobLabor(job);
+    const wound = this.isWoundCare(job);
     const free = this.workers().filter((id) => {
       if (this.workerOf(id).jobId !== 0 || this.isDown(id) || !this.sheltersWorker(id) || !this.laborEnabled(id, labor) || this.world.entities.has(id, C.Patient)) return false;
       const behavior = this.world.entities.get(id, C.Brain)?.behavior;
       if (behavior === 'need' || behavior === 'social' || behavior === 'flee' || behavior === 'march') return false;
+      if (wound && (!this.meantFor(job, id) || this.toolHeldElsewhere(job, id, labor) || !this.findsUnderRoof(job, id))) return false;
       const threat = this.avoidedThreatTile(id);
       return !(threat >= 0 && this.avoidsThreat(job, threat, this.avoidedThreat(id))) && !this.beginsByFoe(job, id);
     });
-    const goer = this.nearestToLever(job, free, true);
-    this.leverMemo.byJob.set(job.id, goer);
+    const goer = this.nearestToErrand(job, free, true);
+    this.goerMemo.byJob.set(job.id, goer);
     return goer;
   }
 
-  private nearestToLever(job: Job, from: readonly EntityId[], round: boolean): EntityId {
+  /** Whether all that a wound's care still lacks, its bucket too, is found under a roof and off the foe's ground. */
+  private findsUnderRoof(job: Job, workerId: EntityId): boolean {
+    const from = this.workerTile(workerId);
+    if (from < 0) return false;
+    const place = supplyPlaces({ world: this.world, readers: this.readers }, workerId, from)?.[0];
+    if (job.tool !== null && !this.holdsJobTool(workerId, job)) {
+      const tool = this.items.findTool(job.tool, from, jobToolMaterial(job));
+      if (tool === 0 || place?.(this.items.tileOf(tool)) === false) return false;
+    }
+    return job.inputs.every((input) => this.inputFound(job, input, from, place ?? null));
+  }
+
+  /** The tiles that nobody of the sheltering goes over to a wound: the foe's ground and what lies under the open sky, a hearth hall's own tiles not. */
+  private openSky(): { has(tile: TileIndex): boolean } {
+    const ground = keptGround({ world: this.world, readers: this.readers });
+    const hall = new Set(this.readers.has('14') ? this.readers.of<{ hearthHallTiles(): readonly TileIndex[] }>('14').hearthHallTiles() : []);
+    return { has: (t) => ground?.has(t) === true || (this.world.map.hasFlag(t, TileFlag.Outdoor) && !hall.has(t)) };
+  }
+
+  private nearestToErrand(job: Job, from: readonly EntityId[], round: boolean): EntityId {
     const view = { world: this.world, readers: this.readers };
-    return nearestTo(view, this.standTiles(job), new Map(from.map((id) => [id, this.workerTile(id)])), (round ? keptGround(view) : null) ?? new Set());
+    const shut = !round ? null : this.isWoundCare(job) ? this.openSky() : keptGround(view);
+    return nearestTo(view, this.standTiles(job), new Map(from.map((id) => [id, this.workerTile(id)])), shut ?? new Set());
+  }
+
+  /** `jobs.careUnderAlert(jobId)`: whether the sheltering tend to it under the `hearth` alert: a patient, or a wound that one of them has a way to. */
+  careUnderAlert(jobId: number): boolean {
+    const job = this.jobs.get(jobId);
+    if (job === undefined || (!this.isPatientCare(job) && !this.isWoundCare(job))) return false;
+    if (this.isPatientCare(job)) return true;
+    return this.nearestToErrand(job, this.workers().filter((id) => !this.isDown(id) && this.sheltersWorker(id) && this.meantFor(job, id) && this.findsUnderRoof(job, id)), true) !== 0;
   }
 
   /**
@@ -2284,7 +2335,7 @@ export class JobBoard implements JobsApi, JobSink {
     const labor = this.jobLabor(job);
     const inside = this.workers().filter((id) => !this.isDown(id) && this.sheltersWorker(id) && this.laborEnabled(id, labor));
     if (inside.length === 0) return null;
-    return this.nearestToLever(job, inside, true) !== 0 ? 'clear' : this.nearestToLever(job, inside, false) !== 0 ? 'foe' : 'shut';
+    return this.nearestToErrand(job, inside, true) !== 0 ? 'clear' : this.nearestToErrand(job, inside, false) !== 0 ? 'foe' : 'shut';
   }
 
   private workedInside(job: Job, workerId: EntityId, inside: ShelterArea): boolean {
@@ -2801,6 +2852,11 @@ export class JobBoard implements JobsApi, JobSink {
     const view = { world: this.world, readers: this.readers };
     const from = this.workerTile(workerId);
     const remembered = from < 0 || this.jobThreat(job) === null ? 0 : Number(job.data['threatHostile']);
+    // *Wounds under the alert*: nobody leaves the roof for one who is on his feet.
+    if (this.isWoundCare(job) && this.sheltersWorker(workerId)) {
+      const [indoors] = supplyPlaces(view, workerId, from, shared) ?? [];
+      return [indoors ?? null];
+    }
     return [...(supplyPlaces(view, workerId, from, shared) ?? []), remembered === 0 ? null : placesNotPast(view, workerId, from, remembered, shared)];
   }
 

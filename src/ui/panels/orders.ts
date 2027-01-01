@@ -24,14 +24,14 @@ import { CLOTH_KEPT, FOOD_KEPT, type RecipeRow, type StudyRow, type StudyView, t
 import type { JobsReader } from '@systems/jobs';
 import { STANDING_ORDERS } from '@systems/jobs/constants';
 import { STUDY_POINTS_BASE, STUDY_POINTS_PER_LEVEL } from '@systems/workshops/constants';
+import type { PlantRow } from '@systems/plants';
 import {
-  ORDER_COUNT_BIG_STEP, ORDER_COUNT_MAX, ORDER_COUNT_MIN, ORDER_FINISHED_MAX, ORDER_KEEP_DEFAULT, ORDER_RECENT_MAX,
-} from '../constants';
+  ORDER_COUNT_BIG_STEP, ORDER_COUNT_MAX, ORDER_COUNT_MIN, ORDER_FINISHED_MAX, ORDER_KEEP_DEFAULT, ORDER_RECENT_MAX, GLOWCAP_PLOT_TILES } from '../constants';
 import { inputStep } from '../input-step';
 import { anyMaterialText, materialOptionText, orderMaterials, type MaterialOption } from '../order-materials';
 import { jobLabor, jobWait } from '../job-wait';
 import { buildCostText, onlyTraded, tradedText } from '../workshop-cost';
-import { alternativesName, inputWords, trialInput, unitsFor, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, lackItemName, jobBlockText, keepCounts, listText, lackHeld, lackText, materialKept, oreToFind, oreUnmarked, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
+import { alternativesName, inputWords, trialInput, unitsFor, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, lackItemName, jobBlockText, keepCounts, listText, lackHeld, lackText, materialKept, thingFirst, oreToFind, oreUnmarked, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
@@ -217,6 +217,8 @@ function missingNote(ctx: PanelContext, reason: string | null, recipe?: RecipeRo
   if (reason === 'missing_input') return ctx.strings.get('ui.orders.pick.no_fuel');
   if (reason === CLOTH_KEPT) return ctx.strings.get('ui.orders.pick.cloth_kept');
   if (reason === FOOD_KEPT) return ctx.strings.get('ui.orders.pick.food_kept');
+  const first = thingFirst(ctx, reason);
+  if (first !== null) return ctx.strings.get('ui.orders.pick.thing_first', { recipe: first });
   const kept = materialKept(ctx, reason);
   if (kept !== null) return ctx.strings.get(kept.byName === true ? 'ui.orders.pick.material_by_name' : 'ui.orders.pick.material_kept', { material: kept.material, recipe: kept.recipe });
   const far = outOfReach(ctx, reason, recipe);
@@ -1565,6 +1567,29 @@ export class OrdersPanel {
     const option = id === '' || recipe === undefined ? undefined : this.materialOptions(ctx, recipe).find((o) => o.id === id);
     return option === undefined ? this.materialName(ctx, id) : materialOptionText(ctx.strings, option);
   }
+  /**
+   * `panels.md` § Orders, Who makes it: of a thing with a quality, in a material that costs as much as steel or more, the
+   * skill of those who may make it and the best of them ("Made by anyone, Masonry 0 to 6. …"); null with nobody to make it.
+   */
+  pickerMaker(ctx: PanelContext, recipe: RecipeRow | undefined): string | null {
+    if (recipe === undefined || recipe.quality !== true || recipe.study !== undefined || !ctx.readers.has('10') || !ctx.readers.has('11')) return null;
+    const value = (id: string): number => ctx.registry.table<{ id: string; value: number }>('materials').byId(id)?.value ?? 0;
+    if (value(this.picker.material) < value(DEAR_AS)) return null;
+    const dwarves = ctx.readers.of<DwarvesReader>('10');
+    const skill = ctx.registry.table<{ id: string; name: string; labor: string | null }>('skills').byId(recipe.skill);
+    const labor = skill?.labor;
+    if (skill === undefined || typeof labor !== 'string') return null;
+    const set = ctx.readers.entities.get(this.picker.workshopId, C.Workshop)?.assignedWorker ?? 0;
+    const one = (id: EntityId): string => ctx.strings.get('ui.orders.picker.maker_one', { name: nameOf(ctx, id), skill: skill.name, level: dwarves.skill(id, recipe.skill) });
+    if (set !== 0) return one(set);
+    const makers = dwarvesOf(ctx).filter((id) => ctx.readers.of<JobsReader>('11').laborEnabled(id, labor)).map((id) => ({ id, level: dwarves.skill(id, recipe.skill) }));
+    const best = makers.reduce<{ id: EntityId; level: number } | null>((a, b) => (a === null || b.level > a.level ? b : a), null);
+    const low = Math.min(...makers.map((maker) => maker.level));
+    if (best === null) return null;
+    if (makers.length === 1) return one(best.id);
+    if (best.level === low) return ctx.strings.get('ui.orders.picker.maker_alike', { skill: skill.name, level: low });
+    return ctx.strings.get('ui.orders.picker.maker', { skill: skill.name, low, high: best.level, name: nameOf(ctx, best.id) });
+  }
   openMaterials(ctx: PanelContext): void {
     if (this.selected(ctx) === undefined) { ctx.notice?.(ctx.strings.get('ui.orders.no_selection')); return; }
     if (this.studyFixed(ctx, this.selectedRow(ctx))) return;
@@ -1671,6 +1696,8 @@ export class OrdersPanel {
     if (far !== null) return { kind: 'out_of_reach', short: s.get('ui.orders.status.out_of_reach', { item: far.item }), long };
     if (reason === CLOTH_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.cloth_kept', { n: figure(clothInStock(ctx)) }), long, clothKept: true };
     if (reason === FOOD_KEPT) return { kind: 'waiting', short: s.get('ui.orders.status.food_kept', { n: figure(foodInStock(ctx)) }), long };
+    const first = thingFirst(ctx, reason);
+    if (first !== null) return { kind: 'waiting', short: s.get('ui.orders.status.thing_first', { recipe: first }), long };
     const kept = materialKept(ctx, reason);
     if (kept !== null) return { kind: 'waiting', short: s.get(kept.byName === true ? 'ui.orders.status.material_by_name' : 'ui.orders.status.material_kept', { material: kept.material, recipe: kept.recipe }), long };
     // What is short, by the order's own material filter: "needs 5 iron or steel bars, 3 in stock".
@@ -1893,7 +1920,9 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
   const values = new Map(fields.filter((field) => field !== 'quantity').map((field) => [field, wrapHang(field === 'mode' ? strings.get(`ui.orders.picker.mode.${p.mode}`, { n: p.quantity })
     : field === 'material' ? panel.pickerMaterialText(ctx, recipe) : field === 'memorial' ? panel.pickerMemorialText(ctx)
       : panel.whereName(ctx, p.workshopId, recipe), valueCols, 0)] as const));
-  const bottom = fields.length + 2 + [...values.values()].reduce((n, lines) => n + lines.length - 1, 0);
+  const maker = panel.pickerMaker(ctx, recipe);
+  const makerLines = maker === null ? [] : wrapText(maker, width - 2, 3);
+  const bottom = makerLines.length + fields.length + 2 + [...values.values()].reduce((n, lines) => n + lines.length - 1, 0);
   const rows = panel.pickerRows(ctx);
   panel.noteOre(ctx, recipe);
   // Opened from a workshop, what every `○` recipe listed lacks alike is said once above the list, as the
@@ -1993,6 +2022,11 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
       if (!locked) s.hit({ col, row, cols: width, rows: lines.length }, () => { p.field = field; panel.pickerAdjust(ctx, field, 1); });
       row += lines.length - 1;
     }
+    row += 1;
+  }
+  for (const line of makerLines) {
+    if (row >= rect.row + rect.rows - 1) break;
+    label(s, col + 2, row, line, { fg: t.text, width: width - 2, keys: false });
     row += 1;
   }
   actionRow(s, col, rect.row + rect.rows - 1, width, [
@@ -2499,6 +2533,21 @@ function studyAbout(ctx: PanelContext, panel: OrdersPanel, width: number): strin
   return wrapText(`${ctx.strings.get('ui.orders.study_line', { stuff: trialText(ctx.registry, ctx.strings, study.trial.map((input) => trialInput(ctx.readers, ctx.registry, input))) })}${built}`, width, WORKSHOP_STUDY_EXPLAIN_MAX);
 }
 
+/** `panels.md` § Orders, Who makes it: what costs as much as this or more is worth a good hand. */
+const DEAR_AS = 'steel';
+const RUNE_VIAL = 'rune_vial';
+
+/** The glowcap that many rune vials are distilled of, and the harvests of a plot of `GLOWCAP_PLOT_TILES` that is, by the crop's middling yield. */
+function glowcapFor(ctx: PanelContext, vials: number): { glowcap: number; harvests: number; tiles: number } | null {
+  const distill = ctx.registry.table<RecipeRow>('recipes').byId('distill_rune');
+  const crop = ctx.registry.table<PlantRow>('plants').byId('glowcap')?.yield;
+  const takes = distill?.inputs[0]?.count;
+  const makes = distill?.outputs[0]?.count;
+  if (crop === undefined || takes === undefined || makes === undefined) return null;
+  const glowcap = Math.ceil(vials / makes) * takes;
+  return { glowcap, harvests: Math.max(1, Math.round(glowcap / (GLOWCAP_PLOT_TILES * (crop[0] + crop[1]) / 2))), tiles: GLOWCAP_PLOT_TILES };
+}
+
 /** T-1677: what the whole study takes of its trial's first good, and what is in stock (" Takes about 10 bars; 5 in stock."). */
 function studyTakes(ctx: PanelContext, row: StudyRow): string {
   const first = row.trial[0];
@@ -2507,7 +2556,8 @@ function studyTakes(ctx: PanelContext, row: StudyRow): string {
   const need = first.count * ctx.readers.of<WorkshopsReader>('12').trialsLeft(row.id, worker?.id ?? 0);
   const have = unitsFor(ctx.readers, ctx.registry, first);
   if (need === 0) return '';
-  return ` ${ctx.strings.get('ui.study.takes', { need: `${need} ${inputWords(ctx, first, need, alternativesName(ctx.registry, first.match, need, ctx.strings))}`, have })}`;
+  const grown = first.match === RUNE_VIAL ? glowcapFor(ctx, need) : null;
+  return ` ${ctx.strings.get(grown === null ? 'ui.study.takes' : 'ui.study.takes_glowcap', { ...grown, need: `${need} ${inputWords(ctx, first, need, alternativesName(ctx.registry, first.match, need, ctx.strings))}`, have })}`;
 }
 
 /** The status row as a study is ordered; for a workshop that wants what only a caravan brings, that too (T-1662). */

@@ -56,6 +56,8 @@ export interface MagicReader {
   rune(id: EntityId): RuneView | undefined;
   /** Sanctum zones, ascending. */
   sanctums(): EntityId[];
+  /** The glowcap a sanctum's apprentices leave in stock. */
+  glowcapKept(zoneId: EntityId): number;
   /** A sanctum's living apprentices, ascending. */
   apprentices(zoneId: EntityId): EntityId[];
   /** Attune sessions a dwarf has sat today. */
@@ -79,3 +81,6 @@ export interface MagicReader {
   /** `magic.draughtRest(id)`: ticks until the creature may take a draught again (§ Draughts); 0 when it may now. */
   draughtRest(id: EntityId): number;
 }
+
+/** The zone setting of a sanctum: the glowcap its apprentices leave in stock. */
+export const GLOWCAP_KEPT_SETTING = 'glowcap_kept';

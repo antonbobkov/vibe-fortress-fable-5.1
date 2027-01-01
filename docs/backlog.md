@@ -35,9 +35,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1912 | [A second horde comes a day after the first siege](work/T-1912-second-horde-on-the-heels-of-a-siege.md) | [playtest 71](../reports/audits/2026-12-31-playtest-71.md) | — | open |
 | T-1913 | [Archers at arm's length club with their bows, and nothing says so](work/T-1913-archers-at-arms-length.md) | [playtest 71](../reports/audits/2026-12-31-playtest-71.md) | — | open |
 | T-1916 | [A beast at the gate, and sixteen soldiers look on](work/T-1916-a-beast-at-the-gate.md) | reports/audits/2026-12-31-playtest-72.md | — | open |
-| T-1917 | [The Hearth alert shuts the hatch and stops the hall](work/T-1917-two-dials-on-one-alarm.md) | reports/audits/2026-12-31-playtest-72.md | — | open |
 | T-1918 | [A hunting party waits six hours for one who eats](work/T-1918-six-hours-for-one-who-eats.md) | reports/audits/2026-12-31-playtest-72.md | — | open |
-| T-1919 | [A year and a half of glowcap for one keen axe](work/T-1919-a-years-glowcap-for-one-keen-axe.md) | reports/audits/2026-12-31-playtest-72.md | — | open |
-| T-1920 | [The rarest metal goes to whoever is free](work/T-1920-the-rarest-metal-in-the-worst-hands.md) | reports/audits/2026-12-31-playtest-72.md | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
