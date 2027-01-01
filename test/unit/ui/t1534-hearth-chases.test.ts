@@ -30,9 +30,9 @@ describe('T-1534 squads on pursue under Hearth', () => {
     expect(panel()).not.toContain('foes they see outside');
     screen.key(press('3'));
     w.step(1);
-    expect(panel()).toContain('Under Hearth The Hearthguard and The Cold Bolts still chase the foes they see outside: [i] holds them at their post. They go out to nobody who is fought there: a kill order sends them, [S-k].');
+    expect(panel()).toContain('Under Hearth The Hearthguard and The Cold Bolts still chase the foes they see outside: [i] holds them at their post. They go out to nobody who is fought there: [S-k] kill sends them.');
     screen.key(press('i'));
     w.step(1);
-    expect(panel()).toContain('Under Hearth The Cold Bolts still chases the foes it sees outside: [i] holds it at its post. It goes out to nobody who is fought there: a kill order sends it, [S-k].');
+    expect(panel()).toContain('Under Hearth The Cold Bolts still chases the foes it sees outside: [i] holds it at its post. It goes out to nobody who is fought there: [S-k] kill sends it.');
   });
 });
