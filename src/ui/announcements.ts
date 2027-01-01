@@ -306,6 +306,7 @@ const TUNNEL_ROCK: Readonly<Record<string, string>> = {
   'announce.tunnel_heard_miner': 'announce.tunnel_heard_miner_rock',
   'announce.tunnel_close': 'announce.tunnel_close_rock',
   'announce.tunnel_broke': 'announce.tunnel_broke_rock',
+  'announce.tunnel_close_into': 'announce.tunnel_close_into_rock',
   'announce.tunnel_broke_into': 'announce.tunnel_broke_into_rock',
 };
 
@@ -699,7 +700,7 @@ export class AnnouncementLog {
     if ((event.type === 'TunnelHeard' || event.type === 'TunnelClose' || event.type === 'TunnelBroke' || event.type === 'EngravingDefaced') && typeof e['tile'] === 'number' && e['tile'] >= 0) {
       out['side'] = sideWords(this.strings, readers, e['tile']);
       const into = event.type === 'EngravingDefaced' ? engravedRoomTile(readers, e['tile']) : e['into'];
-      const zone = (event.type === 'TunnelBroke' || event.type === 'EngravingDefaced') && typeof into === 'number' && into >= 0 && readers.has('14') ? readers.of<BuildingsReader>('14').zoneAt(into) : 0;
+      const zone = event.type !== 'TunnelHeard' && typeof into === 'number' && into >= 0 && readers.has('14') ? readers.of<BuildingsReader>('14').zoneAt(into) : 0;
       out['place'] = zone === 0 ? '' : zoneName({ readers, strings: this.strings }, zone);
     }
     // 18 § Morale, Nerve: "A goblin warrior has lost its nerve and runs."
@@ -1718,6 +1719,8 @@ export class AnnouncementLog {
     // 07 § Registrations: a plot some of whose tiles are being planted is short of seeds, not without them.
     if (event.type === 'PlotNeedsSeeds' && Number(fields['planting'] ?? 0) > 0) key = 'announce.plot_short_of_seeds';
     if (event.type === 'TunnelBroke' && typeof params['place'] === 'string' && params['place'] !== '') key = 'announce.tunnel_broke_into';
+    // Before they are through, the same room: where a wall or a squad still helps.
+    if (event.type === 'TunnelClose' && typeof params['place'] === 'string' && params['place'] !== '') key = 'announce.tunnel_close_into';
     // 18 § Siege breakers, the rockgnaw (T-825): the rock rings; its tunnel's lines are its own.
     const tunnel = event.type === 'TunnelHeard' || event.type === 'TunnelClose' || event.type === 'TunnelBroke';
     if (tunnel && fields['digger'] === 'rockgnaw') key = TUNNEL_ROCK[key] ?? key;

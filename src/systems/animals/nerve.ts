@@ -32,6 +32,15 @@ export function markBlood(host: BrainHost, ctx: TickContext, id: EntityId, victi
   }
 }
 
+/** 08 § Habits, *A dwarf in danger*: it or one of its pack has killed a dwarf of the hall: it stops the clock once more, for the next one it is close to. */
+export function markKill(host: BrainHost, id: EntityId, victim: EntityId): void {
+  if (!host.entities.has(id, C.Wild) || !isDwarf(host, victim)) return;
+  for (const member of [id, ...packOf(host, id)]) {
+    const m = host.entities.get(member, C.Wild);
+    if (m?.warned?.stops === 2) host.entities.add(member, C.Wild, { ...m, warned: { ...m.warned, stops: 1 } });
+  }
+}
+
 /**
  * A blow of a wild animal has wounded somebody. If it was a dwarf, the animal lets go and runs, though it was
  * struck first; the first time, its whole pack loses its nerve with it, and those at a dwarf run too. Emits
