@@ -113,13 +113,16 @@ export class SaveFormatError extends WordedError {
   }
 }
 
+/** The words for a save that a newer version of the game made. */
+export const NEWER_KEY = 'ui.load.error.newer';
+
 /** `save-format.md` § Load procedure step 1: refused if `formatVersion > supported`. */
 export class SaveVersionError extends WordedError {
   readonly found: number;
   readonly supported: number;
 
   constructor(found: number, supported: number) {
-    super(`this save needs a newer game version (save format ${found}, this build reads ${supported})`, 'ui.load.error.newer', { found, supported });
+    super(`this save needs a newer game version (save format ${found}, this build reads ${supported})`, NEWER_KEY);
     this.name = 'SaveVersionError';
     this.found = found;
     this.supported = supported;
@@ -136,6 +139,11 @@ export function orDamaged<T>(step: () => T): T {
     damaged.cause = error;
     throw damaged;
   }
+}
+
+/** Whether a save did not open for what it holds, and not for what it is or where it is kept. */
+export function isDamage(error: unknown): boolean {
+  return error instanceof WordedError && (error.key === 'ui.load.error.damaged' || error.key === 'ui.load.error.section');
 }
 
 /** The words of an error the Load screen or an import shows: a {@link WordedError}'s key, or the message of any other. */
@@ -522,7 +530,10 @@ export class SaveManager {
     const rows = await this.storage.all<StoredSave>('saves');
     return rows.map((row) => {
       const writtenAt = writtenAtOf(row.key, row.value);
-      return writtenAt === undefined ? { id: row.key, header: row.value.header } : { id: row.key, header: row.value.header, writtenAt };
+      const held = row.value.header;
+      // An autosave or a snapshot that was imported is the player's own save: it does not roll away.
+      const header: SaveHeader = row.key.startsWith('manual-') && (held.kind === 'auto' || held.kind === 'snapshot') ? { ...held, kind: 'manual' } : held;
+      return writtenAt === undefined ? { id: row.key, header } : { id: row.key, header, writtenAt };
     });
   }
 

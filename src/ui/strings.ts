@@ -363,10 +363,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.load.failed': 'Could not load that save: {reason}',
   // `persistence.md` § Failure handling: what is wrong with a save, as the Load screen and an import say it.
   'ui.load.error.not_a_save': 'this file is not a Deepholm save',
-  'ui.load.error.newer': 'this save needs a newer game version (save format {found}, this build reads {supported})',
+  'ui.load.error.newer': 'the save is from a newer version of the game. Load the page again to get it.',
   'ui.load.error.damaged': 'the save is damaged',
   'ui.load.error.section': 'the {section} section of the save is damaged or missing',
-  'ui.load.error.missing_content': 'the save needs content this game does not have: {ids}',
   'ui.load.error.no_store': 'this browser keeps no saves',
   'ui.load.unreadable_save': 'That save could not be read.',
   'ui.load.end.fell': 'fell in Year {year} (view only)',

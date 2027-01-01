@@ -74,9 +74,9 @@ describe('T-776 the app\'s words go through strings, and strings:check scans src
     }
     expect(errorWords(strings, thrown)).toBe('this file is not a Deepholm save');
     expect(errorWords(new Strings(withRows({ 'ui.load.error.not_a_save': 'no save in this file' })), thrown)).toBe('no save in this file');
-    expect(errorWords(strings, new SaveVersionError(3, 2))).toBe('this save needs a newer game version (save format 3, this build reads 2)');
+    expect(errorWords(strings, new SaveVersionError(3, 2))).toBe('the save is from a newer version of the game. Load the page again to get it.');
     expect(errorWords(strings, new SaveLoadError('items', 'section items is unreadable: x'))).toBe('the items section of the save is damaged or missing');
-    expect(errorWords(strings, new SaveLoadError('header', 'missing', ['wyvern', 'mithril']))).toBe('the save needs content this game does not have: wyvern, mithril');
+    expect(errorWords(strings, new SaveLoadError('header', 'missing', ['wyvern', 'mithril']))).toBe('the save is from a newer version of the game. Load the page again to get it.');
     // An error from elsewhere (the browser's storage) gives its own message.
     expect(errorWords(strings, new Error('QuotaExceededError'))).toBe('QuotaExceededError');
   });
