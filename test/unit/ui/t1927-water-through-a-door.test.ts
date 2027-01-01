@@ -53,6 +53,9 @@ describe('T-1927 water through a locked door', () => {
     const door = w.build('door', w.index(21, 20, Z - 3), 'granite');
     const gate = w.build('floodgate_building', w.index(23, 20, Z - 3), 'granite');
     expect(lines(w, door)).toContain('Water runs through it. A floodgate holds water.');
+    expect(lines(w, gate)).toContain('Granite · built · closed');
+    w.game.world.entities.add(gate, C.Building, { ...w.game.world.entities.get(gate, C.Building)!, toggled: true });
+    expect(lines(w, gate)).toContain('Granite · built · open');
     expect(lines(w, door)).not.toContain(GATE_LINE);
     expect(lines(w, gate)).toContain(GATE_LINE);
   });

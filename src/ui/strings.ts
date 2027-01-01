@@ -228,6 +228,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // 19 § Caged creatures: what it wears goes with it.
   'ui.trade.caged_with': '{cage} of {animal} with {artifact}',
   'ui.trade.nothing_here': 'Nothing of ours is at the depot. [m] sends goods there; they stay {days} days more.',
+  'ui.trade.nothing_here_held': 'Nothing of ours is at the depot. [m] sends goods there; they stay until the danger is over.',
   'ui.trade.nothing_here_last': 'Nothing of ours is at the depot, and they leave soon. [m] sends goods there.',
   'ui.trade.keys': '[Tab] side [+]/[-] qty [a] all [Enter] Offer [g] Gift [x] Done [Esc] Hide',
   // Lists in a line: "a, b and c" (`ui.list.and`), "a, b or c" (`ui.list.or`).
@@ -1813,6 +1814,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.undo.none_left': '{what}: nothing left to take back.',
   'ui.undo.marked_again': 'Marked again: {n|tile|tiles}.',
   'ui.undo.resized': '{name} is back to {n|tile|tiles}.',
+  'ui.undo.resized_part': '{name} is back to {n|tile|tiles}. {lost} more {lost|!is|!are} no longer free.',
   'ui.undo.room_made': 'The room is already made. Nothing is taken back.',
   'ui.status.no_goods': 'No goods in the selection to move.',
   'ui.status.click_creature': 'Click a creature to attack · [Esc] cancel',
@@ -1928,6 +1930,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.status.build_single': '{tool} is placed one at a time: [Enter] places it.',
   'ui.build.stock.caged': '{have|caged creature|caged creatures} in stock: {n} will wait',
   'ui.build.stock.short': '{have} {items} in stock: {n} will wait',
+  'ui.build.stock.short_named': '{have} {items} in stock, {named} ordered by name elsewhere: {n} will wait',
   'ui.build.stock.order': '[{key}] order {n}',
   'ui.build.stock.needs_workshop': 'build {workshop} to make them',
   'ui.build.stock.needs_workshop_item': 'build {workshop} to make {item}',

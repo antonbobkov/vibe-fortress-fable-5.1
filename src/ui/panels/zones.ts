@@ -102,6 +102,15 @@ export { PRESET_ORDER } from './stockpile-editor';
 
 const MEETING_OVERLAPS = ['hearth_hall', 'dining_hall'];
 
+/** Whether a tile may join a zone of the type: it qualifies, and no other zone holds it that may not share it. `except`: the zone itself. */
+export function zoneTileFree(b: BuildingsReader, type: string, i: TileIndex, except: EntityId = 0): boolean {
+  if (!b.zoneTileQualifies(type, i)) return false;
+  const other = b.zoneAt(i);
+  if (other === 0 || other === except) return true;
+  const otherType = b.zone(other)?.type ?? '';
+  return (type === 'meeting_area' && MEETING_OVERLAPS.includes(otherType)) || (otherType === 'meeting_area' && MEETING_OVERLAPS.includes(type));
+}
+
 /** A `[k]` accelerator inside a drawn action line, made clickable at its own cells as drawn. */
 function accelerator(s: Surface, col: number, row: number, width: number, text: string, key: string, run: () => void): void {
   const cell = keyCells(s, text, { width }).find((c) => c.key === key);
@@ -558,11 +567,7 @@ export class ZoneTool {
   /** Whether a tile may join a new zone of the tool's type: it qualifies and no other zone holds it. */
   tileOk(ctx: PanelContext, type: string, i: TileIndex, except: EntityId = 0): boolean {
     const b = buildings(ctx);
-    if (b === null || !b.zoneTileQualifies(type, i)) return false;
-    const other = b.zoneAt(i);
-    if (other === 0 || other === except) return true;
-    const otherType = b.zone(other)?.type ?? '';
-    return (type === 'meeting_area' && MEETING_OVERLAPS.includes(otherType)) || (otherType === 'meeting_area' && MEETING_OVERLAPS.includes(type));
+    return b !== null && zoneTileFree(b, type, i, except);
   }
 
   /**

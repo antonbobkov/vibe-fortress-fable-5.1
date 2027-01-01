@@ -365,6 +365,8 @@ export class BuildingStore {
    * `Building` is written, created or destroyed. Derived, never saved.
    */
   private typed: { readonly revision: number; readonly byType: Map<string, EntityId[]> } | null = null;
+  /** The planned buildings that name their piece or its material, kept as {@link typed} is ({@link unreadyInputs}). Derived, never saved. */
+  private named: { readonly revision: number; readonly sites: readonly Building[] } | null = null;
 
   /** The buildings of a type (its content id), every state, ascending (a fresh array). */
   byType(typeId: string): EntityId[] {
@@ -653,6 +655,21 @@ export class BuildingStore {
       if (typeof cage === 'number') out.push(cage);
     }
     return out;
+  }
+
+  /** § Placement 2: what the planned builds that wait for a tree to be felled, and have no job yet, name: a piece or a material. */
+  unreadyInputs(): readonly { readonly filter: ItemFilter; readonly count: number }[] {
+    const revision = this.host.entities.revision(C.Building);
+    if (this.named?.revision !== revision) {
+      const sites: Building[] = [];
+      for (const id of this.host.entities.with(C.Building)) {
+        const b = this.host.entities.get(id, C.Building);
+        if (b?.state === 'planned' && (typeof b.settings['pieceId'] === 'number' || ((b.settings['materialChoice'] as number | undefined) ?? 0) > 0)) sites.push(b);
+      }
+      this.named = { revision, sites };
+    }
+    return this.named.sites.filter((b) => this.treesStanding(b) > 0).flatMap((b) =>
+      this.inputsFor(this.row(b.type), b.footprint.length, (b.settings['materialChoice'] as number | undefined) ?? 0, isOfBlocks(b), this.chosenItem(b)) as unknown as { filter: ItemFilter; count: number }[]);
   }
 
   private inputsFor(row: BuildingRow, tiles: number, material: number, ofBlocks = false, chosen = 0): { filter: Record<string, unknown>; count: number }[] {
