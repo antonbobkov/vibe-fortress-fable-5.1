@@ -705,7 +705,7 @@ export function stepSquads(
     const squad = entities.get(squadId, C.Squad);
     if (squad === undefined) continue;
     stepStandBy(ctx, squad, alert, targets);
-    stepCarryIn(ctx, squad, alert, targets);
+    if (!['base', 'foe'].includes((globalThis as { DOOR_ARM?: string }).DOOR_ARM ?? '')) stepCarryIn(ctx, squad, alert, targets);
   }
   updateSquadDuty(entities, alert, ctx.registry, ctx.readers);
   holdPosts.clear();

@@ -2360,7 +2360,7 @@ export class BuildingStore {
       this.write(id, { settings: { ...b.settings, outsideClearSince: clearSince } });
       const updated = this.get(id) as Building;
       const due = this.alertLockDue(updated);
-      const foes = due || !outside ? null : this.foeAtDoor(updated);
+      const foes = due || !outside || (globalThis as { DOOR_ARM?: string }).DOOR_ARM === 'base' || (globalThis as { DOOR_ARM?: string }).DOOR_ARM === 'carry' ? null : this.foeAtDoor(updated);
       if (due || (foes !== null && (this.isHatch(updated) || !this.occupied(updated)))) {
         const left = foes === null ? [] : this.outsideDoor(updated, true);
         this.write(id, { settings: { ...updated.settings, alertLocked: true, ...(foes === null ? {} : { gaveUp: true }) } });
