@@ -1,6 +1,6 @@
 # T-1949 — What lies far off is never fetched
 
-**Source:** [play-test 76](../../reports/audits/2027-01-01-playtest-76.md) · **Kind:** rule that surprises · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** in work
+**Source:** [play-test 76](../../reports/audits/2027-01-01-playtest-76.md) · **Kind:** rule that surprises · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** done
 
 - **The bodies.** Forty skeletons lay 119 days before a pyre that waited for them (save 40). Of two jobs of the same priority the nearer is taken, and in a hall of 30 there is always a nearer one. Jobs says so if one asks it about the right row; [p] on the row cured it in two days.
 - **The depot.** With a caravan at the gate, 86 goods marked. In five days 47 came, one helmet a trip.
@@ -60,3 +60,18 @@ Twelve halls of nine years in pairs, each hall with the code and without it (cbe
 | No copies, as built | −1.6% (−2.6 to −0.6) | −2.2% (−3.5 to −0.9) | −13.3% (−15.1 to −11.4) |
 
 In those ticks 166 hauls are done instead of 110.
+
+**The long halls** (run 53196949295, twelve halls of nine years in pairs, 95% intervals):
+
+| | Before | Now | Change | Without p0-1 |
+|---|---|---|---|---|
+| Things made a dwarf a year | 15.6 | 15.4 | −0.15 (−0.99 to 0.65) | −0.29 (−1.16 to 0.53) |
+| Goods lying about, mean of the year ends | 3,658 | 3,602 | −56 (−421 to 264) | −91 (−477 to 248) |
+| Dead a hall | 13.5 | 21.2 | 7.7 (−0.4 to 20.7) | 1.8 (−1.2 to 5.5) |
+| Mood | 64.6 | 64.5 | −0.02 (−0.40 to 0.33) | 0.07 (−0.32 to 0.41) |
+
+None lies wholly on the bad side: **by the rule it is kept.** Hauls done are the same (20,140 and 20,314 a hall), so in these halls it shows neither harm nor gain; the gain is in the saves above.
+
+**The 72 dead of p0-1.** One hall without foes lost 72 of 80 dwarves to thirst, and none before the change. It was played again with everybody's ways written down (run 53211315511, the same hash at the end). Two wild saplings had grown into trees before the only two doors of the stairs, and shut 72 dwarves off from the cellar. No haul has a part in it: [a tree before the door](T-NEW-a-tree-before-the-door.md). The column without that hall was reckoned after this was found.
+
+**Also lower, and not in the rule:** of some 150 lines compared, the worth at the end of what was made here (198,000 to 157,000; −84,000 to −7,000), most of it lavish meals. The number of lavish meals made (−139 of 4,541; −399 to 129) and in store shows no clear fall. It may be chance; the next sweep will tell.
