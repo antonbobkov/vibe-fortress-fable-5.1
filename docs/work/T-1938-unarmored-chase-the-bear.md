@@ -25,3 +25,12 @@ two out already, so it never relied on them.
 - A test: the bear in sight of the post and busy with another, the two with no armor stay where they are; it turns on one of them, and he fights.
 - The beast arenas (bear, wolves, a pack) lose no more dwarves than before, with the interval.
 - A paired sweep shows no change in deaths by beasts.
+
+## Progress
+
+- **Built on `t-loose-ends`** (not in the spec yet): `combat/keep-post.ts`, one condition where a member takes a target. Who keeps the post leaves the beast his squad went for alone, until it goes for
+  him or for another who keeps the post, or he can strike it from where he stands. Any other foe he meets as before.
+- **Written down before the runs.** `t1916_beast_arena`, arms `chase` (he runs at it, as now) and `new`, 300 fights a row and arm, the same seeds. Four kinds: a bear, a crocodile, two wolves, a pack of
+  four; for each six squads of five at a post 6 to 11 tiles from the one attacked, two or three of them without the armor for it. What counts is all the dead of a fight, soldiers and workers.
+  The interval draws rows and, in each row, fights. **It goes in** if the change over all rows is not above +0.01 and the interval of no kind of beast lies wholly above 0.
+  Else the rule stays as it is, and the spec and the squad's page say so.
