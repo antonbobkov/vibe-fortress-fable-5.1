@@ -1005,8 +1005,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     if (event.type === 'SquadOrderIssued') {
       // § Behavior selection, step 5 (T-1599): a squad sent to kill at Calm chooses afresh, to eat and drink first or to set out on a watch of its own.
       const squad = ctx.world.entities.get(event['squadId'] as EntityId, C.Squad);
-      if (squad === undefined || ctx.world.fortress.alert !== 'calm' || squad.orders[0]?.kind !== 'kill' ||
-        (squad.orders.filter((o) => o.kind === 'kill').length !== 1 && squad.orders[0].unasked !== true)) return;
+      if (squad === undefined || ctx.world.fortress.alert !== 'calm' || squad.orders.filter((o) => o.kind === 'kill').length !== 1 || squad.orders[0]?.kind !== 'kill') return;
       for (const id of squad.members) {
         const brain = ctx.world.entities.get(id, C.Brain);
         if (brain === undefined || ctx.world.entities.get(id, C.Soldier)?.onDuty !== true) continue;
