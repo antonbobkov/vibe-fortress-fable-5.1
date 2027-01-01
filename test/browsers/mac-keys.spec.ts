@@ -84,6 +84,7 @@ test('the keys, the click and the pinch of a Mac', async () => {
     await expect.poll(() => call<string | null>(page, 'await h.settled(); return h.lastSaveId();'), { timeout: 30_000 }).toMatch(/^manual-/);
     out['store'] = await page.evaluate(async () => [await navigator.storage.persisted(), (await navigator.permissions.query({ name: 'persistent-storage' as PermissionName }).catch(() => null))?.state ?? null]);
     await page.goto(`${SITE}?display=graphics`);
+    await page.waitForFunction(() => (window as unknown as { __deepholm?: unknown }).__deepholm !== undefined);
     await expect.poll(() => screenOf(page), { timeout: 30_000 }).toBe('main_menu');
     await page.keyboard.press('l');
     await expect.poll(() => screenOf(page)).toBe('load');
