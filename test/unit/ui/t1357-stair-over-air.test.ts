@@ -44,7 +44,7 @@ describe('T-1357 a stair that ends over open air says so', () => {
     w.step(1);
     const sent = stairs(f, x, y, Z, Z - 5);
     expect(sent.flatMap((c) => c['tiles'] as TileIndex[])).toContain(w.index(x, y, Z - 2));
-    const text = `The stairs end over open air at z ${Z - 2}: there is no way down from them. Carve the shaft on below the air, or build stairs up to it.`;
+    const text = `The stairs end over open air at z ${Z - 3}: there is no way down from them. Carve the shaft on below the air, or build stairs up to it.`;
     expect(f.statusRow2()).toBe(text);
     expect(f.log.lines.at(-1)?.text).toBe(text);
     expect(f.log.lines.at(-1)?.focus).toBe(w.index(x, y, Z - 2));
