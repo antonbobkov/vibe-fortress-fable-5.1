@@ -356,7 +356,7 @@ export const LITERAL_ALLOWED = new Map([
     'a JSON section name may not carry a type: ${}', 'section ${} carries no element type', 'section ${} is not JSON',
     'section ${} is not a typed array', 'the section stream is truncated', 'section ${} is truncated',
     'not a Deepholm save: too short', 'not a Deepholm save: bad magic', 'the header is truncated', 'the header JSON is corrupt',
-    'the container says format ${} and the header says ${}', 'the body is truncated', 'failed to decompress save body: ${}',
+    'the container says format ${} and the header says ${}', 'the body is truncated', 'failed to decompress save body: ${}', 'the save cannot be read: ${}',
   ]],
   ['src/app/game-save.ts', [
     'SaveLoadError', 'the save has no ${} section', 'section ${} is unreadable: ${}',

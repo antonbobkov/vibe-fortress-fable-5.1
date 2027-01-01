@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { C, ItemFlag } from '@core/components';
-import { TICKS_PER_DAY } from '@core/constants';
+import { FLUID_WADE_LEVEL, TICKS_PER_DAY } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { JobBoard } from '@systems/jobs';
 import { JOB_HOLD_TICKS } from '@systems/jobs/constants';
@@ -102,6 +102,15 @@ describe('T-331 invariant 2: no job stays blocked unreachable for a day while a 
     board.unclaim(job, 'unreachable');
     w.game.world.calendar.setTick(w.tick + 2 * TICKS_PER_DAY);
     expect(names(w)).not.toContain('job.unreachable-with-path');
+  });
+
+  it('does not report a job whose every stand is under water: it waits for the water to go', () => {
+    const { w, board, job } = blockedDig();
+    for (const n of w.map.neighbors8(w.index(14, 10, Z))) w.setFluid(n, FLUID_WADE_LEVEL);
+    board.unclaim(job, 'unreachable');
+    names(w);
+    w.game.world.calendar.setTick(w.tick + 2 * TICKS_PER_DAY);
+    expect(names(w).filter((name) => name.startsWith('job.unreachable'))).toEqual([]);
   });
 });
 
