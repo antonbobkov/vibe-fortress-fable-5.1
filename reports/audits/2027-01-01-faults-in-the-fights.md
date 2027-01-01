@@ -41,6 +41,7 @@ By reading only:
 - **Who wins.** The player's own order comes before a hunt the squad began by itself. An alert calls that hunt off; hold keeps the squad home.
 - **A new station** set while the squad is out counts when it comes back.
 - **The ten days after a siege** hold back raids alone. Ambushes, thieves, bandits and the Deep are not touched. A save from before the rule has no such days and loads as it is.
+- **Healers and a foe who has just stepped out.** A medic on duty is not called to a patient while the foe counts as inside, so she may come up to an hour later. A wound that bleeds is not held up by it.
 - **A gathering whose beast dies first** keeps its place and its clock for the next kill in the queue. The rule says so.
 
 ## Seen, and not proven to be faults
@@ -52,6 +53,6 @@ By reading only:
 ## Not checked
 
 - **How fights go.** No forced ambushes, no sieges fought again and no sweep. The mends touch hunts, a squad that goes for a beast by itself, and words; none touches a fight with raiders. The usual sweep sends nobody at cave beasts and would not have shown them.
-- The healers and those who shelter under an alert, together with a foe who has just stepped out.
+- Those who shelter under an alert, together with a foe who has just stepped out.
 - The stop for an ambush: read, not played.
 - No old saves were loaded, and nothing was looked at in the browser.
