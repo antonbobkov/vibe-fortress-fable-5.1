@@ -1,13 +1,15 @@
 /**
  * T-1910 (play-test 71): the only iron door of the hall, made for the siege, was hung in a bedroom, and a wall of any material
- * took an iron bar. 14 § Placement 2, Any material: a build that names no material takes the common stuff first, the nearest of
- * it, then the dearer by its worth, and metal last; and what a build that names its material waits for is left to it.
+ * took an iron bar. 14 § Placement 2, Any material: a finished piece is the common stuff first, the nearest of it, then the
+ * dearer by its worth, and metal last; and one that another build waits for by name is left to it. Of stone, logs, blocks and
+ * bars a build takes the nearest, but metal only when there is nothing else within a reasonable way.
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { TileKind } from '@core/map3d';
 import type { BuildingsReader } from '@systems/buildings';
-import { cheapestFirst, materialRank, takesAnyMaterial } from '@systems/buildings/any-material';
+import { anySearches, materialRank, takesAnyMaterial } from '@systems/buildings/any-material';
+import { ANY_SPARE_METAL_WAY } from '@systems/buildings/constants';
 import type { ItemsReader } from '@systems/items';
 import type { ItemFilter } from '@systems/items/search';
 import type { JobsReader } from '@systems/jobs';
@@ -66,7 +68,23 @@ describe('T-1910 a build of any material', () => {
     expect(g.built(g.buildings.at(tiles[0]!))).toBe('pine');
   });
 
-  it('a wall takes stone from afar before the iron bar at hand; of stone and wood alike the nearest', () => {
+  it('a wall takes the iron bar at hand when the stone is farther than a reasonable way', () => {
+    const g = ground('t1910-far');
+    g.w.spawnItem('bar', 'iron', g.w.index(61, 21, Z));
+    g.w.spawnItem('raw_stone', 'granite', g.w.index(60 - ANY_SPARE_METAL_WAY - 3, 20, Z));
+    expect(g.built(g.place('wall', g.w.index(60, 20, Z)))).toBe('iron');
+    g.w.spawnItem('bar', 'iron', g.w.index(51, 21, Z));
+    expect(g.built(g.place('wall', g.w.index(50, 20, Z)))).toBe('granite');
+  });
+
+  it('a wall takes the nearest log, dear or not, as ever', () => {
+    const g = ground('t1910-log');
+    g.w.spawnItem('log', 'ironwood', g.w.index(24, 21, Z));
+    g.w.spawnItem('log', 'pine', g.w.index(20, 21, Z));
+    expect(g.built(g.place('wall', g.w.index(26, 20, Z)))).toBe('ironwood');
+  });
+
+  it('a wall takes stone from some way off before the iron bar at hand; of stone and wood alike the nearest', () => {
     const g = ground('t1910-wall');
     g.w.spawnItem('bar', 'iron', g.w.index(24, 21, Z));
     g.w.spawnItem('raw_stone', 'marble', g.w.index(10, 10, Z));
@@ -130,11 +148,19 @@ describe('T-1910 the order of the searches', () => {
     const stock = (ids: string[]) => ({ availableByMaterial: () => new Map(ids.map((id) => [m(id), 1])) });
     const filter: ItemFilter = { types: [type('door')] };
     // A hall with nothing dear asks what it always asked.
-    expect(cheapestFirst(registry, stock(['pine', 'granite']), filter)).toEqual([filter]);
-    const asks = cheapestFirst(registry, stock(['pine', 'iron', 'yew']), filter);
+    expect(anySearches(registry, stock(['pine', 'granite']), filter)).toEqual([{ filter }]);
+    const asks = anySearches(registry, stock(['pine', 'iron', 'yew']), filter).map((s) => s.filter);
     expect(asks).toHaveLength(3);
     expect(asks[0]!.excludeMaterialIds).toEqual(expect.arrayContaining([m('yew'), m('iron')]));
     expect(asks[1]!.excludeMaterialIds).not.toContain(m('yew'));
     expect(asks[2]).toBe(filter);
+    // Of raw stuff only metal is passed by, and not for any way.
+    const raw: ItemFilter = { types: [type('log'), type('bar')] };
+    expect(anySearches(registry, stock(['pine', 'yew']), raw)).toEqual([{ filter: raw }]);
+    const [first, last] = anySearches(registry, stock(['pine', 'iron', 'yew']), raw);
+    expect(first).toMatchObject({ within: ANY_SPARE_METAL_WAY });
+    expect(first!.filter.excludeMaterialIds).toContain(m('iron'));
+    expect(first!.filter.excludeMaterialIds).not.toContain(m('yew'));
+    expect(last).toEqual({ filter: raw });
   });
 });
