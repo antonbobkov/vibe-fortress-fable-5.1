@@ -55,8 +55,7 @@ jobs:
       - name: npm test, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
         env:
           DEEPHOLM_TEST_ORDER: ${{ inputs.order }}
-        # Four test processes on the runner's four threads: Vitest itself has little to do beside them, and would leave one idle for it.
-        run: npx vitest run --shard=${{ matrix.shard }}/${{ strategy.job-total }} --maxWorkers=4 2>&1 | tee unit-${{ matrix.shard }}.log; exit ${PIPESTATUS[0]}
+        run: npx vitest run --shard=${{ matrix.shard }}/${{ strategy.job-total }} 2>&1 | tee unit-${{ matrix.shard }}.log; exit ${PIPESTATUS[0]}
         shell: bash
       - if: always()
         uses: actions/upload-artifact@v4
