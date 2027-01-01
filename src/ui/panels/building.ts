@@ -797,6 +797,9 @@ export class BuildingPanel {
         out.push({ id: `mode:${mode}`, text: `${mode === current ? '●' : '○'} ${s.get(`ui.building.mode.${mode}`)}`, run: () => void this.setMode(ctx, mode), help: s.get(`ui.building.mode_help.${tags.includes('hatch') && mode === 'open' ? 'hatch_open' : mode}`) });
       }
     }
+    // 04 § Player-facing behavior: a door holds no water, and how long an open gate makes a field and not a lake.
+    if (tags.includes('door')) out.push({ id: 'door_water', text: s.get('ui.building.door_water'), tone: 'dim' });
+    if (tags.includes('floodgate')) out.push({ id: 'gate_water', text: s.get('ui.building.gate_water'), tone: 'dim' });
     if (tags.includes('lever')) {
       out.push({ id: 'lever', text: s.get('ui.building.lever_state', { state: s.get(`ui.building.state.${view.toggled ? 'on' : 'off'}`) }) });
       out.push({ id: 'pull', text: key('y', s.get('ui.building.pull_caption')), key: 'y', run: () => void this.pull(ctx), help: s.get('ui.building.pull_help') });

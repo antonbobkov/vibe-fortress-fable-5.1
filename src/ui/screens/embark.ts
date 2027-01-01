@@ -31,12 +31,13 @@ import {
   type EmbarkPresetRow,
 } from '@systems/embark';
 import { DRAFT_ROWS, TestingDraft, testingStep } from './embark-testing';
-import { applyLoadout, loadoutOf, loadoutTotal, type LoadoutResult, type SavedLoadout } from '@systems/embark';
+import { applyLoadout, lacksMaterial, loadoutOf, loadoutTotal, type LoadoutResult, type SavedLoadout, type SiteSignature } from '@systems/embark';
 import { bringsOf, startingWorkshops } from '@systems/workshops';
 import { CRAFT_KNOWN_LEVEL } from '@systems/workshops/constants';
 import { EMBARK_DEFAULT_PRESET, EMBARK_HINT_SECONDS, EMBARK_PRESET_SPACING, EMBARK_PRESETS_WIDTH, EMBARK_REPEAT_FIRST_MS, EMBARK_REPEAT_MS, EMBARK_WHEEL_ROWS, UI_NORMAL_SPACING, UI_COMPACT_SPACING } from '../constants';
 import type { KeyContext, Keymap } from '../keymap';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
+import { scarceText } from '../site-words';
 import type { Strings } from '../strings';
 import type { Rect } from '@render/cellbuffer';
 import type { Surface } from '../surface';
@@ -207,6 +208,8 @@ export interface EmbarkRegion {
   readonly name: string;
   readonly peril: number;
   readonly tempC: number;
+  /** What the site has and lacks: the supplies page says what is scarce there. */
+  readonly signature?: SiteSignature;
 }
 
 type Focus = 'party' | 'skills' | 'items' | 'name' | 'rename' | 'filter';
@@ -1068,6 +1071,18 @@ export class EmbarkScreen implements Screen {
     for (const text of wrapText(starts, cols - 2, 5)) line(text, 2, t.dim);
   }
 
+  /** 02 § What a site has and lacks: whether the site lacks what a supply line is made of. */
+  private scarce(entry: CatalogRow): boolean {
+    const { signature } = this.region;
+    return signature !== undefined && entry.material !== undefined && lacksMaterial(signature, this.registry, this.registry.table('materials').index(entry.material));
+  }
+
+  /** The site's "Scarce here" line, where the wagon can bring something that is on it; else ''. */
+  private scarceLine(): string {
+    const { signature } = this.region;
+    return signature !== undefined && this.catalog.some((entry) => this.scarce(entry)) ? scarceText(this.strings, this.registry, signature) : '';
+  }
+
   private drawCatalog(surface: Surface, top: number, height: number): void {
     const s = this.strings;
     const t = surface.theme;
@@ -1101,6 +1116,9 @@ export class EmbarkScreen implements Screen {
         c += n;
       });
       row += 1;
+      // 02 § What a site has and lacks: what the land will not give, over the goods to bring.
+      const scarce = this.scarceLine();
+      if (scarce !== '') for (const text of wrapText(scarce, surface.cols - 2, 2)) { label(surface, 1, row, text, { keys: false }); row += 1; }
     }
     const rows = this.rows();
     const mixed = this.mixed();
@@ -1161,7 +1179,8 @@ export class EmbarkScreen implements Screen {
       if (mixed) label(surface, field + w + 10, y, this.categoryName(entry.category), { fg: off ?? t.dim, width: Math.max(1, surface.cols - (field + w + 11)) });
       // A line at its most says so beside it (T-1735).
       const at = field + w + (mixed ? SUPPLY_FULL_MIXED : 10);
-      if (!this.testing && count > 0 && count >= entry.max) label(surface, at, y, s.get('ui.embark.supply_full', { max: entry.max }), { fg: t.dim, width: Math.max(1, surface.cols - at - 1) });
+      const notes = [this.scarce(entry) ? s.get('ui.embark.supply_scarce') : '', !this.testing && count > 0 && count >= entry.max ? s.get('ui.embark.supply_full', { max: entry.max }) : ''].filter((note) => note !== '');
+      if (notes.length > 0) label(surface, at, y, notes.join(' · '), { fg: t.dim, width: Math.max(1, surface.cols - at - 1) });
     }
     // More lines than the window holds: the bar at the edge says so (T-1583).
     if (rows.length > shown) scrollTrack(surface, { col: surface.cols - 1, row, cols: 1, rows: shown * perLine }, rows.length, shown, this.items);

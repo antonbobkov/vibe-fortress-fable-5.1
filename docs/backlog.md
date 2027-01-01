@@ -33,11 +33,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1922 | [An errand whose way leads past a foe is begun again and again](work/T-1922-an-errand-whose-way-leads-past-a-foe.md) | [errands dropped](../reports/audits/2026-12-31-errands-begun-and-dropped.md) | — | open |
 | T-1923 | [A soldier on duty walks to and fro when the fight he goes to comes and goes](work/T-1923-a-soldier-sent-to-and-fro.md) | [errands dropped](../reports/audits/2026-12-31-errands-begun-and-dropped.md) | — | open |
 | T-1924 | [A walk begun half way turns round and comes back](work/T-1924-back-and-forth-in-one-chunk.md) | [T-1918](archive/tasks/T-1918-six-hours-for-one-who-eats.md) | — | open |
-| T-1925 | [What a dry land lives on is not said](work/T-1925-what-a-dry-land-lives-on.md) | reports/audits/2026-12-31-playtest-73.md | — | open |
-| T-1926 | [A dig plan cannot be seen on dark ground](work/T-1926-dig-plan-on-black.md) | reports/audits/2026-12-31-playtest-73.md | — | open |
-| T-1927 | [Water runs through a locked door, and nothing says so](work/T-1927-water-through-a-locked-door.md) | reports/audits/2026-12-31-playtest-73.md | — | open |
-| T-1928 | [Cutting a way down a cave is work in the dark](work/T-1928-the-way-down-a-cave.md) | reports/audits/2026-12-31-playtest-73.md | — | open |
-| T-1929 | [A click on the depot opens everything but the depot](work/T-1929-a-click-on-the-depot.md) | reports/audits/2026-12-31-playtest-73.md | — | open |
+| T-1926 | [A dig plan cannot be seen on dark ground](work/T-1926-dig-plan-on-black.md) | [play-test 73](../reports/audits/2026-12-31-playtest-73.md) | — | open |
 | T-1930 | [After a raid got in, work stays "out of reach" though there is a way](work/T-1930-work-out-of-reach-after-a-raid.md) | the long halls, run 53082602539 | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

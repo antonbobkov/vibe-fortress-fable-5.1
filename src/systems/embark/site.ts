@@ -31,6 +31,9 @@ import { DAY_CURVE_C } from '@systems/weather/constants';
 import { siteSignature, siteSoilMaterials, type SiteSignature } from './signatures';
 import type { LocalMapSpec } from './spec';
 
+/** A site has few trees when about fewer than this many stand on it (`hint_dry_land`): a desert has some forty, a tundra eighty, a steppe two hundred. */
+const FEW_TREES = 100;
+
 export type TemperatureBand = 'frozen' | 'cold' | 'temperate' | 'warm' | 'hot';
 
 /** What a site has and lacks. Ids are content ids; the screen names them. */
@@ -73,6 +76,8 @@ export interface SiteSummary {
     readonly meanC: number;
     readonly summerC: number;
     readonly winterC: number;
+    /** The mean of a summer's day is over what every crop a dwarf can sow in the open in summer stands (07 § Growth), so none of them grows. */
+    readonly summerTooHot: boolean;
     /** `frostmarrow`: spring and autumn take winter's values. */
     readonly longWinter: boolean;
     /**
@@ -108,6 +113,9 @@ interface BiomeRow {
 interface PlantRow {
   readonly id: string;
   readonly kind: string;
+  readonly seasons?: readonly number[];
+  readonly maxC?: number;
+  readonly tags?: readonly string[];
   readonly biomes?: readonly { readonly biome: string; readonly weight: number }[];
   readonly convert?: {
     readonly tiles: readonly { readonly tile: string; readonly permille: number }[];
@@ -191,6 +199,30 @@ export function siteFrostbite(spec: LocalMapSpec, registry: Registry): SiteSumma
   const biome = registry.table<BiomeRow>('biomes').byId(spec.biome);
   if (biome === undefined) throw new RangeError(`siteFrostbite: unknown biome ${spec.biome}`);
   return frostbiteOf(siteClimate(spec, biome));
+}
+
+/** Whether a season's mean is over the most that each crop of the open field sown in that season stands; a crop of ash soil alone (wyrmtongue) is no field's. */
+function tooHotForCrops(registry: Registry, season: number, meanC: number): boolean {
+  const plants = registry.table<PlantRow>('plants');
+  return plants.ids().every((id) => {
+    const p = plants.byId(id) as PlantRow;
+    return p.kind !== 'crop' || p.seasons?.includes(season) !== true || p.tags?.includes('ash') === true || meanC > (p.maxC ?? Infinity);
+  });
+}
+
+/** The land's tiles of a site's surface. 03 stage 2c: the sea and its bare shore take a band off each edge they lie along. */
+function landTiles(spec: LocalMapSpec): number {
+  const coast = seaEdgesOfSpec(spec);
+  const across = (a: Edge, b: Edge): number => (coast.includes(a) ? SEA_BAND + SEA_BEACH : 0) + (coast.includes(b) ? SEA_BAND + SEA_BEACH : 0);
+  return Math.max(0, LOCAL_MAP_W - across('w', 'e')) * Math.max(0, LOCAL_MAP_H - across('n', 's'));
+}
+
+/** Whether few trees grow on a site: none, or about fewer than `FEW_TREES` (the summary's estimate). */
+export function siteFewTrees(spec: LocalMapSpec, registry: Registry): boolean {
+  const biome = registry.table<BiomeRow>('biomes').byId(spec.biome);
+  if (biome === undefined) return false;
+  const e = essentialsOf(spec, registry, biome);
+  return e.treeSpecies.length === 0 || Math.round((e.treeDensity * landTiles(spec)) / FIXED_SCALE) < FEW_TREES;
 }
 
 /** `01` § Biomes, the temperature bands. */
@@ -371,10 +403,7 @@ export function siteLacks(spec: LocalMapSpec, registry: Registry): SiteSummary['
 export function siteSummary(spec: LocalMapSpec, registry: Registry): SiteSummary {
   const biome = registry.table<BiomeRow>('biomes').byId(spec.biome);
   if (biome === undefined) throw new RangeError(`siteSummary: unknown biome ${spec.biome}`);
-  // 03 stage 2c: the sea and its bare shore take a band off each edge they lie along.
-  const coast = seaEdgesOfSpec(spec);
-  const across = (a: Edge, b: Edge): number => (coast.includes(a) ? SEA_BAND + SEA_BEACH : 0) + (coast.includes(b) ? SEA_BAND + SEA_BEACH : 0);
-  const tiles = Math.max(0, LOCAL_MAP_W - across('w', 'e')) * Math.max(0, LOCAL_MAP_H - across('n', 's'));
+  const tiles = landTiles(spec);
   const glass = spec.traits.includes('glasslands');
   const serene = spec.traits.includes('serene_vale');
   const essentials = essentialsOf(spec, registry, biome);
@@ -482,6 +511,7 @@ export function siteSummary(spec: LocalMapSpec, registry: Registry): SiteSummary
       meanC: climate.tempC,
       summerC,
       winterC,
+      summerTooHot: tooHotForCrops(registry, SUMMER, summerC),
       longWinter: spec.traits.includes('frostmarrow'),
       frostbite,
     },

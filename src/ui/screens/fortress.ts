@@ -95,6 +95,7 @@ import { drawPastureChoice, moveAllGrazers, PastureChoice, pastureFootText, past
 import type { ItemFilter, ItemsReader } from '@systems/items';
 import { drawLogPanel, drawLogStrip, filterLines, LogView, matchLines, type LogFilter } from '../panels/log';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
+import { stairColumn } from '../stair-column';
 import { markHoverPicture, markStatusRow1, speedText, statusDate, statusFields, statusRight, statusRow1, statusFieldSpacing, statusPanelStrip, statusShort, type Speed } from '../status';
 import { NotificationFeed } from '../graphical/feed';
 import { RaidBanner, type BannerScene } from '../graphical/banner';
@@ -2317,11 +2318,18 @@ export class FortressScreen implements Screen {
         const d = boxLevels(a, b);
         // 11 § Concepts: the priority says which end of the scale it is at, "2 (urgent)".
         const priority = priorityWithWord(s, this.tool.priority);
-        return this.boxBesideWater(d > 1 ? s.get('ui.status.drag_box', { tool: name, w, h, d, n: w * h * d, priority })
+        const box = this.boxBesideWater(d > 1 ? s.get('ui.status.drag_box', { tool: name, w, h, d, n: w * h * d, priority })
           : s.get('ui.status.drag', { tool: name, w, h, n: w * h, priority }), a, b);
+        const shaft = w * h === 1 ? this.stairsEndInAir(a, b) : '';
+        return shaft === '' ? box : `${shaft} · ${box}`;
       }
       if (this.tool.kind === 'traffic') return s.get('ui.status.tool_mode', { tool: name, mode: s.get(`ui.tool.traffic.${this.tool.traffic}`) });
       const text = s.get('ui.status.tool', { tool: name, priority: priorityWithWord(s, this.tool.priority) });
+      // 24 § Input model, The way down: what lies under the tile the stairs would start on.
+      const from = this.tool.kind === 'stairs' && !this.tool.clearing ? this.aimPoint() : null;
+      const column = from === null || !this.host.readers.map.inBounds(from.x, from.y, from.z) ? ''
+        : [stairColumn(this.host.readers.map, this.host.registry, s, from.x, from.y, from.z), this.stairsEndInAir(from, from)].filter((part) => part !== '').join(' ');
+      if (column !== '') return `${column} · ${text}`;
       // 24 § Input model, Powder past a fire: said of the tile under the pointer, where a charge can be laid.
       const p = this.tool.kind === 'blast' ? this.aimPoint() : null;
       const at = p === null ? undefined : this.chargeTile(p);
@@ -2359,6 +2367,14 @@ export class FortressScreen implements Screen {
       return strip === '' ? line : `${line}  ${strip}`;
     }
     return statusPanelStrip(s, cols);
+  }
+
+  /** 24 § Input model, The way down: where the shaft from one corner to the other would end over open air, said before the click; '' when it would not. */
+  private stairsEndInAir(a: TilePoint, b: TilePoint): string {
+    const map = this.host.readers.map;
+    if (this.tool.kind !== 'stairs' || this.tool.clearing) return '';
+    const over = stairOverAir(map, this.tool.plan({ map, precondition: (i, kind) => this.host.precondition(i, kind) }, a, b).commands);
+    return over < 0 ? '' : this.strings.get('ui.status.stairs_here_over_air', { z: map.unpack(over).z - 1 });
   }
 
   /**
@@ -3156,9 +3172,9 @@ export class FortressScreen implements Screen {
   }
 
   /**
-   * A left click with no tool and no panel picking (24 § Inspection, the click ladder): the creature
-   * the map shows there, else the loose item, else the tile list for a crowd, else the building's
-   * panel, else the zone's inspector, else the bare tile. A second click on the tile whose one
+   * A left click with no tool and no panel picking (24 § Inspection, the click ladder): a trade depot,
+   * whoever stands on it, else the creature the map shows there, else the loose item, else the tile
+   * list for a crowd, else the building's panel, else the zone's inspector, else the bare tile. A second click on the tile whose one
    * creature or one item is open lists the tile.
    */
   private clickLook(at: TilePoint, onPress = false): void {
@@ -4126,7 +4142,7 @@ export class FortressScreen implements Screen {
     // 24 § Input model: a stair that ends over open air has no way on down, and says so after the count.
     const overAir = this.tool.kind === 'stairs' && !this.tool.clearing ? stairOverAir(map, commands) : -1;
     if (overAir >= 0) {
-      const text = this.strings.get('ui.status.stairs_over_air', { z: map.unpack(overAir).z });
+      const text = this.strings.get('ui.status.stairs_over_air', { z: map.unpack(overAir).z - 1 });
       this.notice(said === null ? text : `${said} ${text}`);
       this.log.append('note', text, this.host.readers.calendar.tick, overAir);
     }

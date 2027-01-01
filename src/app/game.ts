@@ -2229,7 +2229,7 @@ export class Game {
       new EmbarkScreen(
         this.registry,
         world.seed,
-        { name: region.name, peril: region.peril, tempC: region.tempC },
+        { name: region.name, peril: region.peril, tempC: region.tempC, signature: siteSignature(localMapSpec(world, regionId, this.registry), this.registry) },
         {
           embark: (session) => void this.embarkRegion(world, regionId, { session }),
           back: () => this.popScreen(),

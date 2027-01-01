@@ -23,7 +23,7 @@ import type { KeyPress } from '@platform/input';
 import type { WorldMapCompositor, WorldPictureFrame, WorldPictureTarget } from '@render/world-map';
 import { WORLD_RIVER_KEY, WORLD_RUIN_KEY, worldBiomeKey, worldHomeKey } from '@render/sprites/world-keys';
 import type { RoostCount } from '@systems/terrain/generate/roost-survey';
-import { localMapSpec, SIGNATURE_LIKELY, siteFrostbite, siteLacks, siteSummary, type LocalMapSpec, type SiteSummary } from '@systems/embark';
+import { localMapSpec, siteFrostbite, siteLacks, siteSummary, type LocalMapSpec, type SiteSummary } from '@systems/embark';
 import { CIVS, hasLandRoute, matchesFilter, type RegionFilter, type RegionRecord, type WorldMap } from '@systems/worldgen';
 import { COMES_LABEL_COLS, FRONT_WIDE_COLS, FRONT_WIDE_ROWS, SITE_LABEL_COLS, SITE_LIST_NAMES, SITE_SURVEY_REST_MS, START_SITE_EASY_BIOMES, START_SITE_HARD_BIOMES, START_SITE_PERIL_MAX, START_SITE_REACH_DIVISOR } from '../constants';
 import { beastAimText, beastName, regionBeasts } from '../beast-lines';
@@ -33,6 +33,7 @@ import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { bar, button, label, list, separator, type ListState } from '../widgets';
 import { chainText, listText, wrapHang, wrapText } from '../messages';
+import { goodsText, scarceText } from '../site-words';
 import { creatureIcon, drawIcon } from '../panels/building';
 import { firstRaidYear } from '../raid-lines';
 import { sortByWords } from '../words-order';
@@ -517,6 +518,7 @@ export class WorldMapScreen implements Screen, ScreenPictures {
       [
         s.get('ui.site.climate'),
         s.get('ui.site.climate_value', { band: s.get(`ui.site.band.${c.band}`), mean: c.meanC, summer: c.summerC, winter: c.winterC }) +
+          (c.summerTooHot ? s.get('ui.site.summer_too_hot') : '') +
           (c.longWinter ? s.get('ui.site.long_winter') : '') +
           (c.frostbite !== null && !c.frostbite.arrival
             ? s.get('ui.site.frostbite_later', { season: s.get(`ui.season.${SEASON_WORDS[c.frostbite.season] ?? 'winter'}`).toLowerCase(), c: c.frostbite.nightC })
@@ -576,14 +578,9 @@ export class WorldMapScreen implements Screen, ScreenPictures {
    */
   signatureRows(site: SiteSummary): [string, string] {
     const s = this.strings;
-    const name = (good: string): string => {
-      const word = s.has(`ui.site.good.${good}`) ? s.get(`ui.site.good.${good}`) : (this.materialNames.get(good) ?? good);
-      return SIGNATURE_LIKELY.includes(good) ? s.get('ui.site.likely', { good: word }) : word;
-    };
-    const list = (goods: readonly string[]): string => (goods.length > 0 ? goods.map(name).join(', ') : s.get('ui.site.none'));
     return [
-      s.get('ui.site.has', { list: list(site.signature.has) }),
-      s.get('ui.site.scarce', { list: list(site.signature.lacks) }),
+      s.get('ui.site.has', { list: goodsText(s, this.registry, site.signature.has) }),
+      scarceText(s, this.registry, site.signature),
     ];
   }
 
@@ -767,6 +764,21 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     return rows;
   }
 
+  /**
+   * The filter's "only this land": the map keeps the land under the list's cursor alone; on a land that is
+   * alone already, every land again. False on a row that is no land.
+   */
+  onlyLand(): boolean {
+    const land = this.biomes[this.filterList.selected];
+    if (land === undefined) return false;
+    this.filter.excludedBiomes = this.landAlone(land.id) ? [] : this.biomes.map((b) => b.id).filter((id) => id !== land.id).sort();
+    return true;
+  }
+
+  private landAlone(id: string): boolean {
+    return this.filter.excludedBiomes.length === this.biomes.length - 1 && !this.filter.excludedBiomes.includes(id);
+  }
+
   private drawFilter(surface: Surface, panel: { col: number; row: number; cols: number; rows: number }): void {
     const s = this.strings;
     label(surface, panel.col + 1, panel.row, s.get('ui.worldmap.filter_title'), { fg: surface.theme.key });
@@ -794,7 +806,9 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     if (surface.mode === 'graphics') this.markFilter(surface, panel.col + 1, panel.row + 2, height, rows.length);
     separator(surface, panel.col + 1, panel.row + 2 + height, panel.cols - 2);
     label(surface, panel.col + 1, panel.row + 3 + height, s.get('ui.worldmap.filter_help'));
-    button(surface, panel.col + 1, panel.row + 4 + height, 'f', s.get('ui.worldmap.close'), () => this.toggle('filter'));
+    const closing = button(surface, panel.col + 1, panel.row + 4 + height, 'f', s.get('ui.worldmap.close'), () => this.toggle('filter'));
+    const land = this.biomes[this.filterList.selected];
+    if (land !== undefined) button(surface, panel.col + 1 + closing + 2, panel.row + 4 + height, 'o', s.get(this.landAlone(land.id) ? 'ui.worldmap.filter_all' : 'ui.worldmap.filter_only'), () => void this.onlyLand());
   }
 
   /** A range row's `[-]` and `[+]`: a click steps its bound down or up a point and selects the row. */
@@ -904,6 +918,10 @@ export class WorldMapScreen implements Screen, ScreenPictures {
       const own = this.keymap.resolve('world_map', press);
       if (own?.id === 'adjust') {
         rows[this.filterList.selected]?.adjust(Number(own.arg) < 0 ? -1 : 1);
+        return true;
+      }
+      if (own?.id === 'only_land') {
+        this.onlyLand();
         return true;
       }
       if (press.key === 'Esc') {
