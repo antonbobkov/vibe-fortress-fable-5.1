@@ -111,6 +111,7 @@ export class MagicSystem extends BaseSystem<MagicStateV1> implements MagicHost, 
     ctx.register.announcement('StoneSet', { severity: 'note', stringKey: 'announce.stone_set.plain', oneOf: { field: 'tier', values: [0, 1, 2, 3, 4] } });
     ctx.register.announcement('StoneSet', { severity: 'note', stringKey: 'announce.stone_set', oneOf: { field: 'tier', values: [5] } });
     ctx.register.announcement('RuneSpent', { severity: 'note', stringKey: 'announce.rune_spent' });
+    ctx.register.announcement('PutToFlight', { severity: 'alert', stringKey: 'announce.put_to_flight' });
     ctx.register.announcement('SpellCast', { severity: 'alert', stringKey: 'announce.firebloom_burned', oneOf: { field: 'burned', values: [true] } });
     // § Hexers, The bone-caller: a dwarf raised and a caller's first raising are alerts.
     ctx.register.announcement('Raised', { severity: 'alert', stringKey: 'announce.raised.dwarf', atLeast: { field: 'dwarfId', value: 1 } });

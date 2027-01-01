@@ -107,7 +107,7 @@ export const LOG_CROWDS: readonly string[] = Object.freeze([
   'announce.patient_admitted', 'announce.dwarf_unconscious', 'announce.limb_lost', 'announce.no_dressing',
   'announce.dressing_promised', 'announce.dressing_held', 'announce.dressing_shut_out', 'announce.dressing_out_of_reach',
   'announce.dressing_shut_out.depot', 'announce.dressing_out_of_reach.depot',
-  'announce.sulk.day_off', 'announce.sulk.argue', 'announce.sulk.weep',
+  'announce.put_to_flight', 'announce.sulk.day_off', 'announce.sulk.argue', 'announce.sulk.weep',
 ]);
 
 /** The line of a fight names at most this many kinds on a side and counts the others. */

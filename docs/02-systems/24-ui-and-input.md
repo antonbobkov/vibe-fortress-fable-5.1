@@ -643,7 +643,7 @@ This entire document.
 | `DIRE_LEAST` | 3 | At least so many dying, or all of a smaller hall (*unmeasured*) |
 | `DIRE_MOST` | 10 | And so many are several in a hall of any size (*unmeasured*) |
 | `DIRE_SPELL_DAYS` | 3 | Days with nobody dying of the need after which its spell is over, and the next may stop the game again (*unmeasured*) |
-| `LOG_CROWDS` | `announce.patient_admitted`, `announce.dwarf_unconscious`, `announce.limb_lost`, `announce.no_dressing`, `announce.dressing_promised`, `announce.dressing_held`, `announce.dressing_shut_out`, `announce.dressing_out_of_reach`, these two with `.depot`, `announce.sulk.day_off`, `announce.sulk.argue`, `announce.sulk.weep` | The news of dwarves that is one line a day (§ Announcements and the log, A day's wounded) |
+| `LOG_CROWDS` | `announce.patient_admitted`, `announce.dwarf_unconscious`, `announce.limb_lost`, `announce.no_dressing`, `announce.dressing_promised`, `announce.dressing_held`, `announce.dressing_shut_out`, `announce.dressing_out_of_reach`, these two with `.depot`, `announce.put_to_flight`, `announce.sulk.day_off`, `announce.sulk.argue`, `announce.sulk.weep` | The news of dwarves that is one line a day (§ Announcements and the log, A day's wounded) |
 | `LOG_FIGHT_KINDS` | 3 | Most kinds the engagement line names on a side; past one more the rest are "14 others" (*unmeasured*) |
 | `LOG_BLEEDING_NAMES` | 3 | Most bleeding animals the day's `NoDressing` line names one by one; more are counted (*unmeasured*) |
 | `WEALTH_FELL_DAYS` | 7 | The last days of winter in which the log tells that the hall's wealth fell below the mark spring's newcomers ask (21 § Player-facing behavior) (*unmeasured*) |

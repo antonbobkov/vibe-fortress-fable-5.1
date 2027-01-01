@@ -1606,6 +1606,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.tale.doing.taken': 'bound and dragged off',
   'ui.tale.doing.carrying': 'carrying {who}',
   'ui.tale.doing.dead': 'dead',
+  'ui.tale.doing.dread': 'running in dread',
   'ui.tale.doing.standing': 'on {his} feet',
   'ui.tale.doing.gone': 'on the way home',
   'ui.tale.doing.caged': 'in their cage',
@@ -5815,6 +5816,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.legendary.dodge': '{dwarf} is as hard to hit as a dwarf can be.',
   'announce.legendary.armor_use': '{dwarf} wears armor as well as a dwarf can.',
   // 17 Health announcements
+  'announce.put_to_flight': '{dwarf} runs in dread from {foe}.',
+  'announce.put_to_flight.many': '{count} dwarves run in dread from {foe}: {names}.',
   'announce.patient_admitted': '{dwarf} is wounded and needs care.',
   'announce.patient_admitted.many': '{count} dwarves are wounded and need care: {names}.',
   // 17 § Player-facing behavior, a bed too far off.

@@ -703,6 +703,8 @@ export class AnnouncementLog {
       const zone = event.type !== 'TunnelHeard' && typeof into === 'number' && into >= 0 && readers.has('14') ? readers.of<BuildingsReader>('14').zoneAt(into) : 0;
       out['place'] = zone === 0 ? '' : zoneName({ readers, strings: this.strings }, zone);
     }
+    // 25 § Spells, Dread: "Steinar Cragaxe runs in dread from a goblin hexer."
+    if (event.type === 'PutToFlight') out['foe'] = this.creatureLabel(readers, Number(e['sourceId']), false);
     // 18 § Morale, Nerve: "A goblin warrior has lost its nerve and runs."
     if (event.type === 'HostileFled') {
       const species = typeof speciesOf === 'number' ? speciesOf : readers.entities.get(Number(e['id']), C.Creature)?.species;
@@ -1382,6 +1384,8 @@ export class AnnouncementLog {
     // 16 § Kills and loot: a fortress dwarf's death line that named its killer is the kill's only line.
     if (event.type === 'KillRecorded' && typeof fields['victimId'] === 'number' && this.killsTold.delete(fields['victimId'])) return null;
     if (this.ofVermin(event, readers)) return null;
+    // 25 § Spells, Dread: a foe that runs from a wand of ours is seen to run; one of the hall leaves its post, and that is told.
+    if (event.type === 'PutToFlight' && !readers.entities.has(Number(fields['id']), C.Brain)) return null;
     // 17 § Registrations: with nobody left who could be a medic there is no labor to turn on.
     if (event.type === 'NoMedic' && !othersWell(readers, Number(fields['id']))) return null;
     if (event.type === 'SeasonChanged') this.announceVerminTaken(tick);
