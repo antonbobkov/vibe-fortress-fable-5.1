@@ -54,7 +54,7 @@ describe('T-742 Stocks stack rows keep their facts and name their quality', () =
     // One level down (`seed` holds only seed, so it is the type's row, T-1332), a stack's name holds its units.
     const seed = w.spawnItem('seed', 'barley', w.index(11, 10, Z), 1);
     // A hall's figures: the count and the value columns are as wide as their widest row.
-    w.spawnItem('log', 'oak', w.index(12, 10, Z), 9999);
+    w.spawnItem('bar', 'iron', w.index(12, 10, Z), 9999);
     for (const id of ['food', 'food/plant', 'food/plant/raw', `type:${type('plant_food')}`, 'seed']) panel.tree.expanded.add(id);
     const lines = draw(panel, ctx);
     expect(lines.find((line) => line.includes('barley') && line.indexOf('barley') > 10)).toMatch(/^ {11}barley +1 +\d+ ☼$/);
