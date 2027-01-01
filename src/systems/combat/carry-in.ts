@@ -136,8 +136,11 @@ function goesOn(ctx: TickContext, view: ReaderSetLike, buildings: BuildingsReade
   if (!entities.has(s.memberId, C.Patient)) return null;
   if (ctx.tick - s.since >= CARRY_IN_TICKS) return { memberId: s.memberId, since: s.since, doors: [], over: true };
   if (bearerId !== 0 && carrier !== bearerId) {
+    if (!entities.alive(bearerId) || entities.has(bearerId, C.Patient)) return null;
+    // A glance at his own needs or at a foe far off does not end it: only what he is still about at the next look.
     const behavior = entities.get(bearerId, C.Brain)?.behavior;
-    if (!entities.alive(bearerId) || entities.has(bearerId, C.Patient) || targets.targetOf(bearerId) !== 0 || (behavior !== 'duty' && behavior !== 'work' && behavior !== 'retreat')) return null;
+    const away = targets.targetOf(bearerId) !== 0 || (behavior !== 'duty' && behavior !== 'work' && behavior !== 'retreat');
+    if (away && (ctx.tick - s.since) % CARRY_IN_LOOK_TICKS === 0) return null;
   } else if (bearerId === 0 && senseless) return null;
   // § Hearth alert retreat (19), A foe at the door: nearer than the two of them, it shuts on them.
   const comes = (!senseless || carrier !== 0) && !buildings.withinDoor(doors[0] as EntityId, at);

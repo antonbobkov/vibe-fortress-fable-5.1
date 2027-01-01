@@ -40,6 +40,7 @@ import { advanceProjectiles, blocksProjectile, bresenhamRay, findAmmoForShooter,
 import { NOBODY, type ToComrade } from './to-comrade';
 import { insideCall, stepFoesInside, type FoesInside } from './foe-inside';
 import { beastHelp, stepBeastAid } from './beast-aid';
+import { bearsIn } from './carry-in';
 import { onTheHunt } from './gather';
 import { calledFor, NO_CALLS, squadCall, stepSquadCalls, type SquadCall, type SquadCalls } from './squad-call';
 import { raidCall, stepRaidWatch, type RaidWatch } from './raid-watch';
@@ -264,6 +265,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
         const squad = this.world?.entities.get(this.world.entities.get(id, C.Soldier)?.squadId ?? 0, C.Squad);
         return squad !== undefined && this.world !== null && onTheHunt(this.world.entities, ctx.readers.map, squad, id);
       },
+      (id) => bearsIn(ctx.readers, id) !== 0,
     );
 
     // Registrations

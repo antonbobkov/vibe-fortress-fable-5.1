@@ -2706,7 +2706,7 @@ export class JobBoard implements JobsApi, JobSink {
   }
 
   private eligible(job: Job, workerId: EntityId): boolean {
-    if (this.keptOut(job) || this.careCutOff(job, workerId) || this.pastCarryDoor(job, workerId)) return false;
+    if (this.keptOut(job) || this.careCutOff(job, workerId) || this.pastCarryDoor(job, workerId) || this.bearsInstead(job, workerId)) return false;
     if (this.keptForDigger(job.id, workerId)) return false;
     const clearFor = job.data['clearFor'];
     if (Array.isArray(clearFor) && !clearFor.includes(workerId)) return false;
@@ -3129,6 +3129,16 @@ export class JobBoard implements JobsApi, JobSink {
       if (carryIn.doors.some((door) => buildings.withinDoor(door, this.workerTile(workerId)) && !buildings.withinDoor(door, this.workerTile(job.target.ref)))) return true;
     }
     return false;
+  }
+
+  /** `16` § Squads, brought in: whether the worker is named to carry somebody in, and the job is another: he was let off duty for that alone. */
+  private bearsInstead(job: Job, workerId: EntityId): boolean {
+    const { entities } = this.world;
+    if (entities.get(workerId, C.Soldier) === undefined || job.data['assignedWorker'] === workerId) return false;
+    return entities.with(C.Squad).some((squadId) => {
+      const carryIn = entities.get(squadId, C.Squad)?.carryIn;
+      return carryIn?.bearerId === workerId && carryIn.over !== true;
+    });
   }
 
   private partyMemo = { tick: -1, moves: -1, byTile: new Map<TileIndex, number>() };
