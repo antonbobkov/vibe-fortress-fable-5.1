@@ -50,8 +50,8 @@ describe('T-1610 a once order comes before a standing one', () => {
     expect(atWork(w, shop)).toBe('cook_easy_meal');
   }, 120_000);
 
-  it('a standing order more urgent than the once order keeps its place, and the once order says since when it waits', () => {
-    const { w, shop } = hall('carpenter');
+  it('a more urgent standing order that a dry hall lives by keeps its place, and the once order says since when it waits', () => {
+    const { w, shop } = hall('carpenter', 7, 6);
     order(w, shop, { recipeId: 'make_barrel', mode: 'maintain', threshold: 999, priority: 4 });
     order(w, shop, { recipeId: 'make_door_wood', mode: 'once', remaining: 1 });
     expect(atWork(w, shop)).toBe('make_barrel');
@@ -64,8 +64,9 @@ describe('T-1610 a once order comes before a standing one', () => {
     expect(status().short).toBe('queued');
     w.step(TICKS_PER_DAY);
     expect(status().short).toBe('behind Barrel');
-    expect(status().long).toBe('Has waited 1 day, behind ≥999 Barrel, which is not full yet. [S-↑] moves it up.');
-    // As urgent, it goes first, and its wait is over once it is at work.
+    expect(status().long).toBe('Has waited 1 day, behind ≥999 Barrel, which is not full yet. A sooner priority goes first: [p] priority.');
+    // With drink in the hall and as urgent, it goes first, and its wait is over once it is at work.
+    w.spawnItem('drink', 'ale', w.index(14, 18, Z), 200);
     expect(w.game.world.applyCommand({ type: 'EditWorkOrder', workshopId: shop, index: 1, patch: { priority: 4 } })).toEqual({ ok: true });
     w.until(() => orders(w, shop).length === 1, 2 * TICKS_PER_DAY);
     expect(orders(w, shop)[0]?.waitingSince).toBeUndefined();

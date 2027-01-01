@@ -1195,9 +1195,9 @@ export class WorkshopOperator {
   }
 
   /**
-   * `12` § Work orders, Turns: the orders a workshop works at, in the order it looks at them: its own
-   * list, then the global orders of its kind, but a `once` order goes up past the standing ones above
-   * it that are no more urgent, as far as one that keeps its place ({@link keepsPlace}).
+   * `12` § Work orders, Turns: the orders a workshop works at, in the order it looks at them: the most
+   * urgent first, and of one priority its own list, then the global orders of its kind, a `once` order
+   * before the standing ones; none goes past a standing one that keeps its place ({@link keepsPlace}).
    */
   private turns(id: EntityId, ws: Workshop): Turn[] {
     const type = this.typeOf(id);
@@ -1208,19 +1208,59 @@ export class WorkshopOperator {
     let wants: readonly JobInput[] | undefined;
     for (const turn of list) {
       let at = out.length;
-      if (turn.order.mode === 'once') {
-        const once = this.recipe(turn.order.recipe) as RecipeRow;
-        for (; at > 0; at -= 1) {
-          const above = out[at - 1] as Turn;
-          if (above.order.mode !== 'maintain' || above.order.priority < turn.order.priority) break;
-          let keep = keeps.get(above);
-          if (keep === undefined) keeps.set(above, keep = this.keepsPlace(this.recipe(above.order.recipe) as RecipeRow, () => (wants ??= this.sitesWant())));
-          if (keep(once)) break;
-        }
+      const recipe = this.recipe(turn.order.recipe) as RecipeRow;
+      for (; at > 0; at -= 1) {
+        const above = out[at - 1] as Turn;
+        const standing = above.order.mode === 'maintain';
+        if (above.order.priority < turn.order.priority || (above.order.priority === turn.order.priority && (turn.order.mode !== 'once' || !standing))) break;
+        if (!standing) continue;
+        let keep = keeps.get(above);
+        if (keep === undefined) keeps.set(above, keep = this.keepsPlace(this.recipe(above.order.recipe) as RecipeRow, () => (wants ??= this.sitesWant())));
+        if (keep(recipe)) break;
       }
       out.splice(at, 0, turn);
     }
     return out;
+  }
+
+  /**
+   * `12` § Work orders, Turns: the orders as a workshop that starts one tries them: a standing order that
+   * has had its turn comes after the others, while a less urgent one is among them, but not after one that
+   * it keeps its place before ({@link keepsPlace}). With every order of one priority, the turns as they are.
+   */
+  private letThrough(turns: readonly Turn[]): readonly Turn[] {
+    const last = Math.max(...turns.map((turn) => turn.order.priority));
+    const had = (turn: Turn): boolean => turn.order.hadTurn === true && turn.order.priority < last;
+    if (!turns.some(had)) return turns;
+    let wants: readonly JobInput[] | undefined;
+    const out: Turn[] = [];
+    let after: { turn: Turn; keep: (other: RecipeRow) => boolean }[] = [];
+    for (const turn of turns) {
+      if (had(turn)) {
+        after.push({ turn, keep: this.keepsFrom(turn.order, () => (wants ??= this.sitesWant())) });
+        continue;
+      }
+      if (after.some(({ keep }) => keep(this.recipe(turn.order.recipe) as RecipeRow))) {
+        out.push(...after.map((one) => one.turn));
+        after = [];
+      }
+      out.push(turn);
+    }
+    return [...out, ...after.map((one) => one.turn)];
+  }
+
+  /** Before which recipes an order keeps its place: a `once` order before none, a standing one by {@link keepsPlace}. */
+  private keepsFrom(order: WorkOrder, wants: () => readonly JobInput[]): (other: RecipeRow) => boolean {
+    return order.mode === 'maintain' ? this.keepsPlace(this.recipe(order.recipe) as RecipeRow, wants) : () => false;
+  }
+
+  /** `12` § Work orders, Turns: whether a less urgent order than this one, and one it lets through, could run at the workshop now. */
+  private lessUrgentRuns(id: EntityId, turns: readonly Turn[], order: WorkOrder): boolean {
+    if (!turns.some((turn) => turn.order.priority > order.priority)) return false;
+    const board = this.ctx.world.services.jobs as JobBoard;
+    const keep = this.keepsFrom(order, () => this.sitesWant());
+    return turns.some((turn) => turn.order.priority > order.priority && !keep(this.recipe(turn.order.recipe) as RecipeRow)
+      && !(turn.global && board.byKey(`craft:global:${turn.order.serial}`) !== undefined) && this.problem(turn.order, id) === null);
   }
 
   /**
@@ -1292,13 +1332,24 @@ export class WorkshopOperator {
 
   /**
    * `12` § Work orders, Turns: a workshop started `started`, so each other order it might have worked
-   * at waits from now, if it did not wait already; one with its stock full waits for nothing.
+   * at waits from now, if it did not wait already; one with its stock full waits for nothing. Those it
+   * went before have let one through.
    */
   private markWaiting(id: EntityId, turns: readonly Turn[], started: Turn, tick: number): void {
     const board = this.ctx.world.services.jobs as JobBoard;
     const since = new Map<WorkOrder, number | undefined>();
+    const given = started.order.mode === 'maintain' && this.lessUrgentRuns(id, turns, started.order);
+    const turnOver = new Map<WorkOrder, boolean>();
+    let passed = false;
     for (const turn of turns) {
       const { order } = turn;
+      passed ||= turn === started;
+      const had = turn === started ? given : order.hadTurn === true && passed && turns.some((other) => other.order.priority > order.priority);
+      if (had !== (order.hadTurn === true)) {
+        if (!turn.global) turnOver.set(order, had);
+        else if (had) order.hadTurn = true;
+        else delete order.hadTurn;
+      }
       let from: number | undefined = order.waitingSince ?? tick;
       if (turn === started || (turn.global && board.byKey(`craft:global:${order.serial}`) !== undefined)) from = undefined;
       else if (order.mode === 'maintain' && this.items.countAvailable(outputFilter(this.ctx.registry, this.recipe(order.recipe) as RecipeRow, order)) >= order.threshold) from = undefined;
@@ -1307,13 +1358,13 @@ export class WorkshopOperator {
       else if (from === undefined) delete order.waitingSince;
       else order.waitingSince = from;
     }
-    if (since.size === 0) return;
+    if (since.size === 0 && turnOver.size === 0) return;
     const ws = this.workshop(id) as Workshop;
     this.save(id, { ...ws, orders: ws.orders.map((order) => {
-      if (!since.has(order)) return order;
-      const { waitingSince: _over, ...rest } = order;
-      const from = since.get(order);
-      return from === undefined ? rest : { ...rest, waitingSince: from };
+      if (!since.has(order) && !turnOver.has(order)) return order;
+      const { waitingSince, hadTurn, ...rest } = order;
+      const from = since.has(order) ? since.get(order) : waitingSince;
+      return { ...rest, ...(from === undefined ? {} : { waitingSince: from }), ...((turnOver.get(order) ?? hadTurn === true) ? { hadTurn: true as const } : {}) };
     }) });
   }
 
@@ -1431,7 +1482,8 @@ export class WorkshopOperator {
         if (!this.dropUnmarkedMelt(ctx, ws) && !this.dropHeldForLabor(ctx, ws) && !this.dropUnrunnableJob(ctx, id, ws) && !this.yieldToOrderAhead(ctx, id, ws)) continue;
         ws = this.workshop(id) as Workshop;
       }
-      const choices = this.turns(id, ws);
+      const turns = this.turns(id, ws);
+      const choices = this.letThrough(turns);
       if (ws.outOfReach !== undefined) {
         this.pruneOutOfReach(id, ctx.tick, choices.map((choice) => choice.order));
         ws = this.workshop(id) as Workshop;
@@ -1485,7 +1537,7 @@ export class WorkshopOperator {
             ...(this.noHurry(recipe, choice.order) ? { noHurry: true } : {}),
             anchorTile: this.workTile(b) } });
         this.save(id, { ...this.withoutOutOfReach(this.workshop(id) as Workshop, recipe.id, choice.order), currentJobId: jobId, lastBlockedReason: null });
-        this.markWaiting(id, choices, choice, ctx.tick);
+        this.markWaiting(id, turns, choice, ctx.tick);
         started = true;
         break;
       }
@@ -1602,18 +1654,20 @@ export class WorkshopOperator {
    * Cancels the current job when it is `blocked: missing_input` and its order is not runnable
    * (`order_not_runnable`), or, looked at every `ORDER_AHEAD_TICKS` after its creation, when its
    * order's inputs lie out of reach of the work tile (`out_of_reach`; 12 § Operation 1); true when it did.
-   * As often, a trial that is `kept_out` for its material while another will do ({@link trialElsewhere}).
+   * As often, a trial that is `kept_out` for its material while another will do ({@link trialElsewhere}), and a
+   * job set aside while a less urgent order could run ({@link asideGivesWay}).
    */
   private dropUnrunnableJob(ctx: TickContext, id: EntityId, ws: Workshop): boolean {
     const board = ctx.world.services.jobs as JobBoard;
     const job = board.jobs.get(ws.currentJobId);
-    if (job === undefined || job.state !== 'blocked' || (job.blockedReason !== 'missing_input' && job.blockedReason !== 'kept_out')) return false;
+    if (job === undefined || job.state !== 'blocked' || (job.blockedReason !== 'missing_input' && job.blockedReason !== 'kept_out' && job.blockedReason !== 'death_place')) return false;
     const index = job.data['orderIndex'];
     if (typeof index !== 'number' || index < 0) return false;
     const order = job.data['globalOrder'] === true ? this.globalOrders[this.globalOrderIndex(job)] : ws.orders[index];
     if (order === undefined) return false;
-    if (job.blockedReason === 'kept_out') {
-      if ((ctx.tick - job.createdTick) % ORDER_AHEAD_TICKS !== 0 || !this.trialElsewhere(id, job, order)) return false;
+    if (job.blockedReason !== 'missing_input') {
+      if ((ctx.tick - job.createdTick) % ORDER_AHEAD_TICKS !== 0) return false;
+      if (!(job.blockedReason === 'kept_out' && this.trialElsewhere(id, job, order)) && !this.asideGivesWay(id, ws, job, order)) return false;
       board.cancel(job.id, 'out_of_reach');
       return true;
     }
@@ -1625,6 +1679,20 @@ export class WorkshopOperator {
     const waited = ctx.tick - job.createdTick;
     if (waited <= 0 || waited % ORDER_AHEAD_TICKS !== 0 || this.checkReach(ctx, id, order) === null) return false;
     board.cancel(job.id, 'out_of_reach');
+    return true;
+  }
+
+  /**
+   * `12` § Work orders, Turns: whether a job set aside for a beast (`kept_out`, `death_place`), nothing of it begun, is
+   * of an order that a less urgent one here could run in place of. It lets that one through, as one that had its turn.
+   */
+  private asideGivesWay(id: EntityId, ws: Workshop, job: Job, order: WorkOrder): boolean {
+    if (job.workerId !== 0 || job.progress > 0 || job.inputs.some((input) => input.delivered.length > 0)) return false;
+    const turns = this.turns(id, ws);
+    const own = turns.find((turn) => turn.order === order);
+    if (own === undefined || !this.lessUrgentRuns(id, turns, order)) return false;
+    if (own.global) order.hadTurn = true;
+    else this.save(id, { ...ws, orders: ws.orders.map((o) => (o === order ? { ...o, hadTurn: true as const } : o)) });
     return true;
   }
 

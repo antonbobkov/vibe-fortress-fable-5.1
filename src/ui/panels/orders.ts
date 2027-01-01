@@ -1744,7 +1744,8 @@ export class OrdersPanel {
     });
     // Moving it up does not bring a standing order before a `once` one as urgent, and a global order only passes global ones.
     // A global `once` order can pass a standing order of the workshop, never a `once` one.
-    const long = first.global !== global ? (global && !(keep && entry.order.mode === 'once') ? s.get('ui.orders.long.behind_own', { text }) : text)
+    const long = order.priority < entry.order.priority ? s.get('ui.orders.long.behind_sooner', { text })
+      : first.global !== global ? (global && !(keep && entry.order.mode === 'once') ? s.get('ui.orders.long.behind_own', { text }) : text)
       : entry.order.mode === 'maintain' && !keep && order.priority <= entry.order.priority ? s.get('ui.orders.long.behind_once', { text })
         : s.get('ui.orders.long.behind_move', { text });
     return { kind: 'queued', short: s.get('ui.orders.status.behind', { recipe }), long };
