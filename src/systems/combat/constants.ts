@@ -180,6 +180,8 @@ export const COMRADE_FOE_SIZE = 60;
 
 /** § Squads, a beast at one of ours: the longest way from the post, and from a member, to the one who is attacked (*unmeasured*). */
 export const BEAST_WAY_STEPS = 45;
+/** § Squads, a beast at one of ours: the fewest a squad sends by itself: lone watchmen would come to the beast one by one. */
+export const BEAST_SQUAD_MIN = 2;
 /** § Squads, a beast at one of ours: how far from the post, a level counting two, a squad follows the beast (*unmeasured*). */
 export const BEAST_LEASH_TILES = 45;
 /** § Squads, a beast at one of ours: how long a squad is out for it at most (*unmeasured*). */

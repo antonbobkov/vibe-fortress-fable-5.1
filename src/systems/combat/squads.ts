@@ -103,6 +103,11 @@ export function goesToKill(entities: EntityStore, registry: Registry, id: Entity
   return weaponOf(entities, registry, id) !== null && (out || readers === undefined || hasShotToHand(readers, entities, registry, id));
 }
 
+/** § Squads, a beast at one of ours: whether a member goes for a beast unasked: as for a kill order, and in body armor. */
+export function goesForBeast(entities: EntityStore, registry: Registry, id: EntityId, readers: ReaderSetLike | undefined, out = false): boolean {
+  return (entities.get(id, C.Equipment)?.armor.body ?? 0) !== 0 && goesToKill(entities, registry, id, readers, out);
+}
+
 /**
  * Whether a member is on duty (16 § Squads): as its squad ({@link isSquadEffectiveActive}), save that
  * an `off` squad on duty for its kill orders alone leaves its unarmed members at work. Without the
@@ -842,8 +847,8 @@ export function stepSquads(
       }
 
       const stands = wounded !== 0 && standsBy(ctx.readers, squad, m);
-      // § Squads, a beast at one of ours: of a squad that goes by itself, whoever holds no weapon keeps the post.
-      const order = currentOrder?.kind === 'kill' && currentOrder.unasked === true && !goesToKill(entities, ctx.registry, m, ctx.readers, true) ? standingOrder(squad) : currentOrder;
+      // § Squads, a beast at one of ours: of a squad that goes by itself, whoever holds no weapon or wears no body armor keeps the post.
+      const order = currentOrder?.kind === 'kill' && currentOrder.unasked === true && !goesForBeast(entities, ctx.registry, m, ctx.readers, true) ? standingOrder(squad) : currentOrder;
 
       // § Targeting, a breaker at work (T-839): with no kill order, a soldier whose launcher reaches
       // a hostile breaking a door or wall shoots it first, leaving a held target that is not one

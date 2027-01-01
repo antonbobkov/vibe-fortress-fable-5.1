@@ -8,10 +8,10 @@ import type { EntityStore } from '@core/entities';
 import type { TickContext } from '@core/system';
 import type { Alert, EntityId, TileIndex } from '@core/types';
 import type { JobsReader } from '@systems/jobs';
-import { BEAST_AID_TICKS, BEAST_LEASH_TILES, BEAST_OUT_TICKS, BEAST_REST_TICKS, BEAST_WAY_STEPS, COMRADE_ODDS_PERCENT, COMRADE_TILES, INSIDE_LOOK_TICKS } from './constants';
+import { BEAST_AID_TICKS, BEAST_LEASH_TILES, BEAST_OUT_TICKS, BEAST_REST_TICKS, BEAST_SQUAD_MIN, BEAST_WAY_STEPS, COMRADE_ODDS_PERCENT, COMRADE_TILES, INSIDE_LOOK_TICKS } from './constants';
 import { foeAfoot } from './foe-inside';
 import { nearPrey } from './muster';
-import { goesToKill, isSquadEffectiveActive, memberPost } from './squads';
+import { goesForBeast, isSquadEffectiveActive, memberPost } from './squads';
 import type { TargetManager } from './targets';
 import { soldierReaches, walksTo } from './threats';
 import { foeWorth } from './to-comrade';
@@ -44,7 +44,7 @@ function postNear(ctx: View, squad: Squad, alert: Alert, to: TileIndex): TileInd
   return tiles.reduce((best, t) => (best < 0 || far(ctx, t, to) < far(ctx, best, to) ? t : best), -1);
 }
 
-/** The members who could go now: on duty, up and about, armed, no patient, and near enough to come in time. */
+/** The members who could go now: on duty, up and about, with a weapon and body armor, no patient, and near enough to come in time. */
 function fit(ctx: View, squad: Squad, to: TileIndex): EntityId[] {
   const entities = ctx.world.entities as EntityStore;
   return squad.members.filter((m) => {
@@ -53,7 +53,7 @@ function fit(ctx: View, squad: Squad, to: TileIndex): EntityId[] {
     const brain = entities.get(m, C.Brain);
     if (brain?.behavior === 'flee' || brain?.behavior === 'march' || (brain?.behavior === 'need' && brain.activity === 'sleep')) return false;
     const steps = way(ctx, tileOf(ctx, m), to);
-    return steps >= 0 && steps <= BEAST_WAY_STEPS && goesToKill(entities, ctx.registry, m, ctx.readers);
+    return steps >= 0 && steps <= BEAST_WAY_STEPS && goesForBeast(entities, ctx.registry, m, ctx.readers);
   });
 }
 
@@ -65,7 +65,7 @@ function free(squad: Squad, alert: Alert): boolean {
 
 interface Near { readonly squadId: EntityId; readonly squad: Squad; readonly steps: number; readonly fit: readonly EntityId[] }
 
-/** The squads whose post is within `COMRADE_TILES` of a tile and `BEAST_WAY_STEPS` of walk, the nearest first. */
+/** The squads whose post is within `COMRADE_TILES` of a tile and `BEAST_WAY_STEPS` of walk and that have `BEAST_SQUAD_MIN` to send, the nearest first. */
 function squadsNear(ctx: View, alert: Alert, to: TileIndex, beasts: readonly EntityId[]): Near[] {
   const entities = ctx.world.entities as EntityStore;
   const out: Near[] = [];
@@ -79,7 +79,7 @@ function squadsNear(ctx: View, alert: Alert, to: TileIndex, beasts: readonly Ent
     const steps = way(ctx, post, to);
     if (steps < 0 || steps > BEAST_WAY_STEPS) continue;
     const members = fit(ctx, squad, to);
-    if (members.length > 0) out.push({ squadId, squad, steps, fit: members });
+    if (members.length >= BEAST_SQUAD_MIN) out.push({ squadId, squad, steps, fit: members });
   }
   return out.sort((a, b) => a.steps - b.steps || a.squadId - b.squadId);
 }

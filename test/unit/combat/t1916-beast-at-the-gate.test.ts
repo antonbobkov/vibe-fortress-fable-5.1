@@ -18,10 +18,10 @@ import { strings } from '../ui/ui-fixture';
 const ROW = 60;
 const POST = 30;
 
-interface Scene { readonly mode?: 'train' | 'active'; readonly stance?: 'hold'; readonly soldiers?: number; readonly squads?: readonly number[]; readonly victim?: number; readonly natural?: true; readonly before?: (w: TestWorld) => void }
+interface Scene { readonly mode?: 'train' | 'active'; readonly stance?: 'hold'; readonly soldiers?: number; readonly squads?: readonly number[]; readonly victim?: number; readonly natural?: true; readonly bare?: true; readonly before?: (w: TestWorld) => void }
 
 /** Squads with their posts at the given columns of a row in the open, a dwarf of the hall at `victim`, and no beast yet; `natural`: with the map's own wildlife, whose rules a loaded game has too. */
-function yard(seed: string, { mode = 'train', stance, soldiers = 4, squads = [POST], victim = 55, natural, before }: Scene = {}) {
+function yard(seed: string, { mode = 'train', stance, soldiers = 4, squads = [POST], victim = 55, natural, bare, before }: Scene = {}) {
   const w = new TestWorld({ seed: `t1916-${seed}`, world: 'flat-test', embark: 'none', ...(natural === true ? {} : { surfaceWildlife: 'none' as const }) });
   const ent = w.game.world.entities;
   w.until((t) => t.readers.calendar.hour === 9, 2 * TICKS_PER_DAY);
@@ -37,6 +37,11 @@ function yard(seed: string, { mode = 'train', stance, soldiers = 4, squads = [PO
       const spear = w.spawnItem('spear', 'steel', at);
       w.items.attachToCarrier(spear, id);
       ent.get(id, C.Equipment)!.weapon = spear;
+      if (bare !== true) {
+        const mail = w.spawnItem('mail_shirt', 'steel', at);
+        w.items.attachToCarrier(mail, id);
+        ent.get(id, C.Equipment)!.armor.body = mail;
+      }
       return id;
     });
     cmd({ type: 'SetSquadMembers', squadId, members });
@@ -78,7 +83,8 @@ describe('T-1916 a beast at one of ours', () => {
     f.w.step(6);
     expect(f.squad().orders).toEqual([]);
     expect(f.squad().beastAid).toBeUndefined();
-    f.w.until(() => f.squad().members.some((m) => Math.abs(f.x(m) - POST) <= 3), 4 * TICKS_PER_HOUR);
+    // First they stand by whoever is hurt.
+    f.w.until(() => f.squad().members.some((m) => Math.abs(f.x(m) - POST) <= 3), 16 * TICKS_PER_HOUR);
     expect(f.squad().members.some((m) => Math.abs(f.x(m) - POST) <= 3)).toBe(true);
   });
 
@@ -110,6 +116,14 @@ describe('T-1916 a beast at one of ours', () => {
     f.attack('bear');
     f.w.step(11);
     expect(f.squad().orders).toEqual([]);
+  });
+
+  it.each([['without body armor', { bare: true }], ['who stand watch alone', { soldiers: 1, squads: [POST, 30] }]] as const)('soldiers %s keep the post', (_, scene) => {
+    const f = yard('weak', scene);
+    const bear = f.attack();
+    f.w.step(12);
+    expect(f.ids.map((_id, k) => f.squad(k).orders)).toEqual(f.ids.map(() => []));
+    expect(f.w.readers.of<CombatReader>('16').beastHelp(bear, f.urist)).toBeNull();
   });
 
   it('nobody goes through a locked door, and a squad that is out comes back as the alert is raised', () => {
