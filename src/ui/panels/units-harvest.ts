@@ -7,13 +7,14 @@ import type { Rect } from '@render/cellbuffer';
 import { dayOfSeasonOf, seasonOf, SEASON_NAMES } from '@core/calendar';
 import type { ReaderSet } from '@core/readers';
 import type { DwarvesReader, HarvestView } from '@systems/dwarves';
+import { HARVEST_LAST_DAY } from '@systems/dwarves/constants';
 import type { ItemsReader } from '@systems/items';
 import { harvestPlace, harvestShort, harvestWantWord } from '../harvest-lines';
 import { capitalize, listText } from '../messages';
 import type { Surface } from '../surface';
 import type { PanelContext } from './context';
 import type { IdeaRow } from './units-ideas';
-import { drawFeastPage } from './units-midwinter';
+import { calmRow, drawFeastPage } from './units-midwinter';
 
 type Ctx = Pick<PanelContext, 'readers' | 'registry' | 'strings'>;
 
@@ -61,6 +62,7 @@ export function harvestRows(ctx: Ctx, harvest: HarvestView): IdeaRow[][] {
     [
       { text: s.get('ui.harvest.title'), tone: 'key' },
       { text: capitalize(s.get(harvest.days === 0 ? 'ui.harvest.tonight' : 'ui.harvest.when', { n: harvest.days })), tone: 'dim' },
+      ...calmRow(ctx, harvest.state === 'called', harvest.days, { season: 'autumn', day: HARVEST_LAST_DAY }),
       ...(harvest.place === undefined ? [] : [{ text: harvestPlace(ctx, harvest.place.indoors, harvest.place.tile, harvest.place.blocker), tone: harvest.place.indoors === '' ? 'dim' as const : 'bad' as const }]),
       { text: s.get(`ui.harvest.state.${harvest.state}`, { kinds: harvestShort(ctx.registry, s, harvest.wants.filter((w) => w.id === 'crop').slice(0, 1).map((w) => `crop:${w.kind ?? ''}`)) || s.get('ui.harvest.stores') }), tone: 'text' },
     ],

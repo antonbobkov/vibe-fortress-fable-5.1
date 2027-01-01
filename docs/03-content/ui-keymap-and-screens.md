@@ -913,7 +913,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.animal_habit.dam` | "{animals_cap} have dammed the brook by {near}. Anyone can walk across on the dam until a tile of it is removed." |
 | `announce.animal_habit.smell` | "{a_species_cap} has smelled {smell}, and is coming. It takes a dwarf on the way as gladly: [m] [S-k] sets a squad on it." |
 | `announce.animal_habit.smell_again` | "{a_species_cap} has smelled {smell} again." |
-| `announce.animal_habit.danger` | "{a_species_cap} is close to {dwarf}, who is outdoors. [m] [S-k] sets a squad on it, [m] [3] calls everyone in." |
+| `announce.animal_habit.danger` | "{a_species_cap} is close to {dwarf}, who is outdoors. {help}" |
 | `announce.herd_moved.run` | "The {animals} are running, {from} to {to}." |
 | `announce.herd_moved.ring` | "The {animals} have made their ring." |
 | `announce.herd_passage.due` | "Dust in the {from}: the {animals} are coming, tomorrow." |
@@ -952,7 +952,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.thirsting_forbidden` | "{dwarf} is dying of thirst: traffic is forbidden at ({x},{y},z{z}), the only way to drink. Paint it normal: [d], Traffic." |
 | `announce.shut_in.thirst` | "The drink is outside the locked doors: {n\|dwarf is\|dwarves are} thirsty. [m] [1] opens them; drink kept inside the hall, or a well, keeps them drinking." |
 | `announce.shut_in.hunger` | "The food is outside the locked doors: {n\|dwarf is\|dwarves are} hungry. [m] [1] opens them; food kept inside the hall keeps them eating." |
-| `announce.crop_heat` | "{zone}: the heat has stopped the {name} ({n} of {m} crops over {max}°C all day on average). It grows again when the heat breaks; rock 3 levels below the surface stays mild all year." |
+| `announce.crop_heat` | "{zone}: the heat has stopped the {name} ({n} of {m} crops over {max}°C all day on average). It grows again when the heat breaks. 3 levels below the surface it stays mild all year: a farm in the rock there needs mud, from water let in." |
 | `ui.starving_hint.slaughter` | "{animals} to slaughter ([n] then [S-s])" |
 | `ui.starving_hint.slaughter_shop` | "{animals} to slaughter ([n] then [S-s]) at a butcher's shop [b > Workshops]" |
 | `ui.starving_hint.fish` | "a {water} to fish (a fishing zone, [z] then [i])" |

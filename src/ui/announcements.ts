@@ -604,7 +604,7 @@ export class AnnouncementLog {
     // 18 § Arrival and warning: a warning names the edge as a place ("the eastern edge").
     if (event.type === 'ThreatWarning' && typeof edge === 'string' && this.strings.has(`ui.edge.side.${edge}`)) out['edge'] = this.strings.get(`ui.edge.side.${edge}`);
     // 16 § Squads, giving ground: the squad's name, and the foe's kind ("the hill giant").
-    if (event.type === 'SquadGaveGround') {
+    if (event.type === 'SquadGaveGround' || event.type === 'SquadGoesForBeast') {
       out['squad'] = readers.entities.get(Number(e['squadId'] ?? 0), C.Squad)?.name ?? '';
       out['foe'] = theCreature(this.strings, this.registry, readers.entities.get(Number(e['targetId'] ?? 0), C.Creature));
       const squad = readers.entities.get(Number(e['squadId'] ?? 0), C.Squad);

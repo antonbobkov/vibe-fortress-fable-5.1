@@ -815,13 +815,38 @@ export class WorkshopOperator {
     return left;
   }
 
-  /** § Studies, Trials: a trial takes the cheapest material within reach that has units enough; any other recipe's filter as it is. */
+  /** 18 § Cavern monsters, Keep out: whether a tile lies where nobody goes to now; null while there is no such place. */
+  private keptGround(): ((tile: TileIndex) => boolean) | null {
+    const { readers } = this.ctx;
+    if (!readers.has('18')) return null;
+    const threats = readers.of<{ keptOutOf?(): readonly number[]; keptOut(tile: TileIndex): boolean }>('18');
+    return (threats.keptOutOf?.().length ?? 0) === 0 ? null : (tile) => threats.keptOut(tile);
+  }
+
+  /**
+   * § Studies, Trials: whether a trial set aside because its one material lies in a cavern that is kept out of (11's
+   * `kept_out`) would find another where the hall may go. Nothing has been brought to it yet.
+   */
+  private trialElsewhere(id: EntityId, job: Job, order: WorkOrder): boolean {
+    const b = this.ctx.world.entities.get(id, C.Building);
+    const recipe = this.recipe(String(job.data['recipe']));
+    if (b === undefined || recipe?.study === undefined || job.data['keptInput'] !== true || job.progress > 0 || job.inputs.some((input) => input.delivered.length > 0)) return false;
+    const from = this.workTile(b);
+    const found = recipe.inputs.map((input) => {
+      const filter = this.inputFilter(recipe, input, order, true, true, from);
+      return filter === null ? undefined : this.trialFilter(recipe, input.count, filter, from).materialId;
+    });
+    return found.every((m) => m !== undefined) && found.some((m, k) => m !== job.inputs[k]?.filter.materialId);
+  }
+
+  /** § Studies, Trials: a trial takes the cheapest material within reach that has units enough, of what lies where the hall may go; any other recipe's filter as it is. */
   private trialFilter(recipe: RecipeRow, count: number, filter: ItemFilter, from: TileIndex): ItemFilter {
     if (recipe.study === undefined || filter.type === undefined || filter.materialId !== undefined) return filter;
+    const kept = this.keptGround();
     for (const materialId of cheapestMaterials(this.ctx.registry, this.items, filter, count)) {
       const choice: ItemFilter = { ...filter, materialId };
       let units = 0;
-      for (const item of this.items.findItems(choice, count, from, 'walker', { reservable: true })) units += this.items.get(item)?.count ?? 1;
+      for (const item of this.items.findItems(choice, count, from, 'walker', { reservable: true, ...(kept === null ? {} : { allowedTile: (tile: TileIndex) => !kept(tile) }) })) units += this.items.get(item)?.count ?? 1;
       if (units >= count) return choice;
     }
     return filter;
@@ -1577,15 +1602,21 @@ export class WorkshopOperator {
    * Cancels the current job when it is `blocked: missing_input` and its order is not runnable
    * (`order_not_runnable`), or, looked at every `ORDER_AHEAD_TICKS` after its creation, when its
    * order's inputs lie out of reach of the work tile (`out_of_reach`; 12 § Operation 1); true when it did.
+   * As often, a trial that is `kept_out` for its material while another will do ({@link trialElsewhere}).
    */
   private dropUnrunnableJob(ctx: TickContext, id: EntityId, ws: Workshop): boolean {
     const board = ctx.world.services.jobs as JobBoard;
     const job = board.jobs.get(ws.currentJobId);
-    if (job === undefined || job.state !== 'blocked' || job.blockedReason !== 'missing_input') return false;
+    if (job === undefined || job.state !== 'blocked' || (job.blockedReason !== 'missing_input' && job.blockedReason !== 'kept_out')) return false;
     const index = job.data['orderIndex'];
     if (typeof index !== 'number' || index < 0) return false;
     const order = job.data['globalOrder'] === true ? this.globalOrders[this.globalOrderIndex(job)] : ws.orders[index];
     if (order === undefined) return false;
+    if (job.blockedReason === 'kept_out') {
+      if ((ctx.tick - job.createdTick) % ORDER_AHEAD_TICKS !== 0 || !this.trialElsewhere(id, job, order)) return false;
+      board.cancel(job.id, 'out_of_reach');
+      return true;
+    }
     const problem = this.problem(order, id);
     if (problem !== null) {
       board.cancel(job.id, problem.startsWith(`${OUT_OF_REACH} `) ? 'out_of_reach' : 'order_not_runnable');

@@ -39,6 +39,8 @@ import { bloodBelowPercent, getSkill, outOfPerception, resolveMelee, targetLost,
 import { advanceProjectiles, blocksProjectile, bresenhamRay, findAmmoForShooter, fireRanged, lineOfSightRanged, shotCooldownTicks, stepShut } from './ranged';
 import { NOBODY, type ToComrade } from './to-comrade';
 import { insideCall, stepFoesInside, type FoesInside } from './foe-inside';
+import { beastHelp, stepBeastAid } from './beast-aid';
+import { onTheHunt } from './gather';
 import { calledFor, NO_CALLS, squadCall, stepSquadCalls, type SquadCall, type SquadCalls } from './squad-call';
 import { raidCall, stepRaidWatch, type RaidWatch } from './raid-watch';
 import { makeCombatReader, type CombatReader } from './reader';
@@ -256,6 +258,12 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
         return squad === 'none' ? within : squad;
       },
       (id) => insideCall(ctx, this.inside, id, this.world?.calendar.tick ?? 0) !== 'none' ? null : calledFor(this.callOf(id), id, (e) => this.targets.targetOf(e)),
+      (beast, dwarf) => this.world === null ? null
+        : beastHelp({ world: this.world, readers: ctx.readers, registry: ctx.registry, tick: this.world.calendar.tick }, beast, dwarf, this.alertState, this.postFirst(this.world.entities)),
+      (id) => {
+        const squad = this.world?.entities.get(this.world.entities.get(id, C.Soldier)?.squadId ?? 0, C.Squad);
+        return squad !== undefined && this.world !== null && onTheHunt(this.world.entities, ctx.readers.map, squad, id);
+      },
     );
 
     // Registrations
@@ -276,6 +284,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     ctx.register.announcement('ArtifactTakenUp', { severity: 'note', stringKey: 'announce.artifact.taken_up' });
     // § Squads, giving ground (T-1593): the post is left, for a while.
     ctx.register.announcement('SquadGaveGround', { severity: 'alert', stringKey: 'announce.squad_gave_ground' });
+    ctx.register.announcement('SquadGoesForBeast', { severity: 'note', stringKey: 'announce.squad_goes_for_beast' });
     ctx.register.announcement('SquadHoldsStair', { severity: 'note', stringKey: 'announce.squad_holds_stair', keyField: 'end', oneOf: { field: 'end', values: ['foot', 'head'] } });
     ctx.register.announcement('SquadsStoodDown', { severity: 'note', stringKey: 'announce.squads_stood_down' });
     ctx.register.announcement('TrainingIdle', { severity: 'alert', stringKey: 'announce.training_idle' });
@@ -700,6 +709,11 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     return true;
   }
 
+  /** § Squads, a beast at one of ours: whether the post comes before a beast outside: a raid is in view, or a foe who is no wild beast is inside the doors. */
+  private postFirst(entities: TickContext['world']['entities']): boolean {
+    return this.raid !== null || (this.inside?.foes.some((id) => entities.alive(id) && !entities.has(id, C.Wild)) ?? false);
+  }
+
   override tick(ctx: TickContext): void {
     this.currentCtx = ctx;
     const entities = ctx.world.entities;
@@ -708,6 +722,9 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
 
     // Advance active projectiles
     advanceProjectiles(ctx, this.rng);
+
+    // § Squads, a beast at one of ours: a rule of the hall, as going to a comrade is.
+    if (this.options.toComrades !== false) stepBeastAid(ctx, this.alertState, this.targets, this.postFirst(entities));
 
     // Step squads: updates duty, order execution, perception scans, and positioning
     const breakers = this.breakersAtWork(ctx);

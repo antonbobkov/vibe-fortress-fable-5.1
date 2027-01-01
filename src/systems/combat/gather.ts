@@ -9,7 +9,7 @@ import type { MapReader } from '@core/readers';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
-import { GATHER_DOOR_NODES, GATHER_STEPS, GATHER_TILES, GATHER_WAIT_TICKS, PERCEPTION_RADIUS } from './constants';
+import { GATHER_DOOR_NODES, GATHER_LEAD_STEPS, GATHER_MIN, GATHER_SHARE, GATHER_STEPS, GATHER_TILES, GATHER_WAIT_TICKS, GATHER_WALK_TICKS, PERCEPTION_RADIUS } from './constants';
 import { couldHurt, foeGoesForOurs, gathersFirst, nearPrey, waitsFor } from './muster';
 import type { TargetManager } from './targets';
 import { walksTo } from './threats';
@@ -101,9 +101,60 @@ function meetingPlace(ctx: TickContext, sent: readonly Sent[], tiles: readonly T
   return door !== -1 ? door : foremost;
 }
 
+/** How many of a party are enough to set out: two thirds of it, and at least four; all, of four or fewer. */
+export function quorum(party: number): number {
+  return Math.min(party, Math.max(GATHER_MIN, Math.ceil(party * GATHER_SHARE)));
+}
+
+/**
+ * Whether a soldier is one of a party that stands at its meeting place, or that set out from it: he sees to no hunger, thirst, bed or
+ * talk before the creature is dead, for `GATHER_WALK_TICKS` at most, but for a critical need.
+ */
+export function onTheHunt(entities: Pick<EntityStore, 'get'>, map: Pick<MapReader, 'unpack'>, squad: Squad, id: EntityId): boolean {
+  const [order, gather] = [squad.orders[0], squad.gather];
+  if (order?.kind !== 'kill' || gather === undefined || gather.targetId !== order.targetId) return false;
+  return gather.closed === true ? gather.party?.includes(id) === true : gatheredAt(entities, map, id, gather.tile);
+}
+
+/**
+ * One tick of the way in: those who gathered walk as one. Gives who of them stands and waits, for being more than `GATHER_LEAD_STEPS` ahead of
+ * the last; nobody any more once the first is within sight of the creature (§ Squads, going together, has them from there), when a foe goes for anybody of the hall, or after `GATHER_WALK_TICKS`.
+ */
+export function stepWalkIn(ctx: TickContext, sent: readonly (Sent & { readonly prey: EntityId })[], targets: TargetManager): ReadonlySet<EntityId> {
+  const ahead = new Set<EntityId>();
+  const entities = ctx.world.entities as EntityStore;
+  const { map } = ctx.world;
+  const ways = new Map<EntityId, Map<EntityId, number>>();
+  for (const { squad, prey } of sent) {
+    const gather = squad.gather;
+    if (gather?.party === undefined || gather.targetId !== prey) continue;
+    const p = entities.get(prey, C.Position);
+    if (p === undefined || ctx.tick - (gather.set ?? 0) >= GATHER_WALK_TICKS) {
+      for (const field of ['party', 'set', 'in'] as const) delete gather[field];
+      continue;
+    }
+    if (gather.in !== true && (foeGoesForOurs(entities, targets) || gather.party.some((id) => nearPrey(entities, id, prey)))) gather.in = true;
+    if (gather.in === true) continue;
+    let way = ways.get(prey);
+    if (way === undefined) {
+      way = new Map();
+      const at = map.index(p.x, p.y, p.z);
+      for (const id of gather.party) {
+        const q = entities.get(id, C.Position);
+        const steps = q === undefined || !waitsFor(entities, id) || entities.get(id, C.Brain)?.behavior === 'need' ? -1 : ctx.readers.pathing.wayLength(map.index(q.x, q.y, q.z), at, 'walker');
+        if (steps >= 0) way.set(id, steps);
+      }
+      ways.set(prey, way);
+    }
+    const last = Math.max(...way.values());
+    for (const id of squad.members) if (last - (way.get(id) ?? Infinity) > GATHER_LEAD_STEPS) ahead.add(id);
+  }
+  return ahead;
+}
+
 /**
  * One tick of the gathering, for all squads at once: those sent to the same creature are one party. Where each of them goes
- * and waits; nobody who has gone in. It is over when all are there, after `GATHER_WAIT_TICKS`, and at once when a foe goes for
+ * and waits; nobody who has gone in. It is over when enough are there ({@link quorum}), after `GATHER_WAIT_TICKS` with those who are, and at once when a foe goes for
  * anybody of the hall or one of ours is in danger from the creature. Then they go in, and gather no more for the kills in their queue.
  */
 export function stepGather(ctx: TickContext, sent: readonly (Sent & { readonly prey: EntityId })[], targets: TargetManager, posts: Posts): ReadonlyMap<EntityId, TileIndex> {
@@ -142,11 +193,13 @@ export function stepGather(ctx: TickContext, sent: readonly (Sent & { readonly p
       gather = { targetId: prey, since: ctx.tick, tile: together ? foremost : meetingPlace(ctx, squads, party.map((m) => m.tile), foremost, at) };
     }
     const place = gather.tile;
-    if (party.every((m) => entities.get(m.id, C.Brain)?.behavior !== 'need' && gatheredAt(entities, map, m.id, place))) {
-      for (const { squad } of squads) squad.gather = { targetId: prey, since: gather.since, tile: place, closed: true };
+    const there = party.filter((m) => entities.get(m.id, C.Brain)?.behavior !== 'need' && gatheredAt(entities, map, m.id, place)).map((m) => m.id).sort((a, b) => a - b);
+    const late = ctx.tick - gather.since >= GATHER_WAIT_TICKS;
+    if (there.length >= quorum(party.length) || (late && there.length > 1)) {
+      for (const { squad } of squads) squad.gather = { targetId: prey, since: gather.since, tile: place, closed: true, ...(there.length > 1 ? { party: [...there], set: ctx.tick } : {}) };
       continue;
     }
-    if (ctx.tick - gather.since >= GATHER_WAIT_TICKS) { goInAtOnce(); continue; }
+    if (late) { goInAtOnce(); continue; }
     for (const { squad } of squads) squad.gather = { targetId: prey, since: gather.since, tile: place };
     const tiles = posts(place, party.length);
     party.sort((a, b) => a.id - b.id).forEach((m, k) => out.set(m.id, tiles[k % tiles.length] as TileIndex));

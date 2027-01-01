@@ -111,7 +111,7 @@ import { rowText, type ScrollRegion, type Surface } from '../surface';
 import { resetFortressState, type UiState } from '../ui-state';
 import { treeLanding } from '../bridge-landing';
 import { captionButtons, captionHits, drawTooltip, editText, keyCells, label, labelRow, scrollKey, typedChar, wrapHang } from '../widgets';
-import { blockedText, buildingName, commandFocus, dwarvesReach, pluralName, rejectionText, speciesPlural, unreachableFrom, whimOrder, whimPlaceItem, whimPlaceTile, zoneName, zoneEditorMessage } from '../messages';
+import { blockedText, buildingName, commandFocus, dwarvesReach, lockedBetween, pluralName, rejectionText, speciesPlural, unreachableFrom, whimOrder, whimPlaceItem, whimPlaceTile, zoneName, zoneEditorMessage } from '../messages';
 import { willUse } from '../will-use';
 
 /** The panels the UI draws itself (24 § Panels: `designate` (03), `log`, `look`), by id and hotkey. */
@@ -3786,7 +3786,8 @@ export class FortressScreen implements Screen {
         }
         // And one no dwarf can reach, where nothing is built or traded until a way is made; its words lead the status row.
         if (depot && !dwarvesReach(ctx, ghost.tiles)) {
-          text = this.strings.get('ui.depot.placed_no_dwarf', { tool: this.build.name(ctx) });
+          const locked = lockedBetween(ctx, ghost.tiles[0] as TileIndex, ctx.readers.of<DwarvesReader>('10').list());
+          text = this.strings.get(locked === null ? 'ui.depot.placed_no_dwarf' : 'ui.depot.placed_locked_out', { tool: this.build.name(ctx), why: locked ?? '' });
           this.log.append('alert', text, ctx.readers.calendar.tick, ghost.tiles[0]);
         }
         // 14 § Constructions, A span of floor: a floor over open space that ends at a tree says so; its words lead the status row.
