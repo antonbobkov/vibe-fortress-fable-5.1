@@ -99,7 +99,7 @@ arrive(size, guaranteed):
     if rng.chance(FAMILY_PERMILLE) and ids.length < size: spouse = makeDwarf(...); link spouse; ids.push(spouse); for k in rng.int(0, CHILDREN_MAX): if ids.length < size: ids.push(makeChild(parents)); if rng.chance(PET_PERMILLE): spawn pet (dog/cat) petOf(d)
   for (k, d) in ids: spawn at arrival edge walkable tile at tick + k * ARRIVAL_INTERVAL_TICKS (scheduled spawns); equip clothing; tool per profession if fortress stock < TOOL_STOCK_MIN
   wavesSoFar++; emit ImmigrantsArrived{ids, size, guaranteed}
-makeDwarf(): name = names.unique(rng); sex = rng.int(0,1); age = rng.int(EMBARK_AGE_MIN, EMBARK_AGE_MAX) years; attributes each = ATTRIBUTE_BASELINE + Σ3 rng.int(-8,8); personality = one trait from each of 3 random pairs; needs 30; all labors on
+makeDwarf(): name = freshGiven(names.unique(rng)); sex = rng.int(0,1); age = rng.int(EMBARK_AGE_MIN, EMBARK_AGE_MAX) years; attributes each = ATTRIBUTE_BASELINE + Σ3 rng.int(-8,8); personality = one trait from each of 3 random pairs; needs 30; all labors on
 ```
 
 `dwarfComponents(record, registry, world.rngFor('10'), title)` draws `sleepStartHour` uniformly in 20–23 and sets `sleepHours = SLEEP_HOURS` for both embark and immigration.

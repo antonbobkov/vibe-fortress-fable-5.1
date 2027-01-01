@@ -43,6 +43,8 @@ export interface JobsReader {
    * none or no such job (T-1477: the Jobs line's "nothing to stand on beside it").
    */
   standTiles(id: number): TileIndex[];
+  /** How many times `HAUL_WAIT_DAYS` a haul has waited (§ Assignment, *A haul that has waited*); undefined for a job whose wait does not count. */
+  waited(id: number): number | undefined;
   /**
    * Those of `tiles` that a worker with the job type's labor can come to stand beside, for a job still to be made
    * (§ Blocked jobs' `unreachable`, asked beforehand: labels and forbidden pockets only, no path search).
@@ -157,6 +159,10 @@ export function makeReader(board: JobBoard): JobsReader {
     underWater: (id) => {
       const job = board.jobs.get(id);
       return job === undefined ? null : board.underWater(job);
+    },
+    waited: (id) => {
+      const job = board.jobs.get(id);
+      return job === undefined || !board.haulAges(job) ? undefined : board.haulWaited(job);
     },
     standTiles: (id) => {
       const job = board.jobs.get(id);

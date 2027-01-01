@@ -180,7 +180,8 @@ class Probe {
           );
         else {
           const wk = ent.get(j.workerId, C.Worker);
-          if (!wk || wk.jobId !== j.id)
+          // (A haul whose good goes along with another's load is held through that one: 11 § Hauling, an armful.)
+          if (!wk || (wk.jobId !== j.id && wk.jobId !== j.data['along']))
             this.hit(
               tick,
               'job.worker-mismatch',

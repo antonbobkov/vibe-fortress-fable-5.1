@@ -27,6 +27,7 @@ import type { CombatReader } from '@systems/combat';
 import type { DefenseReader } from '@systems/defense';
 import { CATEGORY_TREE } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
+import { HAUL_WAIT_DAYS } from '@systems/jobs/constants';
 import { LINKABLE_TAGS, PLATE_LEVEL_MAX, PLATE_SIZE_MAX, PLATE_SIZE_STEP } from '../constants';
 import { hasOwnName } from '../creature-name';
 import { epitaphAt } from '../epitaph';
@@ -620,6 +621,9 @@ export class BuildingPanel {
       out.push({ id: 'pyre:wood', text: s.get('ui.building.pyre_fuel', { n: pyre.fuel, need: pyre.fuelNeeded }), tone: 'value' });
       out.push({ id: 'pyre:when', text: s.get(pyre.fuel < pyre.fuelNeeded ? 'ui.building.pyre_needs' : pyre.wet ? 'ui.building.pyre_wet' : pyre.match ? 'ui.building.pyre_ready' : 'ui.building.pyre_match'), tone: 'dim' });
     }
+    // Its bodies come by ordinary hauls (11 § Assignment): those nobody has taken yet.
+    const coming = (ctx.readers.has('11') ? ctx.readers.of<JobsReader>('11').list('open') : []).filter((j) => j.data['holder'] === this.id && ctx.readers.entities.has(j.target.ref, C.Corpse)).length;
+    if (coming > 0) out.push({ id: 'pyre:coming', text: s.get('ui.building.pyre_coming', { n: coming, days: HAUL_WAIT_DAYS }), tone: 'dim' });
     if (pyre.catches) out.push({ id: 'pyre:catches', text: s.get('ui.building.pyre_catches'), tone: 'alert' });
     return out;
   }

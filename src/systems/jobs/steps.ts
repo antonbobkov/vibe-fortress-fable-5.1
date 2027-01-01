@@ -115,6 +115,20 @@ function unclaimNoStand(board: JobBoard, job: Job): void {
   board.unclaim(job, 'unreachable', null);
 }
 
+/**
+ * § Hauling, *An armful for the depot*: the worker, with the first good in his arms, goes for the next that he takes along;
+ * false when he has them all. One that he cannot get at is left for another haul.
+ */
+function fetchAlong(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContext): boolean {
+  const next = board.armful(job).find((o) => board.world.entities.get(o.target.ref, C.Item)?.carriedBy !== workerId);
+  if (next === undefined) return false;
+  const lies = board.items.tileOf(next.target.ref);
+  const at = lies < 0 || board.sunk(lies) ? -1 : board.fetchTile(lies, workerId);
+  if (at >= 0 && at === board.workerTile(workerId)) board.items.pickUp(next.target.ref, workerId);
+  else if (at < 0 || board.movement === null || board.movement.walkTo(workerId, at, 'job', ctx) === 'unreachable') board.leaveAlong(next);
+  return true;
+}
+
 /** `jobs.stepWorker(id, ctx)`. */
 export function stepWorker(board: JobBoard, workerId: EntityId, ctx: TickContext): void {
   const worker = board.workerOf(workerId);
@@ -183,10 +197,13 @@ export function stepWorker(board: JobBoard, workerId: EntityId, ctx: TickContext
           } else {
             board.items.pickUp(target, workerId);
             board.setWorker(workerId, { carrying: target });
+            board.takeAlong(job, workerId, lies);
           }
         } else if (movement === null || movement.walkTo(workerId, at, 'job', ctx) === 'unreachable') {
           board.unclaim(job, 'unreachable', at, target);
         }
+      } else if (fetchAlong(board, job, workerId, ctx)) {
+        return;
       } else {
         const dest = deliveryTile(board, job, workerId);
         if (dest < 0) {
@@ -307,6 +324,16 @@ function complete(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
   const producer = board.producers.find((p) => p.id === job.producer);
   producer?.onComplete?.(job, ctx);
   board.releaseReservations(job);
+  // § Hauling, *An armful for the depot*: what he brought along is delivered with it, each good by its own haul.
+  const armful = board.armful(job);
+  for (const other of armful) {
+    board.items.dropAt(other.target.ref, board.workerTile(workerId));
+    producer?.onComplete?.(other, ctx);
+    board.releaseReservations(other);
+    other.state = 'done';
+    other.progress = 1000;
+    board.finish(other);
+  }
   job.state = 'done';
   job.progress = 1000;
   board.setWorker(workerId, { jobId: 0, phase: 0 });
@@ -315,6 +342,11 @@ function complete(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
   const event = { type: 'JobCompleted' as const, jobId: job.id, jobType: board.typeId(job), workerId, target: job.target.ref };
   ctx.emit(event);
   producer?.onJobEvent?.(event);
+  for (const other of armful) {
+    const also = { ...event, jobId: other.id, target: other.target.ref };
+    ctx.emit(also);
+    producer?.onJobEvent?.(also);
+  }
 }
 
 /**

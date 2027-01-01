@@ -3,8 +3,8 @@
  * `algorithms/jobs-and-hauling.md` § Assignment. Pure functions, so the scoring formula is tested
  * on constructed cases.
  *
- * Candidates are sorted by effective priority, then the worker's own bench first, then by estimated
- * distance, then by the worker's skill descending, and the first `CANDIDATE_LIMIT` are scored
+ * Candidates are sorted by effective priority, then the worker's own bench first, then the hauls that have
+ * waited longest, then by estimated distance, then by the worker's skill descending, and the first `CANDIDATE_LIMIT` are scored
  * (docs/02-systems/11-jobs-and-labor.md § Assignment).
  */
 
@@ -45,6 +45,8 @@ export interface Candidate {
   readonly distance: number;
   readonly skill: number;
   readonly workshopWorker: boolean;
+  /** How many times `HAUL_WAIT_DAYS` a haul has waited (§ Assignment, *A haul that has waited*); absent: none. */
+  readonly waited?: number;
 }
 
 /**
@@ -55,12 +57,14 @@ export function choose(candidates: readonly Candidate[], limit: number = CANDIDA
   if (candidates.length === 0) return 0;
   const sorted = candidates
     .slice()
-    .sort((a, b) => a.eff - b.eff || Number(b.workshopWorker) - Number(a.workshopWorker) || a.distance - b.distance || b.skill - a.skill || a.jobId - b.jobId)
+    .sort((a, b) => a.eff - b.eff || Number(b.workshopWorker) - Number(a.workshopWorker) || (b.waited ?? 0) - (a.waited ?? 0) || a.distance - b.distance || b.skill - a.skill || a.jobId - b.jobId)
     .slice(0, limit);
   let best = sorted[0] as Candidate;
   let bestScore = score(best.eff, best.distance, best.skill, best.workshopWorker);
   for (let k = 1; k < sorted.length; k += 1) {
     const c = sorted[k] as Candidate;
+    // Of two hauls of one priority the one that has waited longer goes first, however far it is.
+    if (c.eff === best.eff && (c.waited ?? 0) < (best.waited ?? 0)) continue;
     const s = score(c.eff, c.distance, c.skill, c.workshopWorker);
     if (s < bestScore || (s === bestScore && c.jobId < best.jobId)) {
       best = c;

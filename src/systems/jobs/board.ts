@@ -30,7 +30,12 @@ import { bleedsOn, limbless, medicNear } from '@systems/health/wounds';
 import { DeathPlaces, type DeathView } from './death-place';
 import { choose, effectivePriority, estDistance, type Candidate, type Xyz } from './assign';
 import {
+  ARMFUL_JOBS,
+  ARMFUL_TILES,
+  ARMFUL_WEIGHT,
   ASSIGN_WORKERS_PER_TICK,
+  HAUL_PRIORITY,
+  HAUL_WAIT_DAYS,
   DIGGING,
   DIG_ON_TICKS,
   FACE_STAY_TILES,
@@ -1578,6 +1583,11 @@ export class JobBoard implements JobsApi, JobSink {
   private freeWorker(job: Job, dropCarried: boolean): void {
     const w = job.workerId;
     if (w === 0) return;
+    if (this.takenAlong(job)) {
+      this.leaveAlong(job);
+      return;
+    }
+    for (const other of this.armful(job)) this.leaveAlong(other);
     // A patient in its arms is laid down where it stands.
     this.bringAlong(job);
     delete job.data['lifted'];
@@ -1591,6 +1601,74 @@ export class JobBoard implements JobsApi, JobSink {
     delete job.data['awaySince'];
     delete job.data['awayBack'];
     delete job.data['interruptOnDelivery'];
+  }
+
+  // ---------- an armful (11 § Hauling, *An armful for the depot*) ----------
+
+  /** The hauls whose goods the worker of this one brings along; each is a job of its own, held by the same worker. */
+  armful(job: Job): Job[] {
+    const ids = job.data['armful'];
+    return Array.isArray(ids) ? (ids as number[]).map((id) => this.jobs.get(id)).filter((o): o is Job => o !== undefined) : [];
+  }
+
+  /** Whether a haul's good goes along with the load of another haul. */
+  takenAlong(job: Job): boolean {
+    return job.data['along'] !== undefined;
+  }
+
+  /**
+   * The worker has picked up the good of a depot haul: with room left in his arms (`ARMFUL_WEIGHT`) he takes along the goods of
+   * other open hauls to the same place that lie on that tile or within `ARMFUL_TILES` of it, the nearest first, then by job.
+   */
+  takeAlong(job: Job, workerId: EntityId, from: TileIndex): void {
+    const loadOf = (id: EntityId): number => this.items.loadOf?.(id) ?? Infinity;
+    if (!ARMFUL_JOBS.includes(this.typeId(job)) || from < 0) return;
+    let room = ARMFUL_WEIGHT - loadOf(job.target.ref);
+    if (room <= 0) return;
+    const { map } = this.world;
+    const at = map.unpack(from);
+    const near: { other: Job; d: number }[] = [];
+    for (const id of this.ids) {
+      const other = this.jobs.get(id) as Job;
+      if (other.state !== 'open' || other.type !== job.type || other.workTile !== job.workTile || this.items.free?.(other.target.ref) !== true) continue;
+      const tile = this.items.tileOf(other.target.ref);
+      if (tile < 0) continue;
+      const to = map.unpack(tile);
+      const d = estDistance(at, to);
+      if (to.z === at.z && d <= ARMFUL_TILES && this.eligible(other, workerId)) near.push({ other, d });
+    }
+    const along: number[] = [];
+    for (const { other } of near.sort((a, b) => a.d - b.d || a.other.id - b.other.id)) {
+      const load = loadOf(other.target.ref);
+      const input = other.inputs[0];
+      if (load > room || input === undefined) continue;
+      room -= load;
+      this.items.reserve(other.target.ref, other.id);
+      input.reserved = [other.target.ref];
+      other.state = 'fetching';
+      other.workerId = workerId;
+      other.claimedTick = this.now;
+      other.data['along'] = job.id;
+      delete other.data['reserveUntil'];
+      along.push(other.id);
+    }
+    if (along.length === 0) return;
+    job.data['armful'] = along;
+    this.invalidateWorkAvailability();
+  }
+
+  /** The haul's good is laid down where the worker stands, if he has it already, and the haul waits for anybody again. */
+  leaveAlong(job: Job): void {
+    const w = job.workerId;
+    const item = job.target.ref;
+    this.releaseReservations(job);
+    if (this.world.entities.get(item, C.Item)?.carriedBy === w) this.items.dropAt(item, this.workerTile(w));
+    const lead = this.jobs.get(Number(job.data['along']));
+    if (lead !== undefined) lead.data['armful'] = this.armful(lead).filter((o) => o !== job).map((o) => o.id);
+    delete job.data['along'];
+    job.workerId = 0;
+    job.state = 'open';
+    this.invalidateWorkAvailability();
   }
 
   // ---------- the tile behind (11 § Assignment, T-1808) ----------
@@ -3244,6 +3322,19 @@ export class JobBoard implements JobsApi, JobSink {
     return this.toolHeldElsewhere(job, workerId, this.jobLabor(job), false);
   }
 
+  /** Whether a job's wait counts at all: a haul, no more urgent than hauls are by themselves. */
+  haulAges(job: Job): boolean {
+    return job.priority >= HAUL_PRIORITY && this.jobLabor(job) === this.laborOf('hauling');
+  }
+
+  /**
+   * § Assignment, *A haul that has waited*: how many times `HAUL_WAIT_DAYS` a haul at `HAUL_PRIORITY` or less urgent has
+   * waited since it was made.
+   */
+  haulWaited(job: Job): number {
+    return job.priority < HAUL_PRIORITY ? 0 : Math.floor((this.now - job.createdTick) / (HAUL_WAIT_DAYS * TICKS_PER_DAY));
+  }
+
   /**
    * `assign(w)` of the algorithm: candidates, score, claim. When a claim fails, falls through to the
    * next candidate (Decision F-01b, D-153). Returns the claimed job id or 0.
@@ -3255,6 +3346,7 @@ export class JobBoard implements JobsApi, JobSink {
     const from = this.workerTile(workerId);
     const map = this.world.map;
     const at = map.unpack(from);
+    const hauling = this.laborOf('hauling');
     const candidates: Candidate[] = [];
     for (const id of this.ids) {
       const job = this.jobs.get(id) as Job;
@@ -3267,6 +3359,7 @@ export class JobBoard implements JobsApi, JobSink {
         distance: estDistance(at, map.unpack(this.anchorTile(job))),
         skill: this.skillFor(workerId, job),
         workshopWorker: job.data['workshopWorker'] === workerId || job.data['hand'] === workerId,
+        waited: labor === hauling ? this.haulWaited(job) : 0,
       });
     }
     const pool = candidates;
@@ -3486,6 +3579,10 @@ export class JobBoard implements JobsApi, JobSink {
           dropped.add(itemId);
         }
       }
+      for (const id of this.ids) {
+        const along = this.jobs.get(id) as Job;
+        if (along.workerId === workerId && this.takenAlong(along) && this.world.entities.get(along.target.ref, C.Item)?.carriedBy === workerId) dropped.add(along.target.ref);
+      }
     }
     for (const id of this.ids) {
       const job = this.jobs.get(id) as Job;
@@ -3501,6 +3598,8 @@ export class JobBoard implements JobsApi, JobSink {
       this.invalidateWorkAvailability();
       // A patient in its arms lies where the carrier's last step brought it.
       delete job.data['lifted'];
+      delete job.data['along'];
+      delete job.data['armful'];
       delete job.data['awaySince'];
       delete job.data['awayBack'];
       delete job.data['interruptOnDelivery'];

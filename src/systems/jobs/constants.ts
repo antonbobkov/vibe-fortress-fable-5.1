@@ -74,6 +74,14 @@ export const NEAR_HALL_TILES = 8;
 /** Hauling is below default work. */
 export const HAUL_PRIORITY = 6;
 export const HAUL_PRIORITY_FOOD = 5;
+/** § Assignment, *A haul that has waited*: each time so many days are gone, a haul goes before those that have waited less, however near they are (unmeasured). */
+export const HAUL_WAIT_DAYS = 3;
+/** § Hauling, *An armful for the depot*: the hauls whose worker takes along what lies beside his load for the same place. */
+export const ARMFUL_JOBS: readonly string[] = ['haul_to_depot'];
+/** The carry weight (13 § Portable value) a hauler takes at once of several goods: that of one heavy thing. One stack he takes whatever it weighs. */
+export const ARMFUL_WEIGHT = 10;
+/** What he takes along lies this near the first good, on its level (unmeasured). */
+export const ARMFUL_TILES = 1;
 export const IDLE_HAULER_WARNING = 200;
 export const HAULER_WARNING_MIN_WORKERS = 3;
 
