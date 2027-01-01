@@ -411,8 +411,8 @@ export class HealthProducer implements JobProducer {
         const through = broughtIn(ctx.readers, patientId);
         const comrade = through !== undefined ? through.bearerId ?? 0 : standBy?.memberId === patientId ? standBy.bearerId ?? 0 : 0;
         if (carry !== undefined && !held && carry.workerId !== 0 && comrade !== 0 && carry.workerId !== comrade) sink.cancelKey(carryKey, 'comrade_carries');
-        // A door has opened for the two of them: a carry that found no way is made again.
-        else if (carry !== undefined && through !== undefined && comrade !== 0 && carry.state === 'blocked' && carry.blockedReason === 'unreachable') sink.cancelKey(carryKey, 'remade');
+        // The doors stand open for the two of them: a carry that found no way is made again.
+        else if (carry !== undefined && through !== undefined && comrade !== 0 && carry.state === 'blocked' && carry.blockedReason === 'unreachable' && ctx.readers.of<BuildingsReader>('14').lockedWay(currentTile).length === 0) sink.cancelKey(carryKey, 'remade');
         else if (carry !== undefined && !held && comrade !== 0) carry.data['assignedWorker'] = comrade;
         else if (carry !== undefined && !held) delete carry.data['assignedWorker'];
         if (down && bedTile >= 0 && (currentTile !== bedTile || held)) {

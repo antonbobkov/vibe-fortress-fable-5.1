@@ -63,7 +63,9 @@ export function carriesHome(readers: ReaderSetLike, squad: Pick<Squad, 'standBy'
   if (s?.bearerId === id && jobs.byKey(`carry_patient:${s.memberId}`)?.data['assignedWorker'] === id) return true;
   // § Squads, brought in: one of another squad, it may be.
   const borne = bearsIn(readers, id);
-  if (borne !== 0 && jobs.byKey(`carry_patient:${borne}`)?.data['assignedWorker'] === id) return true;
+  const carry = borne === 0 ? undefined : jobs.byKey(`carry_patient:${borne}`);
+  // He stays at his post till the doors stand open, and the carry can be taken up.
+  if (carry?.data['assignedWorker'] === id && carry.state !== 'blocked') return true;
   const job = jobs.get(readers.entities.get(id, C.Worker)?.jobId ?? 0);
   return job?.data['assignedWorker'] === id && jobs.carrierOf(job.target.ref) === id;
 }

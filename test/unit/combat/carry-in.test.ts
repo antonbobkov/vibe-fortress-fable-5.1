@@ -135,6 +135,22 @@ describe('T-1948 a soldier who lies outside the locked doors is brought in', () 
     expect(f.locked(f.door)).toBe(true);
   });
 
+  it('a tired comrade goes neither to bed nor to other work before he has carried him in, and nobody is told twice', () => {
+    // A hall of play-test 74: every twenty ticks a comrade was named, went about something else, and the door never came to open.
+    const f = hall('t1948-glance', { bleed: 1 });
+    f.entities.get(f.comrade, C.Needs)!.rest = 82;
+    f.fell();
+    const does = new Set<string>();
+    f.w.until(() => {
+      const brain = f.entities.get(f.comrade, C.Brain)!;
+      if (f.entities.get(f.squads[0] as EntityId, C.Squad)?.carryIn !== undefined) does.add(`${brain.behavior} ${brain.activity}`);
+      return !f.entities.alive(f.soldier) || abed(f);
+    }, 1500);
+    expect([...does].filter((x) => !x.startsWith('duty')).sort()).toEqual(['work Carry patient', 'work On duty']);
+    expect(f.entities.alive(f.soldier)).toBe(true);
+    expect(f.w.events('CarryInBegan')).toHaveLength(1);
+  });
+
   it('not while somebody has his bandage in hand', () => {
     const f = hall('t1948-medic-out');
     expect(f.w.game.movement.teleport(f.medic, f.w.index(28, 30, Z))).toBe(true);
