@@ -46,3 +46,22 @@ The work is not fewer. The dead are not settled: nearly all of the change is one
 **Written before the next run:** that save again by 40 new rolls on both codes. If the interval of the change in the dead lies above zero, the mend does something to this hall that must be found before it is handed over. If not, the eight rolls were chance.
 
 **The 40 new rolls** (run 53147598711): dead 13.25 before, 14.28 after, a change of +1.0 (−1.4 to +3.5); more in 19 rolls, fewer in 20. Jobs done 680.4 and 673.9, −6.5 (−13.7 to +0.7). By the rule above the eight rolls were chance.
+
+## The halls by six paths of chance (run 53129584573)
+
+18 pairs to the end of Year 9, on 5e4d78a57 and on 4e8321d8c (the board's mend alone):
+
+| | Pairs | Change in the dead | Change in the jobs done |
+|---|---|---|---|
+| All | 18 | −0.4 (−9.1 to +6.1) | +758 (−55 to +1,665) |
+| p2-2 | 6 | +0.3 (−0.8 to +1.5) | +210 (−8 to +389) |
+| p2-3 | 6 | +4.0 (−0.3 to +9.3) | +1,763 (−566 to +3,895) |
+| p3-2 | 6 | −5.5 (−30.8 to +14.0) | +301 (−332 to +1,071) |
+
+**By the rule the mend stands:** the interval of the dead is not wholly above zero, nor that of the work wholly below. It is a wide one: nine dead fewer or six more a hall would both agree with it. Jobs "unreachable with a path": none on either side. In the first run Year 7 of p3-2 took 8.3 ms a tick for 4.5; over the six paths it takes 4.0 to 6.4 ms, and 4.0 to 7.1 before, so that year was chance.
+
+## Not checked
+
+- Nobody played it by hand, and no such cut was found in the 79 play-test saves that were looked at. What it does was seen in halls that a script plays.
+- The long halls were not played with the two later mends (drink across forbidden tiles, T-1939); the 150 old saves and the replay from the cuts hold them.
+- The forced ambushes and sieges were not fought again: the cache of ways is as it was.
