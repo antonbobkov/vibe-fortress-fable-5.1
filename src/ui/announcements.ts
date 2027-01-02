@@ -92,7 +92,7 @@ import { placeCalled, placeGoodText, placeHeldBy, placeRoad, placeTitle, rareWor
 import { calledNames, musterPlace } from './sorties/muster-words';
 import { awayWarned, placeWords } from './sorties/words';
 import { grudgeSubject, struckText, thingsText, writtenText } from './sorties/grudge-words';
-import { ShutInWatch, forbiddenBefore, shutAway } from './shut-in';
+import { ShutInWatch, forbiddenBefore, shutAway, treeBefore } from './shut-in';
 import { HeatWatch } from './farm-heat';
 import { fireNear, fireSays, firesFound, newFire, type FireTold } from './fire-watch';
 import type { MaterialsReader } from '@systems/materials';
@@ -103,6 +103,7 @@ import { deathPlaces, deathWaitWords, leaveOffer } from './death-places';
 import { atPost, onDuty, tilesApart } from './fight-watch';
 import { cutOffBelow, keepOutOffer, keepOutView, shutBehind, theBeasts, theKeptBeasts } from './keep-out';
 import { foodFor, foodGone } from './larder-days';
+import { treeName } from './bridge-landing';
 import type { CutOff } from './cut-off';
 import type { NoWayHome } from './way-home';
 import type { PostCutOff } from './post-cut-off';
@@ -384,6 +385,8 @@ export class AnnouncementLog {
   private readonly theftLines = new Map<number, { line: LogLine; stolen: Stolen[] }>();
   /** The line of the feast or the harvest evening that is on, and the count it gives. */
   private evening: { readonly line: LogLine; came: number; readonly hall: number; readonly enough: boolean } | null = null;
+  /** The day's line of the dwarves starving behind one thing that shuts them in, by need, walker region and what opens it. */
+  private readonly shutTogether = new Map<string, { line: LogLine; day: number; who: Map<EntityId, string> }>();
   /** The day's starving line of each need and the dwarves it names (`announceStarving`). */
   private readonly starving = new Map<string, { line: LogLine; ids: number[]; names: string[]; told: { readonly n: number; readonly tick: number }; dire: string }>();
   /** The once-per-alert lines of sheltering dwarves locked away from their drink or food (`announceShutIn`; not saved). */
@@ -459,7 +462,7 @@ export class AnnouncementLog {
     this.calledTold = -Infinity;
     this.shutIn.reset();
     this.heat = new HeatWatch();
-    for (const told of [this.killsTold, this.tradersFallen, this.seen, this.frostLines, this.restlessBlows, this.theftLines, this.starving, this.ownCalled, this.deepAtDoor, this.crowds, this.masterworks,
+    for (const told of [this.killsTold, this.tradersFallen, this.seen, this.frostLines, this.restlessBlows, this.theftLines, this.starving, this.shutTogether, this.ownCalled, this.deepAtDoor, this.crowds, this.masterworks,
       this.thoughtLines, this.partyTiles, this.monsterLines, this.deaths, this.strikes, this.drivenOff, this.filling]) told.clear();
   }
 
@@ -2718,8 +2721,9 @@ export class AnnouncementLog {
    * of ({@link shutAway}) has a line of its own, which says where it is shut in and focuses there:
    * "Lida Crageye is starving, shut in at (10,13,z14) with no way to food." Shut in by forbidden traffic it names that
    * tile and what to do ({@link forbiddenBefore}); shut from home by a lock or a raised bridge, what opens it
-   * ({@link shutBeforeHome}). A standing alert, one per
-   * dwarf: the day after, it folds into its line ("… (14 days)").
+   * ({@link shutBeforeHome}), and behind a tree that it is to be felled ({@link treeBefore}). A standing alert, one per
+   * dwarf: the day after, it folds into its line ("… (14 days)"). Those who are shut in together are one
+   * line from the second on, a standing one too: "72 dwarves are dying of thirst, shut in with no way to drink: Asa, Njal, … and 67 more."
    */
   private announceShutAway(id: number, name: string, need: 'hunger' | 'thirst', readers: ReaderSet, tick: number, spec: AnnouncementSpec): Announced {
     const gate = forbiddenBefore(readers, id, need);
@@ -2730,10 +2734,32 @@ export class AnnouncementLog {
     // T-1827: dying of thirst behind a wall is a life lost unless the player acts, so it stops the clock, for the first of them in a day.
     const first = need === 'thirst' && !this.lines.some((l) => l.key === key && l.severity === 'danger' && tick - (l.last ?? l.tick) < TICKS_PER_DAY && l.subject !== id);
     const shut = gate < 0 ? shutBeforeHome(readers, id) : null;
-    const opens = shut === null ? '' : ` ${this.strings.get(`announce.shut_away.open.${shut.by}`, { what: buildingName({ readers, registry: this.registry }, shut.id) })}`;
+    const tree = gate < 0 && shut === null ? treeBefore(readers, id) : -1;
+    const opens = tree >= 0 ? ` ${this.strings.get('announce.shut_away.tree', { what: capitalize(withArticle(this.strings, treeName(this.registry, readers.map, tree))), ...readers.map.unpack(tree) })}`
+      : shut === null ? '' : ` ${this.strings.get(`announce.shut_away.open.${shut.by}`, { what: buildingName({ readers, registry: this.registry }, shut.id) })}`;
+    const together = `${need} ${focus === undefined ? 0 : readers.pathing.labelOf(focus, 'walker')} ${opens}`;
+    const open = gate < 0 ? this.shutTogether.get(together) : undefined;
+    const today = dayIndexOf(tick);
+    if (open !== undefined && this.lines.includes(open.line) && (open.day === today || (open.day === today - 1 && open.who.size > 1))) {
+      if (open.day !== today) {
+        open.day = today;
+        open.line.days = (open.line.days ?? 1) + 1;
+        open.line.last = tick;
+        for (const other of open.who.keys()) if (!readers.entities.alive(other)) open.who.delete(other);
+      }
+      open.who.set(id, name);
+      if (open.who.size > 1) {
+        const all = Array.from(open.who.values(), (n) => n.split(' ')[0] ?? n);
+        const names = all.slice(0, LOG_STARVING_NAMES);
+        if (all.length > names.length) names.push(this.strings.get('announce.shut_out.more', { more: all.length - names.length }));
+        open.line.text = `${this.strings.get(`${key}_many`, { n: all.length, names: listText(this.strings, names, 'and') })}${opens}`;
+      }
+      return { line: open.line, severity: spec.severity, focus: open.line.focus, folded: true };
+    }
     const text = `${this.strings.get(key, { dwarf: name, x: at.x, y: at.y, z: at.z })}${opens}`;
     const done = this.appendStanding(first ? 'danger' : spec.severity, text, tick, focus, spec.category, key);
     done.line.subject = id;
+    if (gate < 0) this.shutTogether.set(together, { line: done.line, day: today, who: new Map([[id, name]]) });
     return done;
   }
 
@@ -2831,7 +2857,7 @@ export class AnnouncementLog {
     const goods = listText(s, cut.needs.map((need) => s.get(`announce.cut_off.goods.${need}`)), 'and');
     const { x, y, z } = readers.map.unpack(cut.tile);
     const key = `announce.cut_off.${cut.by}`;
-    const text = s.get(key, { what: cut.buildingId === 0 ? '' : buildingName({ readers, registry: this.registry }, cut.buildingId), x, y, z, who, have: s.get(names.length === 1 ? 'announce.cut_off.has' : 'announce.cut_off.have'), goods });
+    const text = s.get(key, { what: cut.by === 'tree' ? capitalize(withArticle(s, treeName(this.registry, readers.map, cut.tile))) : cut.buildingId === 0 ? '' : buildingName({ readers, registry: this.registry }, cut.buildingId), x, y, z, who, have: s.get(names.length === 1 ? 'announce.cut_off.has' : 'announce.cut_off.have'), goods });
     const line = this.append('alert', text, tick, cut.tile, undefined, key);
     line.subject = cut.ids[0] as EntityId;
     return { line, severity: 'alert', focus: cut.tile };

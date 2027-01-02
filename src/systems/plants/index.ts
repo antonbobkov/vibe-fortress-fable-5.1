@@ -25,6 +25,7 @@ import type { RngStream } from '@core/rng';
 import { BaseSystem, type InitContext, type TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
+import { shutsWay } from '@systems/buildings/shuts-way';
 import type { LocalMapSpec } from '@systems/embark/spec';
 import { wornLightAt } from '@systems/magic/enchant';
 import type { MaterialsReader } from '@systems/materials';
@@ -235,6 +236,7 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
       // "Trees never spread onto farm plots, roads or constructed floors", and nothing grows under
       // a building.
       isReserved: (i) => this.map.buildingAtTile(i) !== 0 || (buildings !== null && this.plotIndex.includes(buildings.zoneAt(i))),
+      shutsWay: (i) => shutsWay(ctx.readers, [i]),
     };
   }
 

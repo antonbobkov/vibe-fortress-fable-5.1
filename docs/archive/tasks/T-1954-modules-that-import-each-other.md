@@ -1,6 +1,8 @@
 # T-1954 — A rule that depends on which module is loaded first
 
-**Source:** [the faster checks](../../reports/audits/2027-01-01-faster-checks.md) · **Kind:** tidying · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2027-01-01.
+
+**Source:** [the faster checks](../../../reports/audits/2027-01-01-faster-checks.md) · **Kind:** tidying · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** done
 
 ## What was seen
 
@@ -16,3 +18,7 @@ The game always loads the circle from another end, so the player's game is right
 ## Done when
 
 - A test loads `breakers.ts` first and finds the ram among the wreckers; it fails without the change.
+
+## Done
+
+The roles of the siege breakers stand in `src/systems/threats/constants.ts`, which imports nothing. The seven circles of `src/` (2 to 89 modules) were read whole: `RAM_ROLE` in `wreck.ts` was the only name of its own circle that a module read while it loaded. `test/unit/t1954-module-circles.test.ts` reads them again at every run (about a second), and loads `breakers.ts` first to find the ram among the wreckers; both fail with the constant back in `breakers.ts`.

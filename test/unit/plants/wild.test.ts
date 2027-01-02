@@ -130,6 +130,7 @@ describe('T-M4-02 wild plants: grass and ash', () => {
       fungusWeights: () => [],
       isReserved: () => false,
       isOccupied: (i) => w.readers.spatial.at(i).some((id) => w.game.world.entities.has(id, C.Creature)),
+      shutsWay: () => false,
     };
   }
 

@@ -74,6 +74,6 @@ In those ticks 166 hauls are done instead of 110.
 
 None lies wholly on the bad side: **by the rule it is kept.** Hauls done are the same (20,140 and 20,314 a hall), so in these halls it shows neither harm nor gain; the gain is in the saves above.
 
-**The 72 dead of p0-1.** One hall without foes lost 72 of 80 dwarves to thirst, and none before the change. It was played again with everybody's ways written down (run 53211315511, the same hash at the end). Two wild saplings had grown into trees before the only two doors of the stairs, and shut 72 dwarves off from the cellar. No haul has a part in it: [a tree before the door](../../work/T-1958-a-tree-before-the-door.md). The column without that hall was reckoned after this was found.
+**The 72 dead of p0-1.** One hall without foes lost 72 of 80 dwarves to thirst, and none before the change. It was played again with everybody's ways written down (run 53211315511, the same hash at the end). Two wild saplings had grown into trees before the only two doors of the stairs, and shut 72 dwarves off from the cellar. No haul has a part in it: [a tree before the door](T-1958-a-tree-before-the-door.md). The column without that hall was reckoned after this was found.
 
 **Also lower, and not in the rule:** of some 150 lines compared, the worth at the end of what was made here (198,000 to 157,000; −84,000 to −7,000), most of it lavish meals. The number of lavish meals made (−139 of 4,541; −399 to 129) and in store shows no clear fall. It may be chance; the next sweep will tell.

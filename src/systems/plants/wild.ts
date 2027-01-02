@@ -4,7 +4,7 @@
  * tries; grass regrowth over `bareSoil`; shrub timers; ash expiry").
  *
  * ```
- * saplings: age ≥ saplingYears → Tree, SaplingGrew
+ * saplings: age ≥ saplingYears and a way round it → Tree, SaplingGrew
  * regrowth: REGROWTH_TRIES_PER_DAY random outdoor soil floors with grass and no tree or sapling
  *           within 2 tiles → a sapling of a biome species with biome.treeDensity × REGROWTH_PERMILLE
  *           (cavern floors do the same for fungus trees inside the cavern bands)
@@ -65,6 +65,8 @@ export interface WildHost {
   isReserved(i: TileIndex): boolean;
   /** A sapling waits to become an impassable tree while a creature occupies its tile. */
   isOccupied(i: TileIndex): boolean;
+  /** `07` § Trees: with the tile shut, the steps round it no longer join: a tree there would shut a way. */
+  shutsWay(i: TileIndex): boolean;
 }
 
 /** `rng.weighted` over `[value, weight]` pairs; 0 when the list is empty. */
@@ -123,7 +125,7 @@ export function growSaplings(host: WildHost, saplings: Map<TileIndex, number>): 
     const plant = host.facts.plantOfMaterial(material);
     const years = host.facts.saplingYearsOf(plant);
     if (host.tick - (saplings.get(tile) as number) < years * TICKS_PER_YEAR) continue;
-    if (host.isOccupied(tile) || host.map.buildingAtTile(tile) !== 0) continue;
+    if (host.isOccupied(tile) || host.map.buildingAtTile(tile) !== 0 || host.shutsWay(tile)) continue;
     saplings.delete(tile);
     host.terrain.setKind(tile, TileKind.Tree, material);
     grown.push({ tile, species: host.facts.row(plant)?.id ?? '' });

@@ -1,7 +1,8 @@
 /**
  * The dwarves something the player did leaves with no way to the drink or the food in the stores (24 §
  * Announcements and the log, Cut off): a rack finished in the only doorway, a wall, a door or a hatch locked, a
- * bridge raised, a floodgate closed, a stair dug away or a floor taken up.
+ * bridge raised, a floodgate closed, a stair dug away or a floor taken up; and a tree that stands in the way, which
+ * in an older save may have grown up before a door (07 lets none grow there now).
  *
  * What was closed or taken away is remembered as its events come, while it stands between two walker regions
  * (22). Once a game hour, and only while something is remembered, the labels tell which dwarves reach none of
@@ -9,7 +10,7 @@
  * with a brook of its own costs one search for the water.
  *
  * Read-only: every reader it calls is a pure query. Presentation state, not saved: after a load the closings
- * are read off the buildings, and the log's own lines say what was told.
+ * are read off the buildings and the trees, and the log's own lines say what was told.
  */
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
@@ -27,7 +28,7 @@ import { markCutOff, SHUT_NEEDS, storeOutOfReach, type ShutNeed } from './shut-i
 import { closingOf, labelOf, openLabels, partedFrom, touching, type Closing } from './shut-out';
 
 /** What stands in the way now: a door or hatch locked, a bridge raised, a floodgate closed, something built, or a way taken away. */
-export type CutBy = 'locked' | 'raised' | 'closed' | 'built' | 'gone';
+export type CutBy = 'locked' | 'raised' | 'closed' | 'built' | 'gone' | 'tree';
 
 export interface CutOff {
   /** The dwarves cut off, ascending. */
@@ -35,10 +36,13 @@ export interface CutOff {
   /** What they no longer reach in the stores, the drink first. */
   readonly needs: readonly ShutNeed[];
   readonly by: CutBy;
-  /** The building in the way; 0 for a way taken away. */
+  /** The building in the way; 0 for a way taken away, and for a tree. */
   readonly buildingId: EntityId;
   readonly tile: TileIndex;
 }
+
+/** A closing and when it came; `tree`: a grown tree is what stands there. */
+type Shut = Closing & { readonly tick: number; readonly tree?: true };
 
 /** The jobs that take a way away where they are done. */
 const TAKES_AWAY: ReadonlySet<string> = new Set(['dig', 'channel', 'carve_stairs', 'carve_ramp', 'remove_construction']);
@@ -49,12 +53,14 @@ const OPENS = ['door', 'hatch', 'bridge', 'floodgate'] as const;
 export type ToldAt = (tiles: readonly TileIndex[] | null) => number | undefined;
 
 export class CutOffWatch {
-  /** What was closed or taken away and still parts two regions, the oldest first; a way taken away by its tile, negative. */
-  private readonly closings = new Map<number, Closing & { readonly tick: number }>();
+  /** What was closed or taken away and still parts two regions, the oldest first; a way taken away, and a tree, by its tile, negative. */
+  private readonly closings = new Map<number, Shut>();
   /** The dwarves told of, or shut in again by what was told of lately, until they reach the stores. */
   private readonly told = new Set<EntityId>();
   /** The dwarves cut off now, as the Units panel marks them, with what each lacks. */
   private cut = new Map<EntityId, readonly ShutNeed[]>();
+  /** Of those, the ones a tree cuts off, with its tile. */
+  private trees = new Map<EntityId, TileIndex>();
   private looked = 0;
   private seeded = false;
 
@@ -62,6 +68,7 @@ export class CutOffWatch {
     this.closings.clear();
     this.told.clear();
     this.cut.clear();
+    this.trees.clear();
     this.seeded = false;
   }
 
@@ -103,7 +110,7 @@ export class CutOffWatch {
     if (tile >= 0) this.closings.set(-1 - tile, { id: 0, by: 'built', tiles: [tile], gone: true, tick });
   }
 
-  /** After a load: what stands shut now, the furniture and then what opens and shuts, so that those are asked first. */
+  /** After a load: what stands shut now, the trees, the furniture and then what opens and shuts, so that those are asked first. */
   private seed(readers: ReaderSet): void {
     this.seeded = true;
     const buildings = readers.of<BuildingsReader>('14');
@@ -122,13 +129,14 @@ export class CutOffWatch {
     }
     const since = Array.from(this.closings);
     this.closings.clear();
+    for (const tile of treesBetween(readers)) this.closings.set(-1 - tile, { id: 0, by: 'built', tiles: [tile], tree: true, tick: 0 });
     for (const [id, closing] of found) this.closings.set(id, { ...closing, tick: 0 });
     for (const [id, closing] of since) { this.closings.delete(id); this.closings.set(id, closing); }
   }
 
   /** Forgets the closings that part nothing: one alone, or a row of them that touch, with a single region beside it. */
   private prune(readers: ReaderSet, tick: number): void {
-    for (const [key, c] of this.closings) if (c.gone === true && tick - c.tick > TICKS_PER_DAY) this.closings.delete(key);
+    for (const [key, c] of this.closings) if ((c.gone === true && tick - c.tick > TICKS_PER_DAY) || (c.tree === true && readers.map.kindAt(c.tiles[0] as TileIndex) !== TileKind.Tree)) this.closings.delete(key);
     const beside = touching(readers, Array.from(this.closings.values()));
     const keep = new Set<Closing>();
     const seen = new Set<Closing>();
@@ -158,14 +166,15 @@ export class CutOffWatch {
       else this.told.delete(id);
     }
     this.cut = still;
-    markCutOff(readers, new Set(still.keys()));
+    markCutOff(readers, new Set(still.keys()), this.trees);
   }
 
   private news(readers: ReaderSet, elsewhere: ReadonlySet<EntityId>, toldAt: ToldAt, tick: number): CutOff | null {
     this.prune(readers, tick);
     const before = this.cut;
     this.cut = new Map();
-    const groups = new Map<Closing, { ids: EntityId[]; needs: Set<ShutNeed> }>();
+    this.trees = new Map();
+    const groups = new Map<Shut, { ids: EntityId[]; needs: Set<ShutNeed> }>();
     if (this.closings.size > 0) {
       const lacks = lackOf(readers);
       const lacking = readers.of<DwarvesReader>('10').list().filter((id) => (readers.entities.get(id, C.Creature)?.cagedIn ?? 0) === 0)
@@ -174,9 +183,9 @@ export class CutOffWatch {
     }
     for (const id of before.keys()) if (!this.cut.has(id)) this.told.delete(id);
     this.looked = tick;
-    markCutOff(readers, new Set(this.cut.keys()));
+    markCutOff(readers, new Set(this.cut.keys()), this.trees);
     const rested = (at: number | undefined, ticks: number): boolean => at === undefined || at > tick || tick - at >= ticks;
-    let best: { closing: Closing; ids: EntityId[]; needs: Set<ShutNeed> } | null = null;
+    let best: { closing: Shut; ids: EntityId[]; needs: Set<ShutNeed> } | null = null;
     for (const [closing, { ids, needs }] of groups) {
       // The same thing shut again after its line: the player has read what it does, and means it.
       if (!rested(toldAt(closing.tiles), CUT_OFF_MEANT_DAYS * TICKS_PER_DAY)) { for (const id of ids) this.told.add(id); continue; }
@@ -186,13 +195,13 @@ export class CutOffWatch {
     for (const id of best.ids) this.told.add(id);
     const { closing, ids, needs } = best;
     const state = closing.id === 0 ? '' : readers.of<BuildingsReader>('14').mechanismState(closing.id);
-    const by: CutBy = closing.gone === true ? 'gone' : state === 'locked' || state === 'raised' || state === 'closed' ? state : 'built';
+    const by: CutBy = closing.gone === true ? 'gone' : closing.tree === true ? 'tree' : state === 'locked' || state === 'raised' || state === 'closed' ? state : 'built';
     return { ids: ids.sort((a, b) => a - b), needs: SHUT_NEEDS.filter((need) => needs.has(need)), by, buildingId: closing.id, tile: closing.tiles[0] as TileIndex };
   }
 
   /** Puts each dwarf with the closing that parted it from what it lacks: the newest, where several stand side by side. */
   private blame(readers: ReaderSet, lacking: readonly { id: EntityId; label: number; needs: readonly ShutNeed[] }[], elsewhere: ReadonlySet<EntityId>,
-    groups: Map<Closing, { ids: EntityId[]; needs: Set<ShutNeed> }>): void {
+    groups: Map<Shut, { ids: EntityId[]; needs: Set<ShutNeed> }>): void {
     const newest = Array.from(this.closings.values()).reverse();
     const labels = new Set(Array.from(touching(readers, newest).values()).flatMap(({ labels: l }) => [...l]));
     const at = tileOfLabel(readers, newest);
@@ -213,9 +222,10 @@ export class CutOffWatch {
         const way = held?.has(label) === true ? undefined : parted.get(label);
         const closing = way === undefined ? undefined : newest.find((c) => way.includes(c));
         if (closing === undefined || elsewhere.has(id)) continue;
-        // Those outside are the other line's, but for a way that was dug away; a soldier out there was sent.
-        if (outside.has(label) && !inside.has(label) && (closing.gone !== true || combat?.onDuty(id) === true)) continue;
+        // Those outside are the other line's, but for a way that was dug away or has a tree in it; a soldier out there was sent.
+        if (outside.has(label) && !inside.has(label) && ((closing.gone !== true && closing.tree !== true) || combat?.onDuty(id) === true)) continue;
         this.cut.set(id, [...this.cut.get(id) ?? [], need]);
+        if (closing.tree === true) this.trees.set(id, closing.tiles[0] as TileIndex);
         const group = groups.get(closing) ?? { ids: [], needs: new Set<ShutNeed>() };
         groups.set(closing, group);
         if (!group.ids.includes(id)) group.ids.push(id);
@@ -223,6 +233,25 @@ export class CutOffWatch {
       }
     }
   }
+}
+
+/** The grown trees that stand between two walker regions. */
+function treesBetween({ map, pathing }: ReaderSet): TileIndex[] {
+  const out: TileIndex[] = [];
+  for (let t = 0; t < map.w * map.h * map.d; t += 1) {
+    if (map.kindAt(t) !== TileKind.Tree) continue;
+    const { x, y, z } = map.unpack(t);
+    let beside = 0;
+    for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
+      if (!map.inBounds(x + dx, y + dy, z)) continue;
+      const label = pathing.labelOf(map.index(x + dx, y + dy, z), 'walker');
+      if (label === 0 || label === beside) continue;
+      if (beside === 0) beside = label;
+      else beside = -1;
+    }
+    if (beside < 0) out.push(t);
+  }
+  return out;
 }
 
 function isMechanism(readers: ReaderSet, id: EntityId): boolean {

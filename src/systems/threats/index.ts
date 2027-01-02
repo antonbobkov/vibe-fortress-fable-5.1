@@ -34,26 +34,27 @@ import { isDue } from '@core/scheduler';
 import { noteBlow, noteTrap } from './deeds';
 import {
   BANDIT_REPUTATION_LIMIT,
+  CALL_GEAR_TIER,
+  ENGINE_MIN_SIZE,
+  LULL_DAYS,
+  PARTY_HISTORY_DAYS,
+  POWDER_WITH_ROCKGNAW_YEAR,
+  RENOWN_HOLD_TAKEN,
+  RENOWN_PORTABLE_CAP,
+  RENOWN_TRADE_DAYS,
+  RENOWN_TREASURE_VAULT,
+  RENOWN_WORD_KEPT,
+  REPRISAL_WARNING_DAYS,
+  ROCKGNAW_ROLE,
+  SIEGE_REST_DAYS,
   THREATS_CADENCE,
   THREATS_PHASE,
   WARNING_DAYS,
-  CALL_GEAR_TIER,
-  PARTY_HISTORY_DAYS,
-  RENOWN_PORTABLE_CAP,
-  RENOWN_TRADE_DAYS,
-  RENOWN_HOLD_TAKEN,
-  RENOWN_WORD_KEPT,
-  RENOWN_TREASURE_VAULT,
-  POWDER_WITH_ROCKGNAW_YEAR,
-  ENGINE_MIN_SIZE,
-  REPRISAL_WARNING_DAYS,
-  LULL_DAYS,
-  SIEGE_REST_DAYS,
 } from './constants';
 import { captainArtifact, captainArtSeen, rollCaptainArt, type CaptainArt } from './captain-art';
 import { calculateGearTier } from './gear';
 import { arrivalGround, arriveParty, bonecallerCount, calculatePartyComposition, forgetDestroyedLoot, spawnHostileMember } from './parties';
-import { breakerPreview, breakersFor, ROCKGNAW_ROLE } from './breakers';
+import { breakerPreview, breakersFor } from './breakers';
 import { POWDER_ROLE, powderBlasted, powderHit, powderWatch } from './powder';
 import { ENGINE_ROLE, engineSmashed, watchLadders } from './siege';
 import { OpenHallView } from './open-hall';

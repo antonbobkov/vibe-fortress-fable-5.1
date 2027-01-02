@@ -1,6 +1,8 @@
 # T-1952 — The first tick and the path labels take longer than they need
 
-**Source:** [the faster checks](../../reports/audits/2027-01-01-faster-checks.md) · **Kind:** speed · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** open
+**Closed:** 2027-01-01.
+
+**Source:** [the faster checks](../../../reports/audits/2027-01-01-faster-checks.md) · **Kind:** speed · **Severity:** low · **Size:** S · **Needs:** nothing · **Status:** done
 
 ## What was seen
 
@@ -20,3 +22,15 @@ A player waits for each once, so it is hardly felt. In the tests most halls on t
 
 - The overrides and the labels are the same to the byte on the flat map, on generated maps and on the old saves; no golden hash changes.
 - Each of the two takes half the time or less, by a measurement before and after.
+
+## Done
+
+Seven tenths of a generated map's chunks (1212 to 1227 of 1728) have no tile any class can enter, and 1692 of the flat map's. `rebuildAll` asks that once for all five classes and passes over them; `recomputeChunk` sums the magma along the rows first, and goes tile by tile only where a fire or built ice is near.
+
+| | labels before | after | heat before | after |
+|---|---|---|---|---|
+| flat map | 77 to 82 ms | 16 ms | 21 to 25 ms | 5 ms |
+| two generated maps | 100, 104 ms | 48, 51 ms | 31, 37 ms | 6.5, 7.7 ms |
+| three halls of 3 to 6 years | 125 to 131 ms | 59 to 62 ms | 26 to 40 ms | 6 to 8 ms |
+
+Medians of 15 and 9 in a warm process on the owner's computer. The labels, portals, links and overrides have the same checksum before and after on each of them. `test/unit/t1952-labels-and-heat.test.ts` holds both to the plain way.

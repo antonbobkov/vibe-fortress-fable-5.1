@@ -152,6 +152,8 @@ The first check cannot see state that a system keeps between ticks outside its `
 3. It plays a day with no error, and no invariant is broken at the end of it (`test/scenarios/invariants.ts`).
 4. It opens on the fortress screen with its `ui` section, at its date.
 
+**The fields no old save holds.** `test/saves/save-fields.test.ts` reads from the types which fields each system's `serialize()` has (398 in 22 systems). Each must hold something in one of the saves here, or have a value in `test/fixtures/save-fields.json` (130 do); all of those are put into a save at once, and each must come back as it went in. A new field of a system's save fails the test until it has its value there.
+
 **When it fails.** A difference in step 1 means that the change no longer reads something old saves hold. Read the old form too (`save-format.md` § Optional fields, § Migration). Only where the change means to let it go does it get a line in `LET_GO`, in the same commit. Step 3 plays today's rules, so a broken invariant may be a fault of the rule and not of the load: look which. A save is never edited, made anew or taken out to make the check pass.
 
 **When a save is added.** When a save's form changes in a way that the loader has to know of: a field that is renamed, moved or read differently, a migration, a `stateVersion` or `formatVersion` that goes up, a whole new system with state of its own. Add one made *before* that change, by the version players have, if none here holds the thing. A new optional field needs none (its own old-save test is enough). Keep the folder at 4 MB: take out the save whose things the others hold too, never the oldest. Before it is committed, unpack it and look for names, paths, addresses and keys: the repository is public.
