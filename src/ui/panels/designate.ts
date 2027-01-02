@@ -39,7 +39,7 @@ export interface DesignateKind {
   /** The `ui.tool.designate.*` string and the tool's name. */
   readonly id: string;
   readonly designation?: Designation;
-  readonly special?: 'stairs' | 'traffic';
+  readonly special?: 'stairs' | 'traffic' | 'items';
 }
 
 /** The panel's rows, in the wireframe's order. */
@@ -61,6 +61,8 @@ export const DESIGNATE_KINDS: readonly DesignateKind[] = [
   { key: 'b', id: 'ignite', designation: Designation.Ignite },
   // 03 § Blasting: a charge of powder kegs on one tile; chosen again, one more keg (up to the cap).
   { key: 'k', id: 'blast', designation: Designation.Blast },
+  // Mock-up of T-1962: a box over things on the floor.
+  { key: 'i', id: 'items', special: 'items' },
 ];
 
 /**

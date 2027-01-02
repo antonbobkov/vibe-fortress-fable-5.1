@@ -43,6 +43,7 @@ import { DayWatch, quietEvening } from '../quiet-days';
 import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, SEAL_PART_TILES, SEAL_PREVIEW_TICKS, STATUS_HINT_SECONDS, TALE_LINE_ROWS, WHEEL_LIST_MS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
+import { MOCK } from '@core/constants';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
 import { type BatchReach, besideDeepWater, besideMagma, boxLevels, boxTiles, type DesignatePlan, DesignateTool, doorsAboutToOpen, drawDesignatePanel, fortressReach, letsIceIn, letsMagmaOut, letsWaterIn, priorityWithWord, rampTopped, rectTiles, stairOverAir, type TilePoint } from '../panels/designate';
 import { workedOut } from '../known-ore';
@@ -1993,7 +1994,33 @@ export class FortressScreen implements Screen {
     markStatusRow1(surface, rect, readers, this.strings, this.ui.z, speed, { ...this.viewColumns(), z: this.ui.z }, loadShedding, viewOnly);
     // A message too long for row 2 wraps onto row 3, the hover line giving way while it shows.
     let wrapped = false;
-    const text2 = rect.rows > 1 ? this.statusRow2(rect.cols - 1) : '';
+    const strip = this.keymap.relabel(statusPanelStrip(this.strings, rect.cols - 1), this.labelContexts());
+    let text2 = rect.rows > 1 ? this.statusRow2(rect.cols - 1) : '';
+    if (MOCK === 1) {
+      // The buttons on a row of their own; what else the game says on the row under it.
+      labelRow(surface, rect.col, rect.row + 1, rect.cols, ` ${strip}`, { relabel: false });
+      this.hitStrip(surface, rect, ` ${strip}`);
+      rect = { ...rect, row: rect.row + 1, rows: rect.rows - 1 };
+      if (text2 === strip) text2 = '';
+    }
+    if (MOCK === 2 && text2 !== strip) {
+      // The buttons stay; the notice lies over the last of them, at the row's right end.
+      const words = wrapHang(text2, Math.floor(rect.cols * 0.5), 0);
+      const wide = Math.max(...words.slice(0, 2).map((l) => Array.from(l).length));
+      const at = rect.cols - wide - 1;
+      const kept: string[] = [];
+      for (const entry of strip.split('  ')) { if (Array.from([...kept, entry].join('  ')).length + 3 > at) break; kept.push(entry); }
+      labelRow(surface, rect.col, rect.row + 1, rect.cols, ` ${kept.join('  ')}`, { relabel: false });
+      this.hitStrip(surface, rect, ` ${kept.join('  ')}`);
+      words.slice(0, 2).forEach((line, k) => {
+        if (k === 1) labelRow(surface, rect.col, rect.row + 2, rect.cols, '', {});
+        label(surface, rect.col + at, rect.row + 1 + k, line, { fg: t.value, relabel: false });
+        this.hitRowKeys(surface, rect.col + at, rect.row + 1 + k, line);
+      });
+      wrapped = words.length > 1;
+      text2 = '';
+    }
+    if (MOCK === 3 && this.pointer?.row === rect.row + 1) text2 = strip;
     // What the pointer is on may take both rows while row 2 has nothing but the panels' keys to show (a carving's line).
     const under = this.hover !== null && rect.rows > 2 && this.playground === null && text2 === this.keymap.relabel(statusPanelStrip(this.strings, rect.cols - 1), this.labelContexts()) ? this.hoverLine() : '';
     const spread = under.length + 1 > rect.cols && rect.cols > 2 ? wrapHang(under, rect.cols - 1, 0) : [];
@@ -2002,7 +2029,7 @@ export class FortressScreen implements Screen {
       surface.tooltip({ col: rect.col, row: rect.row + 1, cols: rect.cols, rows: 2 }, under);
       spread.forEach((line, k) => labelRow(surface, rect.col, rect.row + 1 + k, rect.cols, ` ${line}`, { fg: t.text, relabel: false }));
       markHoverPicture(surface, rect.col, rect.row + 1, readers, this.host.registry, this.hoverTile());
-    } else if (rect.rows > 1) {
+    } else if (rect.rows > 1 && !(MOCK === 2 && text2 === '')) {
       const full = ` ${text2}`;
       const chars = Array.from(full);
       // A notice that warns (a pasture that cannot feed its grazers) is drawn in the alert colour.
@@ -2405,6 +2432,13 @@ export class FortressScreen implements Screen {
         return s.get(this.zones.end === null && !this.dragging ? 'ui.status.zone_corner' : 'ui.status.zone_drag', { tool: name, w, h, n: w * h, ok });
       }
       return this.zones.resizing ? s.get('ui.status.zone_resize', { name: zoneName(this.ctx, this.zones.selected) }) : s.get('ui.status.zone', { tool: name });
+    }
+    if (this.tool.kind === 'items') {
+      const sel = this.selection;
+      if (sel === null) return s.get('ui.status.items_tool');
+      const w = Math.abs(sel.a.x - sel.b.x) + 1;
+      const h = Math.abs(sel.a.y - sel.b.y) + 1;
+      return s.get('ui.status.items_box', { w, h, n: w * h });
     }
     if (this.tool.active) {
       const name = this.tool.name(s);
@@ -4665,6 +4699,8 @@ export class FortressScreen implements Screen {
   }
 
   key(press: KeyPress): boolean {
+    // Mock-up of T-1962: the box drawn with the Items tool takes the selection's keys.
+    if (this.tool.kind === 'items' && this.selection !== null && this.selectionKey(press)) return true;
     return this.pressing(() => this.keyPress(press));
   }
 
@@ -5653,6 +5689,11 @@ export class FortressScreen implements Screen {
     if (this.ui.panel === 'zones' && this.ui.sidebar) {
       const tile = this.tileOf(at);
       if (tile !== null && !this.zones.byClick && this.zones.select(this.ctx, tile)) return;
+    }
+    if (this.tool.kind === 'items') {
+      this.selection = null;
+      this.selecting = at;
+      return;
     }
     // The second click sets the opposite corner and designates the box.
     if (this.tool.active && this.tool.anchor !== null) {

@@ -146,7 +146,9 @@ export const MIN_VIEW_ROWS = 45;
 /** Width of the right-hand panel when open. */
 export const SIDEBAR_COLS = 36;
 /** Height of the bottom status bar: the fields row, the tool and hotkey row, the hover line. */
-export const STATUS_ROWS = 3;
+/** Mock-ups of T-1960 (`__mock`): 1 a row of its own for the buttons, 2 notices at the right end, 3 the buttons back under the pointer; 0 as it is. */
+export const MOCK = ((globalThis as unknown as { __mock?: number }).__mock ?? 0);
+export const STATUS_ROWS = MOCK === 1 ? 4 : 3;
 /** Render loop target; rendering is decoupled from simulation. */
 export const TARGET_FPS = 60;
 /** How many z-levels below the slice show through open tiles, each dimmer. */
