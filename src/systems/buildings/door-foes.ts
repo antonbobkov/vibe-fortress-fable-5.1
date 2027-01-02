@@ -1,6 +1,6 @@
 /**
- * 19 § Hearth alert retreat, *A foe at the door*: how near the foes stand to one of the alert's doors, by walk, and whether one who
- * is brought in (16 § Squads) is as near. Steps are a walker's from the door's outer side with the alert's doors counted shut, so that of
+ * 19 § Hearth alert retreat, *A foe at the door*: how near the foes stand to one of the alert's doors, by walk, and whether one of the
+ * dwarves it waits for is as near. Steps are a walker's from the door's outer side with the alert's doors counted shut, so that of
  * several doors in a row a foe is only at the one he can walk up to.
  */
 import { C } from '@core/components';

@@ -1,6 +1,6 @@
 # T-1947 — The alert door waits for those outside while the foe walks in
 
-**Source:** [play-test 76](../../reports/audits/2027-01-01-playtest-76.md) · **Kind:** rule · **Severity:** high · **Size:** S to M · **Needs:** a paired sweep · **Status:** open: built and not kept; five steps are proposed
+**Source:** [play-test 76](../../reports/audits/2027-01-01-playtest-76.md) · **Kind:** rule · **Severity:** high · **Size:** S to M · **Needs:** a paired sweep · **Status:** in progress (five steps, being measured)
 
 Winter 26 of Year 4, an ambush at the gate. Hearth was called at once. Three children were outside, so the hatch below the gate, on Lock on alert, stayed open for `ALERT_LOCK_GRACE_TICKS` (400, eight hours). The children were dead long before. Goblins came down through the open hatch into the hall; I shut it by hand.
 
@@ -20,7 +20,7 @@ A test with a dwarf far outside, a goblin five steps from the hatch and the aler
 
 ## Progress
 
-**Built** on branch `t-door-and-wounded` only, the files below are not on master: a foe on his feet with ten steps or fewer to the door, and fewer than every dwarf it waits for, locks it (`src/systems/buildings/door-foes.ts`, `tickAlertDoors`); the log and the door's page say why; `test/unit/buildings/door-stops-waiting.test.ts`.
+**Built** at ten steps first, on branch `t-door-and-wounded`: a foe on his feet with ten steps or fewer to the door, and fewer than every dwarf it waits for, locks it (`src/systems/buildings/door-foes.ts`, `tickAlertDoors`); the log and the door's page say why; `test/unit/buildings/door-stops-waiting.test.ts`.
 
 **The rule for keeping it**, written on 2027-01-01 before anything was measured. Fights are played again from saves, each by four arms with the same rolls: as before, T-1947 alone, T-1948 alone, both. A fight in which neither rule acts is the same in every arm and counts as no difference. Dead are counted apart for soldiers, other adults and children. Intervals are the middle 95 of 100 of 10,000 draws of whole saves. T-1947 (alone against before, and as part of both against T-1948 alone) stays only if all of these hold, over the saved fights and the forced ones each:
 
@@ -88,3 +88,22 @@ So it is those locked out who die, above all the ones who were a run of eleven s
 **Proposed next:** five steps in place of ten. In the saved fights no more of the locked out die than with a door that waits, and most of the gain inside stays. In the forced ones more of them still die (+0.12 each, +0.01 to +0.23), and it saves about half of what ten steps do. It was picked after the numbers were seen and no long hall was played with it, so it wants its own rule and its own halls. To open again changes nothing.
 
 The code is on branch `t-door-and-wounded`, the two other forms and the fights on `t-door-and-wounded-measure`.
+
+## Five steps
+
+**Built** on branch `t-five-steps`, from `origin/t-batch-next` at b9bdaa9ae: the same rule with a number of its own, `ALERT_GIVE_UP_STEPS` = 5. `ALERT_FOE_STEPS` (10) is only T-1948's now.
+
+**The rule for keeping it**, written on 2027-01-01 before anything of it was dispatched; 1 and 2 are the coordinator's, the rest says how they are counted. Both must hold.
+
+1. **Halls.** 24 new pairs of nine years, this branch against b9bdaa9ae, on seeds no run has used: `three-years-p0-61` to `-64`, `p1-61` to `-64`, `p2-61` to `-66`, `p3-61` to `-64`, `p4-61` to `-66`. The change in all the dead a hall is 0 or less, and that of those who are no soldiers is less than +1.0. Each is the mean of the differences with the largest and the smallest left out (of 24, 22 count), each figure leaving out its own two.
+2. **Fights.** 300 or more fights from saves of these halls and not of the old ones, the same rolls in both arms: the change in the dead who are no soldiers, a fight, has an interval whose upper end is below +0.03.
+
+How the fights are counted:
+
+- The saves are of every raid, siege and ambush of the 24 halls of b9bdaa9ae, from the tick it comes. Each is fought by the script's own commands and with Hearth called at once, four times each with other rolls, every arm for the same four days.
+- Only fights in which a door stopped waiting count, and there must be 300 of them. All the others are the same in both arms and would only make the interval narrower. The figure over all fights is told beside it and decides nothing.
+- The interval is the middle 95 of 100 of 10,000 draws of whole halls, for the fights of one hall are not independent.
+
+A pair that the runner loses is played again on the same seed. Nothing is added after the numbers are seen.
+
+If either fails, the rule is struck out for good, the reason is written here, and no third number of steps is tried.
