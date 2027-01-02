@@ -114,6 +114,21 @@ describe('waiting goods by kind', () => {
       }
     }));
   });
+
+  it('holds no good over and over while the same goods leave and join and nobody reads a list', () => {
+    const members = new Set<EntityId>();
+    const index = new WaitingIndex((id) => id % 3, (id) => members.has(id));
+    index.sync([]);
+    for (let round = 0; round < 100; round += 1) {
+      for (let id = 1; id <= 900; id += 1) { members.add(id); index.add(id); }
+      for (let id = 1; id <= 900; id += 1) if (id > round || round < 99) { members.delete(id); index.remove(id); }
+    }
+    expect(index.entries).toBeLessThan(10_000);
+    for (let kind = 0; kind < 3; kind += 1) {
+      const expected = Array.from(members).filter((id) => id % 3 === kind);
+      expect(index.ids(kind).filter((id) => index.holds(id, kind))).toEqual(expected);
+    }
+  });
 });
 
 describe('11: units are searched from the first matches when one of them holds them all', () => {

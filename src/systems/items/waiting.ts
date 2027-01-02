@@ -11,6 +11,12 @@ import { lowerBound } from './state';
 /** The kind of a good in no list: a forbidden one, which no filter takes, or one that is gone. */
 export const NO_KIND = -2;
 
+/**
+ * So many joined, and twice as many as there are goods, are read in unasked: the same goods leave `noHome` and join it again at each
+ * re-examination, and a hall whose stockpiles take no turns asks for no list all year.
+ */
+const ADDED_LIMIT = 1024;
+
 interface KindList {
   /** Ascending; may hold goods that have left the list since (`stale` of them at most). */
   ids: EntityId[];
@@ -38,6 +44,11 @@ export class WaitingIndex {
   /** The goods in the index. */
   get size(): number {
     return this.kindOf.size;
+  }
+
+  /** The entries the lists hold, with those that stand in them more than once or have left. */
+  get entries(): number {
+    return Array.from(this.lists.values()).reduce((n, list) => n + list.ids.length + list.added.length, 0);
   }
 
   /** Forget everything (a load): until it is built again (`sync`), nothing is kept. */
@@ -173,7 +184,11 @@ export class WaitingIndex {
     if (was !== undefined) this.drop(id);
     this.kindOf.set(id, kind);
     if (kind === NO_KIND) return;
-    const list = this.lists.get(kind);
+    let list = this.lists.get(kind);
+    if (list !== undefined && list.added.length >= ADDED_LIMIT && list.added.length >= 2 * this.kindOf.size) {
+      this.ids(kind);
+      list = this.lists.get(kind);
+    }
     if (list === undefined) this.lists.set(kind, { ids: [], added: [id], stale: 0 });
     else list.added.push(id);
   }
