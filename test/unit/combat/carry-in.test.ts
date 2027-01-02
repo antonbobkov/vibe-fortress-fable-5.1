@@ -139,7 +139,8 @@ describe('T-1948 a soldier who lies outside the locked doors is brought in', () 
   it('T-1969: from any distance while no foe is in his sight, and not with one in it', () => {
     const f = hall('t1969-far', { y: 62, bleed: 1 });
     f.fell(true);
-    f.w.until(() => !f.entities.alive(f.soldier) || abed(f), 1500);
+    // Inside, he is bandaged where he is met.
+    f.w.until(() => f.w.events('CarryInBegan').length > 0 && !f.entities.has(f.soldier, C.Patient), 1500);
     expect(f.entities.alive(f.soldier)).toBe(true);
     expect(f.w.events('CarryInBegan')[0]).toMatchObject({ dwarfId: f.soldier, bearerId: 0, doorId: f.door });
     f.w.step(20);
