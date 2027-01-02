@@ -425,3 +425,11 @@ export const CALL_REACH = 14;
 export const CALL_GEAR_TIER = 4;
 /** What he brings for a dwarf in plate: it bruises through (16 § Melee resolution). */
 export const CALL_WEAPON = 'warhammer';
+
+/** § Siege breakers, the roles. They stand here, in a module that imports none of the circle `breakers.ts` is in, so that each of it may read them while it loads (T-1954). */
+export const RAM_ROLE = 'ram';
+export const PICKLOCK_ROLE = 'picklock';
+export const SAPPER_ROLE = 'sapper';
+/** T-825: the rockgnaw, a beast its driver (role `driver`) goads through rock. */
+export const ROCKGNAW_ROLE = 'rockgnaw';
+export const DRIVER_ROLE = 'driver';

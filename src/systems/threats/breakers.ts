@@ -26,17 +26,22 @@ import {
   BREACH_SEARCH_LIMIT,
   BREAKER_HOLD_DAYS,
   DEFACE_TICKS,
+  DRIVER_ROLE,
+  PICKLOCK_ROLE,
   PICK_HEAR_RADIUS,
   PICK_REPLAN_TICKS,
+  RAM_ROLE,
   ROCKGNAW_DRIVE_RADIUS,
   ROCKGNAW_LOOSE_RADIUS,
   ROCKGNAW_LOOSE_TICKS,
+  ROCKGNAW_ROLE,
   ROCKGNAW_SLIP_ODDS,
   ROCKGNAW_TICKS_MAX,
   ROCKGNAW_TICKS_MIN,
   ROCKGNAW_TICKS_PER_HARDNESS,
   SAPPER_DEPTH,
   SAPPER_DIG_TICKS,
+  SAPPER_ROLE,
   SAPPER_START_RADIUS,
   TUNNEL_CLOSE_TILES,
   TUNNEL_HEAR_RADIUS,
@@ -58,12 +63,6 @@ export interface SiegeBreakerRow {
   renown: number;
 }
 
-export const RAM_ROLE = 'ram';
-export const PICKLOCK_ROLE = 'picklock';
-export const SAPPER_ROLE = 'sapper';
-/** T-825: the rockgnaw, a beast its driver (role `driver`) goads through rock. */
-export const ROCKGNAW_ROLE = 'rockgnaw';
-export const DRIVER_ROLE = 'driver';
 /** The trophy a dropped ram leaves: a log of oak (design § 5, Trophies). */
 const RAM_LOG = { item: 'log', material: 'oak' } as const;
 

@@ -19,9 +19,9 @@ import { killCreature } from '@systems/health/tick';
 import type { ItemsReader } from '@systems/items/reader';
 import { addEffect } from '@systems/magic/cast';
 import { chebyshevDist, checkPartyCasualties, dropLoot, goalStands, hearthGoalTarget, loiterSpot, positionOf, releaseStolenAnimals } from './ai';
-import { PICKLOCK_ROLE, RAM_ROLE, standing } from './breakers';
+import { standing } from './breakers';
 import {
-  SHUT_IN_END_DAYS, SHUT_IN_FED_DAYS, SHUT_IN_LOOK_TICKS, SHUT_IN_NUMB, SHUT_IN_OFFER_DAYS, SHUT_IN_RUSH_DAYS, SHUT_IN_SLOW, SHUT_IN_TRUCE_TICKS,
+  PICKLOCK_ROLE, RAM_ROLE, SHUT_IN_END_DAYS, SHUT_IN_FED_DAYS, SHUT_IN_LOOK_TICKS, SHUT_IN_NUMB, SHUT_IN_OFFER_DAYS, SHUT_IN_RUSH_DAYS, SHUT_IN_SLOW, SHUT_IN_TRUCE_TICKS,
   SHUT_IN_WEAK_DAYS, SHUT_IN_WORK_DAYS,
 } from './constants';
 import { countCasualty } from './morale';
