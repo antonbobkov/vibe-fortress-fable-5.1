@@ -2130,7 +2130,7 @@ export class JobBoard implements JobsApi, JobSink {
    * told that there is work and given none stands where he is, tick after tick, and goes for no rest or talk meanwhile.
    */
   private heldFromSome(job: Job, stands: readonly TileIndex[]): boolean {
-    if (this.underFire(job, 0)) return true;
+    if (this.underFire(job, 0, stands)) return true;
     if (this.isPatientCare(job) && (this.cavernTiles() !== null || (!isLifted(job) && this.partyFoesBy(this.workerTile(job.target.ref)) >= CARE_PARTY_MIN))) return true;
     return stands.some((t) => this.pocketOf(t) !== 0);
   }
@@ -2149,8 +2149,10 @@ export class JobBoard implements JobsApi, JobSink {
         const label = this.readers.pathing.labelOf(tile, 'walker');
         if (!labels.includes(label)) labels.push(label);
       }
-      const held = labels.length > 0 && this.heldFromSome(job, stands);
-      for (const label of labels) {
+      // Where any worker of the labor has work already, one job more changes no answer: what would hold this one is not asked.
+      const told = labels.filter((label) => this.workAvailability.get(label)?.get(labor)?.plain !== true);
+      const held = told.length > 0 && this.heldFromSome(job, stands);
+      for (const label of told) {
         let byLabor = this.workAvailability.get(label);
         if (byLabor === undefined) {
           byLabor = new Map();
@@ -3177,7 +3179,7 @@ export class JobBoard implements JobsApi, JobSink {
    * names and has not fetched (a haul's item, a burial's body); it waits, as a job on a forbidden tile waits.
    * A soldier on duty is not held back.
    */
-  private underFire(job: Job, workerId: EntityId): boolean {
+  private underFire(job: Job, workerId: EntityId, known?: readonly TileIndex[]): boolean {
     if (!this.readers.has('19')) return false;
     const defense = this.readers.of<{ underFire?(tile: TileIndex): boolean; heavyFire?(tile: TileIndex): boolean; fireLine?(): readonly TileIndex[] }>('19');
     if (defense.underFire === undefined || defense.fireLine === undefined || defense.fireLine().length === 0) return false;
@@ -3188,7 +3190,7 @@ export class JobBoard implements JobsApi, JobSink {
     const delivery = job.data['deliveryTile'];
     if (typeof delivery === 'number' && defense.underFire(delivery)) return true;
     if (this.namedInputTiles(job, 0).some((t) => defense.underFire?.(t) === true)) return true;
-    const stands = this.standTiles(job);
+    const stands = known ?? this.standTiles(job);
     return stands.length > 0 ? stands.every((t) => defense.underFire?.(t) === true) : defense.underFire(this.anchorTile(job));
   }
 
