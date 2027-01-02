@@ -281,6 +281,9 @@ export function deserializeJson(text: string): unknown {
 
 // ---------- state hashing ----------
 
+/** The prime of {@link StateHasher.number}'s first half, multiplied in twice. */
+const PRIME_TWICE = Math.imul(0x01000193, 0x01000193);
+
 /**
  * The mixing function behind the world hash of `simulation-core.md` § Determinism. Two 32-bit
  * words, fed in a fixed order, printed as 16 hex digits. It is the same function
@@ -305,15 +308,78 @@ export class StateHasher {
   /** Mix a string, code unit by code unit, length first. */
   string(value: string): this {
     this.number(value.length);
-    for (let i = 0; i < value.length; i += 1) this.number(value.charCodeAt(i));
+    let h1 = this.h1 | 0;
+    let h2 = this.h2 | 0;
+    let counter = this.counter | 0;
+    for (let i = 0; i < value.length; i += 1) {
+      const v = value.charCodeAt(i);
+      h1 = Math.imul(h1 ^ v, PRIME_TWICE);
+      counter = (counter + 1) | 0;
+      h2 = Math.imul((h2 + v + counter) | 0, 0x85ebca6b);
+    }
+    this.h1 = h1 >>> 0;
+    this.h2 = h2 >>> 0;
+    this.counter = counter >>> 0;
     return this;
   }
 
   /** Mix the elements of a typed array, length first. */
   array(values: ArrayLike<number>): this {
     this.number(values.length);
-    for (let i = 0; i < values.length; i += 1) this.number(values[i] as number);
+    // The map's grids are most of a world: each kind of array has a loop of its own, which the engine compiles for it alone.
+    if (values instanceof Uint8Array) this.bytes(values);
+    else if (values instanceof Uint16Array) this.words(values);
+    else if (values instanceof Int8Array) this.signed(values);
+    else for (let i = 0; i < values.length; i += 1) this.number(values[i] as number);
     return this;
+  }
+
+  /** What {@link number} does for each of them: the upper half of such a word is 0, so its two multiplications are one. */
+  private bytes(values: Uint8Array): void {
+    let h1 = this.h1 | 0;
+    let h2 = this.h2 | 0;
+    let counter = this.counter | 0;
+    for (let i = 0; i < values.length; i += 1) {
+      const v = values[i] as number;
+      h1 = Math.imul(h1 ^ v, PRIME_TWICE);
+      counter = (counter + 1) | 0;
+      h2 = Math.imul((h2 + v + counter) | 0, 0x85ebca6b);
+    }
+    this.h1 = h1 >>> 0;
+    this.h2 = h2 >>> 0;
+    this.counter = counter >>> 0;
+  }
+
+  /** {@link bytes} for 16-bit words. */
+  private words(values: Uint16Array): void {
+    let h1 = this.h1 | 0;
+    let h2 = this.h2 | 0;
+    let counter = this.counter | 0;
+    for (let i = 0; i < values.length; i += 1) {
+      const v = values[i] as number;
+      h1 = Math.imul(h1 ^ v, PRIME_TWICE);
+      counter = (counter + 1) | 0;
+      h2 = Math.imul((h2 + v + counter) | 0, 0x85ebca6b);
+    }
+    this.h1 = h1 >>> 0;
+    this.h2 = h2 >>> 0;
+    this.counter = counter >>> 0;
+  }
+
+  /** {@link bytes} for signed ones: the upper half of a word below 0 is all ones. */
+  private signed(values: Int8Array): void {
+    let h1 = this.h1 | 0;
+    let h2 = this.h2 | 0;
+    let counter = this.counter | 0;
+    for (let i = 0; i < values.length; i += 1) {
+      const v = values[i] as number;
+      h1 = Math.imul(Math.imul(h1 ^ (v & 0xffff), 0x01000193) ^ ((v >> 31) & 0xffff), 0x01000193);
+      counter = (counter + 1) | 0;
+      h2 = Math.imul((h2 + v + counter) | 0, 0x85ebca6b);
+    }
+    this.h1 = h1 >>> 0;
+    this.h2 = h2 >>> 0;
+    this.counter = counter >>> 0;
   }
 
   /** Mix any plain value through its canonical JSON. */
