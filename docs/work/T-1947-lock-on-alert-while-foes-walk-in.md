@@ -1,6 +1,6 @@
 # T-1947 — The alert door waits for those outside while the foe walks in
 
-**Source:** [play-test 76](../../reports/audits/2027-01-01-playtest-76.md) · **Kind:** rule · **Severity:** high · **Size:** S to M · **Needs:** a paired sweep · **Status:** in progress
+**Source:** [play-test 76](../../reports/audits/2027-01-01-playtest-76.md) · **Kind:** rule · **Severity:** high · **Size:** S to M · **Needs:** a paired sweep · **Status:** in progress (built; the long halls leave it open)
 
 Winter 26 of Year 4, an ambush at the gate. Hearth was called at once. Three children were outside, so the hatch below the gate, on Lock on alert, stayed open for `ALERT_LOCK_GRACE_TICKS` (400, eight hours). The children were dead long before. Goblins came down through the open hatch into the hall; I shut it by hand.
 
@@ -31,3 +31,27 @@ A test with a dwarf far outside, a goblin five steps from the hatch and the aler
 5. Long halls in pairs, nine years: the dead and the living at the end are not worse by an interval that leaves out 0, and no more than one hall falls that stood before.
 
 If one of the two fails, it is taken out and the other is handed back alone.
+
+**Measured** on 2027-01-02 against `f5ae9bbfb`: 3,144 fights from 786 saved raids, ambushes and sieges, and 1,392 forced on the 58 play-test saves (half ambushes, half sieges). Run 53187658374 played them all; run 53207411711 played the 1,083 in which a rule had acted again on the finished code, every arm for the same 4,000 ticks. The numbers are the second run's, the others counted as no difference.
+
+| Against the code before, dead a fight | Saved | Forced |
+| --- | --- | --- |
+| All | -0.072 (-0.109 to -0.038) | -0.190 (-0.381 to -0.046) |
+| Soldiers | -0.062 (-0.087 to -0.039) | -0.074 (-0.151 to -0.014) |
+| Other adults | -0.008 (-0.028 to +0.012) | -0.098 (-0.193 to -0.023) |
+| Children | -0.002 (-0.005 to +0.002) | -0.019 (-0.047 to +0.002) |
+| Fights that cost ten, or half the hall | -0.002 (-0.005 to +0.001) | -0.005 (-0.014 to +0.003) |
+| Where the rule acted | 1.02 to 0.79, in 963 | 8.61 to 6.69, in 138 |
+
+Beside T-1948 the numbers are the same to a hundredth or two. Foes came in past the doors in 18 of the 138 forced fights where it acted, before in 51. Point 4 asks for fewer foes too, and there one save stands against the rule: in `64-s39-su14-horde2` (8 or 9 of the 138) the horde, before a door that locked early, dug its tunnel into the hall, and before it had waited in the open. The count of foes past the doors takes the whole horde for inside from then on, so the average goes up (1.75 to 4.04 a fight); without that save it goes down (1.49 to 0.35). The hall lost 194 in those nine fights before and 96 now.
+
+In the named saves the rule does not act: in `26` the door waits for a dwarf who is nearer than the foe, and in `27` the goblins are below the hatch already. As many live as before (17 and 15).
+
+**The long halls** (run 53207411711, twelve pairs of nine years, both rules together against the code before): no hall fell; 79.6 dwarves at the end against 79.4, +0.2 (-0.8 to +1.0). Dead a hall 19.8 against 13.5, +6.3 (-0.6 to +14.5). Soldiers +0.9 (-2.5 to +4.6), the others +5.4 (+1.0 to +10.6; 151 dead against 86).
+
+By its letter point 5 holds, for it asks for all the dead together and that interval has 0 in it. It holds narrowly, and the interval of those who are no soldiers leaves 0 out, so **this rule is not called safe yet**.
+
+- For chance: in the 484 saved fights that followed the script's own orders, with the same rolls in both arms, the others die as often with the rule as without (0.40 a fight against 0.39; -0.04 to +0.08). Three halls of the twelve hold most of the rise, and 14 of the 65 more dead fell in one ambush that sprang inside the halls, where no alert door has a say.
+- Against it: the door now locks with dwarves outside far oftener, as it is meant to. In the ambushes for which the script's squad stood down, somebody was outside as the gate locked in 64 of 85, before in 6 of 92.
+
+Twelve more pairs on other rolls would settle it: `test/perf/doors/second-dozen.json` on branch `t-door-and-wounded-measure`, about two and a half hours at six jobs. To take the rule out alone, `tickAlertDoors` in `src/systems/buildings/build.ts` no longer asks `foeAtDoor`.

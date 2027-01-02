@@ -1,6 +1,6 @@
 # T-1948 — The wounded bleed to death outside a door that nobody opens
 
-**Source:** [play-test 76](../../reports/audits/2027-01-01-playtest-76.md) · **Kind:** rule · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** in progress
+**Source:** [play-test 76](../../reports/audits/2027-01-01-playtest-76.md) · **Kind:** rule · **Severity:** medium · **Size:** M · **Needs:** nothing · **Status:** done
 
 Most soldiers I lost in Year 5 were not killed in the fight. They fell after it.
 
@@ -31,3 +31,22 @@ A test holds a bleeding soldier at a shut door, a comrade beside him and the foe
 5. Long halls in pairs, nine years: the dead and the living at the end are not worse by an interval that leaves out 0, and no more than one hall falls that stood before.
 
 If one of the two fails, it is taken out and the other is handed back alone.
+
+**Measured** on 2027-01-02 against `f5ae9bbfb`: 3,144 fights from 786 saved raids, ambushes and sieges, and 1,392 forced on the 58 play-test saves (half ambushes, half sieges). Run 53187658374 played them all; run 53207411711 played the 1,083 in which a rule had acted again on the finished code, every arm for the same 4,000 ticks. The numbers are the second run's, the others counted as no difference.
+
+| Against the code before, dead a fight | Saved | Forced |
+| --- | --- | --- |
+| All | -0.007 (-0.010 to -0.003) | -0.058 (-0.176 to +0.005) |
+| Soldiers | -0.007 (-0.011 to -0.004) | -0.009 (-0.024 to +0.002) |
+| Other adults | +0.000 (+0.000 to +0.001) | -0.034 (-0.112 to +0.009) |
+| Children | 0 | -0.014 (-0.042 to +0.000) |
+| Fights that cost ten, or half the hall | -0.000 (-0.001 to +0.000) | 0 |
+| Soldiers, where the rule acted | 2.05 to 1.71, in 65 | 4.03 to 3.64, in 33 |
+
+Beside T-1947 the soldiers go from 2.17 to 1.87 (54 saved fights) and from 3.53 to 3.13 (30 forced). With both rules 96 soldiers were brought in, and 65 of them lived to the end; most walked (90), for most who bled were on their feet. It is a rare rule: 98 of 4,536 fights. No foe came in through a door opened for a soldier. In one forced fight the hall lost 22 more, all to a siege that came by itself a day after he was in.
+
+The named saves played on under Hearth cost nobody his life before or after, so they show that the rule does no harm and not that it saves. In `48` a medic binds Ymir Elkhall where he lies, and a comrade then carries him in: 30 live of 30. In `35` Sigrid Ashmantle walks in and is bound, 15 of 15. `36` was kept after her death.
+
+**The long halls** (run 53207411711, twelve pairs of nine years, both rules together against the code before): no hall fell; 79.6 dwarves at the end against 79.4, +0.2 (-0.8 to +1.0). Dead a hall 19.8 against 13.5, +6.3 (-0.6 to +14.5). Soldiers +0.9 (-2.5 to +4.6), the others +5.4 (+1.0 to +10.6; 151 dead against 86).
+
+The rise in the dead of those who are no soldiers is looked at in [T-1947](T-1947-lock-on-alert-while-foes-walk-in.md). This rule is hardly its cause: it acted eight times in the twelve halls, and the fights show no more dead by it. The halls were not played with this rule alone.
