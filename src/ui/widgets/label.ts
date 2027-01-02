@@ -217,25 +217,33 @@ export function keyCells(s: Surface, text: string, options: LabelOptions = {}): 
     .filter((cell) => cell.from + cell.cols <= room);
 }
 
-/**
- * The keys a press on a key cap stands for, as drawn: the cap's under a cell, and before it those of a
- * {@link KEY_PAIR} it ends (`3` of `[m] [3]` is `m`, then `3`). None off the caps, and in glyph mode, which draws none.
- */
-export function capKeysAt(s: Surface, col: number, row: number): string[] {
-  const caps = s.marks.filter((m) => m.kind === 'keycap' && m.rect.row === row).map((m) => m.rect);
-  const over = (c: number): Rect | undefined => caps.find((r) => c >= r.col && c < r.col + r.cols);
-  const keys: string[] = [];
-  for (let at = over(col); at !== undefined; at = over(at.col - 2)) {
-    // The cell between must be a blank, and the one before it a cap's last: `[m] [3]`.
-    if (keys.length > 0 && !isBlank(s, at.col + at.cols, row)) break;
-    let text = '';
-    for (let c = at.col + 1; c < at.col + at.cols - 1; c += 1) text += s.glyphs.char(s.cells.get(c, row).glyph);
-    keys.unshift(text);
-  }
-  return keys;
-}
+/** A key cap as drawn: its key, its cells and the words between it and the cap before it (the words before the first). */
+export interface DrawnCap { readonly key: string; readonly rect: Rect; readonly before: string }
 
-const isBlank = (s: Surface, col: number, row: number): boolean => s.glyphs.char(s.cells.get(col, row).glyph).trim() === '';
+/** The key caps over an area in reading order; none in glyph mode, which draws none. */
+export function capsIn(s: Surface, area: Rect): DrawnCap[] {
+  const out: DrawnCap[] = [];
+  let words = '';
+  const read = (from: number, to: number, row: number): string => {
+    let text = '';
+    for (let c = from; c < to; c += 1) text += s.glyphs.char(s.cells.get(c, row).glyph);
+    return text;
+  };
+  for (let row = area.row; row < area.row + area.rows; row += 1) {
+    const caps = s.marks.filter((m) => m.kind === 'keycap' && m.rect.row === row && m.rect.col >= area.col && m.rect.col < area.col + area.cols)
+      .map((m) => m.rect).sort((a, b) => a.col - b.col);
+    let at = area.col;
+    for (const rect of caps) {
+      if (rect.col < at) continue;
+      words += read(at, rect.col, row);
+      out.push({ key: read(rect.col + 1, rect.col + rect.cols - 1, row), rect, before: words.replace(/\s+/g, ' ') });
+      words = '';
+      at = rect.col + rect.cols;
+    }
+    words += `${read(at, area.col + area.cols, row)} `;
+  }
+  return out;
+}
 
 /**
  * What one `[k] words` piece of a caption does on a click: `null` for a piece that does nothing now,

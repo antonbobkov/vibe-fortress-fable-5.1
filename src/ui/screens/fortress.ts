@@ -112,7 +112,7 @@ import type { Strings } from '../strings';
 import { rowText, type ScrollRegion, type Surface } from '../surface';
 import { resetFortressState, type UiState } from '../ui-state';
 import { treeLanding } from '../bridge-landing';
-import { capKeysAt, captionButtons, captionHits, drawTooltip, editText, keyCells, label, labelRow, scrollKey, typedChar, wrapHang } from '../widgets';
+import { capsIn, captionButtons, captionHits, drawTooltip, editText, keyCells, label, labelRow, scrollKey, typedChar, wrapHang, type DrawnCap } from '../widgets';
 import { blockedText, buildingName, commandFocus, dwarvesReach, lockedBetween, pluralName, rejectionText, speciesPlural, unreachableFrom, whimOrder, whimPlaceItem, whimPlaceTile, zoneName, zoneEditorMessage } from '../messages';
 import { willUse } from '../will-use';
 
@@ -2125,24 +2125,26 @@ export class FortressScreen implements Screen {
   }
 
   /**
-   * Graphics mode draws a key that words name as a key cap, and a press on a cap presses its key, the caps of a
-   * pair (`[m] [3]`) one after the other (24 § Keyboard parity): on a line of the log strip or a card of the feed,
-   * whose keys are those of the main screen whatever panel is open, and in a panel's words, where nothing else
-   * takes the click. Help's list of keys only names them. False when the press is on no such cap.
+   * Graphics mode draws a key that words name as a key cap, and a press on a cap presses its key (24 § The status bar,
+   * the log and notifications): on a line of the log strip or a card of the feed, whose keys are those of the main
+   * screen whatever panel is open, and in a panel's words, where nothing else takes the click. Help's list of keys
+   * only names them. False when the press is on no such cap.
    */
   private pressCap(p: CellPointer): boolean {
     const s = this.last;
     if (s === null) return false;
-    const specs = capKeysAt(s, p.col, p.row).map(tokenSpec);
-    if (specs.length === 0 || specs.some((spec) => spec === null)) return false;
-    const line = this.feed.cardAt(p.col, p.row) !== null || (this.logRect !== null && p.row >= this.logRect.row && p.row < this.logRect.row + this.logRect.rows);
+    const over = (r: Rect): boolean => p.col >= r.col && p.row >= r.row && p.col < r.col + r.cols && p.row < r.row + r.rows;
+    if (!s.marks.some((m) => m.kind === 'keycap' && over(m.rect))) return false;
+    const line = this.feed.cardAt(p.col, p.row) !== null || (this.logRect !== null && over(this.logRect));
     if (!line && (this.pointOfCell(p) !== null || s.hitAt(p.col, p.row) !== null || this.ui.panel === 'help')) return false;
-    (specs as KeySpec[]).forEach((spec, k) => {
+    const card = line ? s.marks.filter((m) => m.kind === 'card' && over(m.rect)).pop()?.rect : undefined;
+    const specs = this.capKeys(capsIn(s, card ?? { col: 0, row: p.row, cols: s.cols, rows: 1 }), over);
+    if (specs === null) return false;
+    specs.forEach((spec, k) => {
       if (line && k === 0) {
-        const plain = !spec.ctrl && !spec.shift;
-        const panel = plain ? FORTRESS_PANEL_KEYS.find((f) => (this.keymap.keyNow('fortress_panel', f.key)?.key ?? f.key) === spec.key) : undefined;
-        if (panel !== undefined) {
-          if (this.ui.panel !== panel.id || !this.ui.sidebar) this.pressPanel({ key: spec.key, repeat: false, shift: false, ctrl: false, alt: false, meta: false });
+        const id = this.panelOfKey(spec);
+        if (id !== null) {
+          if (this.ui.panel !== id || !this.ui.sidebar) this.pressPanel({ key: spec.key, repeat: false, shift: false, ctrl: false, alt: false, meta: false });
           return;
         }
         // A letter of the main screen (`[v]` the tale) is not the open panel's.
@@ -2151,6 +2153,38 @@ export class FortressScreen implements Screen {
       this.pressKey(spec);
     });
     return true;
+  }
+
+  /** The panel a key opens on the main screen as the keys are bound now, or null. */
+  private panelOfKey(spec: KeySpec): string | null {
+    if (spec.ctrl || spec.shift) return null;
+    return FORTRESS_PANEL_KEYS.find((f) => (this.keymap.keyNow('fortress_panel', f.key)?.key ?? f.key) === spec.key)?.id ?? null;
+  }
+
+  /**
+   * What a press on one of a sentence's caps presses. Keys to press in turn, `[m] [3]` and `[m] then [3]`, all of them
+   * up to the one pressed. A key of a panel the words name before it (`In Jobs [j], [p] makes a job sooner`, `[m] [3]
+   * sends the civilians to shelter, Active [v] …`) wants a choice made there first: the panel's own alone.
+   */
+  private capKeys(caps: readonly DrawnCap[], over: (r: Rect) => boolean): KeySpec[] | null {
+    const at = caps.findIndex((cap) => over(cap.rect));
+    if (at < 0) return null;
+    const spec = (k: number): KeySpec | null => tokenSpec((caps[k] as DrawnCap).key);
+    const before = (k: number): string => (caps[k] as DrawnCap).before;
+    const opens = (k: number): boolean => { const own = spec(k); return own !== null && this.panelOfKey(own) !== null; };
+    let from = at;
+    while (from > 0 && /^ (then )?$/.test(before(from))) from -= 1;
+    let to = at;
+    if (from === at) {
+      let first = at;
+      while (first > 0 && /^(,|,? and|, then) $/.test(before(first))) first -= 1;
+      if (first === at && !opens(at) && /^\w$/.test(spec(at)?.key ?? '') && !/[.!?] $/.test(before(at))) {
+        while (first > 0 && !opens(first)) first -= 1;
+      }
+      if (first < at && opens(first)) from = to = first;
+    }
+    const keys = caps.slice(from, to + 1).map((cap) => tokenSpec(cap.key));
+    return keys.some((key) => key === null) ? null : (keys as KeySpec[]);
   }
 
   private hitStrip(surface: Surface, rect: Rect, shown: string): void {

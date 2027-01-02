@@ -107,6 +107,21 @@ describe('play-test 77: a key cap in words is a button', () => {
     expect(g.ui.panel).toBe('zones');
     expect(g.fortress.zones.active).toBe(false);
   });
+
+  it('a key of the panel named before it opens that panel, and presses nothing there', () => {
+    const sent = vi.spyOn(g.host, 'submit');
+    const line = (text: string): void => { g.fortress.log.append('alert', text, g.host.readers.calendar.tick); };
+    line('In Jobs [j], [p] makes a job sooner.');
+    click('[p] makes', 1);
+    expect(g.ui.panel).toBe('jobs');
+    line('The alert is Calm: [m] [3] sends the civilians to shelter, Active [v] wakes the squads.');
+    click('[v] wakes', 1);
+    expect(g.ui.panel).toBe('military');
+    expect(sent).not.toHaveBeenCalled();
+    line('A beast is near. [m] then [3] raises the Hearth alert.');
+    click('[3] raises', 1);
+    expect(sent.mock.calls.map((c) => c[0].type)).toEqual(['SetAlert']);
+  });
 });
 
 describe('play-test 77: action words', () => {
