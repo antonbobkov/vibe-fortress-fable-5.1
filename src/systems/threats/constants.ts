@@ -70,6 +70,8 @@ export const ENGAGE_STALEMATE_TICKS = 2400;
 export const LOOT_RADIUS = 6;
 export const LOITER_DAYS_RAID = 2;
 export const LOITER_DAYS_SIEGE = 5;
+/** 18 § Party AI, A sure end: a party that has seen nobody fall on either side for this many days goes home, whatever it is doing (unmeasured). */
+export const QUIET_END_DAYS = 10;
 /** § Wrecking (T-1563): a raid or siege that has had no way in for this long gives up looking for one, four hours. */
 export const WRECK_LOOK_TICKS = 200;
 /** 18 § Party AI, Shut in (T-1751): how often a party shut in looks for its way out again, and how long one stands between two gates before it knows. */
