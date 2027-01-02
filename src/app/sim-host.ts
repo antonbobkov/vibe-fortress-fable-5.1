@@ -16,7 +16,7 @@ import { edgeWagonSite } from '@systems/embark/edge-site';
 import { STUDIES_AT_EMBARK } from '@systems/workshops/constants';
 import { MAX_TICK_MS_PER_FRAME, MAX_TICKS_PER_FRAME, SIM_TICKS_PER_SECOND } from '@core/constants';
 import { C } from '@core/components';
-import { LOAD_SHEDDING_RATE_SAMPLE_MS } from '@core/performance-constants';
+import { LOAD_SHEDDING_RATE_SAMPLE_MS, LOAD_SHEDDING_STOPPED_MS } from '@core/performance-constants';
 import { AnimalsSystem } from '@systems/animals';
 import { LoadShedding, type SheddingRule } from './load-shedding';
 import { gameHeader, loadGame, SaveTaking, type LoadedGame, type SaveOptions } from '@app/game-save';
@@ -420,7 +420,8 @@ export class FrameDriver {
       this.render();
       return;
     }
-    if (this.rateStartMs === null || speed !== this.rateSpeed || (this.host.rateEpoch ?? 0) !== this.rateEpoch) this.resetRate(nowMs);
+    // A computer that slept hides no tab: only the gap between two frames tells.
+    if (this.rateStartMs === null || speed !== this.rateSpeed || (this.host.rateEpoch ?? 0) !== this.rateEpoch || nowMs - this.lastFrameMs >= LOAD_SHEDDING_STOPPED_MS) this.resetRate(nowMs);
     const tickIntervalMs = 1000 / (SIM_TICKS_PER_SECOND * speed);
     this.accumulatorMs += Math.min(nowMs - this.lastFrameMs, FrameDriver.MAX_FRAME_MS);
     // A frame's ticks stop at `MAX_TICK_MS_PER_FRAME` of wall time (after the tick that crosses it), so a

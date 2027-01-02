@@ -19,8 +19,8 @@
  * A LEAK, as set down before the first run: after equal worlds the old tab holds over 10% more than the new one, or its frame or
  * tick is over 10% slower, and the difference grows from hour to hour.
  */
-import { execFileSync } from 'node:child_process';
-import { appendFileSync, closeSync, mkdirSync, openSync, readFileSync, rmSync, writeSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { appendFileSync, closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 
@@ -96,7 +96,7 @@ class Tab {
   }
 
   static async open(browser, name) {
-    const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+    const context = MODE === 'hidden' ? browser.contexts()[0] : await browser.newContext({ viewport: { width: 1920, height: 1080 } });
     const page = await context.newPage();
     await page.addInitScript(watchFrames);
     const cdp = await context.newCDPSession(page);
@@ -424,10 +424,21 @@ class Tab {
 
 // ---------- the browser ----------
 
-const args = ['--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc', '--no-first-run'];
 const chrome = env('LONG_CHROME', '');
+/**
+ * A browser as a player has it: Playwright tells every page of its own that it is in sight, so a tab behind another would never know
+ * that it is hidden.
+ */
+async function plain() {
+  const child = spawn(chrome === '' ? chromium.executablePath() : chrome, ['--headless=new', '--no-sandbox', '--remote-debugging-port=9337', `--user-data-dir=${mkdtempSync(`${OUT}/profile-`)}`, '--window-size=1920,1080', ...args, 'about:blank'], { stdio: 'ignore' });
+  for (let k = 0; ; k += 1) {
+    try { const one = await chromium.connectOverCDP('http://127.0.0.1:9337', { noDefaults: true }); one.on('disconnected', () => child.kill()); return one; } catch (error) { if (k > 60) { child.kill(); throw error; } }
+    await wait(500);
+  }
+}
+const args = ['--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc', '--no-first-run'];
 /** The whole browser without a window, not the small one: it has tabs that can be hidden. */
-const browser = await chromium.launch({ headless: true, args, ...(chrome === '' ? { channel: 'chromium' } : { executablePath: chrome }) });
+const browser = MODE === 'hidden' ? await plain() : await chromium.launch({ headless: true, args, ...(chrome === '' ? { channel: 'chromium' } : { executablePath: chrome }) });
 const root = await browser.newBrowserCDPSession();
 const processes = async () => (await root.send('SystemInfo.getProcessInfo')).processInfo;
 const rssOf = (pid) => { try { return mb(Number(/VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${pid}/status`, 'utf8'))[1]) * 1024); } catch { return null; } };
@@ -612,7 +623,7 @@ async function hidden() {
   await other.goto('about:blank');
   await other.bringToFront();
   await wait(500);
-  say({ away: true, ...(await look()), ...(await tab.weigh(tab.pid)) });
+  say({ away: true, ...(await look()) });
   await watched('hidden', Number(env('LONG_HIDDEN_MIN', '60')) * 60_000, 6);
   say({ stillAway: true, ...(await tab.weigh(tab.pid)) });
   await tab.take();

@@ -110,7 +110,7 @@ The application measures completed simulation ticks over consecutive wall-time s
 Thresholds:
 - Rate strictly below 80% (`LOAD_SHEDDING_RATE_PERCENT`) for 2 seconds (`LOAD_SHEDDING_ENGAGE_MS = 2_000`) engages shedding rules 1, 2, and 3.
 - Rate at or above 80% for 5 seconds (`LOAD_SHEDDING_RECOVER_MS = 5_000`) disengages rules in reverse order (3, 2, 1).
-- Interruptions: Pause, hidden browser tabs (`visibilitychange` resets the sampling clock even when requestAnimationFrame is suspended), frame reset, and requested speed changes interrupt continuous observation and reset the window. New games and loads initialize with clean policy flags (load shedding flags are unsaved runtime state).
+- Interruptions: Pause, hidden browser tabs (`visibilitychange` resets the sampling clock even when requestAnimationFrame is suspended), frame reset, a page that had no frame for 5 seconds (`LOAD_SHEDDING_STOPPED_MS = 5_000`: a computer that slept, whose tab is never hidden), and requested speed changes interrupt continuous observation and reset the window. New games and loads initialize with clean policy flags (load shedding flags are unsaved runtime state).
 
 Rules:
 1. The status bar shows the speed indicator in yellow and adds the localized text "slow" for accessibility; a paused game says only that it is paused.

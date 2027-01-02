@@ -136,6 +136,15 @@ describe('T-M8-02 load shedding: frame rate measurement', () => {
     expect(controller.active).toBe(true);
   });
 
+  it('does not count the time a computer slept, when no visibility event comes', () => {
+    const { driver, controller } = frameFixture();
+    for (let now = 25; now <= 500; now += 25) driver.onFrame(now, false);
+    for (let now = 3_600_500; now <= 3_604_000; now += 25) {
+      driver.onFrame(now, false);
+      expect(controller.active).toBe(false);
+    }
+  });
+
   it.each(['hidden', 'pause', 'speed'] as const)('%s interrupts a low-rate streak', (reason) => {
     const { host, driver, controller } = frameFixture();
     driver.onFrame(1000, false);
