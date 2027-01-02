@@ -50,6 +50,7 @@ import { isCutOff, shutInNeed } from '../shut-in';
 import { INSPIRE_FROM_YEAR, INSPIRE_MIN_LEVEL, LINGERERS_MAX } from '@systems/dwarves/constants';
 import { ideaOf, inspiredJobText } from '../inspiration';
 import { drawIdeaPage, ideasInOrder, layoutSection } from './units-ideas';
+import { MOCK, drawMockPage } from './mock-quiet';
 import { drawHarvestPage, harvestLine, harvestOf } from './units-harvest';
 import { drawMidwinterPage, midwinterLine, midwinterOf } from './units-midwinter';
 import { accel, confirmThen, type PanelContext } from './context';
@@ -1149,10 +1150,19 @@ function drawAwayRoll(s: Surface, rect: Rect, roll: ReturnType<typeof awayRoll>,
   });
 }
 
+/** SCRATCH: what the hearth hall lacks of its next tier, as the real wish says it. */
+function mockGap(ctx: PanelContext): string {
+  return MOCK === 'wish' ? whimHallText(ctx, '').trim().replace('; Raises it:', '. Raises it:') : '';
+}
+
 export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: PanelContext): void {
   const t = s.theme;
   const strings = ctx.strings;
   panel.marks.prune(dwarvesOf(ctx));
+  if (MOCK !== '') {
+    drawMockPage(s, whole, mockGap(ctx));
+    return;
+  }
   if (panel.openChoice(ctx) !== null) {
     drawChoice(s, whole, panel, ctx);
     return;

@@ -43,6 +43,9 @@ import type { Raster } from '@render/sprites/raster';
 import { Game } from './game';
 // Graphics mode's code from the start: a screenshot in graphics mode switches at once.
 import './graphics-kit';
+import { C, type Creature, type Position } from '@core/components';
+import type { Severity } from '@ui/announcements';
+import { MOCK, MOCK_SEATS } from '@ui/panels/mock-quiet';
 import { fontMasksByChar, RasterCanvas, rasterCanvasFactory } from './raster-canvas';
 
 /** A rectangle of the map: its top-left tile, its level and its size in tiles. */
@@ -446,6 +449,7 @@ export async function screenOfSave(blob: Uint8Array, options: ScreenOptions = {}
   if (options.hints !== true) game.changeSettings({ hints: false });
   game.enterLoaded(await game.host.load(blob));
   if ((options.steps ?? 0) > 0) game.host.step(options.steps as number);
+  mockScene(game);
   if (options.centre !== undefined) game.centerOn(options.centre.x, options.centre.y, options.centre.z);
   renderSettled(game);
   const keys = (options.keys ?? []).map(screenshotKey);
@@ -475,6 +479,30 @@ export async function screenOfSave(blob: Uint8Array, options: ScreenOptions = {}
   const cellPx = game.atlas.cellPx;
   return { cells, map: game.compositor.layout.map, game, cellPx, ...(raster === null ? {} : { picture: raster.picture() }) };
 }
+
+/** SCRATCH (t-quiet-days-mockups-code): the line of the log, and who sits at the lesson. */
+function mockScene(game: Game): void {
+  const line: Record<string, [Severity, string]> = {
+    winter: ['alert', '4 of 18 dwarves have little to do until spring. Choose work for them: [u] [f].'],
+    lesson: ['note', 'Varin Forgebeard has learned Masonry 1 from Ragnvald Runeward.'],
+    wish: ['alert', 'The Thane has two new wishes: a Royal hearth hall or a smooth bedroom. Choose one: [u] [f].'],
+  };
+  const said = line[MOCK];
+  if (said === undefined) return;
+  game.fortress.log.append(said[0], said[1], game.host.readers.calendar.tick);
+  if (MOCK !== 'lesson') return;
+  const host = (game.host as unknown as { game: NonNullable<unknown> & { world: { entities: import("@core/entities").EntityStore }; spatial: { rebuild(): void } } }).game;
+  const at = (name: string, x: number, y: number): void => {
+    const store = host.world.entities;
+    const id = [...store.with(C.Creature)].find((one) => store.get<Creature>(one, C.Creature)?.name === name);
+    const p = id === undefined ? undefined : store.get<Position>(id, C.Position);
+    if (p !== undefined && id !== undefined) store.add(id, C.Position, { x, y, z: 23 });
+    else throw new Error(`no ${name}`);
+    host.spatial.rebuild();
+  };
+  for (const [name, x, y] of LESSON) at(name, x, y);
+}
+const LESSON: readonly (readonly [string, number, number])[] = JSON.parse(MOCK_SEATS) as [string, number, number][];
 
 /** The most frames {@link renderSettled} draws: a level's layers are built over a few frames of the painter's budget. */
 export const SCREEN_SETTLE_FRAMES = 240;
