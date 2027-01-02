@@ -617,6 +617,12 @@ function overlayPictureRows(strings: Strings, overlays: string): HelpRow[] {
   return out;
 }
 
+/** The Keys tab's first rows: what the mouse does, with no keys' rows of its own in the keymap. In glyph mode a drag marks things, where the graphics map moves with it, and the messages take no click. */
+export function helpMouseRows(strings: Strings, graphics: boolean): HelpRow[] {
+  const ids = ['click', 'right', graphics ? 'drag' : 'drag_glyphs', 'middle', 'wheel', 'tool', 'hold', 'bar', 'speed', graphics ? 'log' : 'log_glyphs', 'more'];
+  return [{ category: 'mouse', text: strings.get('ui.help.mouse.heading'), heading: true }, ...ids.map((id): HelpRow => ({ category: 'mouse', text: strings.get(`ui.help.mouse.${id}`) }))];
+}
+
 /** The contexts the Start tab's keys are read in: the panel letters, then the global keys (`Space`, `?`). */
 const START_CONTEXTS: readonly KeyContext[] = ['fortress_panel', 'global'];
 
@@ -733,7 +739,7 @@ export class HelpPanel {
   /** The tab's rows; the Legend's are the map's pictures in graphics mode. */
   rows(charOf: (glyph: number) => string, graphics = false): HelpRow[] {
     // Graphics mode's caps draw the Shift sign for `S-`, so its Keys tab does not say what `S-` is.
-    if (this.tab === 0) return graphics ? helpKeyRows(this.keymap, this.strings, true).filter((row) => row.category !== 'shift') : helpKeyRows(this.keymap, this.strings);
+    if (this.tab === 0) return [...helpMouseRows(this.strings, graphics), ...(graphics ? helpKeyRows(this.keymap, this.strings, true).filter((row) => row.category !== 'shift') : helpKeyRows(this.keymap, this.strings))];
     if (this.tab === 2) return helpStartRows(this.strings, this.keymap);
     if (this.tab === 3) return helpLaterRows(this.strings, this.keymap);
     if (graphics) {
@@ -840,6 +846,13 @@ export function drawHelpPanel(surface: Surface, rect: Rect, panel: HelpPanel, pr
     const pages = 1 + Math.ceil((lines.length - visible) / step);
     const page = Math.min(pages, 1 + Math.ceil(panel.scroll / step));
     const mark = strings.get('ui.help.page', { page, pages });
-    label(surface, rect.col + rect.cols - mark.length - 1, rect.row + rect.rows - 1, mark, { fg: t.dim, keys: false });
+    const row = rect.row + rect.rows - 1;
+    const end = rect.col + rect.cols - 1;
+    label(surface, end - mark.length - 2, row, mark, { fg: t.dim, keys: false });
+    // The arrows beside the mark turn the page; one with no page on its side is dim.
+    for (const [col, arrow, on, by] of [[end - mark.length - 4, '◄', page > 1, -1], [end - 1, '►', page < pages, 1]] as const) {
+      label(surface, col, row, arrow, { fg: on ? t.key : t.dim, keys: false });
+      if (on) surface.hit({ col: col - 1, row, cols: 3, rows: 1 }, () => panel.page(by));
+    }
   }
 }

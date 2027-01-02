@@ -105,7 +105,7 @@ describe('T-272 farm plot crops by keyboard', () => {
     g.host.step(1);
     // The figure after the row is the seeds in stock; the tooltip names them (T-703: the word does not fit the sidebar).
     expect(rows(g).find((line) => line.includes('Spring'))).toMatch(/barley.*\(\d+\)$/);
-    expect(rows(g).join('\n')).toContain('↑↓ season · Enter choose crop');
+    expect(rows(g).join('\n')).toContain('Click a season to pick its crop');
     expect(rows(g).join('\n')).toContain('[a] all seasons');
   });
 });

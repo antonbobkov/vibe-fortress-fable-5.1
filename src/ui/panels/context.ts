@@ -19,8 +19,8 @@ export interface PanelContext {
   readonly registry: Registry;
   readonly strings: Strings;
   submit(command: Command): void;
-  /** Centre the view on a tile ("Clicking a location reference … centers the map"). */
-  focusOn(tile: TileIndex): void;
+  /** Centre the view on a tile and mark it ("Clicking a location reference … centers the map"); `exact`, for a `center` key: in the very middle, near the map's edge too. */
+  focusOn(tile: TileIndex, exact?: boolean): void;
   /** Centre the view on a tile and open Look's tile list there (24 § Inspection). */
   look(tile: TileIndex): void;
   /** Open another panel. */

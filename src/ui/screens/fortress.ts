@@ -40,11 +40,11 @@ import { HintEngine, type HintRow } from '../hints';
 import { Persons } from '../persons';
 import { momentTile } from '../great-moments';
 import { DayWatch, quietEvening } from '../quiet-days';
-import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, SEAL_PART_TILES, SEAL_PREVIEW_TICKS, STATUS_HINT_SECONDS, TALE_LINE_ROWS } from '../constants';
+import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, SEAL_PART_TILES, SEAL_PREVIEW_TICKS, STATUS_HINT_SECONDS, TALE_LINE_ROWS, WHEEL_LIST_MS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
-import { type BatchReach, besideDeepWater, besideMagma, boxLevels, boxTiles, type DesignatePlan, DesignateTool, doorsAboutToOpen, drawDesignatePanel, fortressReach, letsMagmaOut, letsWaterIn, priorityWithWord, rampTopped, rectTiles, stairOverAir, type TilePoint } from '../panels/designate';
+import { type BatchReach, besideDeepWater, besideMagma, boxLevels, boxTiles, type DesignatePlan, DesignateTool, doorsAboutToOpen, drawDesignatePanel, fortressReach, letsIceIn, letsMagmaOut, letsWaterIn, priorityWithWord, rampTopped, rectTiles, stairOverAir, type TilePoint } from '../panels/designate';
 import { workedOut } from '../known-ore';
 import { marksOn, takeBack, trafficOn, UndoHistory } from '../undo';
 import { ideaOf } from '../inspiration';
@@ -500,6 +500,8 @@ export class FortressScreen implements Screen {
    * click ladder's click only when it is released having selected nothing, so no panel opens over the drag.
    */
   private pressSelect: TilePoint | null = null;
+  /** When the wheel last turned a list (24 § Input model, Wheel). */
+  private listWheel = -Infinity;
   /**
    * In a playground, the erase tool is armed (24 § Playground): a left press on the map starts a box
    * (`eraseFrom`, drawn as the selection) and its release erases what the box covers.
@@ -551,7 +553,10 @@ export class FortressScreen implements Screen {
       registry: host.registry,
       strings: this.strings,
       submit: (c) => host.submit(c),
-      focusOn: (t) => this.focusOn(t),
+      focusOn: (t, exact) => {
+        this.focusOn(t, exact);
+        this.markTile(t);
+      },
       look: (t) => {
         const map = host.readers.map;
         this.focusOn(t);
@@ -770,7 +775,7 @@ export class FortressScreen implements Screen {
       const blows = event.type !== 'AttackResolved' || this.settings.combatLog === 'all' || (this.settings.combatLog === 'hits only' && event['outcome'] === 'hit');
       const lines = !blows ? []
         : event.type === 'DayPassed' ? [this.log.rotAlert(readers, readers.calendar.tick, this.ui.cropHarvested), this.log.foodOrderAlert(readers, readers.calendar.tick, this.ui), this.log.unburiedAlert(readers, readers.calendar.tick),
-          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.alertStillUp(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.newcomersAlert(readers, readers.calendar.tick), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), this.log.bedsWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.hiveAlerts(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick), this.log.looseGoodsNote(readers, this.ui, readers.calendar.tick), this.log.namedWaitNote(readers, this.ui.onceTold, readers.calendar.tick), this.log.plotWaitNote(readers, this.ui.onceTold, readers.calendar.tick)]
+          this.log.hospitalAlert(readers, readers.calendar.tick, this.ui.patientSeen), this.log.woundedAlert(readers, readers.calendar.tick), this.log.alertStillUp(readers, readers.calendar.tick), this.log.wealthFellAlert(readers, readers.calendar.tick, this.ui), this.log.newcomersAlert(readers, readers.calendar.tick), this.log.placedWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), this.log.bedsWaitAlert(readers, this.ui.onceTold, readers.calendar.tick), this.log.toolOutAlert(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.herdAlerts(readers, readers.calendar.tick), ...this.log.hiveAlerts(readers, this.ui.onceTold, readers.calendar.tick), ...this.log.fishingAlerts(readers, readers.calendar.tick), this.log.herdWinterNote(readers, readers.calendar.tick), this.log.looseGoodsNote(readers, this.ui, readers.calendar.tick), this.log.namedWaitNote(readers, this.ui.onceTold, readers.calendar.tick), this.log.plotWaitNote(readers, this.ui.onceTold, readers.calendar.tick)]
         : event.type === 'HourPassed' ? [this.log.announce(event, readers, readers.calendar.tick, this.ui.onceTold), this.drinkLine(), this.log.careKeptAlert(readers, this.ui.onceTold, readers.calendar.tick)]
         : [this.log.announce(event, readers, readers.calendar.tick, this.ui.onceTold)];
       for (const done of fight === null ? lines : [fight]) {
@@ -1227,18 +1232,27 @@ export class FortressScreen implements Screen {
   }
 
   /** Centre the view on a tile (a danger's focus, a log line's, a job's): the view moves, so follow ends (24 § Inspection). */
-  focusOn(tile: TileIndex): void {
+  focusOn(tile: TileIndex, exact = false): void {
     this.lookFollow = false;
-    this.centreTile(tile);
+    this.centreTile(tile, exact);
   }
 
   /** Centre the view on a tile and go to its level. */
-  private centreTile(tile: TileIndex): void {
+  private centreTile(tile: TileIndex, exact = false): void {
     const map = this.host.readers.map;
     const x = tile % map.w;
     const y = Math.floor(tile / map.w) % map.h;
     const z = Math.floor(tile / (map.w * map.h));
-    this.host.centerOn(x, y, z);
+    if (exact) this.host.centerOn(x, y, z, true);
+    else this.host.centerOn(x, y, z);
+  }
+
+  /** The place a panel's row under the pointer stands for, when the view is on its level (`Surface.place`); null otherwise. */
+  pointedPlace(): { x: number; y: number } | null {
+    const tile = this.pointer === null || this.last === null ? null : this.last.placeAt(this.pointer.col, this.pointer.row);
+    if (tile === null) return null;
+    const p = this.host.readers.map.unpack(tile);
+    return p.z === this.ui.z ? { x: p.x, y: p.y } : null;
   }
 
   /** A log line's tile marked on the map: drawn as the cursor is, on its own level, until `Esc` or the cursor shows (24 § Announcements and the log). */
@@ -2372,7 +2386,7 @@ export class FortressScreen implements Screen {
       const catches = ghost !== null && row?.id === 'pyre' && this.host.readers.of<import('@systems/buildings').BuildingsReader>('14').pyreCatches(ghost.tiles) ? s.get('ui.build.pyre_catches') : '';
       const tool = [name, ghost === null ? '' : this.wouldSeal(ghost.tiles), clears, powder, catches].filter((part) => part !== '').join(' · ');
       if (stock !== '') return s.get('ui.status.build_stock', { tool, stock });
-      return s.get(this.build.multi(this.ctx) ? 'ui.status.build_many' : 'ui.status.build', { tool });
+      return s.get(this.build.multi(this.ctx) ? 'ui.status.build_many' : row?.category === 'workshop' ? 'ui.status.build_once' : 'ui.status.build', { tool });
     }
     if (this.zones.planning) return this.roomStatus();
     if (this.zones.selected !== 0 && this.ui.panel === 'zones' && this.zones.anchor === null && !this.zones.resizing) {
@@ -2404,8 +2418,11 @@ export class FortressScreen implements Screen {
         const d = boxLevels(a, b);
         // 11 § Concepts: the priority says which end of the scale it is at, "2 (urgent)".
         const priority = priorityWithWord(s, this.tool.priority);
-        const box = this.boxBesideWater(d > 1 ? s.get('ui.status.drag_box', { tool: name, w, h, d, n: w * h * d, priority })
-          : s.get('ui.status.drag', { tool: name, w, h, n: w * h, priority }), a, b);
+        const size = d > 1 ? s.get('ui.status.drag_box', { tool: name, w, h, d, n: w * h * d, priority }) : s.get('ui.status.drag', { tool: name, w, h, n: w * h, priority });
+        // A first corner set by a click marks nothing yet: the row says what is missing (24 § Input model).
+        const text = this.tool.end !== null || this.dragging ? size
+          : w * h * d === 1 ? s.get('ui.status.corner_one', { tool: name }) : s.get('ui.status.corner', { text: size });
+        const box = this.boxBesideWater(text, a, b);
         const shaft = w * h === 1 ? this.stairsEndInAir(a, b) : '';
         return shaft === '' ? box : `${shaft} · ${box}`;
       }
@@ -3405,7 +3422,7 @@ export class FortressScreen implements Screen {
   private lookCentre(): boolean {
     const tile = this.lookAt.kind !== 'tile' ? this.lookTile() : null;
     if (tile === null) return false;
-    this.centreTile(tile);
+    this.centreTile(tile, true);
     return true;
   }
 
@@ -3806,7 +3823,10 @@ export class FortressScreen implements Screen {
     this.pendingZone = null;
     this.history.add({ kind: 'zone', zoneId, held: removalConfirm(this.ctx, zoneId)?.n ?? 0 });
     const name = zoneName(this.ctx, zoneId);
-    this.notice(made.left === 0 ? this.strings.get('ui.status.zone_made', { name, n: made.made }) : this.strings.get('ui.status.zone_made_left', { name, n: made.made, left: made.left, reasons: made.reasons }));
+    const text = made.left === 0 ? this.strings.get('ui.status.zone_made', { name, n: made.made }) : this.strings.get('ui.status.zone_made_left', { name, n: made.made, left: made.left, reasons: made.reasons });
+    const plants = this.host.readers.has('07') ? this.host.readers.of<import('@systems/plants').PlantsReader>('07') : null;
+    const noCrop = made.type === 'farm_plot' && plants !== null && !plants.plotSettings(zoneId).some((crop) => crop > 0);
+    this.notice(noCrop ? this.strings.get('ui.status.plot_no_crop', { text }) : text);
     this.zones.selected = zoneId;
     this.zones.stockpile.reset();
     this.zones.rest();
@@ -3868,13 +3888,14 @@ export class FortressScreen implements Screen {
   }
 
   /** Place the build tool's building at a point ("Placing keeps the tool active until `Esc`"); null also while it asks first. */
-  place(p: TilePoint, asked = false): Command | null {
+  place(p: TilePoint, asked = false, once = false): Command | null {
     const ctx = this.ctx;
     const cmd = this.build.command(ctx, p);
     if (cmd !== null) {
       // One the simulation will take counts toward what the stock must supply (D-U6).
       const ghost = this.build.ghost(ctx, p);
-      if (!asked && ghost?.reason === null && this.askedShut(ghost.tiles, () => { this.place(p, true); })) return null;
+      if (!asked && ghost?.reason === null && this.askedShut(ghost.tiles, () => { this.place(p, true, once); })) return null;
+      const placed = ghost?.reason === null;
       if (ghost?.reason === null) {
         this.build.placed(ctx, 1);
         const stock = this.stockText(0);
@@ -3909,6 +3930,7 @@ export class FortressScreen implements Screen {
         this.history.add({ kind: 'buildings', name: this.build.name(ctx), type: String(cmd['buildingType']), tiles: ghost.tiles.slice(0, 1), tick: ctx.readers.calendar.tick });
       }
       this.host.submit(cmd);
+      if (placed && once) this.build.disarm();
     } else this.notice(this.strings.get('ui.status.off_map'));
     return cmd;
   }
@@ -4351,11 +4373,11 @@ export class FortressScreen implements Screen {
     return true;
   }
 
-  /** 24 § Input model, Beside deep water, Beside magma: the line with how many of the batch let deep water in or magma out; null when none does. */
+  /** 24 § Input model, Beside deep water, Beside magma: the line with how many of the batch let deep water in, now or when its ice thaws, or magma out; null when none does. */
   private withWater(text: string, commands: readonly Command[]): string | null {
     const map = this.host.readers.map;
     let out = text;
-    for (const [key, n] of [['ui.status.beside_water', letsWaterIn(map, commands)], ['ui.status.beside_magma', letsMagmaOut(map, commands)]] as const) {
+    for (const [key, n] of [['ui.status.beside_water', letsWaterIn(map, commands)], ['ui.status.beside_ice', letsIceIn(map, commands)], ['ui.status.beside_magma', letsMagmaOut(map, commands)]] as const) {
       if (n > 0) out = this.strings.get(key, { text: out.replace(/\.$/, ''), n });
     }
     return out === text ? null : out;
@@ -4399,7 +4421,7 @@ export class FortressScreen implements Screen {
     const { kind } = this.tool;
     // The stairs tool's box may dig any stair of its column.
     const digs = kind === 'stairs' ? 'stairs_updown' : kind;
-    if (this.tool.clearing || !boxTiles(map, a, b).some((t) => besideDeepWater(map, t, kind === 'channel', kind === 'ramp') || besideMagma(map, t, digs))) return this.boxCutsRamps(text, a, b);
+    if (this.tool.clearing || !boxTiles(map, a, b).some((t) => besideDeepWater(map, t, kind === 'channel', kind === 'ramp') || besideDeepWater(map, t, kind === 'channel', kind === 'ramp', true) || besideMagma(map, t, digs))) return this.boxCutsRamps(text, a, b);
     return this.boxCutsRamps(this.withWater(text, this.tool.plan({ map, precondition: (i, k) => this.host.precondition(i, k) }, a, b).commands) ?? text, a, b);
   }
 
@@ -5349,7 +5371,7 @@ export class FortressScreen implements Screen {
           return true;
         }
         if (letter === 'c' && at >= 0) {
-          this.focusOn(at);
+          ctx.focusOn(at, true);
           return true;
         }
         return false;
@@ -5609,7 +5631,8 @@ export class FortressScreen implements Screen {
         this.build.end = at;
         this.dragging = true;
         this.clearNotice();
-      } else this.place(at);
+      // 24 § Input model: a workshop is wanted once, so a click that placed one lets go of it, and a `Shift`+click keeps it.
+      } else this.place(at, false, !p.shift && this.build.current(this.ctx)?.category === 'workshop');
       return;
     }
     if (this.zones.chosen) {
@@ -5794,9 +5817,11 @@ export class FortressScreen implements Screen {
       return;
     }
     // Over the sidebar the wheel scrolls the list under the pointer, three rows a notch, and never changes the level.
+    const now = this.host.now();
     const side = this.host.layout().sidebar;
     if (side !== null && this.ui.sidebar && w.col >= side.col && w.col < side.col + side.cols && w.row >= side.row && w.row < side.row + side.rows) {
       const panel = this.ui.panel;
+      if (panel !== null) this.listWheel = now;
       // Look's arrows move the map cursor or pan: the wheel scrolls its view itself.
       if (panel === 'look') {
         this.lookView.move(w.dy > 0 ? 3 : -3);
@@ -5809,6 +5834,8 @@ export class FortressScreen implements Screen {
       if (panel !== null) for (let k = 0; k < 3; k += 1) this.panelKey(panel, { key: w.dy > 0 ? 'ArrowDown' : 'ArrowUp', repeat: false, shift: false, ctrl: false, alt: false, meta: false });
       return;
     }
+    // The turn of the wheel that ran past a list's end is the list's still.
+    if (now - this.listWheel < WHEEL_LIST_MS) { this.listWheel = now; return; }
     // The wheel over the map changes the level: up goes down a level by default, and the Wheel up goes
     // setting turns it round (T-673).
     this.lookFollow = false;

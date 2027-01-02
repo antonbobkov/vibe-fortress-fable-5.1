@@ -207,7 +207,7 @@ describe('T-M0-10 save format: ids and storage', () => {
     expect(snapshotSaveId(3)).toBe('snapshot-3');
     expect(finalSaveId('Ember Hall!')).toBe('final-ember-hall');
     expect(slugify('  The Deep Halls  ')).toBe('the-deep-halls');
-    expect(exportFileName('Emberhall', 2, 1)).toBe('emberhall-y2-1.deepholm');
+    expect(exportFileName('Emberhall', 2, 1, 14)).toBe('emberhall-y2-1-d14.deepholm');
   });
 
   it('the memory adapter stores, lists ascending, and deletes', async () => {

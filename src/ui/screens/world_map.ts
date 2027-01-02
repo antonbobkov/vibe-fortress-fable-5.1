@@ -827,8 +827,8 @@ export class WorldMapScreen implements Screen, ScreenPictures {
         this.filterList.selected = index;
         row.adjust(d);
       };
-      if (minus >= 0) surface.hit({ col: col + minus, row: top + r, cols: 3, rows: 1 }, step(-1));
-      if (plus >= 0) surface.hit({ col: col + plus, row: top + r, cols: 3, rows: 1 }, step(1));
+      if (minus >= 0) surface.step({ col: col + minus, row: top + r, cols: 3, rows: 1 }, `range:${index}:down`, step(-1));
+      if (plus >= 0) surface.step({ col: col + plus, row: top + r, cols: 3, rows: 1 }, `range:${index}:up`, step(1));
     }
   }
 

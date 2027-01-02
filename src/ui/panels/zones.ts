@@ -925,11 +925,13 @@ function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     const plant = id === 0 ? undefined : ctx.registry.table<PlantRow>('plants').byIndex(id);
     const here = season === highlighted;
     if (here) s.text(rect.col, row, '►', t.value);
-    label(s, rect.col + 1, row, seasonName(ctx.strings, SEASON_NAMES[season] ?? ''), { width: 8, ...(here ? { fg: t.value } : {}) });
     const menu = tool.farmMenus[season] as DropdownState;
+    const open = (): void => { for (const m of tool.farmMenus) m.open = false; menu.open = true; menu.highlighted = Math.max(0, options.findIndex((o) => o.id === (plant?.id ?? '0'))); tool.farmSeason = season; };
+    label(s, rect.col + 1, row, seasonName(ctx.strings, SEASON_NAMES[season] ?? ''), { width: 8, ...(here ? { fg: t.value } : {}) });
+    s.hit({ col: rect.col + 1, row, cols: 8, rows: 1 }, open);
     const used = dropdown(s, rect.col + 9, row, 18, plant?.name ?? 'none', options, menu,
       (choice) => { if (choice === '') return; menu.open = false; ctx.submit({ type: 'SetPlotCrop', zoneId: zone.id, season, speciesId: choice === '0' ? 0 : choice }); },
-      () => { for (const m of tool.farmMenus) m.open = false; menu.open = true; menu.highlighted = Math.max(0, options.findIndex((o) => o.id === (plant?.id ?? '0'))); tool.farmSeason = season; },
+      open,
       Math.max(18, rect.cols - 10));
     if (plant !== undefined) {
       const seed = tool.seedsOf(ctx, plant);
@@ -1497,9 +1499,9 @@ function drawTombSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     ctx.submit({ type: 'SetZoneSetting', zoneId: zone.id, key: COFFINS_READY_SETTING, value: Math.max(0, Math.min(zone.tiles.length, value)) });
   };
   const minus = label(s, minusCol, row, '[-]');
-  s.hit({ col: minusCol, row, cols: minus, rows: 1 }, () => set(wanted - 1));
+  s.step({ col: minusCol, row, cols: minus, rows: 1 }, 'coffins:down', () => set(wanted - 1));
   const plus = label(s, plusCol, row, '[+]');
-  s.hit({ col: plusCol, row, cols: plus, rows: 1 }, () => set(wanted + 1));
+  s.step({ col: plusCol, row, cols: plus, rows: 1 }, 'coffins:up', () => set(wanted + 1));
   row += 1;
   // A full tomb says why its coffins stay short, in the alert colour, before the dim lines.
   for (const line of full === null ? [] : wrapText(full, rect.cols - 2, 3)) {
@@ -1507,7 +1509,7 @@ function drawTombSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     label(s, rect.col + 1, row, line, { fg: t.bad, width: rect.cols - 2 });
     row += 1;
   }
-  for (const line of lines.flatMap((l) => wrapText(l, rect.cols - 2, 2))) {
+  for (const line of lines.flatMap((l) => wrapText(l, rect.cols - 2, Infinity))) {
     if (row >= bottom) break;
     label(s, rect.col + 1, row, line, { fg: t.dim, width: rect.cols - 2 });
     row += 1;
@@ -1679,13 +1681,13 @@ function drawHospitalSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: Panel
     label(s, rect.col + 1, row, lineText, { width: minusCol - rect.col - 1 });
     // Minus button [-]
     const minusWidth = label(s, minusCol, row, '[-]');
-    s.hit({ col: minusCol, row, cols: minusWidth, rows: 1 }, () => {
+    s.step({ col: minusCol, row, cols: minusWidth, rows: 1 }, `supply:${sup.key}:down`, () => {
       const nextWants = { ...currentWants, [sup.key]: Math.max(0, wanted - 1) };
       ctx.submit({ type: 'SetHospitalSupplies', zoneId: zone.id, wants: nextWants });
     });
     // Plus button [+]
     const plusWidth = label(s, plusCol, row, '[+]');
-    s.hit({ col: plusCol, row, cols: plusWidth, rows: 1 }, () => {
+    s.step({ col: plusCol, row, cols: plusWidth, rows: 1 }, `supply:${sup.key}:up`, () => {
       const nextWants = { ...currentWants, [sup.key]: wanted + 1 };
       ctx.submit({ type: 'SetHospitalSupplies', zoneId: zone.id, wants: nextWants });
     });

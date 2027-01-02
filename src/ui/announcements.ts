@@ -84,6 +84,7 @@ import { brinkWords, farShoreFinds, farShoreParams, feastTile, paleFrom, treasur
 import { oreSignWords } from './ore-hint';
 import { longestOtherBeds } from './other-beds';
 import { placedWait } from './placed-wait';
+import { toolOutNews } from './tool-out';
 import { inClosedCavern, hasRiver, infectionCare, killedByOurs, orderWaitingFor, othersWell, pileFull, quarry, rotPiles, wantsRoom } from './small-lines';
 import type { SortiesReader } from '@systems/sorties';
 import type { OpenHall } from '@systems/threats';
@@ -2932,6 +2933,13 @@ export class AnnouncementLog {
     told.push('placed');
     const focus = entityTile(readers, wait.buildingId);
     return { line: this.append('alert', wait.text, tick, focus, undefined, wait.key), severity: 'alert', focus };
+  }
+
+  /** 24 § Announcements and the log, No pick is free ({@link toolOutNews}): asked once a day, told once a season; `told` is `UiState.onceTold`. */
+  toolOutAlert(readers: ReaderSet, told: string[], tick: number): Announced | null {
+    const news = toolOutNews({ readers, registry: this.registry, strings: this.strings }, told, tick);
+    if (news === null) return null;
+    return { line: this.append('alert', news.text, tick, news.tile, undefined, news.key), severity: 'alert', focus: news.tile };
   }
 
   /** 14 § Zones, Another kind of bed (T-1803): asked once a day, told once a season; its focus is the bed that has waited longest. */

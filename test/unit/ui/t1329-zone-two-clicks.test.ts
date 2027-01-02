@@ -52,7 +52,7 @@ describe('T-1329 a zone takes two clicks, as dig does', () => {
     const zones = (): readonly number[] => g.host.readers.of<BuildingsReader>('14').zonesOfType('stockpile');
     click(g, a);
     expect(zones()).toHaveLength(0);
-    expect(g.fortress.statusRow2()).toBe('Stockpile 1×1 (1 tiles, 1 qualify) · click the other corner, or drag · [Esc] lets go');
+    expect(g.fortress.statusRow2()).toBe('Stockpile 1×1 (1 tile, 1 qualifies) · click the other corner, or drag · [Esc] lets go');
     click(g, b);
     expect(zones()).toHaveLength(1);
     expect(g.fortress.statusRow2()).toMatch(/^Stockpile #1 made: 12 tiles/);

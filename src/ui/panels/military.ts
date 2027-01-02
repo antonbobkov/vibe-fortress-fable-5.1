@@ -30,7 +30,7 @@ import { asOrdered, drillsOnly } from '@systems/combat/ward-call';
 import { type CombatReader, type KitKept, kitKept, type SquadWithId } from '@systems/combat';
 import { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { captionButtons, clampList, CursorHold, HOLD, keyCells, label, Marks, scrolledBody, scrollKey, scrolls, scrollView, separator, table, type ListState, type ScrollView } from '../widgets';
+import { button, captionButtons, clampList, CursorHold, HOLD, keyCells, label, Marks, scrolledBody, scrollKey, scrolls, scrollView, separator, table, type ListState, type ScrollView } from '../widgets';
 import { accel, confirmThen, type PanelContext } from './context';
 import type { ItemsReader } from '@systems/items';
 import type { ThreatsReader } from '@systems/threats';
@@ -1474,8 +1474,9 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
       row += 1;
     }
     for (const stock of [...(armed.stock === null ? [] : [armed.stock]), ...armed.ammo]) {
-      // `[Esc] then [o]` is the way to Orders from here (Military binds `o` itself): a click on either opens Orders; `[j]` is the squad's own.
+      // `[Esc] [o]` is the way to Orders from here (Military binds `o` itself): a click on the line opens Orders; `[j]` is the squad's own.
       for (const part of wrapHang(stock, width, 2)) {
+        s.hit({ col, row, cols: Math.min(width, Array.from(part).length), rows: 1 }, () => ctx.openPanel('orders'));
         captionButtons(s, col, row, part, keyCells(s, part, { width }).map((cell) => () => (cell.key === 'j' ? toggleRanged(ctx, panel) : ctx.openPanel('orders'))), { fg: t.alert, width });
         row += 1;
       }
@@ -1727,7 +1728,12 @@ function drawChoice(s: Surface, rect: Rect, top: number, panel: MilitaryPanel, c
   if (multi) {
     captionButtons(s, col, foot - 1, strings.get('ui.military.choice_keys_mark'), [() => { panel.toggleMark(ctx); }, () => panel.markAll(ctx)], { width });
   }
-  captionButtons(s, col, foot, strings.get('ui.military.choice_keys'), [commit, () => { panel.memberChoice = null; }], { width });
+  const back = (): void => { panel.memberChoice = null; };
+  if (multi) {
+    // Adding and removing are dim with nobody marked: a click would take the lit row, which nobody chose.
+    const n = button(s, col, foot, 'Enter', strings.get(choice.kind === 'add' ? 'ui.military.choice_add' : 'ui.military.choice_remove'), commit, { enabled: choice.marks.size > 0 });
+    button(s, col + n + 2, foot, 'Esc', strings.get('ui.military.choice_cancel'), back);
+  } else captionButtons(s, col, foot, strings.get('ui.military.choice_keys'), [commit, back], { width });
 }
 
 /** The weapon classes the interface's skill icons picture (`icon:skill/<class>`). */

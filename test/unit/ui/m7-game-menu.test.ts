@@ -374,6 +374,12 @@ describe('T-M7-09 game menu, main menu Continue, confirmations', () => {
       expect((game.topScreen as ConfirmScreen).confirmId).toBe('c_load_snapshot');
       game.handleKey(press('n'));
       expect(game.screen).toBe('load');
+      // T-1965: with unsaved play it says what is lost, as any other save does.
+      game.host.step(5);
+      load.activate();
+      expect((game.topScreen as ConfirmScreen).confirmId).toBe('c_load');
+      game.handleKey(press('n'));
+      (game as unknown as { lastSaveTick: number }).lastSaveTick = game.host.readers.calendar.tick;
       load.selected = manual;
       load.activate();
       expect(game.screen).not.toBe('confirm');

@@ -145,9 +145,8 @@ describe('play-test 77: a key cap in words is a button', () => {
     vi.spyOn(strings, 'get').mockImplementation((key, params) => (key === 'ui.military.train_cost_no_barracks' ? get('ui.military.no_weapon_stock_any', { weapon: 'weapon' }) : get(key, params)));
     g.fortress.openPanel('military');
     g.render();
-    expect(last().lines().find((l) => l.includes('then [o])'))).not.toContain('[Esc]');
     const sent = vi.spyOn(g.host, 'submit');
-    click('then [o])', 6);
+    click('[Esc] [o])', 7);
     expect(sent).not.toHaveBeenCalled();
     expect(g.ui.panel).toBe('orders');
     g.fortress.openPanel('help');

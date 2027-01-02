@@ -217,7 +217,7 @@ export class AnimalsPanel {
     const p = id === undefined ? undefined : ctx.readers.entities.get(id, C.Position);
     if (p === undefined || !ctx.readers.map.inBounds(p.x, p.y, p.z)) return false;
     this.list.selected = index;
-    ctx.focusOn(ctx.readers.map.index(p.x, p.y, p.z));
+    ctx.focusOn(ctx.readers.map.index(p.x, p.y, p.z), true);
     return true;
   }
   /**

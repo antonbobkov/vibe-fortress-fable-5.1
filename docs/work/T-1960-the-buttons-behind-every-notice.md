@@ -11,3 +11,13 @@ Ways:
 3. The buttons come back as soon as the pointer moves to the row.
 
 **Done when:** the owner has picked from mock-ups, and with a notice, a tool and a tip showing, a click opens each panel at once; unit test.
+
+## Progress
+
+Waits for the owner's pick. True pictures of the three ways at 1920 × 1080 are in `out/t-mouse-mockups` of the main checkout (`t1960-*`), their code on the branch `t-mouse-mockups-code` (`globalThis.__mock` = 1, 2 or 3 before the page loads).
+
+- **1** gives every button at any moment, and the notices whole. It costs one row of 77, 14 pixels of the map, and that row is empty while nothing is said.
+- **2** costs no row. About five of the eleven buttons stay, the others go as before, and a long notice runs on into the line that names the tile.
+- **3** costs no row and shows all of them, but only once the pointer is there: whoever looks for a button from afar does not see it, and the notice is gone while he points.
+
+My pick is 1. A tip stands in a box beside the pointer already, so it could be left out of the row altogether, whichever way is taken.

@@ -90,7 +90,7 @@ What is not a hall, the settings and the loadouts, has no release and is written
 
 ## Export and import
 
-- Export writes the blob as a file `<fortress-slug>-y<year>-<season>.deepholm` through a Blob download.
+- Export writes the blob as a file `<fortress-slug>-y<year>-<season>-d<day>.deepholm` through a Blob download.
 - Import reads a file, validates magic and version, checks the content hash (soft match rules in `content-pipeline.md`), and stores it as a manual save: an autosave or a snapshot that is imported is listed among the manual saves and never deleted automatically. An ended fortress's stays view only.
 
 ## Legends
