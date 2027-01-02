@@ -13,7 +13,7 @@ describe('T-1962 the heads of the labor columns', () => {
     return readers.of<{ list(): readonly EntityId[]; isChild(id: EntityId): boolean }>('10').list().map((d) => ((readers.entities.get(d, C.Labors)?.enabled[index >> 3] ?? 0) & (1 << (index & 7))) !== 0);
   };
   /** The rect whose tooltip names a labor's head. */
-  const head = (): { col: number; row: number } => m.surface.tooltips.find((t) => t.text.startsWith('Mining: a click'))!.rect;
+  const head = (): { col: number; row: number } => m.surface.tooltips.find((t) => t.text.startsWith('Mining: click'))!.rect;
 
   it('in the full window, without the Shift key', () => {
     m.click('[l] labors', 5);
@@ -26,11 +26,11 @@ describe('T-1962 the heads of the labor columns', () => {
     expect(new Set(on())).toEqual(new Set([first]));
     m.clickAt(head().col, head().row);
     expect(new Set(on())).toEqual(new Set([!first]));
-    if (!first) m.clickAt(head().col, head().row);
+    for (let k = 0; k < 3 && on().some((x) => x); k += 1) m.clickAt(head().col, head().row);
     expect(new Set(on())).toEqual(new Set([false]));
     // With one dwarf marked, for him alone, and the tip says so.
     m.click('[Space] mark', 9);
-    expect(m.surface.tooltips.map((t) => t.text)).toContain('Mining: a click turns it on or off for 1 marked dwarf');
+    expect(m.surface.tooltips.map((t) => t.text)).toContain('Mining: click: on for 1 marked dwarf. Click again: as it was.');
     m.clickAt(head().col, head().row);
     expect(on().filter((x) => x)).toHaveLength(1);
   });

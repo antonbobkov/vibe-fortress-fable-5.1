@@ -47,6 +47,25 @@ describe('T-608 the log panel wraps each entry', () => {
     expect(lines[SIDEBAR.rows - 1]).toContain('[Enter] go there');
   });
 
+  it('a name broken over two rows opens its dwarf from either part', () => {
+    const log = new AnnouncementLog(new Strings(registry), registry);
+    log.append('note', 'The cat has looked the whole hall over, and has adopted Helga Boarroot.', 2 * TICKS_PER_DAY);
+    for (let cols = 30; cols <= 60; cols += 1) {
+      const s = surface(cols, 20);
+      const opened: number[] = [];
+      const creatures = { names: [{ id: 7 as never, name: 'Helga Boarroot' }], open: (id: unknown) => { opened.push(id as number); } };
+      drawLogPanel(s, { ...SIDEBAR, cols }, log.lines, 0, strings, 2 * TICKS_PER_DAY, () => {}, new LogView(), creatures);
+      const lines = s.lines();
+      for (const word of ['Helga', 'Boarroot']) {
+        const row = lines.findIndex((l) => l.includes(word));
+        const col = (lines[row] as string).indexOf(word);
+        s.hitAt(col, row)?.action();
+        s.hitAt(col + word.length - 1, row)?.action();
+      }
+      expect(opened, `${cols} columns`).toEqual([7, 7, 7, 7]);
+    }
+  });
+
   it('selects, scrolls and pages by entries, and a click on any row of an entry is that entry', () => {
     const { log } = shelterLog();
     const view = new LogView();

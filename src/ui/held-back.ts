@@ -146,7 +146,7 @@ export function gaveGroundText(ctx: { readonly readers: ReaderSet; readonly regi
 
 /**
  * Why nobody of a squad's `goers` goes for its first kill: "The Hearthguard cannot reach the dawn troll: the north door
- * (oak) is locked until the alert is Calm, [m] [1]."; null while one of them goes, or with no kill order.
+ * (oak) is locked until the alert is Calm [1]."; null while one of them goes, or with no kill order.
  */
 export function killHeldText(ctx: { readonly readers: ReaderSet; readonly registry: Registry; readonly strings: Strings }, squad: Pick<SquadWithId, 'name'>, goers: readonly EntityId[], target: EntityId): string | null {
   const { readers, registry, strings } = ctx;

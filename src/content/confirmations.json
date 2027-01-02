@@ -205,6 +205,16 @@
     "default": "no"
   },
   {
+    "id": "c_gift_all",
+    "text": "Give away {value} ☼ of goods for nothing? They will not come back.",
+    "default": "no"
+  },
+  {
+    "id": "c_trade_overpaid",
+    "text": "This pays {n} ☼ more than they ask. Trade it all?",
+    "default": "no"
+  },
+  {
     "id": "c_grave_good",
     "text": "Let the {good} out of its grave? Someone will carry it off to a stockpile. If the barrow at ({x},{y},z{z}) lacks it at sunset, it is robbed again.{cost}{keeper}",
     "default": "no"

@@ -151,7 +151,8 @@ describe('T-M7-09 game menu, main menu Continue, confirmations', () => {
       // T-1827: and placing what closes the only way to the hearth, a bed or the drink (c_shuts_off).
       // Play-test 77: and loading a save over unsaved play (c_load).
       // T-1855: and sending a raid that cannot win (c_sortie_hopeless). T-1861: and one for all its named things (c_sortie_artifacts).
-      expect(table.ids()).toHaveLength(50);
+      // And giving away, or paying too much with, what "all of ours" marked (c_gift_all, c_trade_overpaid).
+      expect(table.ids()).toHaveLength(52);
       for (const id of table.ids()) {
         expect(sources.includes(`'${id}'`), `${id} is never asked for in src/`).toBe(true);
         const row = table.byId(id) as ConfirmRow;

@@ -3966,6 +3966,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.labor_manager.back': 'back',
   'ui.labor_manager.changed': '{n} labors changed for {dwarves} dwarves.',
   'ui.labor_manager.changed_skipped': '{n} labors changed for {dwarves} dwarves; {skipped} children skipped (children take no labors).',
+  'ui.labor_manager.column_back': '{labor}: as it was.',
   'ui.labor_manager.unchanged': 'Nothing to change: they have exactly these labors already.',
   'ui.labor_manager.children_only': 'Nothing changed: children take no labors.',
   'ui.labor_manager.priority_set': '{labor}: priority {priority}.',
@@ -4010,7 +4011,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.units.title_vacated': '{dwarf} is no longer the {title}.',
   'ui.units.title_child': '{dwarf} is a child: children cannot hold a title.',
   'ui.units.rename_title': 'Rename {dwarf}',
-  'ui.units.no_squads': 'There are no squads yet: make one in Military [m].',
+  'ui.units.no_squads': 'There are no squads yet: make one in Military [Esc] [m].',
   'ui.units.squad_added': 'Added {n} to {squad}.',
   'ui.units.squad_added_skipped': 'Added {n} to {squad}; {skipped} left out (a child, already in a squad, or no room).',
   'ui.units.squad_nobody': 'No one added to {squad}: children, dwarves already in a squad, or the squad is full.',
@@ -4164,7 +4165,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.military.kill_unarmed_go': '{squad} is on duty, so its {n|unarmed member goes|unarmed members go} for the kill too ({names}).',
   // Why a kill order cannot start (16 § Squads).
   'ui.military.held.door': '{squad} cannot reach {target}: the {face} is locked.',
-  'ui.military.held.door_alert': '{squad} cannot reach {target}: the {face} is locked until the alert is Calm [m] [1].',
+  'ui.military.held.door_alert': '{squad} cannot reach {target}: the {face} is locked until the alert is Calm [1].',
   'ui.military.held.no_way': '{squad} cannot reach {target}: no way leads there.',
   'ui.military.held.no_way_up': '{squad} cannot reach {target}: no way leads up there, and nobody shoots upward. A ramp or a stair would do.',
   'ui.military.held.no_way_down': '{squad} cannot reach {target}: no way leads down there. A ramp or a stair would do.',
@@ -4296,8 +4297,12 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // Labors panel (`panels.md` § Labors).
   'ui.labors.help1': '─ click a box, or a column head',
   'ui.labors.help2': '  for everyone · [a] all on/off',
-  'ui.labors.head_tip': '{labor}: a click turns it on or off for everyone',
-  'ui.labors.head_tip_marked': '{labor}: a click turns it on or off for {n|marked dwarf|marked dwarves}',
+  'ui.labors.head_tip.on_off_back': '{labor}: click: on for {who}. Click again: off for {who}. Once more: as it was.',
+  'ui.labors.head_tip.on_back': '{labor}: click: on for {who}. Click again: as it was.',
+  'ui.labors.head_tip.off_back': '{labor}: click: off for {who}. Click again: as it was.',
+  'ui.labors.head_tip.back': '{labor}: click again: as it was.',
+  'ui.labors.who_all': 'everyone',
+  'ui.labors.who_marked': '{n|marked dwarf|marked dwarves}',
   'ui.status.rejected': 'Refused: {reason}',
   // `command-catalog.md` section Rejection reasons: "Each reason has a string key `reject.<reason>`
   // in the strings table; the UI shows it in the status bar for `STATUS_HINT_SECONDS`" (T-M7-12).

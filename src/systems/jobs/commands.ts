@@ -22,7 +22,7 @@ function priorityOf(raw: unknown): Priority | null {
 }
 
 /**
- * `SetLabor { dwarfId, labor, on }`: "adult (children: `child_labor`); `hauling` cannot be turned
+ * `SetLabor { dwarfId, labor, on, left? }`: "adult (children: `child_labor`); `hauling` cannot be turned
  * off for children"; retries jobs blocked on `no_worker` (`JobUnblocked retries`).
  */
 export function applySetLabor(board: JobBoard, cmd: Command): CommandResult {
@@ -39,8 +39,11 @@ export function applySetLabor(board: JobBoard, cmd: Command): CommandResult {
   const byte = labor >> 3;
   const bit = 1 << (labor & 7);
   enabled[byte] = on ? ((enabled[byte] ?? 0) as number) | bit : ((enabled[byte] ?? 0) as number) & ~bit;
-  // What the player has set is no longer a trade left to better hands: nothing turns it on or off again.
+  // What the player has set is no longer a trade left to better hands: nothing turns it on or off again. A click taken
+  // back leaves it to them as before.
   const left = labors.left?.filter((k) => k !== labor) ?? [];
+  if (!on && cmd['left'] === true) left.push(labor);
+  left.sort((a, b) => a - b);
   entities.add(id, C.Labors, { enabled, ...(left.length === 0 ? {} : { left }) });
   board.trigger('no_worker');
   board.trigger('no_hunter');

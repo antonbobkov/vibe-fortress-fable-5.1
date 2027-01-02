@@ -75,7 +75,7 @@ describe('T-1079 the labor manager\'s head and cells in graphics mode', () => {
     for (let row = g.headerRow + 1; row < g.priorityRow; row += 1) expect(grid(row).trim()).toBe('');
     expect(lines.join('\n')).not.toContain('»');
     // Each head's tooltip names its labor whole.
-    icons.forEach((m, k) => expect(s.tooltipAt(m.rect.col, g.headerRow + 1)?.text).toBe(`${labors[k]?.name as string}: a click turns it on or off for everyone`));
+    icons.forEach((m, k) => expect(s.tooltipAt(m.rect.col, g.headerRow + 1)?.text.startsWith(`${labors[k]?.name as string}: click: `)).toBe(true));
     // The cursor moved: its name moves with it, ending inside the grid, and its icon is on brass.
     screen.cursorCol = g.fit - 1;
     const t = frame(gfx);

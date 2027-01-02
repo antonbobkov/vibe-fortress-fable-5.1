@@ -458,7 +458,7 @@ The building panel's keys (`ui-screens/panels.md` § Building). The panel opens 
 | `Enter` | go to the entry's place: center, mark, its tile list |
 | `[v]` | the view of the creature or item the entry names |
 
-A click on an entry chooses it and centres the map on its place, marked; a click on the chosen entry goes there as `Enter` does; a click on a creature's name in it inspects that creature (24 § Inspection, § Announcements and the log).
+A click on an entry chooses it and centres the map on its place, marked; a click on the chosen entry goes there as `Enter` does; a click on a creature's name in it, on either part of a name the wrap breaks, inspects that creature (24 § Inspection, § Announcements and the log).
 
 ### Look panel
 
@@ -1229,6 +1229,8 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_melt_artifact` | "Melt {artifact}? It is worth {value} ☼, and nobody can make it again. The smelter gives back part of its metal as bars." | No |
 | `c_dump_artifact` | "Dump {artifact}? It is worth {value} ☼. A dwarf will carry it to a dump zone." | No |
 | `c_trade_artifact` | "Trade away {artifact}? What is traded will not come back." | No |
+| `c_gift_all` | "Give away {value} ☼ of goods for nothing? They will not come back." | No |
+| `c_trade_overpaid` | "This pays {n} ☼ more than they ask. Trade it all?" | No |
 | `c_grave_good` | "Let the {good} out of its grave? Someone will carry it off to a stockpile. If the barrow at ({x},{y},z{z}) lacks it at sunset, it is robbed again.{cost}{keeper}" | No |
 | `c_sortie_odds` | "In {n} of {of} tries nobody came home. Send them?" | No |
 | `c_sortie_artifact` | "{dwarf} bears {artifact} ({value} ☼). If {dwarf} falls there, it stays there. Let it go along?" | No |

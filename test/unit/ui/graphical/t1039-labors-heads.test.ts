@@ -51,7 +51,7 @@ describe('T-1039 the Labors panel\'s column heads keep their names', () => {
       for (let c = m.rect.col; c < m.rect.col + 3; c += 1) expect(gfx.s.cells.fg[letterRow * gfx.s.cols + c]).toBe(theme.key);
       // The tooltip names the labor in full.
       const id = m.sprite.slice('icon:labor/'.length);
-      expect(gfx.s.tooltipAt(m.rect.col, row)?.text).toBe(`${registry.table<{ id: string; name: string }>('labors').byId(id)?.name as string}: a click turns it on or off for everyone`);
+      expect(gfx.s.tooltipAt(m.rect.col, row)?.text).toBe(`${registry.table<{ id: string; name: string }>('labors').byId(id)?.name as string}: click: off for everyone. Click again: as it was.`);
     }
     expect(glyph.s.marks.some((m) => m.kind === 'icon' && m.rect.row === row - (box.row - glyph.box.row))).toBe(false);
   }, 60000);

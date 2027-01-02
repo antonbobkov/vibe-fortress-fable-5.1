@@ -4426,5 +4426,13 @@
   {
     "table": "confirmations",
     "id": "c_load"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_gift_all"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_trade_overpaid"
   }
 ]
