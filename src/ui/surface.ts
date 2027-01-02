@@ -14,6 +14,7 @@
  */
 
 import type { Registry } from '@core/registry';
+import type { TileIndex } from '@core/types';
 import { glyphChars } from '@render/atlas';
 import type { CellBuffer, Rect } from '@render/cellbuffer';
 import type { Palette, Rgb } from '@render/palette';
@@ -147,6 +148,8 @@ export class Surface {
   readonly hits: HitRegion[] = [];
   readonly scrollbars: ScrollRegion[] = [];
   readonly tooltips: TooltipRegion[] = [];
+  /** The rows that stand for a place of the map, which is marked while the pointer is on them. */
+  readonly places: { readonly rect: Rect; readonly tile: TileIndex }[] = [];
   /**
    * What each widget is, beside the cells it writes (24 § Graphical interface › Marks), in the order
    * drawn. The glyph renderer ignores them; the graphical painter draws them under the cells' text.
@@ -304,6 +307,16 @@ export class Surface {
   /** Record a tooltip for a truncated cell or label; `box: false` keeps it to the status row. */
   tooltip(rect: Rect, text: string, options: { box?: boolean } = {}): void {
     this.tooltips.push(options.box === false ? { rect, text, box: false } : { rect, text });
+  }
+
+  /** Record a row that stands for a place: `tile` is marked on the map while the pointer is on it. */
+  place(rect: Rect, tile: TileIndex): void {
+    this.places.push({ rect, tile });
+  }
+
+  /** The place a cell stands for, or null. */
+  placeAt(col: number, row: number): TileIndex | null {
+    return this.places.find(({ rect: r }) => col >= r.col && row >= r.row && col < r.col + r.cols && row < r.row + r.rows)?.tile ?? null;
   }
 
   /** The topmost tooltip under a cell (the last recorded wins). */

@@ -517,7 +517,7 @@ export class Game {
     if (files === null || !this.host.started) return;
     const blob = await this.host.save({ kind: 'manual', ...this.savedBeside() });
     const calendar = this.host.readers.calendar;
-    files.download(exportFileName(this.host.world.fortress.name, calendar.year, calendar.season), blob);
+    files.download(exportFileName(this.host.world.fortress.name, calendar.year, calendar.season, calendar.dayOfSeason), blob);
   }
 
   /**
@@ -749,7 +749,7 @@ export class Game {
     const files = this.files;
     if (files === null || !this.host.started) return;
     const calendar = this.host.readers.calendar;
-    const name = exportFileName(this.host.world.fortress.name, calendar.year, calendar.season);
+    const name = exportFileName(this.host.world.fortress.name, calendar.year, calendar.season, calendar.dayOfSeason);
     if (blob !== undefined) {
       void Promise.resolve(blob).then((data) => files.download(name, data));
     } else {
@@ -1835,26 +1835,16 @@ export class Game {
   }
 
   /**
-   * The Load screen's `Load`. 24 § Confirmations asks for a confirmation when the row is a snapshot
-   * (`c_load_snapshot`, "The current game continues to exist as its own saves"); `{season}` is the
-   * season the snapshot was taken in. Any other save asks only when unsaved play would be lost (`c_load`).
+   * The Load screen's `Load`. 24 § Confirmations: where unsaved play would be lost any save asks so (`c_load`);
+   * where none would, a snapshot alone asks (`c_load_snapshot`, "The current game continues to exist as its own
+   * saves"); `{season}` is the season the snapshot was taken in.
    */
   private loadFromList(id: string): void {
     const row = this.listing.find((s) => s.id === id);
-    if (row === undefined || row.kind !== 'snapshot') {
-      if (!this.losesPlay()) {
-        void this.loadSave(id);
-        return;
-      }
-      this.confirm('c_load', { time: formatDate(this.savedAtTick()) }, (yes) => {
-        if (yes) void this.loadSave(id);
-      });
-      return;
-    }
-    const season = SEASON_NAMES[seasonOf(row.tick)] as string;
-    this.confirm('c_load_snapshot', { season }, (yes) => {
-      if (yes) void this.loadSave(id);
-    });
+    const go = (yes: boolean): void => { if (yes) void this.loadSave(id); };
+    if (this.losesPlay()) this.confirm('c_load', { time: formatDate(this.savedAtTick()) }, go);
+    else if (row?.kind === 'snapshot') this.confirm('c_load_snapshot', { season: SEASON_NAMES[seasonOf(row.tick)] as string }, go);
+    else go(true);
   }
 
   /** `persistence.md` § Export and import: the container, unchanged, as `<slug>-y<year>-<season>.deepholm`. */
@@ -1864,7 +1854,7 @@ export class Game {
     // The header the store lists: a container of a newer version is not opened.
     const header = (await this.saves.list()).find((s) => s.id === id)?.header;
     if (blob === undefined || header === undefined) return;
-    this.files.download(exportFileName(header.fortress, header.calendar.year, header.calendar.season), blob);
+    this.files.download(exportFileName(header.fortress, header.calendar.year, header.calendar.season, header.calendar.day), blob);
   }
 
   /** Import: pick a file, then {@link importBlob}. */
@@ -2626,7 +2616,8 @@ export class Game {
       z: this.ui.z,
       // "`Tab` toggles it without changing the panel" (24 § Fortress screen layout).
       sidebarOpen,
-      cursor: shownCursor(this.ui),
+      // A list's row under the pointer marks the place it stands for (`panels.md` § Building).
+      cursor: this.fortress.pointedPlace() ?? shownCursor(this.ui),
       overlays: this.ui.overlays,
       selectedZone: this.ui.panel === 'zones' ? this.fortress.zones.selected : 0,
       // 23 § Animation: the presentation clock (`algorithms/compositor.md` `animPhase`).

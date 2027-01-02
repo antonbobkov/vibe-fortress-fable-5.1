@@ -62,6 +62,8 @@ export class Mouse {
     this.clickAt(at.col + off, at.row, mods);
   }
 
+  wheel(dy: number): void { this.g.wheel({ x: this.at.x, y: this.at.y, dx: 0, dy, shift: false, ctrl: false, alt: false, meta: false }); this.g.render(); }
+
   /** Hold the left button on a cell for `ms`, in frames of 16 ms; needs `vi.useFakeTimers`. */
   hold(col: number, row: number, ms: number): void {
     this.move(col, row);

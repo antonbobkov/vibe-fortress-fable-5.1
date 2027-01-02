@@ -133,7 +133,7 @@ Save ids: `manual-<unixMs>`, `auto-<year>-<season>` (`auto-<year>-<season>-2` an
 
 ## Export file
 
-`<fortress-slug>-y<year>-<season>.deepholm` is the container above, unchanged. Import validates and stores it as `manual-<unixMs>`, unchanged; the store lists an `auto` or `snapshot` header under such an id as `manual`.
+`<fortress-slug>-y<year>-<season>-d<day>.deepholm` (the season from 0, the day of it from 1) is the container above, unchanged. Import validates and stores it as `manual-<unixMs>`, unchanged; the store lists an `auto` or `snapshot` header under such an id as `manual`.
 
 ## Size estimate
 

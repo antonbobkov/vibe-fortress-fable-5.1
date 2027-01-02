@@ -30,7 +30,7 @@ import { asOrdered, drillsOnly } from '@systems/combat/ward-call';
 import { type CombatReader, type KitKept, kitKept, type SquadWithId } from '@systems/combat';
 import { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { captionButtons, clampList, CursorHold, HOLD, keyCells, label, Marks, scrolledBody, scrollKey, scrolls, scrollView, separator, table, type ListState, type ScrollView } from '../widgets';
+import { button, captionButtons, clampList, CursorHold, HOLD, keyCells, label, Marks, scrolledBody, scrollKey, scrolls, scrollView, separator, table, type ListState, type ScrollView } from '../widgets';
 import { accel, confirmThen, type PanelContext } from './context';
 import type { ItemsReader } from '@systems/items';
 import type { ThreatsReader } from '@systems/threats';
@@ -1727,7 +1727,12 @@ function drawChoice(s: Surface, rect: Rect, top: number, panel: MilitaryPanel, c
   if (multi) {
     captionButtons(s, col, foot - 1, strings.get('ui.military.choice_keys_mark'), [() => { panel.toggleMark(ctx); }, () => panel.markAll(ctx)], { width });
   }
-  captionButtons(s, col, foot, strings.get('ui.military.choice_keys'), [commit, () => { panel.memberChoice = null; }], { width });
+  const back = (): void => { panel.memberChoice = null; };
+  if (multi) {
+    // Adding and removing are dim with nobody marked: a click would take the lit row, which nobody chose.
+    const n = button(s, col, foot, 'Enter', strings.get(choice.kind === 'add' ? 'ui.military.choice_add' : 'ui.military.choice_remove'), commit, { enabled: choice.marks.size > 0 });
+    button(s, col + n + 2, foot, 'Esc', strings.get('ui.military.choice_cancel'), back);
+  } else captionButtons(s, col, foot, strings.get('ui.military.choice_keys'), [commit, back], { width });
 }
 
 /** The weapon classes the interface's skill icons picture (`icon:skill/<class>`). */

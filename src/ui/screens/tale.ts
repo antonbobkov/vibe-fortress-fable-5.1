@@ -688,8 +688,7 @@ export class TaleScreen implements Screen {
       s.put(col(show.tick), top, s.glyphs.index('▼'), t.key, graphics(s) ? t.panelBg : t.black);
       bar(s, 2, top + 1, show.tick, total, cols, s.color('artifact_gold'));
       for (let k = 0; k < cols; k += 1) s.hit({ col: 2 + k, row: top, cols: 1, rows: 2 }, () => this.seek(Math.round((k / (cols - 1)) * total)));
-      const moment = stops.filter((at) => at <= show.tick).length;
-      label(s, cols + 4, top, strings.get('ui.tale.moment', { n: moment, of: stops.length }), { fg: t.value, keys: false });
+      label(s, cols + 4, top, strings.get('ui.tale.line', { n: Math.max(1, this.line + 1), of: this.lines.length }), { fg: t.value, keys: false });
       const pace = this.over ? 'over' : this.paused ? 'paused' : `pace.${this.pace === 'told' ? 'told' : PACE_WORDS[PACES.indexOf(this.pace)] ?? '1'}`;
       label(s, cols + 4, top + 1, say(pace), { fg: this.paused || this.over ? t.alert : t.dim, keys: false });
       rows[0] = [

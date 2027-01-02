@@ -69,6 +69,8 @@ export interface BuildingLine {
   readonly key?: string;
   /** What the status of the cursor's line explains, drawn under the list. */
   readonly help?: string;
+  /** The place the line stands for, marked on the map while the pointer is on the line. */
+  readonly tile?: TileIndex;
   run?(): void;
   /** Cells of the line that act on their own (the priority digits). */
   readonly cells?: readonly { readonly from: number; readonly cols: number; run(): void }[];
@@ -738,7 +740,9 @@ export class BuildingPanel {
       out.push({ id: 'title', text: s.get('ui.building.link_title', { building: name }), tone: 'value' });
       for (const id of this.candidates(ctx)) {
         const state = reader.mechanismState(id);
-        out.push({ id: `candidate:${id}`, text: state === '' ? this.name(ctx, id) : s.get('ui.building.target', { target: this.name(ctx, id), state: s.get(`ui.building.state.${state}`) }), run: () => void this.linkTo(ctx, id), help: s.get('ui.building.link_help') });
+        const target = state === '' ? this.name(ctx, id) : s.get('ui.building.target', { target: this.name(ctx, id), state: s.get(`ui.building.state.${state}`) });
+        const tile = reader.get(id)?.origin;
+        out.push({ id: `candidate:${id}`, text: tile === undefined ? target : s.get('ui.building.candidate', { target, z: ctx.readers.map.unpack(tile).z }), run: () => void this.linkTo(ctx, id), help: s.get('ui.building.link_help'), ...(tile === undefined ? {} : { tile }) });
       }
       return out;
     }
@@ -854,6 +858,7 @@ export class BuildingPanel {
           text: `→ ${mech === '' ? this.name(ctx, target) : s.get('ui.building.target', { target: this.name(ctx, target), state: s.get(`ui.building.state.${mech}`) })}`,
           run: () => { if (origin !== undefined) ctx.focusOn(origin); },
           help: s.get('ui.building.target_help'),
+          ...(origin === undefined ? {} : { tile: origin }),
         });
       }
       const does = tags.includes('plate') ? this.plateDoes(ctx, view.linkedIds) : '';
@@ -866,7 +871,7 @@ export class BuildingPanel {
       out.push({ id: 'links', text: s.get('ui.building.linked_from'), tone: 'key' });
       for (const source of view.linkedIds) {
         const origin = reader.get(source)?.origin;
-        out.push({ id: `source:${source}`, text: `← ${this.name(ctx, source)}`, run: () => { if (origin !== undefined) ctx.focusOn(origin); }, help: s.get('ui.building.target_help') });
+        out.push({ id: `source:${source}`, text: `← ${this.name(ctx, source)}`, run: () => { if (origin !== undefined) ctx.focusOn(origin); }, help: s.get('ui.building.target_help'), ...(origin === undefined ? {} : { tile: origin }) });
       }
     }
     if (tags.includes('cage')) {
@@ -1220,6 +1225,7 @@ export function drawBuildingLines(s: Surface, rect: Rect, lines: readonly Buildi
       if (line === chosen) s.invert({ col: from, row, cols: Math.max(n, 1), rows: 1 });
       const run = line.run.bind(line);
       s.hit({ col, row, cols: width, rows: 1 }, () => { cursor.selected = index; run(); });
+      if (line.tile !== undefined) s.place({ col, row, cols: width, rows: 1 }, line.tile);
     }
     if (from !== col && entry.first && line.icon !== undefined) drawIcon(s, col, row, line.icon);
     for (const cell of line.cells ?? []) s.hit({ col: col + cell.from, row, cols: cell.cols, rows: 1 }, () => cell.run());

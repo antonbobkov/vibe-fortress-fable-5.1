@@ -797,6 +797,9 @@ export const PLOT_WAIT_DAYS = 3;
 export const PLACED_WAIT_KINDS = 3;
 export const HERD_NEWS_SIZE = 20;
 
+/** 24 § Input model: so long after the wheel turned a list it does nothing to the map: the same turn of the finger went past the list's end, ms (*unmeasured*). */
+export const WHEEL_LIST_MS = 500;
+
 /**
  * 24 § Input model, A button held down: how long a `[-]` or `[+]` is held before it steps by itself, how often it steps
  * then, and how often once it has done so for `HOLD_FAST_AFTER_MS`, ms (*unmeasured*).

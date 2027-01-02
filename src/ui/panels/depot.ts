@@ -182,8 +182,10 @@ function drawOffers(s: Surface, col: number, width: number, top: number, bottom:
   label(s, col, row++, civ === undefined ? ctx.strings.get('ui.depot.offers') : ctx.strings.get('ui.depot.offers.for', { civ: civName(civ, ctx.strings) }), { fg: s.theme.key, width });
   offers.forEach(({ name, offer }, k) => {
     if (offer === null) {
-      const gone = ctx.strings.get('ui.depot.offer.gone', { key: k + 1, goods: name });
-      label(s, col, row, cutText(gone, width), { fg: s.theme.dim, width });
+      // The name gives way before the fact.
+      const gone = (goods: string): string => ctx.strings.get('ui.depot.offer.gone', { key: k + 1, goods });
+      label(s, col, row, gone(cutText(name, width - Array.from(gone('')).length)), { fg: s.theme.dim, width });
+      s.tooltip({ col, row, cols: width, rows: 1 }, ctx.strings.get('ui.depot.offer.gone_help', { goods: name }));
       row += 1;
       return;
     }

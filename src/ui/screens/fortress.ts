@@ -40,7 +40,7 @@ import { HintEngine, type HintRow } from '../hints';
 import { Persons } from '../persons';
 import { momentTile } from '../great-moments';
 import { DayWatch, quietEvening } from '../quiet-days';
-import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, SEAL_PART_TILES, SEAL_PREVIEW_TICKS, STATUS_HINT_SECONDS, TALE_LINE_ROWS } from '../constants';
+import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, SEAL_PART_TILES, SEAL_PREVIEW_TICKS, STATUS_HINT_SECONDS, TALE_LINE_ROWS, WHEEL_LIST_MS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
@@ -500,6 +500,8 @@ export class FortressScreen implements Screen {
    * click ladder's click only when it is released having selected nothing, so no panel opens over the drag.
    */
   private pressSelect: TilePoint | null = null;
+  /** When the wheel last turned a list (24 § Input model, Wheel). */
+  private listWheel = -Infinity;
   /**
    * In a playground, the erase tool is armed (24 § Playground): a left press on the map starts a box
    * (`eraseFrom`, drawn as the selection) and its release erases what the box covers.
@@ -551,7 +553,10 @@ export class FortressScreen implements Screen {
       registry: host.registry,
       strings: this.strings,
       submit: (c) => host.submit(c),
-      focusOn: (t) => this.focusOn(t),
+      focusOn: (t, exact) => {
+        this.focusOn(t, exact);
+        this.markTile(t);
+      },
       look: (t) => {
         const map = host.readers.map;
         this.focusOn(t);
@@ -1227,18 +1232,27 @@ export class FortressScreen implements Screen {
   }
 
   /** Centre the view on a tile (a danger's focus, a log line's, a job's): the view moves, so follow ends (24 § Inspection). */
-  focusOn(tile: TileIndex): void {
+  focusOn(tile: TileIndex, exact = false): void {
     this.lookFollow = false;
-    this.centreTile(tile);
+    this.centreTile(tile, exact);
   }
 
   /** Centre the view on a tile and go to its level. */
-  private centreTile(tile: TileIndex): void {
+  private centreTile(tile: TileIndex, exact = false): void {
     const map = this.host.readers.map;
     const x = tile % map.w;
     const y = Math.floor(tile / map.w) % map.h;
     const z = Math.floor(tile / (map.w * map.h));
-    this.host.centerOn(x, y, z);
+    if (exact) this.host.centerOn(x, y, z, true);
+    else this.host.centerOn(x, y, z);
+  }
+
+  /** The place a panel's row under the pointer stands for, when the view is on its level (`Surface.place`); null otherwise. */
+  pointedPlace(): { x: number; y: number } | null {
+    const tile = this.pointer === null || this.last === null ? null : this.last.placeAt(this.pointer.col, this.pointer.row);
+    if (tile === null) return null;
+    const p = this.host.readers.map.unpack(tile);
+    return p.z === this.ui.z ? { x: p.x, y: p.y } : null;
   }
 
   /** A log line's tile marked on the map: drawn as the cursor is, on its own level, until `Esc` or the cursor shows (24 § Announcements and the log). */
@@ -3408,7 +3422,7 @@ export class FortressScreen implements Screen {
   private lookCentre(): boolean {
     const tile = this.lookAt.kind !== 'tile' ? this.lookTile() : null;
     if (tile === null) return false;
-    this.centreTile(tile);
+    this.centreTile(tile, true);
     return true;
   }
 
@@ -3809,7 +3823,10 @@ export class FortressScreen implements Screen {
     this.pendingZone = null;
     this.history.add({ kind: 'zone', zoneId, held: removalConfirm(this.ctx, zoneId)?.n ?? 0 });
     const name = zoneName(this.ctx, zoneId);
-    this.notice(made.left === 0 ? this.strings.get('ui.status.zone_made', { name, n: made.made }) : this.strings.get('ui.status.zone_made_left', { name, n: made.made, left: made.left, reasons: made.reasons }));
+    const text = made.left === 0 ? this.strings.get('ui.status.zone_made', { name, n: made.made }) : this.strings.get('ui.status.zone_made_left', { name, n: made.made, left: made.left, reasons: made.reasons });
+    const plants = this.host.readers.has('07') ? this.host.readers.of<import('@systems/plants').PlantsReader>('07') : null;
+    const noCrop = made.type === 'farm_plot' && plants !== null && !plants.plotSettings(zoneId).some((crop) => crop > 0);
+    this.notice(noCrop ? this.strings.get('ui.status.plot_no_crop', { text }) : text);
     this.zones.selected = zoneId;
     this.zones.stockpile.reset();
     this.zones.rest();
@@ -5354,7 +5371,7 @@ export class FortressScreen implements Screen {
           return true;
         }
         if (letter === 'c' && at >= 0) {
-          this.focusOn(at);
+          ctx.focusOn(at, true);
           return true;
         }
         return false;
@@ -5800,9 +5817,11 @@ export class FortressScreen implements Screen {
       return;
     }
     // Over the sidebar the wheel scrolls the list under the pointer, three rows a notch, and never changes the level.
+    const now = this.host.now();
     const side = this.host.layout().sidebar;
     if (side !== null && this.ui.sidebar && w.col >= side.col && w.col < side.col + side.cols && w.row >= side.row && w.row < side.row + side.rows) {
       const panel = this.ui.panel;
+      if (panel !== null) this.listWheel = now;
       // Look's arrows move the map cursor or pan: the wheel scrolls its view itself.
       if (panel === 'look') {
         this.lookView.move(w.dy > 0 ? 3 : -3);
@@ -5815,6 +5834,8 @@ export class FortressScreen implements Screen {
       if (panel !== null) for (let k = 0; k < 3; k += 1) this.panelKey(panel, { key: w.dy > 0 ? 'ArrowDown' : 'ArrowUp', repeat: false, shift: false, ctrl: false, alt: false, meta: false });
       return;
     }
+    // The turn of the wheel that ran past a list's end is the list's still.
+    if (now - this.listWheel < WHEEL_LIST_MS) { this.listWheel = now; return; }
     // The wheel over the map changes the level: up goes down a level by default, and the Wheel up goes
     // setting turns it round (T-673).
     this.lookFollow = false;

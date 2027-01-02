@@ -171,7 +171,7 @@ export class ArtifactTab {
     const id = this.selected(ctx);
     const stood = id === undefined ? -1 : standsAt(ctx.readers, id).tile;
     const tile: TileIndex = id === undefined || stood >= 0 ? stood : items(ctx)?.tileOf(id) ?? -1;
-    if (tile >= 0) ctx.focusOn(tile);
+    if (tile >= 0) ctx.focusOn(tile, true);
   }
 }
 

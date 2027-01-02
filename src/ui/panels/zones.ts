@@ -1507,7 +1507,7 @@ function drawTombSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     label(s, rect.col + 1, row, line, { fg: t.bad, width: rect.cols - 2 });
     row += 1;
   }
-  for (const line of lines.flatMap((l) => wrapText(l, rect.cols - 2, 2))) {
+  for (const line of lines.flatMap((l) => wrapText(l, rect.cols - 2, Infinity))) {
     if (row >= bottom) break;
     label(s, rect.col + 1, row, line, { fg: t.dim, width: rect.cols - 2 });
     row += 1;
