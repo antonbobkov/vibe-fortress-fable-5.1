@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deepholm Daily Jan 1</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#f6f3ee;--fg:#211d18;--mute:#6b6257;--card:#fffdf9;--line:#e2dbd0;--accent:#9a4b16;--ok:#2f6b3a;--warn:#8a5a00;--ask:#2c4f86;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#15130f;--fg:#ece6dc;--mute:#a59b8d;--card:#1e1b16;--line:#352f27;--accent:#e08a4a;--ok:#7cc48a;--warn:#e0b45a;--ask:#8fb3ef;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 Inter,system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+h1{font:600 26px/1.2 "IBM Plex Mono",monospace;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 24px;max-width:68ch}
+h2{font:600 13px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:34px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+ul{padding-left:20px;margin:0;max-width:72ch}li{margin:6px 0}
+a{color:var(--accent)}
+.tag{font:600 11px "IBM Plex Mono",monospace;padding:1px 6px;border-radius:3px;border:1px solid currentColor;margin-right:6px;white-space:nowrap}
+.fix{color:var(--warn)}.keep{color:var(--ok)}.ask{color:var(--ask)}
+figure{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}
+figure img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:3px;background:#000}
+figcaption{color:var(--mute);font-size:13.5px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:0 16px}
+code{font:13px "IBM Plex Mono",monospace;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:0 4px;overflow-wrap:anywhere}
+figure img{cursor:zoom-in}
+#lb{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+#lb[hidden]{display:none}
+#lb img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.snd audio{display:block;width:min(100%,420px);margin:4px 0 10px}
+</style>
+<script>
+/* Lightbox: click any picture or clip to see it full screen; click, Esc or Back closes. Kept in <head> so it is copied with the head. */
+document.addEventListener('click',function(e){
+  var lb=document.getElementById('lb');
+  if(lb&&!lb.hidden&&lb.contains(e.target)){lb.hidden=true;if(document.fullscreenElement)document.exitFullscreen().catch(function(){});return}
+  var i=e.target.closest&&e.target.closest('figure img');if(!i)return;
+  if(!lb){lb=document.createElement('div');lb.id='lb';lb.hidden=true;lb.appendChild(document.createElement('img'));document.body.appendChild(lb)}
+  lb.firstChild.src=i.src;lb.firstChild.alt=i.alt;lb.hidden=false;
+  if(lb.requestFullscreen)lb.requestFullscreen().catch(function(){});
+});
+document.addEventListener('keydown',function(e){var lb=document.getElementById('lb');if(e.key==='Escape'&&lb)lb.hidden=true});
+document.addEventListener('fullscreenchange',function(){var lb=document.getElementById('lb');if(lb&&!document.fullscreenElement)lb.hidden=true});
+</script>
+</head>
+<body>
+<main>
+<h1>Deepholm daily · 1 Jan</h1>
+<p class="sub">A hall in the most dangerous land falls to two dwarves, twice, and comes back. Click any picture to see it full screen.</p>
+
+<h2>1 · Five years in the worst land</h2>
+<p><b>Losing turned out to be the best part.</b> Goblins dug through soft ground and killed 11 of 13 dwarves. Two were left among the ghosts. Then newcomers came, and by Year 6 the hall had 26 dwarves.</p>
+<figure><img src="harvest.png" alt="Clip of a harvest fire at night with dwarves, children and a dog sitting in a ring around it"><figcaption>The harvest fire of a hall that had been two dwarves in spring (clip).</figcaption></figure>
+<ul>
+<li><b>It is hard but fair.</b> Of 40 deaths in the first three years, the game had warned us before nearly all. One cheap death is now fixed.</li>
+<li><b>One wall would have saved all eleven.</b> We went back and tried it. The game now warns you about diggers a whole season before.</li>
+<li><b>A good gate beats a siege.</b> 64 goblins stood at the door. We opened it, and they walked into the cages.</li>
+</ul>
+<figure><img src="cages.webp" alt="Clip of a crowd of goblins pouring into a narrow passage of traps, and two of them caught in cages"><figcaption>Two caught, 55 ran. We lost one (clip).</figcaption></figure>
+<figure><img src="keg.png" alt="Clip of goblins inside a hall in winter, and an explosion that takes the wall and a dozen of them"><figcaption>A goblin carried powder too near a fire (clip).</figcaption></figure>
+<figure><img src="camp.webp" alt="Clip of four dwarves in armor fighting at the gate of a goblin camp"><figcaption>Raids on goblin camps were the most fun of all. This one brought home a stolen spear, and a week later a thief took it again (clip).</figcaption></figure>
+
+<h2>2 · A quiet hall by the sea</h2>
+<p><b>Peaceful building works too.</b> In a desert with almost no wood, one big window took six steps: dig sand, learn glass, find logs, mine, build a smelter, make coal.</p>
+<figure><img src="sea.webp" alt="Clip of a great golden hall with a glass wall, and waves of the sea outside"><figcaption>The hall at the window, Year 2 (clip).</figcaption></figure>
+<figure><img src="cellar.webp" alt="Clip of blue water spreading over the floor of a cellar until it runs past the door"><figcaption>We wanted a little mud for a farm, and let the sea in. Water runs through a locked door (clip).</figcaption></figure>
+
+<h2>3 · New in the game</h2>
+<ul>
+<li><b>The nearest squad goes to a beast at the gate by itself.</b> A crocodile now kills less than half as many.</li>
+<li><b>No more idle dwarves beside waiting work.</b> In 48 saved halls, the time lost this way fell from 898 hours to one. Far-off jobs no longer wait for months.</li>
+<li><b>Trees no longer grow up in front of a door.</b> In one test hall, two did, and 72 dwarves died of thirst beside a full cellar. In an old save, the game now names the tree.
+<figure><img src="birch.png" alt="The game with a red alert: 72 dwarves are dying of thirst, shut in with no way to drink. A birch is in the way. Fell it."><figcaption>Felling that one birch saved everybody.</figcaption></figure></li>
+<li><b>The game plays the same in Chrome, Firefox and Safari.</b> Before, the same save slowly went different ways. On a Mac, Cmd now works like Ctrl.
+<figure><img src="safari.webp" alt="The same battle in Chrome and in Safari, side by side, looking alike"></figure></li>
+<li><b>Old saves are safe.</b> All 1,905 we have still load. A tab left open with an older version can no longer damage a newer save. Please reload any open tab once.</li>
+<li><b>No two living dwarves share a first name</b> among newcomers, while there are names left.</li>
+<li><b>Faster:</b> the same save of a big hall needs about a third less time than a week ago. Small halls need a tenth more, and we are looking for the cause.</li>
+</ul>
+
+<h2>4 · This week against last week</h2>
+<p>The same halls, played for nine years on both versions. First results from 46 pairs, more are running.</p>
+<ul>
+<li><b>About as deadly as before.</b> Ambushes kill fewer.</li>
+<li><b>Halls get rich faster:</b> 11% more by Year 3.</li>
+<li><b>Two halls went badly wrong.</b> In one, a siege never ended, and 77 dwarves starved behind locked doors. The other became very slow. Both are being looked into now.</li>
+</ul>
+
+<h2>5 · Fun bits</h2>
+<ul>
+<li><span class="tag keep">keep</span>"It was Oddvar. The rest of us were nearly ready." 29 goblins ran from one dwarf.</li>
+<li><span class="tag keep">keep</span>"It is warm in there! We can smell it!" The siege, through the door.</li>
+<li><span class="tag keep">keep</span>"The cat has adopted Estrid Coalfoot. Estrid Coalfoot was not consulted."</li>
+<li><span class="tag keep">keep</span>Raiders escaped with one goblin archer's corpse and twenty rotten sunfruit.</li>
+<li><span class="tag keep">keep</span>In ASCII, a raid of goblins ran home after the first falling stone. "It had been waiting longer than we had."
+<figure><img src="stone.webp" alt="Clip in letters and symbols of goblins coming to a gate, a stone falling, and all of them running"><figcaption>One stone (clip).</figcaption></figure></li>
+<li><span class="tag ask">decide</span>Seventeen traps in a passage beat 34 goblins without one blow by a dwarf. Too strong? It is on the questions page.</li>
+</ul>
+
+<h2>6 · Questions for you</h2>
+<ul>
+<li><span class="tag ask">decide</span><b>Eight new ones today,</b> 34 in all. The biggest: should raiders go easier on a hall they have just broken, should ambushes be less deadly for those outside, and should a passage full of traps beat a whole raid?</li>
+<li>They are on one page, with pictures, our picks and room for comments. The link is in the mail.</li>
+</ul>
+</main>
+</body>
+</html>
