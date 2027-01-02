@@ -2,6 +2,38 @@
 
 **Branch:** t-week-measured · **Now:** c1d1cde7b (2027-01-01) · **A week ago:** 982ff3f7b (2026-12-27, the last merge before the 28th)
 
+## First reading (2027-01-01, 18:30): not the result
+
+The first twelve jobs of run 53176581270 as they were sent off, not the first to finish: seeds 1 to 12 at perils 1 to 4, nine years, *old* against *now*. 48 pairs were sent, **46 are counted and 2 were cut**, p1-4 and p1-11, both on *now*. Each was the last hall in its job's queue and ran out of the job's five hours behind a very slow hall (p3-4 on *old*, p4-11 on *now*); all others of those jobs are whole and counted. Both pairs are played again.
+
+**By the rules below: nothing is shown worse but the tick in small halls, and nothing is settled, as it has to show in the second half too.** Deaths as a whole: the same, but the interval still holds a quarter fewer and a third more.
+
+| Halls of perils 1 to 4, nine years | A week ago | Today | Change (95 in 100) |
+|---|---|---|---|
+| Dead a hall a year | 3.25 | 3.26 | 0.01 (−0.78 to 0.99) |
+| in ambushes | 1.94 | 1.57 | −0.37 (−0.71 to −0.08) |
+| in raids and sieges | 1.03 | 1.19 | +0.17 (−0.29 to 0.79) |
+| of hunger or thirst | 0.03 | 0.23 | +0.20 (−0.02 to 0.61): 77 of the 86 in one hall |
+| Halls that fell | 1 of 46 | 3 of 46 | |
+| Things made a dwarf a year | 16.9 | 17.2 | +2% (−1 to 5) |
+| Mood | 63.4 | 63.9 | +0.5 (0.0 to 1.0) |
+| Critically hungry or thirsty | 0.03% | 0.09% | not shown |
+| Wealth, thousands, Year 3 | 73 | 82 | +11% (4 to 20) |
+| Year 6 | 136 | 139 | +2% (−9 to 16) |
+| Year 9 | 191 | 216 | +13% (−7 to 37) |
+| Idle | 4% | 22% | the endless hauling of a week ago is gone: 281 hauls a dwarf a year, now 38 |
+| Time a tick, 10 to 29 dwarves | | | +11 to 12% (5 to 21): past the mark of a tenth |
+| 70 dwarves and more | | | −12% (−17 to −5) |
+
+Two single halls of *now* are to be looked into, whatever the averages say. Each is one in 46, so nothing says yet that it is new this week:
+
+- **A siege that never ended** (p3-3). Forty came on day 764 and were never told of as gone: the siege was still in its approach after ten days, which the checker calls a broken rule. The hall stood behind the Hearth alert until all 77 had starved by day 843, with the last food gone and 600 drink left. None of the 46 on *old* has a raid without an end.
+- **A hall that grinds** (p4-11): 20 ms a tick in Year 8 and 65 in Year 9, one tick in a hundred over 850 ms. The slowest of *old* is at 20 ms.
+
+**The plan's halls are too few.** The deaths of a pair differ by 26, not by 12 as in the base's twelve seeds: seeds 5 to 12 have hard years that those do not. 192 pairs tell a change of about an eighth; a tenth would take some 310.
+
+Not read yet: what the guests did, the order of the workshops, the fights fought again, the second half.
+
 ## The plan, written before any result was read (2027-01-01)
 
 **What is compared**
@@ -53,3 +85,5 @@ Of some thirty rows, one or two will lie past zero by chance. So the halls are p
 - 09:55: the first half, and *before*, *after* and *parent*: run 53176581270, 36 jobs, eight at once. Next: the fights from the states of its first six jobs, then seeds 25 to 48.
 - 15:10: 340 states drawn by lot, before any fight, from the 849 raids, sieges and ambushes of the 24 halls (branch t-week-measured-states, 367cfe611): 189 ambushes, 110 raids, 41 sieges.
 - 14:55: **one hall was cut by the job's five hours:** p1-4 on *now*, the last in the queue of job 164670486273, after p3-4 on *old* had taken four hours and eight minutes. A pair is not left out for that, as the slow halls are the large ones that live. p1-4 is played again, both sides in one job, when the first run is done. From now on a hall writes its years as it goes, and the second half has six halls to a job, not eight.
+- 18:21: jobs 0 to 11 are in; the first reading is above. Job 164670486770 was cut as well, by p1-11 on *now* behind p4-11.
+- To do, in this order, when run 53176581270 has ended and the eight jobs are free: (1) p1-4 and p1-11 again, both sides, and any pair cut later; (2) p3-3 on *now* with `W_NEEDS=1 W_NEEDS_SAVES=762-776`, for the saves of the siege that stays, and p4-11 on *now* with saves of Year 8, for a profile; (3) the fights: `R_BRANCH=t-week-measured-states`, `R_TREES` *old* and *now*; (4) seeds 25 to 48; (5) the cause of the slower small halls, by halves; (6) CI on the finished branch.
