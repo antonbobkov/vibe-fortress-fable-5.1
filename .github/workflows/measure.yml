@@ -20,6 +20,8 @@ name: Measure
 #                                                                        (T-1574: one perf file played once a case, a job each: the env vars of each, space-separated)
 #   gh workflow run measure.yml --ref <branch> -f suite=graphics        (T-968: the graphical map's frame, built in Node and built and drawn in Chromium, and its memory; T-978: the art's drawing by batch, and whole in the release build; T-1901: the hall's first picture, from the choice on the menu;
 #                                                                        -f perf_env=GRAPHICS_TRACE=1: Chromium traced, the garbage collections in each frame over 8 ms; GRAPHICS_PROFILE=1: the functions the reference fortress's frames at 4× spend their time in)
+#   gh workflow run measure.yml --ref <branch> -f suite=long_session -f max_parallel=4 -f cases='["LONG=play LONG_HOURS=5","LONG=repeat"]'
+#                                                                        (the long session: one tab of the built game played for hours and weighed, a job each case; its env vars: test/perf/long-session.mjs)
 # Results: gh run download <run-id>   (one folder per job; the verdicts are in "sweep", "instrument" and "defence")
 # How to run it and read it: docs/04-implementation/tooling.md § Running tests on GitHub.
 on:
@@ -29,7 +31,7 @@ on:
         description: What to measure
         type: choice
         default: sweep
-        options: [sweep, instrument, year_one, three_years_main, scenario, timing, defence_seeds, spirits, sleep_audit, job_waits, making_do, making_do_player, breakers, perf, cases, graphics]
+        options: [sweep, instrument, year_one, three_years_main, scenario, timing, defence_seeds, spirits, sleep_audit, job_waits, making_do, making_do_player, breakers, perf, cases, graphics, long_session]
       scenario:
         description: For suite=scenario, the scenario id (its file name without .scenario.ts)
         type: string
@@ -67,11 +69,11 @@ on:
         type: string
         default: ''
       cases:
-        description: "For suite=cases, a JSON list of env strings, one job each (space-separated KEY=VALUE), over the perf file of `file`"
+        description: "For suite=cases, a JSON list of env strings, one job each (space-separated KEY=VALUE), over the perf file of `file`; for suite=long_session, one session each"
         type: string
         default: '[]'
       max_parallel:
-        description: For suite=sweep and suite=cases, the most jobs at once (other agents share the plan's twenty)
+        description: For suite=sweep, suite=cases and suite=long_session, the most jobs at once (other agents share the plan's twenty)
         type: string
         default: '20'
       snapshots:
@@ -550,8 +552,44 @@ jobs:
           path: out/
           retention-days: 14
 
+  long-session:
+    if: inputs.suite == 'long_session'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.max_parallel || '4') }}
+      matrix:
+        case: ${{ fromJSON(inputs.cases || '[]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node node_modules/@playwright/test/cli.js install --with-deps chromium
+      - run: npm run build:test
+      - name: One session
+        env:
+          LONG_ENV: ${{ matrix.case }}
+        run: |
+          mkdir -p out
+          npm run preview -- --host 127.0.0.1 --port 5177 --strictPort > out/preview.log 2>&1 &
+          for k in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:5177/ && break; sleep 1; done
+          env $LONG_ENV node test/perf/long-session.mjs 2>&1 | tee out/session.log; exit ${PIPESTATUS[0]}
+        shell: bash
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-${{ strategy.job-index }}
+          path: out/
+          retention-days: 14
+
   single:
-    if: inputs.suite != 'sweep' && inputs.suite != 'cases' && inputs.suite != 'breakers' && inputs.suite != 'defence_seeds' && inputs.suite != 'instrument' && inputs.suite != 'year_one' && inputs.suite != 'spirits' && inputs.suite != 'job_waits' && inputs.suite != 'making_do' && inputs.suite != 'making_do_player'
+    if: inputs.suite != 'long_session' && inputs.suite != 'sweep' && inputs.suite != 'cases' && inputs.suite != 'breakers' && inputs.suite != 'defence_seeds' && inputs.suite != 'instrument' && inputs.suite != 'year_one' && inputs.suite != 'spirits' && inputs.suite != 'job_waits' && inputs.suite != 'making_do' && inputs.suite != 'making_do_player'
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:

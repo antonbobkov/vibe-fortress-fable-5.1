@@ -3250,8 +3250,8 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     siteRelease: () => siteRelease(),
     loadouts: new LoadoutStore(storage),
     files: browserFiles(document),
-    // 23 § Animation: a test build draws as with Reduced motion (e2e and screenshots).
-    reducedMotion: import.meta.env.MODE === 'test',
+    // 23 § Animation: a test build draws as with Reduced motion (e2e and screenshots), unless `?motion=on` (the long session).
+    reducedMotion: testBuild && query?.get('motion') !== 'on',
     // The tutorial is offered on the first New world; a test build offers it only with `?tutorial=offer`.
     offerTutorial: !testBuild || query?.get('tutorial') === 'offer',
     // 12 § Studies: a test build may turn studies on or off for its new games (`?studies=on`, `=off`).
@@ -3267,8 +3267,8 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
   await pace?.rest();
   // The window may have changed between the slices.
   if (window.innerWidth !== width || window.innerHeight !== height || (window.devicePixelRatio || 1) !== dpr) game.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
-  // 24 § Music, § Sound effects: audio waits for the first key press or click, and a test build makes none.
-  if (!testBuild) {
+  // 24 § Music, § Sound effects: audio waits for the first key press or click, and a test build makes none unless `?audio=on`.
+  if (!testBuild || query?.get('audio') === 'on') {
     const wanted = (): boolean => {
       const settings = game.heardSettings;
       return (settings.music && settings.musicVolume > 0) || (settings.sounds && settings.soundVolume > 0) || (settings.ambience && settings.ambienceVolume > 0);
