@@ -96,14 +96,24 @@ export function overrideAt(map: Map3D, i: TileIndex, sources: OverrideSources): 
       }
     }
   }
+  return limited(sum + ownOverride(map, i, sources));
+}
+
+/** The part of {@link overrideAt} that does not come from the tiles round it: a warm spring, snow, and the rime wyrm's cold. */
+function ownOverride(map: Map3D, i: TileIndex, sources: OverrideSources): number {
+  let sum = 0;
   if (sources.isWarmSpring(i)) sum += SPRING_OVERRIDE;
   if (map.hasFlag(i, TileFlag.Snow)) sum -= SNOW_OVERRIDE;
   // Under the open sky alone: a roof keeps it off.
   if (sources.colds !== undefined && map.hasFlag(i, TileFlag.Outdoor)) {
     for (const c of sources.colds) {
-      if (Math.abs(map.zOf(c.tile) - z) <= 1 && Math.max(Math.abs(map.xOf(c.tile) - x), Math.abs(map.yOf(c.tile) - y)) <= c.radius) sum -= COLD_OVERRIDE;
+      if (Math.abs(map.zOf(c.tile) - map.zOf(i)) <= 1 && Math.max(Math.abs(map.xOf(c.tile) - map.xOf(i)), Math.abs(map.yOf(c.tile) - map.yOf(i))) <= c.radius) sum -= COLD_OVERRIDE;
     }
   }
+  return sum;
+}
+
+function limited(sum: number): number {
   return sum > TEMP_OVERRIDE_LIMIT ? TEMP_OVERRIDE_LIMIT : sum < -TEMP_OVERRIDE_LIMIT ? -TEMP_OVERRIDE_LIMIT : sum;
 }
 
@@ -144,14 +154,61 @@ export function reachOf(map: Map3D, c: ChunkIndex, out: Set<ChunkIndex>): void {
   }
 }
 
-/** Recompute one chunk's overrides: clear, then re-add every contribution. Marks it for redraw when it changed. */
+/** How far a source reaches, in x and y: magma 2, a fire and built ice 1 (`05` § Temperature model). */
+const REACH = 2;
+/** A chunk's edge with what reaches into it on both sides. */
+const SPAN = CHUNK_SIZE + 2 * REACH;
+/** Scratch for {@link recomputeChunk}: magma tiles on the level and the one below, then their sums over five and over three in a row. */
+const magmaHere = new Uint8Array(SPAN * SPAN);
+const rowOfFive = new Uint8Array(SPAN * SPAN);
+const rowOfThree = new Uint8Array(SPAN * SPAN);
+
+/**
+ * Recompute one chunk's overrides: clear, then re-add every contribution ({@link overrideAt}). Marks it for redraw when
+ * it changed. Where magma is the only thing near that warms or cools, its tiles are summed along the rows first.
+ */
 export function recomputeChunk(map: Map3D, c: ChunkIndex, sources: OverrideSources): void {
+  const perLevel = map.chunksPerRow * map.chunksPerCol;
+  const z = Math.floor(c / perLevel);
+  const x0 = ((c % perLevel) % map.chunksPerRow) * CHUNK_SIZE;
+  const y0 = Math.floor((c % perLevel) / map.chunksPerRow) * CHUNK_SIZE;
+  const isIce = sources.isIce ?? null;
+  let others = false;
+  magmaHere.fill(0);
+  for (let zz = Math.max(0, z - 1); zz <= z; zz += 1) {
+    for (let y = Math.max(0, y0 - REACH); y < Math.min(map.h, y0 + CHUNK_SIZE + REACH); y += 1) {
+      for (let x = Math.max(0, x0 - REACH); x < Math.min(map.w, x0 + CHUNK_SIZE + REACH); x += 1) {
+        const j = map.index(x, y, zz);
+        const at = (y - y0 + REACH) * SPAN + x - x0 + REACH;
+        if (isMagma(map, j)) magmaHere[at] = (magmaHere[at] as number) + 1;
+        others ||= sources.isBurning(j) || (isIce !== null && isIce(j));
+      }
+    }
+  }
+  for (let at = REACH; at < SPAN * SPAN - REACH; at += 1) {
+    const three = (magmaHere[at - 1] as number) + (magmaHere[at] as number) + (magmaHere[at + 1] as number);
+    rowOfThree[at] = three;
+    rowOfFive[at] = three + (magmaHere[at - 2] as number) + (magmaHere[at + 2] as number);
+  }
+  const far = MAGMA_BY_DISTANCE[2] as number;
+  const near = MAGMA_BY_DISTANCE[1] as number;
+  const own = MAGMA_BY_DISTANCE[0] as number;
   let changed = false;
-  for (const i of chunkTiles(map, c)) {
-    const v = overrideAt(map, i, sources);
-    if (map.tempOverride[i] !== v) {
-      map.tempOverride[i] = v;
-      changed = true;
+  for (let y = y0; y < Math.min(map.h, y0 + CHUNK_SIZE); y += 1) {
+    for (let x = x0; x < Math.min(map.w, x0 + CHUNK_SIZE); x += 1) {
+      const i = map.index(x, y, z);
+      let v: number;
+      if (others) v = overrideAt(map, i, sources);
+      else {
+        const at = (y - y0 + REACH) * SPAN + x - x0 + REACH;
+        const five = (rowOfFive[at - 2 * SPAN] as number) + (rowOfFive[at - SPAN] as number) + (rowOfFive[at] as number) + (rowOfFive[at + SPAN] as number) + (rowOfFive[at + 2 * SPAN] as number);
+        const three = (rowOfThree[at - SPAN] as number) + (rowOfThree[at] as number) + (rowOfThree[at + SPAN] as number);
+        v = limited(five * far + three * (near - far) + (magmaHere[at] as number) * (own - near) + ownOverride(map, i, sources));
+      }
+      if (map.tempOverride[i] !== v) {
+        map.tempOverride[i] = v;
+        changed = true;
+      }
     }
   }
   const rec = map.chunk(c);

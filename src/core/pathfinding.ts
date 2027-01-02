@@ -287,6 +287,12 @@ export class TileGraph implements ConnectivityGraph {
     return true;
   }
 
+  /** The kinds {@link passable} refuses to every class but a flier, before it looks at anything else. */
+  closedToAll(i: TileIndex): boolean {
+    const kind = this.map.kindAt(i);
+    return kind === K_WALL || kind === K_TREE || kind === K_BOULDER || kind === K_OPEN;
+  }
+
   /** `cost(i, cls, faction)` of the algorithm document, in the 1000-per-step scale. */
   cost(i: TileIndex, cls: MovementClass, mover: MoverOptions = NO_MOVER): number {
     const map = this.map;
