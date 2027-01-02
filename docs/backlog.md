@@ -39,5 +39,14 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1947 | [The alert door waits for those outside while the foe walks in](work/T-1947-lock-on-alert-while-foes-walk-in.md) | [play-test 76](../reports/audits/2027-01-01-playtest-76.md) | — | open |
 | T-1948 | [The wounded bleed to death outside a door that nobody opens](work/T-1948-the-wounded-outside-the-locked-door.md) | [play-test 76](../reports/audits/2027-01-01-playtest-76.md) | — | open |
 | T-1959 | [On a touchpad the map may run through its levels at one swipe](work/T-1959-a-touchpad-goes-too-fast.md) | [other browsers](../reports/audits/2027-01-01-other-browsers.md) | — | open |
+| T-1960 | [The row of buttons goes away whenever something is said](work/T-1960-the-buttons-behind-every-notice.md) | [play-test 77](../reports/audits/2027-01-02-playtest-77.md) | — | open |
+| T-1961 | [With the mouse a number goes up one click at a time](work/T-1961-a-number-goes-up-one-click-at-a-time.md) | [play-test 77](../reports/audits/2027-01-02-playtest-77.md) | — | open |
+| T-1962 | [Marking a box of things wants the Shift key](work/T-1962-a-box-of-things-with-the-mouse.md) | [play-test 77](../reports/audits/2027-01-02-playtest-77.md) | — | open |
+| T-1963 | [One tile takes two clicks, and the first looks as if it had done it](work/T-1963-one-tile-takes-two-clicks.md) | [play-test 77](../reports/audits/2027-01-02-playtest-77.md) | — | open |
+| T-1964 | [Panels that explain themselves with keys only](work/T-1964-lines-that-name-only-keys.md) | [play-test 77](../reports/audits/2027-01-02-playtest-77.md) | — | open |
+| T-1965 | [Small things from two years with the mouse](work/T-1965-small-things-with-the-mouse.md) | [play-test 77](../reports/audits/2027-01-02-playtest-77.md) | — | open |
+| T-1966 | [No page of Help says what the mouse does](work/T-1966-a-help-page-for-the-mouse.md) | [play-test 77](../reports/audits/2027-01-02-playtest-77.md) | — | open |
+| T-1967 | [All digging stands still when the picks are with the soldiers, and nothing says so](work/T-1967-nobody-can-dig-the-picks-are-with-soldiers.md) | [play-test 77](../reports/audits/2027-01-02-playtest-77.md) | — | open |
+| T-1968 | [A dig beside ice is not told that the ice melts](work/T-1968-a-dig-beside-ice.md) | [play-test 77](../reports/audits/2027-01-02-playtest-77.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
