@@ -7,6 +7,7 @@ import { Registrations, type TickContext } from '@core/system';
 import { memberThink, partyThink, pickUpLoot } from '@systems/threats/ai';
 import { spawnHostileMember } from '@systems/threats/parties';
 import { TestWorld } from '../scenarios/test-world';
+import { expectSameWorld } from '../same-world';
 
 function setup(purpose: 'raid' | 'thief' = 'raid', x = 12, y = 12) {
   const w = new TestWorld({ seed: 't173-party', world: 'flat-test', embark: 'none' });
@@ -103,7 +104,7 @@ describe('T-173 hostile parties leave empty goals and bound a stalled retreat', 
     expect(loaded.hash()).toBe(w.hash());
     for (let tick = 0; tick < 200; tick++) {
       w.step(1); loaded.step(1);
-      expect(loaded.hash()).toBe(w.hash());
+      expectSameWorld(loaded, w);
     }
     expect(party.state).toBe('loiter');
   });
@@ -184,7 +185,7 @@ describe('T-173 hostile parties leave empty goals and bound a stalled retreat', 
     expect(loaded.hash()).toBe(w.hash());
     for (let tick = 0; tick < 50; tick++) {
       w.step(1); loaded.step(1);
-      expect(loaded.hash()).toBe(w.hash());
+      expectSameWorld(loaded, w);
     }
     w.step(1800); loaded.step(1800);
     expect(loaded.hash()).toBe(w.hash());

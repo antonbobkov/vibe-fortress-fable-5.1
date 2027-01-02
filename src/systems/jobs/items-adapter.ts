@@ -18,6 +18,8 @@ import type { EntityId, TileIndex } from '@core/types';
 import { underWater } from '@core/wading';
 import { asksForPiece, cheapestFirst, takesAnyMaterial } from '@systems/buildings/any-material';
 import type { ItemsReader } from '@systems/items';
+import { UNRESERVABLE } from '@systems/items/counts';
+import { weightUnits } from '@systems/items/value';
 import type { TickContext } from '@core/system';
 import type { JobBoard } from './board';
 import type { ItemSource } from './producers';
@@ -261,6 +263,16 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
       return (it.flags & ItemFlag.Reserved) !== 0 ? it.reservedBy : 0;
     },
     tileOf: (itemId): TileIndex => reader.tileOf(itemId),
+    free: (itemId) => {
+      const it = reader.get(itemId);
+      return it !== undefined && it.carriedBy === 0 && (it.flags & UNRESERVABLE) === 0;
+    },
+    loadOf: (itemId) => {
+      const it = reader.get(itemId);
+      const row = it === undefined ? undefined : reader.def(it.type);
+      if (it === undefined || row === undefined || (entities.get(itemId, C.Container)?.contents.length ?? 0) > 0) return Infinity;
+      return weightUnits(row.weight) * it.count;
+    },
     pickUp: (itemId, workerId) => api.attachToCarrier(itemId, workerId),
     dropAt: (itemId, tile) => api.dropAt(itemId, tile),
     equip: (workerId, itemId) => api.attachToCarrier(itemId, workerId),
@@ -377,8 +389,9 @@ export function dropStrandedTools(board: JobBoard, ctx: TickContext): void {
       ...Object.values(equipment.armor), ...Object.values(equipment.clothing)];
     const tile = board.workerTile(id);
     if (tile < 0) continue;
+    const job = board.jobs.get(worker.jobId);
     for (const itemId of carried) {
-      if (itemId === worker.carrying || worn.includes(itemId)) continue;
+      if (itemId === worker.carrying || worn.includes(itemId) || (job !== undefined && board.armful(job).some((o) => o.target.ref === itemId))) continue;
       const bucket = isBucket(items, itemId);
       if (itemId === worker.toolId ? !bucket || board.jobs.get(worker.jobId)?.tool === 'bucket' : !bucket && !isPickOrAxe(items, itemId)) continue;
       dropTool(board, ctx, id, itemId, tile);

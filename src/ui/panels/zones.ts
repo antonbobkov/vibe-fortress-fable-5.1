@@ -53,7 +53,7 @@ import type { AnimalsReader } from '@systems/animals';
 import { C } from '@core/components';
 import type { Surface } from '../surface';
 import type { Strings } from '../strings';
-import { CursorHold, cutText, drawnCols, keyCells, label, numberField, scrolledBody, scrolls, scrollView, separator, toggleNode, wrapLabel, type ScrollView, type TreeNode, type ListState } from '../widgets';
+import { captionButtons, CursorHold, cutText, drawnCols, label, numberField, scrolledBody, scrolls, scrollView, separator, toggleNode, wrapLabel, type ScrollView, type TreeNode, type ListState } from '../widgets';
 import { acceleratorLabel } from '../keymap';
 import { seasonName } from './calendar';
 import { accel, buildings, items, whileWorldStands, type PanelContext } from './context';
@@ -111,13 +111,6 @@ export function zoneTileFree(b: BuildingsReader, type: string, i: TileIndex, exc
   if (other === 0 || other === except) return true;
   const otherType = b.zone(other)?.type ?? '';
   return (type === 'meeting_area' && MEETING_OVERLAPS.includes(otherType)) || (otherType === 'meeting_area' && MEETING_OVERLAPS.includes(type));
-}
-
-/** A `[k]` accelerator inside a drawn action line, made clickable at its own cells as drawn. */
-function accelerator(s: Surface, col: number, row: number, width: number, text: string, key: string, run: () => void): void {
-  const cell = keyCells(s, text, { width }).find((c) => c.key === key);
-  if (cell === undefined) return;
-  s.hit({ col: col + cell.from, row, cols: cell.cols, rows: 1 }, run);
 }
 
 /**
@@ -834,10 +827,8 @@ export function drawZonesPanel(s: Surface, rect: Rect, tool: ZoneTool, ctx: Pane
   }
   if (row <= bottom) {
     const text = strings.get(zone.type === 'stockpile' ? 'ui.zone.stockpile_actions' : 'ui.zone.actions');
-    label(s, rect.col + 1, bottom, text, { width: rect.cols - 2 });
-    // Keyboard and mouse reach the same actions (24 § Input model): the accelerators are clickable.
-    accelerator(s, rect.col + 1, bottom, rect.cols - 2, text, zone.type === 'stockpile' ? 'Del' : 'x', () => onRemove?.());
-    accelerator(s, rect.col + 1, bottom, rect.cols - 2, text, 'e', () => { tool.resizing = true; });
+    // Keyboard and mouse reach the same actions (24 § Input model): each key and its words are a button.
+    captionButtons(s, rect.col + 1, bottom, text, [() => onRemove?.(), () => { tool.resizing = true; }], { width: rect.cols - 2 });
   }
 }
 
@@ -934,11 +925,13 @@ function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     const plant = id === 0 ? undefined : ctx.registry.table<PlantRow>('plants').byIndex(id);
     const here = season === highlighted;
     if (here) s.text(rect.col, row, '►', t.value);
-    label(s, rect.col + 1, row, seasonName(ctx.strings, SEASON_NAMES[season] ?? ''), { width: 8, ...(here ? { fg: t.value } : {}) });
     const menu = tool.farmMenus[season] as DropdownState;
+    const open = (): void => { for (const m of tool.farmMenus) m.open = false; menu.open = true; menu.highlighted = Math.max(0, options.findIndex((o) => o.id === (plant?.id ?? '0'))); tool.farmSeason = season; };
+    label(s, rect.col + 1, row, seasonName(ctx.strings, SEASON_NAMES[season] ?? ''), { width: 8, ...(here ? { fg: t.value } : {}) });
+    s.hit({ col: rect.col + 1, row, cols: 8, rows: 1 }, open);
     const used = dropdown(s, rect.col + 9, row, 18, plant?.name ?? 'none', options, menu,
       (choice) => { if (choice === '') return; menu.open = false; ctx.submit({ type: 'SetPlotCrop', zoneId: zone.id, season, speciesId: choice === '0' ? 0 : choice }); },
-      () => { for (const m of tool.farmMenus) m.open = false; menu.open = true; menu.highlighted = Math.max(0, options.findIndex((o) => o.id === (plant?.id ?? '0'))); tool.farmSeason = season; },
+      open,
       Math.max(18, rect.cols - 10));
     if (plant !== undefined) {
       const seed = tool.seedsOf(ctx, plant);
@@ -1000,12 +993,14 @@ function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
   if (row < rect.row + rect.rows) row += wrapLabel(s, rect.col + 1, row, ctx.strings.get('ui.zone.farm_seed_sources', { percent: Math.round(SEED_EXTRA_PERMILLE / 10) }), { width: rect.cols - 2, indent: 2, fg: t.dim, maxRows: Math.max(1, rect.row + rect.rows - row) });
   row = drawFarmCold(s, { col: rect.col, row, cols: rect.cols, rows: rect.row + rect.rows - row }, ctx, zone, plants);
   row = drawFarmLate(s, { col: rect.col, row, cols: rect.cols, rows: rect.row + rect.rows - row }, ctx, zone, plants);
-  for (const key of ['ui.zone.farm_keys1', 'ui.zone.farm_keys2', 'ui.zone.farm_keys3']) {
+  const keys: readonly (readonly [string, (() => void) | null])[] = [
+    ['ui.zone.farm_keys1', null],
+    ['ui.zone.farm_keys2', () => tool.farmAllSeasons(ctx, tool.farmRow(ctx))],
+    ['ui.zone.farm_keys3', () => tool.farmFertilize(ctx)],
+  ];
+  for (const [key, run] of keys) {
     if (row >= rect.row + rect.rows) break;
-    const text = ctx.strings.get(key);
-    label(s, rect.col + 1, row, text, { fg: t.dim, width: rect.cols - 2 });
-    accelerator(s, rect.col + 1, row, rect.cols - 2, text, 'a', () => tool.farmAllSeasons(ctx, tool.farmRow(ctx)));
-    accelerator(s, rect.col + 1, row, rect.cols - 2, text, 'w', () => tool.farmFertilize(ctx));
+    captionButtons(s, rect.col + 1, row, ctx.strings.get(key), [run], { fg: t.dim, width: rect.cols - 2 });
     row += 1;
   }
   return row;
@@ -1504,9 +1499,9 @@ function drawTombSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     ctx.submit({ type: 'SetZoneSetting', zoneId: zone.id, key: COFFINS_READY_SETTING, value: Math.max(0, Math.min(zone.tiles.length, value)) });
   };
   const minus = label(s, minusCol, row, '[-]');
-  s.hit({ col: minusCol, row, cols: minus, rows: 1 }, () => set(wanted - 1));
+  s.step({ col: minusCol, row, cols: minus, rows: 1 }, 'coffins:down', () => set(wanted - 1));
   const plus = label(s, plusCol, row, '[+]');
-  s.hit({ col: plusCol, row, cols: plus, rows: 1 }, () => set(wanted + 1));
+  s.step({ col: plusCol, row, cols: plus, rows: 1 }, 'coffins:up', () => set(wanted + 1));
   row += 1;
   // A full tomb says why its coffins stay short, in the alert colour, before the dim lines.
   for (const line of full === null ? [] : wrapText(full, rect.cols - 2, 3)) {
@@ -1514,7 +1509,7 @@ function drawTombSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     label(s, rect.col + 1, row, line, { fg: t.bad, width: rect.cols - 2 });
     row += 1;
   }
-  for (const line of lines.flatMap((l) => wrapText(l, rect.cols - 2, 2))) {
+  for (const line of lines.flatMap((l) => wrapText(l, rect.cols - 2, Infinity))) {
     if (row >= bottom) break;
     label(s, rect.col + 1, row, line, { fg: t.dim, width: rect.cols - 2 });
     row += 1;
@@ -1686,13 +1681,13 @@ function drawHospitalSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: Panel
     label(s, rect.col + 1, row, lineText, { width: minusCol - rect.col - 1 });
     // Minus button [-]
     const minusWidth = label(s, minusCol, row, '[-]');
-    s.hit({ col: minusCol, row, cols: minusWidth, rows: 1 }, () => {
+    s.step({ col: minusCol, row, cols: minusWidth, rows: 1 }, `supply:${sup.key}:down`, () => {
       const nextWants = { ...currentWants, [sup.key]: Math.max(0, wanted - 1) };
       ctx.submit({ type: 'SetHospitalSupplies', zoneId: zone.id, wants: nextWants });
     });
     // Plus button [+]
     const plusWidth = label(s, plusCol, row, '[+]');
-    s.hit({ col: plusCol, row, cols: plusWidth, rows: 1 }, () => {
+    s.step({ col: plusCol, row, cols: plusWidth, rows: 1 }, `supply:${sup.key}:up`, () => {
       const nextWants = { ...currentWants, [sup.key]: wanted + 1 };
       ctx.submit({ type: 'SetHospitalSupplies', zoneId: zone.id, wants: nextWants });
     });

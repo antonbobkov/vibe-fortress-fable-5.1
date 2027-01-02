@@ -44,7 +44,7 @@ describe('T-878 the zone tool keeps a farm plot to one light', () => {
   it('a drag begun in the dark makes a cave plot of the dark tiles and names the lit ones left out', () => {
     const f = setup('t878-dark');
     f.drag(10, 10, 15, 12);
-    expect(f.screen.currentNotice).toBe('Farm plot #1 made: 9 tiles (9 left out: 9 lit, the plot is dark).');
+    expect(f.screen.currentNotice).toBe('Farm plot #1 made: 9 tiles (9 left out: 9 lit, the plot is dark). No crop is chosen yet: pick one for each season.');
     const zone = f.buildings.zone(f.screen.zones.selected);
     expect(zone?.tiles.length).toBe(9);
     expect(zone?.tiles.every((t) => !f.buildings.cropLitAt(t))).toBe(true);
@@ -53,7 +53,7 @@ describe('T-878 the zone tool keeps a farm plot to one light', () => {
   it('a drag begun in daylight makes a surface plot of the lit tiles', () => {
     const f = setup('t878-lit');
     f.drag(15, 12, 10, 10);
-    expect(f.screen.currentNotice).toBe('Farm plot #1 made: 9 tiles (9 left out: 9 dark, the plot is lit).');
+    expect(f.screen.currentNotice).toBe('Farm plot #1 made: 9 tiles (9 left out: 9 dark, the plot is lit). No crop is chosen yet: pick one for each season.');
     const zone = f.buildings.zone(f.screen.zones.selected);
     expect(zone?.tiles.every((t) => f.buildings.cropLitAt(t))).toBe(true);
   });
@@ -80,6 +80,6 @@ describe('T-878 the zone tool keeps a farm plot to one light', () => {
     // The first corner holds another zone; its nearest farmable neighbour is dark.
     f.w.zone('stockpile', [f.w.index(10, 10, z)]);
     f.drag(10, 10, 15, 12);
-    expect(f.screen.currentNotice).toBe('Farm plot #1 made: 8 tiles (10 left out: 1 belong to another zone, 9 lit, the plot is dark).');
+    expect(f.screen.currentNotice).toBe('Farm plot #1 made: 8 tiles (10 left out: 1 belong to another zone, 9 lit, the plot is dark). No crop is chosen yet: pick one for each season.');
   });
 });

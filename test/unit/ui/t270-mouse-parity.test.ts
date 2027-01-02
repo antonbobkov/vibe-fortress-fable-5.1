@@ -14,6 +14,8 @@ import { keymap, registry, strings, surface } from './ui-fixture';
 
 const z = FLAT_TEST_SURFACE_Z;
 void registry;
+/** The screen's clock. */
+const clock = { ms: 0 };
 
 function setup(seed: string, dwarves = 3) {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none' });
@@ -25,7 +27,7 @@ function setup(seed: string, dwarves = 3) {
     readers: w.readers, registry: w.game.registry, ui: defaultUiState(z), submit: (c) => w.submit(c),
     speed: () => state.speed, setSpeed: (s) => { state.speed = s; },
     pan: () => {}, changeZ: (d) => { state.zChanges.push(d); }, centerOn: () => {}, home: () => {}, zoom: () => {}, layout: () => layout, precondition: () => false,
-    registeredPanels: () => w.game.world.registrations.panels, announcements: () => w.game.world.registrations.announcements, now: () => 0,
+    registeredPanels: () => w.game.world.registrations.panels, announcements: () => w.game.world.registrations.announcements, now: () => clock.ms,
     prompt: () => {}, laborManager: () => {}, gameMenu: () => { state.menu += 1; },
   };
   const screen = new FortressScreen(host, keymap, strings);
@@ -121,7 +123,10 @@ describe('T-270 designate buttons, scrollbars and the wheel', () => {
     f.screen.wheel({ col: 70, row: 8, dy: -1, shift: false, ctrl: false, alt: false, meta: false });
     expect(f.screen.units.list.selected).toBe(0);
     expect(f.state.zChanges).toEqual([]);
-    // Over the map it changes the level: the wheel down goes up a level by default (T-673).
+    // Over the map it changes the level, half a second after it last turned a list: the wheel down goes up a level by default (T-673).
+    f.screen.wheel({ col: 10, row: 8, dy: 1, shift: false, ctrl: false, alt: false, meta: false });
+    expect(f.state.zChanges).toEqual([]);
+    clock.ms += 1000;
     f.screen.wheel({ col: 10, row: 8, dy: 1, shift: false, ctrl: false, alt: false, meta: false });
     expect(f.state.zChanges).toEqual([1]);
   });

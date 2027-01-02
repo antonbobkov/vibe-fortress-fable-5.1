@@ -4422,5 +4422,9 @@
   {
     "table": "hints",
     "id": "hint_loot"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_load"
   }
 ]

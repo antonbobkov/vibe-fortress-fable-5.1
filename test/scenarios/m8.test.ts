@@ -3,7 +3,7 @@
  */
 
 import { describe, it } from 'vitest';
-import { isPerfTierScenario } from './perf-tier';
+import { hasOwnFile, isPerfTierScenario } from './perf-tier';
 import { currentMilestone, runScenario, type Scenario } from './runner';
 
 const modules = import.meta.glob('./*.scenario.ts', { eager: true }) as Record<
@@ -14,7 +14,7 @@ const modules = import.meta.glob('./*.scenario.ts', { eager: true }) as Record<
 const scenarios = Object.keys(modules)
   .sort()
   .map((path) => (modules[path] as { default: Scenario }).default)
-  .filter((s) => s.milestone === 8 && !isPerfTierScenario(s.id));
+  .filter((s) => s.milestone === 8 && !isPerfTierScenario(s.id) && !hasOwnFile(s.id));
 
 const milestone = currentMilestone();
 

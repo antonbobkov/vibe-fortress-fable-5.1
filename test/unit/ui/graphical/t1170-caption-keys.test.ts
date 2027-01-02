@@ -182,7 +182,7 @@ describe('T-1170 the Log, Mood, Military, Labors and Designate captions', () => 
       // Military: the stock line's `[o]` (after `[Esc]`, T-1177) opens Orders.
       f.openPanel('military');
       renderSettled(game);
-      click(game, 'then [o])', '[o]');
+      click(game, '[Esc] [o])', '[o]');
       expect(game.ui.panel).toBe('orders');
 
       // Labors: `[a]` the cursor's whole row.
@@ -393,6 +393,9 @@ describe('T-1170 the Animals panel\'s tabs and key rows', () => {
       expect(sent.map((c) => c.type)).toContain('MarkSlaughter');
       sent.length = 0;
       clickPart('[a] assign');
+      // The click opens the list of the hall's dwarves; a click on "Nobody" chooses it.
+      expect(sent).toEqual([]);
+      clickPart('Nobody');
       expect(sent.map((c) => c.type)).toContain('AssignAnimal');
       clickPart('[n] name');
       expect(f.animals.name.focused).toBe(true);

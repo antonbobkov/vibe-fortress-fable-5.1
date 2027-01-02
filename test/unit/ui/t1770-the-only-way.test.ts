@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { C } from '@core/components';
-import { TICKS_PER_HOUR } from '@core/constants';
+import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import { TileKind } from '@core/map3d';
 import type { TickContext } from '@core/system';
@@ -81,6 +81,29 @@ describe('T-1770 what shuts dwarves from the stores is named', () => {
     (f.w.game.world.scheduler.byId('14') as unknown as { buildings: { remove(id: EntityId): void } }).buildings.remove(rack);
     f.hold(TICKS_PER_HOUR + 2);
     expect(isCutOff(f.w.readers, f.ids[0]!)).toBe(false);
+  });
+
+  it('T-1958 a tree that stands in the only way is named with what to do, and felled it lets them through', () => {
+    const f = hall('t1958-tree', ['Dain Pinehammer', 'Lida Crageye']);
+    f.w.carve(f.w.index(51, 42, Z), TileKind.Tree, f.w.game.registry.table('materials').index('maple'));
+    f.w.spawnItem('axe', 'iron', f.w.index(40, 42, Z), 1);
+    f.hold(TICKS_PER_HOUR + 2);
+    expect(f.lines().map((l) => l.text)).toEqual([`A maple at (51,42,z${Z}) shuts Dain Pinehammer and Lida Crageye off from the drink and food. Fell it: [d] [t]. [u] lists them first.`]);
+    expect(f.lines()[0]).toMatchObject({ severity: 'alert', focus: f.w.index(51, 42, Z), subject: f.ids[0] });
+    expect(unitsActivity(f.screen.ctx, f.ids[1]!)).toBe('Cut off');
+    // Dying of it, the two shut in together are one line, which says what to do.
+    for (const id of f.ids) f.w.setNeed(id, 'thirst', 100);
+    f.hold(TICKS_PER_DAY);
+    const dying = f.screen.log.lines.filter((l) => l.key === 'announce.thirsting_shut_in').map((l) => l.text);
+    expect(dying).toContain(`2 dwarves are dying of thirst, shut in with no way to drink: Dain and Lida. A maple at (51,42,z${Z}) is in the way. Fell it: [d] [t].`);
+    expect(dying.length).toBeLessThanOrEqual(2);
+    for (const id of f.ids) f.w.setNeed(id, 'thirst', 0);
+    expect(f.w.game.world.applyCommand({ type: 'Designate', kind: 'chop', tiles: [f.w.index(51, 42, Z)], priority: 3 })).toMatchObject({ ok: true });
+    for (const id of f.ids) f.w.setLabor(id, 'woodcutting');
+    f.w.until((w) => w.map.kindAt(w.index(51, 42, Z)) !== TileKind.Tree, 2000);
+    f.hold(TICKS_PER_HOUR + 2);
+    expect(f.ids.map((id) => isCutOff(f.w.readers, id))).toEqual([false, false]);
+    expect(f.lines()).toHaveLength(1);
   });
 
   it('a door locked on a dwarf is told; the same door locked again on it within the week is meant', () => {

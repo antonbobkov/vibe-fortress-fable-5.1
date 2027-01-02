@@ -1,6 +1,6 @@
 /**
  * The labor manager: `ui-screens/panels.md` § Labor manager and `11` § Player-facing behavior
- * ("Labor grid: rows are dwarves, columns are labors; click to toggle; shift-click toggles a
+ * ("Labor grid: rows are dwarves, columns are labors; click to toggle; a click on a head toggles a
  * column for everyone; a number row above sets labor priorities"). A full-window screen over the
  * fortress, like the trade session (UI audit M5, § 3 "Set many dwarves' labors").
  *
@@ -308,7 +308,7 @@ export class LaborManagerScreen implements Screen {
     return this.apply(this.targets(dwarf), [labor], () => on);
   }
 
-  /** `[c]` or a shift-click on a head: the column for the marked dwarves, or for everyone. */
+  /** `[c]` or a click on a head: the column for the marked dwarves, or for everyone. */
   toggleColumn(labor: string): Command[] {
     const dwarves = this.dwarves();
     const targets = this.marks.size > 0 ? this.marks.list(dwarves) : dwarves;
@@ -540,10 +540,11 @@ export class LaborManagerScreen implements Screen {
         }
       }
       const head = { col, row: g.headerRow, cols: g.cellCols, rows: g.headerRows };
-      s.tooltip(head, labor.name);
+      const marked = this.marks.list(this.dwarves()).length;
+      s.tooltip(head, strings.get(marked > 0 ? 'ui.labors.head_tip_marked' : 'ui.labors.head_tip', { labor: labor.name, n: marked }));
       s.hit(head, () => {
         this.cursorCol = index;
-        if (this.clickShift) this.toggleColumn(labor.id);
+        this.toggleColumn(labor.id);
       });
       const cell = { col, row: g.priorityRow, cols: 1, rows: 1 };
       s.put(col, g.priorityRow, s.glyphs.index(String(this.priority(labor.id))), t.value, t.black);

@@ -118,7 +118,7 @@ Fortifications are constructions (03, 14) and their firing rules are in 16. This
 
 ### Reader
 
-- `defense.trapAt(i)`, `defense.trapState(id)`, `defense.trapMode(id)`
+- `defense.trapAt(i)`, `defense.trapState(id)`, `defense.trapMode(id)`, `defense.trapArms(id)` (the weapons a weapon or spike trap strikes with)
 - `defense.trapLoadAt(i)` — the items an armed blast trap on the tile holds ([] for none); 03's chain reads it
 - `defense.retreatTile(dwarfId)`
 - `defense.underFire(i)`, `defense.fireLine()` — whether a tile is in a hostile shooter's line of fire, and every such tile by index (§ Hearth alert retreat, the line of fire)

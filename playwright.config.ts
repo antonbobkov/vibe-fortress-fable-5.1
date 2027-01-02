@@ -18,6 +18,9 @@ export default defineConfig({
     { name: 'chromium', testIgnore: 'firefox.spec.ts', use: { ...devices['Desktop Chrome'] } },
     // One short pass that the game comes up elsewhere too; the rest is Chromium's.
     { name: 'firefox', testMatch: 'firefox.spec.ts', use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } } },
+    { name: 'webkit', testMatch: 'firefox.spec.ts', use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 } },
+    // It opens the three engines itself and holds them against each other.
+    { name: 'together', testDir: './test/browsers', testMatch: 'one-day.spec.ts' },
   ],
   webServer: [{
     // `--host 127.0.0.1`: Vite's default host is `localhost`, which resolves to ::1 only on some

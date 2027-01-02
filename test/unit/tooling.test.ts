@@ -71,6 +71,13 @@ describe('T-M0-01 tooling: ESLint layer boundaries', () => {
   });
 });
 
+describe('the build', () => {
+  it('links no script ahead: in Safari one that failed by a link never comes again', async () => {
+    const config = (await import('../../vite.config')).default;
+    expect(config.build?.modulePreload).toBe(false);
+  });
+});
+
 describe('T-M0-01 tooling: determinism rules', () => {
   it('Math.random in src/core fails lint', async () => {
     const result = await lintFixture(
@@ -78,6 +85,11 @@ describe('T-M0-01 tooling: determinism rules', () => {
       `export function r(): number {\n  return Math.random();\n}\n`,
     );
     expect(ruleIds(result)).toContain('no-restricted-properties');
+  });
+
+  it.each([['hypot', 'Math.hypot(a, b)', 'no-restricted-properties'], ['a power', 'a ** b', 'no-restricted-syntax']])('%s, whose last digits are the browser\'s own, fails lint in src/systems', async (_what, code, rule) => {
+    const result = await lintFixture('src/systems/digits.lintfixture.ts', `export function d(a: number, b: number): number {\n  return ${code};\n}\n`);
+    expect(ruleIds(result)).toContain(rule);
   });
 
   it('Date.now in src/systems fails lint', async () => {

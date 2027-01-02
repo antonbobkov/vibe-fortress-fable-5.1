@@ -9,12 +9,12 @@ import { cageAnimalKey, SALE_STATES, trainKey, type AnimalsReader } from '@syste
 import type { ItemsReader } from '@systems/items';
 import type { TradeReader } from '@systems/trade';
 import type { ForagingReader } from '@systems/foraging';
-import type { CombatReader } from '@systems/combat';
 import type { JobsReader } from '@systems/jobs';
 import type { Surface } from '../surface';
 import { asWritten, button, captionButtons, CursorHold, label, normalizeName, numberField, separator, table, textField, wrapLabel, type ListState, type TextFieldState } from '../widgets';
+import { drawOwnerChoice, OwnerChoice } from './animal-owner';
 import { buildings, confirmThen, ownKeyRun, type PanelContext } from './context';
-import { dwarvesOf, isDown } from './units';
+import { isDown } from './units';
 import { acceleratorLabel } from '../keymap';
 import { rejectionText, speciesPlural, wrapText, zoneName, zoneNumber } from '../messages';
 import { beastHunt } from '../beast-hunt';
@@ -132,6 +132,8 @@ export class AnimalsPanel {
   capEditor: { species: number; value: number; replace: boolean; herd?: readonly EntityId[] } | null = null;
   /** `[p]`'s picker: Off pasture and every pasture, for the selected row's animals (T-1345). */
   readonly pastureChoice = new PastureChoice();
+  /** `[a]`'s list: who the selected row's first animal goes with. */
+  readonly ownerChoice = new OwnerChoice();
   /** The pasture each animal had when it was marked for slaughter here, which takes it off: it goes back to it when the mark is taken off. */
   private readonly pastureWas = new Map<EntityId, EntityId>();
   /** The animal `[p]` last moved: the highlight stays on its row as the list re-sorts, until the player moves it. */
@@ -215,7 +217,7 @@ export class AnimalsPanel {
     const p = id === undefined ? undefined : ctx.readers.entities.get(id, C.Position);
     if (p === undefined || !ctx.readers.map.inBounds(p.x, p.y, p.z)) return false;
     this.list.selected = index;
-    ctx.focusOn(ctx.readers.map.index(p.x, p.y, p.z));
+    ctx.focusOn(ctx.readers.map.index(p.x, p.y, p.z), true);
     return true;
   }
   /**
@@ -226,6 +228,7 @@ export class AnimalsPanel {
   startPasture(ctx: PanelContext): void {
     const ids = this.selectedGroup(ctx); const r = this.reader(ctx);
     const id = ids[0];
+    this.ownerChoice.close();
     if (this.pastureChoice.animalId !== 0) { this.pastureChoice.close(); return; }
     if (id === undefined || r === null || !ctx.readers.has('14')) return;
     if (r.def(ctx.readers.entities.get(id, C.Creature)?.species ?? 0)?.diet !== 'grazer') {
@@ -370,17 +373,12 @@ export class AnimalsPanel {
     if (press.key === 'Backspace') { editor.value = Math.floor(editor.value / 10); editor.replace = false; return true; }
     return false;
   }
-  assign(ctx: PanelContext): Command | null {
+  /** `[a]`: the list of who the row's first animal goes with (`panels.md` § Animals, *Who it goes with*); again closes it. */
+  startOwner(ctx: PanelContext): void {
+    if (this.ownerChoice.animalId !== 0) { this.ownerChoice.close(); return; }
     const id = this.selected(ctx);
-    const tame = ctx.readers.entities.get(id, C.Tame);
-    if (tame === undefined) return null;
-    const dwarves = dwarvesOf(ctx);
-    // A war dog is for a soldier: those of the squads come first, and not after every farmer and child of the hall.
-    const combat = tame.trained === 'war' && ctx.readers.has('16') ? ctx.readers.of<CombatReader>('16') : null;
-    const fights = (dwarf: EntityId): boolean => combat?.squadOf(dwarf) !== undefined;
-    const candidates = [0, ...dwarves.filter(fights), ...dwarves.filter((dwarf) => !fights(dwarf))];
-    const at = candidates.indexOf(tame.assignedTo);
-    return { type: 'AssignAnimal', animalId: id, dwarfId: candidates[(at + 1) % candidates.length] ?? 0 };
+    this.capEditor = null; this.trainChoice = null; this.name.focused = false; this.pastureChoice.close();
+    this.ownerChoice.open(ctx, id);
   }
   hunt(ctx: PanelContext): Command | null {
     const id = this.selected(ctx);
@@ -417,6 +415,7 @@ export class AnimalsPanel {
     this.name.focused = false;
     this.capEditor = null;
     this.trainChoice = null;
+    this.ownerChoice.close();
   }
   startTrain(ctx: PanelContext): void {
     this.capEditor = null;
@@ -492,6 +491,13 @@ export function groupWords(ctx: PanelContext, r: AnimalsReader, ids: readonly En
   if (creature !== undefined && named(creature.name, def)) return creature.name;
   const row = ctx.registry.table<{ id: string; name: string; plural?: string }>('creatures').byIndex(creature?.species ?? 0);
   return ids.length === 1 ? `1 ${def?.name ?? '?'}` : `${ids.length} ${speciesPlural(row)}`;
+}
+
+/** "the dog", or an animal by its own name. */
+function theAnimal(ctx: PanelContext, r: AnimalsReader, id: EntityId): string {
+  const creature = ctx.readers.entities.get(id, C.Creature);
+  const def = r.def(creature?.species ?? 0);
+  return creature !== undefined && named(creature.name, def) ? creature.name : ctx.strings.get('ui.creature.the_species', { species: def?.name ?? '?' });
 }
 
 /** Cages with nothing in them, to be had now. */
@@ -574,6 +580,8 @@ function shownWild(ctx: PanelContext, r: AnimalsReader): EntityId[] {
 
 /** The rows of the tabs, the same on every tab. */
 const TAB_ROWS = 2;
+/** The rows the list of animals keeps over the one of who gets it. */
+const OWNER_LIST_ROWS = 14;
 /** Where the Bestiary's count stands beside its tab, in cells. */
 const KNOWN_COL = 14;
 
@@ -621,8 +629,10 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
   // A bleeding row's words are drawn in the alert colour.
   const detailFg = chosen !== undefined && hurtLevel(ctx.readers, chosen[0] ?? 0) === 2 ? s.theme.alert : s.theme.dim;
   // `[p]`'s picker takes the actions' place, with a row for each choice, its prompt and its keys.
+  const giving = panel.tab === 0 && groups.length > 0 && (chosen ?? []).includes(panel.ownerChoice.animalId) ? panel.ownerChoice.options(ctx).length : 0;
+  if (giving === 0) panel.ownerChoice.close();
   const picking = panel.tab === 0 && panel.pastureChoice.animalId !== 0 && groups.length > 0;
-  const below = picking ? Math.max(8, pastures.length + 4) : panel.tab === 0 ? 8 : 7;
+  const below = giving > 0 ? Math.max(8, Math.min(giving + 3, rect.rows - OWNER_LIST_ROWS)) : picking ? Math.max(8, pastures.length + 4) : panel.tab === 0 ? 8 : 7;
   const height = Math.max(2, rect.rows - below - detail.length - (TAB_ROWS - 1));
   const top = rect.row + TAB_ROWS;
   const cells = groups.map((ids) => {
@@ -684,7 +694,10 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
     return;
   }
   if (panel.tab === 0) {
-    if (picking) {
+    if (giving > 0) {
+      drawOwnerChoice(s, { col: rect.col, row, cols: rect.cols, rows: rect.row + rect.rows - row }, ctx, panel.ownerChoice, theAnimal(ctx, r, panel.ownerChoice.animalId),
+        (cmd) => { if (cmd !== null) ctx.submit(cmd); });
+    } else if (picking) {
       // A click on a row chooses as `Enter` does: the highlight follows the animals.
       drawPastureChoice(s, { col: rect.col, row, cols: rect.cols, rows: rect.row + rect.rows - row }, ctx, panel.pastureChoice,
         (cmds) => { for (const cmd of cmds) ctx.submit(cmd); }, (index) => panel.choosePasture(ctx, index));

@@ -20,6 +20,11 @@
     "default": "no"
   },
   {
+    "id": "c_load",
+    "text": "Load this save? Unsaved progress since {time} will be lost.",
+    "default": "no"
+  },
+  {
     "id": "c_inspiration_no",
     "text": "Tell {dwarf} no? {name} will not be made, and it takes a while to have another idea.",
     "default": "no"

@@ -65,6 +65,9 @@ export const WEIGHT_UNITS_HEAVY = 10;
 /** § Artifacts: the most traits one carries. */
 export const ART_TRAITS_MAX = 3;
 export const ART_BEARERS_KEPT = 8;
+/** § Value, *Old treasure*: what a hall of old laid by, and how near each other its pieces lie to be told of at once. */
+export const TREASURE_MATERIAL = 'deepsilver';
+export const TREASURE_TILES = 4;
 /** § Artifacts: the chance, permille, that one has a quirk where one fits. */
 export const QUIRK_PERMILLE = 200;
 /** § Artifacts: the generator draws only rows of the waves 1 to this. */

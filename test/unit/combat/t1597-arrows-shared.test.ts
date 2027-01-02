@@ -120,7 +120,7 @@ describe('T-1597 a squad shares its arrows', () => {
     const { w, members, squad } = archers('t1597-panel', 0);
     const ctx = panel(w);
     expect(armedLines(ctx, squad())).toMatchObject({ text: 'Armed 0 of 4 · no arrows: Ragnvald O., Vigga O., Gloin R., Magnhild I.', alert: true, stock: null });
-    expect(armedLines(ctx, squad())?.ammo.join()).toMatch(/^No free arrows: order some at .*bowyer.* \(\[Esc\] then \[o\]\) or buy them\.$/);
+    expect(armedLines(ctx, squad())?.ammo.join()).toMatch(/^No free arrows: order some at .*bowyer.* \(click or \[Esc\] \[o\]\) or buy them\.$/);
     hand(w, members[0] as EntityId, 'arrow', 'iron', 1);
     expect(armedLines(ctx, squad())?.text).toBe('Armed 1 of 4 · no arrows: Vigga O., Gloin R., Magnhild I.');
     for (const m of members.slice(1)) hand(w, m, 'arrow', 'iron', 1);

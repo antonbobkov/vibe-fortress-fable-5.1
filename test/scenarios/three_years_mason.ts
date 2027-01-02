@@ -36,7 +36,7 @@ import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import type { WorkshopsReader } from '@systems/workshops';
 import { command } from './script-commands';
-import { ROUTINE } from './three_years_economy';
+import { ROUTINE } from './three_years_priorities';
 import { designateDig, hallBlockSite, type FortressState } from './three_years_fortress';
 import { note } from './three_years_measurements';
 import type { TestWorld } from './test-world';

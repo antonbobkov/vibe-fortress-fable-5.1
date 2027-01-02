@@ -6,11 +6,13 @@
  */
 
 import { glyphOfCreature } from '@core/species-flags';
-import { C, type BreachPlan } from '@core/components';
+import { C, ItemFlag, type BreachPlan } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
-import type { EntityId } from '@core/types';
+import { TileFlag } from '@core/map3d';
+import type { EntityId, TileIndex } from '@core/types';
 import type { HealthReader } from '@systems/health';
+import type { ItemsReader } from '@systems/items';
 import type { ThreatsReader } from '@systems/threats';
 import { creatureName, hasOwnName } from '../creature-name';
 import type { Strings } from '../strings';
@@ -18,8 +20,8 @@ import type { PanelContext } from './context';
 import { creatureShown } from './look';
 import { isDown, unitsActivity } from './units';
 
-/** The kinds of creature, in the All tab's order (the owner's: dwarves, tame, wild, visitors, hostiles), then the rest. */
-export const CREATURE_KINDS = ['dwarf', 'tame', 'wild', 'visitor', 'hostile', 'other'] as const;
+/** The kinds of creature, in the All tab's order (the owner's: dwarves, tame, wild, visitors, hostiles), then what sits in our cages, then the rest. */
+export const CREATURE_KINDS = ['dwarf', 'tame', 'wild', 'visitor', 'hostile', 'caged', 'other'] as const;
 export type CreatureKind = (typeof CREATURE_KINDS)[number];
 
 export interface CreatureRow {
@@ -55,7 +57,7 @@ function dwarfSet(readers: ReaderSet): Set<EntityId> {
 }
 
 /**
- * Every creature the map draws, by kind, then name, then id. One pass over the creatures with a
+ * Every creature the map draws and whoever sits in a cage of the fortress, by kind, then name, then id. One pass over the creatures with a
  * place; the facts are left to the rows drawn.
  */
 export function allCreatures(readers: ReaderSet, registry: Registry): CreatureRow[] {
@@ -71,8 +73,32 @@ export function allCreatures(readers: ReaderSet, registry: Registry): CreatureRo
     const name = !hasOwnName(registry, c) || !animal || def === undefined ? creatureName(registry, c) : `${def.name} ${c?.name ?? ''}`;
     out.push({ id, kind, name });
   }
+  for (const { id } of cagedCreatures(readers)) if (!dwarves.has(id)) out.push({ id, kind: 'caged', name: creatureName(registry, readers.entities.get(id, C.Creature)) });
   const order = (k: CreatureKind): number => CREATURE_KINDS.indexOf(k);
   return out.sort((a, b) => order(a.kind) - order(b.kind) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) || a.id - b.id);
+}
+
+/** Who sits in the fortress's cages (19 § Cage traps, 08 § Cages), with the tile of the cage; not what a caravan brings, nor one on ground nobody has seen. */
+export function cagedCreatures(readers: ReaderSet): { readonly id: EntityId; readonly tile: TileIndex }[] {
+  if (!readers.has('13')) return [];
+  const items = readers.of<ItemsReader>('13');
+  const out: { id: EntityId; tile: TileIndex }[] = [];
+  for (const id of readers.entities.with(C.Creature)) {
+    const cage = readers.entities.get(id, C.Creature)?.cagedIn ?? 0;
+    const item = cage === 0 ? undefined : items.get(cage);
+    if (item === undefined || (item.flags & ItemFlag.Merchant) !== 0) continue;
+    const tile = items.tileOf(cage);
+    if (tile >= 0 && (readers.map.flagsAt(tile) & TileFlag.Discovered) !== 0) out.push({ id, tile });
+  }
+  return out;
+}
+
+/** Where a creature is: its tile, or its cage's; -1 for neither. */
+export function placeOf(readers: ReaderSet, id: EntityId): TileIndex {
+  const p = readers.entities.get(id, C.Position);
+  if (p !== undefined) return readers.map.index(p.x, p.y, p.z);
+  const cage = readers.entities.get(id, C.Creature)?.cagedIn ?? 0;
+  return cage === 0 || !readers.has('13') ? -1 : readers.of<ItemsReader>('13').tileOf(cage);
 }
 
 /** How many creatures of each kind a list holds. */
@@ -165,7 +191,8 @@ export function creatureFact(ctx: PanelContext, row: CreatureRow): string {
     fact = state === ''
       ? strings.get(`ui.units.fact.${row.kind}`)
       : strings.get(`ui.units.fact.${row.kind}_state`, { state });
-  } else if (e.has(id, C.Summoned)) fact = strings.get('ui.units.fact.summoned');
+  } else if (row.kind === 'caged') fact = strings.get('ui.units.fact.caged');
+  else if (e.has(id, C.Summoned)) fact = strings.get('ui.units.fact.summoned');
   else if (e.has(id, C.Lingering)) fact = strings.get('ui.units.fact.lingering');
   // A creature that is down says so, over the state it was in when it fell ("Wild, unconscious").
   if (row.kind !== 'dwarf' && isDown(ctx, id)) {

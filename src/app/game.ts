@@ -15,6 +15,7 @@
 import type { ItemsReader } from '@systems/items';
 import type { BuildingsReader } from '@systems/buildings';
 import { CanvasSurface, domCanvasFactory, type CanvasFactory, type CanvasLike } from '@platform/canvas';
+import { isMac } from '@platform/browser';
 import { InputSource, swallowedByDefault, type EventTargetLike, type KeyPress, type PointerAction, type WheelAction } from '@platform/input';
 import { prefersReducedMotion } from '@platform/motion';
 import {
@@ -105,14 +106,15 @@ import { LoadoutStore } from '@app/loadout-store';
 import { Music, NO_PLACE, type MusicPlace, type MusicScene } from '@ui/music';
 import { Sounds, type SoundView } from '@ui/sounds';
 import { Ambience, placeOfView, type AmbiencePlace } from '@ui/ambience';
-import { CALM_FRAME_MS, MUSIC_DEEP_LEVELS, MUSIC_REVERB_S, MUSIC_SUSPEND_DELAY_S, TUTORIAL_CHECK_MS, TUTORIAL_WORLD_SEED } from '@ui/constants';
+import { HeldButton } from '@ui/hold';
+import { CALM_FRAME_MS, HOLD_SLACK_COLS, MUSIC_DEEP_LEVELS, MUSIC_REVERB_S, MUSIC_SUSPEND_DELAY_S, TUTORIAL_CHECK_MS, TUTORIAL_WORLD_SEED } from '@ui/constants';
 import { readTutorialFacts, Tutorial, tutorialRegion, type TutorialStep } from '@ui/tutorial';
 import { AudioGate, browserAudioContext, type MixOut, type WebAudioSynth } from '@platform/audio';
 import type { CombatReader } from '@systems/combat';
 import type { ThreatsReader } from '@systems/threats';
 import { DEFAULT_USER_SETTINGS, type UserSettings } from '@ui/settings';
 import type { TradeReader } from '@systems/trade';
-import { createStorage, StorageQuotaError, type StorageAdapter } from '@platform/storage';
+import { createStorage, StorageQuotaError, StoreKeeper, type StorageAdapter } from '@platform/storage';
 import type { Command } from '@core/commands';
 import { EventListeners, type EventListener, type Unsubscribe } from '@core/events';
 import type { Registry } from '@core/registry';
@@ -155,6 +157,8 @@ export interface GameOptions {
   readonly height: number;
   /** Where saves are listed from (the main menu's `Continue`); none in the unit tests. */
   readonly saves?: SaveManager;
+  /** Whether the browser may delete the saves (`persistence.md` § How long a browser keeps the saves); none in the unit tests. */
+  readonly keeper?: Pick<StoreKeeper, 'mayForget'>;
   /** A fresh random seed for the world generation screen. */
   readonly randomSeed?: () => string;
   /** The export download and import picker (`platform/files.ts`); none in the unit tests. */
@@ -301,6 +305,8 @@ export class Game {
   /** Whether the browser's frame loop draws every frame ({@link drawOnFrames}), and whether an input owes it a frame. */
   private framesDraw = false;
   private drawOwed = false;
+  /** The `[-]` or `[+]` the left button rests on ({@link stepHeld}). */
+  private held: HeldButton | null = null;
   private drawnAt = 0;
   /**
    * What draws the cells in graphics mode: the same cells and marks as stone, iron and brass (24 §
@@ -322,6 +328,7 @@ export class Game {
   private screenBuffer: CellBuffer | null = null;
   private lastSurface: Surface | null = null;
   private readonly saves: SaveManager | null;
+  private readonly keeper: GameOptions['keeper'];
   private readonly siteNow: (() => Promise<Trouble>) | null;
   private readonly releases: ReleaseWatch;
   private readonly files: FileBridge | null;
@@ -406,6 +413,7 @@ export class Game {
     this.glyphs = GlyphMap.of(this.registry);
     this.theme = themeOf(this.palette);
     this.saves = options.saves ?? null;
+    this.keeper = options.keeper;
     this.siteNow = options.siteNow ?? null;
     this.releases = new ReleaseWatch(this.saves?.release ?? null, options.siteRelease ?? (() => Promise.resolve(null)));
     this.settingsStore = options.settingsStore ?? null;
@@ -509,7 +517,7 @@ export class Game {
     if (files === null || !this.host.started) return;
     const blob = await this.host.save({ kind: 'manual', ...this.savedBeside() });
     const calendar = this.host.readers.calendar;
-    files.download(exportFileName(this.host.world.fortress.name, calendar.year, calendar.season), blob);
+    files.download(exportFileName(this.host.world.fortress.name, calendar.year, calendar.season, calendar.dayOfSeason), blob);
   }
 
   /**
@@ -741,7 +749,7 @@ export class Game {
     const files = this.files;
     if (files === null || !this.host.started) return;
     const calendar = this.host.readers.calendar;
-    const name = exportFileName(this.host.world.fortress.name, calendar.year, calendar.season);
+    const name = exportFileName(this.host.world.fortress.name, calendar.year, calendar.season, calendar.dayOfSeason);
     if (blob !== undefined) {
       void Promise.resolve(blob).then((data) => files.download(name, data));
     } else {
@@ -1092,13 +1100,18 @@ export class Game {
    * date of the last save, or of the embark when the fortress has never been saved (D-200).
    */
   private leaveToMainMenu(): void {
-    if (!this.unsavedSince() || this.host.playground !== null) {
+    if (!this.losesPlay()) {
       void this.showMainMenu();
       return;
     }
     this.confirm('c_main_menu', { time: formatDate(this.savedAtTick()) }, (yes) => {
       if (yes) void this.showMainMenu();
     });
+  }
+
+  /** Whether leaving the fortress being played loses play that no save holds: the playground keeps none. */
+  private losesPlay(): boolean {
+    return this.stack[0] === FORTRESS && this.host.playground === null && this.unsavedSince();
   }
 
   /** The tick the running fortress was last saved at, or its embark tick. */
@@ -1791,11 +1804,13 @@ export class Game {
   /** `Load` (main menu, 24 § Screens outside the fortress). */
   async openLoad(): Promise<void> {
     await this.refreshListing();
+    const forgets = (await this.keeper?.mayForget()) === true;
     // Asked for twice before it stood (a double click): it opens once.
     if (this.top() instanceof LoadScreen) return;
     const screen = new LoadScreen(
       {
         saves: () => this.listing,
+        forgets: () => forgets,
         load: (id) => this.loadFromList(id),
         remove: (id) => {
           const row = this.listing.find((s) => s.id === id);
@@ -1820,20 +1835,16 @@ export class Game {
   }
 
   /**
-   * The Load screen's `Load`. 24 § Confirmations asks for a confirmation when the row is a snapshot
-   * (`c_load_snapshot`, "The current game continues to exist as its own saves"); `{season}` is the
-   * season the snapshot was taken in.
+   * The Load screen's `Load`. 24 § Confirmations: where unsaved play would be lost any save asks so (`c_load`);
+   * where none would, a snapshot alone asks (`c_load_snapshot`, "The current game continues to exist as its own
+   * saves"); `{season}` is the season the snapshot was taken in.
    */
   private loadFromList(id: string): void {
     const row = this.listing.find((s) => s.id === id);
-    if (row === undefined || row.kind !== 'snapshot') {
-      void this.loadSave(id);
-      return;
-    }
-    const season = SEASON_NAMES[seasonOf(row.tick)] as string;
-    this.confirm('c_load_snapshot', { season }, (yes) => {
-      if (yes) void this.loadSave(id);
-    });
+    const go = (yes: boolean): void => { if (yes) void this.loadSave(id); };
+    if (this.losesPlay()) this.confirm('c_load', { time: formatDate(this.savedAtTick()) }, go);
+    else if (row?.kind === 'snapshot') this.confirm('c_load_snapshot', { season: SEASON_NAMES[seasonOf(row.tick)] as string }, go);
+    else go(true);
   }
 
   /** `persistence.md` § Export and import: the container, unchanged, as `<slug>-y<year>-<season>.deepholm`. */
@@ -1843,7 +1854,7 @@ export class Game {
     // The header the store lists: a container of a newer version is not opened.
     const header = (await this.saves.list()).find((s) => s.id === id)?.header;
     if (blob === undefined || header === undefined) return;
-    this.files.download(exportFileName(header.fortress, header.calendar.year, header.calendar.season), blob);
+    this.files.download(exportFileName(header.fortress, header.calendar.year, header.calendar.season, header.calendar.day), blob);
   }
 
   /** Import: pick a file, then {@link importBlob}. */
@@ -2495,6 +2506,7 @@ export class Game {
 
   /** A frame of the loop: drawn, unless the screen on top is {@link Screen.calm} and was drawn a moment ago. */
   private drawFrame(): void {
+    this.stepHeld();
     const top = this.top();
     if (!this.drawOwed && this.busy === null && top !== FORTRESS && top.calm?.() === true && Date.now() - this.drawnAt < CALM_FRAME_MS) return;
     this.render();
@@ -2604,7 +2616,8 @@ export class Game {
       z: this.ui.z,
       // "`Tab` toggles it without changing the panel" (24 § Fortress screen layout).
       sidebarOpen,
-      cursor: shownCursor(this.ui),
+      // A list's row under the pointer marks the place it stands for (`panels.md` § Building).
+      cursor: this.fortress.pointedPlace() ?? shownCursor(this.ui),
       overlays: this.ui.overlays,
       selectedZone: this.ui.panel === 'zones' ? this.fortress.zones.selected : 0,
       // 23 § Animation: the presentation clock (`algorithms/compositor.md` `animPhase`).
@@ -2844,6 +2857,7 @@ export class Game {
   pointerLeave(): void {
     const was = this.uiPointer;
     this.uiPointer = null;
+    this.held = null;
     if (was !== null && this.uiPainter !== null && this.busy === null) this.redraw();
   }
 
@@ -2861,7 +2875,24 @@ export class Game {
     }
     // 26 § Interface sounds: a press on something drawn as clickable, not on the map.
     if (p.button === 0 && (this.lastSurface?.hitAt(p.col, p.row) ?? null) !== null) this.uiSound('click');
+    // 24 § Input model, A button held down.
+    const pressed = p.button === 0 ? this.lastSurface?.hitAt(p.col, p.row)?.repeat : undefined;
+    this.held = pressed === undefined ? null : new HeldButton(pressed, Date.now());
     this.inputScreen()?.pointerDown?.(p);
+    this.redraw();
+  }
+
+  /** A `[-]` or `[+]` under the held button steps again when its time has come; it waits while the pointer is off it, and ends with it. */
+  private stepHeld(): void {
+    const held = this.held;
+    if (held === null || this.busy !== null) return;
+    this.drawOwedFrame();
+    const hit = this.lastSurface?.stepOf(held.id) ?? null;
+    if (hit === null) { this.held = null; return; }
+    const at = this.uiPointer;
+    const over = at !== null && at.row === hit.rect.row && at.col >= hit.rect.col - HOLD_SLACK_COLS && at.col < hit.rect.col + hit.rect.cols + HOLD_SLACK_COLS;
+    if (!held.due(Date.now()) || !over) return;
+    hit.action();
     this.redraw();
   }
 
@@ -2880,6 +2911,7 @@ export class Game {
   }
 
   pointerUp(action: PointerAction): void {
+    this.held = null;
     if (this.busy !== null) return;
     this.drawOwedFrame();
     const p = this.cellPointer(action);
@@ -3227,6 +3259,7 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     await pace.rest();
   }
   const { innerWidth: width, innerHeight: height } = window;
+  const keeper = new StoreKeeper();
   const game = new Game({
     canvas,
     seed: options.seed ?? 'deepholm',
@@ -3234,7 +3267,8 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     devicePixelRatio: dpr,
     width,
     height,
-    saves: new SaveManager(storage),
+    saves: new SaveManager(storage, undefined, undefined, () => void keeper.saved()),
+    keeper,
     legends: new LegendStore(storage),
     settingsStore: new SettingsStore(storage),
     siteNow: troubleNow,
@@ -3298,6 +3332,7 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
       // A function key or a Ctrl key the keymap binds now is the game's, not the browser's (a key
       // rebound to `F6` or `Ctrl+P`, 24 § Settings).
       swallow: (key) => swallowedByDefault(key) || ((key.ctrl || /^F\d{1,2}$/.test(key.key)) && game.keymap.binds(key)),
+      mac: isMac(),
     },
   );
   input.attach();

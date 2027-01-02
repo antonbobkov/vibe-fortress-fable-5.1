@@ -27,15 +27,15 @@ interface Wanted { readonly type?: number; readonly types?: readonly number[]; r
 
 /**
  * One entry for each type of the goods the depot panel offers that is asked for, with all that is asked of it; one more for
- * each material of it that is asked for by name; and one for a wish that names no type.
+ * each material of it that is asked for by name; and one for a wish that names no type. `types`: of these types instead.
  */
-export function goodsAsked(ctx: Pick<PanelContext, 'readers' | 'registry'>): readonly GoodsAsked[] {
+export function goodsAsked(ctx: Pick<PanelContext, 'readers' | 'registry'>, types?: readonly number[]): readonly GoodsAsked[] {
   const { readers } = ctx;
   const registry: Registry = ctx.registry;
   const table = registry.table<{ id: string; category?: string }>('items');
   const categoryOf = (type: number): string => table.byIndex(type)?.category ?? '';
   const within = (type: number, node: string): boolean => categoryOf(type) === node || categoryOf(type).startsWith(`${node}/`);
-  const sold = table.ids().map((id) => table.index(id)).filter((type) => DEPOT_OFFER_CATEGORIES.some((node) => within(type, node)));
+  const sold = types ?? table.ids().map((id) => table.index(id)).filter((type) => DEPOT_OFFER_CATEGORIES.some((node) => within(type, node)));
   const ofType = new Map<number, number>();
   const ofMaterial = new Map<string, { type: number; material: number; count: number }>();
   const free: GoodsAsked[] = [];

@@ -5,6 +5,9 @@ test.use({ baseURL: 'http://127.0.0.1:5175' });
 
 test('T-M8-09 boot-dist', async ({ page }) => {
   await bootSmoke(page, 'boot-dist');
+  // Opened anew: a screenshot of Playwright's adds a style sheet, at which WebKit forgets the font until it is next drawn with.
+  await page.goto('/?start=flat-test');
+  await page.waitForFunction(() => window.__deepholm !== undefined);
   const font = await page.evaluate(() => ({
     ready: document.fonts.check('16px DeepholmMono'),
     loaded: [...document.fonts].some((face) => face.family === 'DeepholmMono' && face.status === 'loaded'),

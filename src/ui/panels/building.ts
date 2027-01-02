@@ -27,8 +27,9 @@ import type { CombatReader } from '@systems/combat';
 import type { DefenseReader } from '@systems/defense';
 import { CATEGORY_TREE } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
+import { HAUL_WAIT_DAYS } from '@systems/jobs/constants';
 import { LINKABLE_TAGS, PLATE_LEVEL_MAX, PLATE_SIZE_MAX, PLATE_SIZE_STEP } from '../constants';
-import { hasOwnName } from '../creature-name';
+import { creatureName, hasOwnName } from '../creature-name';
 import { epitaphAt } from '../epitaph';
 import { goodsWaiting, goodsWaitText, type GoodsWaitReason } from '../goods-wait';
 import { stocksCategory, stocksTopCategory, treeCategory } from '../stock-category';
@@ -41,6 +42,7 @@ import { CursorHold, label, type ListState } from '../widgets';
 import { accel, buildings, confirmThen, items, type PanelContext } from './context';
 import { nameSlab, slabNameRows, slabState } from './slab';
 import { dwarvesOf, nameOf } from './units';
+import { cagedCreatures } from './units-all';
 
 /** The door and hatch modes in the order the panel lists them (14 § Doors and hatches). */
 const DOOR_MODE_ROWS: readonly string[] = ['open', 'locked', 'no_pets', 'lock_on_alert'];
@@ -67,6 +69,8 @@ export interface BuildingLine {
   readonly key?: string;
   /** What the status of the cursor's line explains, drawn under the list. */
   readonly help?: string;
+  /** The place the line stands for, marked on the map while the pointer is on the line. */
+  readonly tile?: TileIndex;
   run?(): void;
   /** Cells of the line that act on their own (the priority digits). */
   readonly cells?: readonly { readonly from: number; readonly cols: number; run(): void }[];
@@ -552,6 +556,13 @@ export class BuildingPanel {
     return materialItemName(material, type);
   }
 
+  /** "Brakka Ashfang", or "a goblin" for one without a name of its own. */
+  private creatureCalled(ctx: PanelContext, id: EntityId): string {
+    const c = ctx.readers.entities.get(id, C.Creature);
+    const name = creatureName(ctx.registry, c);
+    return hasOwnName(ctx.registry, c) ? name : withArticle(ctx.strings, name);
+  }
+
   /** A held item's picture, in its material's colour; null for no item. */
   private heldIcon(ctx: PanelContext, itemId: EntityId): IconCell | null {
     const it = itemId === 0 ? undefined : items(ctx)?.get(itemId);
@@ -620,6 +631,9 @@ export class BuildingPanel {
       out.push({ id: 'pyre:wood', text: s.get('ui.building.pyre_fuel', { n: pyre.fuel, need: pyre.fuelNeeded }), tone: 'value' });
       out.push({ id: 'pyre:when', text: s.get(pyre.fuel < pyre.fuelNeeded ? 'ui.building.pyre_needs' : pyre.wet ? 'ui.building.pyre_wet' : pyre.match ? 'ui.building.pyre_ready' : 'ui.building.pyre_match'), tone: 'dim' });
     }
+    // Its bodies come by ordinary hauls (11 § Assignment): those nobody has taken yet.
+    const coming = (ctx.readers.has('11') ? ctx.readers.of<JobsReader>('11').list('open') : []).filter((j) => j.data['holder'] === this.id && ctx.readers.entities.has(j.target.ref, C.Corpse)).length;
+    if (coming > 0) out.push({ id: 'pyre:coming', text: s.get('ui.building.pyre_coming', { n: coming, days: HAUL_WAIT_DAYS }), tone: 'dim' });
     if (pyre.catches) out.push({ id: 'pyre:catches', text: s.get('ui.building.pyre_catches'), tone: 'alert' });
     return out;
   }
@@ -726,7 +740,9 @@ export class BuildingPanel {
       out.push({ id: 'title', text: s.get('ui.building.link_title', { building: name }), tone: 'value' });
       for (const id of this.candidates(ctx)) {
         const state = reader.mechanismState(id);
-        out.push({ id: `candidate:${id}`, text: state === '' ? this.name(ctx, id) : s.get('ui.building.target', { target: this.name(ctx, id), state: s.get(`ui.building.state.${state}`) }), run: () => void this.linkTo(ctx, id), help: s.get('ui.building.link_help') });
+        const target = state === '' ? this.name(ctx, id) : s.get('ui.building.target', { target: this.name(ctx, id), state: s.get(`ui.building.state.${state}`) });
+        const tile = reader.get(id)?.origin;
+        out.push({ id: `candidate:${id}`, text: tile === undefined ? target : s.get('ui.building.candidate', { target, z: ctx.readers.map.unpack(tile).z }), run: () => void this.linkTo(ctx, id), help: s.get('ui.building.link_help'), ...(tile === undefined ? {} : { tile }) });
       }
       return out;
     }
@@ -745,8 +761,8 @@ export class BuildingPanel {
     const material = ctx.registry.table<{ id: string; name: string }>('materials').byIndex(view.material)?.name ?? '';
     const doomed = view.settings['deconstruct'] === true;
     const state = s.get(doomed ? 'ui.building.state.doomed' : view.settings['cold'] !== undefined ? 'ui.building.state.cold' : `ui.building.state.${view.state}`);
-    // A floodgate has no list of modes: whether it is open stands after what it is.
-    const gate = tags.includes('floodgate') && view.state === 'built' ? s.get(`ui.building.state.${reader.mechanismState(this.id)}`) : '';
+    // A floodgate and a drawbridge have no list of modes: whether it is open, or up, stands after what it is.
+    const gate = (tags.includes('floodgate') || tags.includes('bridge')) && view.state === 'built' ? s.get(`ui.building.state.${reader.mechanismState(this.id)}`) : '';
     out.push({ id: 'title', text: name, tone: 'value', icon: buildingIcon(ctx.registry, view.typeId) });
     out.push({ id: 'state', text: [capitalize(material), state, gate].filter((part) => part !== '').join(' · '), tone: view.state === 'built' && !doomed ? 'text' : 'alert' });
     if (view.state === 'ruined') {
@@ -783,6 +799,11 @@ export class BuildingPanel {
       if (trap) {
         const status = this.defense(ctx)?.trapState(this.id) ?? null;
         if (status !== null) out.push({ id: 'trap', text: s.get('ui.building.trap_state', { state: s.get(`ui.building.state.${status}`) }), tone: status === 'armed' ? 'good' : 'alert' });
+        // What it strikes with, and who sits in the cage it has sprung until that is carried off.
+        const arms = (this.defense(ctx)?.trapArms(this.id) ?? []).map((id) => this.heldName(ctx, id)).filter((n) => n !== '');
+        if (arms.length > 0) out.push({ id: 'trap_arms', text: s.get('ui.building.trap_arms', { items: arms.join(', ') }), tone: 'value' });
+        const caught = tags.includes('trap:cage') ? (cagedCreatures(ctx.readers).find((c) => c.tile === view.origin)?.id ?? 0) : 0;
+        if (caught !== 0) out.push({ id: 'caught', text: s.get('ui.building.trap_caught', { who: this.creatureCalled(ctx, caught) }), tone: 'value', run: () => ctx.inspect?.(caught) });
         // 19 § Trap kinds: spikes and a charge wait for their link, and do nothing under a foot.
         if (view.linkedIds.length === 0 && (tags.includes('trap:spike') || tags.includes('trap:blast'))) out.push({ id: 'trap_unlinked', text: s.get('ui.building.trap_unlinked'), tone: 'alert' });
         // 19 § Trap targeting: a ruin's old trap is no one's until a mode is set, and springs on anyone.
@@ -837,6 +858,7 @@ export class BuildingPanel {
           text: `→ ${mech === '' ? this.name(ctx, target) : s.get('ui.building.target', { target: this.name(ctx, target), state: s.get(`ui.building.state.${mech}`) })}`,
           run: () => { if (origin !== undefined) ctx.focusOn(origin); },
           help: s.get('ui.building.target_help'),
+          ...(origin === undefined ? {} : { tile: origin }),
         });
       }
       const does = tags.includes('plate') ? this.plateDoes(ctx, view.linkedIds) : '';
@@ -849,7 +871,7 @@ export class BuildingPanel {
       out.push({ id: 'links', text: s.get('ui.building.linked_from'), tone: 'key' });
       for (const source of view.linkedIds) {
         const origin = reader.get(source)?.origin;
-        out.push({ id: `source:${source}`, text: `← ${this.name(ctx, source)}`, run: () => { if (origin !== undefined) ctx.focusOn(origin); }, help: s.get('ui.building.target_help') });
+        out.push({ id: `source:${source}`, text: `← ${this.name(ctx, source)}`, run: () => { if (origin !== undefined) ctx.focusOn(origin); }, help: s.get('ui.building.target_help'), ...(origin === undefined ? {} : { tile: origin }) });
       }
     }
     if (tags.includes('cage')) {
@@ -1203,6 +1225,7 @@ export function drawBuildingLines(s: Surface, rect: Rect, lines: readonly Buildi
       if (line === chosen) s.invert({ col: from, row, cols: Math.max(n, 1), rows: 1 });
       const run = line.run.bind(line);
       s.hit({ col, row, cols: width, rows: 1 }, () => { cursor.selected = index; run(); });
+      if (line.tile !== undefined) s.place({ col, row, cols: width, rows: 1 }, line.tile);
     }
     if (from !== col && entry.first && line.icon !== undefined) drawIcon(s, col, row, line.icon);
     for (const cell of line.cells ?? []) s.hit({ col: col + cell.from, row, cols: cell.cols, rows: 1 }, () => cell.run());

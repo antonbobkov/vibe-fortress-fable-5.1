@@ -304,7 +304,7 @@ describe('U-06 squads: adding 6 dwarves takes one multi-select (M11)', () => {
     f.click('Dwarf02 Stone');
     f.click('Dwarf04 Stone');
     f.sent.length = 0;
-    f.click('[Enter] choose');
+    f.click('[Enter] remove');
     expect(f.sent).toEqual([{ type: 'SetSquadMembers', squadId: id, members: [f.dwarves[1], f.dwarves[3], f.dwarves[5], f.dwarves[6]] }]);
   });
 

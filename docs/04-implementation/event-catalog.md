@@ -163,6 +163,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ItemMerged` | `id, into, count` | 13 (`items.merge`: stack `id` joined stack `into` and is gone, with no `ItemDestroyed`) | 11, ui |
 | `ArtifactGained` | `itemId, name, how[, byId]` | 13 (`how`: vault, bought, taken, made, regained, found; `byId` the dwarf who took it up) | 15, 24 (legend), ui |
 | `ArtifactLost` | `name, how, itemType, material[, civ, makerId, bearerId]` | 13 (one that was the hall's; `how`: stolen, looted, carried_off, sold, gifted, destroyed, left_abroad) | 15, 24 (legend), ui |
+| `TreasureTaken` | `itemId, byId, items[]` | 13 (§ Value, *Old treasure*: a dwarf takes up the first piece of it; `items` the piece and what lies with it) | ui |
 | `ArtifactBit` | `itemId, dwarfId, name` | 17 (a fortress dwarf took up a blade that bites, once a dwarf) | 13 (`art.bitten`), 15, ui |
 | `BearerSet` | `itemId, dwarfId, prevId[, fell, name, bearer, tile]` | 13 (`dwarfId` 0: nobody now; `fell`, when no order took it: `death` or `dropped`, with its `name`, the last bearer's (`bearer`) and the `tile` it lies on) | ui |
 | `ArtifactTakenUp` | `itemId, dwarfId, name` | 16 (a squad's look at kit takes up a plain artifact, by no order) | ui |

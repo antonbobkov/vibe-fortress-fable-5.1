@@ -258,7 +258,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       }),
       (id) => this.rotRef?.outlook(id, world.calendar.tick) ?? null,
       (id) => this.hauling.haulState(id),
-      { beyond: () => this.hauling.beyondCount(), waitsForRoom: (id) => this.hauling.waitsForRoom(id), wantRoom: () => this.hauling.wantRoom(Math.floor(world.calendar.tick / TICKS_PER_HOUR)) },
+      { beyond: () => this.hauling.beyondCount(), beyondNearest: (to) => this.hauling.beyondNearest(to), waitsForRoom: (id) => this.hauling.waitsForRoom(id), wantRoom: () => this.hauling.wantRoom(Math.floor(world.calendar.tick / TICKS_PER_HOUR)) },
       {
         raisableAt: (id) => raisableAt(core, ctx.registry, world.entities, id),
         raisableBodies: () => raisableBodies(core, ctx.registry, world.entities),
@@ -377,6 +377,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     artifactLine('ArtifactGained', 'note', ['bought', 'found']);
     artifactLine('ArtifactLost', 'alert', ['stolen', 'looted', 'carried_off', 'destroyed', 'left_abroad']);
     artifactLine('ArtifactLost', 'note', ['sold', 'gifted']);
+    ctx.register.announcement('TreasureTaken', { severity: 'alert', stringKey: 'announce.treasure_taken' });
     // 16 § Bearing an artifact: one its bearer no longer holds, by no order; an order is told by the view it was given in.
     ctx.register.announcement('BearerSet', { severity: 'alert', stringKey: 'announce.artifact.fell', keyField: 'fell', oneOf: { field: 'fell', values: ['death', 'dropped'] } });
     // 03 § Blasting, the hazards: water or rain spoiled powder or a keg.

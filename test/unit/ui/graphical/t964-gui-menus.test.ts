@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { Rect } from '@render/cellbuffer';
-import { drawHelpPanel, HelpPanel, helpLines, keySpans } from '@ui/panels/help';
+import { drawHelpPanel, helpLines, helpMouseRows, HelpPanel, keySpans } from '@ui/panels/help';
 import { ConfirmScreen } from '@ui/screens/confirm';
 import { GameMenuScreen, type GameMenuHost } from '@ui/screens/game_menu';
 import { LegendScreen, type LegendRecord } from '@ui/screens/legend';
@@ -389,6 +389,7 @@ describe('T-964 Help', () => {
 
   it('draws the keys a row names as key caps', () => {
     const panel = new HelpPanel(registry, keymap, strings);
+    panel.scroll = helpLines(helpMouseRows(strings, true), rect.cols - 2, strings).length;
     const s = surface(40, 30);
     drawHelpPanel(s, rect, panel);
     const caps = of(s, 'keycap').filter((c) => c.rect.row > 0);

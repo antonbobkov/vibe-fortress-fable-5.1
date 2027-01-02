@@ -12,6 +12,7 @@ import { DAYS_PER_YEAR, PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, TICKS_PER_
 import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { DwarvesReader } from '@systems/dwarves';
+import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { otherBedsFor, type OtherBeds } from '../other-beds';
 import type { JobsReader } from '@systems/jobs';
@@ -22,6 +23,7 @@ import { acceleratorLabel } from '../keymap';
 import { PanelFilter, drawPanelFilter } from './filter';
 import { buildingName, buildingNumber, capitalize, jobBlockText, keepCounts, type JobBlockText, wrapHang, wrapText } from '../messages';
 import { jobWait, toolLines } from '../job-wait';
+import { toolsOut, type ToolOut } from '../tool-out';
 import { byTrouble, jobTrouble, siteOf, type JobPart, type JobTrouble } from '../job-trouble';
 import { inspiredJobText } from '../inspiration';
 import { roomWaitText } from '../room-wait';
@@ -54,6 +56,8 @@ interface Placed {
   readonly job: JobLike;
   readonly trouble: JobTrouble;
   readonly block: JobBlockText | null;
+  /** An open job that has waited a day for a pick or an axe while soldiers hold them all ({@link toolsOut}): that tool. */
+  readonly out?: ToolOut['tool'];
 }
 
 /** What the panel works out from the board, kept while the world's stamp and the filters hold. */
@@ -65,6 +69,8 @@ interface JobsView {
   readonly doing: string;
   /** Who has the picks or the axes while many jobs wait for them ({@link toolLines}). */
   readonly tools: readonly string[];
+  /** The picks or the axes that are all with soldiers while work waits for one ({@link toolsOut}). */
+  readonly out: readonly ToolOut[];
 }
 
 /**
@@ -195,6 +201,18 @@ export class JobsPanel {
     this.resetSelection();
   }
 
+  /** `[g]`: the view goes to the nearest of the things that lie where nobody can go, from the hearth hall; false with none. */
+  goBeyond(ctx: PanelContext): boolean {
+    if (!ctx.readers.has('13')) return false;
+    const { map } = ctx.readers;
+    const hall = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14').hearthHallTiles()[0] : undefined;
+    const items = ctx.readers.of<ItemsReader>('13');
+    const id = items.beyondReachNearest(hall ?? map.index(map.w >> 1, map.h >> 1, 0));
+    if (id === 0) return false;
+    ctx.focusOn(items.tileOf(id));
+    return true;
+  }
+
   cycleState(): void {
     const choices = ['all', 'open', 'claimed', 'blocked'] as const;
     this.state = choices[(choices.indexOf(this.state) + 1) % choices.length] ?? 'all';
@@ -223,10 +241,13 @@ export class JobsPanel {
     const jobs = this.jobs(ctx, all);
     const clock = ctx.noPathClock?.() ?? null;
     const placed = new Map<number, Placed>();
+    const out = toolsOut(ctx, all);
     const parts: Record<JobPart, Placed[]> = { stuck: [], work: [], aside: [] };
     for (const job of jobs) {
       const block = job.state === 'blocked' && job.blockedReason !== null ? jobBlockText(ctx, job) : null;
-      const p: Placed = { job, trouble: jobTrouble(ctx, job, clock, block?.coming === true), block };
+      const tool = out.find((o) => o.jobs.includes(job.id))?.tool;
+      const trouble = jobTrouble(ctx, job, clock, block?.coming === true);
+      const p: Placed = tool === undefined ? { job, trouble, block } : { job, trouble: { ...trouble, part: 'stuck' }, block, out: tool };
       placed.set(job.id, p);
       parts[p.trouble.part].push(p);
     }
@@ -237,7 +258,7 @@ export class JobsPanel {
     const fold = aside.length > 0 && this.filter.value === '';
     if (fold) rows.push({ jobs: aside.map((p) => p.job), part: 'aside', fold: true, key: FOLD_KEY });
     if (!fold || this.asideOpen) rows.push(...this.batches(ctx, 'aside', aside));
-    return { jobs, rows, placed, doing: dwarvesLine(ctx), tools: toolLines(ctx, all) };
+    return { jobs, rows, placed, doing: dwarvesLine(ctx), tools: toolLines(ctx, all, out.map((o) => o.tool)), out };
   }
 
   /** The rows of one part: each batch one row until `Enter` opens it, in the place of its first job. */
@@ -514,6 +535,7 @@ function whoText(ctx: PanelContext, row: JobRow, placed: Placed | undefined): st
   const j = row.jobs[0] as JobLike;
   if (j.workerId !== 0) return ctx.readers.entities.get(j.workerId, C.Creature)?.name ?? '';
   if (placed?.trouble.inTurn === true) return ctx.strings.get('ui.jobs.reason.in_turn');
+  if (placed?.out !== undefined) return ctx.strings.get(`ui.jobs.summary.no_free_${placed.out}`);
   if (placed?.block) return placed.block.short;
   if (j.state === 'open') {
     const since = Math.min(...row.jobs.map((job) => job.createdTick));
@@ -536,7 +558,7 @@ function whoText(ctx: PanelContext, row: JobRow, placed: Placed | undefined): st
  * ("Stuck: 4 no path, 2 missing items · 31 set aside"); "Nothing is stuck" when all that is blocked is
  * set aside, and '' with neither. Last, the goods no dwarf can walk to, for which no job is made (13, `beyondReachCount`).
  */
-export function stuckSummary(ctx: Pick<PanelContext, 'strings'>, stuck: readonly Pick<JobLike, 'blockedReason'>[], aside: number, beyond = 0): string {
+export function stuckSummary(ctx: Pick<PanelContext, 'strings'>, stuck: readonly { readonly blockedReason: string | null }[], aside: number, beyond = 0): string {
   const s = ctx.strings;
   if (stuck.length === 0 && aside === 0) return beyond === 0 ? '' : s.get('ui.jobs.beyond_only', { n: beyond });
   const counts = new Map<string, number>();
@@ -619,7 +641,7 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   const counts = wrapText(strings.get('ui.jobs.counts', { open: c.open, claimed: c.claimed, blocked: c.blocked }), width, 2);
   counts.forEach((line, k) => label(s, rect.col + 1, rect.row + k, line, { fg: t.value, width }));
   // The job list is read once for a world's stamp: every read copies the whole board.
-  const { jobs, rows, placed, doing, tools } = panel.view(ctx);
+  const { jobs, rows, placed, doing, tools, out } = panel.view(ctx);
   // What the hall is doing: its dwarves by what they are at.
   const doingLines = doing === '' ? [] : wrapText(doing, width, 3);
   doingLines.forEach((line, k) => label(s, rect.col + 1, rect.row + counts.length + k, line, { width }));
@@ -637,12 +659,20 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   cycle(filterRow + 1, strings.get('ui.jobs.filter.labor', { key: acceleratorLabel('l', ctx.shiftLetters), labor }), () => panel.cycleLabor(ctx));
   cycle(filterRow + 2, strings.get('ui.jobs.filter.state', { key: acceleratorLabel('s', ctx.shiftLetters), state: strings.get(`ui.jobs.filter.${panel.state}`) }), () => panel.cycleState());
   const troubles = Array.from(placed.values());
-  const stuck = troubles.filter((p) => p.trouble.part === 'stuck').map((p) => p.job);
+  const stuck = troubles.filter((p) => p.trouble.part === 'stuck').map((p) => (p.out === undefined ? p.job : { blockedReason: `no_free_${p.out}` }));
   const summary = stuckSummary(ctx, stuck, troubles.filter((p) => p.trouble.part === 'aside').length,
     ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').beyondReachCount() : 0);
   const summaryLines = summary === '' ? [] : wrapText(summary, width, 3);
+  const lost = ctx.readers.has('13') && ctx.readers.of<ItemsReader>('13').beyondReachCount() > 0;
+  if (lost) s.hit({ col: rect.col + 1, row: filterRow + 3, cols: width, rows: summaryLines.length }, () => panel.goBeyond(ctx));
   summaryLines.forEach((line, k) => label(s, rect.col + 1, filterRow + 3 + k, line, { fg: stuck.length > 0 ? t.alert : t.dim, width }));
   let wantRow = filterRow + 3 + summaryLines.length;
+  // The picks are all with soldiers: nobody digs until the player does something.
+  for (const o of out) {
+    const lines = wrapText(`${o.text} ${elsewhere(strings.get(`ui.jobs.tool_out.todo.${o.tool}`), OWN_LETTERS)}`, width, 5);
+    lines.forEach((line, k) => label(s, rect.col + 1, wantRow + k, line, { fg: t.alert, width }));
+    wantRow += lines.length;
+  }
   // Who has the picks while the digs wait: a click opens the labor manager, where mining is put first.
   for (const text of tools) {
     const lines = wrapText(text, width, 7);

@@ -23,6 +23,9 @@ export const FAR_NODE_LIMIT = 8000;
 /** `22` § Far walks: guides kept for the targets of far walks until the labels change; derived. */
 export const FAR_GUIDES_KEPT = 16;
 
+/** `22` § Connectivity labels, *A way round*: how far from a tile about to be shut the steps round it must meet. */
+export const WAY_ROUND_TILES = 2;
+
 /** `22` § Far walks: how long a mover whose walk failed `too_far` does not search for that place again. */
 export const FAR_RETRY_TICKS = 100;
 

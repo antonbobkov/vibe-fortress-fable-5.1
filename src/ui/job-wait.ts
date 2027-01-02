@@ -9,9 +9,9 @@
  * one who cannot use it now holds it, the job waits for that tool (11 § Assignment: a dwarf without
  * the tool leaves the job to one who carries it). So it does when every one of the rest without the
  * tool leaves the job to its holders (11's `jobs.leavesForTool`) and no holder is free to take it,
- * whatever the holders are doing (at a job, asleep, eating). Of the rest, priority is strict and a job does not age, so a job waits while more
+ * whatever the holders are doing (at a job, asleep, eating). Of the rest, priority is strict, so a job waits while more
  * urgent jobs are open to them, while jobs of its own priority lie nearer them (11 takes the nearest
- * first), or while every one of them is at another job. A free dwarf who has
+ * first) or are hauls that have waited longer, or while every one of them is at another job. A free dwarf who has
  * not taken it is out of reach of it, at a need, or kept from it by something the panel does not see.
  *
  * Presentation only: every function reads, none writes.
@@ -30,7 +30,7 @@ import type { ItemsReader } from '@systems/items';
 import type { Job, JobsReader } from '@systems/jobs';
 import { estDistance } from '@systems/jobs/assign';
 import type { BuildingsReader } from '@systems/buildings';
-import { DIGGING, FACE_STAY_TILES, FAR_FACE_STEPS } from '@systems/jobs/constants';
+import { DIGGING, FACE_STAY_TILES, FAR_FACE_STEPS, HAUL_WAIT_DAYS } from '@systems/jobs/constants';
 import { jobKey } from '@systems/terrain';
 import { JOB_THREAT_FLIGHTS, TOOL_LINE_DAYS, TOOL_LINE_FEW, TOOL_LINE_JOBS } from './constants';
 import { capitalize, freesSoldier, jobBlockText, jobThreatText, listText, nothingToStandOn, noWayText, SURROUND, threatAtText, underWaterText, type MessageEnv } from './messages';
@@ -314,7 +314,10 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
     return { reason: 'ahead', text: s.get('ui.job_wait.ahead', { jobs: count, whom }) };
   }
   const near = nearer(env, job, mine, effective, available);
-  if (near > 0) return { reason: 'nearer', text: s.get(near === 1 ? 'ui.job_wait.nearer.one' : 'ui.job_wait.nearer.many', { n: near, whom }) };
+  if (near > 0) {
+    const days = jobs.waited(job.id) === undefined ? '' : 'haul.';
+    return { reason: 'nearer', text: s.get(`ui.job_wait.nearer.${days}${near === 1 ? 'one' : 'many'}`, { n: near, whom, days: HAUL_WAIT_DAYS }) };
+  }
   // 11 § Blocking and retry: every place to stand for it is under water.
   const wet = underWaterWait(env, job);
   if (wet !== null) return wet;
@@ -344,7 +347,8 @@ export function jobWait(env: MessageEnv, job: Job): JobWait | null {
  * 11 § Assignment sorts the jobs of one priority by distance, so a job waits while jobs of its own
  * effective priority lie nearer the dwarves who could take it: the open jobs of that priority, open
  * to one of them by labor (or for one of them), whose tile is nearer that dwarf than this job's is,
- * by the assignment's own estimate (`estDistance`). A dwarf with no tile counts no job nearer.
+ * by the assignment's own estimate (`estDistance`). A dwarf with no tile counts no job nearer. Among hauls the
+ * one that has waited longer comes first, and only then the nearer (11 § Assignment, *A haul that has waited*).
  */
 function nearer(env: MessageEnv, job: Job, mine: number, effective: (j: Pick<Job, 'priority' | 'type' | 'data'>) => number, available: readonly EntityId[]): number {
   const jobs = env.readers.of<JobsReader>('11');
@@ -360,21 +364,24 @@ function nearer(env: MessageEnv, job: Job, mine: number, effective: (j: Pick<Job
   }
   if (origins.length === 0) return 0;
   let count = 0;
+  const waited = jobs.waited(job.id) ?? 0;
   for (const other of jobs.list('open')) {
     if (other.id === job.id || effective(other) !== mine) continue;
+    const longer = (jobs.waited(other.id) ?? 0) - waited;
+    if (longer < 0) continue;
     const l = jobLabor(env, other);
     if (l === '') continue;
     const only = typeof other.data['assignedWorker'] === 'number' ? other.data['assignedWorker'] : 0;
     const tile = jobTile(env, other);
     if (tile < 0) continue;
     const there = at(tile);
-    if (origins.some((o) => (only === 0 || only === o.id) && jobs.laborEnabled(o.id, l) && estDistance(o.pos, there) < o.far)) count += 1;
+    if (origins.some((o) => (only === 0 || only === o.id) && jobs.laborEnabled(o.id, l) && (longer > 0 || estDistance(o.pos, there) < o.far))) count += 1;
   }
   return count;
 }
 
 /** The item category of a job's tool, as 11 searches for it; absent for no tool or one the panel does not name. */
-const TOOL_CATEGORY: Readonly<Record<string, string>> = { pick: 'tool/pick', axe: 'tool/axe', ranged: 'weapon/ranged', bucket: 'container/bucket' };
+export const TOOL_CATEGORY: Readonly<Record<string, string>> = { pick: 'tool/pick', axe: 'tool/axe', ranged: 'weapon/ranged', bucket: 'container/bucket' };
 
 /** Whether a dwarf holds a tool of that category: its `Worker.toolId` or its weapon slot, in its hands. */
 export function holdsTool(env: Pick<MessageEnv, 'readers'>, items: ItemsReader, id: EntityId, category: string): boolean {
@@ -484,10 +491,10 @@ function toolShort(env: MessageEnv, job: Job, workers: readonly EntityId[], avai
 }
 
 /** The two tools the hall's work stands or falls with, and the labor each is for. */
-const WORK_TOOLS = [['pick', 'mining'], ['axe', 'woodcutting']] as const;
+export const WORK_TOOLS = [['pick', 'mining'], ['axe', 'woodcutting']] as const;
 
 /** Who holds the hall's picks or axes, those out on a raid among them. */
-function holdersOf(env: MessageEnv, category: string): EntityId[] {
+export function holdersOf(env: MessageEnv, category: string): EntityId[] {
   const items = env.readers.of<ItemsReader>('13');
   const here = env.readers.has('10') ? env.readers.of<DwarvesReader>('10').list().filter((id) => holdsTool(env, items, id, category)) : [];
   return [...here, ...awayWith(env, items, category).filter((id) => !here.includes(id))];
@@ -497,9 +504,10 @@ function holdersOf(env: MessageEnv, category: string): EntityId[] {
  * Who has the picks (or the axes) while many jobs that need one have waited for days and some of the
  * tools are at no such job: "160 digs wait. 3 picks: Hrolf Runebrook has one, on duty; 2 are with dwarves
  * at other work (hauling). Put mining first in Labors, or make another pick." No
- * single job's reason says that sum (`panels.md` § Jobs). A holder who digs or rests is at its work.
+ * single job's reason says that sum (`panels.md` § Jobs). A holder who digs or rests is at its work. What
+ * `tool-out.ts` says of a tool (`gone`) is not said again.
  */
-export function toolLines(env: MessageEnv, all: readonly Pick<Job, 'state' | 'tool' | 'createdTick'>[]): string[] {
+export function toolLines(env: MessageEnv, all: readonly Pick<Job, 'state' | 'tool' | 'createdTick'>[], gone: readonly string[] = []): string[] {
   if (!env.readers.has('13') || !env.readers.has('11')) return [];
   const s = env.strings;
   const jobs = env.readers.of<JobsReader>('11');
@@ -507,6 +515,7 @@ export function toolLines(env: MessageEnv, all: readonly Pick<Job, 'state' | 'to
   const name = (id: EntityId): string => env.readers.entities.get(id, C.Creature)?.name ?? '';
   const out: string[] = [];
   for (const [tool, laborId] of WORK_TOOLS) {
+    if (gone.includes(tool)) continue;
     const category = TOOL_CATEGORY[tool] as string;
     const waiting = all.filter((j) => j.tool === tool && (j.state === 'open' || j.state === 'blocked'));
     const old = waiting.filter((j) => j.state === 'open' && env.readers.calendar.tick - j.createdTick >= TOOL_LINE_DAYS * TICKS_PER_DAY);

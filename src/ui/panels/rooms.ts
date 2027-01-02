@@ -336,12 +336,14 @@ export function sketchText(ctx: PanelContext, tool: RoomTool, sketch: RoomSketch
     sketch.beds.length === 0 ? '' : s.get(sketch.beds.length === 1 ? 'ui.room.bed_one' : 'ui.room.bed_two', { bed: typeName(ctx, tool.bed(ctx)) }),
   ].filter((part) => part !== '').join(', ');
   const wet = sketch.digs.filter((i) => site.wet(i)).length;
+  const ice = sketch.digs.filter((i) => !site.wet(i) && besideDeepWater(ctx.readers.map, i, false, false, true)).length;
   const wrong = [
     door === null && tool.side !== 'none' ? s.get('ui.room.no_wall') : '',
     door !== null && !door.way && !door.hung ? s.get('ui.room.no_way') : '',
     sketch.gaps.length === 0 ? '' : s.get('ui.room.gaps', { n: sketch.gaps.length }),
     sketch.left.length === 0 ? '' : s.get('ui.room.left', { n: sketch.left.length }),
     wet === 0 ? '' : s.get('ui.room.wet', { n: wet }),
+    ice === 0 ? '' : s.get('ui.room.ice', { n: ice }),
   ].filter((part) => part !== '');
   return [parts, ...wrong].join(' · ');
 }

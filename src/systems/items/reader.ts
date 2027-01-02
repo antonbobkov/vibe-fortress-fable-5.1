@@ -152,6 +152,8 @@ export interface ItemsReader {
   wantsHaulingCount(): number;
   /** The items of that set that lie where no dwarf can walk, so that no job is made for them (T-1790). */
   beyondReachCount(): number;
+  /** The one of them nearest a tile as the crow flies, or 0. */
+  beyondReachNearest(to: TileIndex): EntityId;
   /** Whether something lies about for want of room on this stockpile: it has no home, and the stockpile takes it (13 § The "wants hauling" set). Presentation only. */
   waitsForRoom(stockpileId: EntityId): boolean;
   /** The things that lie about since every stockpile that takes them is full (`haulState` 'full'), and their top categories, the most first; counted once an hour (T-1864). Presentation only. */
@@ -185,7 +187,7 @@ export function makeReader(
   unburiedDead: (tick: number) => boolean = () => false,
   rotOutlook: (id: EntityId) => RotOutlook | null = () => null,
   haulState: (id: EntityId) => HaulState = () => 'none',
-  hauls: { beyond(): number; waitsForRoom(stockpileId: EntityId): boolean; wantRoom(): RoomWanted } = { beyond: () => 0, waitsForRoom: () => false, wantRoom: () => ({ n: 0, kinds: [], binless: 0 }) },
+  hauls: { beyond(): number; beyondNearest(to: TileIndex): EntityId; waitsForRoom(stockpileId: EntityId): boolean; wantRoom(): RoomWanted } = { beyond: () => 0, beyondNearest: () => 0, waitsForRoom: () => false, wantRoom: () => ({ n: 0, kinds: [], binless: 0 }) },
   bodies: Pick<ItemsReader, 'raisableAt' | 'raisableBodies' | 'bodiesInTheOpen'> = { raisableAt: () => -1, raisableBodies: () => [], bodiesInTheOpen: () => 0 },
   returns: Pick<ItemsReader, 'inGrave' | 'returnable' | 'returnOrdered'> = { inGrave: () => false, returnable: () => false, returnOrdered: () => null },
 ): ItemsReader {
@@ -264,6 +266,7 @@ export function makeReader(
     findSlot: (sp, id) => store.findSlot(sp, id),
     wantsHaulingCount: () => wantsCount(),
     beyondReachCount: () => hauls.beyond(),
+    beyondReachNearest: (to) => hauls.beyondNearest(to),
     waitsForRoom: (id) => hauls.waitsForRoom(id),
     wantRoom: () => hauls.wantRoom(),
     haulState,

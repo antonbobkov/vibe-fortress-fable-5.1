@@ -87,8 +87,11 @@ describe('T-1118 every panel by the mouse alone', () => {
     const f = setup('t1118-help');
     f.screen.openPanel('help');
     f.screen.help.setTab(0);
-    const lines = f.draw();
-    const row = lines.findIndex((l) => /\bs\s+stocks/i.test(l) || l.includes('Stocks'));
+    // The mouse's rows come first, a page of them.
+    let lines = f.draw();
+    const at = (): number => lines.findIndex((l) => /\bs\s+stocks/i.test(l) || l.includes('Stocks'));
+    for (let page = 0; page < 5 && at() < 0; page += 1) { f.screen.help.page(1); lines = f.draw(); }
+    const row = at();
     expect(row).toBeGreaterThan(0);
     const text = lines[row] as string;
     f.screen.pointerDown({ col: text.indexOf('s'), row, button: 0, shift: false, ctrl: false, alt: false, meta: false });

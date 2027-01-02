@@ -23,9 +23,12 @@ import type { BuildingsReader } from '@systems/buildings/reader';
 import type { MaterialsReader } from '@systems/materials';
 import { MATERIALS_CADENCE } from '@systems/materials/constants';
 import { askWayAgain, chebyshevDist, positionOf, type FortressTarget } from './ai';
-import { breakerStanding, PICKLOCK_ROLE, planBreach, RAM_ROLE, SAPPER_ROLE, standing } from './breakers';
+import { breakerStanding, planBreach, standing } from './breakers';
 import {
   ARRIVAL_TICKS,
+  PICKLOCK_ROLE,
+  RAM_ROLE,
+  SAPPER_ROLE,
   WRECK_BAND,
   WRECK_BANDS,
   WRECK_GIVE_UP_TICKS,
@@ -42,7 +45,7 @@ import { siegeTalk } from './siege-talk';
 const KINDS: readonly WreckKind[] = ['building', 'goods', 'crops', 'animal', 'fence'];
 
 /** The roles that go out in a band: fighters, and a crew whose tool is of no use here. Archers and hexers keep the gate in range. */
-const WRECKERS: ReadonlySet<string> = new Set(['warriors', RAM_ROLE, 'ladder']);
+export const WRECKERS: ReadonlySet<string> = new Set(['warriors', RAM_ROLE, 'ladder']);
 
 /** The side of a piece of a field and of a pile of goods, and the most tiles of a piece of fence. */
 const FIELD_SIDE = 3;

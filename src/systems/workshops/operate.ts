@@ -1770,7 +1770,7 @@ export class WorkshopOperator {
       const entry = this.ctx.registry.table<{ id: string; bars?: number }>(tableId).byId(typeId);
       if (entry?.bars !== undefined && entry.bars > 0) return { bars: entry.bars, units: 1 };
     }
-    for (const recipe of Array.from(this.recipes.values()).sort((a, b) => a.id.localeCompare(b.id))) {
+    for (const recipe of Array.from(this.recipes.values()).sort((a, b) => (a.id < b.id ? -1 : 1))) {
       const output = recipe.outputs.find((out) => out.item === typeId || row.tags?.includes(out.item));
       if (output === undefined) continue;
       const barInput = recipe.inputs.find((input) => items.byId(input.match)?.category === 'bar/metal');

@@ -21,7 +21,7 @@ import type { RngStream } from '@core/rng';
 import type { EntityId, Idx, Quality, Tick, TileIndex } from '@core/types';
 import { AvailableUnits, StockCounts, UNRESERVABLE, isAvailable, type Contribution } from './counts';
 import type { ItemFacts } from './facts';
-import { ART_BEARERS_KEPT, CONTAINED_MEMO_KEPT } from './constants';
+import { ART_BEARERS_KEPT, CONTAINED_MEMO_KEPT, TREASURE_MATERIAL, TREASURE_TILES } from './constants';
 import { raiseBody } from './bodies';
 import { ArtifactList } from './artifact-list';
 import { itemEffect } from './item-effects';
@@ -944,14 +944,31 @@ export class ItemCore implements ItemsApi {
   attachToCarrier(itemId: EntityId, carrierId: EntityId): void {
     // A creature with no body carries nothing.
     if (isBodiless(this.entities, carrierId)) return;
+    const ours = this.entities.get(carrierId, C.Creature)?.faction === 'fortress';
+    const treasure = ours ? this.treasureAt(itemId) : [];
     this.detach(itemId, carrierId);
     this.mutate(itemId, { carriedBy: carrierId });
-    if (this.entities.get(carrierId, C.Creature)?.faction === 'fortress') {
+    if (ours) {
       this.recoverLoot(itemId, carrierId);
       this.foundArtifact(itemId, carrierId);
+      if (treasure.length > 0) this.host.emit({ type: 'TreasureTaken', itemId, byId: carrierId, items: treasure });
     }
     this.notify(itemId, 'lifted');
     this.leftBearer(itemId);
+  }
+
+  /** § Value, *Old treasure*: the item and what lies with it, when it is of deepsilver, lies on the ground, was nobody's until now and is no artifact; else []. */
+  private treasureAt(itemId: EntityId): EntityId[] {
+    const { map, facts } = this.host;
+    const deepsilver = facts.registry.table('materials').index(TREASURE_MATERIAL);
+    const old = (id: EntityId): boolean => {
+      const it = this.get(id);
+      return it !== undefined && it.material === deepsilver && it.art === undefined && it.carriedBy === 0 && it.containerId === 0 && (it.flags & ItemFlag.Foreign) !== 0;
+    };
+    if (!old(itemId)) return [];
+    const at = map.unpack(this.tileOf(itemId));
+    const near = (id: EntityId): boolean => { const p = this.entities.get(id, C.Position); return p !== undefined && p.z === at.z && Math.max(Math.abs(p.x - at.x), Math.abs(p.y - at.y)) <= TREASURE_TILES; };
+    return [itemId, ...this.entities.with(C.Item, C.Position).filter((id) => id !== itemId && old(id) && near(id))];
   }
 
   /** 13 § Value: physical recovery includes the contents of a carried container or corpse. */

@@ -1,0 +1,174 @@
+{
+  "03": {
+    "bigDigCounter": 7,
+    "blastCharges": [["TILE", {"charge": "rune", "dir": "e"}]],
+    "blastKegs": [["TILE", "ITEM"]],
+    "boneyards": [["TILE"], ["TILE"], ["TILE"]],
+    "boneyardsEntered": [true, false, true],
+    "charges": [{"tile": "TILE", "kegs": 2, "byId": "DWARF", "material": 3, "litAt": 50}],
+    "craterTiles": [278363, 278457],
+    "fossilFound": true,
+    "greatDigs": [[67, [244862, 244863]]],
+    "misfires": [["TILE", 99]],
+    "pendingTerrain": {"changed": [63920], "discovered": [], "litDirty": [], "opened": []}
+  },
+  "04": {
+    "freezePending": true,
+    "mistTiles": [["TILE", 9]],
+    "outbreaks": [{"tile": "TILE", "last": 40, "told": ["floor"]}]
+  },
+  "05": {
+    "burning": [[272683, {"remainingTicks": 40, "spreadCooldown": 0}]],
+    "colds": [[218110896, {"radius": 8, "tile": 299615}]],
+    "forced": [["TILE", 30]],
+    "iceBuilt": [["TILE", 999]],
+    "iceDayDue": true,
+    "iceMeltedDay": 12,
+    "itemBurn": [[16777837, 20]],
+    "pendingChunks": [1141, 1177, 1213],
+    "pendingIgnite": ["TILE"],
+    "pendingSet": ["TILE"],
+    "smoke": [["TILE", 999]],
+    "warmSprings": [294285, 294286]
+  },
+  "06": {
+    "forced": "rain"
+  },
+  "07": {
+    "pendingGrazed": [92607],
+    "pendingPlotTiles": ["TILE"],
+    "producerDue": true
+  },
+  "08": {
+    "breedingCaps": [[4, 9]],
+    "called": [["ANIMAL", 999]],
+    "calledOut": [16778094],
+    "colonized": [1],
+    "combs": [[83888384, 83887244]],
+    "dailyDue": true,
+    "dams": [70373],
+    "eggs": [[50332368, {"box": 117440870, "laidTick": 51601, "species": 10}]],
+    "errands": [["ANIMAL", {"state": "wander", "homeChunk": 3, "stateUntil": 9, "hungry": false, "lastThinkTick": 8, "arrivedTick": 7}]],
+    "grazeEmitted": [92607],
+    "grazeSkips": [["ANIMAL", "TILE", 9]],
+    "grazedPending": [249564],
+    "heralded": [276000],
+    "herds": [{"how": "run", "species": 4, "until": 999, "members": [["ANIMAL", "TILE"]], "centre": "TILE", "foe": 0, "trodden": []}],
+    "herdsRan": [["elk", 12]],
+    "hives": [83887244, 83887245],
+    "hoards": [["TILE", ["ITEM"]]],
+    "initializedCaverns": [1],
+    "nestBoxes": [117440870],
+    "passages": [{"day": 62, "from": "e", "species": 95}],
+    "pendingTame": [["ANIMAL", "DWARF"]],
+    "pendingTrain": [[16779196, "war"]],
+    "seasonDue": true,
+    "spatOnDay": 12,
+    "starvingSince": [[16778020, 49251]],
+    "worked": [["beaver", 71566]]
+  },
+  "09": {
+    "anybody": ["ANIMAL"],
+    "dailyDue": true,
+    "hunterAssignments": [["DWARF", "ANIMAL"]],
+    "spared": [["ANIMAL", 9]]
+  },
+  "10": {
+    "craterEntered": true,
+    "embers": {"phase": "walk", "carrierId": "DWARF", "walkers": ["DWARF"], "since": 9, "sent": 1},
+    "gaveUp": [["DWARF", "ITEM", 999]],
+    "hungerMaxSince": [[16777292, 98900]],
+    "inspirations": [{"answerBy": 508800, "budget": 3, "design": {"material": "bone", "name": "Steelhelm", "traits": ["old_edge"], "type": "dagger"}, "dwarfId": 16777278, "id": 3, "level": 12, "needs": [{"count": 2, "match": "bone_pile", "material": "bone", "part": "stuff"}], "recipe": "knap_dagger_bone", "skill": "crafting", "state": "offered"}],
+    "reading": {"readerId": "DWARF", "since": 9},
+    "shelterCheckPending": true,
+    "shutOut": ["DWARF"],
+    "thirstMaxSince": [[16777684, 582600]],
+    "tipsyUntil": [[16777282, 292028]],
+    "toldAsleep": ["DWARF"],
+    "wake": [16777466],
+    "whimDue": {"id": "whim_spirits"}
+  },
+  "11": {
+    "assignQueue": [16777286],
+    "deaths": [{"by": 50332340, "faction": "wild", "id": 16777290, "name": "Astrid Salttongue", "since": 82757, "species": 93, "tile": 264204}],
+    "faces": [[16777286, 217866, 18297, [531], false]],
+    "toolAway": [[16777290, 82587]]
+  },
+  "12": {
+    "professionCache": [["DWARF", "miner"]]
+  },
+  "13": {
+    "noHomeReview": {"at": 83892586, "lapStart": 0, "wrapped": false},
+    "pendingDeaths": [{"id": "ANIMAL", "species": 4, "tile": "TILE", "name": "Brindle", "wornItems": []}]
+  },
+  "14": {
+    "alertHandled": "calm",
+    "brokenFurniture": ["ITEM"],
+    "dirtyRooms": [16777383],
+    "lampLight": [{"baseLit": false, "count": 1, "tile": 264520}, {"baseLit": false, "count": 1, "tile": 264521}],
+    "magmaTouched": ["TILE"],
+    "nextHearthId": 218104682,
+    "pendingToggles": [{"atTick": 354415, "id": 251658424, "on": true}],
+    "rackDay": {"notClear": true, "wet": true},
+    "remainsOrders": [419431644],
+    "roomPlans": [{"digs": [234272, 234273], "id": 234272, "pieces": [{"buildingType": "bed", "orientation": 0, "origin": 234272}, {"buildingId": 83886460, "buildingType": "door", "orientation": 1, "origin": 234371}], "priority": 5, "tiles": [234272, 234273], "zoneType": "bedroom"}],
+    "slabNames": [[83886261, 16777290]]
+  },
+  "15": {
+    "dailyStandingDue": true,
+    "dayOffUntil": [[83886315, 66001]],
+    "labStinks": [{"x0": 1, "y0": 2, "x1": 3, "y1": 4, "z": 5, "until": 999}]
+  },
+  "16": {
+    "calls": [[16777337, {"foes": [], "last": 226130, "loud": false, "since": 226090, "who": []}]],
+    "charges": [[285214980, {"at": 267598, "dx": -1, "dy": 1, "run": 2, "since": 425304}]],
+    "guestHeld": [["DWARF", "ANIMAL", 9]],
+    "harmless": [[16777224, 16777298, 41276]],
+    "kitOwed": [83888440],
+    "patrolAt": [["DWARF", 2]],
+    "reequipPhase": 3,
+    "targets": [[16778141, 16777557]],
+    "unreachableSince": [[16777274, 829168]]
+  },
+  "17": {
+    "hospitals": [77],
+    "pendingTreatments": [[83887509, ["suture"]]],
+    "stunnedUntil": [[50332426, 134000], [83886870, 134000]]
+  },
+  "18": {
+    "graves": [{"due": 156877, "grave": 0, "place": "barrow_field:1883", "things": [150995884, 352322265]}],
+    "hollowDoors": [["TILE", "held"]],
+    "hollowWaveIndex": 2,
+    "nextHollowWaveTick": 999,
+    "owed": [{"notBefore": 622800, "place": "goblin_hold:1996", "size": 22}],
+    "revenant": {"felled": 0, "home": 286054, "name": "Frode Silverbrow", "risen": 0, "risenYear": 0, "skullId": 16777388, "state": "rested"},
+    "siegeRest": 13350,
+    "webHeld": {"day": 1026, "ids": [318769772], "told": 1217120}
+  },
+  "19": {
+    "beastGround": [299323, 299324],
+    "chains": [["ITEM", 9]],
+    "plates": [[184550536, {"lastEdgeTick": 288543, "lastState": false}]]
+  },
+  "20": {
+    "furs": {"wildwood": "first"},
+    "heldArtifact": {"wildwood": {"design": {"material": "yew", "name": "Mosseye", "traits": ["through_shot"], "type": "bow"}, "fromTick": 346800, "quality": 4, "road": "trader"}},
+    "session": {"depotId": 83886591, "give": [], "merchantId": 50332236, "take": [], "traderId": 16777328, "woodOffered": [], "woodWarning": false}
+  },
+  "21": {
+    "deferredUntilTick": 303600,
+    "lastSkipWealth": {"need": 9500, "wealth": 9243},
+    "pending": {"guaranteed": false, "ids": [], "nextIndex": 0, "nextSpawnTick": 672020, "planned": [{"parentIndex": -1, "pet": null, "profession": "", "record": {"ageYears": 44, "attributes": {"agi": 42, "cha": 54, "end": 48, "str": 52, "tou": 65, "wil": 50, "wit": 48}, "name": "Brida Runehall", "needs": 30, "personality": ["timid", "greedy", "restless"], "sex": 0, "skills": {}}, "spouseIndex": -1, "tile": 73730}], "waitSince": 672000},
+    "visitors": {"ids": ["ANIMAL"]}
+  },
+  "25": {
+    "bloomAlertsToday": ["TILE"],
+    "firstRunecasterDone": true,
+    "lastMishaps": [[419433425, {"dwarfId": 50331721, "kind": "singed", "tick": 631299}]],
+    "pendingBlooms": [{"tile": "TILE", "at": 9, "casterId": "DWARF", "raw": 3}],
+    "sessionsToday": [["DWARF", 2]]
+  },
+  "27": {
+    "held": [{"gate": 286175, "id": 285213158, "place": "goblin_camp:3298", "since": 607127, "sortieId": 1, "squad": 50335505}]
+  }
+}

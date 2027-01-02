@@ -55,7 +55,7 @@ import { drawMidwinterPage, midwinterLine, midwinterOf } from './units-midwinter
 import { accel, confirmThen, type PanelContext } from './context';
 import { nightsOf, type HarvestView, type MidwinterView } from '@systems/dwarves';
 import { isWeaponSkill, TRIAL_PREFIX } from '@systems/workshops';
-import { allCreatures, creatureFact, creatureGlyph, isWounded, kindCounts, CREATURE_KINDS, type CreatureKind, type CreatureRow } from './units-all';
+import { placeOf, allCreatures, creatureFact, creatureGlyph, isWounded, kindCounts, CREATURE_KINDS, type CreatureKind, type CreatureRow } from './units-all';
 
 type TitleId = (typeof TITLE_IDS)[number];
 
@@ -812,7 +812,7 @@ export class UnitsPanel {
   /** `[c]`: the view goes to the idea's dwarf. */
   private centreOn(ctx: PanelContext, dwarfId: EntityId): void {
     const p = ctx.readers.entities.get(dwarfId, C.Position);
-    if (p !== undefined) ctx.focusOn(ctx.readers.map.index(p.x, p.y, p.z));
+    if (p !== undefined) ctx.focusOn(ctx.readers.map.index(p.x, p.y, p.z), true);
   }
 
   /** The answer to the open page's idea. A yes stays on the page, which counts the days it is held; the others go back to the list. */
@@ -1106,8 +1106,8 @@ function drawAllTab(s: Surface, rect: Rect, panel: UnitsPanel, ctx: PanelContext
   actionRow(s, col, foot + 1, width, [
     [strings.get('ui.units.inspect'), () => ctx.inspect?.(selected)],
     [strings.get('ui.units.center'), () => {
-      const p = selected === 0 ? undefined : ctx.readers.entities.get(selected, C.Position);
-      if (p !== undefined) ctx.focusOn(ctx.readers.map.index(p.x, p.y, p.z));
+      const at = placeOf(ctx.readers, selected);
+      if (at >= 0) ctx.focusOn(at, true);
     }],
   ]);
   actionRow(s, col, foot + 2, width, [
@@ -1345,7 +1345,7 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   captionButtons(s, col, row + 2, strings.get('ui.units.actions2'), [
     cursor === 0 ? null : () => {
       const p = ctx.readers.entities.get(cursor, C.Position);
-      if (p !== undefined) ctx.focusOn(ctx.readers.map.index(p.x, p.y, p.z));
+      if (p !== undefined) ctx.focusOn(ctx.readers.map.index(p.x, p.y, p.z), true);
     },
     () => panel.key(ctx, { key: 'i', repeat: false, shift: false, ctrl: false, alt: false, meta: false }),
   ], { width });

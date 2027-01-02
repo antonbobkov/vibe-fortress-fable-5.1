@@ -35,6 +35,8 @@ import type { ChunkIndex, MovementClass, TileIndex } from './types';
 /** The part of the tile graph connectivity needs. Implemented by `TileGraph` in `pathfinding.ts`. */
 export interface ConnectivityGraph {
   passable(i: TileIndex, cls: MovementClass): boolean;
+  /** No labelled class can enter the tile whatever stands or flows there: rock, a tree, a boulder, or nothing to stand on. */
+  closedToAll(i: TileIndex): boolean;
   /**
    * `22` § Edges: a tile a diagonal step may not cut past (`wall`, `tree`, `boulder`,
    * `fortification`, or a building that blocks the class on its tile with no mover: a locked door,
@@ -226,6 +228,17 @@ export class Connectivity {
     return Math.floor(c / (this.map.chunksPerRow * this.map.chunksPerCol));
   }
 
+  /** No labelled class can enter any tile of the chunk. */
+  private chunkClosed(c: ChunkIndex): boolean {
+    const x0 = this.chunkX0(c);
+    const y0 = this.chunkY0(c);
+    const z = this.chunkZ(c);
+    for (let y = y0; y < Math.min(y0 + SIZE, this.map.h); y += 1) {
+      for (let x = x0; x < Math.min(x0 + SIZE, this.map.w); x += 1) if (!this.graph.closedToAll(this.map.index(x, y, z))) return false;
+    }
+    return true;
+  }
+
   // ---------- per-chunk rebuild ----------
 
   private readonly portalEdge = (to: TileIndex): void => {
@@ -247,13 +260,21 @@ export class Connectivity {
     const local = state.local;
     const pass = this.pass;
     const solid = this.solid;
+    let any = false;
     for (let ly = 0; ly < ph; ly += 1) {
       const row = map.index(x0, y0 + ly, z);
       for (let lx = 0; lx < pw; lx += 1) {
         local[row + lx] = 0;
-        pass[ly * SIZE + lx] = graph.passable(row + lx, cls) ? 1 : 0;
-        solid[ly * SIZE + lx] = graph.cornerBlocks(row + lx, cls) ? 1 : 0;
+        const open = graph.passable(row + lx, cls);
+        pass[ly * SIZE + lx] = open ? 1 : 0;
+        any ||= open;
       }
+    }
+    state.counts[c] = 0;
+    if (!any) return;
+    for (let ly = 0; ly < ph; ly += 1) {
+      const row = map.index(x0, y0 + ly, z);
+      for (let lx = 0; lx < pw; lx += 1) solid[ly * SIZE + lx] = graph.cornerBlocks(row + lx, cls) ? 1 : 0;
     }
     let count = 0;
     const stack = this.stack;
@@ -334,6 +355,7 @@ export class Connectivity {
     const y1 = Math.min(map.h, y0 + SIZE);
     const portals = state.portals[c] as number[];
     portals.length = 0;
+    if (state.counts[c] === 0) return;
     for (let y = y0; y < y1; y += 1) {
       for (let x = x0; x < x1; x += 1) {
         const i = map.index(x, y, z);
@@ -475,10 +497,14 @@ export class Connectivity {
     this.revision += 1;
     this.guides.clear();
     const chunks = this.map.chunkCount;
+    // Nothing but rock, or nothing but air: most of a map, and the same for every class.
+    const closed = Array.from({ length: chunks }, (_, c) => this.chunkClosed(c));
     for (let k = 0; k < this.classes.length; k += 1) {
       const cls = this.classes[k] as MovementClass;
       const state = this.stateOf(cls);
-      for (let c = 0; c < chunks; c += 1) this.rebuildLocal(c, cls, state);
+      state.local.fill(0);
+      state.counts.fill(0);
+      for (let c = 0; c < chunks; c += 1) if (closed[c] !== true) this.rebuildLocal(c, cls, state);
       for (let c = 0; c < chunks; c += 1) this.rebuildPortals(c, cls, state);
       for (let c = 0; c < chunks; c += 1) this.resolveLinks(c, state);
       this.rebuildGlobal(cls);

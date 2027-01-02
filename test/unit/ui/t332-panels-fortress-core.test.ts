@@ -93,7 +93,7 @@ describe('T-332 panels: Build, Zones, Stocks, Units, Jobs and Labors', () => {
     expect(rows[46]).toMatch(/^Material: \[x\] any \(\d+\)$/);
     // The bowyer may be built of blocks (T-549): the line says how it is built, where `[r] rotate` was.
     expect(rows[47]).toBe('Of logs: 2 logs, 200 ticks');
-    expect(rows.slice(48).join(' ')).toMatch(/choose, Enter picks the\s+building to place\./);
+    expect(rows.slice(48).join(' ')).toMatch(/Click the building to place,\s+or ↑↓ and Enter\./);
   });
 
   it('Zones names the selected stockpile, its preset, one ticked category and the keys that change it', () => {
@@ -196,8 +196,8 @@ describe('T-332 panels: Build, Zones, Stocks, Units, Jobs and Labors', () => {
     const listed = rows.slice(1, 36).filter((row) => row !== '');
     expect(listed).toHaveLength(dwarves.length);
     for (const row of listed) expect(row).toMatch(/^\S+ \S\. +■ +■ +■ +■ +■/);
-    expect(rows[37]).toMatch(/click to toggle · shift-click:/);
-    expect(rows[38]).toMatch(/whole column · \[a\] all on\/off/);
+    expect(rows[37]).toMatch(/click a box, or a column head/);
+    expect(rows[38]).toMatch(/for everyone · \[a\] all on\/off/);
     expect(rows[39]).toBe('[Enter] labor manager: all labors');
   });
 

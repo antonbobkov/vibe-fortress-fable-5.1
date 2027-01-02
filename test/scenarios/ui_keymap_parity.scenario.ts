@@ -350,7 +350,9 @@ const scenario: Scenario = {
         screen.openPanel('designate');
         screen.tool.choose('d');
         screen.tool.anchor = { x: 26, y: 26, z: Z };
-        expect(screen.statusRow2()).toContain('1×1');
+        expect(screen.statusRow2()).toContain('click the other corner');
+        screen.tool.end = { x: 27, y: 26, z: Z };
+        expect(screen.statusRow2()).toContain('2×1');
         screen.tool.cancel();
         screen.openPanel(null);
       },

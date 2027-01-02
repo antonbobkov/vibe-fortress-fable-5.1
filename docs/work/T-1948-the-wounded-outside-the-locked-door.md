@@ -20,7 +20,7 @@ A test holds a bleeding soldier at a shut door, a comrade beside him and the foe
 
 ## Progress
 
-**Built** on branch `t-door-and-wounded`: `src/systems/combat/carry-in.ts` (who is brought in, by whom, through which doors), the doors follow it in 14, `src/ui/bleeds-out.ts` the alert; `test/unit/combat/carry-in.test.ts`, `test/unit/ui/bleeds-out.test.ts`.
+**Built**: `src/systems/combat/carry-in.ts` (who is brought in, by whom, through which doors), the doors follow it in 14, `src/ui/bleeds-out.ts` the alert; `test/unit/combat/carry-in.test.ts`, `test/unit/ui/bleeds-out.test.ts`.
 
 **The rule for keeping it**, written on 2027-01-01 before anything was measured. Fights are played again from saves, each by four arms with the same rolls: as before, T-1947 alone, T-1948 alone, both. A fight in which neither rule acts is the same in every arm and counts as no difference. Dead are counted apart for soldiers, other adults and children. Intervals are the middle 95 of 100 of 10,000 draws of whole saves. T-1948 (alone against before, and as part of both against T-1947 alone) stays only if all of these hold, over the saved fights and the forced ones each:
 
@@ -49,4 +49,4 @@ The named saves played on under Hearth cost nobody his life before or after, so 
 
 **The long halls** (run 53207411711, twelve pairs of nine years, both rules together against the code before): no hall fell; 79.6 dwarves at the end against 79.4, +0.2 (-0.8 to +1.0). Dead a hall 19.8 against 13.5, +6.3 (-0.6 to +14.5). Soldiers +0.9 (-2.5 to +4.6), the others +5.4 (+1.0 to +10.6; 151 dead against 86).
 
-The rise in the dead of those who are no soldiers is looked at in [T-1947](T-1947-lock-on-alert-while-foes-walk-in.md). This rule is hardly its cause: it acted eight times in the twelve halls, and the fights show no more dead by it. The halls were not played with this rule alone.
+The halls do not say which of the two rules the rise in the dead who are no soldiers comes from. The fights point to [T-1947](T-1947-lock-on-alert-while-foes-walk-in.md): there this rule alone changes nothing for them, and with T-1947 more of those locked out die. T-1947 is not kept, and this rule goes in alone. It was the second arm of twelve more halls (run 53231595743): all stood, and it acted 17 times. No halls were played with it alone against the code before.

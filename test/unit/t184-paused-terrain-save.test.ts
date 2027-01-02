@@ -5,6 +5,7 @@ import { TileKind } from '@core/map3d';
 import type { TerrainStateV1 } from '@systems/terrain/state';
 import { TestWorld } from '../scenarios/test-world';
 import { prepareBusyFortress } from '../scenarios/core_save_roundtrip.scenario';
+import { expectSameWorld } from '../same-world';
 
 describe('T-184 paused designation save continuation', () => {
   it.each([false, true])(
@@ -29,7 +30,7 @@ describe('T-184 paused designation save continuation', () => {
       for (let n = 0; n < 50; n += 1) {
         w.step(1);
         loaded.step(1);
-        expect(loaded.hash(), `resumed tick ${w.tick}`).toBe(w.hash());
+        expectSameWorld(loaded, w, `resumed tick ${w.tick}`);
       }
     },
   );

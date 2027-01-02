@@ -8,6 +8,7 @@ import { SOCIAL_PER_HOUR } from '@systems/dwarves/needs';
 import type { DwarvesStateV1 } from '@systems/dwarves/state';
 import type { JobSink, JobsReader } from '@systems/jobs';
 import { TestWorld } from '../../scenarios/test-world';
+import { expectSameWorld } from '../../same-world';
 
 const Z = 32;
 
@@ -97,7 +98,7 @@ describe('T-144 wants without errands', () => {
       const before = need(w, id, 'joy');
       w.step(1);
       loaded.step(1);
-      expect(loaded.hash()).toBe(w.hash());
+      expectSameWorld(loaded, w);
       relief = before - need(w, id, 'joy');
     }
     expect(w.events('MealEaten')).toHaveLength(2);
@@ -146,7 +147,7 @@ describe('T-144 wants without errands', () => {
       relief = before - need(w, a, 'social');
       loaded.step(1);
       watch();
-      expect(loaded.hash()).toBe(w.hash());
+      expectSameWorld(loaded, w);
       // The meals are over before the talk is: both stay seated for it.
       if (w.tick <= started + TALK_TICKS) {
         expect(w.game.world.services.movement?.tileOf(a)).toBe(west);

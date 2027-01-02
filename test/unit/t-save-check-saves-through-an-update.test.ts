@@ -58,7 +58,7 @@ describe('a save of a newer version, on a page opened before the update', () => 
     expect(screen()).not.toContain('unreadable');
     expect(screen()).toContain('Oldpage');
     (game.topScreen as LoadScreen).exportSelected();
-    await expect.poll(() => files.map((f) => f.name), { interval: 1 }).toEqual(['oldpage-y1-0.deepholm']);
+    await expect.poll(() => files.map((f) => f.name), { interval: 1 }).toEqual(['oldpage-y1-0-d1.deepholm']);
     expect(files[0]?.blob).toEqual(newer);
   });
 
@@ -103,7 +103,7 @@ describe('a save of a newer version, on a page opened before the update', () => 
     new DataView(blob.buffer, blob.byteOffset).setUint32(4, SAVE_FORMAT_VERSION + 1, true);
     await storage.put('saves', 'manual-1', { ...record, blob: bytesToBase64(blob) });
     await game.exportSave('manual-1');
-    expect(files.map((f) => f.name)).toEqual(['oldpage-y1-0.deepholm']);
+    expect(files.map((f) => f.name)).toEqual(['oldpage-y1-0-d1.deepholm']);
   });
 });
 

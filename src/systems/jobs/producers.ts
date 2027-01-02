@@ -102,6 +102,10 @@ export interface ItemSource {
   reservedFor?(itemId: EntityId): number;
   /** Where an item is (its container's tile when inside one), or -1. */
   tileOf(itemId: EntityId): TileIndex;
+  /** Whether an item lies free: nobody has it, and no job. */
+  free?(itemId: EntityId): boolean;
+  /** The carry weight of an item, its whole stack (13 § Portable value); Infinity for a container that holds something. */
+  loadOf?(itemId: EntityId): number;
   pickUp(itemId: EntityId, workerId: EntityId): void;
   dropAt(itemId: EntityId, tile: TileIndex): void;
   equip(workerId: EntityId, itemId: EntityId): void;

@@ -6,6 +6,7 @@ import { TestWorld } from '../../scenarios/test-world';
 import { roundTrip } from '@app/game-save';
 import { spawnHostileMember } from '@systems/threats/parties';
 import { ENGAGE_IDLE_TICKS } from '@systems/threats/constants';
+import { expectSameWorld } from '../../same-world';
 
 function emptyArcher(distance: number, ammo = 0) {
   const w = new TestWorld({ world: 'flat-test', embark: 'none', seed: 'engage-empty-launcher' });
@@ -93,7 +94,7 @@ describe('T-M8-06 engage: closing, attack priority and unreachable targets', () 
     for (let tick = 80; tick < TARGET_LOSE_TICKS; tick += 1) {
       w.step(1);
       loaded.step(1);
-      expect(loaded.hash()).toBe(w.hash());
+      expectSameWorld(loaded, w);
     }
     expect(combat.targetOf(attacker)).toBe(target);
     w.step(1);

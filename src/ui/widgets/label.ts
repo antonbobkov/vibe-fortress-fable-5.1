@@ -5,6 +5,7 @@
  * (24 § Graphical interface › Marks).
  */
 
+import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
 import type { KeyContext } from '../keymap';
 import type { Surface } from '../surface';
@@ -214,6 +215,34 @@ export function keyCells(s: Surface, text: string, options: LabelOptions = {}): 
   return now
     .map((cell, i) => ({ key: written.slice((was[i] as { from: number }).from + 1, (was[i] as { close: number }).close).join(''), from: cell.from, cols: cell.close - cell.from + 1 }))
     .filter((cell) => cell.from + cell.cols <= room);
+}
+
+/** A key cap as drawn: its key, its cells and the words between it and the cap before it (the words before the first). */
+export interface DrawnCap { readonly key: string; readonly rect: Rect; readonly before: string }
+
+/** The key caps over an area in reading order; none in glyph mode, which draws none. */
+export function capsIn(s: Surface, area: Rect): DrawnCap[] {
+  const out: DrawnCap[] = [];
+  let words = '';
+  const read = (from: number, to: number, row: number): string => {
+    let text = '';
+    for (let c = from; c < to; c += 1) text += s.glyphs.char(s.cells.get(c, row).glyph);
+    return text;
+  };
+  for (let row = area.row; row < area.row + area.rows; row += 1) {
+    const caps = s.marks.filter((m) => m.kind === 'keycap' && m.rect.row === row && m.rect.col >= area.col && m.rect.col < area.col + area.cols)
+      .map((m) => m.rect).sort((a, b) => a.col - b.col);
+    let at = area.col;
+    for (const rect of caps) {
+      if (rect.col < at) continue;
+      words += read(at, rect.col, row);
+      out.push({ key: read(rect.col + 1, rect.col + rect.cols - 1, row), rect, before: words.replace(/[\s│]+/g, ' ') });
+      words = '';
+      at = rect.col + rect.cols;
+    }
+    words += `${read(at, area.col + area.cols, row)} `;
+  }
+  return out;
 }
 
 /**

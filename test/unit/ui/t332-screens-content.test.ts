@@ -76,7 +76,7 @@ describe('T-332 screens: what each outside screen says', () => {
     // Some ratings, the trait, who comes and the neighbours are below the fold of this 32-row window: the panel scrolls.
     expect(panel[27]).toMatch(/▼$/);
     expect(panel[28]).toBe('[f] filter  [?] legend');
-    expect(panel[29]).toBe('[Enter] Embark here');
+    expect(panel[29]).toBe('[Enter] Embark here  [Esc] Back');
   });
 
   it('the Dwarves tab lists the seven dwarves with the cursor on the first, and details that dwarf: name, age, attributes, traits and skills', () => {

@@ -5,6 +5,7 @@
 
 import { createStorage } from '@platform/storage';
 import { domCanvasFactory, type CanvasLike } from '@platform/canvas';
+import { isMac } from '@platform/browser';
 import { InputSource, swallowedByDefault, type EventTargetLike } from '@platform/input';
 import { prefersReducedMotion } from '@platform/motion';
 import { firstContent } from '@content/first';
@@ -80,6 +81,7 @@ export async function launch(): Promise<void> {
   }, {
     toLocal: (x, y) => { const rect = canvas.getBoundingClientRect(); return { x: x - rect.left, y: y - rect.top }; },
     swallow: (key) => swallowedByDefault(key) || ((key.ctrl || /^F\d{1,2}$/.test(key.key)) && front.keymap.binds(key)),
+    mac: isMac(),
   });
   input.attach();
   canvas.addEventListener('contextmenu', (event) => event.preventDefault());

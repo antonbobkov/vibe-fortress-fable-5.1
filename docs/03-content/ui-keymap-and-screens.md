@@ -618,6 +618,7 @@ Over the fortress; `ui-screens/menus-and-world.md` § A tale. The arrows move th
 | `End` | all of the selected goods |
 | `=` | quantity |
 | `a` | all of the selected goods, or none when all are chosen |
+| `o` | all of our goods that the hall can spare, or none when they are chosen |
 | `m` | send goods to the depot (the trade waits hidden) |
 
 ### Game menu
@@ -753,7 +754,7 @@ The mouse is not rebindable; § Mouse lists its gestures.
 
 | Gesture | With no tool | With a tool |
 |---|---|---|
-| Left click | open what the map shows there (24 § Inspection): a trade depot's panel, else a creature's view, else the panel of a door, hatch, lever, plate, floodgate, trap or workshop, else a loose item's view, else the tile list for a crowd, else a building's panel, else a zone's inspector, else the tile list; a second click on an open creature or item lists its tile; in a creature's or an item's view, a click on a name opens what it names; in graphics mode, on the minimap: centre the view on the tile (held and dragged, the view follows the pointer over it), and on the level gauge's ▲, ▼ or track: a level up or down (24 § Graphical interface) | a designation tool: the first corner of its box, then the opposite corner, which designates (the box may span the levels between) / a zone: one tile / place building; the minimap and the level gauge as with no tool |
+| Left click | open what the map shows there (24 § Inspection): a trade depot's panel, else a creature's view, else the panel of a door, hatch, lever, plate, floodgate, trap or workshop, else a loose item's view, else the tile list for a crowd, else a building's panel, else a zone's inspector, else the tile list; a second click on an open creature or item lists its tile; in a creature's or an item's view, a click on a name opens what it names; in graphics mode, on the minimap: centre the view on the tile (held and dragged, the view follows the pointer over it), and on the level gauge's ▲, ▼ or track: a level up or down (24 § Graphical interface); on a number's `[-]` or `[+]`: a step, and held down it goes on by itself | a designation tool: the first corner of its box, then the opposite corner, which designates (the box may span the levels between) / a zone: one tile / place building (a workshop leaves the hand then, `Shift` + click keeps it); the minimap and the level gauge as with no tool |
 | Left drag | select a rectangle (then `Delete`, `[f]` forbid, `[d]` dump, `[t]` move to depot); in graphics mode it pans, and `Shift` + left drag selects | designate a box on one level / draw zone rectangle |
 | Right click | the tile list: everything the map shows on the tile | cancel the tool |
 | Wheel | z-level on the map: up goes down a level and down goes up a level, or the other way round with Settings' `Wheel up goes` (§ Settings); over the sidebar, scrolls the list under the pointer three rows a notch and never changes the level | same |
@@ -765,7 +766,9 @@ The mouse is not rebindable; § Mouse lists its gestures.
 | Double-click a unit or job row | a unit: inspect it, as `Enter` does; a job: center the map on it | same |
 | Click a log entry | choose it and centre the map on its place, marked; on the chosen entry, go there as `Enter` does: its tile list (T-679) | same |
 
-Each entry of the hotkey strip on status row 2 and each field of status row 1 is a button (fortress-screen wireframe, Status rows), the strip's last entry `[≡] more` opens the list of every panel, a row of Help's Fortress panels keys presses its key, in graphics mode the camera bar's buttons turn and zoom the view as `Ctrl+←`, `Ctrl+→`, `Ctrl+↓` and `Ctrl+↑` do, `[x]` on a panel's title row closes the panel, and a press on a list's scrollbar track or thumb jumps the list there: with the button held, the list follows the pointer's row (the scroll is proportional to the row within the track, and the selection stays inside the window), wherever the pointer goes, until the button is released. The map is not touched by the drag.
+On a Mac `Cmd` is `Ctrl` too, `Ctrl` + click is a right click, and a pinch zooms (24 § Input model).
+
+Each entry of the hotkey strip on status row 2 and each field of status row 1 is a button (fortress-screen wireframe, Status rows); a strip entry opens the panel it names even while the open panel has the letter for itself (§ Panels), the strip's last entry `[≡] more` opens the list of every panel, a row of Help's Fortress panels keys presses its key, in graphics mode the camera bar's buttons turn and zoom the view as `Ctrl+←`, `Ctrl+→`, `Ctrl+↓` and `Ctrl+↑` do, `[x]` on a panel's title row closes the panel, and a press on a list's scrollbar track or thumb jumps the list there: with the button held, the list follows the pointer's row (the scroll is proportional to the row within the track, and the selection stays inside the window), wherever the pointer goes, until the button is released. The map is not touched by the drag.
 
 ## Overlays
 
@@ -939,8 +942,9 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.unburied.few_order` | "{n\|dead dwarf waits\|dead wait} for burial, only {free\|coffin is\|coffins are} free and none in stock: [o] order {more} more." |
 | `announce.unburied.placed` | "{n\|dead dwarf waits\|dead wait} for burial: {placed\|coffin is\|coffins are} placed and not built yet." |
 | `announce.unburied.ordered` | "{n\|dead dwarf waits\|dead wait} for burial: {ordered\|coffin is\|coffins are} on order. Build [b > Furniture] sets each in a tomb when it is made." |
-| `announce.unburied.tomb_full` | "{n\|dead dwarf waits\|dead wait} for burial: {tomb} is full. Zone another tomb [z]." |
-| `announce.unburied.tombs_full` | "{n\|dead dwarf waits\|dead wait} for burial: every tomb is full. Zone another tomb [z]." |
+| `announce.unburied.tomb_full` | "{n\|dead dwarf waits\|dead wait} for burial: {tomb} is full. Zone another tomb [z], or place a coffin yourself [b]." |
+| `announce.unburied.tombs_full` | "{n\|dead dwarf waits\|dead wait} for burial: every tomb is full. Zone another tomb [z], or place a coffin yourself [b]." |
+| `announce.unburied.hearth` | "{n\|dead dwarf waits\|dead wait} for burial. Nobody goes to them under the Hearth alert: they are buried after it, [m] [1]." |
 | `announce.unburied.unreachable` | "{n\|dead dwarf waits\|dead wait} for burial: {who} {far\|!lies\|!lie} where no one can reach ({x},{y},z{z})." |
 | `announce.unburied.unreachable_slab` | "{n\|dead dwarf waits\|dead wait} for burial: {who} {far\|!lies\|!lie} where no one can reach ({x},{y},z{z}); a memorial slab [b > Furniture] can stand in for a grave." |
 | `announce.unburied.who_more` | "{name} and {more} more" |
@@ -1188,6 +1192,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_retire` | "Retire {fortress}? The hall will be recorded in the Legends. Saves made before now can still be loaded." | No |
 | `c_abandon` | "Abandon {fortress} and choose a new site on this world? The hall will be recorded in the Legends. Saves made before now can still be loaded." | No |
 | `c_quickload` | "Load the quick save? Unsaved progress will be lost." | No |
+| `c_load` | "Load this save? Unsaved progress since {time} will be lost." | No |
 | `c_inspiration_no` | "Tell {dwarf} no? {name} will not be made, and it takes a while to have another idea." | No |
 | `c_remove_zone_crops` | "This plot has {n} growing crops. Remove it?" | No |
 | `c_remove_stockpile_items` | "This stockpile holds {n} items. They will stay where they are. Remove it?" | No |

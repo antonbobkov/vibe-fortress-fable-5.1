@@ -33,7 +33,7 @@ import { cageArtifacts, creatureInCage } from '../full-cages';
 import { creatureNameOf } from '../creature-name';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { AnimalsReader } from '@systems/animals';
-import { LOOSE_FOOD_NOTE_MIN, ROT_ALERT_DAYS, STOCKS_PLAIN_QUALITY, STOCKS_USE_ROWS } from '../constants';
+import { LOOSE_FOOD_NOTE_MIN, ROT_ALERT_DAYS, STOCKS_PLAIN_QUALITY, STOCKS_USE_ROWS, STOCKS_USE_ROWS_MAX } from '../constants';
 
 interface NodeTotals {
   count: number;
@@ -882,7 +882,11 @@ export function drawStocksPanel(s: Surface, whole: Rect, panel: StocksPanel, ctx
   const wealth = wealthLines(ctx, rect.cols - 2);
   const rot = panel.rotLine(ctx);
   const rotRows = rot.text === '' ? [''] : wrapHang(rot.text, rect.cols - 2, 2);
-  const height = Math.max(1, rect.rows - 3 - rotRows.length - wealth.length - STOCKS_USE_ROWS);
+  // 13's available count, beside the stock: what of the row a build or an order can have now, and why not the rest.
+  const use = panel.useLine(ctx);
+  const useRows = use.text === '' ? [] : wrapHang(use.text, rect.cols - 2, 2);
+  const useHigh = Math.max(STOCKS_USE_ROWS, Math.min(useRows.length, STOCKS_USE_ROWS_MAX));
+  const height = Math.max(1, rect.rows - 3 - rotRows.length - wealth.length - useHigh);
   const state = panel.filter.value === '' ? panel.tree : { ...panel.tree, expanded: new Set<string>() };
   if (panel.filter.value !== '') {
     // A filter opens the rows down to the rows of like stacks; one of those opens when the player opens it.
@@ -929,11 +933,8 @@ export function drawStocksPanel(s: Surface, whole: Rect, panel: StocksPanel, ctx
     label(s, rect.col + 1, row, line, { fg: rot.alert ? t.alert : t.dim, width: rect.cols - 2 });
     row += 1;
   }
-  // 13's available count, beside the stock: what of the row a build or an order can have now, and why not the rest.
-  const use = panel.useLine(ctx);
-  const useRows = use.text === '' ? [] : wrapHang(use.text, rect.cols - 2, 2);
-  for (let k = 0; k < STOCKS_USE_ROWS; k += 1) {
-    const last = k === STOCKS_USE_ROWS - 1;
+  for (let k = 0; k < useHigh; k += 1) {
+    const last = k === useHigh - 1;
     const text = last ? useRows.slice(k).map((part, n) => (n === 0 ? part : part.trim())).join(' ') : useRows[k] ?? '';
     // A longer line ends its last row with `»`, the rest of it in the tooltip.
     label(s, rect.col + 1, row, text, { fg: use.alert ? t.alert : t.dim, width: rect.cols - 2, keys: false });

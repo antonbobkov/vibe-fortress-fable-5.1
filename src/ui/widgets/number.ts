@@ -39,13 +39,13 @@ export function numberField(
   };
   let c = col;
   const minus = canDown ? label(s, c, row, '[-]') : dim(c, '-');
-  if (canDown) s.hit({ col: c, row, cols: 3, rows: 1 }, () => onChange(-1));
+  if (canDown) s.step({ col: c, row, cols: 3, rows: 1 }, `${col}:${row}:down`, () => onChange(-1));
   c += minus + 1;
   const text = String(value);
   const width = Math.max(options.width ?? text.length, text.length);
   c += s.text(c + width - text.length, row, text, options.fg ?? t.value) + (width - text.length) + 1;
   const plus = canUp ? label(s, c, row, '[+]') : dim(c, '+');
-  if (canUp) s.hit({ col: c, row, cols: 3, rows: 1 }, () => onChange(1));
+  if (canUp) s.step({ col: c, row, cols: 3, rows: 1 }, `${col}:${row}:up`, () => onChange(1));
   c += plus;
   return c - col;
 }

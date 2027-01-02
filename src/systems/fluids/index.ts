@@ -13,6 +13,7 @@ import { C } from '@core/components';
 import type { TileIndex } from '@core/types';
 import { FLUID_TICK_CADENCE_WATER } from '@core/constants';
 import type { BuildingsReader } from '@systems/buildings/reader';
+import { shutsWay } from '@systems/buildings/shuts-way';
 import { killCreature } from '@systems/health/tick';
 import { makeReader, type FluidsReader } from './reader';
 import { FluidSim } from './step';
@@ -115,6 +116,7 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
       creaturesAt: (i) => readers.entities.at(i).filter((id) => world.entities.kind(id) === 'creature' && !isBodiless(world.entities, id)),
       movementClassOf: (id) => (world.entities.get(id, C.Motion)?.movementClass ?? 'walker') as MovementClass,
       walkable: (i, cls) => readers.map.isWalkable(i, cls),
+      shutsWay: (tiles) => shutsWay(readers, tiles),
       movement: () => world.services.movement,
     });
     freezer.scan();

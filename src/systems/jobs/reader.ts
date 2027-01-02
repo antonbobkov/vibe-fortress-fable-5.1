@@ -17,7 +17,7 @@ export interface JobCounts {
 }
 
 export interface JobsReader {
-  list(state?: JobState): Job[];
+  list(state?: JobState, producer?: string): Job[];
   get(id: number): Job | undefined;
   /** The job with that id, or undefined, not copied: read only, and only within the call that asked (13's sweep of its reservations each items tick). */
   peek(id: number): Readonly<Job> | undefined;
@@ -43,6 +43,8 @@ export interface JobsReader {
    * none or no such job (T-1477: the Jobs line's "nothing to stand on beside it").
    */
   standTiles(id: number): TileIndex[];
+  /** How many times `HAUL_WAIT_DAYS` a haul has waited (§ Assignment, *A haul that has waited*); undefined for a job whose wait does not count. */
+  waited(id: number): number | undefined;
   /**
    * Those of `tiles` that a worker with the job type's labor can come to stand beside, for a job still to be made
    * (§ Blocked jobs' `unreachable`, asked beforehand: labels and forbidden pockets only, no path search).
@@ -128,10 +130,10 @@ export function makeReader(board: JobBoard): JobsReader {
   const laborIdx = (labor: string | number): number => (typeof labor === 'number' ? labor : board.laborOf(labor));
   const claimedStates: readonly JobState[] = ['claimed', 'fetching', 'travelling', 'working', 'completing'];
   return {
-    list: (state) =>
+    list: (state, producer) =>
       board.ids
         .map((id) => board.jobs.get(id) as Job)
-        .filter((j) => state === undefined || j.state === state)
+        .filter((j) => (state === undefined || j.state === state) && (producer === undefined || j.producer === producer))
         .map((j) => copy(j) as Job),
     get: (id) => copy(board.jobs.get(id)),
     peek: (id) => board.jobs.get(id),
@@ -159,6 +161,10 @@ export function makeReader(board: JobBoard): JobsReader {
     underWater: (id) => {
       const job = board.jobs.get(id);
       return job === undefined ? null : board.underWater(job);
+    },
+    waited: (id) => {
+      const job = board.jobs.get(id);
+      return job === undefined || !board.haulAges(job) ? undefined : board.haulWaited(job);
     },
     standTiles: (id) => {
       const job = board.jobs.get(id);

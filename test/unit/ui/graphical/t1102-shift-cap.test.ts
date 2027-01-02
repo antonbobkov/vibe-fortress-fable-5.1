@@ -132,10 +132,10 @@ describe('T-1102 graphics mode says nothing of S-', () => {
     }
   });
 
-  it('Help\'s Keys tab starts with the note in glyph mode only', () => {
+  it('Help\'s Keys tab has the note over the keys in glyph mode only', () => {
     const help = new HelpPanel(registry, keymap, strings);
     const char = (g: number): string => glyphs.char(g);
-    expect(help.rows(char, false)[0]?.text).toBe(note);
+    expect(help.rows(char, false).find((row) => row.category !== 'mouse')?.text).toBe(note);
     expect(help.rows(char, true).some((row) => row.text === note)).toBe(false);
   });
 });
