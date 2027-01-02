@@ -88,6 +88,7 @@ Tests of ten minutes or more locally always run here; five to ten minutes by jud
    gh workflow run measure.yml --ref <branch> -f suite=three_years_main          # the long economy run
    gh workflow run measure.yml --ref <branch> -f suite=scenario -f scenario=defence_year
    gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/<arena>.test.ts -f perf_env="<ARENA_FLAG>=1 <OUT>=out/arena.jsonl"   # an arena or a probe
+   gh workflow run measure.yml --ref <branch> -f suite=long_session -f cases='["LONG=play LONG_HOURS=5 …"]'   # the built game in a browser for hours (`process/testing-strategy.md` § The long session)
    gh workflow run measure.yml --ref <branch> -f suite=cases -f file=test/perf/<probe>.test.ts -f cases='["KEY=a","KEY=b"]' -f max_parallel=4   # one perf file once a case, a job each; a sweep takes max_parallel too
    ```
 
