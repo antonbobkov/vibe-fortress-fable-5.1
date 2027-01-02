@@ -16,7 +16,7 @@ import type { ItemsReader } from '@systems/items/reader';
 import { estDistance } from '@systems/jobs/assign';
 import { RESERVE_KEEP_TICKS } from '@systems/jobs/constants';
 import { FRACTURE_PERCENT } from '@systems/combat/constants';
-import { HEAL_BASE_TICKS, LAY_DOWN_CLEAR_TILES, LIGHT_MAX, MEET_HALFWAY_TILES, MEET_MEDIC_TILES, PAIN_DISCHARGE, SERIOUS_MAX } from './constants';
+import { BLOOD_DEATH_PERCENT, HEAL_BASE_TICKS, HEALTH_TICKS, LAY_DOWN_CLEAR_TILES, LIGHT_MAX, MEET_HALFWAY_TILES, MEET_MEDIC_TILES, PAIN_DISCHARGE, SERIOUS_MAX } from './constants';
 
 /**
  * A cut, puncture or serious or grievous burn left uncovered: not cleaned, sutured or bandaged; it can
@@ -120,7 +120,7 @@ export function medicNear(readers: ReaderSetLike, id: EntityId): boolean {
 }
 
 /** Whether a foe that is awake and neither hidden nor caged can walk to a creature from within `THREAT_RADIUS` on its level. */
-function foeClose(readers: ReaderSetLike, id: EntityId): boolean {
+export function foeClose(readers: ReaderSetLike, id: EntityId): boolean {
   const { entities, map, spatial } = readers;
   const p = entities.get(id, C.Position);
   if (p === undefined || !readers.has('16')) return false;
@@ -176,6 +176,15 @@ export function limbless(body: Body | undefined): boolean {
 /** Whether a wound of a body bleeds until it is bandaged: a light one closes by itself. */
 export function bleedsOn(body: Body | undefined): boolean {
   return body?.parts.some((p) => p.wounds.some((w) => w.bleed > 0 && !w.bandaged && w.severity !== 'light')) === true;
+}
+
+/** How many ticks a creature lives with its wounds as they bleed now; Infinity when none that must be bandaged bleeds. */
+export function ticksToBleedOut({ entities }: Pick<ReaderSetLike, 'entities'>, id: EntityId): number {
+  const body = entities.get(id, C.Body);
+  const open = body?.parts.flatMap((p) => p.wounds.filter((w) => w.bleed > 0 && !w.bandaged)) ?? [];
+  if (body === undefined || !open.some((w) => w.severity !== 'light')) return Infinity;
+  const left = body.blood - Math.floor((body.maxBlood * BLOOD_DEATH_PERCENT) / 100);
+  return Math.max(0, Math.ceil(left / open.reduce((n, w) => n + w.bleed, 0))) * HEALTH_TICKS;
 }
 
 /** 18 § Cavern monsters, Keep out, *The wounded* (T-1815): the dwarf beside a wounded one who holds its wound with nothing to bind it with; 0 for none. */

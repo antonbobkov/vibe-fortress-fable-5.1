@@ -24,6 +24,7 @@ import { artifactEffects, itemEffect, kindPercent } from '@systems/items/item-ef
 import type { ItemArtEffect } from '@systems/items/artifacts';
 import { applyEnchantOnHit } from '@systems/magic/cast';
 import { effectSum, itemEnchantEffects } from '@systems/magic/enchant';
+import { leftFight } from './called-back';
 import type { ChargeTrait } from './charge';
 import {
   BLUNT_THROUGH_PERCENT,
@@ -195,7 +196,7 @@ export function isAsleep(entities: EntityStore, map: Map3D, id: EntityId): boole
 export function isFleeing(entities: EntityStore, id: EntityId, tick: number): boolean {
   if (effectValue(entities, id, 'flee', tick) > 0) return true;
   const brain = entities.get(id, C.Brain);
-  if (brain?.behavior === 'flee') return true;
+  if (brain?.behavior === 'flee' || (brain?.behavior === 'patient' && leftFight(entities, id))) return true;
   const wild = entities.get(id, C.Wild);
   if (wild?.state === 'flee') return true;
   return false;

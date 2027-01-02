@@ -27,7 +27,7 @@ import { atArmsLength } from '@core/pathfinding';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { HealthReader } from '@systems/health/reader';
 import { WayRoundFoe } from './foe-ground';
-import { awaitsBandage, bedridden, bleedsOn, roofTile } from '@systems/health/wounds';
+import { awaitsBandage, bedridden, bleedsOn, foeClose, roofTile } from '@systems/health/wounds';
 import type { JobsReader } from '@systems/jobs';
 import { PATIENT_SUMMON_PRIORITY } from '@systems/jobs/constants';
 import type { CombatReader } from '@systems/combat/reader';
@@ -38,6 +38,7 @@ import { cavernOver } from '@systems/terrain/api';
 import { HARMLESS_FIGHT_TICKS, PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { foeAtBay } from '@systems/combat/at-bay';
 import { fleeSource, stepFled } from '@systems/combat/fled';
+import { leftFight, wayBack } from '@systems/combat/called-back';
 import { standsBy } from '@systems/combat/stand-by';
 import { hasShotToHand, hostileReaches, soldierReaches, walksTo } from '@systems/combat/threats';
 
@@ -548,7 +549,8 @@ function canWorkNow(ctx: TickContext, id: EntityId): boolean {
 
 /** 18 § Cavern monsters, Keep out: where a patient on its feet goes: its bed, or, while every way up from a cavern that is kept out of leads past a beast, nowhere. Looked at as {@link upCall} is. */
 function patientGoal(ctx: TickContext, id: EntityId, b: Brain): TileIndex {
-  const bed = patientBedTile(ctx, id);
+  const back = leftFight(ctx.world.entities, id) && foeClose(ctx.readers, id) ? wayBack(ctx.readers, id) : -1;
+  const bed = back >= 0 ? back : patientBedTile(ctx, id);
   const shut = keptOutOf(ctx, id);
   const at = ctx.world.services.movement?.tileOf(id) ?? -1;
   if (shut === null || at < 0 || bed < 0 || !shut(at) || shut(bed)) return bed;
@@ -1010,6 +1012,16 @@ export function calledUp(ctx: TickContext, id: EntityId): boolean {
 
 export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): void {
   if (b.targetTile < 0) b.targetTile = ctx.world.services.movement?.tileOf(id) ?? -1;
+  if (leftFight(ctx.world.entities, id)) {
+    // 16 § Squads, called back: he goes to be bandaged, whoever is after him.
+    host.release?.(id);
+    host.setCombatTarget(id, 0);
+    if (host.hasJobs && jobIdOf(ctx, id) !== 0) ctx.jobs.interrupt(id, true);
+    b.targetTile = patientGoal(ctx, id, b);
+    b.behavior = 'patient';
+    b.activity = patientActivity(ctx, id, b.targetTile);
+    return;
+  }
   const civ = !ctx.readers.has('16') || !ctx.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(id);
   // A dwarf off duty stands no watch (T-1176).
   if (civ) {
@@ -1715,6 +1727,14 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
   if (fleeFire(host, ctx, id, b)) { write(ctx, id, b); return; }
   if (fleeBlast(host, ctx, id, b)) { write(ctx, id, b); return; }
   if (fleeDread(host, ctx, id, b)) { write(ctx, id, b); return; }
+  // 16 § Squads, called back: he turns from his foe at once.
+  if (b.behavior !== 'patient' && leftFight(ctx.world.entities, id)) {
+    host.activities.cancel(ctx, id);
+    movement?.stopWalking(id);
+    select(host, ctx, id, b);
+    write(ctx, id, b);
+    return;
+  }
   // 16 § Squads, up for a raid: the alarm wakes who sleeps, and who was kept up chooses afresh when it is over.
   const heard = b.raid;
   const asks = raidAsks(ctx, id);

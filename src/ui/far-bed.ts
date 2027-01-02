@@ -10,7 +10,7 @@ import type { GameEvent } from '@core/events';
 import type { ReaderSet } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
-import { BLOOD_DEATH_PERCENT, HEALTH_TICKS } from '@systems/health/constants';
+import { ticksToBleedOut } from '@systems/health/wounds';
 import { TILES_AN_HOUR } from './job-wait';
 import { zoneName } from './messages';
 import type { Strings } from './strings';
@@ -20,15 +20,6 @@ const TOLD = 'far_bed:';
 const FAR_BED_STEPS = 40;
 
 const tooFar = (steps: number, ticks: number): boolean => steps >= FAR_BED_STEPS && (steps * TICKS_PER_HOUR) / TILES_AN_HOUR > ticks;
-
-/** How many ticks a creature lives with its wounds as they bleed now; Infinity when none that must be bandaged bleeds. */
-export function ticksToBleedOut(readers: ReaderSet, id: EntityId): number {
-  const body = readers.entities.get(id, C.Body);
-  const open = body?.parts.flatMap((p) => p.wounds.filter((w) => w.bleed > 0 && !w.bandaged)) ?? [];
-  if (body === undefined || !open.some((w) => w.severity !== 'light')) return Infinity;
-  const left = body.blood - Math.floor((body.maxBlood * BLOOD_DEATH_PERCENT) / 100);
-  return Math.max(0, Math.ceil(left / open.reduce((n, w) => n + w.bleed, 0))) * HEALTH_TICKS;
-}
 
 /** A place to be brought to: how many steps off, its level and its hospital. */
 interface Care { readonly steps: number; readonly z: number; readonly zone: EntityId }

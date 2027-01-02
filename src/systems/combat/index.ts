@@ -41,6 +41,7 @@ import { NOBODY, type ToComrade } from './to-comrade';
 import { insideCall, stepFoesInside, type FoesInside } from './foe-inside';
 import { beastHelp, stepBeastAid } from './beast-aid';
 import { bearsIn } from './carry-in';
+import { hearCall } from './called-back';
 import { onTheHunt } from './gather';
 import { calledFor, NO_CALLS, squadCall, stepSquadCalls, type SquadCall, type SquadCalls } from './squad-call';
 import { raidCall, stepRaidWatch, type RaidWatch } from './raid-watch';
@@ -1198,7 +1199,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       return setSquadLeader(ctx.world.entities, cmd);
     }
     if (cmd.type === 'SetSquadMode') {
-      return setSquadMode(ctx.world.entities, cmd, this.alertState);
+      return this.heard(ctx, cmd, setSquadMode(ctx.world.entities, cmd, this.alertState));
     }
     if (cmd.type === 'SetSquadEquipment') {
       const res = setSquadEquipment(ctx.world.entities, cmd, ctx.registry);
@@ -1208,7 +1209,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       return res;
     }
     if (cmd.type === 'SetSquadStation') {
-      return setSquadStation(ctx.world.map, ctx.readers.pathing, ctx.world.entities, cmd);
+      return this.heard(ctx, cmd, setSquadStation(ctx.world.map, ctx.readers.pathing, ctx.world.entities, cmd));
     }
     if (cmd.type === 'SetSquadPatrol') {
       return setSquadPatrol(ctx.world.map, ctx.readers.pathing, ctx.world.entities, cmd);
@@ -1227,19 +1228,26 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       // § Squads, standing by the wounded: the player's new order comes first.
       const squad = ctx.world.entities.get(cmd['squadId'] as EntityId, C.Squad);
       if (res.ok && squad?.standBy !== undefined) squad.standBy = { ...squad.standBy, over: true };
-      return res;
+      return this.heard(ctx, cmd, res);
     }
     if (cmd.type === 'RenameSquad') {
       return renameSquad(ctx.world.entities, cmd);
     }
     if (cmd.type === 'SetSquadStance') {
-      return setSquadStance(ctx.world.entities, cmd);
+      return this.heard(ctx, cmd, setSquadStance(ctx.world.entities, cmd));
     }
     if (cmd.type === 'SetBearer') {
       return setBearer(ctx, cmd);
     }
 
     return reject('not_found');
+  }
+
+  /** § Squads, called back: what a command that was taken says to a squad that fights. */
+  private heard(ctx: TickContext, cmd: Command, res: CommandResult): CommandResult {
+    const squad = res.ok ? ctx.world.entities.get(cmd['squadId'] as EntityId, C.Squad) : undefined;
+    if (squad !== undefined) hearCall(ctx.world.entities, squad, cmd, this.targets, ctx.tick);
+    return res;
   }
 
   private membersOf(ctx: TickContext, cmd: Command): readonly EntityId[] {

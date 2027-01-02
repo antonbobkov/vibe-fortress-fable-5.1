@@ -12,7 +12,7 @@ import { broughtIn } from '@systems/health/wounds';
 import type { Job, JobsReader } from '@systems/jobs';
 import { LET_GO_TICKS_PER_TILE } from '@systems/jobs/constants';
 import { careKeptTold } from './care-kept';
-import { ticksToBleedOut } from './far-bed';
+import { ticksToBleedOut } from '@systems/health/wounds';
 import type { MessageEnv } from './messages';
 import { shutBeforeHome } from './shut-out';
 
