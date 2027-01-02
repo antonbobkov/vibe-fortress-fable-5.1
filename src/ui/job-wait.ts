@@ -381,7 +381,7 @@ function nearer(env: MessageEnv, job: Job, mine: number, effective: (j: Pick<Job
 }
 
 /** The item category of a job's tool, as 11 searches for it; absent for no tool or one the panel does not name. */
-const TOOL_CATEGORY: Readonly<Record<string, string>> = { pick: 'tool/pick', axe: 'tool/axe', ranged: 'weapon/ranged', bucket: 'container/bucket' };
+export const TOOL_CATEGORY: Readonly<Record<string, string>> = { pick: 'tool/pick', axe: 'tool/axe', ranged: 'weapon/ranged', bucket: 'container/bucket' };
 
 /** Whether a dwarf holds a tool of that category: its `Worker.toolId` or its weapon slot, in its hands. */
 export function holdsTool(env: Pick<MessageEnv, 'readers'>, items: ItemsReader, id: EntityId, category: string): boolean {
@@ -491,10 +491,10 @@ function toolShort(env: MessageEnv, job: Job, workers: readonly EntityId[], avai
 }
 
 /** The two tools the hall's work stands or falls with, and the labor each is for. */
-const WORK_TOOLS = [['pick', 'mining'], ['axe', 'woodcutting']] as const;
+export const WORK_TOOLS = [['pick', 'mining'], ['axe', 'woodcutting']] as const;
 
 /** Who holds the hall's picks or axes, those out on a raid among them. */
-function holdersOf(env: MessageEnv, category: string): EntityId[] {
+export function holdersOf(env: MessageEnv, category: string): EntityId[] {
   const items = env.readers.of<ItemsReader>('13');
   const here = env.readers.has('10') ? env.readers.of<DwarvesReader>('10').list().filter((id) => holdsTool(env, items, id, category)) : [];
   return [...here, ...awayWith(env, items, category).filter((id) => !here.includes(id))];
@@ -504,9 +504,10 @@ function holdersOf(env: MessageEnv, category: string): EntityId[] {
  * Who has the picks (or the axes) while many jobs that need one have waited for days and some of the
  * tools are at no such job: "160 digs wait. 3 picks: Hrolf Runebrook has one, on duty; 2 are with dwarves
  * at other work (hauling). Put mining first in Labors, or make another pick." No
- * single job's reason says that sum (`panels.md` § Jobs). A holder who digs or rests is at its work.
+ * single job's reason says that sum (`panels.md` § Jobs). A holder who digs or rests is at its work. What
+ * `tool-out.ts` says of a tool (`gone`) is not said again.
  */
-export function toolLines(env: MessageEnv, all: readonly Pick<Job, 'state' | 'tool' | 'createdTick'>[]): string[] {
+export function toolLines(env: MessageEnv, all: readonly Pick<Job, 'state' | 'tool' | 'createdTick'>[], gone: readonly string[] = []): string[] {
   if (!env.readers.has('13') || !env.readers.has('11')) return [];
   const s = env.strings;
   const jobs = env.readers.of<JobsReader>('11');
@@ -514,6 +515,7 @@ export function toolLines(env: MessageEnv, all: readonly Pick<Job, 'state' | 'to
   const name = (id: EntityId): string => env.readers.entities.get(id, C.Creature)?.name ?? '';
   const out: string[] = [];
   for (const [tool, laborId] of WORK_TOOLS) {
+    if (gone.includes(tool)) continue;
     const category = TOOL_CATEGORY[tool] as string;
     const waiting = all.filter((j) => j.tool === tool && (j.state === 'open' || j.state === 'blocked'));
     const old = waiting.filter((j) => j.state === 'open' && env.readers.calendar.tick - j.createdTick >= TOOL_LINE_DAYS * TICKS_PER_DAY);

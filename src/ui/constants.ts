@@ -800,6 +800,8 @@ export const HERD_NEWS_SIZE = 20;
 /** The line that says who has the picks or the axes (`panels.md` § Jobs): this many jobs that need one have been open for this many days (*unmeasured*). */
 export const TOOL_LINE_JOBS = 10;
 export const TOOL_LINE_DAYS = 2;
+/** The log says that all the picks or the axes are with soldiers once that has lasted this many days, once a season (24 § Announcements and the log; *unmeasured*). */
+export const TOOL_OUT_DAYS = 3;
 /** The squad page says when a member keeps one of the hall's last this many picks or axes (*unmeasured*). */
 export const TOOL_LINE_FEW = 3;
 
