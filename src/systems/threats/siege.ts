@@ -46,6 +46,7 @@ import {
   LADDER_RAISE_TICKS,
 } from './constants';
 import { countCasualty } from './morale';
+import { hasWayOut } from './shut-in';
 
 export const LADDER_ROLE = 'ladder';
 export const ENGINE_ROLE = 'engine';
@@ -164,7 +165,12 @@ function ensureLadders(P: Party, ctx: TickContext): void {
 function planLadder(P: Party, plan: BreachPlan, pos: TileIndex, ctx: TickContext): Omit<BreachPlan, 'plannedTick' | 'working'> | null {
   const others = laddersOf(P).filter((p) => p !== plan && p.targetId !== 0 && p.ladder !== 'dropped' && p.ladder !== 'broken');
   const free = (face: TileIndex, stand: TileIndex): boolean => others.every((p) => p.tile !== face && p.stands[0] !== stand);
-  const faces = (apart: boolean): BreachFaces => ({ walls: true, door: () => false, standFor: (face, stand) => (!apart || free(face, stand)) && ladderLanding(face, stand, ctx) >= 0 });
+  const over = laddersOf(P).filter((p) => p !== plan && (p.ladder === 'up' || cameOver(p, ctx)));
+  const lands = (face: TileIndex, stand: TileIndex): boolean => {
+    const landing = ladderLanding(face, stand, ctx);
+    return landing >= 0 && !over.some((p) => leadsBack(stand, landing, p, ctx));
+  };
+  const faces = (apart: boolean): BreachFaces => ({ walls: true, door: () => false, standFor: (face, stand) => (!apart || free(face, stand)) && lands(face, stand) });
   return (others.length > 0 ? planBreach(P, pos, 'walker', faces(true), ctx) : null) ?? planBreach(P, pos, 'walker', faces(false), ctx);
 }
 
@@ -259,6 +265,16 @@ function cameOver(plan: BreachPlan, ctx: TickContext): boolean {
   return (plan.ladder === 'down' || plan.ladder === 'broken' || plan.ladder === 'dropped') && (plan.over === true || (plan.pushes ?? 0) > 0) && ladderHolds(plan, ctx);
 }
 
+/**
+ * A ladder from `foot` to `landing` leads back to where the party climbed `other` from. With both up a siege went in over
+ * the one and out over the other for eighty days, each leader over the wall making for the hearth anew.
+ */
+function leadsBack(foot: TileIndex, landing: TileIndex, other: BreachPlan, ctx: TickContext): boolean {
+  const label = (t: TileIndex | undefined): number => (t === undefined || t < 0 ? 0 : ctx.readers.pathing.labelOf(t, 'walker'));
+  const from = label(other.stands[0]);
+  return from !== 0 && from === label(landing) && label(other.landing) === label(foot);
+}
+
 /** The region a member would come down in if it climbed back over the wall it came by, or 0 with no such way (§ Party AI, Shut in). */
 export function wayBackOver(m: EntityId, P: Party, pos: TileIndex, ctx: TickContext): number {
   if (P.breach === undefined || !climbs(m, ctx)) return 0;
@@ -278,7 +294,7 @@ export function ladderClimb(m: EntityId, H: Hostile, P: Party, pos: TileIndex, c
   if (P.breach === undefined) return false;
   const back = P.state === 'retreat' || H.behaviorState === 'flee';
   const ladders = laddersOf(P).filter((p) => p.ladder === 'up' || (back && cameOver(p, ctx)));
-  if (ladders.length === 0 || !climbs(m, ctx)) return false;
+  if (ladders.length === 0 || !climbs(m, ctx) || (back && hasWayOut(m, ctx))) return false;
   const pathing = ctx.readers.pathing;
   const entities = ctx.world.entities;
   const mine = pathing.labelOf(pos, 'walker');
@@ -288,6 +304,8 @@ export function ladderClimb(m: EntityId, H: Hostile, P: Party, pos: TileIndex, c
     const foot = plan.stands[0];
     const landing = plan.landing ?? -1;
     if (foot === undefined || landing < 0) continue;
+    // Of two that lead in a ring (a gate opened since, or a save from before), only the first is climbed.
+    if (!back && ladders.slice(0, ladders.indexOf(plan)).some((p) => leadsBack(foot, landing, p, ctx))) continue;
     const footLabel = pathing.labelOf(foot, 'walker');
     const landLabel = pathing.labelOf(landing, 'walker');
     if (footLabel === landLabel) continue;
