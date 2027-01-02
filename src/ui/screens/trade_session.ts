@@ -111,6 +111,8 @@ export class TradeSessionScreen implements Screen {
    */
   private columns: { merchant?: GoodsColumn; fortress?: GoodsColumn } = {};
   private spareMemo: SpareOfOurs | null = null;
+  /** The marks of ours came from `[o]`, which one click makes: what they give away for nothing is asked for. */
+  private byAll = false;
   private scrub: { id: EntityId; side: 'merchant' | 'fortress'; col: number; quantity: number } | null = null;
   /** §4.2: why the last `Enter` or `[g]` sent nothing, shown on the verdict line until the next change. */
   notice: string | null = null;
@@ -329,8 +331,18 @@ export class TradeSessionScreen implements Screen {
     // 13 § Artifacts: one that would go, sold or given, is asked for by its name first; a "no" changes nothing.
     const words = { readers: this.host.readers, registry: this.host.registry, strings: this.strings };
     const artifacts = artifactsAmong(this.host.readers, give.map((g) => g.itemId)).map((id) => artifactWords(words, id));
-    if (artifacts.length === 0 || this.host.confirm === undefined) { this.send(give, take); return; }
-    this.host.confirm('c_trade_artifact', { artifact: artifacts.length === 1 ? artifacts[0] as string : listText(this.strings, artifacts, 'and') }, (yes) => { if (yes) this.send(give, take); });
+    const ask = artifacts.length > 0 ? { id: 'c_trade_artifact', params: { artifact: artifacts.length === 1 ? artifacts[0] as string : listText(this.strings, artifacts, 'and') } } : this.lossAsked();
+    if (ask === null || this.host.confirm === undefined) { this.send(give, take); return; }
+    this.host.confirm(ask.id, ask.params, (yes) => { if (yes) this.send(give, take); });
+  }
+
+  /** 20 § The session, All of ours: the question before goods that `[o]` marked go for nothing, or for much less than they are worth. */
+  private lossAsked(): { readonly id: string; readonly params: Readonly<Record<string, string | number>> } | null {
+    if (!this.byAll) return null;
+    const totals = this.totals();
+    if (![...this.take.values()].some((n) => n > 0)) return { id: 'c_gift_all', params: { value: Math.round(totals.give) } };
+    const over = this.overpaid(totals);
+    return over === 0 ? null : { id: 'c_trade_overpaid', params: { n: over } };
   }
 
   private send(give: { itemId: EntityId; count: number }[], take: { itemId: EntityId; count: number }[]): void {
@@ -344,6 +356,7 @@ export class TradeSessionScreen implements Screen {
     if (session !== null && session.give.length === 0 && session.take.length === 0) {
       this.take.clear();
       this.give.clear();
+      this.byAll = false;
     }
   }
 
@@ -414,6 +427,7 @@ export class TradeSessionScreen implements Screen {
     const { units, kept } = this.spare();
     this.side = 'fortress';
     this.notice = null;
+    this.byAll = !clear;
     if (clear) { this.give.clear(); return; }
     for (const [id, n] of units) this.give.set(id, Math.max(n, this.give.get(id) ?? 0));
     const list = kept.map((why) => this.strings.get(`ui.trade.kept.${why}`)).join(', ');
@@ -712,10 +726,17 @@ export class TradeSessionScreen implements Screen {
     if (!taking && !giving) return { text: this.strings.get('ui.trade.verdict.empty'), tone: 'dim' };
     if (!taking) return { text: this.strings.get('ui.trade.verdict.gift', { n: Math.round(totals.give) }), tone: 'good' };
     if (totals.shortfall > 0) return { text: this.strings.get('ui.trade.verdict.short', { n: totals.shortfall }), tone: 'bad' };
-    const over = totals.give - totals.required;
-    const cheapest = Math.min(...this.goods('fortress').filter((row) => this.quantity('fortress', row.id) > 0).map((row) => row.value / row.count));
-    if (over >= 1 && cheapest <= over) return { text: this.strings.get('ui.trade.verdict.overpaid', { n: Math.floor(over) }), tone: 'good' };
+    const over = this.overpaid(totals);
+    if (over > 0) return { text: this.strings.get('ui.trade.verdict.overpaid', { n: over }), tone: 'good' };
     return { text: this.strings.get('ui.trade.verdict.fair'), tone: 'good' };
+  }
+
+  /** How much more than they ask an offer that is enough gives, while some of our goods could stay; else 0. */
+  private overpaid(totals: TradeTotals): number {
+    const over = totals.give - totals.required;
+    if (totals.shortfall > 0 || over < 1) return 0;
+    const cheapest = Math.min(...this.goods('fortress').filter((row) => this.quantity('fortress', row.id) > 0).map((row) => row.value / row.count));
+    return cheapest <= over ? Math.floor(over) : 0;
   }
 
   /**

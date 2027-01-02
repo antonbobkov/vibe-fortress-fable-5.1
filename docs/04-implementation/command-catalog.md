@@ -25,7 +25,7 @@ Every command, its fields, its owning system, its validation and the events its 
 | `SetBreedingCap` | `species, cap` | 08 | 0–100 | — |
 | `ReleaseCaged` | `cageId` | 08 | cage occupied, not a caravan's (`not_found`) | `CreatureCaged`-reverse via 19 `ReleaseCage` |
 | `SetHuntable` | `species, on[, anybody]` | 09 | known wild species (`not_found` for unknown species); boolean `on`, and `anybody` when given | — |
-| `SetLabor` | `dwarfId, labor, on` | 11 | adult (children: `child_labor`); `hauling` cannot be turned off for children | `JobUnblocked` retries |
+| `SetLabor` | `dwarfId, labor, on[, left]` | 11 | adult (children: `child_labor`); `hauling` cannot be turned off for children | `JobUnblocked` retries |
 | `SetLaborPriority` | `labor, priority` | 11 | 1–9 | — |
 | `CancelJob` | `jobId` | 11 | job exists and is cancellable (not `completing`) | `JobCancelled` |
 | `SetJobPriority` | `jobId, priority` | 11 | job open, blocked or claimed | — |

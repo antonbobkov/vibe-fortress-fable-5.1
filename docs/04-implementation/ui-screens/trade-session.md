@@ -67,6 +67,8 @@ Rules of the display:
 - what an order, a planned building, a dwarf's idea, a wish of the Thane or a ransom waits for (`what we still need`), by the count that the depot's offers keep (`panels.md` § Depot);
 - what the visitors take offence at (`what they dislike`).
 
+Goods that `[o]` marked are not given for nothing by one more click: a gift of them asks first (`c_gift_all`), and so does an offer that pays more than they ask while some of our goods could stay (`c_trade_overpaid`). What is marked by hand alone goes without a question, an artifact apart.
+
 What is forbidden or ill-omened cannot be marked, and its row says so. Of goods that count toward one need the dearest are marked first, and part of a stack where a part can be spared; a container goes whole or not at all.
 
 The prices and valuations end under the last letter of their heading, so that the figures stand under each other by their units. At 80 columns each heading remains within its own goods column, with a blank cell before the next column. When the right heading's full label does not fit it says "their value"; an abbreviated or clipped heading registers a tooltip containing the full heading and "their valuation". Reduce spacing and then labels to preserve every number. A compact title reserves the trading skill and reputation at the right and clips the broker caption with a full-title tooltip; compact totals keep all three amounts and the margin visible, with the full valuation explanation in a tooltip. Wider screens retain the full labels where they fit.

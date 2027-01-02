@@ -92,7 +92,7 @@ describe('a hatch that locks on the alert, in words', () => {
     f.alarm();
     const squad = combat.squads()[0]!;
     expect(heldBack(f.w.readers, f.w.game.registry, f.dwarves[0]!, crab)).toEqual({ by: 'door', door: f.lid });
-    expect(killHeldText(f.ctx, squad, f.dwarves, crab)).toBe('The Hearthguard cannot reach the cave crab: the east hatch (oak) is locked until the alert is Calm [m] [1].');
+    expect(killHeldText(f.ctx, squad, f.dwarves, crab)).toBe('The Hearthguard cannot reach the cave crab: the east hatch (oak) is locked until the alert is Calm [1].');
     expect(f.w.game.world.applyCommand({ type: 'SetSquadStation', squadId, tile: f.cellar() }).ok).toBe(true);
     expect(stationReach(f.ctx, combat.squads()[0]!)).toBe('locked');
   });

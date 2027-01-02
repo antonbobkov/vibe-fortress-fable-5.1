@@ -2178,7 +2178,7 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
       const name = strings.get(maintain ? 'ui.orders.keep' : 'ui.orders.count');
       if (dead === 0) {
         const n = label(s, col, row + 2, `${name} `, { width });
-        const used = numberField(s, col + n, row + 2, maintain ? order.threshold : order.remaining, (delta) => panel.adjust(ctx, delta), { min: ORDER_COUNT_MIN, max: ORDER_COUNT_MAX });
+        const used = numberField(s, col + n, row + 2, maintain ? order.threshold : order.remaining, (delta) => panel.adjust(ctx, delta), { min: ORDER_COUNT_MIN, max: ORDER_COUNT_MAX, id: `order:${String(orderKeys(panel.entries(ctx))[panel.list.selected])}` });
         // `[+/-]` is a button too: its `+` adds one and the rest takes one, ten with a shift-click, as the keys with `Shift`.
         const step = (sign: number) => (): void => panel.adjust(ctx, sign * (ctx.shiftClick() ? ORDER_COUNT_BIG_STEP : 1));
         const help = strings.get('ui.orders.count_help');

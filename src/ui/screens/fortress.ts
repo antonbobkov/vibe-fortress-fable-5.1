@@ -2948,6 +2948,7 @@ export class FortressScreen implements Screen {
     // A pick that waits for the map (a station, a patrol point, a kill or follow order) ends with the military panel.
     if (id !== 'military') this.military.cancel();
     if (id !== 'animals') this.animals.capEditor = null;
+    if (id !== 'labors' || this.ui.panel !== 'labors' || !this.ui.sidebar) this.labors.rounds.clear();
     if (id !== 'designate') this.tool.cancel();
     if (id !== 'build') this.build.cancel();
     if (id !== 'zones') this.zones.cancel();

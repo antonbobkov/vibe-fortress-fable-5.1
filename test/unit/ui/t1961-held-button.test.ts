@@ -107,6 +107,40 @@ function atDepot(civ: Civ, day = 0, seed = 't1961-trade') {
 }
 
 describe('T-1961 all of ours', () => {
+  it('what it marked is not given away by one more click: a gift and a dear price ask, and marks by hand do not', () => {
+    const { w, put, screen, click } = atDepot('hillfolk');
+    const goods = [put('figurine', 'granite', 5), put('cut_gem', 'quartz', 4)];
+    const asked: { id: string; yes: (answer: boolean) => void }[] = [];
+    const sent: string[] = [];
+    const host = (screen as unknown as { host: { submit: (c: { type: string }) => void; confirm?: unknown } }).host;
+    host.submit = (c) => { sent.push(c.type); };
+    host.confirm = (id: string, _params: unknown, yes: (answer: boolean) => void) => { asked.push({ id, yes }); };
+    click('all of ours');
+    screen.key(press('g'));
+    expect(asked.map((a) => a.id)).toEqual(['c_gift_all']);
+    expect(sent).toEqual([]);
+    asked[0]!.yes(false);
+    expect(screen.quantity('fortress', goods[0]!)).toBe(5);
+    expect(sent).toEqual([]);
+    // For one small thing of theirs it asks as well.
+    const theirs = (screen as unknown as { goods(side: string): { id: EntityId; value: number; count: number }[] }).goods('merchant').slice().sort((a, b) => a.value / a.count - b.value / b.count)[0]!;
+    screen.setQuantity('merchant', theirs.id, 1);
+    screen.key(press('Enter'));
+    expect(asked.map((a) => a.id)).toEqual(['c_gift_all', 'c_trade_overpaid']);
+    asked[1]!.yes(true);
+    expect(sent).toEqual(['TradeOffer']);
+    // By hand as ever.
+    screen.take.clear();
+    screen.give.clear();
+    click('all of ours');
+    click('none of ours');
+    screen.setQuantity('fortress', goods[0]!, 5);
+    screen.key(press('g'));
+    expect(asked).toHaveLength(2);
+    expect(sent).toEqual(['TradeOffer', 'TradeOffer']);
+    void w;
+  });
+
   it('one click marks every good at the depot, and another takes the marks off', () => {
     const { put, screen, click, draw } = atDepot('hillfolk');
     const goods = [put('figurine', 'granite', 5), put('amulet', 'andesite', 3), put('cut_gem', 'quartz', 4)];

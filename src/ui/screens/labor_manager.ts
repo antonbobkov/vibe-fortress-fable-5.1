@@ -20,7 +20,6 @@
 import type { Command } from '@core/commands';
 import { PRIORITY_MAX, PRIORITY_MIN } from '@core/constants';
 import type { ReaderSet } from '@core/readers';
-import { C } from '@core/components';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import type { KeyPress } from '@platform/input';
@@ -38,6 +37,7 @@ import {
   LABOR_NAME_COLS_MIN,
   LABOR_TEMPLATES,
 } from '../constants';
+import { ColumnRounds, headTip, leftAlone, type ColumnCell } from '../labor-round';
 import type { PanelContext } from '../panels/context';
 import { nameOf, professionOf } from '../panels/units';
 import { cellIcon, cellPortrait, graphics, rowMark, scrollMark } from '../panels/gfx';
@@ -132,6 +132,7 @@ export class LaborManagerScreen implements Screen {
   notice: string | null = null;
   /** The cursor keeps its dwarf while others die, leave or arrive: time runs on under the screen. */
   private readonly hold = new CursorHold<EntityId>();
+  private readonly rounds = new ColumnRounds();
   private readonly pending = new Map<string, { on: boolean; tick: number }>();
   private readonly pendingPriority = new Map<string, { value: number; tick: number }>();
   private pointer: { col: number; row: number } | null = null;
@@ -282,7 +283,7 @@ export class LaborManagerScreen implements Screen {
       for (const labor of labors) {
         const on = want(labor);
         // A trade left to better hands (11 § Labors) is sent though it is off: said by hand it stays off.
-        if (this.enabled(dwarf, labor) === on && (on || !this.leftAlone(dwarf, labor))) continue;
+        if (this.enabled(dwarf, labor) === on && (on || !leftAlone(this.host.readers, this.host.registry, dwarf, labor))) continue;
         const command: Command = { type: 'SetLabor', dwarfId: dwarf, labor, on };
         this.pending.set(`${dwarf}:${labor}`, { on, tick });
         this.host.submit(command);
@@ -298,23 +299,37 @@ export class LaborManagerScreen implements Screen {
     return sent;
   }
 
-  private leftAlone(dwarf: EntityId, labor: string): boolean {
-    return this.host.readers.entities.get(dwarf, C.Labors)?.left?.includes(this.host.registry.table('labors').index(labor)) === true;
-  }
-
   /** `Enter` or a click: the cell of `dwarf`, and the same value for every marked dwarf when it is marked. */
   toggleCell(dwarf: EntityId, labor: string): Command[] {
     const on = !this.enabled(dwarf, labor);
     return this.apply(this.targets(dwarf), [labor], () => on);
   }
 
-  /** `[c]` or a click on a head: the column for the marked dwarves, or for everyone. */
-  toggleColumn(labor: string): Command[] {
+  /** Whom a column's head is for: the marked dwarves, or everyone. */
+  private columnTargets(): readonly EntityId[] {
     const dwarves = this.dwarves();
-    const targets = this.marks.size > 0 ? this.marks.list(dwarves) : dwarves;
-    const adults = targets.filter((d) => !this.isChild(d));
-    const on = !adults.every((d) => this.enabled(d, labor));
-    return this.apply(targets, [labor], () => on);
+    return this.marks.size > 0 ? this.marks.list(dwarves) : dwarves;
+  }
+
+  private whom(): string { return this.marks.list(this.dwarves()).join(' '); }
+
+  private column(labor: string): ColumnCell[] {
+    return this.columnTargets().filter((d) => !this.isChild(d)).map((id) => ({ id, on: this.enabled(id, labor), left: leftAlone(this.host.readers, this.host.registry, id, labor) }));
+  }
+
+  /** `[c]` or a click on a head: the column on, off, and as it was (`labor-round.ts`), for the marked dwarves or for everyone. */
+  toggleColumn(labor: string): Command[] {
+    const tick = this.host.readers.calendar.tick;
+    const cells = this.column(labor);
+    if (cells.length === 0) return this.apply(this.columnTargets(), [labor], () => false);
+    const { step, commands } = this.rounds.click(labor, cells, tick, this.whom());
+    if (step !== 'back') return this.apply(this.columnTargets(), [labor], () => step === 'on');
+    for (const command of commands) {
+      this.pending.set(`${command['dwarfId'] as EntityId}:${labor}`, { on: command['on'] === true, tick });
+      this.host.submit(command);
+    }
+    this.notice = this.strings.get('ui.labor_manager.column_back', { labor: this.labors().find((l) => l.id === labor)?.name ?? labor });
+    return commands;
   }
 
   /** `[a]`: every labor of the cursor's dwarf (and of the marked ones when it is marked). */
@@ -540,8 +555,7 @@ export class LaborManagerScreen implements Screen {
         }
       }
       const head = { col, row: g.headerRow, cols: g.cellCols, rows: g.headerRows };
-      const marked = this.marks.list(this.dwarves()).length;
-      s.tooltip(head, strings.get(marked > 0 ? 'ui.labors.head_tip_marked' : 'ui.labors.head_tip', { labor: labor.name, n: marked }));
+      s.tooltip(head, headTip(strings, labor.name, this.rounds.steps(labor.id, this.column(labor.id), this.host.readers.calendar.tick, this.whom()), this.marks.size));
       s.hit(head, () => {
         this.cursorCol = index;
         this.toggleColumn(labor.id);
