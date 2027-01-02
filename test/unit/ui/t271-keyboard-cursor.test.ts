@@ -138,7 +138,7 @@ describe('T-271 Build chooses first and places second', () => {
     keys(f, 'b', 'w');
     expect(f.screen.build.listing).toBe(true);
     expect(f.screen.build.active).toBe(false);
-    expect(f.screen.statusRow2()).toBe('↑↓ choose · Enter pick · Esc back');
+    expect(f.screen.statusRow2()).toBe('Click a building to pick it, or ↑↓ and [Enter] · [Esc] back');
     keys(f, 'Enter');
     expect(f.sent.filter((cmd) => cmd.type === 'PlaceBuilding')).toHaveLength(0);
     expect(f.screen.build.active).toBe(true);
@@ -239,19 +239,19 @@ describe('T-271 a pick that waits for the map ends with the military panel', () 
 });
 
 describe('T-271 the build help rows follow the state', () => {
-  it('say Enter picks while the list is open and nothing is picked, and the ghost rows once a building is', () => {
+  it('say to click a building while the list is open and nothing is picked, and the ghost rows once a building is', () => {
     const f = setup('t271-help');
     keys(f, 'b', 'w');
     expect(f.screen.build.active).toBe(false);
     const list = surface(36, 32);
     drawBuildPanel(list, { col: 0, row: 0, cols: 36, rows: 32 }, f.screen.build, f.screen.ctx);
-    expect(list.lines().join(' ')).toContain('Enter picks the');
-    expect(list.lines().join(' ')).not.toContain('Enter places');
+    expect(list.lines().join(' ')).toContain('Click the building to place');
+    expect(list.lines().join(' ')).not.toContain('Click to place.');
     keys(f, 'Enter');
     const armed = surface(36, 32);
     drawBuildPanel(armed, { col: 0, row: 0, cols: 36, rows: 32 }, f.screen.build, f.screen.ctx);
     expect(armed.lines().join(' ')).toContain('Ghost at the cursor');
-    expect(armed.lines().join(' ')).toContain('Enter');
+    expect(armed.lines().join(' ')).toContain('Click');
   });
 });
 

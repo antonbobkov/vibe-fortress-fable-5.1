@@ -618,7 +618,7 @@ Over the fortress; `ui-screens/menus-and-world.md` § A tale. The arrows move th
 | `End` | all of the selected goods |
 | `=` | quantity |
 | `a` | all of the selected goods, or none when all are chosen |
-| `[S-a]` | all of our goods that the hall can spare, or none when they are chosen |
+| `o` | all of our goods that the hall can spare, or none when they are chosen |
 | `m` | send goods to the depot (the trade waits hidden) |
 
 ### Game menu

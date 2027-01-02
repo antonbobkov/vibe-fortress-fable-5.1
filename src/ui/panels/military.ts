@@ -1474,8 +1474,9 @@ function drawSquadLines(s: Surface, rect: Rect, squad: SquadWithId, panel: Milit
       row += 1;
     }
     for (const stock of [...(armed.stock === null ? [] : [armed.stock]), ...armed.ammo]) {
-      // `[Esc] then [o]` is the way to Orders from here (Military binds `o` itself): a click on either opens Orders; `[j]` is the squad's own.
+      // `[Esc] then [o]` is the way to Orders from here (Military binds `o` itself): a click on the line opens Orders; `[j]` is the squad's own.
       for (const part of wrapHang(stock, width, 2)) {
+        s.hit({ col, row, cols: Math.min(width, Array.from(part).length), rows: 1 }, () => ctx.openPanel('orders'));
         captionButtons(s, col, row, part, keyCells(s, part, { width }).map((cell) => () => (cell.key === 'j' ? toggleRanged(ctx, panel) : ctx.openPanel('orders'))), { fg: t.alert, width });
         row += 1;
       }

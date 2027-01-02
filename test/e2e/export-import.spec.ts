@@ -37,7 +37,7 @@ test('export-import', async ({ page }) => {
   const downloadPromise = page.waitForEvent('download');
   await page.keyboard.press('e');
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^[a-z0-9-]+-y\d+-\d+\.deepholm$/);
+  expect(download.suggestedFilename()).toMatch(/^[a-z0-9-]+-y\d+-\d+-d\d+\.deepholm$/);
   const path = await download.path();
 
   // Import the file back via file chooser

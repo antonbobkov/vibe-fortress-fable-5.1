@@ -8,7 +8,7 @@ Modal over the fortress screen; the simulation is paused while it is shown. `Esc
 ┌────────────────────────────────────────────────────────────────────────────────────────────┐
 │ Trading with the Hillfolk · Broker: Solveig Deep»   Trading 4 · Rep +4 · Leaving in 3 days │
 ├─────────────────────────────────────────────┬──────────────────────────────────────────────┤
-│ Their goods                          price  │ Our goods at the depot  [S-a] all of ours value│
+│ Their goods                          price  │ Our goods at the depot  [o] all of ours   value│
 │ ▶ 10 easy meals                     144 ☼   │   30 stone figurines (fine)             270 ☼│
 │   [-] 0 [+]                                 │   [-] 30 [+]                                 │
 │   5 cheese                           36 ☼   │ ▶ 40 lavish meals (superior)          3,840 ☼│
@@ -53,10 +53,11 @@ Rules of the display:
 - After `Offer` succeeds, the columns refresh; bought goods appear in the fortress column (they are now at the depot) and can be hauled away by removing them from the depot afterwards.
 - `Gift` requires the left quantities to be all zero.
 - `Offer`, `Gift` and `Close` are commands that are applied on a tick. The modal keeps the game paused and advances exactly one command tick for each trade action.
-- Keyboard: arrows move within a column, `Tab` switches, `+`/`-` change by 1 (`Shift` by 10), `Home`/`End` set 0/max, `[a]` sets all of the row, or none when all of it is chosen; `[S-a]` marks all of ours (§ All of ours).
+- Keyboard: arrows move within a column, `Tab` switches, `+`/`-` change by 1 (`Shift` by 10), `Home`/`End` set 0/max, `[a]` sets all of the row, or none when all of it is chosen; `[o]` marks all of ours (§ All of ours).
+- The line of keys starts "Click a row, or [Tab] side" where it fits the screen (`ui.trade.keys_wide`), else with `[Tab] side`.
 - Mouse: click a row to focus, click `[+]`/`[-]` (which focus their row too) or hold one down (24 § Input model), drag on the quantity to scrub.
 
-**All of ours.** Beside our column's name stands a button, `[S-a] all of ours`, where the column has room for it; the key works without it. It marks every good of ours at the depot that the hall can spare, and when all of those are marked it says `none of ours` and takes every mark of ours off. A mark made by hand on a good it leaves out stays. It leaves out, and the notice line says which of them there were ("Left out: artifacts, food and drink we need. Mark them yourself to sell them.", `ui.trade.kept`):
+**All of ours.** Beside our column's name stands a button, `[o] all of ours`, where the column has room for it; the key works without it. It marks every good of ours at the depot that the hall can spare, and when all of those are marked it says `none of ours` and takes every mark of ours off. A mark made by hand on a good it leaves out stays. It leaves out, and the notice line says which of them there were ("Left out: artifacts, food and drink we need. Mark them yourself to sell them.", `ui.trade.kept`):
 
 - artifacts, and a cage whose creature still has one (`artifacts`);
 - a thing with a name of its own, and the skull of a revenant who is not at rest (`things with a name`);

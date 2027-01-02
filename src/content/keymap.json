@@ -1686,7 +1686,7 @@
   },
   {
     "context": "trade_session",
-    "key": "[S-a]",
+    "key": "o",
     "action": "all of our goods that the hall can spare, or none when they are chosen"
   },
   {

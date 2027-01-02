@@ -125,13 +125,13 @@ describe('T-1228 the Build list and Add order with a study', () => {
     const ids = f.screen.build.studies(f.screen.ctx).listed.map((s) => s.row.id);
     f.screen.build.list.selected = rows + ids.indexOf('ws_craftdwarf');
     f.draw();
-    expect(f.screen.statusRow2()).toBe('↑↓ choose · Enter research · Esc back');
+    expect(f.screen.statusRow2()).toBe('Click it again to research it, or [Enter] · [Esc] back');
     f.screen.key(press('Enter'));
     f.w.step(1);
     f.draw();
     expect(f.screen.statusRow2()).toContain('Ordered: research');
     f.screen.clearNotice();
-    expect(f.screen.statusRow2()).toBe('↑↓ choose · being researched · Esc back');
+    expect(f.screen.statusRow2()).toBe('Being researched · [Esc] back');
   });
 
   it('Add order: a study chosen hides quantity, mode and material, and Tab steps only to Where', () => {

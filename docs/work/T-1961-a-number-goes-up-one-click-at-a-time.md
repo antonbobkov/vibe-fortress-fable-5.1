@@ -17,6 +17,6 @@ Ways, and they go together:
 Done: 1 and 3.
 
 - **Hold `[-]` or `[+]`:** goes on by itself after 0.4 s, ten steps a second, after a second of that about thirty. Everywhere a number has these buttons.
-- **`[S-a] all of ours`** in the trade, and again to clear. It leaves out artifacts, things with a name, food and drink the hall lacks (from Autumn on until the end of Winter), cloth for wounds, seeds its farms sow, what an order or a wish waits for, and what the visitors dislike; the line under the columns says which.
+- **`[o] all of ours`** in the trade, and again to clear. It leaves out artifacts, things with a name, food and drink the hall lacks (from Autumn on until the end of Winter), cloth for wounds, seeds its farms sow, what an order or a wish waits for, and what the visitors dislike; the line under the columns says which.
 - **Measured:** an order of 20: 5 clicks, was 22. All of ours at the depot: 1 click, was one a row and more.
 - **Code:** `src/ui/hold.ts`, `Game.stepHeld`, `spareAtDepot` in `src/ui/depot-offers.ts`, `TradeSessionScreen.allOurs`. **Test:** `test/unit/ui/t1961-held-button.test.ts`.

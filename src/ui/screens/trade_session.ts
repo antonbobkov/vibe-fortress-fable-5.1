@@ -88,7 +88,7 @@ const SEASON_IDS = ['spring', 'summer', 'autumn', 'winter'] as const;
 
 interface SpareOfOurs { readonly key: string; readonly units: ReadonlyMap<EntityId, number>; readonly kept: readonly string[] }
 
-/** What `[S-a]` leaves out, in the order its line names them (`ui.trade.kept.<why>`). */
+/** What `[o]` leaves out, in the order its line names them (`ui.trade.kept.<why>`). */
 const KEPT = ['artifacts', 'named', 'food', 'cloth', 'seeds', 'asked', 'disliked'] as const;
 
 /** The quality a row names: every tier of a quality-bearing good but the plain one, as Stocks names them. */
@@ -374,7 +374,7 @@ export class TradeSessionScreen implements Screen {
   }
 
   /**
-   * What `[S-a]` marks (20 § The session, All of ours): every good of ours here that may go without a second thought, and why
+   * What `[o]` marks (20 § The session, All of ours): every good of ours here that may go without a second thought, and why
    * the rest stays out (`ui.trade.kept.<why>`). Kept while the goods are the same: the game stands still behind the screen.
    */
   private spare(): SpareOfOurs {
@@ -402,13 +402,13 @@ export class TradeSessionScreen implements Screen {
     return this.spareMemo = { key, units: spare.units, kept: KEPT.filter((why) => kept.has(why)) };
   }
 
-  /** Whether `[S-a]` would take the marks off again: all it marks is marked. */
+  /** Whether `[o]` would take the marks off again: all it marks is marked. */
   private allOursMarked(): boolean {
     const { units } = this.spare();
     return units.size > 0 && [...units].every(([id, n]) => (this.give.get(id) ?? 0) >= n);
   }
 
-  /** `[S-a]`: marks all of ours that the hall can spare, and again takes every mark of ours off. */
+  /** `[o]`: marks all of ours that the hall can spare, and again takes every mark of ours off. */
   private allOurs(): void {
     const clear = this.allOursMarked();
     const { units, kept } = this.spare();
@@ -434,7 +434,8 @@ export class TradeSessionScreen implements Screen {
     if (k === '-') { this.change(press.shift ? -10 : -1); return true; }
     if (k === 'Home') { const row = this.selected(); if (row) this.setQuantity(this.side, row.id, 0); return true; }
     if (k === 'End') { const row = this.selected(); if (row) this.setQuantity(this.side, row.id, row.count); return true; }
-    if (k.toLowerCase() === 'a') { if (press.shift) this.allOurs(); else this.allOrNone(); return true; }
+    if (k.toLowerCase() === 'a') { this.allOrNone(); return true; }
+    if (k.toLowerCase() === 'o') { this.allOurs(); return true; }
     if (k === 'Enter') { this.offer(false); return true; }
     if (k.toLowerCase() === 'g') { this.offer(true); return true; }
     if (k.toLowerCase() === 'm') { this.moveGoods(); return true; }
@@ -499,7 +500,7 @@ export class TradeSessionScreen implements Screen {
       const at = right + Array.from(this.strings.get('ui.trade.heading.fortress')).length + 3;
       const text = this.strings.get(this.allOursMarked() ? 'ui.trade.none_of_ours' : 'ui.trade.all_ours');
       const end = right + width - Array.from(this.strings.get('ui.trade.heading.value')).length;
-      if (at + drawnCols(surface, `[S-a] ${text}`) < end) button(surface, at, 3, 'S-a', text, () => this.allOurs());
+      if (at + drawnCols(surface, `[o] ${text}`) < end) button(surface, at, 3, 'o', text, () => this.allOurs());
     }
     // Graphics mode: over each column, on the blank row under the title, the faces of who trades there:
     // the caravan's merchants over theirs (the one at the depot first), the fortress's trader over ours.
@@ -638,7 +639,8 @@ export class TradeSessionScreen implements Screen {
     }
     const keysRow = footer + (seeds === null ? 3 : 4);
     // The keys line: a click on a key or its word does what the key does; in graphics mode each key is a cap (glyph mode keeps its dim line).
-    const keysText = this.strings.get('ui.trade.keys');
+    const wide = this.strings.get('ui.trade.keys_wide');
+    const keysText = drawnCols(surface, wide) <= surface.cols - 3 ? wide : this.strings.get('ui.trade.keys');
     const keysOptions = { fg: t.dim, keys: graphics(surface), relabel: ['trade_session', 'panel'] as KeyContext[] };
     const byKey: Readonly<Record<string, () => void>> = {
       Tab: () => this.switchSide(),

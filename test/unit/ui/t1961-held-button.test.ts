@@ -116,7 +116,7 @@ describe('T-1961 all of ours', () => {
     expect(draw().lines().join('\n')).toContain('none of ours');
     click('none of ours');
     expect(screen.give.size).toBe(0);
-    expect(screen.key(press('A', { shift: true }))).toBe(true);
+    expect(screen.key(press('o'))).toBe(true);
     expect(screen.quantity('fortress', goods[0]!)).toBe(5);
   });
 

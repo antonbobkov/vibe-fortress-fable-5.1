@@ -925,11 +925,13 @@ function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     const plant = id === 0 ? undefined : ctx.registry.table<PlantRow>('plants').byIndex(id);
     const here = season === highlighted;
     if (here) s.text(rect.col, row, '►', t.value);
-    label(s, rect.col + 1, row, seasonName(ctx.strings, SEASON_NAMES[season] ?? ''), { width: 8, ...(here ? { fg: t.value } : {}) });
     const menu = tool.farmMenus[season] as DropdownState;
+    const open = (): void => { for (const m of tool.farmMenus) m.open = false; menu.open = true; menu.highlighted = Math.max(0, options.findIndex((o) => o.id === (plant?.id ?? '0'))); tool.farmSeason = season; };
+    label(s, rect.col + 1, row, seasonName(ctx.strings, SEASON_NAMES[season] ?? ''), { width: 8, ...(here ? { fg: t.value } : {}) });
+    s.hit({ col: rect.col + 1, row, cols: 8, rows: 1 }, open);
     const used = dropdown(s, rect.col + 9, row, 18, plant?.name ?? 'none', options, menu,
       (choice) => { if (choice === '') return; menu.open = false; ctx.submit({ type: 'SetPlotCrop', zoneId: zone.id, season, speciesId: choice === '0' ? 0 : choice }); },
-      () => { for (const m of tool.farmMenus) m.open = false; menu.open = true; menu.highlighted = Math.max(0, options.findIndex((o) => o.id === (plant?.id ?? '0'))); tool.farmSeason = season; },
+      open,
       Math.max(18, rect.cols - 10));
     if (plant !== undefined) {
       const seed = tool.seedsOf(ctx, plant);
