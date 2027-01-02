@@ -5443,6 +5443,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.squad_goes_for_beast': '{squad} left the post to help {dwarf} against {foe}.',
   'announce.carry_in.carried': '{bearer} brings {dwarf} in: {door} opens for them.',
   'announce.carry_in.walks': '{dwarf} is wounded: {door} opens to let them in.',
+  'announce.left_the_fight': '{dwarf} leaves the fight to get bandaged.',
   'announce.carry_in_stopped': 'Foes came too near: {door} shuts again, and {dwarf} is still outside. [m] [1] opens it.',
   'announce.squad_gave_ground': '{squad} had to give ground: {foe} strikes from where nobody in the squad can strike back.{help}',
   'announce.squad_gave_ground.both': ' Shut the door, or [m] [i] pursue sends them out.',

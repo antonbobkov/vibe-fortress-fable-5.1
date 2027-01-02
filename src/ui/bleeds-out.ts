@@ -7,6 +7,7 @@ import { TICKS_PER_HOUR } from '@core/constants';
 import type { EntityId } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
+import { wouldLeave } from '@systems/combat/called-back';
 import { BANDAGE_TICKS } from '@systems/health/constants';
 import { broughtIn } from '@systems/health/wounds';
 import type { Job, JobsReader } from '@systems/jobs';
@@ -67,8 +68,21 @@ function last(lines: readonly LogLine[], is: (line: LogLine) => boolean): LogLin
 }
 
 function said({ readers, strings }: Pick<MessageEnv, 'readers' | 'strings'>, id: EntityId, ticks: number, why: string): string {
-  const dwarf = readers.entities.get(id, C.Creature)?.name ?? strings.get('announce.unknown_dwarf');
-  return strings.get(`announce.bleeds_out.${why}`, { dwarf, n: Math.max(1, Math.round(ticks / TICKS_PER_HOUR)) });
+  const { entities } = readers;
+  const dwarf = entities.get(id, C.Creature)?.name ?? strings.get('announce.unknown_dwarf');
+  // The key only of a call that he would heed (16 § Squads, Called back).
+  const squad = why === 'fights' && wouldLeave(readers, id) ? entities.get(entities.get(id, C.Soldier)?.squadId ?? 0, C.Squad)?.name : undefined;
+  return strings.get(`announce.bleeds_out.${why}${squad === undefined ? '' : '.call'}`, { dwarf, n: Math.max(1, Math.round(ticks / TICKS_PER_HOUR)), squad: squad ?? '' });
+}
+
+/** The squad that a standing line tells the player to call back, of whoever has least to live; 0 for none. */
+export function squadToCall({ readers }: Pick<MessageEnv, 'readers'>, told: readonly string[]): EntityId {
+  const { entities } = readers;
+  if (!readers.has('16')) return 0;
+  const first = told.flatMap((mark) => (mark.startsWith(TOLD) ? [Number(mark.slice(TOLD.length))] : []))
+    .filter((id) => entities.alive(id) && readers.of<CombatReader>('16').targetOf(id) !== 0 && wouldLeave(readers, id))
+    .sort((a, b) => ticksToBleedOut(readers, a) - ticksToBleedOut(readers, b) || a - b)[0];
+  return first === undefined ? 0 : entities.get(first, C.Soldier)?.squadId ?? 0;
 }
 
 /**
@@ -102,7 +116,9 @@ function tooLate({ readers }: Pick<MessageEnv, 'readers'>, id: EntityId, job: Jo
   };
   if (job?.state === 'working') return null;
   const medic = job?.workerId ?? 0;
-  if (medic !== 0) return steps(medic, id) * WALK_TICKS + BANDAGE_TICKS < ticks ? null : 'too_far';
+  const fights = entities.get(id, C.Body)?.conscious !== false && readers.has('16') && readers.of<CombatReader>('16').targetOf(id) !== 0;
+  // One who fights is the sooner bandaged when he comes to meet him.
+  if (medic !== 0) return steps(medic, id) * WALK_TICKS + BANDAGE_TICKS < ticks ? null : fights && wouldLeave(readers, id) ? 'fights' : 'too_far';
   if (ticks > LAST_TICKS) return null;
   // On the way to his bed, where the bandage is put on, or to be fetched (16 § Squads, brought in).
   const fetched = broughtIn(readers, id) !== undefined;
@@ -118,6 +134,5 @@ function tooLate({ readers }: Pick<MessageEnv, 'readers'>, id: EntityId, job: Jo
   // Somebody may still come for a wound that is fresh.
   if (job !== undefined && readers.calendar.tick - job.createdTick < TICKS_PER_HOUR && ticks > LAST_TICKS / 2) return null;
   if (shut !== null) return 'shut_out';
-  const fights = entities.get(id, C.Body)?.conscious !== false && readers.has('16') && readers.of<CombatReader>('16').targetOf(id) !== 0;
   return fights ? 'fights' : 'no_medic';
 }

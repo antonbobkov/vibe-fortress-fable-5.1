@@ -42,7 +42,7 @@ import { momentTile } from '../great-moments';
 import { DayWatch, quietEvening } from '../quiet-days';
 import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, SEAL_PART_TILES, SEAL_PREVIEW_TICKS, STATUS_HINT_SECONDS, TALE_LINE_ROWS, WHEEL_LIST_MS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
-import { bleedsOutStanding } from '../bleeds-out';
+import { bleedsOutStanding, squadToCall } from '../bleeds-out';
 import { offeredKeys } from '../offered-keys';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
@@ -1276,6 +1276,12 @@ export class FortressScreen implements Screen {
     return bleedsOutStanding({ readers: this.host.readers, strings: this.strings }, this.ui.onceTold, this.log.lines);
   }
 
+  /** `[m]` while a line says to call a squad back: Military is on that squad. */
+  private toSquadToCall(): void {
+    const squad = this.ui.panel === 'military' ? squadToCall({ readers: this.host.readers }, this.ui.onceTold) : 0;
+    if (squad !== 0) this.military.selectSquad(this.ctx, squad);
+  }
+
   /** A line holds the strip until the next key. */
   private hold(line: LogLine): void {
     this.pinned = line;
@@ -1298,6 +1304,7 @@ export class FortressScreen implements Screen {
     const id = this.panelOfKey({ key: press.key, ctrl: false, shift: false });
     if (id !== null) {
       if (this.ui.panel !== id || !this.ui.sidebar) this.panelHotkey(press);
+      else this.toSquadToCall();
       return true;
     }
     if (this.ui.panel !== null) this.openPanel(null);
@@ -2210,6 +2217,7 @@ export class FortressScreen implements Screen {
         const id = this.panelOfKey(spec);
         if (id !== null) {
           if (this.ui.panel !== id || !this.ui.sidebar) this.pressPanel({ key: spec.key, repeat: false, shift: false, ctrl: false, alt: false, meta: false });
+          else this.toSquadToCall();
           return;
         }
         // A letter of the main screen (`[v]` the tale) is not the open panel's.
@@ -5223,6 +5231,7 @@ export class FortressScreen implements Screen {
       // `[l]` over the Units list opens Labors on the dwarf under the Units cursor, at its first column.
       const fromUnits = opened.id === 'labors' && this.ui.panel === 'units' && this.units.tab === 0 && this.ui.sidebar ? this.units.selectedId(this.ctx) : 0;
       this.openPanel(opened.id);
+      this.toSquadToCall();
       if (opened.id === 'labors') {
         this.labors.firstColumn = 0;
         if (fromUnits !== 0) this.labors.selectedRow = Math.max(0, dwarvesOf(this.ctx).indexOf(fromUnits));

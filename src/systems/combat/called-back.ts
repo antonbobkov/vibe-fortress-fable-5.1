@@ -57,20 +57,27 @@ export function wayBack(readers: ReaderSetLike, id: EntityId): TileIndex {
   return post !== null && post !== from && walks(post) ? post : -1;
 }
 
-/** Whether the call reaches a member: one who is up, whom his wound kills within `CALLED_BACK_TICKS`, with a foe, and somewhere to go. */
+/** Whether a dwarf who fights would leave it, called back now with `off`: up, his wound kills him within `CALLED_BACK_TICKS`, and he has somewhere to go. */
+export function wouldLeave(readers: ReaderSetLike, id: EntityId): boolean {
+  const { entities } = readers;
+  const body = entities.get(id, C.Body);
+  const soldier = entities.get(id, C.Soldier);
+  return soldier !== undefined && soldier.squadId !== 0 && soldier.duel === undefined && body?.conscious === true && !bedridden(body) && entities.has(id, C.Patient) && bleedsOn(body) &&
+    ticksToBleedOut(readers, id) <= CALLED_BACK_TICKS && wayBack(readers, id) >= 0;
+}
+
+/** Whether the call reaches a member: one with a foe who would leave, and for a post the one who is not at it. */
 function heeds(readers: ReaderSetLike, squad: Squad, id: EntityId, targets: TargetManager): boolean {
   const { entities, map } = readers;
-  const body = entities.get(id, C.Body);
   const p = entities.get(id, C.Position);
-  if (targets.targetOf(id) === 0 || p === undefined || body?.conscious !== true || bedridden(body) || !entities.has(id, C.Patient) || !bleedsOn(body)) return false;
-  if (ticksToBleedOut(readers, id) > CALLED_BACK_TICKS || entities.get(id, C.Soldier)?.duel !== undefined) return false;
+  if (targets.targetOf(id) === 0 || p === undefined) return false;
   const post = postOfSquad(squad);
   if (squad.calledBack?.by === 'post') {
     if (post === null) return false;
     const q = map.unpack(post);
     if (Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)) + 2 * Math.abs(q.z - p.z) <= CALLED_POST_TILES) return false;
   }
-  return wayBack(readers, id) >= 0;
+  return wouldLeave(readers, id);
 }
 
 /** One tick of it for a squad that was called back: who leaves now, who has done with it, and whether the fight is over. */

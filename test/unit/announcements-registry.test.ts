@@ -86,6 +86,7 @@ const DOCUMENTED: readonly { event: string; severity: 'note' | 'alert' | 'danger
   { event: 'AlertChanged', severity: 'note', doc: '16' },
   { event: 'KillRecorded', severity: 'note', doc: '16' },
   { event: 'CarryInBegan', severity: 'note', doc: '16' },
+  { event: 'LeftTheFight', severity: 'note', doc: '16' },
   { event: 'CarryInStopped', severity: 'danger', doc: '16' },
   // `17` § Registrations.
   { event: 'PatientAdmitted', severity: 'note', doc: '17' },
