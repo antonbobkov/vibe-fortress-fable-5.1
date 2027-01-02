@@ -5979,6 +5979,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.bleeds_out.shut_out': '{dwarf} will bleed to death in {n|hour|hours}, shut outside. [m] [1] opens the doors.',
   'announce.bleeds_out.fights': '{dwarf} will bleed to death in {n|hour|hours}, and is still fighting.',
   'announce.bleeds_out.fights.call': '{dwarf} will bleed to death in {n|hour|hours}, and is still fighting. [m] [o] calls {squad} back.',
+  'announce.bleeds_out.fights.alarm': '{dwarf} will bleed to death in {n|hour|hours}, and is still fighting. [m] [3] sounds the alarm, then [o] calls {squad} back.',
   'announce.bleeds_out.bleeds': '{dwarf} is bleeding, and has {n|hour|hours} to live without a bandage.',
   'announce.bleeds_out.go': '{text} [End] goes there.',
   'announce.wounded_wait': '{who} for treatment. {why}',

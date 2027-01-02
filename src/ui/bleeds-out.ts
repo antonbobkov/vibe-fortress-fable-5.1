@@ -72,7 +72,9 @@ function said({ readers, strings }: Pick<MessageEnv, 'readers' | 'strings'>, id:
   const dwarf = entities.get(id, C.Creature)?.name ?? strings.get('announce.unknown_dwarf');
   // The key only of a call that he would heed (16 § Squads, Called back).
   const squad = why === 'fights' && wouldLeave(readers, id) ? entities.get(entities.get(id, C.Soldier)?.squadId ?? 0, C.Squad)?.name : undefined;
-  return strings.get(`announce.bleeds_out.${why}${squad === undefined ? '' : '.call'}`, { dwarf, n: Math.max(1, Math.round(ticks / TICKS_PER_HOUR)), squad: squad ?? '' });
+  // Off stands a squad down but under Hearth, and the foes go on to the others: with no alarm yet, the alarm first.
+  const call = squad === undefined ? '' : readers.of<CombatReader>('16').alert() === 'hearth' ? '.call' : '.alarm';
+  return strings.get(`announce.bleeds_out.${why}${call}`, { dwarf, n: Math.max(1, Math.round(ticks / TICKS_PER_HOUR)), squad: squad ?? '' });
 }
 
 /** The squad that a standing line tells the player to call back, of whoever has least to live; 0 for none. */
