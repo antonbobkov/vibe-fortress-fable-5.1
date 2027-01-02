@@ -20,7 +20,8 @@ import { keymap, strings } from '../ui/ui-fixture';
  * A hall x24..35, y20..26 with its hearth, a hospital and cloth; a corridor west along y23 with a door at x22 that locks on the alert, and with
  * `hatch` one over the stair's head too; the stair goes up to the open at x20. A squad of two is posted outside, and the alert has locked the doors.
  */
-function hall(seed: string, how: { hatch?: boolean; inside?: boolean; bleed?: number } = {}) {
+function hall(seed: string, how: { hatch?: boolean; inside?: boolean; bleed?: number; y?: number } = {}) {
+  const y = how.y ?? 30;
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
   w.digRoom(24, 20, HALL_Z, 12, 7);
   w.digRoom(20, 23, HALL_Z, 4, 1);
@@ -42,14 +43,14 @@ function hall(seed: string, how: { hatch?: boolean; inside?: boolean; bleed?: nu
   if (hatch !== 0) command({ type: 'SetHatchMode', buildingId: hatch, mode: 'lock_on_alert' });
   const medic = w.spawnDwarf({ at: w.index(30, 24, HALL_Z), skills: { medicine: 8 } });
   w.spawnDwarf({ at: w.index(30, 25, HALL_Z) });
-  const soldier = w.spawnDwarf({ at: w.index(22, 30, Z) });
-  const comrade = w.spawnDwarf({ at: how.inside === true ? w.index(26, 24, HALL_Z) : w.index(23, 30, Z) });
+  const soldier = w.spawnDwarf({ at: w.index(22, y, Z) });
+  const comrade = w.spawnDwarf({ at: how.inside === true ? w.index(26, 24, HALL_Z) : w.index(23, y, Z) });
   const { entities } = w.game.world;
   const squads = [soldier, comrade].map((id, k) => {
     command({ type: 'CreateSquad', name: `Guard ${k}`, leaderId: id });
     const squadId = entities.with(C.Squad).at(-1) as EntityId;
     command({ type: 'SetSquadMode', squadId, mode: 'active' });
-    command({ type: 'SetSquadStation', squadId, tile: id === comrade && how.inside === true ? w.index(26, 24, HALL_Z) : w.index(22 + k, 30, Z) });
+    command({ type: 'SetSquadStation', squadId, tile: id === comrade && how.inside === true ? w.index(26, 24, HALL_Z) : w.index(22 + k, y, Z) });
     return squadId;
   });
   command({ type: 'SetAlert', level: 'hearth' });
@@ -133,6 +134,21 @@ describe('T-1948 a soldier who lies outside the locked doors is brought in', () 
     expect(f.w.events('CarryInBegan')[0]).toMatchObject({ dwarfId: f.soldier, bearerId: 0, doorId: f.door });
     f.w.step(20);
     expect(f.locked(f.door)).toBe(true);
+  });
+
+  it('T-1969: from any distance while no foe is in his sight, and not with one in it', () => {
+    const f = hall('t1969-far', { y: 62, bleed: 1 });
+    f.fell(true);
+    f.w.until(() => !f.entities.alive(f.soldier) || abed(f), 1500);
+    expect(f.entities.alive(f.soldier)).toBe(true);
+    expect(f.w.events('CarryInBegan')[0]).toMatchObject({ dwarfId: f.soldier, bearerId: 0, doorId: f.door });
+    f.w.step(20);
+    expect(f.locked(f.door)).toBe(true);
+    const seen = hall('t1969-far-seen', { y: 62 });
+    seen.goblin(22, 74);
+    seen.fell(true);
+    seen.w.step(60);
+    expect(seen.w.events('CarryInBegan')).toHaveLength(0);
   });
 
   it('a tired comrade goes neither to bed nor to other work before he has carried him in, and nobody is told twice', () => {

@@ -97,9 +97,9 @@ function begin(ctx: TickContext, view: ReaderSetLike, buildings: BuildingsReader
     return Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) + Math.abs(p.z - q.z);
   };
   const toDoor = far(at, door.origin);
-  // Farther off only while no foe is in his sight.
-  const afar = toDoor > CARRY_IN_STEPS;
-  if (afar && !quietFor(view, who)) return null;
+  // A long way only while no foe is in his sight.
+  let long = toDoor > CARRY_IN_STEPS;
+  if (long && !quietFor(view, who)) return null;
   // Somebody who can come to him, out there or beside the lid he lies on, has his bandage in hand: brought in, he would be taken away from it.
   if ((jobs.byKey(`stop_bleeding:${who}`)?.workerId ?? 0) !== 0) return null;
   const senseless = entities.get(who, C.Body)?.conscious === false;
@@ -128,9 +128,13 @@ function begin(ctx: TickContext, view: ReaderSetLike, buildings: BuildingsReader
     walk = best;
   }
   // Nobody goes out for one who is dead before he is in.
-  if ((!afar && walk > CARRY_IN_WALK) || walk * LET_GO_TICKS_PER_TILE >= jobs.bleedsFor(who) || buildings.foesNearDoor(door.id, NOBODY, ALERT_FOE_STEPS + walk) !== null) return null;
+  if (!long && walk > CARRY_IN_WALK) {
+    if (!quietFor(view, who)) return null;
+    long = true;
+  }
+  if (walk * LET_GO_TICKS_PER_TILE >= jobs.bleedsFor(who) || buildings.foesNearDoor(door.id, NOBODY, ALERT_FOE_STEPS + walk) !== null) return null;
   const ticks = walk * LET_GO_TICKS_PER_TILE;
-  return { memberId: who, since: ctx.tick, doors, ...(bearerId === 0 ? {} : { bearerId }), ...(afar && ticks > CARRY_IN_TICKS ? { ticks } : {}) };
+  return { memberId: who, since: ctx.tick, doors, ...(bearerId === 0 ? {} : { bearerId }), ...(long && ticks > CARRY_IN_TICKS ? { ticks } : {}) };
 }
 
 /** The record as it stands this tick: with the doors somebody of them is still outside of; null once it is done with. */
