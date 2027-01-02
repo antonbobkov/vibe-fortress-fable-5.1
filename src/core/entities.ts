@@ -91,6 +91,8 @@ function lowerBound(list: readonly number[], value: number): number {
 
 /** Above this many changes since the last read, the list is rebuilt in one merge rather than spliced change by change. */
 const SPLICE_LIMIT = 32;
+/** So many changes, and more than the list is long, are merged in unread: the list of a kind nobody asks for would gather them for good. */
+const PENDING_LIMIT = 1024;
 
 /**
  * A list of indices kept sorted ascending for its readers, whose additions and removals are merged in at the next
@@ -108,14 +110,26 @@ export class SortedIndexList {
 
   /** `index` has just come to belong. */
   add(index: number): void {
+    if (this.pending >= PENDING_LIMIT) this.settleIfDue();
     this.added.push(index);
     this.n += 1;
   }
 
   /** `index` has just stopped belonging. */
   delete(index: number): void {
+    if (this.pending >= PENDING_LIMIT) this.settleIfDue();
     this.removed.push(index);
     this.n -= 1;
+  }
+
+  /** The changes not merged in yet. */
+  get pending(): number {
+    return this.added.length + this.removed.length;
+  }
+
+  /** Before a change is noted, never after: `member` may not know of it yet. The list a reader holds is left as it is (a merge makes a new one). */
+  private settleIfDue(): void {
+    if (this.pending >= this.list.length) this.settle();
   }
 
   /** How many indices belong, without settling the list. */

@@ -36,6 +36,31 @@ describe('T-1161 pass 8: the sorted index lists', () => {
     expect([...list.read()]).toEqual([...members].sort((a, b) => a - b));
   });
 
+  it('keeps no endless list of changes for a list that nobody reads, and still reads right', () => {
+    const rng = new RngStream(1163);
+    const members = new Set<number>();
+    const list = new SortedIndexList((i) => members.has(i));
+    let most = 0;
+    for (let step = 0; step < 20_000; step += 1) {
+      const i = rng.int(0, 300);
+      // The owner tells of a change before it is made, or after.
+      const early = step % 2 === 0;
+      if (members.has(i)) {
+        if (early) list.delete(i);
+        members.delete(i);
+        if (!early) list.delete(i);
+      } else {
+        if (early) list.add(i);
+        members.add(i);
+        if (!early) list.add(i);
+      }
+      most = Math.max(most, list.pending);
+    }
+    expect(most).toBeLessThan(2_000);
+    expect(list.size).toBe(members.size);
+    expect([...list.read()]).toEqual([...members].sort((a, b) => a - b));
+  });
+
   it('gives each kind and each component its entities ascending as the eager lists did', () => {
     const rng = new RngStream(1162);
     const store = createEntityStore();

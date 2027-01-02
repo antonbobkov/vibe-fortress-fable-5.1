@@ -98,9 +98,10 @@ describe('T-M1-11 spawn API', () => {
     w.game.world.applyCommand({ type: 'Designate', tiles: [t], kind: 'dig' });
     w.until((x) => x.map.kindAt(t) === TileKind.Floor, 1500);
     const ore = w.game.registry.table('items').index('ore');
-    expect(w.game.spawn.intendedItems.filter((i) => i.type === ore)).toEqual([
-      expect.objectContaining({ type: ore, material: hematite, at: t, count: 1 }),
-    ]);
+    const made = w.game.world.entities.with(C.Item).map((id) => w.game.world.entities.get(id, C.Item)).filter((i) => i?.type === ore);
+    expect(made).toEqual([expect.objectContaining({ type: ore, material: hematite, count: 1 })]);
+    // The list is for a world without 13 alone: with it, every item ever made would stay in memory.
+    expect(w.game.spawn.intendedItems).toEqual([]);
   });
 
   it('the embark arrival spawns its seven dwarves through the spawn API', () => {

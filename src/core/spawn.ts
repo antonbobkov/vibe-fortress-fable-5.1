@@ -107,7 +107,7 @@ export function bodyFor(plan: PlanRow, size: number, tou?: number): Body {
 }
 
 export class CoreSpawn implements SpawnApi {
-  /** Items asked for before the item system exists, in order (D-060). */
+  /** Items asked for while no item system makes them, in order (D-060). */
   readonly intendedItems: IntendedItem[] = [];
   private itemCreator: ItemCreator | null = null;
 
@@ -191,12 +191,13 @@ export class CoreSpawn implements SpawnApi {
   }
 
   /**
-   * Every item asked for is recorded (the tests read the list); 13 creates the entity once it has
-   * installed its creator (T-M2-01). Without an item system this is the M1 stub: no entity, 0.
+   * 13 creates the entity once it has installed its creator (T-M2-01). Without an item system the item
+   * is only noted in `intendedItems`: no entity, 0.
    */
   item(type: number, material: number, at: TileIndex | { containerId: EntityId }, count = 1, quality = 1, flags = 0): EntityId {
+    if (this.itemCreator !== null) return this.itemCreator(type, material, at, count, quality, flags);
     this.intendedItems.push({ type, material, at, count, quality, tick: this.now() });
-    return this.itemCreator === null ? 0 : this.itemCreator(type, material, at, count, quality, flags);
+    return 0;
   }
 
   /** 13 installs its creator at `init` (D-068). */
