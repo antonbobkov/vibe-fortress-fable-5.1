@@ -20,6 +20,11 @@
     "default": "no"
   },
   {
+    "id": "c_load",
+    "text": "Load this save? Unsaved progress since {time} will be lost.",
+    "default": "no"
+  },
+  {
     "id": "c_inspiration_no",
     "text": "Tell {dwarf} no? {name} will not be made, and it takes a while to have another idea.",
     "default": "no"
@@ -197,6 +202,16 @@
   {
     "id": "c_trade_artifact",
     "text": "Trade away {artifact}? What is traded will not come back.",
+    "default": "no"
+  },
+  {
+    "id": "c_gift_all",
+    "text": "Give away {value} ☼ of goods for nothing? They will not come back.",
+    "default": "no"
+  },
+  {
+    "id": "c_trade_overpaid",
+    "text": "This pays {n} ☼ more than they ask. Trade it all?",
     "default": "no"
   },
   {

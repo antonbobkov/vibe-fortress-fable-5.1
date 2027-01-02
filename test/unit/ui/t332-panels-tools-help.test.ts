@@ -11,7 +11,7 @@ import { Game } from '@app/game';
 import { drawCalendarPanel } from '@ui/panels/calendar';
 import { type DebugHost, drawDebugPanel } from '@ui/panels/debug';
 import { drawDesignatePanel } from '@ui/panels/designate';
-import { drawHelpPanel } from '@ui/panels/help';
+import { drawHelpPanel, helpLines, helpMouseRows } from '@ui/panels/help';
 import { drawOverlaysPanel } from '@ui/panels/overlays';
 import { MockCanvas, mockCanvasFactory } from '../render/canvas-mock';
 import { strings, surface } from './ui-fixture';
@@ -75,7 +75,8 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
   it('Help starts on the key list: it says what S- means, names each fortress panel with its key, then the global keys, wrapping what does not fit', () => {
     const s = surface(40, 31);
     game.fortress.help.tab = 0;
-    game.fortress.help.scroll = 0;
+    // The mouse's rows stand first.
+    game.fortress.help.scroll = helpLines(helpMouseRows(strings, false), 38, strings).length;
     drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 31 }, game.fortress.help);
     const rows = rowsOf(s.lines());
     expect(rows[0]).toBe('[1] Keys   [2] Legend');
@@ -96,7 +97,7 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
     expect(rows[28]).toBe('-  speed down');
     expect(rows[29]).toBe('F5  quick save');
     // The page mark has the last row to itself; `F9` is the second page's first line.
-    expect(rows[30]).toMatch(/^ *page 1\/\d+$/);
+    expect(rows[30]).toMatch(/^ *◄ page \d+\/\d+ ►$/);
   });
 
   it('PageDown moves a page less one line and the page mark follows', () => {
@@ -105,14 +106,13 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
     help.tab = 0;
     help.scroll = 0;
     drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 31 }, help);
+    expect(rowsOf(s.lines())[2]).toBe('Mouse');
     help.page(1);
     expect(help.scroll).toBe(27);
     drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 31 }, help);
-    expect(rowsOf(s.lines())[30]).toMatch(/page 2\/\d+$/);
-    // The rest of the Global keys are on the second page.
-    const second = rowsOf(s.lines());
-    expect(second).toContain('?  help');
-    expect(second.some((row) => row.startsWith('Tab  toggle sidebar'))).toBe(true);
+    expect(rowsOf(s.lines())[30]).toMatch(/page 2\/\d+ ►$/);
+    // The mouse's rows done, the keys follow on the second page.
+    expect(rowsOf(s.lines())).toContain('S- is Shift');
     help.page(-1);
     expect(help.scroll).toBe(0);
   });
@@ -143,7 +143,7 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
     expect(rows[25]).toBe('Fluids');
     expect(rows).toContain('~  water, levels 1-2');
     expect(rows).toContain('≈  water, levels 3-7');
-    expect(rows[30]).toMatch(/^ *page \d+\/\d+$/);
+    expect(rows[30]).toMatch(/^ *◄ page \d+\/\d+ ►$/);
     game.fortress.help.scroll = terrain + 28;
     drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 31 }, game.fortress.help);
     const next = rowsOf(s.lines());

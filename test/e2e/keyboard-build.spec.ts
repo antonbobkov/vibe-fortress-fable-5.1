@@ -100,7 +100,7 @@ test('keyboard-build', async ({ page }) => {
   // The category key opens the list and arms nothing; Enter on the row arms the building.
   await page.keyboard.press('b');
   await page.keyboard.press('w');
-  await expect.poll(() => textOf(page)).toContain('Enter pick');
+  await expect.poll(() => textOf(page)).toContain('Click a building to pick it, or ↑↓ and [Enter]');
   await pickRow(page, "Carpenter's workshop");
   await cursorTo(page, shop.x, shop.y);
   // A shrub on the site is cleared (the status row says so): the ground round the map's centre, where

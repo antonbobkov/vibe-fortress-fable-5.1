@@ -494,9 +494,9 @@ export function slugify(name: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-/** `persistence.md` § Export and import: `<fortress-slug>-y<year>-<season>.deepholm`. */
-export function exportFileName(fortressName: string, year: number, season: number): string {
-  return `${slugify(fortressName)}-y${year}-${season}.deepholm`;
+/** `persistence.md` § Export and import: `<fortress-slug>-y<year>-<season>-d<day>.deepholm`, the day of the season. */
+export function exportFileName(fortressName: string, year: number, season: number, day: number): string {
+  return `${slugify(fortressName)}-y${year}-${season}-d${day}.deepholm`;
 }
 
 /** What the `saves` object store holds: the blob plus a header copy for listing. */

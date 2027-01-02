@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import type { Command } from '@core/commands';
-import { TileKind } from '@core/map3d';
+import { FLUID_FROZEN_BIT, TileKind } from '@core/map3d';
 import { computeLayout } from '@render/cellbuffer';
 import { precondition, TerrainFacts } from '@systems/terrain';
 import { waterStopped } from '@ui/panels/look';
@@ -31,6 +31,11 @@ function beach(seed: string, level: number) {
   return { w, f: new FortressScreen(host, keymap, strings), sent };
 }
 
+function freeze(w: TestWorld, x: number, on: boolean): void {
+  const t = w.index(x, 20, Z - 1);
+  w.map.fluid[t] = on ? (w.map.fluid[t] as number) | FLUID_FROZEN_BIT : (w.map.fluid[t] as number) & ~FLUID_FROZEN_BIT;
+}
+
 describe('T-1673 a channel by the sea', () => {
   it('counts the tiles that let deep water in while the box is drawn and once it is sent, and marks them all the same', () => {
     const { f, sent } = beach('t1673-deep', 7);
@@ -52,6 +57,27 @@ describe('T-1673 a channel by the sea', () => {
     expect(f.statusRow2()).not.toContain('water');
     f.commit(f.tool.anchor, f.tool.end);
     expect(f.statusRow2()).not.toContain('water');
+  });
+
+  it('T-1968: beside deep ice it says that the water will run in when it thaws, and beside a frozen puddle nothing', () => {
+    for (const [level, said] of [[7, true], [2, false]] as const) {
+      const { w, f } = beach(`t1968-${level}`, level);
+      for (let x = 20; x < 30; x += 1) freeze(w, x, true);
+      f.tool.choose('c');
+      f.tool.anchor = { x: 24, y: 21, z: Z };
+      f.tool.end = { x: 33, y: 21, z: Z };
+      const line = '6 beside ice: when it thaws, the water will run in.';
+      expect(f.statusRow2().endsWith(` · ${line}`)).toBe(said);
+      f.commit(f.tool.anchor, f.tool.end);
+      if (said) expect(f.statusRow2()).toBe(`Channel: 10 designated · ${line}`);
+      else expect(f.statusRow2()).not.toContain('ice');
+      // Half of it thawed: each tile is counted once, as what it lies beside today.
+      if (!said) continue;
+      for (let x = 20; x < 27; x += 1) freeze(w, x, false);
+      f.tool.anchor = { x: 24, y: 21, z: Z };
+      f.tool.end = { x: 33, y: 21, z: Z };
+      expect(f.statusRow2()).toContain('3 beside deep water: it will run in, and whoever digs there may drown · 3 beside ice');
+    }
   });
 
   it('T-1754: the first such dig brings the hint on how far water runs, once', () => {

@@ -35,7 +35,7 @@ import { alternativesName, inputWords, trialInput, unitsFor, buildingName, capit
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
-import { asWritten, captionButtons, CursorHold, label, list, numberField, separator, textField, type ListState } from '../widgets';
+import { asWritten, captionButtons, CursorHold, label, list, numberField, separator, textField, type CaptionRun, type ListState } from '../widgets';
 import { shortDwarfName } from './military';
 import { buildingIcon, creatureIcon, drawIcon, itemIcon, matchIcon, type IconCell } from './building';
 import { accel, buildings, confirmThen, figure, whileWorldStands, type PanelContext } from './context';
@@ -1878,15 +1878,23 @@ export function wrappedList(s: Surface, rect: Rect, rows: readonly GroupRow[], s
 }
 
 /** A row of `[k] action` captions, each clickable at its own cells. */
-function actionRow(s: Surface, col: number, row: number, width: number, parts: readonly { readonly text: string; readonly run?: () => void; readonly fg?: Rgb }[], gap = 2): void {
+function actionRow(s: Surface, col: number, row: number, width: number, parts: readonly { readonly text: string; readonly run?: Exclude<CaptionRun, null>; readonly fg?: Rgb }[], gap = 2): void {
   let c = col;
   for (const part of parts) {
     const room = width - (c - col);
     if (room <= 0) break;
     const n = label(s, c, row, part.text, { width: room, ...(part.fg === undefined ? {} : { fg: part.fg }) });
-    if (part.run !== undefined) s.hit({ col: c, row, cols: n, rows: 1 }, part.run);
+    if (typeof part.run === 'function') s.hit({ col: c, row, cols: n, rows: 1 }, part.run);
+    else if (part.run !== undefined) arrowHits(s, c, row, part.text, n, part.run);
     c += n + gap;
   }
+}
+
+/** The clicks of `[S-↑↓] move`: up to the end of its `↑` the first, the rest the second. */
+function arrowHits(s: Surface, col: number, row: number, text: string, cols: number, run: readonly [() => void, () => void]): void {
+  const up = Math.min(cols, Array.from(text).indexOf('↑') + 1);
+  if (up > 0) s.hit({ col, row, cols: up, rows: 1 }, run[0]);
+  if (cols > up) s.hit({ col: col + up, row, cols: cols - up, rows: 1 }, run[1]);
 }
 
 function statusColor(s: Surface, kind: OrderStatus['kind']): Rgb {
@@ -2161,7 +2169,7 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
       actionRow(s, col, row + 3, width, [{ text: strings.get(order.priority === PRIORITY_MAX ? 'ui.orders.priority_last' : 'ui.orders.priority', { n: order.priority }), run: () => panel.nextPriority(ctx) }]);
       actionRow(s, col, row + 5, width, [
         { text: strings.get('ui.orders.actions.remove'), run: () => panel.remove(ctx) },
-        { text: strings.get('ui.orders.actions.move'), run: () => void panel.reorder(ctx, ctx.shiftClick() ? -1 : 1) },
+        { text: strings.get('ui.orders.actions.move'), run: [() => void panel.reorder(ctx, -1), () => void panel.reorder(ctx, 1)] },
       ], 1);
     } else if (selected.kind === 'live') {
       const order = selected.entry.order;
@@ -2170,7 +2178,7 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
       const name = strings.get(maintain ? 'ui.orders.keep' : 'ui.orders.count');
       if (dead === 0) {
         const n = label(s, col, row + 2, `${name} `, { width });
-        const used = numberField(s, col + n, row + 2, maintain ? order.threshold : order.remaining, (delta) => panel.adjust(ctx, delta), { min: ORDER_COUNT_MIN, max: ORDER_COUNT_MAX });
+        const used = numberField(s, col + n, row + 2, maintain ? order.threshold : order.remaining, (delta) => panel.adjust(ctx, delta), { min: ORDER_COUNT_MIN, max: ORDER_COUNT_MAX, id: `order:${String(orderKeys(panel.entries(ctx))[panel.list.selected])}` });
         // `[+/-]` is a button too: its `+` adds one and the rest takes one, ten with a shift-click, as the keys with `Shift`.
         const step = (sign: number) => (): void => panel.adjust(ctx, sign * (ctx.shiftClick() ? ORDER_COUNT_BIG_STEP : 1));
         const help = strings.get('ui.orders.count_help');
@@ -2196,7 +2204,7 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
       actionRow(s, col, row + 5, width, [
         { text: strings.get('ui.orders.actions.remove'), run: () => panel.remove(ctx) },
         { text: strings.get('ui.orders.actions.repeat'), run: () => void panel.repeat(ctx) },
-        { text: strings.get('ui.orders.actions.move'), run: () => void panel.reorder(ctx, ctx.shiftClick() ? -1 : 1) },
+        { text: strings.get('ui.orders.actions.move'), run: [() => void panel.reorder(ctx, -1), () => void panel.reorder(ctx, 1)] },
       ], 1);
     } else {
       actionRow(s, col, row + 2, width, [

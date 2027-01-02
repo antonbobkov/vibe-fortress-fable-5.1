@@ -458,7 +458,7 @@ The building panel's keys (`ui-screens/panels.md` § Building). The panel opens 
 | `Enter` | go to the entry's place: center, mark, its tile list |
 | `[v]` | the view of the creature or item the entry names |
 
-A click on an entry chooses it and centres the map on its place, marked; a click on the chosen entry goes there as `Enter` does; a click on a creature's name in it inspects that creature (24 § Inspection, § Announcements and the log).
+A click on an entry chooses it and centres the map on its place, marked; a click on the chosen entry goes there as `Enter` does; a click on a creature's name in it, on either part of a name the wrap breaks, inspects that creature (24 § Inspection, § Announcements and the log).
 
 ### Look panel
 
@@ -618,6 +618,7 @@ Over the fortress; `ui-screens/menus-and-world.md` § A tale. The arrows move th
 | `End` | all of the selected goods |
 | `=` | quantity |
 | `a` | all of the selected goods, or none when all are chosen |
+| `o` | all of our goods that the hall can spare, or none when they are chosen |
 | `m` | send goods to the depot (the trade waits hidden) |
 
 ### Game menu
@@ -753,7 +754,7 @@ The mouse is not rebindable; § Mouse lists its gestures.
 
 | Gesture | With no tool | With a tool |
 |---|---|---|
-| Left click | open what the map shows there (24 § Inspection): a trade depot's panel, else a creature's view, else the panel of a door, hatch, lever, plate, floodgate, trap or workshop, else a loose item's view, else the tile list for a crowd, else a building's panel, else a zone's inspector, else the tile list; a second click on an open creature or item lists its tile; in a creature's or an item's view, a click on a name opens what it names; in graphics mode, on the minimap: centre the view on the tile (held and dragged, the view follows the pointer over it), and on the level gauge's ▲, ▼ or track: a level up or down (24 § Graphical interface) | a designation tool: the first corner of its box, then the opposite corner, which designates (the box may span the levels between) / a zone: one tile / place building; the minimap and the level gauge as with no tool |
+| Left click | open what the map shows there (24 § Inspection): a trade depot's panel, else a creature's view, else the panel of a door, hatch, lever, plate, floodgate, trap or workshop, else a loose item's view, else the tile list for a crowd, else a building's panel, else a zone's inspector, else the tile list; a second click on an open creature or item lists its tile; in a creature's or an item's view, a click on a name opens what it names; in graphics mode, on the minimap: centre the view on the tile (held and dragged, the view follows the pointer over it), and on the level gauge's ▲, ▼ or track: a level up or down (24 § Graphical interface); on a number's `[-]` or `[+]`: a step, and held down it goes on by itself | a designation tool: the first corner of its box, then the opposite corner, which designates (the box may span the levels between) / a zone: one tile / place building (a workshop leaves the hand then, `Shift` + click keeps it); the minimap and the level gauge as with no tool |
 | Left drag | select a rectangle (then `Delete`, `[f]` forbid, `[d]` dump, `[t]` move to depot); in graphics mode it pans, and `Shift` + left drag selects | designate a box on one level / draw zone rectangle |
 | Right click | the tile list: everything the map shows on the tile | cancel the tool |
 | Wheel | z-level on the map: up goes down a level and down goes up a level, or the other way round with Settings' `Wheel up goes` (§ Settings); over the sidebar, scrolls the list under the pointer three rows a notch and never changes the level | same |
@@ -767,7 +768,7 @@ The mouse is not rebindable; § Mouse lists its gestures.
 
 On a Mac `Cmd` is `Ctrl` too, `Ctrl` + click is a right click, and a pinch zooms (24 § Input model).
 
-Each entry of the hotkey strip on status row 2 and each field of status row 1 is a button (fortress-screen wireframe, Status rows), the strip's last entry `[≡] more` opens the list of every panel, a row of Help's Fortress panels keys presses its key, in graphics mode the camera bar's buttons turn and zoom the view as `Ctrl+←`, `Ctrl+→`, `Ctrl+↓` and `Ctrl+↑` do, `[x]` on a panel's title row closes the panel, and a press on a list's scrollbar track or thumb jumps the list there: with the button held, the list follows the pointer's row (the scroll is proportional to the row within the track, and the selection stays inside the window), wherever the pointer goes, until the button is released. The map is not touched by the drag.
+Each entry of the hotkey strip on status row 2 and each field of status row 1 is a button (fortress-screen wireframe, Status rows); a strip entry opens the panel it names even while the open panel has the letter for itself (§ Panels), the strip's last entry `[≡] more` opens the list of every panel, a row of Help's Fortress panels keys presses its key, in graphics mode the camera bar's buttons turn and zoom the view as `Ctrl+←`, `Ctrl+→`, `Ctrl+↓` and `Ctrl+↑` do, `[x]` on a panel's title row closes the panel, and a press on a list's scrollbar track or thumb jumps the list there: with the button held, the list follows the pointer's row (the scroll is proportional to the row within the track, and the selection stays inside the window), wherever the pointer goes, until the button is released. The map is not touched by the drag.
 
 ## Overlays
 
@@ -1191,6 +1192,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_retire` | "Retire {fortress}? The hall will be recorded in the Legends. Saves made before now can still be loaded." | No |
 | `c_abandon` | "Abandon {fortress} and choose a new site on this world? The hall will be recorded in the Legends. Saves made before now can still be loaded." | No |
 | `c_quickload` | "Load the quick save? Unsaved progress will be lost." | No |
+| `c_load` | "Load this save? Unsaved progress since {time} will be lost." | No |
 | `c_inspiration_no` | "Tell {dwarf} no? {name} will not be made, and it takes a while to have another idea." | No |
 | `c_remove_zone_crops` | "This plot has {n} growing crops. Remove it?" | No |
 | `c_remove_stockpile_items` | "This stockpile holds {n} items. They will stay where they are. Remove it?" | No |
@@ -1227,6 +1229,8 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_melt_artifact` | "Melt {artifact}? It is worth {value} ☼, and nobody can make it again. The smelter gives back part of its metal as bars." | No |
 | `c_dump_artifact` | "Dump {artifact}? It is worth {value} ☼. A dwarf will carry it to a dump zone." | No |
 | `c_trade_artifact` | "Trade away {artifact}? What is traded will not come back." | No |
+| `c_gift_all` | "Give away {value} ☼ of goods for nothing? They will not come back." | No |
+| `c_trade_overpaid` | "This pays {n} ☼ more than they ask. Trade it all?" | No |
 | `c_grave_good` | "Let the {good} out of its grave? Someone will carry it off to a stockpile. If the barrow at ({x},{y},z{z}) lacks it at sunset, it is robbed again.{cost}{keeper}" | No |
 | `c_sortie_odds` | "In {n} of {of} tries nobody came home. Send them?" | No |
 | `c_sortie_artifact` | "{dwarf} bears {artifact} ({value} ☼). If {dwarf} falls there, it stays there. Let it go along?" | No |

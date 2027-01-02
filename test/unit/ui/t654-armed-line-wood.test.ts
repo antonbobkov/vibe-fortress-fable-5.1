@@ -105,7 +105,7 @@ describe('T-654 the armed line counts wooden weapons', () => {
     expect(fgOfText(s, armed.row, 'Armed')).toBe(hexOf(theme.alert));
     // The spare wooden sword in stock does not count: there is no sword to fight with.
     const stock = wrapped(lines, 'No free sword');
-    expect(stock.text).toBe("No free sword: order one at a craftsdwarf's workshop or a forge ([Esc] then [o]) or buy one.");
+    expect(stock.text).toBe("No free sword: order one at a craftsdwarf's workshop or a forge (click or [Esc] [o]) or buy one.");
     expect(fgOfText(s, stock.row, 'No free sword')).toBe(hexOf(theme.alert));
   });
 

@@ -13,7 +13,7 @@ import '@app/graphics-kit';
 import { describe, expect, it } from 'vitest';
 import { Game } from '@app/game';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
-import { drawHelpPanel, helpLines, HelpPanel, capKeyLabel } from '@ui/panels/help';
+import { capKeyLabel, drawHelpPanel, helpLines, helpMouseRows, HelpPanel } from '@ui/panels/help';
 import { drawWorkshopPanel } from '@ui/panels/orders';
 import type { Surface } from '@ui/surface';
 import type { UiMark } from '@ui/ui-marks';
@@ -149,6 +149,7 @@ describe('T-1132 Help and the Jobs panel draw their keys as key caps in graphics
     expect(capKeyLabel('[S-d]')).toBe('[S-d]');
     const panel = new HelpPanel(registry, keymap, strings);
     panel.setTab(0);
+    panel.scroll = helpLines(helpMouseRows(strings, true), rect.cols - 2, strings).length;
     const s = graphics(rect.cols, rect.rows);
     drawHelpPanel(s, rect, panel);
     const caps = marksOf(s, 'keycap').filter((m) => m.rect.row > 0).map((m) => cellsOf(s, m));

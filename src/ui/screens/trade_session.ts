@@ -19,8 +19,9 @@ import type { KeyContext } from '../keymap';
 import type { Surface } from '../surface';
 import { listText, materialItemName, ownName, qualityWord, reputationFigure, speciesPlural, withArticle, zoneName } from '../messages';
 import { hospitalWantsItem } from '../hospital';
+import { spareAtDepot } from '../depot-offers';
 import { nextSowings, seedShortfalls, seedsIn, type SeedShortfall } from '../farm-seeds';
-import { captionButtons, clampList, drawnCols, keyCells, label, wrapLabel, type ListState } from '../widgets';
+import { button, captionButtons, clampList, drawnCols, keyCells, label, wrapLabel, type ListState } from '../widgets';
 import { drawIcon, itemIcon } from '../panels/building';
 import { artifactsAmong, artifactWords } from '../panels/look-bearer';
 import { cellPortrait, graphics, rowMark } from '../panels/gfx';
@@ -85,6 +86,11 @@ function goodsKey(rec: Pick<Item, 'type' | 'material' | 'quality' | 'rotStage' |
 /** The seasons' string ids, 0 spring … 3 winter (`ui.season.<id>`). */
 const SEASON_IDS = ['spring', 'summer', 'autumn', 'winter'] as const;
 
+interface SpareOfOurs { readonly key: string; readonly units: ReadonlyMap<EntityId, number>; readonly kept: readonly string[] }
+
+/** What `[o]` leaves out, in the order its line names them (`ui.trade.kept.<why>`). */
+const KEPT = ['artifacts', 'named', 'food', 'cloth', 'seeds', 'asked', 'disliked'] as const;
+
 /** The quality a row names: every tier of a quality-bearing good but the plain one, as Stocks names them. */
 const PLAIN_QUALITY = 1;
 
@@ -104,6 +110,9 @@ export class TradeSessionScreen implements Screen {
    * the next draw: valuing a caravan's goods is the dear part of a frame, so a frame does it once.
    */
   private columns: { merchant?: GoodsColumn; fortress?: GoodsColumn } = {};
+  private spareMemo: SpareOfOurs | null = null;
+  /** The marks of ours came from `[o]`, which one click makes: what they give away for nothing is asked for. */
+  private byAll = false;
   private scrub: { id: EntityId; side: 'merchant' | 'fortress'; col: number; quantity: number } | null = null;
   /** §4.2: why the last `Enter` or `[g]` sent nothing, shown on the verdict line until the next change. */
   notice: string | null = null;
@@ -322,8 +331,18 @@ export class TradeSessionScreen implements Screen {
     // 13 § Artifacts: one that would go, sold or given, is asked for by its name first; a "no" changes nothing.
     const words = { readers: this.host.readers, registry: this.host.registry, strings: this.strings };
     const artifacts = artifactsAmong(this.host.readers, give.map((g) => g.itemId)).map((id) => artifactWords(words, id));
-    if (artifacts.length === 0 || this.host.confirm === undefined) { this.send(give, take); return; }
-    this.host.confirm('c_trade_artifact', { artifact: artifacts.length === 1 ? artifacts[0] as string : listText(this.strings, artifacts, 'and') }, (yes) => { if (yes) this.send(give, take); });
+    const ask = artifacts.length > 0 ? { id: 'c_trade_artifact', params: { artifact: artifacts.length === 1 ? artifacts[0] as string : listText(this.strings, artifacts, 'and') } } : this.lossAsked();
+    if (ask === null || this.host.confirm === undefined) { this.send(give, take); return; }
+    this.host.confirm(ask.id, ask.params, (yes) => { if (yes) this.send(give, take); });
+  }
+
+  /** 20 § The session, All of ours: the question before goods that `[o]` marked go for nothing, or for much less than they are worth. */
+  private lossAsked(): { readonly id: string; readonly params: Readonly<Record<string, string | number>> } | null {
+    if (!this.byAll) return null;
+    const totals = this.totals();
+    if (![...this.take.values()].some((n) => n > 0)) return { id: 'c_gift_all', params: { value: Math.round(totals.give) } };
+    const over = this.overpaid(totals);
+    return over === 0 ? null : { id: 'c_trade_overpaid', params: { n: over } };
   }
 
   private send(give: { itemId: EntityId; count: number }[], take: { itemId: EntityId; count: number }[]): void {
@@ -337,6 +356,7 @@ export class TradeSessionScreen implements Screen {
     if (session !== null && session.give.length === 0 && session.take.length === 0) {
       this.take.clear();
       this.give.clear();
+      this.byAll = false;
     }
   }
 
@@ -366,6 +386,55 @@ export class TradeSessionScreen implements Screen {
     if (row) this.setQuantity(this.side, row.id, this.quantity(this.side, row.id) >= row.count ? 0 : row.count);
   }
 
+  /**
+   * What `[o]` marks (20 § The session, All of ours): every good of ours here that may go without a second thought, and why
+   * the rest stays out (`ui.trade.kept.<why>`). Kept while the goods are the same: the game stands still behind the screen.
+   */
+  private spare(): SpareOfOurs {
+    const rows = this.goods('fortress');
+    const key = `${this.host.readers.calendar.tick}|${rows.flatMap((row) => row.members.map((m) => `${m.id}x${m.count}`)).join(' ')}`;
+    if (this.spareMemo?.key === key) return this.spareMemo;
+    const trade = this.trade();
+    const sowings = nextSowings(this.host);
+    const revenant = this.host.readers.has('18') ? this.host.readers.of<ThreatsReader>('18').revenant?.() ?? null : null;
+    const kept = new Set<string>();
+    const worth = new Map<EntityId, number>();
+    for (const row of rows) {
+      const inside = row.members.flatMap((m) => this.items().inContainer(m.id));
+      // What is forbidden is no part of an offer, and its row says so.
+      if (this.notForSale(row) !== null && this.artifactLines(row.id) === null) continue;
+      const why = this.artifactLines(row.id) !== null || [row.id, ...inside].some((id) => this.items().get(id)?.art !== undefined) ? 'artifacts'
+        : [row.id, ...inside].some((id) => this.items().get(id)?.name !== undefined || id === revenant?.skullId) ? 'named'
+        : row.members.some((m) => trade.dislikes(this.civ(), m.id)) ? 'disliked'
+        : row.members.some((m) => [...seedsIn(this.host, m.id).keys()].some((material) => sowings.has(material))) ? 'seeds' : null;
+      if (why !== null) kept.add(why);
+      else for (const m of row.members) worth.set(m.id, m.value);
+    }
+    const spare = spareAtDepot({ readers: this.host.readers, registry: this.host.registry, strings: this.strings }, [...worth.keys()], (id) => worth.get(id) ?? 0);
+    for (const why of spare.kept) kept.add(why);
+    return this.spareMemo = { key, units: spare.units, kept: KEPT.filter((why) => kept.has(why)) };
+  }
+
+  /** Whether `[o]` would take the marks off again: all it marks is marked. */
+  private allOursMarked(): boolean {
+    const { units } = this.spare();
+    return units.size > 0 && [...units].every(([id, n]) => (this.give.get(id) ?? 0) >= n);
+  }
+
+  /** `[o]`: marks all of ours that the hall can spare, and again takes every mark of ours off. */
+  private allOurs(): void {
+    const clear = this.allOursMarked();
+    const { units, kept } = this.spare();
+    this.side = 'fortress';
+    this.notice = null;
+    this.byAll = !clear;
+    if (clear) { this.give.clear(); return; }
+    for (const [id, n] of units) this.give.set(id, Math.max(n, this.give.get(id) ?? 0));
+    const list = kept.map((why) => this.strings.get(`ui.trade.kept.${why}`)).join(', ');
+    if (kept.length > 0) this.notice = this.strings.get('ui.trade.kept', { list });
+    else if (units.size === 0) this.notice = this.strings.get('ui.trade.choose_goods');
+  }
+
   key(press: KeyPress): boolean {
     const k = press.key;
     if (k === 'Esc' || k === 'Escape') { this.hide(); return true; }
@@ -380,6 +449,7 @@ export class TradeSessionScreen implements Screen {
     if (k === 'Home') { const row = this.selected(); if (row) this.setQuantity(this.side, row.id, 0); return true; }
     if (k === 'End') { const row = this.selected(); if (row) this.setQuantity(this.side, row.id, row.count); return true; }
     if (k.toLowerCase() === 'a') { this.allOrNone(); return true; }
+    if (k.toLowerCase() === 'o') { this.allOurs(); return true; }
     if (k === 'Enter') { this.offer(false); return true; }
     if (k.toLowerCase() === 'g') { this.offer(true); return true; }
     if (k.toLowerCase() === 'm') { this.moveGoods(); return true; }
@@ -439,6 +509,13 @@ export class TradeSessionScreen implements Screen {
     };
     heading(2, 'ui.trade.heading.merchant', 'ui.trade.heading.price');
     heading(right, 'ui.trade.heading.fortress', 'ui.trade.heading.value', 'ui.trade.heading.value_short');
+    // 20 § The session, All of ours: beside our column's name, where it fits.
+    if (this.goods('fortress').length > 0) {
+      const at = right + Array.from(this.strings.get('ui.trade.heading.fortress')).length + 3;
+      const text = this.strings.get(this.allOursMarked() ? 'ui.trade.none_of_ours' : 'ui.trade.all_ours');
+      const end = right + width - Array.from(this.strings.get('ui.trade.heading.value')).length;
+      if (at + drawnCols(surface, `[o] ${text}`) < end) button(surface, at, 3, 'o', text, () => this.allOurs());
+    }
     // Graphics mode: over each column, on the blank row under the title, the faces of who trades there:
     // the caravan's merchants over theirs (the one at the depot first), the fortress's trader over ours.
     if (graphics(surface)) this.drawFaces(surface, right, width, traderId);
@@ -537,8 +614,8 @@ export class TradeSessionScreen implements Screen {
         const cells = keyCells(surface, caption, captionOptions);
         const minus = cells.find((c) => c.key === '-');
         const plus = cells.find((c) => c.key === '+');
-        if (minus !== undefined) surface.hit({ col: col + words + minus.from, row: y + 1, cols: minus.cols, rows: 1 }, () => { focus(); this.setQuantity(side, row.id, q - 1); });
-        if (plus !== undefined) surface.hit({ col: col + words + plus.from, row: y + 1, cols: plus.cols, rows: 1 }, () => { focus(); this.setQuantity(side, row.id, q + 1); });
+        if (minus !== undefined) surface.step({ col: col + words + minus.from, row: y + 1, cols: minus.cols, rows: 1 }, `${side}:${row.id}:down`, () => { focus(); this.setQuantity(side, row.id, q - 1); });
+        if (plus !== undefined) surface.step({ col: col + words + plus.from, row: y + 1, cols: plus.cols, rows: 1 }, `${side}:${row.id}:up`, () => { focus(); this.setQuantity(side, row.id, q + 1); });
         if (minus !== undefined) {
           const digits = col + words + minus.from + minus.cols + 1;
           surface.hit({ col: digits, row: y + 1, cols: Math.max(1, String(q).length), rows: 1 }, () => {
@@ -576,7 +653,8 @@ export class TradeSessionScreen implements Screen {
     }
     const keysRow = footer + (seeds === null ? 3 : 4);
     // The keys line: a click on a key or its word does what the key does; in graphics mode each key is a cap (glyph mode keeps its dim line).
-    const keysText = this.strings.get('ui.trade.keys');
+    const wide = this.strings.get('ui.trade.keys_wide');
+    const keysText = drawnCols(surface, wide) <= surface.cols - 3 ? wide : this.strings.get('ui.trade.keys');
     const keysOptions = { fg: t.dim, keys: graphics(surface), relabel: ['trade_session', 'panel'] as KeyContext[] };
     const byKey: Readonly<Record<string, () => void>> = {
       Tab: () => this.switchSide(),
@@ -648,10 +726,17 @@ export class TradeSessionScreen implements Screen {
     if (!taking && !giving) return { text: this.strings.get('ui.trade.verdict.empty'), tone: 'dim' };
     if (!taking) return { text: this.strings.get('ui.trade.verdict.gift', { n: Math.round(totals.give) }), tone: 'good' };
     if (totals.shortfall > 0) return { text: this.strings.get('ui.trade.verdict.short', { n: totals.shortfall }), tone: 'bad' };
-    const over = totals.give - totals.required;
-    const cheapest = Math.min(...this.goods('fortress').filter((row) => this.quantity('fortress', row.id) > 0).map((row) => row.value / row.count));
-    if (over >= 1 && cheapest <= over) return { text: this.strings.get('ui.trade.verdict.overpaid', { n: Math.floor(over) }), tone: 'good' };
+    const over = this.overpaid(totals);
+    if (over > 0) return { text: this.strings.get('ui.trade.verdict.overpaid', { n: over }), tone: 'good' };
     return { text: this.strings.get('ui.trade.verdict.fair'), tone: 'good' };
+  }
+
+  /** How much more than they ask an offer that is enough gives, while some of our goods could stay; else 0. */
+  private overpaid(totals: TradeTotals): number {
+    const over = totals.give - totals.required;
+    if (totals.shortfall > 0 || over < 1) return 0;
+    const cheapest = Math.min(...this.goods('fortress').filter((row) => this.quantity('fortress', row.id) > 0).map((row) => row.value / row.count));
+    return cheapest <= over ? Math.floor(over) : 0;
   }
 
   /**

@@ -149,8 +149,10 @@ describe('T-M7-09 game menu, main menu Continue, confirmations', () => {
       // T-1659: and robbing a people who trade with us (c_sortie_robs, c_sortie_robs_deep).
       // T-1708: and calling a party in from the hills (c_call_in). T-1805: and slaughtering so many of a herd (c_slaughter_herd).
       // T-1827: and placing what closes the only way to the hearth, a bed or the drink (c_shuts_off).
+      // Play-test 77: and loading a save over unsaved play (c_load).
       // T-1855: and sending a raid that cannot win (c_sortie_hopeless). T-1861: and one for all its named things (c_sortie_artifacts).
-      expect(table.ids()).toHaveLength(49);
+      // And giving away, or paying too much with, what "all of ours" marked (c_gift_all, c_trade_overpaid).
+      expect(table.ids()).toHaveLength(52);
       for (const id of table.ids()) {
         expect(sources.includes(`'${id}'`), `${id} is never asked for in src/`).toBe(true);
         const row = table.byId(id) as ConfirmRow;
@@ -373,6 +375,12 @@ describe('T-M7-09 game menu, main menu Continue, confirmations', () => {
       expect((game.topScreen as ConfirmScreen).confirmId).toBe('c_load_snapshot');
       game.handleKey(press('n'));
       expect(game.screen).toBe('load');
+      // T-1965: with unsaved play it says what is lost, as any other save does.
+      game.host.step(5);
+      load.activate();
+      expect((game.topScreen as ConfirmScreen).confirmId).toBe('c_load');
+      game.handleKey(press('n'));
+      (game as unknown as { lastSaveTick: number }).lastSaveTick = game.host.readers.calendar.tick;
       load.selected = manual;
       load.activate();
       expect(game.screen).not.toBe('confirm');

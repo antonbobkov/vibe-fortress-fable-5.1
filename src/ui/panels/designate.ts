@@ -107,14 +107,14 @@ const OPENING: ReadonlySet<string> = new Set(['dig', 'channel', 'ramp', 'stairs_
 
 /**
  * 24 § Input model, Beside deep water: whether deep water the hall has seen lies at one of the four sides of
- * the tile or over it with no floor under it (a ramp opens that floor), or, for a channel, at a side of the tile below, which a channel opens too. Ice holds.
+ * the tile or over it with no floor under it (a ramp opens that floor), or, for a channel, at a side of the tile below, which a channel opens too. Ice holds; with `ice` it is such ice, water when it thaws, that is asked for.
  */
-export function besideDeepWater(map: MapReader, i: TileIndex, channel: boolean, ramp = false): boolean {
+export function besideDeepWater(map: MapReader, i: TileIndex, channel: boolean, ramp = false, ice = false): boolean {
   const { x, y, z } = map.unpack(i);
   const deep = (dx: number, dy: number, dz: number): boolean => {
     if (!map.inBounds(x + dx, y + dy, z + dz)) return false;
     const t = map.index(x + dx, y + dy, z + dz);
-    return map.fluidLevelAt(t) >= FLUID_DEEP_LEVEL && (map.fluidAt(t) & (FLUID_TYPE_BIT | FLUID_FROZEN_BIT)) === 0 && (map.flagsAt(t) & TileFlag.Discovered) !== 0;
+    return map.fluidLevelAt(t) >= FLUID_DEEP_LEVEL && (map.fluidAt(t) & (FLUID_TYPE_BIT | FLUID_FROZEN_BIT)) === (ice ? FLUID_FROZEN_BIT : 0) && (map.flagsAt(t) & TileFlag.Discovered) !== 0;
   };
   const sides = (dz: number): boolean => deep(1, 0, dz) || deep(-1, 0, dz) || deep(0, 1, dz) || deep(0, -1, dz);
   const over = deep(0, 0, 1) && (ramp || !isSolidBottomed(map.kindAt(map.index(x, y, z + 1))));
@@ -123,10 +123,20 @@ export function besideDeepWater(map: MapReader, i: TileIndex, channel: boolean, 
 
 /** How many of a batch's tiles let deep water in when they are dug. */
 export function letsWaterIn(map: MapReader, commands: readonly Command[]): number {
+  return openedTiles(map, commands, (t, channel, ramp) => besideDeepWater(map, t, channel, ramp));
+}
+
+/** How many of a batch's tiles lie beside deep ice, and beside no deep water: dry until it thaws. */
+export function letsIceIn(map: MapReader, commands: readonly Command[]): number {
+  return openedTiles(map, commands, (t, channel, ramp) => besideDeepWater(map, t, channel, ramp, true) && !besideDeepWater(map, t, channel, ramp));
+}
+
+/** How many of the tiles a batch opens `test` is true of. */
+function openedTiles(map: MapReader, commands: readonly Command[], test: (tile: TileIndex, channel: boolean, ramp: boolean) => boolean): number {
   // A ramp levelled opens nothing that is not open.
   const opens = (t: TileIndex, kind: unknown): boolean => kind !== 'dig' || map.kindAt(t) !== TileKind.Ramp || (map.flagsAt(t) & TileFlag.Discovered) === 0;
   return commands.reduce((n, c) => (c.type !== 'Designate' || !OPENING.has(String(c['kind'])) ? n
-    : n + (c['tiles'] as readonly TileIndex[]).filter((t) => opens(t, c['kind']) && besideDeepWater(map, t, c['kind'] === 'channel', c['kind'] === 'ramp')).length), 0);
+    : n + (c['tiles'] as readonly TileIndex[]).filter((t) => opens(t, c['kind']) && test(t, c['kind'] === 'channel', c['kind'] === 'ramp')).length), 0);
 }
 
 /** The designations that take away what held magma back: rock opened, and a tree felled. */
@@ -846,8 +856,8 @@ export function drawDesignatePanel(s: Surface, rect: Rect, tool: DesignateTool, 
   label(s, rect.col + 1, row, priorityText);
   cellIcon(s, rect.col, row, 'icon:overlay/priority_digits');
   for (const cell of keyCells(s, priorityText)) {
-    if (cell.key === '-') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.setPriority(tool.priority - 1));
-    if (cell.key === '+') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.setPriority(tool.priority + 1));
+    if (cell.key === '-') s.step({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, 'priority:down', () => tool.setPriority(tool.priority - 1));
+    if (cell.key === '+') s.step({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, 'priority:up', () => tool.setPriority(tool.priority + 1));
   }
   row += 1;
   // 03 § Blasting: the blast tool's charge, `◄ powder kegs ►`; its kegs or casks, `◄ n ►`, and the
@@ -874,6 +884,7 @@ export function drawDesignatePanel(s: Surface, rect: Rect, tool: DesignateTool, 
   const undoWidth = label(s, rect.col + 1, row, undoText);
   if (undo !== undefined) s.hit({ col: rect.col + 1, row, cols: undoWidth, rows: 1 }, undo);
   const clearWidth = label(s, rect.col + 1 + undoWidth + 2, row, strings.get('ui.tool.designate.clear_rect'), { width: rect.cols - undoWidth - 4 });
+  if (tool.clearing) s.invert({ col: rect.col + 1 + undoWidth + 2, row, cols: clearWidth, rows: 1 });
   if (clear !== undefined) s.hit({ col: rect.col + 1 + undoWidth + 2, row, cols: clearWidth, rows: 1 }, clear);
   row += 1;
   // U-05: the last batch can take another priority (`SetDesignationPriority`).

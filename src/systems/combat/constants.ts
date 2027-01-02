@@ -137,6 +137,15 @@ export const STAND_BY_TILES = 2;
 /** § Squads, a medic leaves the post (T-1815): how long a bandaging waits for somebody off duty before a soldier goes. */
 export const CALLED_FROM_POST_TICKS = 20;
 
+/** § Squads, brought in (T-1948): how many steps from the door, in a straight line, the wounded soldier may be (*unmeasured*). */
+export const CARRY_IN_STEPS = 20;
+/** § Squads, brought in: the longest way the two of them may have, out to him and in at the door (*unmeasured*). */
+export const CARRY_IN_WALK = 40;
+/** § Squads, brought in: how often somebody to bring in is looked for. */
+export const CARRY_IN_LOOK_TICKS = 20;
+/** § Squads, brought in: how long the doors stand open for one at most; then they shut and it is not tried again for him (*unmeasured*). */
+export const CARRY_IN_TICKS = 6 * TICKS_PER_HOUR;
+
 /** A creature under a `flee` effect walks to a tile this far from the effect's source (25 § Effects). */
 export const FLEE_EFFECT_TILES = 12;
 /** `16`: Added to a kit score for each trait point of an artifact the kit look may take. */

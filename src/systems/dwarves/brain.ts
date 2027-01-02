@@ -591,6 +591,11 @@ function safeOfDanger(ctx: TickContext, avoidTile: TileIndex, id: EntityId = 0):
     (!fire || !burnsNear(map, tile));
 }
 
+/** 16 § Squads, brought in: whether he is let off duty to carry a wounded soldier in, and sees to no want before it. */
+function bringsIn(ctx: TickContext, id: EntityId): boolean {
+  return ctx.world.entities.get(id, C.Soldier) !== undefined && ctx.readers.has('16') && ctx.readers.of<{ bringsIn?(id: EntityId): boolean }>('16').bringsIn?.(id) === true;
+}
+
 /** § Behavior selection step 2: whether the `hearth` alert holds the dwarf, a civilian, in a shelter it has. */
 function sheltersNow(ctx: TickContext, id: EntityId): boolean {
   if (!ctx.readers.has('10') || !ctx.readers.has('16') || !ctx.readers.has('19')) return false;
@@ -1105,7 +1110,7 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
       // back to a new one. One that leaves the shelter for a need or a job begins a new one on its return.
       if (b.shelterSince === undefined) b.shelterSince = ctx.tick;
       const stretchOut = ctx.tick - b.shelterSince >= WATCH_TICKS;
-      if (leaveShelterForNeed(host, ctx, id, b, target, safeTarget, stretchOut, b.shelterLeft !== true) ||
+      if ((!bringsIn(ctx, id) && leaveShelterForNeed(host, ctx, id, b, target, safeTarget, stretchOut, b.shelterLeft !== true)) ||
         patientCareUnderAlert(host, ctx, id, b)) {
         b.shelterLeft = true;
         return;
@@ -1146,7 +1151,7 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
 
   const n = ctx.world.entities.get(id, C.Needs);
   const schedule = ctx.world.entities.get(id, C.Schedule);
-  const urgent = host.hasJobs && ctx.readers.of<JobsReader>('11').hasUrgent(id, NEED_DEFER_PRIORITY);
+  const urgent = host.hasJobs && (ctx.readers.of<JobsReader>('11').hasUrgent(id, NEED_DEFER_PRIORITY) || bringsIn(ctx, id));
   if (n !== undefined) {
     for (const critical of ranked(n, true)) {
       // 27 § The muster: one who grows tired while he waits for the rest of a party lies down where he is.
@@ -1212,11 +1217,13 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     const inside = within === 'up' || within === 'near';
     // 16 § Squads, a station: its squad eats, sleeps and sits by turns.
     const posted = !inside && !squadSparesFromStation(ctx, id, alert) && !isMiserable(ctx, id);
-    const keptUp = asks === 'up' || inside || posted || ((asks === 'turns' || within === 'turns') && !squadSpares(ctx, id));
+    // 16 § Squads, brought in: one who is to carry a wounded soldier in waits for the door, and sees to no want.
+    const bears = bringsIn(ctx, id);
+    const keptUp = bears || asks === 'up' || inside || posted || ((asks === 'turns' || within === 'turns') && !squadSpares(ctx, id));
     // T-1806: one on duty far below does not climb home for a talk or a seat: he takes them before he sets out.
     const farOff = n !== undefined && LEISURE.some((want) => n[want] >= WANT[want]) && !isMiserable(ctx, id) &&
       host.hasJobs && ctx.readers.of<JobsReader>('11').farFromHall(id);
-    const wants = n === undefined ? [] : ranked(n, false).filter((want) => want !== 'purpose' && !(farOff && LEISURE.includes(want)) &&
+    const wants = n === undefined || bears ? [] : ranked(n, false).filter((want) => want !== 'purpose' && !(farOff && LEISURE.includes(want)) &&
       (!keptUp || ((want === 'hunger' || want === 'thirst') && !inside && !posted) || ((asks !== 'up' || want !== 'rest') && pastHoldMark(n, want))));
     const sleepWindow = !keptUp && n !== undefined && schedule !== undefined && hourOf(ctx.tick) === schedule.sleepStartHour && n.rest > SLEEP_NEED_MIN;
     // Under an alert every squad is treated as active (16 § Squads). The sight scan runs only

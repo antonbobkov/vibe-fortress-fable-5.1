@@ -26,6 +26,7 @@ import { gathersFirst, gathersFor, nearPrey, stepMuster } from './muster';
 import { bringKillForward } from './kill-queue';
 import { goesToComrades, stepToComrades, type ToComrade } from './to-comrade';
 import { goesToFinish, stepFinish } from './finish';
+import { stepCarryIn } from './carry-in';
 import { carriesHome, standsBy, stepStandBy } from './stand-by';
 import { drillsOnly, medicsCalled, medicsFromPost } from './ward-call';
 import { liesUnderFire } from '@systems/health/wounds';
@@ -142,10 +143,12 @@ export function updateSquadDuty(entities: EntityStore, alert: Alert, registry?: 
     const squad = entities.get(squadId, C.Squad);
     return squad === undefined ? [] : squad.members.filter((m) => entities.get(m, C.Soldier) !== undefined && memberOnDuty(entities, registry, squad, alert, m, readers, false));
   }));
+  // § Squads, brought in: who bears him may be of another squad.
+  const bringsIn = squadIds.some((id) => entities.get(id, C.Squad)?.carryIn !== undefined);
   for (const squadId of squadIds) {
     const squad = entities.get(squadId, C.Squad);
     if (squad === undefined) continue;
-    const hurt = readers !== undefined && squad.members.some((m) => entities.has(m, C.Patient));
+    const hurt = readers !== undefined && (squad.members.some((m) => entities.has(m, C.Patient)) || bringsIn);
     for (const memberId of squad.members) {
       const soldier = entities.get(memberId, C.Soldier);
       if (soldier !== undefined) {
@@ -700,7 +703,9 @@ export function stepSquads(
 
   for (const squadId of entities.with(C.Squad)) {
     const squad = entities.get(squadId, C.Squad);
-    if (squad !== undefined) stepStandBy(ctx, squad, alert, targets);
+    if (squad === undefined) continue;
+    stepStandBy(ctx, squad, alert, targets);
+    stepCarryIn(ctx, squad, alert, targets);
   }
   updateSquadDuty(entities, alert, ctx.registry, ctx.readers);
   holdPosts.clear();

@@ -40,6 +40,7 @@ import { advanceProjectiles, blocksProjectile, bresenhamRay, findAmmoForShooter,
 import { NOBODY, type ToComrade } from './to-comrade';
 import { insideCall, stepFoesInside, type FoesInside } from './foe-inside';
 import { beastHelp, stepBeastAid } from './beast-aid';
+import { bearsIn } from './carry-in';
 import { onTheHunt } from './gather';
 import { calledFor, NO_CALLS, squadCall, stepSquadCalls, type SquadCall, type SquadCalls } from './squad-call';
 import { raidCall, stepRaidWatch, type RaidWatch } from './raid-watch';
@@ -264,6 +265,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
         const squad = this.world?.entities.get(this.world.entities.get(id, C.Soldier)?.squadId ?? 0, C.Squad);
         return squad !== undefined && this.world !== null && onTheHunt(this.world.entities, ctx.readers.map, squad, id);
       },
+      (id) => bearsIn(ctx.readers, id) !== 0,
     );
 
     // Registrations
@@ -285,6 +287,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     // § Squads, giving ground (T-1593): the post is left, for a while.
     ctx.register.announcement('SquadGaveGround', { severity: 'alert', stringKey: 'announce.squad_gave_ground' });
     ctx.register.announcement('SquadGoesForBeast', { severity: 'note', stringKey: 'announce.squad_goes_for_beast' });
+    ctx.register.announcement('CarryInBegan', { severity: 'note', stringKey: 'announce.carry_in', keyField: 'how', oneOf: { field: 'how', values: ['carried', 'walks'] } });
+    ctx.register.announcement('CarryInStopped', { severity: 'danger', stringKey: 'announce.carry_in_stopped' });
     ctx.register.announcement('SquadHoldsStair', { severity: 'note', stringKey: 'announce.squad_holds_stair', keyField: 'end', oneOf: { field: 'end', values: ['foot', 'head'] } });
     ctx.register.announcement('SquadsStoodDown', { severity: 'note', stringKey: 'announce.squads_stood_down' });
     ctx.register.announcement('TrainingIdle', { severity: 'alert', stringKey: 'announce.training_idle' });

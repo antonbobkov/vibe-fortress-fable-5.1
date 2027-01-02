@@ -183,6 +183,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'none of the selected goods': 'none',
   'all of the selected goods': 'all',
   'all of the selected goods, or none when all are chosen': 'all_or_none',
+  'all of our goods that the hall can spare, or none when they are chosen': 'all_ours',
   // The hall's own raids: the panel and the far map.
   'choose a place': 'select',
   'send a party there': 'send_sortie',

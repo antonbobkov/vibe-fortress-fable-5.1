@@ -53,6 +53,12 @@ describe('T-1651: the fight of a tale, watched', () => {
     expect(show?.tick).toBeGreaterThan(300);
     expect(show?.log.length).toBeGreaterThan(0);
     expect(text()).toContain('It has happened');
+    // T-1965: the number in the foot is the line's that is lit, and not one behind it.
+    for (let k = 0; k < 6; k += 1) {
+      const { line, lines } = top() as unknown as { line: number; lines: readonly unknown[] };
+      expect(text()).toContain(`line ${line + 1} of ${lines.length}`);
+      for (let n = 0; n < 60; n += 1) top().advance(ms += 50);
+    }
     key('m');
     key(',');
     key('k');

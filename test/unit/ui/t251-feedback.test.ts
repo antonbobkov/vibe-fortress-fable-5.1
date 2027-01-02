@@ -33,7 +33,7 @@ describe('T-251 placement and trade feedback', () => {
  it('hides the ghost and keeps successful placement text until leaving the whole footprint', async () => {
   const g = await game(), f = g.fortress; f.openPanel('build'); f.build.choose('w'); f.build.arm();
   f.build.list.selected = f.build.rows(f.ctx).findIndex(row => row.id === 'carpenter');
-  const p = point(g, 30, 20); f.pointerMove(p); f.pointerDown(p);
+  const p = point(g, 30, 20); f.pointerMove(p); f.pointerDown({ ...p, shift: true });
   expect(g.host.readers.of<BuildingsReader>('14').byType('carpenter')).toHaveLength(1);
   expect(f.statusRow2()).toContain("Carpenter's workshop placed");
   expect(f.build.ghost(f.ctx, { x: 30, y: 20, z: 32 })).toBeNull();
@@ -83,7 +83,7 @@ describe('T-251 placement and trade feedback', () => {
  it('a refused placement keeps its refusal and never leaves a hidden ghost', async () => {
   const g = await game(), f = g.fortress; f.openPanel('build'); f.build.choose('w'); f.build.arm();
   f.build.list.selected = f.build.rows(f.ctx).findIndex(row => row.id === 'carpenter'); f.build.priority = 999;
-  const p = point(g, 30, 20); f.pointerMove(p); f.pointerDown(p);
+  const p = point(g, 30, 20); f.pointerMove(p); f.pointerDown({ ...p, shift: true });
   expect(g.host.readers.of<BuildingsReader>('14').byType('carpenter')).toHaveLength(0);
   expect(f.statusRow2()).toContain('Refused:');
   expect(f.build.ghost(f.ctx, { x: 30, y: 20, z: 32 })).not.toBeNull();

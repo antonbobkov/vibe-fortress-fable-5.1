@@ -43,9 +43,9 @@ function makeHeader(id: number, kind: SaveHeader['kind'], tick: number): Omit<Sa
 }
 
 describe('T-M8-03 snapshot rotation and export naming', () => {
-  it('export file naming matches <fortress-slug>-y<year>-<season>.deepholm', () => {
-    expect(exportFileName('Emberhall', 2, 1)).toBe('emberhall-y2-1.deepholm');
-    expect(exportFileName('Cold-Mere Deep', 1, 0)).toBe('cold-mere-deep-y1-0.deepholm');
+  it('export file naming matches <fortress-slug>-y<year>-<season>-d<day>.deepholm', () => {
+    expect(exportFileName('Emberhall', 2, 1, 14)).toBe('emberhall-y2-1-d14.deepholm');
+    expect(exportFileName('Cold-Mere Deep', 1, 0, 1)).toBe('cold-mere-deep-y1-0-d1.deepholm');
   });
 
   it('rotates snapshots 0..3 and rolls over to the oldest tick', async () => {
@@ -207,7 +207,7 @@ describe('T-M8-03 storage quota handling', () => {
 
     // Export was offered via file download
     expect(downloaded.length).toBe(1);
-    expect((downloaded[0] as { name: string }).name).toMatch(/^[a-z0-9-]+-y\d+-\d+\.deepholm$/);
+    expect((downloaded[0] as { name: string }).name).toMatch(/^[a-z0-9-]+-y\d+-\d+-d\d+\.deepholm$/);
     expect((downloaded[0] as { bytes: Uint8Array }).bytes.byteLength).toBeGreaterThan(0);
   });
 });
@@ -249,7 +249,8 @@ describe('T-M8-03 rolling snapshots on SeasonChanged', () => {
     const snap = all.find((s) => s.id === 'snapshot-0');
     expect(snap?.header.kind).toBe('snapshot');
 
-    // And verify loading a snapshot asks c_load_snapshot
+    // And verify loading a snapshot asks c_load_snapshot, with no play since the last save (else `c_load`).
+    (game as unknown as { lastSaveTick: number }).lastSaveTick = game.host.readers.calendar.tick;
     await game.openLoad();
     const load = game.topScreen as LoadScreen;
     load.selected = 'snapshot-0';

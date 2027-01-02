@@ -52,7 +52,7 @@ describe('a kill order that cannot start', () => {
     s.apply({ type: 'SetDoorMode', buildingId: s.door, mode: 'lock_on_alert' });
     s.apply({ type: 'SetAlert', level: 'hearth' });
     s.w.until(() => heldBack(s.w.readers, registry, s.dwarves[0]!, s.beast.id) !== null, 1000);
-    expect(s.drawn()).toContain('the north door (oak) is locked until the alert is Calm [m] [1].');
+    expect(s.drawn()).toContain('the north door (oak) is locked until the alert is Calm [1].');
     // Unlocked, they go, and nothing is said.
     s.apply({ type: 'SetAlert', level: 'calm' });
     s.apply({ type: 'SetDoorMode', buildingId: s.door, mode: 'open' });

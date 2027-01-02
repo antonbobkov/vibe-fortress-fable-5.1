@@ -2,8 +2,8 @@
  * The labors panel: `ui-screens/panels.md` § Labors ("click to toggle · shift-click: whole column
  * · [a] all on/off") and `11` § Player-facing behavior. Rows are the dwarves, columns the labors of
  * `labors.json` under two-letter heads; the columns that do not fit scroll with `←`/`→` while the
- * panel is open. A click submits `SetLabor`; a shift-click sets the whole column to the opposite of
- * "every grown dwarf has it"; `[a]` does the same for the selected dwarf's row (D-077).
+ * panel is open. A click submits `SetLabor`; a click on a head, or a shift-click, sends the whole
+ * column round (`labor-round.ts`); `[a]` turns the selected dwarf's row all on, or off when it is (D-077).
  *
  * The panel is the quick view; `Enter` (or a click on its last row) opens the labor manager, the
  * full-window screen with every column, the priorities and the templates (UI audit M5, D-246).
@@ -17,6 +17,7 @@ import type { DwarvesReader } from '@systems/dwarves';
 import type { JobsReader } from '@systems/jobs';
 import type { Surface } from '../surface';
 import { captionButtons, clampList, CursorHold, label, separator, toggleGlyph } from '../widgets';
+import { ColumnRounds, headTip, leftAlone, type ColumnCell } from '../labor-round';
 import { ownKeyRun, type PanelContext } from './context';
 import { dwarvesOf, nameOf } from './units';
 import { cellPortrait, cellToggle, graphics, rowMark } from './gfx';
@@ -55,6 +56,8 @@ export class LaborsPanel {
   firstColumn = 0;
   /** The first dwarf row shown; the grid scrolls to keep the selected row in view (Q13). */
   firstRow = 0;
+  /** Where the clicks on the columns' heads stand, while the panel is open. */
+  readonly rounds = new ColumnRounds();
   /** The cursor keeps its dwarf while others die, leave or arrive. */
   private readonly hold = new CursorHold<EntityId>();
 
@@ -86,12 +89,19 @@ export class LaborsPanel {
     return { type: 'SetLabor', dwarfId: dwarf, labor, on: !this.enabled(ctx, dwarf, labor) };
   }
 
-  /** Shift-click: the whole column. */
+  /** A click on a column's head, or a shift-click on a cell of it: the whole column. */
   toggleColumn(ctx: PanelContext, labor: string): Command[] {
-    // Children take no labors (11 § Labors): they neither hold the column open nor are asked.
-    const dwarves = dwarvesOf(ctx).filter((d) => !isChild(ctx, d));
-    const on = !dwarves.every((d) => this.enabled(ctx, d, labor));
-    return dwarves.map((d) => ({ type: 'SetLabor', dwarfId: d, labor, on }));
+    return this.rounds.click(labor, this.column(ctx, labor), ctx.readers.calendar.tick).commands;
+  }
+
+  /** What a click on the head of a column says it does. */
+  headTip(ctx: PanelContext, labor: string, name: string): string {
+    return headTip(ctx.strings, name, this.rounds.steps(labor, this.column(ctx, labor), ctx.readers.calendar.tick), 0);
+  }
+
+  /** Children take no labors (11 § Labors): they neither hold the column open nor are asked. */
+  private column(ctx: PanelContext, labor: string): ColumnCell[] {
+    return dwarvesOf(ctx).filter((d) => !isChild(ctx, d)).map((id) => ({ id, on: this.enabled(ctx, id, labor), left: leftAlone(ctx.readers, ctx.registry, id, labor) }));
   }
 
   /** `[a]`: every labor of the selected dwarf. */
@@ -147,7 +157,7 @@ export function drawLaborsPanel(s: Surface, rect: Rect, panel: LaborsPanel, ctx:
   columns.forEach((l, k) => {
     const cell = { col: rect.col + 1 + NAME + k * CELL, row: rect.row, cols: HEAD, rows: headRows };
     if (graphics(s)) s.mark({ kind: 'icon', rect: { col: cell.col, row: cell.row, cols: PICTURE, rows: PICTURE }, sprite: `icon:labor/${l}` });
-    s.tooltip({ ...cell, cols: CELL }, labors.byId(l)?.name ?? l);
+    s.tooltip({ ...cell, cols: CELL }, panel.headTip(ctx, l, labors.byId(l)?.name ?? l));
     s.hit(cell, () => {
       for (const c of panel.toggleColumn(ctx, l)) ctx.submit(c);
     });
@@ -172,8 +182,11 @@ export function drawLaborsPanel(s: Surface, rect: Rect, panel: LaborsPanel, ctx:
     });
     columns.forEach((l, k) => {
       const col = rect.col + 1 + NAME + k * CELL;
-      label(s, col, row, toggleGlyph(panel.enabled(ctx, d, l)), { fg: t.value, keys: false });
-      cellToggle(s, col, row, panel.enabled(ctx, d, l));
+      const on = panel.enabled(ctx, d, l);
+      // Glyph mode has no empty box: an off labor is the manager's dot, so the box to click shows.
+      if (on || graphics(s)) label(s, col, row, toggleGlyph(on), { fg: t.value, keys: false });
+      else label(s, col, row, '∙', { fg: t.dim, keys: false });
+      cellToggle(s, col, row, on);
       s.hit({ col, row, cols: HEAD, rows: 1 }, () => {
         if (ctx.shiftClick()) for (const c of panel.toggleColumn(ctx, l)) ctx.submit(c);
         else ctx.submit(panel.toggleCell(ctx, d, l));

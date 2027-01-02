@@ -84,6 +84,7 @@ import { brinkWords, farShoreFinds, farShoreParams, feastTile, paleFrom, treasur
 import { oreSignWords } from './ore-hint';
 import { longestOtherBeds } from './other-beds';
 import { placedWait } from './placed-wait';
+import { toolOutNews } from './tool-out';
 import { inClosedCavern, hasRiver, infectionCare, killedByOurs, orderWaitingFor, othersWell, pileFull, quarry, rotPiles, wantsRoom } from './small-lines';
 import type { SortiesReader } from '@systems/sorties';
 import type { OpenHall } from '@systems/threats';
@@ -107,6 +108,7 @@ import { treeName } from './bridge-landing';
 import type { CutOff } from './cut-off';
 import type { NoWayHome } from './way-home';
 import type { PostCutOff } from './post-cut-off';
+import { bleedsOutNews } from './bleeds-out';
 import { shutBeforeHome, type ShutOut } from './shut-out';
 import { huntAmmo } from './hunt-ammo';
 import { isRisenDwarf } from './creature-name';
@@ -621,6 +623,11 @@ export class AnnouncementLog {
       out['foe'] = theCreature(this.strings, this.registry, readers.entities.get(Number(e['targetId'] ?? 0), C.Creature));
       const squad = readers.entities.get(Number(e['squadId'] ?? 0), C.Squad);
       out['help'] = squad === undefined ? '' : groundHelp(readers, this.registry, this.strings, squad, Number(e['targetId'] ?? 0));
+    }
+    // 16 § Squads, brought in: who carries him, and the door that opens for the two.
+    if (event.type === 'CarryInBegan' || event.type === 'CarryInStopped') {
+      out['bearer'] = readers.entities.get(Number(e['bearerId'] ?? 0), C.Creature)?.name ?? '';
+      out['door'] = buildingName({ readers, registry: this.registry }, Number(e['doorId'] ?? 0));
     }
     if (event.type === 'TrainingIdle' || event.type === 'SquadHoldsStair') out['squad'] = readers.entities.get(Number(e['squadId'] ?? 0), C.Squad)?.name ?? '';
     if (event.type === 'SquadsStoodDown') {
@@ -2934,6 +2941,13 @@ export class AnnouncementLog {
     return { line: this.append('alert', wait.text, tick, focus, undefined, wait.key), severity: 'alert', focus };
   }
 
+  /** 24 § Announcements and the log, No pick is free ({@link toolOutNews}): asked once a day, told once a season; `told` is `UiState.onceTold`. */
+  toolOutAlert(readers: ReaderSet, told: string[], tick: number): Announced | null {
+    const news = toolOutNews({ readers, registry: this.registry, strings: this.strings }, told, tick);
+    if (news === null) return null;
+    return { line: this.append('alert', news.text, tick, news.tile, undefined, news.key), severity: 'alert', focus: news.tile };
+  }
+
   /** 14 § Zones, Another kind of bed (T-1803): asked once a day, told once a season; its focus is the bed that has waited longest. */
   bedsWaitAlert(readers: ReaderSet, told: string[], tick: number): Announced | null {
     const beds = longestOtherBeds({ readers, registry: this.registry, strings: this.strings });
@@ -3853,6 +3867,16 @@ export class AnnouncementLog {
     const line = this.append('danger', news.text, tick, focus, undefined, 'announce.care_kept');
     line.subject = news.id;
     return { line, severity: 'danger', focus };
+  }
+
+  /** 17 § Player-facing behavior, He will bleed to death ({@link bleedsOutNews}): once a bleeding, each hour's own after {@link careKeptAlert}. */
+  bleedsOutAlerts(readers: ReaderSet, told: string[], tick: number): Announced[] {
+    return bleedsOutNews({ readers, strings: this.strings }, told).map(({ id, text }) => {
+      const focus = entityTile(readers, id);
+      const line = this.append('danger', text, tick, focus, undefined, 'announce.bleeds_out');
+      line.subject = id;
+      return { line, severity: 'danger', focus };
+    });
   }
 
   /** 17 § Player-facing behavior, a bed too far off ({@link farBedNews}): once a season; `told` is `UiState.onceTold`. */

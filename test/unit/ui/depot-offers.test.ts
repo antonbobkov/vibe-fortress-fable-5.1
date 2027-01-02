@@ -66,7 +66,7 @@ describe('the goods to send of the Depot panel', () => {
   it('while the panel is open the digits stay with their kinds: the same key again sends nothing, and says so', () => {
     const [at, ale] = [digit('amulets'), digit('ale')];
     expect(at).toBeGreaterThanOrEqual(0);
-    expect(lines().some((l) => l.includes(`[${at + 1}] amulets: no more to send`))).toBe(true);
+    expect(lines().some((l) => l.includes(`[${at + 1}] amulets: none left`))).toBe(true);
     const hauls = g.host.readers.of<TradeReader>('20').depotHauls(depot);
     g.fortress.key(press(String(at + 1)));
     g.host.step(1);

@@ -17,6 +17,8 @@ export interface NumberOptions {
   readonly width?: number;
   /** The value's colour; the theme's value colour by default. */
   readonly fg?: Rgb;
+  /** What the number is of, when another's may come to stand in its cells: a button held down then goes on with this one alone. */
+  readonly id?: string;
 }
 
 /** Draw `[-] n [+]`; returns the cells written. `onChange` gets −1 or +1. */
@@ -37,15 +39,16 @@ export function numberField(
     writtenKeycap(s, at, row, key);
     return s.text(at, row, `[${key}]`, t.dim);
   };
+  const name = options.id ?? `${col}:${row}`;
   let c = col;
   const minus = canDown ? label(s, c, row, '[-]') : dim(c, '-');
-  if (canDown) s.hit({ col: c, row, cols: 3, rows: 1 }, () => onChange(-1));
+  if (canDown) s.step({ col: c, row, cols: 3, rows: 1 }, `${name}:down`, () => onChange(-1));
   c += minus + 1;
   const text = String(value);
   const width = Math.max(options.width ?? text.length, text.length);
   c += s.text(c + width - text.length, row, text, options.fg ?? t.value) + (width - text.length) + 1;
   const plus = canUp ? label(s, c, row, '[+]') : dim(c, '+');
-  if (canUp) s.hit({ col: c, row, cols: 3, rows: 1 }, () => onChange(1));
+  if (canUp) s.step({ col: c, row, cols: 3, rows: 1 }, `${name}:up`, () => onChange(1));
   c += plus;
   return c - col;
 }

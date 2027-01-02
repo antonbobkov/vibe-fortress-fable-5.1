@@ -29,7 +29,7 @@ describe('T-1058 Help\'s page mark keeps the last row to itself', () => {
             s.mode = mode;
             drawHelpPanel(s, rect, panel);
             const text = s.lines();
-            const mark = /page (\d+)\/(\d+)\s*$/.exec(text[last] ?? '');
+            const mark = /◄ page (\d+)\/(\d+) ►\s*$/.exec(text[last] ?? '');
             if (lines.length <= rect.rows - 2) {
               // Every line fits: no mark, every row holds a line.
               expect(mark, `tab ${tab}`).toBeNull();
