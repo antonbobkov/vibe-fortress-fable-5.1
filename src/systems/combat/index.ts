@@ -41,6 +41,7 @@ import { NOBODY, type ToComrade } from './to-comrade';
 import { insideCall, stepFoesInside, type FoesInside } from './foe-inside';
 import { beastHelp, stepBeastAid } from './beast-aid';
 import { bearsIn } from './carry-in';
+import { hearCall } from './called-back';
 import { onTheHunt } from './gather';
 import { calledFor, NO_CALLS, squadCall, stepSquadCalls, type SquadCall, type SquadCalls } from './squad-call';
 import { raidCall, stepRaidWatch, type RaidWatch } from './raid-watch';
@@ -288,6 +289,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     ctx.register.announcement('SquadGaveGround', { severity: 'alert', stringKey: 'announce.squad_gave_ground' });
     ctx.register.announcement('SquadGoesForBeast', { severity: 'note', stringKey: 'announce.squad_goes_for_beast' });
     ctx.register.announcement('CarryInBegan', { severity: 'note', stringKey: 'announce.carry_in', keyField: 'how', oneOf: { field: 'how', values: ['carried', 'walks'] } });
+    ctx.register.announcement('LeftTheFight', { severity: 'note', stringKey: 'announce.left_the_fight' });
     ctx.register.announcement('CarryInStopped', { severity: 'danger', stringKey: 'announce.carry_in_stopped' });
     ctx.register.announcement('SquadHoldsStair', { severity: 'note', stringKey: 'announce.squad_holds_stair', keyField: 'end', oneOf: { field: 'end', values: ['foot', 'head'] } });
     ctx.register.announcement('SquadsStoodDown', { severity: 'note', stringKey: 'announce.squads_stood_down' });
@@ -1198,7 +1200,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       return setSquadLeader(ctx.world.entities, cmd);
     }
     if (cmd.type === 'SetSquadMode') {
-      return setSquadMode(ctx.world.entities, cmd, this.alertState);
+      return this.heard(ctx, cmd, setSquadMode(ctx.world.entities, cmd, this.alertState));
     }
     if (cmd.type === 'SetSquadEquipment') {
       const res = setSquadEquipment(ctx.world.entities, cmd, ctx.registry);
@@ -1208,7 +1210,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       return res;
     }
     if (cmd.type === 'SetSquadStation') {
-      return setSquadStation(ctx.world.map, ctx.readers.pathing, ctx.world.entities, cmd);
+      return this.heard(ctx, cmd, setSquadStation(ctx.world.map, ctx.readers.pathing, ctx.world.entities, cmd));
     }
     if (cmd.type === 'SetSquadPatrol') {
       return setSquadPatrol(ctx.world.map, ctx.readers.pathing, ctx.world.entities, cmd);
@@ -1227,19 +1229,26 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       // § Squads, standing by the wounded: the player's new order comes first.
       const squad = ctx.world.entities.get(cmd['squadId'] as EntityId, C.Squad);
       if (res.ok && squad?.standBy !== undefined) squad.standBy = { ...squad.standBy, over: true };
-      return res;
+      return this.heard(ctx, cmd, res);
     }
     if (cmd.type === 'RenameSquad') {
       return renameSquad(ctx.world.entities, cmd);
     }
     if (cmd.type === 'SetSquadStance') {
-      return setSquadStance(ctx.world.entities, cmd);
+      return this.heard(ctx, cmd, setSquadStance(ctx.world.entities, cmd));
     }
     if (cmd.type === 'SetBearer') {
       return setBearer(ctx, cmd);
     }
 
     return reject('not_found');
+  }
+
+  /** § Squads, called back: what a command that was taken says to a squad that fights. */
+  private heard(ctx: TickContext, cmd: Command, res: CommandResult): CommandResult {
+    const squad = res.ok ? ctx.world.entities.get(cmd['squadId'] as EntityId, C.Squad) : undefined;
+    if (squad !== undefined) hearCall(ctx.world.entities, squad, cmd, this.targets, ctx.tick);
+    return res;
   }
 
   private membersOf(ctx: TickContext, cmd: Command): readonly EntityId[] {

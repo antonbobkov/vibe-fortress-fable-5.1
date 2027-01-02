@@ -314,6 +314,7 @@ describe('T-M1-14 announcements', () => {
       SquadGoesForBeast: 'note',
       // T-1948: 16 § Squads, brought in.
       CarryInBegan: 'note',
+      LeftTheFight: 'note',
       CarryInStopped: 'danger',
       SquadsStoodDown: 'note',
       SoldierCalled: 'note',

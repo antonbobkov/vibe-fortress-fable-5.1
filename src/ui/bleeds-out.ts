@@ -7,15 +7,20 @@ import { TICKS_PER_HOUR } from '@core/constants';
 import type { EntityId } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
+import { wouldLeave } from '@systems/combat/called-back';
 import { BANDAGE_TICKS } from '@systems/health/constants';
 import { broughtIn } from '@systems/health/wounds';
 import type { Job, JobsReader } from '@systems/jobs';
 import { LET_GO_TICKS_PER_TILE } from '@systems/jobs/constants';
+import type { LogLine } from './announcements';
 import { careKeptTold } from './care-kept';
-import { ticksToBleedOut } from './far-bed';
+import { ticksToBleedOut } from '@systems/health/wounds';
 import type { MessageEnv } from './messages';
 import { shutBeforeHome } from './shut-out';
 
+/** The key of the log's line of one who bleeds to death. */
+export const BLEEDS_OUT = 'announce.bleeds_out';
+const NONE: ReadonlyMap<LogLine, string> = new Map();
 const TOLD = 'bleeds_out:';
 const JOB = 'stop_bleeding';
 /** With nobody on the way to him, so long before he is dead it is said. */
@@ -53,9 +58,54 @@ export function bleedsOutNews(env: Pick<MessageEnv, 'readers' | 'strings'>, told
   }
   return out.sort((a, b) => b.ticks - a.ticks || a.id - b.id).map(({ id, ticks, why }) => {
     told.push(`${TOLD}${id}`);
-    const n = Math.max(1, Math.round(ticks / TICKS_PER_HOUR));
-    return { id, text: strings.get(`announce.bleeds_out.${why}`, { dwarf: entities.get(id, C.Creature)?.name ?? strings.get('announce.unknown_dwarf'), n }) };
+    return { id, text: strings.get('announce.bleeds_out.go', { text: said(env, id, ticks, why) }) };
   });
+}
+
+function last(lines: readonly LogLine[], is: (line: LogLine) => boolean): LogLine | undefined {
+  for (let k = lines.length - 1; k >= 0; k -= 1) if (is(lines[k] as LogLine)) return lines[k];
+  return undefined;
+}
+
+function said({ readers, strings }: Pick<MessageEnv, 'readers' | 'strings'>, id: EntityId, ticks: number, why: string): string {
+  const { entities } = readers;
+  const dwarf = entities.get(id, C.Creature)?.name ?? strings.get('announce.unknown_dwarf');
+  // The key only of a call that he would heed (16 § Squads, Called back).
+  const squad = why === 'fights' && wouldLeave(readers, id) ? entities.get(entities.get(id, C.Soldier)?.squadId ?? 0, C.Squad)?.name : undefined;
+  // Off stands a squad down but under Hearth, and the foes go on to the others: with no alarm yet, the alarm first.
+  const call = squad === undefined ? '' : readers.of<CombatReader>('16').alert() === 'hearth' ? '.call' : '.alarm';
+  return strings.get(`announce.bleeds_out.${why}${call}`, { dwarf, n: Math.max(1, Math.round(ticks / TICKS_PER_HOUR)), squad: squad ?? '' });
+}
+
+/** The squad that a standing line tells the player to call back, of whoever has least to live; 0 for none. */
+export function squadToCall({ readers }: Pick<MessageEnv, 'readers'>, told: readonly string[]): EntityId {
+  const { entities } = readers;
+  if (!readers.has('16')) return 0;
+  const first = told.flatMap((mark) => (mark.startsWith(TOLD) ? [Number(mark.slice(TOLD.length))] : []))
+    .filter((id) => entities.alive(id) && readers.of<CombatReader>('16').targetOf(id) !== 0 && wouldLeave(readers, id))
+    .sort((a, b) => ticksToBleedOut(readers, a) - ticksToBleedOut(readers, b) || a - b)[0];
+  return first === undefined ? 0 : entities.get(first, C.Soldier)?.squadId ?? 0;
+}
+
+/**
+ * The lines that stand: of each dwarf the log said it of who still bleeds, his newest, with the hours he has now and why; whoever has least
+ * to live first. The strip and the feed's cards show these words; the log keeps those it was told with.
+ */
+export function bleedsOutStanding(env: Pick<MessageEnv, 'readers' | 'strings'>, told: readonly string[], lines: readonly LogLine[]): ReadonlyMap<LogLine, string> {
+  const { readers, strings } = env;
+  const ids = told.flatMap((mark) => (mark.startsWith(TOLD) ? [Number(mark.slice(TOLD.length))] : []));
+  if (ids.length === 0 || !readers.has('11')) return NONE;
+  const jobs = readers.of<JobsReader>('11');
+  const newest = last(lines, (line) => line.severity === 'danger' && line.focus !== undefined);
+  return new Map(ids.flatMap((id) => {
+    const ticks = readers.entities.alive(id) ? ticksToBleedOut(readers, id) : Infinity;
+    const line = ticks === Infinity ? undefined : last(lines, (l) => l.key === BLEEDS_OUT && l.subject === id);
+    return line === undefined ? [] : [{ id, ticks, line }];
+  }).sort((a, b) => a.ticks - b.ticks || a.id - b.id).map(({ id, ticks, line }) => {
+    const text = said(env, id, ticks, tooLate(env, id, jobs.byKey(`${JOB}:${id}`), ticks) ?? 'bleeds');
+    // `End` goes to the newest danger.
+    return [line, newest?.subject === id ? strings.get('announce.bleeds_out.go', { text }) : text] as const;
+  }));
 }
 
 /** Why no help comes in time: nobody is on the way, or not soon enough; null when he is reached, or it is too early to say. */
@@ -68,7 +118,9 @@ function tooLate({ readers }: Pick<MessageEnv, 'readers'>, id: EntityId, job: Jo
   };
   if (job?.state === 'working') return null;
   const medic = job?.workerId ?? 0;
-  if (medic !== 0) return steps(medic, id) * WALK_TICKS + BANDAGE_TICKS < ticks ? null : 'too_far';
+  const fights = entities.get(id, C.Body)?.conscious !== false && readers.has('16') && readers.of<CombatReader>('16').targetOf(id) !== 0;
+  // One who fights is the sooner bandaged when he comes to meet him.
+  if (medic !== 0) return steps(medic, id) * WALK_TICKS + BANDAGE_TICKS < ticks ? null : fights && wouldLeave(readers, id) ? 'fights' : 'too_far';
   if (ticks > LAST_TICKS) return null;
   // On the way to his bed, where the bandage is put on, or to be fetched (16 § Squads, brought in).
   const fetched = broughtIn(readers, id) !== undefined;
@@ -84,6 +136,5 @@ function tooLate({ readers }: Pick<MessageEnv, 'readers'>, id: EntityId, job: Jo
   // Somebody may still come for a wound that is fresh.
   if (job !== undefined && readers.calendar.tick - job.createdTick < TICKS_PER_HOUR && ticks > LAST_TICKS / 2) return null;
   if (shut !== null) return 'shut_out';
-  const fights = entities.get(id, C.Body)?.conscious !== false && readers.has('16') && readers.of<CombatReader>('16').targetOf(id) !== 0;
   return fights ? 'fights' : 'no_medic';
 }

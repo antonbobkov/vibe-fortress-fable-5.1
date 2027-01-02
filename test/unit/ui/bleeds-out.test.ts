@@ -8,8 +8,14 @@ import { C, type Motion, type Wound } from '@core/components';
 import { TICKS_PER_HOUR } from '@core/constants';
 import type { JobsReader } from '@systems/jobs';
 import { AnnouncementLog } from '@ui/announcements';
+import { bleedsOutStanding } from '@ui/bleeds-out';
+import { computeLayout } from '@render/cellbuffer';
+import type { GameEvent } from '@core/events';
+import { NotificationFeed } from '@ui/graphical/feed';
+import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
+import { defaultUiState } from '@ui/ui-state';
 import { TestWorld } from '../../scenarios/test-world';
-import { strings } from './ui-fixture';
+import { keymap, press, strings, surface } from './ui-fixture';
 
 /** A dwarf out cold whose wound bleeds `bleed` a health update, with blood for `hours`; a friend with cloth stands at x 24 + `far`. */
 function fallen(seed: string, how: { hours: number; foes?: number; medicine?: boolean; far?: number }) {
@@ -97,3 +103,61 @@ describe('T-1948 he will bleed to death', () => {
   });
 });
 
+
+describe('T-1970 the card of one who bleeds to death', () => {
+  const map = { col: 0, row: 0, cols: 200, rows: 40 };
+  const frame = (f: ReturnType<typeof fallen>, feed: NotificationFeed, now: number): string => {
+    const s = surface(200, 40);
+    s.mode = 'graphics';
+    feed.draw(s, map, f.log.lines, now, strings);
+    return s.lines().join('\n');
+  };
+
+  it('counts the hours down, and stays over newer news until he is bandaged', () => {
+    const f = fallen('t1970-hours', { hours: 7, medicine: false });
+    const feed = new NotificationFeed((lines) => bleedsOutStanding({ readers: f.w.readers, strings }, f.told, lines));
+    frame(f, feed, 0);
+    f.w.step(TICKS_PER_HOUR + 2);
+    expect(f.hour().out).toEqual([`${f.name} will bleed to death in 6 hours, and no medic is on the way. [End] goes there.`]);
+    expect(frame(f, feed, 1)).toContain(`${f.name} will bleed to death in 6 hours`);
+    f.w.step(3 * TICKS_PER_HOUR);
+    for (let k = 0; k < 6; k += 1) f.log.append('danger', `News ${k}.`, f.w.tick, 5);
+    // Long after any other card is gone.
+    const later = frame(f, feed, 1_000_000);
+    expect(later).toContain(`${f.name} will bleed to death in 3 hours, and no medic is on the way.`);
+    expect(later).not.toContain('in 6 hours');
+    // The newest danger is another's: `End` goes there, so his card does not name it. And one card at least is left to the news.
+    expect(later).not.toContain('[End]');
+    expect(later).toContain('News 5.');
+    f.w.game.world.entities.get(f.patient, C.Body)!.parts[0]!.wounds[0]!.bandaged = true;
+    expect(frame(f, feed, 1_000_001)).not.toContain('bleed to death');
+  });
+
+  it('keeps its place on the strip when he falls senseless, and goes when he is dead', () => {
+    const f = fallen('t1970-senseless', { hours: 5, medicine: false });
+    const layout = computeLayout(160, 60, true);
+    const host: FortressHost = {
+      readers: f.w.readers, registry: f.w.game.registry, ui: defaultUiState(Z), submit: (c) => f.w.submit(c), speed: () => 1, setSpeed: () => {},
+      pan: () => {}, changeZ: () => {}, centerOn: () => {}, home: () => {}, zoom: () => {}, layout: () => layout, precondition: () => true,
+      registeredPanels: () => f.w.game.world.registrations.panels, announcements: () => f.w.game.world.registrations.announcements, now: () => 0,
+    };
+    const screen = new FortressScreen(host, keymap, strings);
+    f.w.step(TICKS_PER_HOUR + 2);
+    const ev = (e: Record<string, unknown>): GameEvent => e as unknown as GameEvent;
+    screen.onEvents([ev({ type: 'HourPassed', hour: 1 })]);
+    const line = screen.pinned;
+    expect(line?.key).toBe('announce.bleeds_out');
+    screen.onEvents([ev({ type: 'CreatureUnconscious', id: f.patient })]);
+    expect(screen.log.lines.at(-1)!.text).toBe(`${f.name} has lost consciousness.`);
+    expect(screen.pinned).toBe(line);
+    // Glyph mode has no cards: with the line dismissed, the strip still says how long he has.
+    screen.key(press('Esc'));
+    expect(screen.pinned).toBeNull();
+    for (let k = 0; k < 5; k += 1) screen.log.append('danger', `News ${k}.`, f.w.tick);
+    f.w.step(2 * TICKS_PER_HOUR);
+    const strip = (): string => { const s = surface(160, 60); screen.draw(s); return s.lines().join('\n'); };
+    expect(strip()).toContain(`${f.name} will bleed to death in 2 hours`);
+    f.w.until(() => !f.w.game.world.entities.alive(f.patient) || f.w.game.world.entities.get(f.patient, C.Body) === undefined, 4 * TICKS_PER_HOUR);
+    expect(strip()).not.toContain('bleed to death');
+  });
+});

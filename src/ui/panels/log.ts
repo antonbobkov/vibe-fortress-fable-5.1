@@ -395,9 +395,9 @@ export function stripRows(shown: readonly LogLine[], needs: readonly number[], p
  * `flash` draws the strip on the panel background for the alert's second. In graphics mode each line is a card over
  * its rows, with its kind's icon in the strip's first cell, and a click on a card calls `onFocus` with its line when
  * the line has a focus (24 § Graphical interface › The status bar, the log and notifications). Returns the pinned
- * line's rows.
+ * line's rows. `words` has the words a line that stands has now, in place of those it was told with.
  */
-export function drawLogStrip(s: Surface, rect: Rect, lines: readonly LogLine[], pinned: LogLine | null, flash: boolean, strings: Strings, onFocus?: (line: LogLine) => void, portraits?: PortraitContext): Rect | null {
+export function drawLogStrip(s: Surface, rect: Rect, lines: readonly LogLine[], pinned: LogLine | null, flash: boolean, strings: Strings, onFocus?: (line: LogLine) => void, portraits?: PortraitContext, words?: ReadonlyMap<LogLine, string>): Rect | null {
   const bg = flash ? s.theme.panelBg : s.theme.black;
   s.fill(rect, bg);
   // The newest lines but the combat notes, which only the Combat tab lists (16 § Combat log).
@@ -408,7 +408,10 @@ export function drawLogStrip(s: Surface, rect: Rect, lines: readonly LogLine[], 
   }
   const shown = pinned !== null && !tail.includes(pinned) ? [...tail.slice(1), pinned] : tail;
   const width = rect.cols - 2;
-  const drawn = shown.map((line) => drawnLine(s, line, strings, portraits));
+  const drawn = shown.map((line) => {
+    const text = words?.get(line);
+    return drawnLine(s, text === undefined ? line : { ...line, text }, strings, portraits);
+  });
   const spans = stripRows(shown, drawn.map((d) => wrapText(d.text, width, rect.rows).length), pinned === null ? -1 : shown.indexOf(pinned), rect.rows);
   const rows: { text: string; color: Rgb; line: LogLine; ids: readonly EntityId[] }[] = [];
   shown.forEach((line, k) => {

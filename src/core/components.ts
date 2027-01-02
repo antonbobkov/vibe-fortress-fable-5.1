@@ -594,9 +594,14 @@ export interface Squad {
   standBy?: { memberId: EntityId; since: Tick; bearerId?: EntityId; over?: true };
   /**
    * `16` § Squads, brought in: the member who is brought in through the alert's locked doors, since when, the doors that stand open for
-   * it (outermost first), who carries him (of any squad; none: he walks), and `over` once it was given up. Absent: nobody is.
+   * it (outermost first), who carries him (of any squad; none: he walks), `over` once it was given up, and `ticks` the time it has when the way is a long one. Absent: nobody is.
    */
-  carryIn?: { memberId: EntityId; since: Tick; doors: EntityId[]; bearerId?: EntityId; over?: true };
+  carryIn?: { memberId: EntityId; since: Tick; doors: EntityId[]; bearerId?: EntityId; over?: true; ticks?: Tick };
+  /**
+   * `16` § Squads, called back: the player called the squad out of a fight, by `off` or by a post on hold, since when, and the
+   * members who have left it to be bandaged; `over`: another order came since, and nobody else leaves. Absent: it was not called, or the fight is over.
+   */
+  calledBack?: { by: 'off' | 'post' | 'over'; since: Tick; who: EntityId[] };
   /**
    * `16` § Squads, the end of a stair: the stair's tile on the squad's side, whether the foes are above it, since when nobody has come
    * off it, the last tick foes were on it, whether the squad waits no longer (`closed`), and the party the log told of. Absent: none.

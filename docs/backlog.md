@@ -40,9 +40,5 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1959 | [On a touchpad the map may run through its levels at one swipe](work/T-1959-a-touchpad-goes-too-fast.md) | [other browsers](../reports/audits/2027-01-01-other-browsers.md) | — | open |
 | T-1960 | [The row of buttons goes away whenever something is said](work/T-1960-the-buttons-behind-every-notice.md) | [play-test 77](../reports/audits/2027-01-02-playtest-77.md) | — | open |
 | T-1962 | [Marking a box of things wants the Shift key](work/T-1962-a-box-of-things-with-the-mouse.md) | [play-test 77](../reports/audits/2027-01-02-playtest-77.md) | — | open |
-| T-1969 | [A soldier who bleeds to death in a fight cannot be called back](work/T-1969-a-bleeding-fighter-cannot-be-called-back.md) | [play-test 78](../reports/audits/2027-01-02-playtest-78.md) | — | open |
-| T-1970 | ["Will bleed to death in 7 hours" still says 7 three hours later](work/T-1970-hours-to-live-stand-still.md) | [play-test 78](../reports/audits/2027-01-02-playtest-78.md) | — | open |
-| T-1971 | ["[v] watch" does nothing of the kind while a panel is open](work/T-1971-v-watch-under-an-open-panel.md) | [play-test 78](../reports/audits/2027-01-02-playtest-78.md) | — | open |
-| T-1972 | [Small things of play-test 78](work/T-1972-small-things-of-play-test-78.md) | [play-test 78](../reports/audits/2027-01-02-playtest-78.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

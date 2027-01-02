@@ -27,6 +27,7 @@ import { bringKillForward } from './kill-queue';
 import { goesToComrades, stepToComrades, type ToComrade } from './to-comrade';
 import { goesToFinish, stepFinish } from './finish';
 import { stepCarryIn } from './carry-in';
+import { stepCalledBack } from './called-back';
 import { carriesHome, standsBy, stepStandBy } from './stand-by';
 import { drillsOnly, medicsCalled, medicsFromPost } from './ward-call';
 import { liesUnderFire } from '@systems/health/wounds';
@@ -706,6 +707,7 @@ export function stepSquads(
     if (squad === undefined) continue;
     stepStandBy(ctx, squad, alert, targets);
     stepCarryIn(ctx, squad, alert, targets);
+    stepCalledBack(ctx, squad, targets);
   }
   updateSquadDuty(entities, alert, ctx.registry, ctx.readers);
   holdPosts.clear();

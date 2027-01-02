@@ -21,6 +21,8 @@ export interface MaterialOption {
   readonly scarce?: true;
   /** A material whose bars and blocks an order takes only when it names it (12 § Scarce materials, Only by name). */
   readonly byName?: true;
+  /** The drink a crop is brewed into, where the order is a brew's: "strawberry wine". */
+  readonly drink?: string;
 }
 
 interface MaterialRow { readonly id: string; readonly name: string; readonly class: string; readonly tags?: readonly string[]; readonly nextStage?: string }
@@ -121,14 +123,37 @@ export function orderMaterials(env: MessageEnv, recipe: RecipeRow, asked?: strin
   // With nothing but what is scarce in the store an order takes that, and there is nothing to say.
   const named = new Set(env.readers.has('13') ? leftByName(registry, env.readers.of<ItemsReader>('13'), filter).map((m) => materials.byIndex(m)?.id) : []);
   const leaves = Array.from(stock.keys()).some((id) => !scarce(id) && !named.has(id));
-  const option = (m: MaterialRow): MaterialOption => ({ id: m.id, name: m.name, have: stock.get(m.id) ?? 0,
+  const drink = (id: string): string | undefined => (brew ? drinkOf(registry, id) : undefined);
+  const option = (m: MaterialRow): MaterialOption => ({ id: m.id, name: m.name, have: stock.get(m.id) ?? 0, ...(drink(m.id) === undefined ? {} : { drink: drink(m.id) as string }),
     ...(named.has(m.id) ? { byName: true as const } : leaves && stock.has(m.id) && scarce(m.id) ? { scarce: true as const } : {}) });
   return [any, ...several.map((id) => ({ id, name: strings.get('ui.orders.material_class', { class: id }) })),
     ...sorted.filter((m) => stock.has(m.id)).map(option), ...sorted.filter((m) => !stock.has(m.id)).map(option)];
 }
 
-/** An option as a list shows it: "lanternwood (12)", "dolomite (5) · scarce here", and the bare name of one there is none of. */
+/** What a crop is brewed into, in words: "strawberry wine" of sunfruit; undefined of one that makes no drink. */
+export function drinkOf(registry: Registry, crop: string): string | undefined {
+  const drink = brewByMaterial(registry).get(crop);
+  return drink === undefined ? undefined : (registry.table<MaterialRow>('materials').byId(drink)?.name ?? drink.replace(/_/g, ' ')).toLowerCase();
+}
+
+/** The crops brewed into a drink that is not among `known`, in the store, or that there is seed for: "barley (ale)". */
+export function cropsForOther(env: Pick<MessageEnv, 'readers' | 'registry' | 'strings'>, known: readonly string[], item: 'plant_food' | 'seed'): string[] {
+  const { readers, registry, strings } = env;
+  const items = registry.table<{ id: string }>('items');
+  if (!readers.has('13') || !items.has(item)) return [];
+  const held = readers.of<ItemsReader>('13').availableByMaterial({ types: [items.index(item)] });
+  const materials = registry.table<MaterialRow>('materials');
+  return [...brewByMaterial(registry)].filter(([crop, drink]) => !known.includes(drink) && (held.get(materials.index(crop)) ?? 0) > 0)
+    .map(([crop]) => strings.get('ui.harvest.crop_drink', { crop: (materials.byId(crop)?.name ?? crop).toLowerCase(), drink: drinkOf(registry, crop) ?? '' })).sort();
+}
+
+/** An option as a list shows it: "lanternwood (12)", "dolomite (5) · scarce here", "sunfruit (105): strawberry wine", and the bare name of one there is none of. */
 export function materialOptionText(strings: Strings, option: MaterialOption): string {
+  const text = held(strings, option);
+  return option.drink === undefined ? text : strings.get('ui.orders.material_drink', { material: text, drink: option.drink });
+}
+
+function held(strings: Strings, option: MaterialOption): string {
   return (option.have ?? 0) === 0 ? option.name
     : strings.get(option.byName === true ? 'ui.orders.material_by_name' : option.scarce === true ? 'ui.orders.material_scarce' : 'ui.orders.material_have', { name: option.name, n: option.have as number });
 }

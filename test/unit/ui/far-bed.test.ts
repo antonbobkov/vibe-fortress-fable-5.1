@@ -4,7 +4,8 @@ import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { C } from '@core/components';
 import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
 import type { EntityId } from '@core/types';
-import { farBedNews, ticksToBleedOut } from '@ui/far-bed';
+import { ticksToBleedOut } from '@systems/health/wounds';
+import { farBedNews } from '@ui/far-bed';
 import { TestWorld } from '../../scenarios/test-world';
 import { strings } from './ui-fixture';
 

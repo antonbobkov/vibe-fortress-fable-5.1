@@ -137,7 +137,7 @@ export const STAND_BY_TILES = 2;
 /** § Squads, a medic leaves the post (T-1815): how long a bandaging waits for somebody off duty before a soldier goes. */
 export const CALLED_FROM_POST_TICKS = 20;
 
-/** § Squads, brought in (T-1948): how many steps from the door, in a straight line, the wounded soldier may be (*unmeasured*). */
+/** § Squads, brought in (T-1948): how many steps from the door, in a straight line, the wounded soldier may be while a foe is in his sight (*unmeasured*). */
 export const CARRY_IN_STEPS = 20;
 /** § Squads, brought in: the longest way the two of them may have, out to him and in at the door (*unmeasured*). */
 export const CARRY_IN_WALK = 40;
@@ -165,6 +165,10 @@ export const INSIDE_LOOK_TICKS = 5;
 export const INSIDE_STAY_TICKS = TICKS_PER_HOUR;
 /** A foe inside the doors: how near him, a level counting two, a soldier who sleeps is woken by the noise (*unmeasured*). */
 export const NOISE_TILES = 12;
+/** § Squads, called back: a soldier leaves the fight who bleeds to death in so long, or less (17's line says it of him then). */
+export const CALLED_BACK_TICKS = 8 * TICKS_PER_HOUR;
+/** § Squads, called back: a post farther from a soldier than this, a level counting two, calls him away from where he fights (*unmeasured*). */
+export const CALLED_POST_TILES = 4;
 /** § Squads, one of theirs is fought: how near its station, a level counting two, a foe calls a squad together (*unmeasured*). */
 export const STATION_FOE_TILES = 14;
 

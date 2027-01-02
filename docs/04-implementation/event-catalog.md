@@ -171,6 +171,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `SquadGoesForBeast` | `squadId, dwarfId, targetId, tile` | 16 (a squad leaves its post by itself for a beast that attacks one of the hall, § Squads) | ui |
 | `CarryInBegan` | `dwarfId, bearerId, doorId, tile, how: carried \| walks` | 16 (a wounded soldier is brought in through the alert's doors, § Squads, Brought in; `bearerId` 0: he walks) | ui |
 | `CarryInStopped` | `dwarfId, bearerId, doorId, foes, tile` | 16 (foes came too near, and the doors shut on them) | ui |
+| `LeftTheFight` | `dwarfId, tile` | 16 (a soldier who bleeds to death leaves the fight his squad was called back from, § Squads, Called back) | ui |
 | `SquadHoldsStair` | `squadId, tile, end` | 16 (a squad stops at the `foot` or the `head` of a stair that foes are on, to meet them there; once a party, or a lone foe) | ui |
 | `SquadsStoodDown` | `squads[]` | 16 (the squads that stayed on duty under a calm alert for a foe who is gone, and are what they were before it) | ui |
 | `SoldierCalled` | `id, from[, who, foe]` | 10 (a soldier on duty leaves what he is at for a foe inside the doors, or for `who` of his squad whom `foe` fights, 0 for a foe near its station, 16 § Squads; `from`: `hunger`, `thirst`, `talk`, `seat`, `bed`, `sleep`) | ui |

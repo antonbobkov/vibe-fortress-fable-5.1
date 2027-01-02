@@ -747,6 +747,12 @@ export class MilitaryPanel {
     return list[this.list.selected] ?? list[0];
   }
 
+  /** Put the cursor on a squad. */
+  selectSquad(ctx: PanelContext, id: EntityId): void {
+    const at = this.squads(ctx).findIndex((squad) => squad.id === id);
+    if (at >= 0) this.list.selected = at;
+  }
+
   move(delta: number, ctx: PanelContext): void {
     const total = this.squads(ctx).length;
     if (total === 0) {
