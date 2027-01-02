@@ -2,7 +2,7 @@
  * Who goes without food or drink in a played hall, and why. Observation only: `W_NEEDS=1` hangs it on the halls of `long_halls.test.ts`
  * and `t1898_feast_wave.test.ts`. Every 250 ticks it writes a line for each dwarf whose thirst or hunger is 85 or more: where they are, what they do, how much
  * ground they can walk (up to 3,000 tiles) and how much food and drink lies on it. When one dies of either, the saves of the fourteen days before are kept.
- * Lines go to `out/needs-<hall>.jsonl`, saves to `out/needs-<hall>-d<day>.deepholm`. `W_NEEDS_SAVES=<day>-<day>` keeps the saves of those days whatever happens.
+ * Lines go to `out/needs-<hall>.jsonl`, saves to `out/needs-<hall>-d<day>.deepholm`. `W_NEEDS_SAVES=<day>-<day>,<day>,...` keeps the saves of those days whatever happens, each written at once.
  */
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { gameHeader, gameSections } from '@app/game-save';
@@ -16,7 +16,7 @@ import type { ItemsReader } from '@systems/items';
 
 const FAR = 3000;
 const KEEP = 14;
-const [FIRST, LAST] = (process.env['W_NEEDS_SAVES'] ?? '').split('-').map(Number);
+const DAYS = (process.env['W_NEEDS_SAVES'] ?? '').split(',').filter((x) => x !== '').map((x) => x.split('-').map(Number));
 
 export function watchNeeds(game: HeadlessGame, hall: string, out = 'out'): () => Promise<void> {
   if (process.env['W_NEEDS'] !== '1') return () => Promise.resolve();
@@ -27,6 +27,8 @@ export function watchNeeds(game: HeadlessGame, hall: string, out = 'out'): () =>
   const file = `${out}/needs-${hall}.jsonl`;
   const ring = new Map<number, { header: ReturnType<typeof gameHeader>; sections: ReturnType<typeof gameSections> }>();
   const kept: typeof ring = new Map();
+  const writing: Promise<void>[] = [];
+  const write = async (d: number, s: { header: ReturnType<typeof gameHeader>; sections: ReturnType<typeof gameSections> }): Promise<void> => { writeFileSync(`${out}/needs-${hall}-d${d}.deepholm`, await writeSave(s.header, s.sections, compressor)); };
   const line = (o: unknown): void => { appendFileSync(file, `${JSON.stringify(o)}\n`); };
   const day = (): number => Math.floor(game.tick / TICKS_PER_DAY) + 1;
 
@@ -66,7 +68,7 @@ export function watchNeeds(game: HeadlessGame, hall: string, out = 'out'): () =>
     if (game.tick % 250 === 0) look();
     if (game.tick % TICKS_PER_DAY !== 0) return;
     ring.set(day(), { header: gameHeader(game, 'manual'), sections: gameSections(game) });
-    if (day() >= (FIRST ?? Infinity) && day() <= (LAST ?? -1)) kept.set(day(), ring.get(day())!);
+    if (DAYS.some(([first = 0, last = first]) => day() >= first && day() <= last)) writing.push(write(day(), ring.get(day())!));
     for (const d of ring.keys()) if (d <= day() - KEEP) ring.delete(d);
   };
   world.onEvents((batch) => {
@@ -77,6 +79,7 @@ export function watchNeeds(game: HeadlessGame, hall: string, out = 'out'): () =>
     }
   });
   return async () => {
-    for (const [d, s] of kept) writeFileSync(`${out}/needs-${hall}-d${d}.deepholm`, await writeSave(s.header, s.sections, compressor));
+    await Promise.all(writing);
+    for (const [d, s] of kept) await write(d, s);
   };
 }
