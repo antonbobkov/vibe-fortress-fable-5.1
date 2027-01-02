@@ -205,7 +205,6 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `DoorBroken` | `id, tile, material, by` (`ram`, `engine` or `breaker`) | 14 | 18, 24 (hint), ui |
 | `WallBroken` | `id, tile, material[, by]` (`engine` for a catapult's stone; absent for a ram) | 14 | 18, ui |
 | `FortressShutOut` | `id, doors[], tile` | 14 | ui |
-| `AlertDoorGaveUp` | `id, tile, foes, steps, outside[]` | 14 | ui |
 | `AlertLocksHeld` | `id, doors[], tile` | 14 | ui |
 | `AlertLocksCleared` | `id, doors[], tile` | 14 | 18, ui |
 | `Buried` | `dwarfId, name, coffinId, tombTier` | 14 | 10 (the wake, the lingering), 12 (the orders for a slab in its name go), 14 (the remembered), 15, ui |

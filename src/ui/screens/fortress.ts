@@ -82,7 +82,7 @@ import { rampsCut } from '../dig-ways';
 import { WayHomeWatch } from '../way-home';
 import { LeftOut } from '../left-out';
 import { PostWatch } from '../post-cut-off';
-import { doorGaveUp, ShutOutWatch } from '../shut-out';
+import { ShutOutWatch } from '../shut-out';
 import { openHallNews } from '../open-hall';
 import { clickRung, creaturesAt, creatureShown, drawCreatureView, drawItemView, drawTileList, itemShown, itemSummary, itemTitle, looseItemsAt, LookScroll, tileContents, tileListRows, tileTitle, type LookTarget } from '../panels/look';
 import { identityLine, isDwarf } from '../panels/look-dwarf';
@@ -831,9 +831,7 @@ export class FortressScreen implements Screen {
     }
     // 24 § Announcements and the log, Shut outside: read once the batch is over, when the labels know of every lock.
     const shut = this.shutOut.check(events, readers);
-    const gaveUp = doorGaveUp(events);
-    const line = shut !== null ? this.log.shutOutAlert(readers, shut, readers.calendar.tick, gaveUp?.id === shut.buildingId ? gaveUp : null)
-      : gaveUp !== null ? this.log.doorGaveUpAlert(readers, gaveUp, readers.calendar.tick) : null;
+    const line = shut === null ? null : this.log.shutOutAlert(readers, shut, readers.calendar.tick);
     // The same section, Cut off from the post: one line for an alarm (T-1888).
     const posts = this.posts.check(events, readers, () => this.log.postCutOffTold());
     const post = posts === null ? null : this.log.postCutOffAlert(readers, posts, readers.calendar.tick);

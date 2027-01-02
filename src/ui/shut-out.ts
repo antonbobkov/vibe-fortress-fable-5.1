@@ -37,20 +37,6 @@ export interface ShutOut {
   readonly bleeds?: true;
 }
 
-/** 14's `AlertDoorGaveUp`: a door that stopped waiting for those outside, as a foe was nearer to it (19 § Hearth alert retreat, A foe at the door). */
-export interface DoorGaveUp {
-  readonly id: EntityId;
-  readonly foes: number;
-  readonly steps: number;
-  readonly outside: readonly EntityId[];
-}
-
-/** The first door of a batch that stopped waiting, or null. */
-export function doorGaveUp(events: readonly GameEvent[]): DoorGaveUp | null {
-  const event = events.find((e) => e.type === 'AlertDoorGaveUp');
-  return event === undefined ? null : { id: Number(event['id']), foes: Number(event['foes']), steps: Number(event['steps']), outside: event['outside'] as readonly EntityId[] };
-}
-
 export interface Closing {
   readonly id: EntityId;
   readonly by: ClosedBy;

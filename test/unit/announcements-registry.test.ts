@@ -185,7 +185,6 @@ const CONSUMED_ELSEWHERE: Readonly<Record<string, string>> = {
   GiftGiven: 'the civilizations panel’s reputation history',
   SpellBloomed: 'the compositor’s firebloom flash (25 § Player-facing behavior)',
   CaptiveLost: 'the panel of our raids and the roll; his death has the line (27 § The taken)',
-  AlertDoorGaveUp: 'the line of those shut out, which says why the door stopped waiting; the door’s page (T-1947)',
   ItemMerged: 'the look panel’s item view and the log’s subjects follow the stack (T-684)',
 };
 
