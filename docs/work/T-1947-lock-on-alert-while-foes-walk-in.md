@@ -54,4 +54,9 @@ By its letter point 5 holds, for it asks for all the dead together and that inte
 - For chance: in the 484 saved fights that followed the script's own orders, with the same rolls in both arms, the others die as often with the rule as without (0.40 a fight against 0.39; -0.04 to +0.08). Three halls of the twelve hold most of the rise, and 14 of the 65 more dead fell in one ambush that sprang inside the halls, where no alert door has a say.
 - Against it: the door now locks with dwarves outside far oftener, as it is meant to. In the ambushes for which the script's squad stood down, somebody was outside as the gate locked in 64 of 85, before in 6 of 92.
 
-Twelve more pairs on other rolls would settle it: `test/perf/doors/second-dozen.json` on branch `t-door-and-wounded-measure`, about two and a half hours at six jobs. To take the rule out alone, `tickAlertDoors` in `src/systems/buildings/build.ts` no longer asks `foeAtDoor`.
+**The rule for the second dozen**, the coordinator's, written on 2027-01-02 before it was played. Twelve more halls of nine years, on seeds not played before (`three-years-p0-3`, `-4`, `p1-3`, `-4`, `p2-4` to `-6`, `p3-3`, `-4`, `p4-4` to `-6`), both rules against T-1948 alone (branch `t-door-and-wounded-1948`), so that the difference is this rule's only. T-1947 stays only if both hold; otherwise T-1948 goes in alone.
+
+1. In the second dozen by itself the dead who are no soldiers change by less than +2.5 a hall.
+2. In the two dozens together their interval is not wholly above 0.
+
+To take the rule out alone, `tickAlertDoors` in `src/systems/buildings/build.ts` no longer asks `foeAtDoor`.
