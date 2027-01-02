@@ -154,10 +154,18 @@ export function goesWithout(readers: ReaderSet, from: TileIndex, need: ShutNeed)
 
 /** The dwarves the alert Cut off (`cut-off.ts`) knows of now, for each reader set. */
 const cutOffNow = new WeakMap<ReaderSet, ReadonlySet<EntityId>>();
+/** Of those, the ones a tree keeps from the stores, each with its tile. */
+const treesNow = new WeakMap<ReaderSet, ReadonlyMap<EntityId, TileIndex>>();
 
-/** Keeps who is cut off from the stores now, as the watch last found it. */
-export function markCutOff(readers: ReaderSet, ids: ReadonlySet<EntityId>): void {
+/** Keeps who is cut off from the stores now, as the watch last found it, and the tree that does it, where one does. */
+export function markCutOff(readers: ReaderSet, ids: ReadonlySet<EntityId>, trees: ReadonlyMap<EntityId, TileIndex>): void {
   cutOffNow.set(readers, ids);
+  treesNow.set(readers, trees);
+}
+
+/** The tree that keeps a dwarf from the stores, or -1. */
+export function treeBefore(readers: ReaderSet, id: EntityId): TileIndex {
+  return treesNow.get(readers)?.get(id) ?? -1;
 }
 
 /** The dwarves with no way home now, as the note No way home (`way-home.ts`) last found them. */

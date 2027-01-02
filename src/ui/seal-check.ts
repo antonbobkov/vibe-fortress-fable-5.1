@@ -10,6 +10,7 @@ import { C } from '@core/components';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
+import { cutsCorner, wayRound } from '@core/way-round';
 import { CONSTRUCTION_KIND, type BuildingRow, type BuildingsReader } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves';
@@ -100,38 +101,7 @@ function withPlanned(readers: ReaderSet, placed: readonly TileIndex[]): Set<Tile
  */
 export function mayPart(readers: ReaderSet, placed: readonly TileIndex[]): boolean {
   if (placed.length === 0 || !readers.has('pathing') || !readers.has('14')) return false;
-  const { map, pathing } = readers;
-  const blocked = withPlanned(readers, placed);
-  const rim = new Set<TileIndex>();
-  let x0 = Infinity; let x1 = -Infinity; let y0 = Infinity; let y1 = -Infinity;
-  for (const t of placed) {
-    const at = map.unpack(t);
-    x0 = Math.min(x0, at.x - 2); x1 = Math.max(x1, at.x + 2);
-    y0 = Math.min(y0, at.y - 2); y1 = Math.max(y1, at.y + 2);
-    if (!pathing.passable(t, 'walker')) continue;
-    for (const [to] of pathing.edges(t, 'walker')) {
-      // A way up or down from the tile: the look round it does not see where that leads.
-      if (map.unpack(to).z !== at.z) return true;
-      if (!blocked.has(to)) rim.add(to);
-    }
-  }
-  const first = rim.values().next().value;
-  if (first === undefined || rim.size === 1) return false;
-  const seen = new Set<TileIndex>([first]);
-  const queue: TileIndex[] = [first];
-  let left = rim.size - 1;
-  for (let k = 0; k < queue.length && left > 0; k += 1) {
-    const from = queue[k] as TileIndex;
-    for (const [to] of pathing.edges(from, 'walker')) {
-      if (seen.has(to) || blocked.has(to) || cutsCorner(readers, from, to, blocked)) continue;
-      const { x, y, z } = map.unpack(to);
-      if (z !== map.unpack(from).z || x < x0 || x > x1 || y < y0 || y > y1) continue;
-      seen.add(to);
-      queue.push(to);
-      if (rim.has(to)) left -= 1;
-    }
-  }
-  return left > 0;
+  return !wayRound(readers.map, readers.pathing, placed, withPlanned(readers, placed));
 }
 
 /**
@@ -282,7 +252,7 @@ function floodWays(readers: ReaderSet, blocked: ReadonlySet<TileIndex>, seen: Se
   for (let k = 0; k < queue.length && !done(); k += 1) {
     const from = queue[k] as TileIndex;
     for (const [to] of readers.pathing.edges(from, 'walker')) {
-      if (seen.has(to) || blocked.has(to) || cutsCorner(readers, from, to, blocked)) continue;
+      if (seen.has(to) || blocked.has(to) || cutsCorner(readers.map, from, to, blocked)) continue;
       seen.add(to);
       queue.push(to);
       met(to);
@@ -359,13 +329,4 @@ function around(readers: ReaderSet, at: TileIndex): TileIndex[] {
 /** The walkable tiles beside `at` on its level that no blocked tile covers. */
 function besides(readers: ReaderSet, at: TileIndex, blocked: ReadonlySet<TileIndex>): TileIndex[] {
   return around(readers, at).filter((n) => !blocked.has(n) && readers.pathing.passable(n, 'walker'));
-}
-
-/** A diagonal step on one level past a corner the placement blocks (22 § Movement: no corner is cut). */
-function cutsCorner(readers: ReaderSet, from: TileIndex, to: TileIndex, blocked: ReadonlySet<TileIndex>): boolean {
-  const map = readers.map;
-  const a = map.unpack(from);
-  const b = map.unpack(to);
-  if (a.z !== b.z || a.x === b.x || a.y === b.y) return false;
-  return blocked.has(map.index(b.x, a.y, a.z)) || blocked.has(map.index(a.x, b.y, a.z));
 }

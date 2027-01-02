@@ -110,7 +110,7 @@ Freeze and thaw (`TemperatureTick` queues `freezePending`; the pass runs at 04's
 for T in outdoorWaterTiles: t = materials.temperatureAt(T)
   if not frozen(T) and t < FREEZE_C and level(T) > 0: freeze(T)
   else if frozen(T) and t > THAW_C: thaw(T)
-freeze(T): frozenOriginalKind[T] = kind(T); frozenOriginalMaterial[T] = material(T); terrain.setKind(T, level(T) >= ICE_WALL_LEVEL ? Wall : (solidBottomed(below(T)) ? Floor : Wall), ice)
+freeze(T): frozenOriginalKind[T] = kind(T); frozenOriginalMaterial[T] = material(T); terrain.setKind(T, level(T) >= ICE_WALL_LEVEL ? Wall : (solidBottomed(below(T)) or ford(T) ? Floor : Wall), ice); a ramp or stair of a ford is left unfrozen
            fluid[T] |= FROZEN; deactivate(T); for creature on T: movement.teleport to first walkable in Chebyshev rings 1 then 2, (dz,dy,dx) order, else 17's death: killCreature(id, frozen), the CreatureDied with every field a death carries
 thaw(T):   terrain.setKind(T, frozenOriginalKind[T], frozenOriginalMaterial[T]); fluid[T] &= ~FROZEN; touch(T)
 ```

@@ -76,11 +76,12 @@ it('item 3: dying of thirst, shut in, stops the clock for the first of a day, an
   f.state.speed = 4;
   at(10, 60);
   thirst(shut[1]!);
-  expect([f.last().severity, f.state.speed]).toEqual(['alert', 4]);
+  // Shut in with the first, he joins its line.
+  expect([f.last().text, f.state.speed]).toEqual(['2 dwarves are dying of thirst, shut in with no way to drink: Arne and Alva.', 4]);
   at(11);
   thirst(shut[0]!);
   expect(f.state.speed).toBe(4);
-  expect(f.screen.log.lines.filter((l) => l.key === 'announce.thirsting_shut_in').map((l) => l.days ?? 1).sort()).toEqual([1, 2]);
+  expect(f.screen.log.lines.filter((l) => l.key === 'announce.thirsting_shut_in').map((l) => l.days ?? 1)).toEqual([2]);
   // With the pause off it is told in red, and nothing stops.
   f.screen.settings.autoPauseDanger = false;
   at(20);

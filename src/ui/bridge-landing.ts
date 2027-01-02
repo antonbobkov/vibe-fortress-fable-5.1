@@ -28,7 +28,7 @@ function crossable(map: MapReader, span: ReadonlySet<TileIndex>, t: TileIndex): 
   return kind === TileKind.Floor || kind === TileKind.Ramp || kind === TileKind.StairsUp || kind === TileKind.StairsDown || kind === TileKind.StairsUpDown;
 }
 
-function treeName(registry: Registry, map: MapReader, tree: TileIndex): string {
+export function treeName(registry: Registry, map: MapReader, tree: TileIndex): string {
   return registry.table<{ id: string; name?: string }>('materials').byIndex(map.materialAt(tree))?.name ?? '';
 }
 

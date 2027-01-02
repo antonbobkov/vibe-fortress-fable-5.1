@@ -70,7 +70,7 @@ describe('T-1374 sand drains', () => {
       classOf: (m) => materials.byIndex(m)?.class ?? '',
       drains: (m) => materials.byIndex(m)?.tags?.includes('drains') === true,
       caveLoam: materials.index('cave_loam'), treeDensity: 0, treeWeights: [], fungusWeights: () => [],
-      isReserved: () => false, isOccupied: () => false,
+      isReserved: () => false, isOccupied: () => false, shutsWay: () => false,
     };
     const bare = [loam, sand];
     for (let d = 0; d < 200; d += 1) regrowGrass(host, bare);

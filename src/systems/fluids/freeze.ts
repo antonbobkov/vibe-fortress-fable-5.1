@@ -27,6 +27,8 @@ export interface FreezeHost {
   movementClassOf(id: EntityId): MovementClass;
   /** 22's passability for a class. */
   walkable(i: TileIndex, cls: MovementClass): boolean;
+  /** With the tiles shut, the steps round them no longer join (07 § Trees asks the same of one). */
+  shutsWay(tiles: readonly TileIndex[]): boolean;
   movement(): MovementApi | null;
 }
 
@@ -47,6 +49,8 @@ export class Freezer {
   readonly outdoor: number[] = [];
   /** `frozenOriginalKind`, the material that went with it and the ice kind it became (supersets, D-099). */
   readonly original = new Map<TileIndex, { kind: TileKind; material: number; ice?: TileKind }>();
+  /** What {@link fordAt} found in this pass. */
+  private readonly fords = new Map<TileIndex, boolean>();
   /** A `TemperatureTick` arrived since 04's last tick. */
   pending = false;
 
@@ -137,6 +141,7 @@ export class Freezer {
   run(ctx: FreezeContext): void {
     if (!this.pending) return;
     this.pending = false;
+    this.fords.clear();
     for (const t of this.outdoor.slice()) {
       const temp = this.host.temperatureAt(t);
       if (temp === null) return;
@@ -146,17 +151,44 @@ export class Freezer {
     }
   }
 
+  /** Water under the sky that is waded and would freeze. */
+  private waded(t: TileIndex): boolean {
+    return this.sim.level(t) < ICE_WALL_LEVEL && this.belongs(t) && !this.sim.isFrozen(t) && this.host.walkable(t, 'walker');
+  }
+
+  /**
+   * Whether the waded water that `t` is part of is a way: with all of it shut, the ground beside it no longer joins round
+   * it (22 § Connectivity labels, *A way round*). A pool, which leads nowhere, is none. Asked once for each water in a pass.
+   */
+  private fordAt(t: TileIndex): boolean {
+    const known = this.fords.get(t);
+    if (known !== undefined) return known;
+    if (!this.waded(t)) return false;
+    const body = new Set<TileIndex>([t]);
+    for (const i of body) for (const n of this.map.neighbors26(i)) if (!body.has(n) && this.waded(n)) body.add(n);
+    const ford = this.host.shutsWay([...body]);
+    for (const i of body) this.fords.set(i, ford);
+    return ford;
+  }
+
   /**
    * `freeze(i)`: level ≥ `ICE_WALL_LEVEL` → an ice `wall`; else an ice `floor` if the tile below
-   * is solid-bottomed, else a `wall`. The level stays in the fluid byte with `frozen` set. Creatures
+   * is solid-bottomed, else a `wall`. A ford ({@link fordAt}) becomes a `floor` too, and its ramps and
+   * stairs, whose way up even a floor would end, stay water. The level stays in the fluid byte with `frozen` set. Creatures
    * on the tile climb out (`wayOut`), else die "frozen in the ice".
    */
   freeze(t: TileIndex, ctx: FreezeContext): void {
     const map = this.map;
     const sim = this.sim;
     const below = map.below(t);
-    const kind = sim.level(t) >= ICE_WALL_LEVEL ? TileKind.Wall : below >= 0 && isSolidBottomed(map.kindAt(below)) ? TileKind.Floor : TileKind.Wall;
-    this.original.set(t, { kind: map.kindAt(t), material: map.materialAt(t), ice: kind });
+    const was = map.kindAt(t);
+    let kind = sim.level(t) >= ICE_WALL_LEVEL ? TileKind.Wall : below >= 0 && isSolidBottomed(map.kindAt(below)) ? TileKind.Floor : TileKind.Wall;
+    const climbs = was === TileKind.Ramp || was === TileKind.StairsUp || was === TileKind.StairsDown || was === TileKind.StairsUpDown;
+    if ((climbs || kind === TileKind.Wall) && this.fordAt(t)) {
+      if (climbs) return;
+      kind = TileKind.Floor;
+    }
+    this.original.set(t, { kind: was, material: map.materialAt(t), ice: kind });
     sim.deactivate(t);
     map.fluid[t] = ((map.fluid[t] ?? 0) as number) | FLUID_FROZEN_BIT;
     sim.eqCount[t] = 0;
