@@ -904,7 +904,7 @@ export class FluidSim {
       if (lost) {
         const keep = sources.filter((s) => (((map.fluid[s] ?? 0) as number) & FLUID_SOURCE_BIT) !== 0);
         sources.length = 0;
-        sources.push(...keep);
+        for (const s of keep) sources.push(s);
       }
     }
     for (let k = 0; k < this.sinks.length; k += 1) {

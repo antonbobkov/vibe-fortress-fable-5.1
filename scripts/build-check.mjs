@@ -74,7 +74,8 @@ export async function verifyBuild(directory = 'dist', testBuild = false) {
   if (entries.length !== 1) throw new Error(`expected one entry bundle, got ${entries.length}`);
   const js = entries[0];
   // So is the thread the hall's raids are fought on beforehand (`app/fight-worker.ts`).
-  for (const chunk of ['game', 'graphics-kit', 'fight-worker']) if (!scripts.some((file) => file.startsWith(`${chunk}-`))) throw new Error(`${chunk} is not a chunk of its own`);
+  // And the one each save is tried on (`app/save-worker.ts`).
+  for (const chunk of ['game', 'graphics-kit', 'fight-worker', 'save-worker']) if (!scripts.some((file) => file.startsWith(`${chunk}-`))) throw new Error(`${chunk} is not a chunk of its own`);
   if (files.some((file) => ![css, font, ...scripts, ...scripts.map((s) => `${s}.map`)].includes(file))) throw new Error('unexpected build asset');
   if (!html.includes(`./assets/${css}`)) throw new Error('HTML lacks relative bundle/css references');
   const stylesheet = readFileSync(join(directory, 'assets', css), 'utf8');

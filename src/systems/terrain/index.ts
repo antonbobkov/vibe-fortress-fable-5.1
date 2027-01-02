@@ -682,7 +682,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     core.engravings.clear();
     for (const [tile, e] of state.engravings) core.engravings.set(tile, { ...e });
     core.forbidden.length = 0;
-    core.forbidden.push(...state.forbiddenTiles);
+    for (const tile of state.forbiddenTiles) core.forbidden.push(tile);
     core.cavernBreached[0] = state.cavernBreached[0];
     core.cavernBreached[1] = state.cavernBreached[1];
     core.cavernBreached[2] = state.cavernBreached[2];

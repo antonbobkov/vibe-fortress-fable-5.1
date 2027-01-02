@@ -140,10 +140,10 @@ export class SaveReleaseError extends WordedError {
   }
 }
 
-/** A save was not written or deleted: under its id lies one of a later release, which stays. */
+/** A save was not written: under its id lies one that stays, of a later release or, where the id was to be a free one, any. */
 export class LaterSaveThere extends Error {
   constructor(readonly id: string) {
-    super(`a save of a later release lies under ${id}`);
+    super(`a save that stays lies under ${id}`);
     this.name = 'LaterSaveThere';
   }
 }
@@ -375,15 +375,20 @@ export interface LoadedSave {
   section(name: string): SaveSection | undefined;
 }
 
-/** `save-format.md` § Load procedure step 3: inflate the body and split it into sections. */
-export async function readSave(blob: Uint8Array, compress: Compressor = platformCompressor): Promise<LoadedSave> {
-  const header = readSaveHeader(blob);
+/** What a container holds after its header, as it is packed. */
+export function saveBody(blob: Uint8Array): Uint8Array {
   const view = new DataView(blob.buffer, blob.byteOffset, blob.byteLength);
   const headerLength = view.getUint32(8, true);
   const bodyLength = view.getUint32(12 + headerLength, true);
   const bodyStart = 16 + headerLength;
   if (bodyStart + bodyLength > blob.byteLength) throw new SaveFormatError('the body is truncated');
-  const body = blob.slice(bodyStart, bodyStart + bodyLength);
+  return blob.slice(bodyStart, bodyStart + bodyLength);
+}
+
+/** `save-format.md` § Load procedure step 3: inflate the body and split it into sections. */
+export async function readSave(blob: Uint8Array, compress: Compressor = platformCompressor): Promise<LoadedSave> {
+  const header = readSaveHeader(blob);
+  const body = saveBody(blob);
   let raw: Uint8Array;
   try {
     raw = header.compressed ? await compress.inflateRaw(body) : body;
@@ -461,22 +466,7 @@ export function autoSaveId(year: number, season: number): string {
   return `auto-${year}-${season}`;
 }
 
-/**
- * The autosave id a hall writes to: the season's own, or numbered from the second hall on that comes to the same
- * season of the same year. A hall that has an autosave of the season already, of a game loaded and played again, writes over it,
- * unless a page of a later release wrote that one.
- */
-export async function autoSaveSlot(saves: SaveManager, own: string, hall: Pick<SaveHeader, 'seed' | 'fortress'>): Promise<string> {
-  const held = new Map((await saves.list()).map((s) => [s.id, s.header]));
-  const mine = (id: string): boolean => held.get(id)?.seed === hall.seed && held.get(id)?.fortress === hall.fortress && !saves.isLater(held.get(id));
-  const again = [...held.keys()].find((id) => (id === own || (id.startsWith(`${own}-`) && /^\d+$/.test(id.slice(own.length + 1)))) && mine(id));
-  if (again !== undefined) return again;
-  let id = own;
-  for (let n = 2; held.has(id); n += 1) id = `${own}-${n}`;
-  return id;
-}
-
-/** `snapshot-<n>`, n rolling 0..3. */
+/** `snapshot-<n>`, n the first free number from 0. */
 export function snapshotSaveId(n: number): string {
   return `snapshot-${n}`;
 }
@@ -506,7 +496,12 @@ export interface StoredSave {
   readonly blob: string;
   /** When the save was written, unix ms (`persistence.md` § Storage); absent in a record written before it was kept. */
   readonly writtenAt?: number;
+  /** What came of restoring it into a fresh world (`persistence.md` § A save is proved); absent: it has not been tried. */
+  readonly proof?: Proof;
 }
+
+/** Whether a save, read back from the store, loads. */
+export type Proof = 'good' | 'bad';
 
 /** A save as the store lists it: its id, its header and when it was written, where that is known. */
 export interface SaveEntry {
@@ -514,6 +509,7 @@ export interface SaveEntry {
   readonly header: SaveHeader;
   /** Unix ms: the record's own time, or for an older record a `manual-<unixMs>` id's; absent when neither says. */
   readonly writtenAt?: number;
+  readonly proof?: Proof;
 }
 
 /** When a save was written: its record's time, else the time a `manual-<unixMs>` id carries, else undefined. */
@@ -554,11 +550,11 @@ export class SaveManager {
   /** What the store asks of a record before it goes: a save of a later release stays. */
   private readonly stays = (held: unknown): boolean => this.isLater((held as Partial<StoredSave>).header);
 
-  /** Stores a save. It throws {@link LaterSaveThere} where one of a later release lies under the id. */
-  async write(id: string, blob: Uint8Array): Promise<void> {
+  /** Stores a save. It throws {@link LaterSaveThere} where one of a later release lies under the id, or with `free` any. */
+  async write(id: string, blob: Uint8Array, free = false): Promise<void> {
     const header = readSaveHeader(blob);
     const record: StoredSave = { header, blob: bytesToBase64(blob), writtenAt: this.clock() };
-    if (!(await this.storage.replace('saves', id, record, this.stays))) throw new LaterSaveThere(id);
+    if (!(await this.storage.replace('saves', id, record, free ? () => true : this.stays))) throw new LaterSaveThere(id);
     this.written();
   }
 
@@ -575,8 +571,15 @@ export class SaveManager {
       const held = row.value.header;
       // An autosave or a snapshot that was imported is the player's own save: it does not roll away.
       const header: SaveHeader = row.key.startsWith('manual-') && (held.kind === 'auto' || held.kind === 'snapshot') ? { ...held, kind: 'manual' } : held;
-      return writtenAt === undefined ? { id: row.key, header } : { id: row.key, header, writtenAt };
+      const { proof } = row.value;
+      return { id: row.key, header, ...(writtenAt === undefined ? {} : { writtenAt }), ...(proof === undefined ? {} : { proof }) };
     });
+  }
+
+  /** Notes of a stored save whether it loads, unless another has been written over `blob` meanwhile. */
+  async mark(id: string, blob: Uint8Array, proof: Proof): Promise<void> {
+    const text = bytesToBase64(blob);
+    await this.storage.amend<StoredSave>('saves', id, (held) => (held.blob === text ? { ...held, proof } : undefined));
   }
 
   /** Deletes a save, as the player asks. */
@@ -594,14 +597,14 @@ export class SaveManager {
 const SLOT_TRIES = 8;
 
 /**
- * Writes a save under the id that `find` gives, and returns it. Another tab may be open on a later release and write there
- * between the two: then `find` is asked again, and now sees that save.
+ * Writes a save under the free id that `find` gives, and returns it. Another tab may write there between the two: then
+ * `find` is asked again, and now sees that save.
  */
 export async function writeInto(saves: SaveManager, find: () => Promise<string>, blob: Uint8Array): Promise<string> {
   for (let tries = 1; ; tries += 1) {
     const id = await find();
     try {
-      await saves.write(id, blob);
+      await saves.write(id, blob, true);
       return id;
     } catch (error) {
       if (!(error instanceof LaterSaveThere) || tries === SLOT_TRIES) throw error;
@@ -609,52 +612,9 @@ export async function writeInto(saves: SaveManager, find: () => Promise<string>,
   }
 }
 
-/** `persistence.md` § Autosave and snapshots: "keeps the four most recent autosaves". */
-export const AUTOSAVES_KEPT = 4;
-
-/** `persistence.md` § Autosave and snapshots: rolling snapshots count. */
-export const SNAPSHOTS_KEPT = 4;
-
-/**
- * Returns the next snapshot id to write (`snapshot-<n>`), rolling across the first `keep` slots, 0..(keep - 1).
- * Unused slots are filled first (ascending). Once all exist, the one written first is chosen, whichever
- * fortress it is of. Any snapshot beyond them is pruned. A slot that holds a snapshot of a later release is
- * passed over: the slots after it are taken instead.
- */
-export async function rollSnapshots(saves: SaveManager, keep: number = SNAPSHOTS_KEPT): Promise<string> {
-  const slot = (id: string): number => Number(/^snapshot-(\d+)$/.exec(id)?.[1] ?? -1);
-  const held = (await saves.list()).filter((s) => slot(s.id) >= 0);
-  const later = new Set(held.filter((s) => saves.isLater(s.header)).map((s) => slot(s.id)));
-  const own = new Map(held.filter((s) => s.header.kind === 'snapshot' && !saves.isLater(s.header)).map((s) => [slot(s.id), s]));
-  const slots: number[] = [];
-  for (let n = 0; slots.length < keep; n += 1) if (!later.has(n)) slots.push(n);
-
-  for (const [n, s] of own) if (!slots.includes(n)) await saves.rollAway(s.id);
-
-  const free = slots.find((n) => !own.has(n));
-  if (free !== undefined) return snapshotSaveId(free);
-
-  // All are taken: pick the one written first
-  return slots.map((n) => own.get(n) as SaveEntry).reduce((first, s) => (writtenAfter(first, s) ? s : first)).id;
-}
-
-/**
- * "Older ones are deleted": every autosave beyond the {@link AUTOSAVES_KEPT} written last. The calendar does not
- * say which those are: a hall just begun is years behind the one before it, and its autosave is the newest there is.
- * "A manual save is never deleted automatically." Those of a later release than the page's are not counted and stay.
- * Returns the ids deleted.
- */
-export async function rollAutosaves(saves: SaveManager, keep: number = AUTOSAVES_KEPT): Promise<string[]> {
-  const autos = (await saves.list()).filter((s) => s.header.kind === 'auto' && !saves.isLater(s.header));
-  autos.sort((a, b) => (writtenAfter(a, b) ? -1 : 1));
-  const doomed = autos.slice(keep).map((s) => s.id);
-  for (const id of doomed) await saves.rollAway(id);
-  return doomed;
-}
-
-/** The quick save `F9` loads: the newest `manual-<unixMs>` save (docs/04-implementation/save-format.md § Snapshots and ids). */
+/** The quick save `F9` loads: the newest `manual-<unixMs>` save that is not known to be bad (docs/04-implementation/save-format.md § Snapshots and ids). */
 export async function newestManualId(saves: SaveManager): Promise<string | null> {
-  const manual = (await saves.list()).filter((s) => s.header.kind === 'manual' && /^manual-\d+$/.test(s.id));
+  const manual = (await saves.list()).filter((s) => s.proof !== 'bad' && s.header.kind === 'manual' && /^manual-\d+$/.test(s.id));
   if (manual.length === 0) return null;
   manual.sort((a, b) => Number(b.id.slice(7)) - Number(a.id.slice(7)));
   return (manual[0] as { id: string }).id;
@@ -675,11 +635,11 @@ export function writtenAfter(a: { readonly id: string; readonly header: SaveHead
   return a.id > b.id;
 }
 
-/** The save `Continue` loads: the one written last that is not a final save, or null when there is none. */
-export function newestPlayable<T extends { readonly id: string; readonly header: SaveHeader; readonly writtenAt?: number }>(saves: readonly T[]): T | null {
+/** The save `Continue` loads: the one written last that is not a final save and not known to be bad, or null when there is none. */
+export function newestPlayable<T extends { readonly id: string; readonly header: SaveHeader; readonly writtenAt?: number; readonly proof?: Proof }>(saves: readonly T[]): T | null {
   let newest: T | null = null;
   for (const save of saves) {
-    if (save.header.kind === 'final') continue;
+    if (save.header.kind === 'final' || save.proof === 'bad') continue;
     if (newest === null || writtenAfter(save, newest)) newest = save;
   }
   return newest;

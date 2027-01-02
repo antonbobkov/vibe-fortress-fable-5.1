@@ -36,6 +36,10 @@ export interface SaveListing {
   readonly end?: 'fell' | 'retired' | 'abandoned';
   /** Set when the header could not be read; the save cannot be loaded. */
   readonly unreadable?: string;
+  /** The world it is of: with the fortress's name, which hall. */
+  readonly seed?: string;
+  /** Whether it loads, where it has been tried (`persistence.md` § A save is proved). */
+  readonly proof?: 'good' | 'bad';
   /** When the save was written, unix ms; absent when its record does not say (`persistence.md` § Storage). */
   readonly writtenAt?: number;
 }
@@ -252,6 +256,7 @@ export class LoadScreen implements Screen, ScreenPictures {
   private at = 0;
   /** The first entry of the list shown, when there are more than rows. */
   private scroll = 0;
+  /** Lines are set apart by a line break. */
   message: string | null = null;
   private last: Surface | null = null;
   /** Graphics mode: the selected save's preview this frame paints, or null. */
@@ -299,7 +304,7 @@ export class LoadScreen implements Screen, ScreenPictures {
     const auto = s.kind === 'auto' ? ` ${this.strings.get('ui.load.auto_mark')}` : '';
     // When it was written, so saves of the same day (or the same tick) can be told apart.
     const written = s.writtenAt === undefined ? '' : ` · ${this.strings.get('ui.load.saved_at', { when: writtenText(s.writtenAt) })}`;
-    return `${s.fortress}${testing} · ${date}${auto} · ${this.strings.get('ui.load.dwarves', { n: s.population })} · ${s.wealth.toLocaleString('en-US')} ☼${written}`;
+    return `${s.fortress}${testing} · ${date}${auto} · ${this.strings.get('ui.load.dwarves', { n: s.population })} · ${s.wealth.toLocaleString('en-US')} ☼${written}${s.proof === 'bad' ? ` · ${this.strings.get('ui.load.bad_mark')}` : ''}`;
   }
 
   draw(surface: Surface): void {
@@ -316,7 +321,8 @@ export class LoadScreen implements Screen, ScreenPictures {
     const foot = surface.rows - 1 - lines.length;
     // Of saves that there are, and on a row of its own: a message stands above it.
     const forgets = current !== null && this.host.forgets?.() === true;
-    const end = forgets ? foot - 1 : foot;
+    const said = this.message?.split('\n') ?? [];
+    const end = (forgets ? foot - 1 : foot) - Math.max(0, said.length - 1);
     // 24 § Graphical interface: the screen is a panel, its title on the top edge and its buttons on
     // the bottom edge's row; each save a row, the selected one brass. The edge cells are blank.
     surface.mark({ kind: 'panel', rect: { col: 1, row: 1, cols: Math.max(1, surface.cols - 2), rows: Math.max(1, surface.rows - 1) }, title });
@@ -349,7 +355,7 @@ export class LoadScreen implements Screen, ScreenPictures {
       const selected = rows > 1 || (current !== null && s.id === current.id);
       surface.mark({ kind: 'row', rect: { col: 2, row, cols: Math.max(0, Math.min(Array.from(line).length, surface.cols - 4)) + 2, rows: 1 }, selected, marked: false });
       if (selected) surface.text(2, row, '▶', t.key);
-      const n = label(surface, 4, row, line, { fg: s.unreadable === undefined ? t.text : t.dim, width: surface.cols - 5, keys: false });
+      const n = label(surface, 4, row, line, { fg: s.unreadable === undefined && s.proof !== 'bad' ? t.text : t.dim, width: surface.cols - 5, keys: false });
       surface.hit({ col: 2, row, cols: n + 2, rows: 1 }, () => {
         this.selected = s.id;
       });
@@ -367,9 +373,7 @@ export class LoadScreen implements Screen, ScreenPictures {
       }
       row += rows - 1;
     }
-    if (this.message !== null) {
-      label(surface, 4, end, this.message, { fg: t.alert, width: surface.cols - 5, keys: false });
-    }
+    said.forEach((line, k) => label(surface, 4, end + k, line, { fg: t.alert, width: surface.cols - 5, keys: false }));
     if (forgets) label(surface, 4, foot, this.strings.get('ui.load.safari'), { fg: t.text, width: surface.cols - 5, keys: false });
     lines.forEach((line, k) => {
       let c = 2;
@@ -383,7 +387,7 @@ export class LoadScreen implements Screen, ScreenPictures {
     return [
       { key: 'Enter', caption: this.strings.get('ui.load.load'), press: () => this.activate(), enabled: readable },
       { key: 'x', caption: this.strings.get('ui.load.delete'), press: () => this.remove(), enabled: current !== null },
-      { key: 'e', caption: this.strings.get('ui.load.export'), press: () => this.exportSelected(), enabled: readable },
+      { key: 'e', caption: this.strings.get('ui.load.export'), press: () => this.exportSelected(), enabled: current !== null },
       { key: 'i', caption: this.strings.get('ui.load.import'), press: () => this.host.importSave(), enabled: true },
       { key: 'Esc', caption: this.strings.get('ui.load.back'), press: () => this.host.back(), enabled: true },
     ];
@@ -484,7 +488,7 @@ export class LoadScreen implements Screen, ScreenPictures {
 
   exportSelected(): void {
     const s = this.current();
-    if (s !== null && s.unreadable === undefined) this.host.exportSave(s.id);
+    if (s !== null) this.host.exportSave(s.id);
   }
 
   move(delta: number): void {

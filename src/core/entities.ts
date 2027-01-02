@@ -668,7 +668,7 @@ export class EntityStore {
         this.liveCount += 1;
       }
     }
-    this.free.push(...free);
+    for (const index of free) this.free.push(index);
   }
 
   /** Make the slot of `id` that very entity, bare of components: for a store that is told what there is (a film), and makes nothing itself. */

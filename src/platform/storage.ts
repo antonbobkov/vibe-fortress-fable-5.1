@@ -26,6 +26,8 @@ export interface StorageAdapter {
    * it stays. Looked at and done in one step: no other tab writes between the two. False when it stayed.
    */
   replace(store: StoreName, key: string, value: unknown, stays: (held: unknown) => boolean): Promise<boolean>;
+  /** Put what `change` makes of what is under `key`, in one step as {@link replace}; nothing where there is none, or it makes none. */
+  amend<T>(store: StoreName, key: string, change: (held: T) => T | undefined): Promise<void>;
   get<T>(store: StoreName, key: string): Promise<T | undefined>;
   /** Keys of a store, ascending, so listings never depend on insertion order. */
   keys(store: StoreName): Promise<string[]>;
@@ -69,6 +71,12 @@ export class MemoryStorage implements StorageAdapter {
     const rows = this.storeOf(store);
     if (rows.has(key) && stays(rows.get(key))) return Promise.resolve(false);
     return (value === undefined ? this.delete(store, key) : this.put(store, key, value)).then(() => true);
+  }
+
+  async amend<T>(store: StoreName, key: string, change: (held: T) => T | undefined): Promise<void> {
+    const held = this.storeOf(store).get(key) as T | undefined;
+    const next = held === undefined ? undefined : change(held);
+    if (next !== undefined) await this.put(store, key, next);
   }
 
   get<T>(store: StoreName, key: string): Promise<T | undefined> {
@@ -124,6 +132,9 @@ function written(tx: IDBTransaction): Promise<void> {
   });
 }
 
+/** The page's database; the thread that proves the saves opens it too. */
+export const DATABASE = 'deepholm';
+
 /** The real adapter. One database, version 1, with the three stores. */
 export class IndexedDbStorage implements StorageAdapter {
   readonly kind = 'indexeddb';
@@ -131,7 +142,7 @@ export class IndexedDbStorage implements StorageAdapter {
   private db: IDBDatabase | null = null;
   private opening: Promise<IDBDatabase> | null = null;
 
-  constructor(name = 'deepholm') {
+  constructor(name = DATABASE) {
     this.name = name;
   }
 
@@ -195,6 +206,17 @@ export class IndexedDbStorage implements StorageAdapter {
     return !stayed;
   }
 
+  async amend<T>(store: StoreName, key: string, change: (held: T) => T | undefined): Promise<void> {
+    await this.write(store, (objectStore) => {
+      const held = objectStore.get(key) as IDBRequest<T | undefined>;
+      held.onsuccess = (): void => {
+        const next = held.result === undefined ? undefined : change(held.result);
+        if (next !== undefined) objectStore.put(next, key);
+      };
+      return held;
+    });
+  }
+
   async get<T>(store: StoreName, key: string): Promise<T | undefined> {
     const objectStore = await this.transaction(store, 'readonly');
     return (await wrap(objectStore.get(key))) as T | undefined;
@@ -231,7 +253,7 @@ export class IndexedDbStorage implements StorageAdapter {
 }
 
 /** IndexedDB where the platform has it, the in-memory adapter where it does not. */
-export function createStorage(name = 'deepholm'): StorageAdapter {
+export function createStorage(name = DATABASE): StorageAdapter {
   const holder = globalThis as unknown as Record<string, unknown>;
   if (typeof holder['indexedDB'] === 'object' && holder['indexedDB'] !== null) {
     return new IndexedDbStorage(name);

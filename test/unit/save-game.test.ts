@@ -16,11 +16,10 @@ import {
   newestManualId,
   readJsonSection,
   readSave,
-  rollAutosaves,
-  rollSnapshots,
   writeSave,
   type SaveHeader,
 } from '@app/save-manager';
+import { rollSaves, snapshotSlot } from '@app/save-keeping';
 import { MemoryStorage } from '@platform/storage';
 import { Game, listingOf } from '@app/game';
 import { LoadScreen } from '@ui/screens/load';
@@ -139,13 +138,13 @@ describe('T-M2-11 save store', () => {
     await saves.write('manual-1', await writeSave(header(1, 'manual', 1), empty));
     for (let k = 0; k < 6; k += 1) {
       await saves.write(`auto-1-${k}`, await writeSave(header(k, 'auto', 1000 * (k + 1)), empty));
-      await rollAutosaves(saves);
+      await rollSaves(saves, header(k, 'auto', 0));
     }
     const ids = (await saves.list()).map((s) => s.id).sort();
     expect(ids).toEqual(['auto-1-2', 'auto-1-3', 'auto-1-4', 'auto-1-5', 'manual-1']);
   });
 
-  it('keeps the autosave of a hall just begun beside those of an older hall, and overwrites the snapshot written first', async () => {
+  it('keeps the autosave of a hall just begun beside those of an older hall, and lets the snapshot written first go', async () => {
     let clock = 0;
     const saves = new SaveManager(new MemoryStorage(), () => (clock += 1));
     const empty = [jsonSection('world', {})];
@@ -155,12 +154,12 @@ describe('T-M2-11 save store', () => {
     }
     for (let k = 1; k <= 2; k += 1) {
       await saves.write(`auto-1-${k}`, await writeSave(header(k, 'auto', 1000 * k), empty));
-      await rollAutosaves(saves);
-      const slot = await rollSnapshots(saves);
-      expect(slot).toBe(`snapshot-${k - 1}`);
-      await saves.write(slot, await writeSave(header(k, 'snapshot', 1000 * k), empty));
+      await saves.write(await snapshotSlot(saves), await writeSave(header(k, 'snapshot', 1000 * k), empty));
+      await rollSaves(saves, header(k, 'auto', 0));
     }
     expect((await saves.list()).filter((s) => s.header.kind === 'auto').map((s) => s.id).sort()).toEqual(['auto-1-1', 'auto-1-2', 'auto-9-2', 'auto-9-3']);
+    // 0 went for 4, and 1 for 0.
+    expect((await saves.list()).filter((s) => s.header.kind === 'snapshot').map((s) => [s.id, s.header.calendar.tick])).toEqual([['snapshot-0', 2000], ['snapshot-2', 400_002], ['snapshot-3', 400_003], ['snapshot-4', 1000]]);
   });
 
   it('lists headers without inflating a body: a save with a corrupt body is still listed', async () => {
@@ -342,7 +341,7 @@ describe('T-M2-11 app: F5, F9, autosave, Continue', () => {
     expect(loaded.header.thumbnail?.rows).toBe(27);
   }, 120_000);
 
-  it('a second hall in the same season of the same year leaves the first one\'s autosave; the same hall played again writes over its own', async () => {
+  it('a second hall in the same season of the same year leaves the first one\'s autosave; the same hall played again takes the place of its own', async () => {
     const saves = new SaveManager(new MemoryStorage());
     const autumn = async (seed: string): Promise<void> => {
       const game = new Game({ canvas: new MockCanvas(), seed, registry, createCanvas: mockCanvasFactory(), width: 1280, height: 800, saves });
@@ -360,6 +359,6 @@ describe('T-M2-11 app: F5, F9, autosave, Continue', () => {
     expect(await autos()).toEqual([[own, 'elder'], [`${own}-2`, 'younger']]);
     await autumn('younger');
     await autumn('elder');
-    expect(await autos()).toEqual([[own, 'elder'], [`${own}-2`, 'younger']]);
+    expect(await autos()).toEqual([[`${own}-2`, 'elder'], [`${own}-3`, 'younger']]);
   }, 240_000);
 });

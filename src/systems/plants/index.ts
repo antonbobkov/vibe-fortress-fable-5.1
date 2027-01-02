@@ -754,7 +754,7 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
     this.shrubTimers.clear();
     for (const [t, at] of state.shrubTimers) this.shrubTimers.set(t, at);
     this.bareSoil.length = 0;
-    this.bareSoil.push(...state.bareSoil);
+    for (const i of state.bareSoil) this.bareSoil.push(i);
     this.ashTiles.clear();
     for (const [t, at] of state.ashTiles) this.ashTiles.set(t, at);
     this.needsSeedsAnnounced.clear();

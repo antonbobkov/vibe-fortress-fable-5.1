@@ -14,10 +14,10 @@ import {
   SaveManager,
   exportFileName,
   jsonSection,
-  rollSnapshots,
   writeSave,
   type SaveHeader,
 } from '@app/save-manager';
+import { rollSaves, snapshotSlot } from '@app/save-keeping';
 import { validateImport } from '@app/game-save';
 import { MemoryStorage, StorageQuotaError } from '@platform/storage';
 import { Game } from '@app/game';
@@ -48,53 +48,27 @@ describe('T-M8-03 snapshot rotation and export naming', () => {
     expect(exportFileName('Cold-Mere Deep', 1, 0, 1)).toBe('cold-mere-deep-y1-0-d1.deepholm');
   });
 
-  it('rotates snapshots 0..3 and rolls over to the oldest tick', async () => {
-    const saves = new SaveManager(new MemoryStorage());
+  it('a snapshot takes the first free number, and the one written first goes', async () => {
+    let clock = 0;
+    const saves = new SaveManager(new MemoryStorage(), () => (clock += 1));
     const empty = [jsonSection('world', {})];
-
-    // Starts at slot 0
-    expect(await rollSnapshots(saves)).toBe('snapshot-0');
-    await saves.write('snapshot-0', await writeSave(makeHeader(0, 'snapshot', 100), empty));
-
-    // Next fills slot 1
-    expect(await rollSnapshots(saves)).toBe('snapshot-1');
-    await saves.write('snapshot-1', await writeSave(makeHeader(1, 'snapshot', 200), empty));
-
-    // Next fills slot 2
-    expect(await rollSnapshots(saves)).toBe('snapshot-2');
-    await saves.write('snapshot-2', await writeSave(makeHeader(2, 'snapshot', 300), empty));
-
-    // Next fills slot 3
-    expect(await rollSnapshots(saves)).toBe('snapshot-3');
-    await saves.write('snapshot-3', await writeSave(makeHeader(3, 'snapshot', 400), empty));
-
-    // All 4 slots full: oldest is snapshot-0 (tick 100)
-    expect(await rollSnapshots(saves)).toBe('snapshot-0');
-    // Overwrite snapshot-0 with newer tick 500
-    await saves.write('snapshot-0', await writeSave(makeHeader(0, 'snapshot', 500), empty));
-
-    // Now oldest is snapshot-1 (tick 200)
-    expect(await rollSnapshots(saves)).toBe('snapshot-1');
-    await saves.write('snapshot-1', await writeSave(makeHeader(1, 'snapshot', 600), empty));
-
-    // Now oldest is snapshot-2 (tick 300)
-    expect(await rollSnapshots(saves)).toBe('snapshot-2');
+    const places: string[] = [];
+    for (let k = 0; k < 7; k += 1) {
+      const place = await snapshotSlot(saves);
+      places.push(place);
+      await saves.write(place, await writeSave(makeHeader(1, 'snapshot', 100 * k), empty));
+      await rollSaves(saves, makeHeader(1, 'snapshot', 0));
+    }
+    expect(places).toEqual([0, 1, 2, 3, 4, 0, 1].map((n) => `snapshot-${n}`));
+    expect((await saves.list()).map((s) => s.header.calendar.tick).sort()).toEqual([300, 400, 500, 600]);
   });
 
   it('prunes snapshots when keep setting is reduced', async () => {
-    const saves = new SaveManager(new MemoryStorage());
+    let clock = 0;
+    const saves = new SaveManager(new MemoryStorage(), () => (clock += 1));
     const empty = [jsonSection('world', {})];
-    for (let i = 0; i < 4; i += 1) {
-      await saves.write(`snapshot-${i}`, await writeSave(makeHeader(i, 'snapshot', (i + 1) * 100), empty));
-    }
-    expect((await saves.list()).filter((s) => s.header.kind === 'snapshot').length).toBe(4);
-
-    // Reducing keep to 2 should prune slot 2 and 3
-    const next = await rollSnapshots(saves, 2);
-    const remaining = (await saves.list()).filter((s) => s.header.kind === 'snapshot').map((s) => s.id).sort();
-    expect(remaining).toEqual(['snapshot-0', 'snapshot-1']);
-    // Between 0 and 1, slot 0 has tick 100 which is older
-    expect(next).toBe('snapshot-0');
+    for (let i = 0; i < 4; i += 1) await saves.write(`snapshot-${i}`, await writeSave(makeHeader(i, 'snapshot', (i + 1) * 100), empty));
+    expect((await rollSaves(saves, makeHeader(3, 'snapshot', 0), 2)).sort()).toEqual(['snapshot-0', 'snapshot-1']);
   });
 });
 
@@ -203,7 +177,7 @@ describe('T-M8-03 storage quota handling', () => {
     // Announcement of severity danger was recorded
     const dangerLog = game.fortress.log.lines.filter((l) => l.severity === 'danger');
     expect(dangerLog.length).toBeGreaterThan(0);
-    expect(dangerLog.some((l) => /quota/i.test(l.text))).toBe(true);
+    expect(dangerLog.map((l) => l.text)).toContain('The browser has no space left, so the game was not saved. You got it as a file instead. Import it on the Load screen.');
 
     // Export was offered via file download
     expect(downloaded.length).toBe(1);

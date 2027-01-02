@@ -221,6 +221,6 @@ export function regrowGrass(host: WildHost, bareSoil: TileIndex[]): TileIndex[] 
     keep.pop();
   }
   bareSoil.length = 0;
-  bareSoil.push(...keep);
+  for (const i of keep) bareSoil.push(i);
   return regrown;
 }

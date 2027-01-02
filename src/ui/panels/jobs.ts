@@ -523,8 +523,8 @@ export function batchDetail(ctx: PanelContext, panel: JobsPanel, row: JobRow): s
     return tile === null ? [] : [tileXyz(ctx, tile)];
   });
   if (at.length === 0) return ctx.strings.get('ui.jobs.batch_count', { n: row.jobs.length });
-  const lo = (k: 'x' | 'y' | 'z'): number => Math.min(...at.map((p) => p[k]));
-  const hi = (k: 'x' | 'y' | 'z'): number => Math.max(...at.map((p) => p[k]));
+  const lo = (k: 'x' | 'y' | 'z'): number => at.reduce((least, p) => Math.min(least, p[k]), Infinity);
+  const hi = (k: 'x' | 'y' | 'z'): number => at.reduce((most, p) => Math.max(most, p[k]), -Infinity);
   const z = lo('z') === hi('z') ? `z${lo('z')}` : `z${hi('z')}–${lo('z')}`;
   const box = lo('x') === hi('x') && lo('y') === hi('y') ? `(${lo('x')},${lo('y')})` : `(${lo('x')},${lo('y')})–(${hi('x')},${hi('y')})`;
   return ctx.strings.get('ui.jobs.batch_detail', { n: row.jobs.length, box, z });

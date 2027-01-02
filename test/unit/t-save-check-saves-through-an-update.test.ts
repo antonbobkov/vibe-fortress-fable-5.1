@@ -4,7 +4,8 @@ import { Game } from '@app/game';
 import { gameSections, gameHeader, saveGame, type EntityStoreState } from '@app/game-save';
 import { HeadlessGame } from '@app/headless';
 import type { Trouble } from '@app/parts';
-import { jsonSection, readJsonSection, readSave, rollAutosaves, SaveManager, SAVE_FORMAT_VERSION, writeSave, type StoredSave } from '@app/save-manager';
+import { jsonSection, readJsonSection, readSave, SaveManager, SAVE_FORMAT_VERSION, writeSave, type StoredSave } from '@app/save-manager';
+import { rollSaves } from '@app/save-keeping';
 import { loadContent } from '@content/loader';
 import { base64ToBytes, bytesToBase64 } from '@core/serialize';
 import { MemoryStorage } from '@platform/storage';
@@ -124,7 +125,7 @@ describe('the store', () => {
       await new Promise((done) => { setTimeout(done, 2); });
       await saves.write(`auto-2-${season}`, await saveGame(hall, { kind: 'auto' }));
     }
-    expect(await rollAutosaves(saves)).toEqual([]);
+    expect(await rollSaves(saves, { seed: hall.world.seed, fortress: hall.world.fortress.name })).toEqual([]);
     expect((await saves.list()).find((s) => s.id === id)?.header.kind).toBe('manual');
     await game.openLoad();
     expect(screen().match(/\(auto\)/g)).toHaveLength(4);

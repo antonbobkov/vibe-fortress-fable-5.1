@@ -168,7 +168,7 @@ export class ItemCore implements ItemsApi {
   idsOfTypes(types: readonly number[]): EntityId[] {
     this.ensureSearchIndex();
     const ids: EntityId[] = [];
-    for (const type of types) ids.push(...(this.searchTypes?.get(type) ?? []));
+    for (const type of types) for (const id of this.searchTypes?.get(type) ?? []) ids.push(id);
     return ids.sort((a, b) => entityIndex(a) - entityIndex(b));
   }
 
@@ -241,7 +241,7 @@ export class ItemCore implements ItemsApi {
         for (const id of this.locations.get(chunk * stride + type) ?? []) if (area.has(this.positionTile(id))) ids.push(id);
       }
     }
-    for (const [tile, held] of this.holdersPlaced(types)) if (area.has(tile)) ids.push(...held);
+    for (const [tile, held] of this.holdersPlaced(types)) if (area.has(tile)) for (const id of held) ids.push(id);
     kept.byTypes.set(types, ids);
     return ids;
   }
@@ -350,7 +350,7 @@ export class ItemCore implements ItemsApi {
           ids = Array.from(this.looseBands.get(value) ?? []).sort((a, b) => entityIndex(a) - entityIndex(b));
           this.looseBandOrder.set(value, ids);
         }
-        this.looseOrder.push(...ids);
+        for (const id of ids) this.looseOrder.push(id);
       }
     }
     return this.looseOrder.slice();

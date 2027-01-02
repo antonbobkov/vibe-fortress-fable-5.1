@@ -56,8 +56,8 @@ import { FrameDriver, InProcessHost, type NewGameSpec, type Speed } from '@app/s
 import {
   SaveManager,
   autoSaveId,
-  autoSaveSlot,
   writeInto,
+  readSaveHeader,
   exportFileName,
   manualSaveId,
   slugify,
@@ -66,16 +66,18 @@ import {
   errorWords,
   isDamage,
   NEWER_KEY,
-  rollAutosaves,
-  rollSnapshots,
-  SNAPSHOTS_KEPT,
   finalSaveId,
   WordedError,
+  type Proof,
   type SaveEnd,
+  type SaveEntry,
   type SaveHeader,
   type SaveKind,
   type SaveThumbnail,
 } from '@app/save-manager';
+import { SaveGuard } from '@app/save-guard';
+import { autoSaveSlot, snapshotSlot, SNAPSHOTS_KEPT, type Hall } from '@app/save-keeping';
+import { SaveProver } from '@app/save-proof';
 import { validateImport, type LoadedGame } from '@app/game-save';
 import { browserFiles, type FileBridge } from '@platform/files';
 import { bytesToBase64 } from '@core/serialize';
@@ -83,7 +85,7 @@ import { SIM_TICKS_PER_SECOND, STATUS_ROWS } from '@core/constants';
 import { ART_FRAME_MS, ART_HIDDEN_FRAME_MS, BUNDLED_FONT_FAMILY, FLUID_ANIM_MS, LOG_ROWS } from '@render/constants';
 import { STUDIES_AT_EMBARK } from '@systems/workshops/constants';
 import { ConfirmScreen } from '@ui/screens/confirm';
-import { LoadScreen, type SaveListing } from '@ui/screens/load';
+import { LoadScreen, newestFirst, type SaveListing } from '@ui/screens/load';
 import { TradeSessionScreen } from '@ui/screens/trade_session';
 import { LaborManagerScreen, type LaborManagerOpen } from '@ui/screens/labor_manager';
 import { FarMapScreen } from '@ui/screens/far_map';
@@ -114,7 +116,7 @@ import type { CombatReader } from '@systems/combat';
 import type { ThreatsReader } from '@systems/threats';
 import { DEFAULT_USER_SETTINGS, type UserSettings } from '@ui/settings';
 import type { TradeReader } from '@systems/trade';
-import { createStorage, StorageQuotaError, StoreKeeper, type StorageAdapter } from '@platform/storage';
+import { createStorage, DATABASE, StorageQuotaError, StoreKeeper, type StorageAdapter } from '@platform/storage';
 import type { Command } from '@core/commands';
 import { EventListeners, type EventListener, type Unsubscribe } from '@core/events';
 import type { Registry } from '@core/registry';
@@ -157,6 +159,10 @@ export interface GameOptions {
   readonly height: number;
   /** Where saves are listed from (the main menu's `Continue`); none in the unit tests. */
   readonly saves?: SaveManager;
+  /** Tries each save once it is written (`persistence.md` § A save is proved); none in the unit tests: no save is tried. */
+  readonly prover?: Pick<SaveProver, 'prove'>;
+  /** The store is gone when the page closes: this browser has none that stays. */
+  readonly fleeting?: boolean;
   /** Whether the browser may delete the saves (`persistence.md` § How long a browser keeps the saves); none in the unit tests. */
   readonly keeper?: Pick<StoreKeeper, 'mayForget'>;
   /** A fresh random seed for the world generation screen. */
@@ -200,8 +206,17 @@ const START_Z = 32;
 /** The built-in fortress screen of the stack (its keys and drawing live on {@link Game}). */
 const FORTRESS = 'fortress' as const;
 
+/** A save being taken, and what its writing (`done`, which gives the line for it) or its not loading (`undo`) means for the running hall's last save. */
+interface SavedMoment {
+  done(): string;
+  undo(): void;
+}
+
+/** Where a player reports a fault. */
+const REPORT_URL = 'github.com/antonbobkov/vibe-fortress-fable-5.1/issues';
+
 /** Log lines about the page and not the hall: neither its save nor its legend keeps them. */
-const PAGE_LINES: ReadonlySet<string> = new Set(['ui.part.newer_out', 'ui.part.save_first', 'ui.load.failed', 'ui.load.import_failed']);
+const PAGE_LINES: ReadonlySet<string> = new Set(['ui.part.newer_out', 'ui.part.save_first', 'ui.load.failed', 'ui.load.import_failed', 'ui.save.bad', 'ui.save.fleeting', 'ui.save.quota', 'ui.save.failed']);
 
 /** Settings the game keeps for itself, not switched by the player: changing them makes no sound (26 § Interface sounds). */
 const UNHEARD_SETTINGS: ReadonlySet<string> = new Set(['introSeen', 'tutorialOffered', 'embarkPreset', 'interfaceSizeReset']);
@@ -328,6 +343,15 @@ export class Game {
   private screenBuffer: CellBuffer | null = null;
   private lastSurface: Surface | null = null;
   private readonly saves: SaveManager | null;
+  private readonly guard: SaveGuard | null;
+  private readonly prover: GameOptions['prover'];
+  private trying: Promise<void> = Promise.resolve();
+  /** It has been told that a save does not load; told anew once one has loaded. */
+  private badTold = false;
+  /** It is yet to be told that the browser keeps no saves. */
+  private fleeting: boolean;
+  /** The moment of the last save that was not kept and was given as a file: a season's two saves are one file. */
+  private filed: { readonly game: object; readonly tick: number } | null = null;
   private readonly keeper: GameOptions['keeper'];
   private readonly siteNow: (() => Promise<Trouble>) | null;
   private readonly releases: ReleaseWatch;
@@ -413,6 +437,9 @@ export class Game {
     this.glyphs = GlyphMap.of(this.registry);
     this.theme = themeOf(this.palette);
     this.saves = options.saves ?? null;
+    this.guard = this.saves === null ? null : new SaveGuard(this.saves, options.prover ?? null);
+    this.prover = options.prover;
+    this.fleeting = options.fleeting === true;
     this.keeper = options.keeper;
     this.siteNow = options.siteNow ?? null;
     this.releases = new ReleaseWatch(this.saves?.release ?? null, options.siteRelease ?? (() => Promise.resolve(null)));
@@ -736,6 +763,12 @@ export class Game {
     return this.pending;
   }
 
+  /** Resolves when the saves written so far have been tried too. */
+  async proved(): Promise<void> {
+    await this.pending;
+    await this.trying;
+  }
+
   private isQuotaError(error: unknown): boolean {
     if (error instanceof StorageQuotaError) return true;
     if (error instanceof Error) {
@@ -744,28 +777,32 @@ export class Game {
     return false;
   }
 
-  private handleQuotaError(blob?: Uint8Array | Promise<Uint8Array>): void {
-    this.note('danger', this.strings.get('ui.save.quota'));
+  /** A save was not kept: said in the player's words. Where it was made, as `blob`, or the store is full, the hall is given as a file. */
+  private notKept(error: unknown, blob?: Uint8Array): void {
     const files = this.files;
-    if (files === null || !this.host.started) return;
-    const calendar = this.host.readers.calendar;
-    const name = exportFileName(this.host.world.fortress.name, calendar.year, calendar.season, calendar.dayOfSeason);
-    if (blob !== undefined) {
-      void Promise.resolve(blob).then((data) => files.download(name, data));
-    } else {
-      void this.dumpSave();
+    const game = this.host.started ? this.host.headless : null;
+    if (game !== null && blob !== undefined) {
+      const { tick } = readSaveHeader(blob).calendar;
+      if (this.filed?.game === game && this.filed.tick === tick && readSaveHeader(blob).kind !== 'manual') return;
+      this.filed = { game, tick };
     }
+    const filed = files !== null && game !== null && (blob !== undefined || this.isQuotaError(error));
+    const why = this.isQuotaError(error) ? this.strings.get('ui.save.quota') : this.strings.get('ui.save.failed', { reason: error instanceof Error ? error.message : String(error) });
+    this.note('danger', filed ? `${why.replace(/\.?$/, '.')} ${this.strings.get('ui.save.filed')}` : why, this.isQuotaError(error) ? 'ui.save.quota' : 'ui.save.failed');
+    if (!filed) return;
+    if (blob === undefined) {
+      void this.dumpSave();
+      return;
+    }
+    const { fortress, calendar } = readSaveHeader(blob);
+    files.download(exportFileName(fortress, calendar.year, calendar.season, calendar.day), blob);
   }
 
   private track(work: Promise<void>): Promise<void> {
     const next = this.pending
       .then(() => work)
       .catch((error: unknown) => {
-        if (this.isQuotaError(error)) {
-          this.handleQuotaError();
-        } else {
-          this.note('danger', this.strings.get('ui.save.failed', { reason: error instanceof Error ? error.message : String(error) }));
-        }
+        this.notKept(error);
       });
     this.pending = next;
     return next;
@@ -791,11 +828,7 @@ export class Game {
     const preferences = { ...this.userSettings };
     const overrides = this.keymap.overrides();
     this.pending = this.pending.then(() => store.save(preferences, overrides)).catch((error: unknown) => {
-      if (this.isQuotaError(error)) {
-        this.handleQuotaError();
-      } else {
-        this.note('danger', this.strings.get('ui.save.failed', { reason: error instanceof Error ? error.message : String(error) }));
-      }
+      this.notKept(error);
     });
   }
 
@@ -1124,6 +1157,7 @@ export class Game {
   private neverSaved(): void {
     this.lastSaveTick = null;
     this.lastSaveCommands = 0;
+    this.badTold = false;
   }
 
   /**
@@ -1148,36 +1182,71 @@ export class Game {
     this.autosaveDue = null;
     if (due === null || this.saves === null || this.host.playground !== null) return;
     const saves = this.saves;
-    const keep = this.userSettings.snapshotsKept ?? SNAPSHOTS_KEPT;
     const auto = this.userSettings.autosave;
+    const own = autoSaveId(due.year, due.season);
     // Both are of one moment: the hall is written out once for the two.
     const blobs = this.host.saveAll(this.savedBeside(), auto ? ['snapshot', 'auto'] : ['snapshot']);
-    const snapshotPromise = blobs[0] as Promise<Uint8Array>;
-    if (auto) {
-      const own = autoSaveId(due.year, due.season);
-      const hall = { seed: this.host.world.seed, fortress: this.host.world.fortress.name };
-      // Another hall may have an autosave of the same season of the same year, which stays.
-      void this.saveAs('auto', () => autoSaveSlot(saves, own, hall), undefined, blobs[1]);
-    }
-    const saved = this.savedNow();
-    void this.track(
+    const places = [(): Promise<string> => snapshotSlot(saves), ...(auto ? [(): Promise<string> => autoSaveSlot(saves, own)] : [])];
+    void this.written(blobs, places, this.savedNow());
+  }
+
+  /**
+   * Stores saves of one moment, each in its place (an id, or what finds a free one), and has them tried (`persistence.md` § A save is proved):
+   * the older ones roll away after that. Resolves when they are stored.
+   */
+  private written(blobs: readonly Promise<Uint8Array>[], places: readonly (Promise<string> | (() => Promise<string>))[], moment: SavedMoment): Promise<void> {
+    const saves = this.saves as SaveManager;
+    const hall: Hall = { seed: this.host.world.seed, fortress: this.host.world.fortress.name };
+    const keep = this.userSettings.snapshotsKept ?? SNAPSHOTS_KEPT;
+    return this.track(
       (async (): Promise<void> => {
-        const blob = await snapshotPromise;
-        let id: string;
-        try {
-          id = await writeInto(saves, () => rollSnapshots(saves, keep), blob);
-        } catch (error) {
-          if (this.isQuotaError(error)) {
-            this.handleQuotaError(blob);
-            return;
+        const ids: string[] = [];
+        let manual = false;
+        for (const [k, made] of blobs.entries()) {
+          const blob = await made;
+          manual = readSaveHeader(blob).kind === 'manual';
+          try {
+            const place = places[k] as Promise<string> | (() => Promise<string>);
+            if (typeof place === 'function') ids.push(await writeInto(saves, place, blob));
+            else {
+              const id = await place;
+              await saves.write(id, blob);
+              ids.push(id);
+            }
+          } catch (error) {
+            this.notKept(error, blob);
           }
-          throw error;
         }
-        this.lastSaveId = id;
-        saved();
+        if (ids.length === 0) return;
+        if (manual) {
+          this.manualSaves += 1;
+          this.tutorialInput = true;
+        }
+        this.lastSaveId = ids[ids.length - 1] as string;
+        this.lastSavedLine = moment.done();
+        if (this.fleeting) this.note('danger', this.strings.get('ui.save.fleeting'), 'ui.save.fleeting');
+        this.fleeting = false;
+        const tried = (this.guard as SaveGuard).after(ids, hall, keep).then(async ({ bad, last }) => {
+          if (bad) this.badSave(moment, last, manual);
+          else this.badTold = false;
+          await this.refreshListing();
+        });
+        // Trying a save takes seconds, and nobody waits for it; without a prover it is the rolling alone. Where either fails, all saves stay.
+        if (this.prover !== undefined) this.trying = tried.catch(() => undefined);
+        else await tried;
         await this.refreshListing();
       })(),
     );
+  }
+
+  /** A save of this hall does not load: what the player can do about it, in one line, once until a save loads again. */
+  private badSave(moment: SavedMoment, last: SaveEntry | null, manual: boolean): void {
+    moment.undo();
+    if (manual) this.fortress.notice(this.strings.get('ui.save.bad_row'), true);
+    if (this.badTold) return;
+    this.badTold = true;
+    const good = last === null ? this.strings.get('ui.save.bad_none') : this.strings.get('ui.save.bad_last', { save: formatDate(last.header.calendar.tick) });
+    this.note('danger', `${this.strings.get('ui.save.bad_row')} ${good} ${this.strings.get('ui.save.bad_report', { url: REPORT_URL })}`, 'ui.save.bad');
   }
 
   /** The hall falls silent only after the final death has been applied and removed. */
@@ -1359,10 +1428,9 @@ export class Game {
   }
 
   /**
-   * Save the running game under `id`, or the one it gives once the save is made, or `taken`, one of it taken just now. Its sections are taken between ticks;
-   * compression and storage follow. An autosave keeps the four most recent autosaves (`persistence.md`).
+   * Save the running game under `id`. Its sections are taken between ticks; compression, storage and the trying of it follow.
    */
-  saveAs(kind: SaveKind, id: string | Promise<string> | (() => Promise<string>), end?: SaveEnd, taken?: Promise<Uint8Array>): Promise<void> {
+  saveAs(kind: SaveKind, id: string | Promise<string>, end?: SaveEnd): Promise<void> {
     const saves = this.saves;
     // 24 § Playground: a playground is never saved; the save keys say so.
     if (this.host.started && this.host.playground !== null) {
@@ -1378,50 +1446,35 @@ export class Game {
       this.fortress.notice(ended);
       return Promise.resolve();
     }
-    const blob = taken ?? this.host.save({ kind, ...this.savedBeside(), ...(end === undefined ? {} : { end }) });
-    const saved = this.savedNow();
-    return this.track(
-      (async (): Promise<void> => {
-        const data = await blob;
-        let to: string;
-        try {
-          if (typeof id === 'function') to = await writeInto(saves, id, data);
-          else await saves.write(to = await id, data);
-        } catch (error) {
-          if (this.isQuotaError(error)) {
-            this.handleQuotaError(data);
-            return;
-          }
-          throw error;
-        }
-        if (kind === 'auto') await rollAutosaves(saves);
-        if (kind === 'manual') {
-          this.manualSaves += 1;
-          this.tutorialInput = true;
-        }
-        this.lastSaveId = to;
-        this.lastSavedLine = saved();
-        await this.refreshListing();
-      })(),
-    );
+    const blob = this.host.save({ kind, ...this.savedBeside(), ...(end === undefined ? {} : { end }) });
+    return this.written([blob], [Promise.resolve(id)], this.savedNow());
   }
 
   /**
    * The moment a save is taken, for when it is written: it is then the running fortress's last save, and the status row says
-   * so (T-1793: it is no news for the log), unless another game has begun meanwhile. Returns the line.
+   * so (T-1793: it is no news for the log), unless another game has begun meanwhile.
    */
-  private savedNow(): () => string {
+  private savedNow(): SavedMoment {
     const game = this.host.headless;
     const tick = this.host.readers.calendar.tick;
     const commands = this.host.commandCount;
     const line = this.strings.get('ui.save.saved', { fortress: this.host.world.fortress.name, date: formatDate(tick) });
-    return () => {
-      if (this.host.headless === game) {
-        this.lastSaveTick = tick;
-        this.lastSaveCommands = commands;
-        this.fortress.notice(line);
-      }
-      return line;
+    let before = { tick: this.lastSaveTick, commands: this.lastSaveCommands };
+    return {
+      done: () => {
+        if (this.host.headless === game) {
+          before = { tick: this.lastSaveTick, commands: this.lastSaveCommands };
+          this.lastSaveTick = tick;
+          this.lastSaveCommands = commands;
+          this.fortress.notice(line);
+        }
+        return line;
+      },
+      undo: () => {
+        if (this.host.headless !== game || this.lastSaveTick !== tick || this.lastSaveCommands !== commands) return;
+        this.lastSaveTick = before.tick;
+        this.lastSaveCommands = before.commands;
+      },
     };
   }
 
@@ -1703,6 +1756,8 @@ export class Game {
     if (saves === null) return Promise.resolve();
     return this.track(
       (async (): Promise<void> => {
+        /** The save, where it was read whole and did not load. */
+        let read: Uint8Array | null = null;
         try {
           const blob = await saves.read(id);
           if (blob === undefined) {
@@ -1712,12 +1767,20 @@ export class Game {
           }
           saves.checkRelease(blob);
           await this.working(this.strings.get('ui.busy.load'));
-          const loaded = await this.host.load(blob);
+          let loaded: LoadedGame;
+          try {
+            loaded = await this.host.load(blob);
+          } catch (error) {
+            read = blob;
+            throw error;
+          }
           this.busy = null;
           this.enterLoaded(loaded);
+          if (this.listing.find((s) => s.id === id)?.proof !== 'good') await saves.mark(id, blob, 'good');
           this.lastSaveId = id;
           this.lastSaveTick = this.host.readers.calendar.tick;
           this.lastSaveCommands = 0;
+          this.badTold = false;
         } catch (error) {
           // `persistence.md` § Failure handling: the save's fault in the player's words (`ui.load.error.*`).
           const { newer, reason } = await this.saveFault(error);
@@ -1726,7 +1789,13 @@ export class Game {
           const row = this.listing[at];
           // A save of a newer version is whole, and so is one the store did not give: the row stays as it is.
           if (row !== undefined && !newer && error instanceof WordedError) this.listing[at] = { ...row, unreadable: reason };
-          this.loadFault('danger', this.strings.get('ui.load.failed', { reason }));
+          const failed = this.strings.get('ui.load.failed', { reason });
+          if (newer || !isDamage(error)) this.loadFault('danger', failed);
+          else {
+            if (read !== null) await saves.mark(id, read, 'bad');
+            const other = this.otherSave(row);
+            this.loadFault('danger', `${failed}. ${other}`, `${failed}\n${other} ${this.strings.get('ui.load.report', { url: REPORT_URL })}`);
+          }
           // The page is to be loaded again, and there is a hall in it.
           if (newer && this.host.started && !this.host.viewOnly) this.note('danger', this.strings.get('ui.part.save_first'), 'ui.part.save_first');
         }
@@ -1743,11 +1812,19 @@ export class Game {
     return { newer, reason: newer ? this.strings.get(NEWER_KEY) : errorWords(this.strings, error) };
   }
 
-  /** Say why a save did not open: in the fortress's log, and on the Load screen or the main menu when one stands there. */
-  private loadFault(severity: 'alert' | 'danger', text: string): void {
+  /** In place of a damaged save: the one of the same hall to open, the last that is known to load before one nobody has tried. */
+  private otherSave(damaged: SaveListing | undefined): string {
+    const others = this.listing.filter((s) => damaged !== undefined && s.id !== damaged.id && s.kind !== 'final' && s.unreadable === undefined
+      && s.proof !== 'bad' && s.fortress === damaged.fortress && s.seed === damaged.seed).sort(newestFirst);
+    const other = others.find((s) => s.proof === 'good') ?? others[0];
+    return other === undefined ? this.strings.get('ui.load.no_other') : this.strings.get('ui.load.other', { save: formatDate(other.tick) });
+  }
+
+  /** Say why a save did not open: in the fortress's log, and on the Load screen (`there`, where it says more) or the main menu when one stands there. */
+  private loadFault(severity: 'alert' | 'danger', text: string, there = text): void {
     this.note(severity, text, 'ui.load.failed');
     const top = this.top();
-    if (top instanceof LoadScreen) top.setMessage(text);
+    if (top instanceof LoadScreen) top.setMessage(there);
     else if (top instanceof MainMenuScreen) this.menuFault = text;
     this.render();
   }
@@ -1795,7 +1872,7 @@ export class Game {
   private async refreshListing(): Promise<void> {
     if (this.saves === null) return;
     const rows = await this.saves.list();
-    this.listing = rows.map((row): SaveListing => listingOf(row.id, row.header, row.writtenAt));
+    this.listing = rows.map((row): SaveListing => listingOf(row.id, row.header, row.writtenAt, row.proof));
     // The main menu may lie under the Load screen: its Continue names the save that is there now.
     this.newest = this.newestLineOf(rows);
     if (this.top() instanceof LoadScreen) this.render();
@@ -1890,6 +1967,8 @@ export class Game {
     const id = manualSaveId(Date.now());
     await saves.write(id, blob);
     await this.refreshListing();
+    // Its row says so if it does not load.
+    if (this.prover !== undefined) this.trying = this.prover.prove([id]).then(() => this.refreshListing()).catch(() => undefined);
     return id;
   }
 
@@ -3100,6 +3179,8 @@ export interface TestHook {
   lastSaveId(): string | null;
   /** Resolves when the app's pending saves are stored. */
   settled(): Promise<void>;
+  /** Resolves when they have been tried too (`persistence.md` § A save is proved). */
+  proved(): Promise<void>;
   /** The running tutorial's step (`ui-screens/menus-and-world.md` § Tutorial), or null. */
   tutorial(): { step: string | null; index: number; total: number } | null;
   /** The world map's cursor and the world's size while the world map is on top, else null. */
@@ -3215,6 +3296,7 @@ export function testHook(game: Game): TestHook {
     hash: () => (game.host.started ? game.host.headless.hash() : ''),
     lastSaveId: () => game.lastSaveId,
     settled: () => game.settled(),
+    proved: () => game.proved(),
     tutorial: () => game.tutorialState(),
     worldMapCursor: () => game.worldMapCursor(),
     display: () => game.display,
@@ -3260,6 +3342,7 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
   }
   const { innerWidth: width, innerHeight: height } = window;
   const keeper = new StoreKeeper();
+  const saves = new SaveManager(storage, undefined, undefined, () => void keeper.saved());
   const game = new Game({
     canvas,
     seed: options.seed ?? 'deepholm',
@@ -3267,7 +3350,8 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     devicePixelRatio: dpr,
     width,
     height,
-    saves: new SaveManager(storage, undefined, undefined, () => void keeper.saved()),
+    saves,
+    ...(storage.kind === 'indexeddb' ? { prover: new SaveProver(saves, DATABASE) } : { fleeting: true }),
     keeper,
     legends: new LegendStore(storage),
     settingsStore: new SettingsStore(storage),
@@ -3382,9 +3466,11 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
 }
 
 /** The Load screen row of a stored save's header. */
-export function listingOf(id: string, header: SaveHeader, writtenAt?: number): SaveListing {
+export function listingOf(id: string, header: SaveHeader, writtenAt?: number, proof?: Proof): SaveListing {
   return {
     id,
+    seed: header.seed,
+    ...(proof === undefined ? {} : { proof }),
     ...(writtenAt === undefined ? {} : { writtenAt }),
     kind: header.kind,
     fortress: header.fortress,

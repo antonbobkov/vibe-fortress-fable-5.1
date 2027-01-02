@@ -9,7 +9,8 @@ import { saveGame } from '@app/game-save';
 import { HeadlessGame } from '@app/headless';
 import { siteRelease } from '@app/parts';
 import { RELEASE, RELEASE_ASK_MS, RELEASE_TOLD_MS, RELEASE_WAIT_MS, ReleaseWatch } from '@app/release';
-import { LaterSaveThere, readSaveHeader, rollAutosaves, rollSnapshots, SaveManager, writeInto, type SaveKind, type StoredSave } from '@app/save-manager';
+import { LaterSaveThere, readSaveHeader, SaveManager, writeInto, type SaveKind, type StoredSave } from '@app/save-manager';
+import { rollSaves, snapshotSlot } from '@app/save-keeping';
 import { loadContent } from '@content/loader';
 import { base64ToBytes } from '@core/serialize';
 import { MemoryStorage } from '@platform/storage';
@@ -121,16 +122,16 @@ describe('T-1944 what a page saves', () => {
     await season(1, 1);
     await season(1, 1);
     const own = async (): Promise<string[]> => [...(await records(storage)).keys()].filter((id) => !before.has(id));
-    expect(await own()).toEqual(['auto-1-1-2', 'snapshot-4', 'snapshot-5']);
+    expect(await own()).toEqual(['auto-1-1-3', 'snapshot-4', 'snapshot-5']);
     for (const [year, of] of [[1, 2], [1, 3], [2, 0], [2, 1], [2, 2]] as const) await season(year, of);
-    // Its own roll among themselves, four of each.
-    expect(await own()).toEqual(['auto-1-3-2', 'auto-2-0-2', 'auto-2-1', 'auto-2-2', 'snapshot-4', 'snapshot-5', 'snapshot-6', 'snapshot-7']);
+    // Its own roll among themselves, four of each, and the year's.
+    expect(await own()).toEqual(['auto-1-1-3', 'auto-1-3-2', 'auto-2-0-2', 'auto-2-1', 'auto-2-2', 'snapshot-4', 'snapshot-5', 'snapshot-7', 'snapshot-8']);
     const after = await records(storage);
     for (const [id, held] of before) expect(after.get(id), id).toBe(held);
 
     // The later release rolls them all, as it does its own.
-    expect(await rollAutosaves(later.saves)).toHaveLength(4);
-    expect(await rollSnapshots(later.saves)).toBe('snapshot-0');
+    await rollSaves(later.saves, { seed, fortress });
+    expect([...(await records(storage)).keys()].filter((id) => id.startsWith('auto-'))).toHaveLength(5);
     expect([...(await records(storage)).keys()].filter((id) => id.startsWith('snapshot-'))).toHaveLength(4);
   });
 
@@ -140,7 +141,7 @@ describe('T-1944 what a page saves', () => {
     const theirs = await save(NEW);
     let looks = 0;
     const find = async (): Promise<string> => {
-      const id = await rollSnapshots(old);
+      const id = await snapshotSlot(old);
       if ((looks += 1) === 1) await later.write(id, theirs);
       return id;
     };
