@@ -711,8 +711,11 @@ export class WorldMapScreen implements Screen, ScreenPictures {
     c += button(surface, c, row, '?', s.get('ui.worldmap.legend'), () => this.toggle('legend')) + 2;
     this.matchButton(surface, c, row);
     row += 1;
-    if (this.site() === null) label(surface, panel.col + 1, row, s.get('ui.worldmap.no_embark_move'), { fg: t.dim, width: panel.cols - 2 });
-    else button(surface, panel.col + 1, row, 'Enter', s.get('ui.worldmap.embark'), () => this.embark());
+    const used = this.site() === null
+      ? label(surface, panel.col + 1, row, s.get('ui.worldmap.no_embark_move'), { fg: t.dim, width: panel.cols - 2 })
+      : button(surface, panel.col + 1, row, 'Enter', s.get('ui.worldmap.embark'), () => this.embark());
+    // The way out, where it fits beside the other.
+    if (used + 2 + 'Esc'.length + 3 + Array.from(s.get('ui.worldmap.back')).length <= panel.cols - 2) button(surface, panel.col + 1 + used + 2, row, 'Esc', s.get('ui.worldmap.back'), () => this.host.back());
   }
 
   /**

@@ -874,6 +874,7 @@ export function drawDesignatePanel(s: Surface, rect: Rect, tool: DesignateTool, 
   const undoWidth = label(s, rect.col + 1, row, undoText);
   if (undo !== undefined) s.hit({ col: rect.col + 1, row, cols: undoWidth, rows: 1 }, undo);
   const clearWidth = label(s, rect.col + 1 + undoWidth + 2, row, strings.get('ui.tool.designate.clear_rect'), { width: rect.cols - undoWidth - 4 });
+  if (tool.clearing) s.invert({ col: rect.col + 1 + undoWidth + 2, row, cols: clearWidth, rows: 1 });
   if (clear !== undefined) s.hit({ col: rect.col + 1 + undoWidth + 2, row, cols: clearWidth, rows: 1 }, clear);
   row += 1;
   // U-05: the last batch can take another priority (`SetDesignationPriority`).

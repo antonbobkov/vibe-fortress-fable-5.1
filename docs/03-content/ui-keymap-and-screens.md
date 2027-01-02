@@ -767,7 +767,7 @@ The mouse is not rebindable; § Mouse lists its gestures.
 
 On a Mac `Cmd` is `Ctrl` too, `Ctrl` + click is a right click, and a pinch zooms (24 § Input model).
 
-Each entry of the hotkey strip on status row 2 and each field of status row 1 is a button (fortress-screen wireframe, Status rows), the strip's last entry `[≡] more` opens the list of every panel, a row of Help's Fortress panels keys presses its key, in graphics mode the camera bar's buttons turn and zoom the view as `Ctrl+←`, `Ctrl+→`, `Ctrl+↓` and `Ctrl+↑` do, `[x]` on a panel's title row closes the panel, and a press on a list's scrollbar track or thumb jumps the list there: with the button held, the list follows the pointer's row (the scroll is proportional to the row within the track, and the selection stays inside the window), wherever the pointer goes, until the button is released. The map is not touched by the drag.
+Each entry of the hotkey strip on status row 2 and each field of status row 1 is a button (fortress-screen wireframe, Status rows); a strip entry opens the panel it names even while the open panel has the letter for itself (§ Panels), the strip's last entry `[≡] more` opens the list of every panel, a row of Help's Fortress panels keys presses its key, in graphics mode the camera bar's buttons turn and zoom the view as `Ctrl+←`, `Ctrl+→`, `Ctrl+↓` and `Ctrl+↑` do, `[x]` on a panel's title row closes the panel, and a press on a list's scrollbar track or thumb jumps the list there: with the button held, the list follows the pointer's row (the scroll is proportional to the row within the track, and the selection stays inside the window), wherever the pointer goes, until the button is released. The map is not touched by the drag.
 
 ## Overlays
 
@@ -1191,6 +1191,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_retire` | "Retire {fortress}? The hall will be recorded in the Legends. Saves made before now can still be loaded." | No |
 | `c_abandon` | "Abandon {fortress} and choose a new site on this world? The hall will be recorded in the Legends. Saves made before now can still be loaded." | No |
 | `c_quickload` | "Load the quick save? Unsaved progress will be lost." | No |
+| `c_load` | "Load this save? Unsaved progress since {time} will be lost." | No |
 | `c_inspiration_no` | "Tell {dwarf} no? {name} will not be made, and it takes a while to have another idea." | No |
 | `c_remove_zone_crops` | "This plot has {n} growing crops. Remove it?" | No |
 | `c_remove_stockpile_items` | "This stockpile holds {n} items. They will stay where they are. Remove it?" | No |

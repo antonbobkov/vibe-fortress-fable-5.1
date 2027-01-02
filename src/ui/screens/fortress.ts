@@ -112,7 +112,7 @@ import type { Strings } from '../strings';
 import { rowText, type ScrollRegion, type Surface } from '../surface';
 import { resetFortressState, type UiState } from '../ui-state';
 import { treeLanding } from '../bridge-landing';
-import { captionButtons, captionHits, drawTooltip, editText, keyCells, label, labelRow, scrollKey, typedChar, wrapHang } from '../widgets';
+import { capKeysAt, captionButtons, captionHits, drawTooltip, editText, keyCells, label, labelRow, scrollKey, typedChar, wrapHang } from '../widgets';
 import { blockedText, buildingName, commandFocus, dwarvesReach, lockedBetween, pluralName, rejectionText, speciesPlural, unreachableFrom, whimOrder, whimPlaceItem, whimPlaceTile, zoneName, zoneEditorMessage } from '../messages';
 import { willUse } from '../will-use';
 
@@ -514,6 +514,8 @@ export class FortressScreen implements Screen {
   /** The cells of the speed glyph on row 1: a right click there steps the speed. */
   private speedRegion: Rect | null = null;
   private last: Surface | null = null;
+  /** Where the log strip was drawn on that frame. */
+  private logRect: Rect | null = null;
   pointer: { col: number; row: number; px?: number | undefined; py?: number | undefined } | null = null;
   private registered = false;
   /**
@@ -1450,6 +1452,7 @@ export class FortressScreen implements Screen {
     else { this.cut = null; this.placed = null; }
     // Reduced motion: no flash; the alert line's own `!` and colour mark it (24 § Accessibility and comfort).
     const flash = this.host.now() < this.flashUntil && this.settings.reducedMotion !== true;
+    this.logRect = layout.log;
     const pinnedRows = drawLogStrip(surface, layout.log, this.log.lines, this.pinned, flash, this.strings, (line) => this.focusFeedLine(line), this.ctx);
     // Under `MIN_VIEW_COLS` columns (the large-text grid) an open panel leaves the map view too narrow
     // for the boxes: the minimap, the gauge and the camera bar wait until it closes (24 › The minimap and the level gauge).
@@ -1739,7 +1742,7 @@ export class FortressScreen implements Screen {
       // A click centres on the entry's place; a click on the chosen entry goes there (T-679).
       if (again) this.goToLine(line);
       else if (line.focus !== undefined) this.focusLine(line.focus);
-    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null, idea: (line) => this.ideaLine(line), feast: (line) => this.feastLine(line), raiders: (line) => this.raidersLine(line), tale: (line) => this.taleLine(line) !== 0 }, ctx,
+    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null, idea: (line) => this.ideaLine(line), feast: (line) => this.feastLine(line), raiders: (line) => this.raidersLine(line), tale: (line) => this.taleLine(line) !== 0, goTo: (line) => this.goToLine(line), view: (line) => this.viewLogSubject(line) }, ctx,
     (filter) => ctx.ownKey?.(String(filter + 1)));
     if (panel.id !== 'help') this.drawShiftNote(surface, body);
     // A cut panel that drew past the cap's rows cannot lay itself out in them.
@@ -2121,9 +2124,41 @@ export class FortressScreen implements Screen {
     captionHits(surface, col, row, shown, runs, { relabel: false });
   }
 
+  /**
+   * Graphics mode draws a key that words name as a key cap, and a press on a cap presses its key, the caps of a
+   * pair (`[m] [3]`) one after the other (24 § Keyboard parity): on a line of the log strip or a card of the feed,
+   * whose keys are those of the main screen whatever panel is open, and in a panel's words, where nothing else
+   * takes the click. Help's list of keys only names them. False when the press is on no such cap.
+   */
+  private pressCap(p: CellPointer): boolean {
+    const s = this.last;
+    if (s === null) return false;
+    const specs = capKeysAt(s, p.col, p.row).map(tokenSpec);
+    if (specs.length === 0 || specs.some((spec) => spec === null)) return false;
+    const line = this.feed.cardAt(p.col, p.row) !== null || (this.logRect !== null && p.row >= this.logRect.row && p.row < this.logRect.row + this.logRect.rows);
+    if (!line && (this.pointOfCell(p) !== null || s.hitAt(p.col, p.row) !== null || this.ui.panel === 'help')) return false;
+    (specs as KeySpec[]).forEach((spec, k) => {
+      if (line && k === 0) {
+        const plain = !spec.ctrl && !spec.shift;
+        const panel = plain ? FORTRESS_PANEL_KEYS.find((f) => (this.keymap.keyNow('fortress_panel', f.key)?.key ?? f.key) === spec.key) : undefined;
+        if (panel !== undefined) {
+          if (this.ui.panel !== panel.id || !this.ui.sidebar) this.pressPanel({ key: spec.key, repeat: false, shift: false, ctrl: false, alt: false, meta: false });
+          return;
+        }
+        // A letter of the main screen (`[v]` the tale) is not the open panel's.
+        if (spec.key.length === 1 && this.ui.panel !== null) this.openPanel(null);
+      }
+      this.pressKey(spec);
+    });
+    return true;
+  }
+
   private hitStrip(surface: Surface, rect: Rect, shown: string): void {
     const contexts = this.labelContexts();
-    for (const written of this.strings.get('ui.status.strip').split('  ')) {
+    const entries = this.strings.get('ui.status.strip').split('  ');
+    // A notice may name a panel too (`[o] orders one` beside a missing material), and its key is the key as it is.
+    const strip = shown.startsWith(` ${this.keymap.relabel(entries[0] as string, contexts)}`);
+    for (const written of entries) {
       const entry = this.keymap.relabel(written, contexts);
       const at = shown.indexOf(entry);
       const letter = /^\[(.)\]/.exec(written)?.[1];
@@ -2133,7 +2168,7 @@ export class FortressScreen implements Screen {
       const cells = { col: rect.col + Array.from(shown.slice(0, at)).length, row: rect.row + 1, cols: Array.from(entry).length, rows: 1 };
       const panel = FORTRESS_PANEL_KEYS.find((p) => p.key === letter)?.id;
       if (panel !== undefined) this.landmarks.set(`strip:${panel}`, cells);
-      surface.hit(cells, () => void this.key(press));
+      surface.hit(cells, () => void (panel === undefined || !strip ? this.key(press) : this.pressPanel(press)));
     }
     // 24 § Playground: the erase tool's entry on the playground's line arms it, as its key does.
     if (this.playground !== null) {
@@ -4570,10 +4605,25 @@ export class FortressScreen implements Screen {
   }
 
   key(press: KeyPress): boolean {
+    return this.pressing(() => this.keyPress(press));
+  }
+
+  /**
+   * A click on a panel's name (the strip's entry, a line's key): the panel's letter as the main screen reads it. A key
+   * is the open panel's own first, or its text field's (`m` in Orders keeps an order in stock, `d` in Animals sells them).
+   */
+  private pressPanel(press: KeyPress): void {
+    this.pressing(() => {
+      this.pinned = null;
+      return this.panelHotkey(press);
+    });
+  }
+
+  private pressing(run: () => boolean): boolean {
     this.syncCursor();
     const shown = this.ui.panel !== null && this.ui.sidebar;
     const cursor = this.ui.cursor;
-    const handled = this.keyPress(press);
+    const handled = run();
     this.syncCursor();
     // A side panel this key opened with the map cursor already shown, and left where it was: the next
     // frame keeps it in the map view the panel leaves ({@link keepCursorInView}). A cursor the panel
@@ -5456,6 +5506,7 @@ export class FortressScreen implements Screen {
     this.pressSelect = null;
     // Graphics mode: a card of the feed over the map takes the press and goes to its line's focus.
     if (p.button === 0 && this.banner.click(p.col, p.row)) return;
+    if (p.button === 0 && this.pressCap(p)) return;
     if (p.button === 0 && this.feed.click(p.col, p.row, (line) => this.focusFeedLine(line))) return;
     // Graphics mode: a press on the minimap or the level gauge is theirs; it centres or steps the level as the keys do.
     if (this.minimap.click(p, this.minimapActions())) return;

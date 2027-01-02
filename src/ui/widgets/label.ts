@@ -5,6 +5,7 @@
  * (24 § Graphical interface › Marks).
  */
 
+import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
 import type { KeyContext } from '../keymap';
 import type { Surface } from '../surface';
@@ -215,6 +216,26 @@ export function keyCells(s: Surface, text: string, options: LabelOptions = {}): 
     .map((cell, i) => ({ key: written.slice((was[i] as { from: number }).from + 1, (was[i] as { close: number }).close).join(''), from: cell.from, cols: cell.close - cell.from + 1 }))
     .filter((cell) => cell.from + cell.cols <= room);
 }
+
+/**
+ * The keys a press on a key cap stands for, as drawn: the cap's under a cell, and before it those of a
+ * {@link KEY_PAIR} it ends (`3` of `[m] [3]` is `m`, then `3`). None off the caps, and in glyph mode, which draws none.
+ */
+export function capKeysAt(s: Surface, col: number, row: number): string[] {
+  const caps = s.marks.filter((m) => m.kind === 'keycap' && m.rect.row === row).map((m) => m.rect);
+  const over = (c: number): Rect | undefined => caps.find((r) => c >= r.col && c < r.col + r.cols);
+  const keys: string[] = [];
+  for (let at = over(col); at !== undefined; at = over(at.col - 2)) {
+    // The cell between must be a blank, and the one before it a cap's last: `[m] [3]`.
+    if (keys.length > 0 && !isBlank(s, at.col + at.cols, row)) break;
+    let text = '';
+    for (let c = at.col + 1; c < at.col + at.cols - 1; c += 1) text += s.glyphs.char(s.cells.get(c, row).glyph);
+    keys.unshift(text);
+  }
+  return keys;
+}
+
+const isBlank = (s: Surface, col: number, row: number): boolean => s.glyphs.char(s.cells.get(col, row).glyph).trim() === '';
 
 /**
  * What one `[k] words` piece of a caption does on a click: `null` for a piece that does nothing now,

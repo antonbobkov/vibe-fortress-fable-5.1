@@ -53,6 +53,9 @@ export interface LogCreatures {
   readonly raiders?: (line: LogLine) => boolean;
   /** Whether a line is the return of a party whose tale the hall keeps, which `Enter` opens (27 § The tale). */
   readonly tale?: (line: LogLine) => boolean;
+  /** What the foot's `[Enter]` and `[v]` do with the chosen line: their clicks. */
+  readonly goTo?: (line: LogLine) => void;
+  readonly view?: (line: LogLine) => void;
 }
 
 /** `0` all but the combat notes, `1` alerts and danger, `2` combat. */
@@ -302,7 +305,10 @@ function drawLogFooter(s: Surface, at: Rect, line: LogLine | null, strings: Stri
     : place ? strings.get('ui.log.actions')
     : name !== null ? strings.get('ui.log.view_only', { name })
     : strings.get('ui.log.nowhere');
-  label(s, at.col, at.row, text, { width: at.cols, ...(place || name !== null || page !== null ? {} : { fg: s.theme.dim }) });
+  const go = line === null || creatures?.goTo === undefined ? null : () => creatures.goTo?.(line);
+  const view = line === null || creatures?.view === undefined ? null : () => creatures.view?.(line);
+  const live = place || name !== null || page !== null;
+  captionButtons(s, at.col, at.row, text, page !== null || place ? [go, view] : [view], { width: at.cols, ...(live ? {} : { fg: s.theme.dim }) });
 }
 
 /** A click on a creature's name in a log row inspects it; a longer name wins over a shorter one inside it. */

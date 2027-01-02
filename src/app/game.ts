@@ -1097,13 +1097,18 @@ export class Game {
    * date of the last save, or of the embark when the fortress has never been saved (D-200).
    */
   private leaveToMainMenu(): void {
-    if (!this.unsavedSince() || this.host.playground !== null) {
+    if (!this.losesPlay()) {
       void this.showMainMenu();
       return;
     }
     this.confirm('c_main_menu', { time: formatDate(this.savedAtTick()) }, (yes) => {
       if (yes) void this.showMainMenu();
     });
+  }
+
+  /** Whether leaving the fortress being played loses play that no save holds: the playground keeps none. */
+  private losesPlay(): boolean {
+    return this.stack[0] === FORTRESS && this.host.playground === null && this.unsavedSince();
   }
 
   /** The tick the running fortress was last saved at, or its embark tick. */
@@ -1832,6 +1837,12 @@ export class Game {
    * season the snapshot was taken in.
    */
   private loadFromList(id: string): void {
+    if (this.losesPlay()) {
+      this.confirm('c_load', { time: formatDate(this.savedAtTick()) }, (yes) => {
+        if (yes) void this.loadSave(id);
+      });
+      return;
+    }
     const row = this.listing.find((s) => s.id === id);
     if (row === undefined || row.kind !== 'snapshot') {
       void this.loadSave(id);

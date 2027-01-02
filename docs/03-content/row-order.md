@@ -1114,3 +1114,4 @@ Every new row of every table goes at the end of this table, including generated 
 | hints | hint_dry_land |
 | hints | hint_soil |
 | hints | hint_loot |
+| confirmations | c_load |

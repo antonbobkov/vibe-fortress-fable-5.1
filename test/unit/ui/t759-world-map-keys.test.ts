@@ -33,7 +33,7 @@ const world: WorldMap = {
 
 const MOVE = strings.get('ui.worldmap.move');
 const FILTER = '[f] filter  [?] legend';
-const EMBARK = '[Enter] Embark here';
+const EMBARK = '[Enter] Embark here  [Esc] Back';
 const NO_EMBARK = strings.get('ui.worldmap.no_embark_move');
 
 function mapScreen(w: WorldMap = world): WorldMapScreen {
