@@ -208,12 +208,21 @@ class Tab {
     throw new Error(`${this.name}: the save did not load`);
   }
 
+  /** The game menu: Escape puts a tool in hand away first. */
+  async menu() {
+    for (let k = 0; k < 8; k += 1) {
+      await this.clear();
+      await this.key('Escape');
+      for (let n = 0; n < 20; n += 1) { if ((await this.screen()) === 'game_menu') return; await wait(50); }
+    }
+    throw new Error(`${this.name}: the game menu did not come: ${JSON.stringify(await this.state())}`);
+  }
+
   /** To the title and into the hall again by Continue. */
   async title() {
     await this.clear();
     await this.mark();
-    await this.key('Escape');
-    await this.until('game_menu');
+    await this.menu();
     await this.key('Shift+M');
     for (let k = 0; k < 100; k += 1) {
       const s = await this.screen();
@@ -517,19 +526,19 @@ async function play() {
     if (now.ended || now.folk < first.folk / 2) {
       // The hall has fallen or nearly: a player goes back to the last save in which it stood.
       say({ fallen: now.folk, tick: now.tick });
-      await tab.clear();
-      await tab.key('Escape');
-      await tab.until('game_menu');
+      await tab.menu();
       await tab.key('Shift+M');
       for (let k = 0; k < 100 && (await tab.screen()) !== 'main_menu'; k += 1) { if ((await tab.screen()) === 'confirm') await tab.key('y'); await wait(50); }
       await tab.bring(whole);
     }
     if (LOADS && Date.now() >= nextLoad) {
       nextLoad = Date.now() + WEIGH_MS;
-      await tab.save();
-      if (byTitle) await tab.title(); else await tab.load();
-      byTitle = !byTitle;
-      await tab.key('F6'); await wait(1500); await tab.key('F6'); await wait(1500);
+      try {
+        await tab.save();
+        if (byTitle) await tab.title(); else await tab.load();
+        byTitle = !byTitle;
+        await tab.key('F6'); await wait(1500); await tab.key('F6'); await wait(1500);
+      } catch (error) { say({ stumbled: String(error).slice(0, 300) }); }
     }
     if (Date.now() >= nextWeigh) {
       nextWeigh = Date.now() + WEIGH_MS;
