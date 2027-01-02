@@ -5704,6 +5704,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.starving_shut_in_many': '{n} dwarves are starving, shut in with no way to food: {names}.',
   'announce.thirsting_shut_in_many': '{n} dwarves are dying of thirst, shut in with no way to drink: {names}.',
   'announce.thirsting_counted': '{n} dwarves are dying of thirst: {names} and {more} more.',
+  'announce.food_hearth': 'Food is running low: {food} left, and the hall eats {need} a season.',
   'announce.food_order': 'Food is running low: {food} left, and the hall eats {need} a season. The {recipe} order at {where} takes {input}: [o] lower or remove it.',
   'announce.food_order_many': 'Food is running low: {food} left, and the hall eats {need} a season. The {recipe} order at {where} takes {input}, and {more|other order takes|other orders take} food too: [o] lower or remove them.',
   'announce.food_order_dry': 'Food is running low: {food} left, and the hall eats {need} a season. Drink is short too, so the {recipe} order at {where} goes on taking food: farm, gather or buy more.',

@@ -48,4 +48,20 @@ describe('T-1270 the alert names the order that eats the food', () => {
     expect(short.w.game.world.applyCommand({ type: 'SuspendWorkshop', workshopId: short.still, on: true })).toMatchObject({ ok: true });
     expect(short.log.foodOrderAlert(short.w.readers, short.w.tick)).toBeNull();
   });
+
+  it('under the Hearth alert two weeks\' food or less is told of, whatever the orders ask', () => {
+    const { w, log } = setup('t1270-hearth', 24);
+    const ui = { foodTold: null };
+    const hearth = (level: string): void => { expect(w.game.world.applyCommand({ type: 'SetAlert', level } as never)).toMatchObject({ ok: true }); };
+    hearth('hearth');
+    // 7 dwarves eat ceil(7 × 14 / 4) = 25 units in two weeks.
+    expect(log.foodOrderAlert(w.readers, w.tick, ui)?.line.text).toBe(
+      'Food is running low: 24 left, and the hall eats 49 a season. Under the Hearth alert nobody works: [m] [1] lowers it.');
+    expect(log.foodOrderAlert(w.readers, w.tick + 1200, ui), 'told once').toBeNull();
+    hearth('calm');
+    expect(log.foodOrderAlert(w.readers, w.tick, { foodTold: null })).toBeNull();
+    const more = setup('t1270-hearth-more', 25);
+    expect(more.w.game.world.applyCommand({ type: 'SetAlert', level: 'hearth' } as never)).toMatchObject({ ok: true });
+    expect(more.log.foodOrderAlert(more.w.readers, more.w.tick)).toBeNull();
+  });
 });
