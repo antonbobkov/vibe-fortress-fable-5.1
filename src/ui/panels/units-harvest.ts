@@ -10,6 +10,7 @@ import type { DwarvesReader, HarvestView } from '@systems/dwarves';
 import { HARVEST_LAST_DAY } from '@systems/dwarves/constants';
 import type { ItemsReader } from '@systems/items';
 import { harvestPlace, harvestShort, harvestWantWord } from '../harvest-lines';
+import { cropsForOther } from '../order-materials';
 import { capitalize, listText } from '../messages';
 import type { Surface } from '../surface';
 import type { PanelContext } from './context';
@@ -41,6 +42,13 @@ function sowWords({ readers, strings: s }: Ctx, lacks: number, { by, stands }: {
   return s.get(stands > 0 ? 'ui.harvest.how.sow_rest' : 'ui.harvest.how.sow', { n: stands, date });
 }
 
+/** The crops that make a drink the cellar had not: those in the store, else those there is seed for. */
+function brewWords(ctx: Ctx, cellar: readonly string[]): string {
+  const store = cropsForOther(ctx, cellar, 'plant_food');
+  const crops = store.length > 0 ? store : cropsForOther(ctx, cellar, 'seed');
+  return ctx.strings.get(`ui.harvest.how.brew_${store.length > 0 ? 'store' : crops.length > 0 ? 'seed' : 'none'}`, { crops: listText(ctx.strings, crops, store.length > 0 ? 'and' : 'or') });
+}
+
 /** The page's rows in their groups: when it is; what it asks, and what is in; what it takes; what it pays. */
 export function harvestRows(ctx: Ctx, harvest: HarvestView): IdeaRow[][] {
   const s = ctx.strings;
@@ -57,6 +65,7 @@ export function harvestRows(ctx: Ctx, harvest: HarvestView): IdeaRow[][] {
     if (want.sow !== undefined) { asks.push({ text: sowWords(ctx, want.need - have, want.sow), tone: want.sow.by < 0 && want.sow.stands < want.need - have ? 'bad' : 'dim', indent: 2 }); continue; }
     const drinks = listText(s, harvest.cellar.map((kind) => (ctx.registry.table<{ id: string; name: string }>('materials').byId(kind)?.name ?? kind).toLowerCase()), 'and');
     asks.push({ text: s.get(want.id === 'crop' && want.wild === true ? 'ui.harvest.how.wild' : want.id === 'brew' && drinks === '' ? 'ui.harvest.how.brew_any' : `ui.harvest.how.${want.id}`, { drinks }), tone: 'dim', indent: 2 });
+    if (want.id === 'brew') asks.push({ text: brewWords(ctx, harvest.cellar), tone: 'dim', indent: 2 });
   }
   return [
     [

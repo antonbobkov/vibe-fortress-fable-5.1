@@ -28,7 +28,7 @@ import type { PlantRow } from '@systems/plants';
 import {
   ORDER_COUNT_BIG_STEP, ORDER_COUNT_MAX, ORDER_COUNT_MIN, ORDER_FINISHED_MAX, ORDER_KEEP_DEFAULT, ORDER_RECENT_MAX, GLOWCAP_PLOT_TILES } from '../constants';
 import { inputStep } from '../input-step';
-import { anyMaterialText, materialOptionText, orderMaterials, type MaterialOption } from '../order-materials';
+import { anyMaterialText, drinkOf, materialOptionText, orderMaterials, type MaterialOption } from '../order-materials';
 import { jobLabor, jobWait } from '../job-wait';
 import { buildCostText, onlyTraded, tradedText } from '../workshop-cost';
 import { alternativesName, inputWords, trialInput, unitsFor, buildingName, capitalize, clothInStock, foodInStock, foodNeed, inputLack, itemName, lackItemName, jobBlockText, keepCounts, listText, lackHeld, lackText, materialKept, thingFirst, oreToFind, oreUnmarked, outOfReach, studyHostOf, waitingFor, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
@@ -515,9 +515,10 @@ export class OrdersPanel {
   private pickerRowsNow(ctx: PanelContext): PickerRow[] {
     const needle = this.picker.filter;
     const match = (r: RecipeRow): boolean => recipeFound(r.name, needle) || meansRecipe(ctx, r, needle) || makesNamed(ctx, r, needle) || makesItem(ctx, r, needle);
-    // Within a filter's matches: what a built workshop can make now, then what lacks an input, then what has no workshop.
+    // Within a filter's matches: what a built workshop can make now, then what lacks an input, then what has no workshop;
+    // of each, what begins with the typed letters first ("table": the table before the bone table).
     const ranked = (rows: RecipeRow[]): RecipeRow[] => (needle === '' ? rows
-      : rows.map((r, k) => ({ r, k, rank: this.rank(ctx, r) })).sort((a, b) => a.rank - b.rank || a.k - b.k).map((x) => x.r));
+      : rows.map((r, k) => ({ r, k, rank: this.matchRank(ctx, r) })).sort((a, b) => a.rank - b.rank || a.k - b.k).map((x) => x.r));
     // Opened from a workshop, its locked recipes go toward the bottom, as the Workshop panel lists them.
     const can = this.picker.workshopId !== 0 ? (r: RecipeRow): boolean => this.makeable(ctx, r) : undefined;
     const out: PickerRow[] = this.groupRecipes(ctx, ranked(sortByWords(this.candidates(ctx).filter(match), (r) => r.name)), this.recent, can);
@@ -596,7 +597,7 @@ export class OrdersPanel {
     let best = 0;
     let bestRank = Number.POSITIVE_INFINITY;
     recipes.forEach((recipe, index) => {
-      const rank = this.rank(ctx, recipe);
+      const rank = this.matchRank(ctx, recipe);
       if (rank < bestRank) { bestRank = rank; best = index; }
     });
     return best;
@@ -614,6 +615,11 @@ export class OrdersPanel {
     const where = this.picker.fixed ? [this.picker.workshopId] : this.workshopsOfType(ctx, recipe.workshop);
     if (reader !== null && where.some((id) => this.runs(ctx, reader, recipe, id).runnable)) return 0;
     return where.length > 0 ? 1 : 2;
+  }
+
+  /** {@link rank}, and within a rank the recipes whose names begin with what is typed first. */
+  private matchRank(ctx: PanelContext, recipe: RecipeRow): number {
+    return this.rank(ctx, recipe) * 2 + (recipe.name.toLowerCase().startsWith(this.picker.filter.trim()) ? 0 : 1);
   }
 
   /**
@@ -1562,7 +1568,14 @@ export class OrdersPanel {
   }
   /** The selected order's material in words: its filter, or any but what is scarce here and left (12 § Scarce materials). */
   orderMaterialText(ctx: PanelContext, order: WorkOrder): string {
-    const recipe = order.materialFilter === null || order.materialFilter === '' ? this.reader(ctx)?.recipe(order.recipe) : undefined;
+    const any = order.materialFilter === null || order.materialFilter === '';
+    const made = this.reader(ctx)?.recipe(order.recipe);
+    // A brew's crop says what comes of it.
+    const first = made?.outputs[0]?.material;
+    const crop = ctx.registry.table<{ id: string }>('materials').byIndex(typeof order.materialFilter === 'number' ? order.materialFilter : -1)?.id ?? order.materialFilter;
+    const drink = !any && first !== undefined && 'plantDrink' in first ? drinkOf(ctx.registry, String(crop)) : undefined;
+    if (drink !== undefined) return ctx.strings.get('ui.orders.material_drink', { material: this.materialName(ctx, order.materialFilter), drink });
+    const recipe = any ? made : undefined;
     return recipe === undefined || recipe.transform === true ? this.materialName(ctx, order.materialFilter) : anyMaterialText(ctx.strings, orderMaterials(ctx, recipe));
   }
   /** The picker's material in words, with what the store holds of it: "lanternwood (12)"; with none chosen, as the order will read. */

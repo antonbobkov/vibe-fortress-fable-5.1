@@ -3,7 +3,7 @@
  * `announce.herald_gathered`, `announce.vermin_seen`): `{animals}`, the kind as a plural ("gray geese"),
  * `{animals_cap}`, `{verb}` the kind's voice, `{place}`, `{who}` the strangers, `{target}` the dangerous
  * animal, `{thing}` what was eaten or taken, `{name}` a dwarf's, `{edge}`, `{from}` and `{to}` the sides of the map,
- * `{smell}` what draws a beast, `{about}` a herd's number by the ten, and `{barrels}`.
+ * `{lay}` where a pilfered thing lay ("from Stockpile #2 (Food)", "left outdoors"), `{smell}` what draws a beast, `{about}` a herd's number by the ten, and `{barrels}`.
  */
 
 import { C } from '@core/components';
@@ -44,6 +44,11 @@ export function habitParams(env: MessageEnv, e: Readonly<Record<string, unknown>
   if (tile >= 0) {
     out['place'] = itemPlace(env, tile);
     out['near'] = nearestPlace(env, tile, SENTRY_PLACE_RADIUS) ?? strings.get('ui.sentry.side', { side: sideWords(strings, readers, tile) });
+  }
+  // What monkeys take is gone: one thing at a time, and where it lay.
+  if (e['act'] === 'pilfer') {
+    const place = out['place'] ?? strings.get('ui.place.halls');
+    out['lay'] = place === strings.get('ui.place.open') ? strings.get('ui.habit.pilfer.open') : strings.get('ui.habit.pilfer.from', { place });
   }
   const seen = readers.entities.get(Number(e['targetId'] ?? 0) as EntityId, C.Creature);
   // One killed or gone since it was called at is named by the call.

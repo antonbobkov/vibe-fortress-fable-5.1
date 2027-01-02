@@ -19,6 +19,7 @@ import { drawZonesPanel } from '@ui/panels/zones';
 import type { BuildingsReader } from '@systems/buildings';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
 import { defaultUiState } from '@ui/ui-state';
+import type { WeatherReader } from '@systems/weather';
 import { TestWorld } from '../../scenarios/test-world';
 import { fgOfText, hexOf, keymap, press, strings, surface, theme } from './ui-fixture';
 
@@ -232,6 +233,14 @@ describe('T-1336 a pasture soon bare, and the winter note', () => {
     for (const tile of cave.tiles) w.map.setFlag(tile, TileFlag.Outdoor, false);
     setDay(w, 3, 2, 9);
     expect(log.herdWinterNote(w.readers, w.tick)).toBeNull();
+  });
+
+  it('T-1972: where no snow falls the note says only that the grass stops growing', () => {
+    const { w, log } = setup('t1972-winter');
+    herd(w, 'goat', 3, pasture(w, 10, 10, 64, 16).id);
+    Object.assign(w.readers.of<WeatherReader>('06'), { snowsIn: () => false });
+    setDay(w, 1, 2, 9);
+    expect(log.herdWinterNote(w.readers, w.tick)?.line.text).toBe('Winter in 20 days: no grass grows back until spring. Your 3 grazers need a cave-moss pasture underground, or butcher some ([n] [S-s]).');
   });
 });
 

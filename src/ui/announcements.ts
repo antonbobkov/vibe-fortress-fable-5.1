@@ -39,6 +39,7 @@ import { barrowLineParams, toldByBarrow } from './barrows';
 import { hallCanWork } from './hall-can-work';
 import { noDressingToBeHad } from './hospital';
 import type { ThreatsReader } from '@systems/threats/reader';
+import type { WeatherReader } from '@systems/weather';
 import { cavernOver } from '@systems/terrain/api';
 import { RESTLESS_LEASH } from '@systems/threats/constants';
 import { REVENANT_SPECIES } from '@systems/threats/revenant';
@@ -3573,7 +3574,9 @@ export class AnnouncementLog {
     const map = readers.map;
     const cave = buildings.zonesOfType('pasture').some((id) => (buildings.zone(id)?.tiles ?? []).some((t) => (map.flagsAt(t) & TileFlag.Outdoor) === 0 && plants.hasGrass(t)));
     if (cave) return null;
-    const line = this.append('note', this.strings.get('announce.herd_winter', { days: HERD_WINTER_NOTE_DAYS, n: grazers.length }), tick, undefined, undefined, 'announce.herd_winter');
+    const snows = !readers.has('06') || readers.of<WeatherReader>('06').snowsIn(calendar.season + 1);
+    const key = snows ? 'announce.herd_winter' : 'announce.herd_winter.no_snow';
+    const line = this.append('note', this.strings.get(key, { days: HERD_WINTER_NOTE_DAYS, n: grazers.length }), tick, undefined, undefined, key);
     return { line, severity: 'note', focus: line.focus };
   }
 

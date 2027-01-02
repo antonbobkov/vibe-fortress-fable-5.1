@@ -28,6 +28,8 @@ export interface WeatherReader {
   daylightHours(): readonly [number, number];
   /** The surface temperature at the coldest and the warmest hour of a clear day of a season, this one when none is given (07's crop list judges a plot by them). */
   seasonDayTempsC(season?: number): readonly [number, number];
+  /** Whether a day of the season can be cold enough to snow in this climate (06 § Weather transitions). */
+  snowsIn(season: number): boolean;
   /** The chunks with snow cover, ascending (23 redraws them; debug). */
   snowCoveredChunks(): readonly ChunkIndex[];
 }

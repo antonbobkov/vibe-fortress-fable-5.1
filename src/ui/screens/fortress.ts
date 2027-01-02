@@ -818,8 +818,7 @@ export class FortressScreen implements Screen {
         }
         if (done.severity === 'danger' && done.folded !== true && done.held !== true) {
           if (raidArrival(event as Readonly<Record<string, unknown>>)) this.banner.open(Number(event['partyId'] ?? 0), done.line);
-          // Who bleeds to death and falls senseless keeps the line that says how long he has.
-          if (event.type !== 'CreatureUnconscious' || this.pinned?.subject !== event['id'] || !this.standing().has(this.pinned as LogLine)) this.hold(done.line);
+          this.hold(done.line);
           // 24 § Announcements and the log, Starving: the day's line paused as an alert, and does no less in red.
           if (this.settings.autoPauseDanger || (event.type === 'Starving' && this.settings.autoPauseAlert)) this.host.setSpeed(0);
           if (done.focus !== undefined) this.focusLine(done.focus);

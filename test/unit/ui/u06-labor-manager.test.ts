@@ -184,7 +184,8 @@ describe('U-06 labor manager: cells, marks and templates (M5)', () => {
     screen.key(press('1'));
     expect(screen.templateMenu).toBeNull();
     expect(sent).toEqual(expected);
-    expect(screen.notice).toBe(`Miner: ${expected.length} labors changed for 5 dwarves.`);
+    // T-1972: a labor is counted once, whoever it changed for.
+    expect(screen.notice).toBe(`Miner: ${new Set(expected.map((c) => c['labor'])).size} labors changed for ${new Set(expected.map((c) => c['dwarfId'])).size} dwarves.`);
     w.step(1);
     for (const d of chosen) expect(laborIds.filter((l) => jobs(w).laborEnabled(d, l)).sort()).toEqual([...miner].sort());
     // The others keep theirs, and a second application has nothing to send.

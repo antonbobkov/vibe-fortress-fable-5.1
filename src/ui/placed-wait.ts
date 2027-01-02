@@ -7,6 +7,7 @@
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { EntityId } from '@core/types';
+import type { ItemsReader } from '@systems/items';
 import type { Job, JobsReader } from '@systems/jobs';
 import { PLACED_WAIT_DAYS, PLACED_WAIT_KINDS } from './constants';
 import { jobLabor, jobWait, type JobWaitReason } from './job-wait';
@@ -25,7 +26,8 @@ export function placedWait(env: MessageEnv): PlacedWait | null {
   const waiting = readers.of<JobsReader>('11').list('open')
     .filter((job) => job.workerId === 0 && job.target.kind === 'building' && now - job.createdTick >= PLACED_WAIT_DAYS * TICKS_PER_DAY && isBuild(env, job))
     .filter((job) => BEHIND.has(jobWait(env, job)?.reason ?? 'not_taken'))
-    .sort((a, b) => a.createdTick - b.createdTick || a.id - b.id);
+    .sort((a, b) => a.createdTick - b.createdTick || a.id - b.id)
+    .filter(inStock(readers));
   const first = waiting[0];
   if (first === undefined) return null;
   const kinds = new Map<string, number>();
@@ -42,6 +44,23 @@ export function placedWait(env: MessageEnv): PlacedWait | null {
   const key = `announce.placed_waits${work === '' ? '' : '.behind'}.${one ? 'one' : 'many'}`;
   const list = listText(strings, things, 'and');
   return { key, buildingId: first.target.ref, text: strings.get(key, { things: list.charAt(0).toUpperCase() + list.slice(1), days: Math.floor((now - first.createdTick) / TICKS_PER_DAY), work }) };
+}
+
+/**
+ * Whether the thing to be placed is in stock for a job, the jobs asked in turn: one bed made opens the jobs of every bed
+ * planned, and the others still wait for a bed.
+ */
+function inStock(readers: MessageEnv['readers']): (job: Job) => boolean {
+  const left = new Map<string, number>();
+  return (job) => !readers.has('13') || job.inputs.every((input) => {
+    const types = input.filter.types;
+    const need = input.count - input.delivered.length - input.reserved.length;
+    if (types === undefined || need <= 0) return true;
+    const key = types.join();
+    const n = left.get(key) ?? types.reduce((sum, type) => sum + readers.of<ItemsReader>('13').available(type), 0);
+    left.set(key, n - need);
+    return n >= need;
+  });
 }
 
 function isBuild(env: MessageEnv, job: Job): boolean {

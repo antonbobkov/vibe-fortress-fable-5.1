@@ -291,11 +291,13 @@ export class LaborManagerScreen implements Screen {
       }
     }
     const s = this.strings;
+    const n = new Set(sent.map((command) => command['labor'])).size;
+    const dwarves = new Set(sent.map((command) => command['dwarfId'])).size;
     if (targets.length === 0) this.notice = s.get('ui.labor_manager.no_dwarves');
     else if (adults === 0) this.notice = s.get('ui.labor_manager.children_only');
-    else if (children > 0) this.notice = s.get('ui.labor_manager.changed_skipped', { n: sent.length, dwarves: adults, skipped: children });
     else if (sent.length === 0) this.notice = s.get('ui.labor_manager.unchanged');
-    else this.notice = s.get('ui.labor_manager.changed', { n: sent.length, dwarves: adults });
+    else if (children > 0) this.notice = s.get('ui.labor_manager.changed_skipped', { n, dwarves, skipped: children });
+    else this.notice = s.get('ui.labor_manager.changed', { n, dwarves });
     return sent;
   }
 
