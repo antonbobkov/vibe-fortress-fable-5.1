@@ -7,7 +7,8 @@ import { compressor } from '@platform/compress';
 import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_YEAR } from '@core/constants';
 import { TileFlag } from '@core/map3d';
-type Arm = 'base' | 'foe' | 'carry' | 'both';
+type Arm = 'base' | 'foe' | 'carry' | 'both' | 'again' | 'five';
+const ARMS = (process.env['P_ARMS'] ?? '').split('+').filter(Boolean) as Arm[];
 const [part = '0/1', set = 'states', ways = 'd', lucksArg = '0', out = ''] = process.argv.slice(2);
 const [PART, OF] = part.split('/').map(Number) as [number, number];
 const LOOK = process.env['P_LOOK'] === '1';
@@ -94,6 +95,7 @@ for (const luck of lucksArg.split('+').map(Number)) for (const way of ways.split
   const row = async (arm: Arm): Promise<any> => { let r: any; try { r = await play(f, way, arm, luck); } catch (x) { r = { set, state: f.name, way, arm, luck, failed: String((x as Error).stack).slice(0, 500) }; } appendFileSync(out, `${JSON.stringify(r)}\n`); return r; };
   // Where neither rule acts the four arms are one.
   if (LOOK) { await row('foe'); continue; }
+  if (ARMS.length > 0) { for (const arm of ARMS) await row(arm); continue; }
   const both = await row('both');
   if (both.failed === undefined && both.acts.length > 0) for (const arm of ['base', 'foe', 'carry'] as Arm[]) await row(arm);
   else if (i % 97 === 0) await row('base');

@@ -231,6 +231,8 @@ function linkKey(source: EntityId, target: EntityId, stage: 'target' | 'source')
   return `link_mechanism:${source}:${target}:${stage}`;
 }
 
+const DOOR_ARM = (): string | undefined => (globalThis as { DOOR_ARM?: string }).DOOR_ARM;
+
 export class BuildingStore {
   readonly host: BuildHost;
   private readonly rows: (BuildingRow | undefined)[] = [];
@@ -2354,13 +2356,25 @@ export class BuildingStore {
     let locking = false;
     for (const id of this.all()) {
       const b = this.get(id) as Building;
+      if (DOOR_ARM() === 'again' && b.mode === 'lock_on_alert' && b.state === 'built' && b.settings['alertLocked'] === true && b.settings['gaveUp'] === true && typeof b.settings['alertAt'] === 'number' &&
+        this.host.tick() - b.settings['alertAt'] < ALERT_LOCK_GRACE_TICKS && this.outsideDoor(b, true).some((i) => !isSenseless(this.host.entities, i))) {
+        const near = foesAbout(this.host.entities, this.map, b.origin, ALERT_FOE_STEPS);
+        if (near === null || this.foesBy(b, near, new Set(), ALERT_FOE_STEPS) === null) {
+          const { gaveUp: _gaveUp, ...was } = b.settings;
+          this.write(id, { settings: { ...was, alertLocked: false, outsideClearSince: null } });
+          for (const tile of b.footprint) this.map.markChunkDirty(tile, true, true);
+          this.host.emit({ type: 'BuildingStateChanged', id, state: 'open' });
+          locking = true;
+        }
+        continue;
+      }
       if (b.mode !== 'lock_on_alert' || b.state !== 'built' || b.settings['alertLocked'] === true || b.settings['carryIn'] === true) continue;
       const outside = this.outsideDoor(b, false).length > 0;
       const clearSince = outside ? null : (typeof b.settings['outsideClearSince'] === 'number' ? b.settings['outsideClearSince'] : this.host.tick());
       this.write(id, { settings: { ...b.settings, outsideClearSince: clearSince } });
       const updated = this.get(id) as Building;
       const due = this.alertLockDue(updated);
-      const foes = due || !outside || (globalThis as { DOOR_ARM?: string }).DOOR_ARM === 'base' || (globalThis as { DOOR_ARM?: string }).DOOR_ARM === 'carry' ? null : this.foeAtDoor(updated);
+      const foes = due || !outside || DOOR_ARM() === 'base' || DOOR_ARM() === 'carry' ? null : this.foeAtDoor(updated);
       if (due || (foes !== null && (this.isHatch(updated) || !this.occupied(updated)))) {
         const left = foes === null ? [] : this.outsideDoor(updated, true);
         this.write(id, { settings: { ...updated.settings, alertLocked: true, ...(foes === null ? {} : { gaveUp: true }) } });
@@ -2389,14 +2403,14 @@ export class BuildingStore {
    * steps or fewer to it, and fewer than every dwarf it waits for who comes on his own feet or in a comrade's arms.
    */
   private foeAtDoor(door: Building): FoesAtDoor | null {
-    const { entities, searchSteps } = this.host;
-    const foes = searchSteps === undefined ? null : foesAbout(entities, this.map, door.origin, ALERT_FOE_STEPS);
+    const { entities, searchSteps } = this.host; const within = DOOR_ARM() === 'five' ? 5 : ALERT_FOE_STEPS;
+    const foes = searchSteps === undefined ? null : foesAbout(entities, this.map, door.origin, within);
     if (foes === null) return null;
     const waited = new Set(this.outsideDoor(door, true).filter((id) => !isSenseless(entities, id)).map((id) => {
       const p = entities.get(id, C.Position) as { x: number; y: number; z: number };
       return this.map.index(p.x, p.y, p.z);
     }));
-    return this.foesBy(door, foes, waited, ALERT_FOE_STEPS);
+    return this.foesBy(door, foes, waited, within);
   }
 
   /** One of the alert's doors, built, with its sides as the search found them; undefined when it found none. */
