@@ -134,7 +134,7 @@ export function medicsFromPost(readers: ReaderSetLike, posted: readonly EntityId
 }
 
 /** Whether no foe that is awake, and neither hidden nor caged, is within sight's reach of a dwarf. */
-function quietFor(readers: ReaderSetLike, id: EntityId): boolean {
+export function quietFor(readers: ReaderSetLike, id: EntityId): boolean {
   const { entities, map, spatial } = readers;
   const p = entities.get(id, C.Position);
   if (p === undefined) return false;

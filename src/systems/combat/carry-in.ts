@@ -14,6 +14,7 @@ import type { JobsReader } from '@systems/jobs';
 import { LET_GO_TICKS_PER_TILE } from '@systems/jobs/constants';
 import { CARRY_IN_LOOK_TICKS, CARRY_IN_STEPS, CARRY_IN_TICKS, CARRY_IN_WALK } from './constants';
 import type { TargetManager } from './targets';
+import { quietFor } from './ward-call';
 
 type CarryIn = NonNullable<Squad['carryIn']>;
 
@@ -96,7 +97,9 @@ function begin(ctx: TickContext, view: ReaderSetLike, buildings: BuildingsReader
     return Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) + Math.abs(p.z - q.z);
   };
   const toDoor = far(at, door.origin);
-  if (toDoor > CARRY_IN_STEPS) return null;
+  // Farther off only while no foe is in his sight.
+  const afar = toDoor > CARRY_IN_STEPS;
+  if (afar && !quietFor(view, who)) return null;
   // Somebody who can come to him, out there or beside the lid he lies on, has his bandage in hand: brought in, he would be taken away from it.
   if ((jobs.byKey(`stop_bleeding:${who}`)?.workerId ?? 0) !== 0) return null;
   const senseless = entities.get(who, C.Body)?.conscious === false;
@@ -125,8 +128,9 @@ function begin(ctx: TickContext, view: ReaderSetLike, buildings: BuildingsReader
     walk = best;
   }
   // Nobody goes out for one who is dead before he is in.
-  if (walk > CARRY_IN_WALK || walk * LET_GO_TICKS_PER_TILE >= jobs.bleedsFor(who) || buildings.foesNearDoor(door.id, NOBODY, ALERT_FOE_STEPS + walk) !== null) return null;
-  return { memberId: who, since: ctx.tick, doors, ...(bearerId === 0 ? {} : { bearerId }) };
+  if ((!afar && walk > CARRY_IN_WALK) || walk * LET_GO_TICKS_PER_TILE >= jobs.bleedsFor(who) || buildings.foesNearDoor(door.id, NOBODY, ALERT_FOE_STEPS + walk) !== null) return null;
+  const ticks = walk * LET_GO_TICKS_PER_TILE;
+  return { memberId: who, since: ctx.tick, doors, ...(bearerId === 0 ? {} : { bearerId }), ...(afar && ticks > CARRY_IN_TICKS ? { ticks } : {}) };
 }
 
 /** The record as it stands this tick: with the doors somebody of them is still outside of; null once it is done with. */
@@ -144,7 +148,7 @@ function goesOn(ctx: TickContext, view: ReaderSetLike, buildings: BuildingsReade
   const doors = s.doors.filter((id) => !buildings.withinDoor(id, at) || (by >= 0 && !buildings.withinDoor(id, by)));
   if (doors.length === 0) return null;
   if (!entities.has(s.memberId, C.Patient)) return null;
-  if (ctx.tick - s.since >= CARRY_IN_TICKS) return { memberId: s.memberId, since: s.since, doors: [], over: true };
+  if (ctx.tick - s.since >= (s.ticks ?? CARRY_IN_TICKS)) return { memberId: s.memberId, since: s.since, doors: [], over: true };
   if (bearerId !== 0 && carrier !== bearerId) {
     const behavior = entities.get(bearerId, C.Brain)?.behavior;
     if (!entities.alive(bearerId) || entities.has(bearerId, C.Patient) || targets.targetOf(bearerId) !== 0 || (behavior !== 'duty' && behavior !== 'work' && behavior !== 'retreat')) return null;
@@ -157,5 +161,5 @@ function goesOn(ctx: TickContext, view: ReaderSetLike, buildings: BuildingsReade
     return null;
   }
   if (doors.length === s.doors.length && bearerId === (s.bearerId ?? 0)) return s;
-  return { memberId: s.memberId, since: s.since, doors, ...(bearerId === 0 ? {} : { bearerId }) };
+  return { memberId: s.memberId, since: s.since, doors, ...(bearerId === 0 ? {} : { bearerId }), ...(s.ticks === undefined ? {} : { ticks: s.ticks }) };
 }

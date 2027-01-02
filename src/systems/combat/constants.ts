@@ -137,7 +137,7 @@ export const STAND_BY_TILES = 2;
 /** § Squads, a medic leaves the post (T-1815): how long a bandaging waits for somebody off duty before a soldier goes. */
 export const CALLED_FROM_POST_TICKS = 20;
 
-/** § Squads, brought in (T-1948): how many steps from the door, in a straight line, the wounded soldier may be (*unmeasured*). */
+/** § Squads, brought in (T-1948): how many steps from the door, in a straight line, the wounded soldier may be while a foe is in his sight (*unmeasured*). */
 export const CARRY_IN_STEPS = 20;
 /** § Squads, brought in: the longest way the two of them may have, out to him and in at the door (*unmeasured*). */
 export const CARRY_IN_WALK = 40;
