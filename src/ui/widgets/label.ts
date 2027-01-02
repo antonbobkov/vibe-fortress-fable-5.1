@@ -236,7 +236,7 @@ export function capsIn(s: Surface, area: Rect): DrawnCap[] {
     for (const rect of caps) {
       if (rect.col < at) continue;
       words += read(at, rect.col, row);
-      out.push({ key: read(rect.col + 1, rect.col + rect.cols - 1, row), rect, before: words.replace(/\s+/g, ' ') });
+      out.push({ key: read(rect.col + 1, rect.col + rect.cols - 1, row), rect, before: words.replace(/[\s│]+/g, ' ') });
       words = '';
       at = rect.col + rect.cols;
     }

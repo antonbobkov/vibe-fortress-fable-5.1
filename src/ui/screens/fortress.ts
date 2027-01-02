@@ -2138,7 +2138,11 @@ export class FortressScreen implements Screen {
     const line = this.feed.cardAt(p.col, p.row) !== null || (this.logRect !== null && over(this.logRect));
     if (!line && (this.pointOfCell(p) !== null || s.hitAt(p.col, p.row) !== null || this.ui.panel === 'help')) return false;
     const card = line ? s.marks.filter((m) => m.kind === 'card' && over(m.rect)).pop()?.rect : undefined;
-    const specs = this.capKeys(capsIn(s, card ?? { col: 0, row: p.row, cols: s.cols, rows: 1 }), over);
+    // A panel's words wrap too (`([Esc]` and, a row lower, `then [o])`): the rows above the press are read with it.
+    const side = this.host.layout().sidebar;
+    const top = side === null ? p.row : Math.max(side.row, p.row - 2);
+    const words = card ?? (line || side === null ? { col: 0, row: p.row, cols: s.cols, rows: 1 } : { col: side.col, row: top, cols: side.cols, rows: p.row - top + 1 });
+    const specs = this.capKeys(capsIn(s, words), over, line);
     if (specs === null) return false;
     specs.forEach((spec, k) => {
       if (line && k === 0) {
@@ -2166,7 +2170,7 @@ export class FortressScreen implements Screen {
    * up to the one pressed. A key of a panel the words name before it (`In Jobs [j], [p] makes a job sooner`, `[m] [3]
    * sends the civilians to shelter, Active [v] …`) wants a choice made there first: the panel's own alone.
    */
-  private capKeys(caps: readonly DrawnCap[], over: (r: Rect) => boolean): KeySpec[] | null {
+  private capKeys(caps: readonly DrawnCap[], over: (r: Rect) => boolean, line: boolean): KeySpec[] | null {
     const at = caps.findIndex((cap) => over(cap.rect));
     if (at < 0) return null;
     const spec = (k: number): KeySpec | null => tokenSpec((caps[k] as DrawnCap).key);
@@ -2178,7 +2182,7 @@ export class FortressScreen implements Screen {
     if (from === at) {
       let first = at;
       while (first > 0 && /^(,|,? and|, then) $/.test(before(first))) first -= 1;
-      if (first === at && !opens(at) && /^\w$/.test(spec(at)?.key ?? '') && !/[.!?] $/.test(before(at))) {
+      if (line && first === at && !opens(at) && /^\w$/.test(spec(at)?.key ?? '') && !/[.!?] $/.test(before(at))) {
         while (first > 0 && !opens(first)) first -= 1;
       }
       if (first < at && opens(first)) from = to = first;

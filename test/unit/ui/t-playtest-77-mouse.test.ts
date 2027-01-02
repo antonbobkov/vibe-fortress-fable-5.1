@@ -11,6 +11,9 @@ import { SettingsStore } from '@app/settings-store';
 import { SaveManager } from '@app/save-manager';
 import type { PointerAction } from '@platform/input';
 import { MemoryStorage } from '@platform/storage';
+import { C } from '@core/components';
+import type { EntityId } from '@core/types';
+import type { CombatReader } from '@systems/combat';
 import type { BuildingsReader } from '@systems/buildings';
 import { WorldMapCompositor } from '@render/world-map';
 import { WORLD_SIZE_SMALL } from '@core/constants';
@@ -121,6 +124,42 @@ describe('play-test 77: a key cap in words is a button', () => {
     line('A beast is near. [m] then [3] raises the Hearth alert.');
     click('[3] raises', 1);
     expect(sent.mock.calls.map((c) => c[0].type)).toEqual(['SetAlert']);
+  });
+
+  it('a cap in the words of a panel presses its key there, and Help’s keys only name theirs', () => {
+    const readers = g.host.readers;
+    g.host.submit({ type: 'CreateSquad', name: 'The Hearthguard' });
+    g.host.step(1);
+    const squadId = readers.of<CombatReader>('16').squads()[0]?.id as number;
+    const members: EntityId[] = readers.entities.with(C.Creature, C.Skills).filter((id) => readers.entities.get(id, C.Creature)?.faction === 'fortress').slice(0, 6);
+    g.host.submit({ type: 'SetSquadMembers', squadId, members });
+    g.host.submit({ type: 'SetSquadMode', squadId, mode: 'train' });
+    g.host.step(1);
+    g.fortress.openPanel('military');
+    // "6 dwarves off work, and with no barracks they cannot drill: [z] Barracks, then [b], or [o] Off."
+    click('[z] Barracks', 1);
+    expect(g.ui.panel).toBe('zones');
+    // `ui.military.no_weapon_stock_any` in place of that line, as it wraps in the panel: `o` alone would set the squad to Off.
+    const strings = g.fortress.ctx.strings;
+    const get = strings.get.bind(strings);
+    vi.spyOn(strings, 'get').mockImplementation((key, params) => (key === 'ui.military.train_cost_no_barracks' ? get('ui.military.no_weapon_stock_any', { weapon: 'weapon' }) : get(key, params)));
+    g.fortress.openPanel('military');
+    g.render();
+    expect(last().lines().find((l) => l.includes('then [o])'))).not.toContain('[Esc]');
+    const sent = vi.spyOn(g.host, 'submit');
+    click('then [o])', 6);
+    expect(sent).not.toHaveBeenCalled();
+    expect(g.ui.panel).toBe('orders');
+    g.fortress.openPanel('help');
+    g.fortress.help.setTab(0);
+    g.render();
+    const rows = last().lines();
+    const caps = last().marks.filter((m) => m.kind === 'keycap' && m.rect.col > g.viewCols - 40 && m.rect.row > 3 && m.rect.row < rows.length - 8 && last().hitAt(m.rect.col, m.rect.row) === null);
+    expect(caps.length).toBeGreaterThan(0);
+    for (const cap of caps.slice(0, 5)) {
+      clickCell(cap.rect.col, cap.rect.row);
+      expect(g.ui.panel).toBe('help');
+    }
   });
 });
 
