@@ -4,7 +4,8 @@
  * same world loaded from its own save and played beside it for a day. Both games are in one heap then, `__old` and `__fresh`, and
  * their ticks are timed by turns: what the old one holds or takes over the fresh one is not the world's but its running's.
  *
- *   G_SEEDS="three-years-p1-1:1 three-years-p3-2:3"   the halls, seed:peril, each in a process of its own, two at once
+ *   G_SEEDS="three-years-p1-1:1 three-years-p3-2:3"   the halls, seed:peril, each in a process of its own, one after the other (two and their
+ *   snapshots are more than a runner's memory)
  *
  * It writes `out/growth-<seed>.jsonl`, a line a year, and `out/owners-<seed>-y<n>.json`.
  */
@@ -118,22 +119,18 @@ describe('the world over the years', () => {
 
   it.skipIf(SEEDS.length === 0 || ONE !== '')('plays the halls of G_SEEDS', async () => {
     mkdirSync(OUT, { recursive: true });
-    const queue = [...SEEDS];
     const failed: string[] = [];
-    await Promise.all([0, 1].map(async () => {
-      for (let one = queue.shift(); one !== undefined; one = queue.shift()) {
-        const name = one;
-        const code = await new Promise<number | null>((done) => {
-          const log = createWriteStream(`${OUT}/growth-${name.replace(':', '-')}.log`);
-          const child = spawn('npx', ['vitest', 'run', '-c', 'vitest.perf.config.ts', FILE, '-t', 'plays G_ONE'], { env: { ...process.env, G_ONE: name, G_OUT: OUT, NODE_OPTIONS: '--max-old-space-size=5000' } });
-          child.stdout.pipe(log, { end: false });
-          child.stderr.pipe(log, { end: false });
-          child.on('close', (c) => { log.end(); done(c); });
-        });
-        console.log(`[hall] ${name} ${String(code)}`);
-        if (code !== 0) failed.push(name);
-      }
-    }));
+    for (const name of SEEDS) {
+      const code = await new Promise<number | null>((done) => {
+        const log = createWriteStream(`${OUT}/growth-${name.replace(':', '-')}.log`);
+        const child = spawn('npx', ['vitest', 'run', '-c', 'vitest.perf.config.ts', FILE, '-t', 'plays G_ONE'], { env: { ...process.env, G_ONE: name, G_OUT: OUT, NODE_OPTIONS: '--max-old-space-size=5000' } });
+        child.stdout.pipe(log, { end: false });
+        child.stderr.pipe(log, { end: false });
+        child.on('close', (c) => { log.end(); done(c); });
+      });
+      console.log(`[hall] ${name} ${String(code)}`);
+      if (code !== 0) failed.push(name);
+    }
     expect(failed, 'halls that failed').toEqual([]);
   }, 20_000_000);
 

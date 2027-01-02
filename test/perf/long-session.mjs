@@ -42,7 +42,7 @@ const FILE = `${OUT}/long-${NAME}.jsonl`;
 /** The stretch that two tabs are compared on: the game at 4× with the view still, then moving, ms; taken by turns, so many times each. */
 const STILL_MS = Number(env('LONG_STILL_MS', '20000'));
 const MOVING_MS = Number(env('LONG_MOVING_MS', '10000'));
-const TURNS = 2;
+const TURNS = 4;
 
 mkdirSync(OUT, { recursive: true });
 const began = Date.now();
