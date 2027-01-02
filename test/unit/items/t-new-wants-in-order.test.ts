@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { roundTrip } from '@app/game-save';
+import { C } from '@core/components';
 import type { EntityId } from '@core/types';
 import type { ItemsSystem } from '@systems/items';
 import { NO_HOME_RETURNS_PER_TICK } from '@systems/items/constants';
@@ -41,13 +42,28 @@ describe('the set of goods that want hauling stays in order', () => {
     expect(h.wants).toEqual(range(100_000, n));
   });
 
-  it('a save whose set is out of order and 300,000 entries long loads, each good in it once', () => {
+  it('a save whose set is out of order and 300,000 entries long loads, each good in it once, and plays on', () => {
     const w = world('wants-save');
     const ids = Array.from({ length: 6 }, (_, k) => w.spawnItem('raw_stone', 'granite', w.index(10 + k, 10, Z)));
+    const stockpile = w.zone('stockpile', [20, 21, 22, 23, 24, 25].map((x) => w.index(x, 20, Z)));
+    expect(w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: stockpile, filter: 'stone' } as never)).toMatchObject({ ok: true });
+    w.spawnDwarf({ at: w.index(12, 12, Z) });
     const h = haulingOf(w.game);
     h.wants.length = 0;
     for (let k = 0; k < 300_000; k += 1) h.wants.push(ids[(k * 5) % 6] as EntityId);
-    const loaded = haulingOf(roundTrip(w.game).game);
+    const game = roundTrip(w.game).game;
+    const loaded = haulingOf(game);
     expect(loaded.wants).toEqual([...ids].sort((a, b) => a - b));
+    // Saved and loaded once more it is the same world, and the two stay so while the goods go to the stockpile.
+    const again = roundTrip(game).game;
+    for (let k = 0; k < 1500; k += 1) {
+      game.step(1);
+      again.step(1);
+      for (let n = 1; n < loaded.wants.length; n += 1) expect(loaded.wants[n]).toBeGreaterThan(loaded.wants[n - 1] as number);
+    }
+    expect(again.hash()).toBe(game.hash());
+    const stored = ids.filter((id) => { const at = game.world.entities.get(id, C.Position); return at !== undefined && at.y === 20 && at.x >= 20 && at.x <= 25; });
+    expect(stored).toHaveLength(6);
+    expect(loaded.wants).toEqual([]);
   });
 });
