@@ -12,6 +12,7 @@
  * `LONG_TIMES`     repeat: how often (200).           `LONG_ACTIONS`   repeat: which (all).
  * `LONG_HOURLY_MIN`, `LONG_WEIGH_MIN`                 minutes between two comparisons (60) and two weighings (10).
  * `LONG_HIDDEN_MIN`, `LONG_ASLEEP_MIN`                hidden: how long (60, 10).
+ * `LONG_IDLE`      1: nobody plays, the hall runs on at 4x. `LONG_AUDIO`     off: without sound.
  * `LONG_SNAPSHOTS` 0: no heap snapshots.              `LONG_CHROME`    a browser of the machine instead of Playwright's.
  *
  * Out: `out/long-<name>.jsonl`, a line for each weighing, and the heaps by owner (`heap-owners.mjs`).
@@ -29,6 +30,8 @@ const MODE = env('LONG', 'play');
 const SAVE = env('LONG_SAVE', 'test/fixtures/old-saves/2026-12-27-great-hall-siege.deepholm');
 const DISPLAY = env('LONG_DISPLAY', 'graphics');
 const HOURS = Number(env('LONG_HOURS', '5'));
+const IDLE = env('LONG_IDLE', '0') === '1';
+const AUDIO = env('LONG_AUDIO', 'on');
 const LOADS = env('LONG_LOADS', '0') === '1';
 const TIMES = Number(env('LONG_TIMES', '200'));
 const ACTIONS = env('LONG_ACTIONS', '').split(/[ ,]+/).filter((a) => a !== '');
@@ -37,7 +40,7 @@ const WEIGH_MS = Number(env('LONG_WEIGH_MIN', '10')) * 60_000;
 const SNAPSHOTS = env('LONG_SNAPSHOTS', '1') === '1';
 const URL = env('LONG_URL', 'http://127.0.0.1:5177');
 const OUT = resolve(env('LONG_OUT', 'out'));
-const NAME = env('LONG_NAME', `${MODE}-${DISPLAY}-${basename(SAVE, '.deepholm').replace(/^[\d-]+/, '')}${LOADS ? '-loads' : ''}`);
+const NAME = env('LONG_NAME', `${MODE}-${DISPLAY}-${basename(SAVE, '.deepholm').replace(/^[\d-]+/, '')}${LOADS ? '-loads' : ''}${IDLE ? '-idle' : ''}${AUDIO === 'on' ? '' : '-silent'}`);
 const FILE = `${OUT}/long-${NAME}.jsonl`;
 /** The stretch that two tabs are compared on: the game at 4× with the view still, then moving, ms; taken by turns, so many times each. */
 const STILL_MS = Number(env('LONG_STILL_MS', '20000'));
@@ -102,7 +105,7 @@ class Tab {
     const cdp = await context.newCDPSession(page);
     await cdp.send('Performance.enable');
     const tab = new Tab(page, cdp, name);
-    await page.goto(`${URL}/?display=${DISPLAY}&audio=on&motion=on`);
+    await page.goto(`${URL}/?display=${DISPLAY}&audio=${AUDIO}&motion=on`);
     await page.waitForFunction(() => window.__deepholm !== undefined, undefined, { timeout: 120_000 });
     await tab.until('main_menu');
     await page.evaluate(() => {
@@ -460,6 +463,24 @@ async function opened(name) {
   tab.pid = fresh.sort((a, b) => b.cpuTime - a.cpuTime)[0]?.id;
   return tab;
 }
+/** What Chrome's own allocators hold for a process, MB: the part of its memory that no heap snapshot knows of. */
+async function allocators(pid) {
+  const events = [];
+  const take = ({ value }) => { events.push(...value); };
+  root.on('Tracing.dataCollected', take);
+  const done = new Promise((ok) => { root.once('Tracing.tracingComplete', ok); });
+  await root.send('Tracing.start', { traceConfig: { includedCategories: ['disabled-by-default-memory-infra'], excludedCategories: ['*'], memoryDumpConfig: { triggers: [] } } });
+  await root.send('Tracing.requestMemoryDump', { levelOfDetail: 'detailed' });
+  await root.send('Tracing.end');
+  await done;
+  root.off('Tracing.dataCollected', take);
+  const out = {};
+  for (const e of events) if (e.ph === 'v' && e.pid === pid) for (const [name, { attrs }] of Object.entries(e.args?.dumps?.allocators ?? {})) {
+    const size = mb(parseInt(attrs?.size?.value ?? '0', 16));
+    if (size >= 1 && name.split('/').length <= 3 && !/0x[0-9a-f]{6}|global\/|__[0-9a-f]{8}/i.test(name)) out[name] = size;
+  }
+  return out;
+}
 const gpu = async () => rssOf((await processes()).find((p) => p.type === 'GPU')?.id);
 
 const mean = (rows, pick) => Math.round((rows.reduce((t, r) => t + pick(r), 0) / rows.length) * 100) / 100;
@@ -485,6 +506,7 @@ async function beside(old, hour, reload, pictures) {
   for (const [name, tab] of tabs) {
     const { tick, folk } = await tab.state();
     out[name] = { tick, folk, ...(await tab.weigh(tab.pid)), ...pooled(rows[name]) };
+    say({ allocators: name, beside: hour, ...(await allocators(tab.pid)) });
   }
   say({ beside: hour, reload, save: Math.round(bytes.length / 1024), ...out });
   if (pictures) for (const [name, tab] of tabs) await tab.snapshot(`h${hour}${reload ? '-loaded' : ''}-${name}`);
@@ -511,9 +533,11 @@ async function play() {
   let byTitle = false;
   await tab.take();
   let lost = 0;
+  let fell = 0;
   while (Date.now() < end) {
     try {
-      await tab.round();
+      if (IDLE) for (let k = 0; k < 30; k += 1) { await tab.go(); await wait(1000); }
+      else await tab.round();
       lost = 0;
     } catch (error) {
       say({ stumbled: String(error).slice(0, 300) });
@@ -529,6 +553,9 @@ async function play() {
       await tab.menu();
       await tab.key('Shift+M');
       for (let k = 0; k < 100 && (await tab.screen()) !== 'main_menu'; k += 1) { if ((await tab.screen()) === 'confirm') await tab.key('y'); await wait(50); }
+      // A save on the eve of its fall falls again: then from the start.
+      if (Date.now() - fell < 15 * 60_000) whole = start;
+      fell = Date.now();
       await tab.bring(whole);
     }
     if (LOADS && Date.now() >= nextLoad) {
@@ -546,6 +573,7 @@ async function play() {
       await tab.stop();
       const at = await tab.state();
       say({ weigh: minute(), rounds, tick: at.tick, days: Math.round((at.tick - done) / 1200), folk: at.folk, ...(await tab.weigh(tab.pid)), gpu: await gpu(), ...(await tab.store()), ticks: speed.tick, work: speed.work, gap: speed.gap });
+      say({ allocators: 'old', weigh: minute(), ...(await allocators(tab.pid)) });
       done = at.tick;
       await tab.save();
       if (at.folk >= first.folk * 0.7) whole = await tab.saved();
@@ -559,6 +587,7 @@ async function play() {
     }
   }
   await beside(tab, 'end', false, true);
+  if ((await tab.state()).ended) return;
   await beside(tab, 'end', true, true);
 }
 
