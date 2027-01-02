@@ -50,7 +50,7 @@ import { compostHour } from './compost';
 import { ItemFacts } from './facts';
 import { makeReader, type ItemsReader } from './reader';
 import { ItemSearch } from './search';
-import type { ItemsStateV1 } from './state';
+import { refillSorted, type ItemsStateV1 } from './state';
 
 export { ItemCore, type ItemChange, type ItemListener } from './api';
 export { BY_NAME_MATERIALS, leaveByName, leftByName } from './by-name';
@@ -738,10 +738,8 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     this.wealthLastEmitted = state.wealthLastEmitted;
     const hauling = this.hauling;
     hauling.forgetParked();
-    hauling.wants.length = 0;
-    hauling.wants.push(...state.wantsHauling);
-    hauling.noHome.length = 0;
-    hauling.noHome.push(...state.noHome);
+    refillSorted(hauling.wants, state.wantsHauling);
+    refillSorted(hauling.noHome, state.noHome);
     hauling.restored();
     hauling.full.length = 0;
     hauling.full.push(...state.fullStockpiles);

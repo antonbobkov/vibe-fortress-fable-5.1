@@ -105,7 +105,7 @@ Eggs reserved in nest boxes do not enter ordinary hauling. The `collect_egg` job
 
 ### The "wants hauling" set
 
-Maintained incrementally, sorted by item id:
+Maintained incrementally, sorted by item id, each item in it once; a save whose set or `noHome` is not so (a round of `noHome` that went past its end within one tick left the set out of order until 2027-01, and then the same goods entered it again at every pass) is put right as it loads:
 
 - An item enters the set when it is created on the ground, dropped, released from a reservation, its stockpile is removed, or a stockpile's filter changes to include it.
 - It leaves when it is picked up for a job, put in an accepting stockpile slot, forbidden, destroyed, or when no stockpile accepts it and it lies on no stockpile it must clear from (§ Stockpiles, T-677) (it is moved to a `noHome` set that is re-examined when any stockpile filter changes, a hospital's desired supplies change (a supply raised from 0 takes goods that had no home), a stockpile is created, or a stockpile gains a slot: a full stockpile gains space, a container is built on a stockpile or hospital tile (a hospital's chest finished), or a hauled container arrives in its stockpile). Such a re-examination returns the items of `noHome` to the set `NO_HOME_RETURNS_PER_TICK` an items tick, in item id order, from the next items tick: a fortress whose stockpiles are all full holds tens of thousands of goods without a home, and one tick does not look at them all. Another re-examination while one is under way goes on from the next item due, round the whole of `noHome` again from there. An artifact in `noHome` returns at once (§ Artifacts, A named piece first).

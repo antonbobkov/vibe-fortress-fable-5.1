@@ -760,7 +760,9 @@ export class Hauling {
         break;
       }
     }
-    sortedMerge(this.wants, back);
+    // Round the end, the last of the lap came before the first: unsorted, they put `wants` out of order, where nothing was
+    // found again, and each pass entered the same goods anew (one of them 160,000 times by Year 9).
+    sortedMerge(this.wants, back.sort((a, b) => a - b));
     for (const id of back) this.waiting.remove(id);
   }
 

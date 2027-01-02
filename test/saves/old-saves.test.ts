@@ -36,6 +36,8 @@ const LET_GO: Readonly<Record<string, string>> = {
   'systems.22.pathfinder.requests': 'the walks of the dead are forgotten',
 };
 
+type State = Record<string, unknown>;
+
 /** Every place where `now` is not what `was` is, with the first example of each. What only `now` has is no difference. */
 function differences(save: string, was: unknown, now: unknown, path: string, out: Map<string, string>): void {
   if (was === null || was === undefined || Object.is(was, now)) return;
@@ -52,6 +54,19 @@ function differences(save: string, was: unknown, now: unknown, path: string, out
     return;
   }
   for (const [key, value] of Object.entries(was)) differences(save, value, (now as Record<string, unknown>)[key], `${path}.${key}`, out);
+}
+
+/**
+ * The goods that want hauling and the goods without a home, each list in id order with each good once. Builds of 2026-12-12 to
+ * 2027-01-01 could write them out of order, with a good in them many times: the load puts that right and loses none. So each
+ * must come back as the same goods, each once, in order; a list that is so in the save comes back as it is.
+ */
+function haulListsRight(was: State, is: State): void {
+  for (const key of ['wantsHauling', 'noHome']) {
+    const right = Array.from(new Set(was[key] as number[])).sort((a, b) => a - b);
+    expect(is[key], `13's ${key}: the same goods, each once, in order`).toEqual(right);
+    was[key] = right;
+  }
 }
 
 const read = (section: SaveSection): unknown => (section.kind === 0 ? readJsonSection(section) : readTypedSection(section));
@@ -76,6 +91,7 @@ describe('saves of earlier versions', () => {
       const [was, is] = [read(section), held === undefined ? undefined : read(held)];
       // A cavern seen in part by an older build is seen whole (03 § Discovery).
       if (section.name.startsWith('map.flags')) (was as Uint16Array).forEach((flags, tile) => { (was as Uint16Array)[tile] = flags | (((is as Uint16Array)[tile] ?? 0) & TileFlag.Discovered); });
+      if (section.name === 'systems') haulListsRight((was as Record<string, { state: State }>)['13']!.state, (is as Record<string, { state: State }>)['13']!.state);
       if (section.name !== 'systems') differences(save, was, is, section.name, changed);
       else for (const [id, { state }] of Object.entries(was as Record<string, { state: unknown }>)) differences(save, state, (is as Record<string, { state: unknown }> | undefined)?.[id]?.state, `systems.${id}`, changed);
     }
