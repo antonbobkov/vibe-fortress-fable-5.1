@@ -44,7 +44,7 @@ import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, 
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
-import { type BatchReach, besideDeepWater, besideMagma, boxLevels, boxTiles, type DesignatePlan, DesignateTool, doorsAboutToOpen, drawDesignatePanel, fortressReach, letsMagmaOut, letsWaterIn, priorityWithWord, rampTopped, rectTiles, stairOverAir, type TilePoint } from '../panels/designate';
+import { type BatchReach, besideDeepWater, besideMagma, boxLevels, boxTiles, type DesignatePlan, DesignateTool, doorsAboutToOpen, drawDesignatePanel, fortressReach, letsIceIn, letsMagmaOut, letsWaterIn, priorityWithWord, rampTopped, rectTiles, stairOverAir, type TilePoint } from '../panels/designate';
 import { workedOut } from '../known-ore';
 import { marksOn, takeBack, trafficOn, UndoHistory } from '../undo';
 import { ideaOf } from '../inspiration';
@@ -2372,7 +2372,7 @@ export class FortressScreen implements Screen {
       const catches = ghost !== null && row?.id === 'pyre' && this.host.readers.of<import('@systems/buildings').BuildingsReader>('14').pyreCatches(ghost.tiles) ? s.get('ui.build.pyre_catches') : '';
       const tool = [name, ghost === null ? '' : this.wouldSeal(ghost.tiles), clears, powder, catches].filter((part) => part !== '').join(' · ');
       if (stock !== '') return s.get('ui.status.build_stock', { tool, stock });
-      return s.get(this.build.multi(this.ctx) ? 'ui.status.build_many' : 'ui.status.build', { tool });
+      return s.get(this.build.multi(this.ctx) ? 'ui.status.build_many' : row?.category === 'workshop' ? 'ui.status.build_once' : 'ui.status.build', { tool });
     }
     if (this.zones.planning) return this.roomStatus();
     if (this.zones.selected !== 0 && this.ui.panel === 'zones' && this.zones.anchor === null && !this.zones.resizing) {
@@ -2404,8 +2404,11 @@ export class FortressScreen implements Screen {
         const d = boxLevels(a, b);
         // 11 § Concepts: the priority says which end of the scale it is at, "2 (urgent)".
         const priority = priorityWithWord(s, this.tool.priority);
-        const box = this.boxBesideWater(d > 1 ? s.get('ui.status.drag_box', { tool: name, w, h, d, n: w * h * d, priority })
-          : s.get('ui.status.drag', { tool: name, w, h, n: w * h, priority }), a, b);
+        const size = d > 1 ? s.get('ui.status.drag_box', { tool: name, w, h, d, n: w * h * d, priority }) : s.get('ui.status.drag', { tool: name, w, h, n: w * h, priority });
+        // A first corner set by a click marks nothing yet: the row says what is missing (24 § Input model).
+        const text = this.tool.end !== null || this.dragging ? size
+          : w * h * d === 1 ? s.get('ui.status.corner_one', { tool: name }) : s.get('ui.status.corner', { text: size });
+        const box = this.boxBesideWater(text, a, b);
         const shaft = w * h === 1 ? this.stairsEndInAir(a, b) : '';
         return shaft === '' ? box : `${shaft} · ${box}`;
       }
@@ -3868,13 +3871,14 @@ export class FortressScreen implements Screen {
   }
 
   /** Place the build tool's building at a point ("Placing keeps the tool active until `Esc`"); null also while it asks first. */
-  place(p: TilePoint, asked = false): Command | null {
+  place(p: TilePoint, asked = false, once = false): Command | null {
     const ctx = this.ctx;
     const cmd = this.build.command(ctx, p);
     if (cmd !== null) {
       // One the simulation will take counts toward what the stock must supply (D-U6).
       const ghost = this.build.ghost(ctx, p);
-      if (!asked && ghost?.reason === null && this.askedShut(ghost.tiles, () => { this.place(p, true); })) return null;
+      if (!asked && ghost?.reason === null && this.askedShut(ghost.tiles, () => { this.place(p, true, once); })) return null;
+      const placed = ghost?.reason === null;
       if (ghost?.reason === null) {
         this.build.placed(ctx, 1);
         const stock = this.stockText(0);
@@ -3909,6 +3913,7 @@ export class FortressScreen implements Screen {
         this.history.add({ kind: 'buildings', name: this.build.name(ctx), type: String(cmd['buildingType']), tiles: ghost.tiles.slice(0, 1), tick: ctx.readers.calendar.tick });
       }
       this.host.submit(cmd);
+      if (placed && once) this.build.disarm();
     } else this.notice(this.strings.get('ui.status.off_map'));
     return cmd;
   }
@@ -4351,11 +4356,11 @@ export class FortressScreen implements Screen {
     return true;
   }
 
-  /** 24 § Input model, Beside deep water, Beside magma: the line with how many of the batch let deep water in or magma out; null when none does. */
+  /** 24 § Input model, Beside deep water, Beside magma: the line with how many of the batch let deep water in, now or when its ice thaws, or magma out; null when none does. */
   private withWater(text: string, commands: readonly Command[]): string | null {
     const map = this.host.readers.map;
     let out = text;
-    for (const [key, n] of [['ui.status.beside_water', letsWaterIn(map, commands)], ['ui.status.beside_magma', letsMagmaOut(map, commands)]] as const) {
+    for (const [key, n] of [['ui.status.beside_water', letsWaterIn(map, commands)], ['ui.status.beside_ice', letsIceIn(map, commands)], ['ui.status.beside_magma', letsMagmaOut(map, commands)]] as const) {
       if (n > 0) out = this.strings.get(key, { text: out.replace(/\.$/, ''), n });
     }
     return out === text ? null : out;
@@ -4399,7 +4404,7 @@ export class FortressScreen implements Screen {
     const { kind } = this.tool;
     // The stairs tool's box may dig any stair of its column.
     const digs = kind === 'stairs' ? 'stairs_updown' : kind;
-    if (this.tool.clearing || !boxTiles(map, a, b).some((t) => besideDeepWater(map, t, kind === 'channel', kind === 'ramp') || besideMagma(map, t, digs))) return this.boxCutsRamps(text, a, b);
+    if (this.tool.clearing || !boxTiles(map, a, b).some((t) => besideDeepWater(map, t, kind === 'channel', kind === 'ramp') || besideDeepWater(map, t, kind === 'channel', kind === 'ramp', true) || besideMagma(map, t, digs))) return this.boxCutsRamps(text, a, b);
     return this.boxCutsRamps(this.withWater(text, this.tool.plan({ map, precondition: (i, k) => this.host.precondition(i, k) }, a, b).commands) ?? text, a, b);
   }
 
@@ -5609,7 +5614,8 @@ export class FortressScreen implements Screen {
         this.build.end = at;
         this.dragging = true;
         this.clearNotice();
-      } else this.place(at);
+      // 24 § Input model: a workshop is wanted once, so a click that placed one lets go of it, and a `Shift`+click keeps it.
+      } else this.place(at, false, !p.shift && this.build.current(this.ctx)?.category === 'workshop');
       return;
     }
     if (this.zones.chosen) {
