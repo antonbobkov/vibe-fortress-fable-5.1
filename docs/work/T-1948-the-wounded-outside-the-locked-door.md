@@ -32,7 +32,7 @@ A test holds a bleeding soldier at a shut door, a comrade beside him and the foe
 
 If one of the two fails, it is taken out and the other is handed back alone.
 
-**Measured** on 2027-01-02 against `f5ae9bbfb`: 3,144 fights from 786 saved raids, ambushes and sieges, and 1,392 forced on the 58 play-test saves (half ambushes, half sieges). Run 53187658374 played them all; run 53207411711 played the 1,083 in which a rule had acted again on the finished code, every arm for the same 4,000 ticks. The numbers are the second run's, the others counted as no difference.
+**Measured** on 2027-01-01 against `f5ae9bbfb`: 3,144 fights from 786 saved raids, ambushes and sieges, and 1,392 forced on the 58 play-test saves (half ambushes, half sieges). Run 53187658374 played them all; run 53207411711 played the 1,083 in which a rule had acted again on the finished code, every arm for the same 4,000 ticks. The numbers are the second run's, the others counted as no difference.
 
 | Against the code before, dead a fight | Saved | Forced |
 | --- | --- | --- |

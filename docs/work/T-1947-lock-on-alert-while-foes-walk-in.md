@@ -32,7 +32,7 @@ A test with a dwarf far outside, a goblin five steps from the hatch and the aler
 
 If one of the two fails, it is taken out and the other is handed back alone.
 
-**Measured** on 2027-01-02 against `f5ae9bbfb`: 3,144 fights from 786 saved raids, ambushes and sieges, and 1,392 forced on the 58 play-test saves (half ambushes, half sieges). Run 53187658374 played them all; run 53207411711 played the 1,083 in which a rule had acted again on the finished code, every arm for the same 4,000 ticks. The numbers are the second run's, the others counted as no difference.
+**Measured** on 2027-01-01 against `f5ae9bbfb`: 3,144 fights from 786 saved raids, ambushes and sieges, and 1,392 forced on the 58 play-test saves (half ambushes, half sieges). Run 53187658374 played them all; run 53207411711 played the 1,083 in which a rule had acted again on the finished code, every arm for the same 4,000 ticks. The numbers are the second run's, the others counted as no difference.
 
 | Against the code before, dead a fight | Saved | Forced |
 | --- | --- | --- |
@@ -51,7 +51,7 @@ In the named saves the rule does not act: in `26` the door waits for a dwarf who
 
 By its letter point 5 holds, for it asks for all the dead together. The interval of those who are no soldiers leaves 0 out, so a second dozen was played.
 
-**The rule for the second dozen**, the coordinator's, written on 2027-01-02 before it was played. Twelve more halls of nine years, on seeds not played before (`three-years-p0-3`, `-4`, `p1-3`, `-4`, `p2-4` to `-6`, `p3-3`, `-4`, `p4-4` to `-6`), both rules against T-1948 alone (branch `t-door-and-wounded-1948`), so that the difference is this rule's only. T-1947 stays only if both hold; otherwise T-1948 goes in alone.
+**The rule for the second dozen**, the coordinator's, written on 2027-01-01 before it was played. Twelve more halls of nine years, on seeds not played before (`three-years-p0-3`, `-4`, `p1-3`, `-4`, `p2-4` to `-6`, `p3-3`, `-4`, `p4-4` to `-6`), both rules against T-1948 alone (branch `t-door-and-wounded-1948`), so that the difference is this rule's only. T-1947 stays only if both hold; otherwise T-1948 goes in alone.
 
 1. In the second dozen by itself the dead who are no soldiers change by less than +2.5 a hall.
 2. In the two dozens together their interval is not wholly above 0.
