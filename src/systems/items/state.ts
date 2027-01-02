@@ -69,6 +69,25 @@ export function sortedInsert(list: number[], value: number): boolean {
   return true;
 }
 
+/**
+ * Fill a list that is ascending, each value once, from a save. A save of before T-NEW may hold it out of order, with goods
+ * in it thousands of times (`returnSome`): it is put right as it is read. No spread: a hall's list can be longer than a call takes.
+ */
+export function refillSorted(list: number[], saved: readonly number[]): void {
+  list.length = 0;
+  let good = true;
+  for (let k = 0; k < saved.length; k += 1) {
+    const v = saved[k] as number;
+    if (k > 0 && v <= (saved[k - 1] as number)) good = false;
+    list.push(v);
+  }
+  if (good) return;
+  list.sort((a, b) => a - b);
+  let kept = 0;
+  for (const v of list) if (kept === 0 || v !== list[kept - 1]) list[kept++] = v;
+  list.length = kept;
+}
+
 /** Insert every value of an ascending array into an ascending array in one pass (the result of repeated `sortedInsert`). */
 export function sortedMerge(list: number[], extra: readonly number[]): void {
   if (extra.length === 0) return;
