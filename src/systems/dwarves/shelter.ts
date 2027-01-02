@@ -27,6 +27,11 @@ export function isShelterBarrier(buildings: BuildingsReader | undefined, tile: T
  */
 export type ShelterArea = ((tile: TileIndex) => boolean) & { shared?: true; tiles?: ReadonlySet<TileIndex> };
 
+/** Made here, apart from the search: a function made there would keep the whole world that was searched, and the last one is kept. */
+function areaOf(tiles: ReadonlySet<TileIndex>): ShelterArea {
+  return (tile) => tiles.has(tile);
+}
+
 /** The last hearth hall's area, by its tiles: the same tiles give the same function. Derived; not saved. */
 let hallMemo: { tiles: readonly TileIndex[]; set: ReadonlySet<TileIndex>; inside: ShelterArea } | null = null;
 
@@ -51,7 +56,7 @@ export function shelterArea(map: Map3D, readers: ReaderSetLike, shelter: TileInd
     if (known.set.has(shelter)) return known.inside;
   } else {
     const set = new Set<TileIndex>(hallTiles);
-    const inside: ShelterArea = (tile) => set.has(tile);
+    const inside = areaOf(set);
     inside.shared = true;
     inside.tiles = set;
     hallMemo = { tiles: hallTiles, set, inside };
@@ -71,7 +76,7 @@ export function shelterArea(map: Map3D, readers: ReaderSetLike, shelter: TileInd
     queue.push(next);
   };
   for (let cursor = 0; cursor < queue.length && area.size < CIVILIAN_FLEE_NODE_LIMIT; cursor += 1) steps(queue[cursor] as TileIndex, visit);
-  const inside: ShelterArea = (tile) => area.has(tile);
+  const inside = areaOf(area);
   inside.tiles = area;
   kept.byShelter.set(shelter, inside);
   // A shelter that is itself no such tile (under the sky, a doorway, one that nobody may step onto) is in its own area alone.

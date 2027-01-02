@@ -438,6 +438,19 @@ export class SceneLayers {
     return this.frameReaders;
   }
 
+  /** Another world is played: the last frame's is let go. In graphics mode the glyph map's next frame may be far off (a save's picture). */
+  forget(): void {
+    this.frameReaders = null;
+    this.dress = null;
+    this.fluids = null;
+    this.terrainReader = null;
+    this.plants = null;
+    this.itemsReader = null;
+    this.buildings = null;
+    this.materials = null;
+    this.monsterMarks = null;
+  }
+
   /** The frame's marks of the great beasts and the nests, or null before the first frame. */
   get monsters(): MonsterMarks | null {
     return this.monsterMarks;

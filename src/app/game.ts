@@ -540,6 +540,7 @@ export class Game {
   /** Subscribe the fortress screen to the running world's events (24 § Events consumed). */
   private subscribe(): void {
     this.unsubscribe?.();
+    this.compositor.scene.forget();
     this.lastDwarfDeath = null;
     this.finished = false;
     this.music.reset(this.tenseState());

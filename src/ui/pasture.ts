@@ -172,11 +172,12 @@ export function pasturesFeed(readers: ReaderSet): (PastureRoom & { readonly full
 }
 
 /** The grazers that the grass and grazing shrubs of the surface and of every pasture would feed, all told and now, without what lies under snow; looked at once an hour. */
-let landMemo: { readonly map: ReaderSet['map']; readonly hour: number; readonly all: number; readonly now: number } | null = null;
+const landMemo = new WeakMap<ReaderSet['map'], { readonly hour: number; readonly all: number; readonly now: number }>();
 function landFeeds(readers: ReaderSet): { readonly all: number; readonly now: number } {
   const { map } = readers;
   const hour = Math.floor(readers.calendar.tick / TICKS_PER_HOUR);
-  if (landMemo?.map === map && landMemo.hour === hour) return landMemo;
+  const known = landMemo.get(map);
+  if (known?.hour === hour) return known;
   const tiles = new Set<TileIndex>();
   for (let y = 0; y < map.h; y += 1) for (let x = 0; x < map.w; x += 1) tiles.add(map.index(x, y, map.columnSurfaceZ(x, y)));
   if (readers.has('14')) {
@@ -186,8 +187,9 @@ function landFeeds(readers: ReaderSet): { readonly all: number; readonly now: nu
   const plants = readers.of<PlantsReader>('07');
   const feeds = (of: readonly TileIndex[]): number => pastureGrass(of, plants).supported;
   const all = [...tiles];
-  landMemo = { map, hour, all: feeds(all), now: feeds(all.filter((t) => (map.flagsAt(t) & TileFlag.Snow) === 0)) };
-  return landMemo;
+  const land = { hour, all: feeds(all), now: feeds(all.filter((t) => (map.flagsAt(t) & TileFlag.Snow) === 0)) };
+  landMemo.set(map, land);
+  return land;
 }
 
 /**
