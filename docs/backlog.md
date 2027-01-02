@@ -37,7 +37,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1945 | [Seventeen traps beat a horde, and nobody fights](work/T-1945-seventeen-traps-and-no-fight.md) | [play-test 76](../reports/audits/2027-01-01-playtest-76.md) | — | open |
 | T-1946 | [Four ambushes killed twelve, the horde and the giant one](work/T-1946-ambushes-kill-more-than-the-horde.md) | [play-test 76](../reports/audits/2027-01-01-playtest-76.md) | — | open |
 | T-1947 | [The alert door waits for those outside while the foe walks in](work/T-1947-lock-on-alert-while-foes-walk-in.md) | [play-test 76](../reports/audits/2027-01-01-playtest-76.md) | — | open |
-| T-1948 | [The wounded bleed to death outside a door that nobody opens](work/T-1948-the-wounded-outside-the-locked-door.md) | [play-test 76](../reports/audits/2027-01-01-playtest-76.md) | — | open |
 | T-1959 | [On a touchpad the map may run through its levels at one swipe](work/T-1959-a-touchpad-goes-too-fast.md) | [other browsers](../reports/audits/2027-01-01-other-browsers.md) | — | open |
 | T-1960 | [The row of buttons goes away whenever something is said](work/T-1960-the-buttons-behind-every-notice.md) | [play-test 77](../reports/audits/2027-01-02-playtest-77.md) | — | open |
 | T-1962 | [Marking a box of things wants the Shift key](work/T-1962-a-box-of-things-with-the-mouse.md) | [play-test 77](../reports/audits/2027-01-02-playtest-77.md) | — | open |

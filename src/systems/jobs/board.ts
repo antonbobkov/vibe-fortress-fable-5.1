@@ -2364,7 +2364,7 @@ export class JobBoard implements JobsApi, JobSink {
   }
 
   /** The ticks a creature lives with its unbandaged wounds as they bleed now; without end when they close by themselves. */
-  private bleedsFor(id: EntityId): number {
+  bleedsFor(id: EntityId): number {
     const body = this.world.entities.get(id, C.Body);
     if (body === undefined) return Infinity;
     let loss = 0;
@@ -2805,7 +2805,7 @@ export class JobBoard implements JobsApi, JobSink {
   }
 
   private eligible(job: Job, workerId: EntityId): boolean {
-    if (this.keptOut(job) || this.careCutOff(job, workerId)) return false;
+    if (this.keptOut(job) || this.careCutOff(job, workerId) || this.pastCarryDoor(job, workerId) || this.bearsInstead(job, workerId)) return false;
     if (this.keptForDigger(job.id, workerId)) return false;
     const clearFor = job.data['clearFor'];
     if (Array.isArray(clearFor) && !clearFor.includes(workerId)) return false;
@@ -3212,6 +3212,32 @@ export class JobBoard implements JobsApi, JobSink {
     if (this.partyFoesBy(this.workerTile(job.target.ref)) < CARE_PARTY_MIN) return false;
     if (this.readers.has('16') && this.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(workerId)) return false;
     return this.partyFoesBy(this.workerTile(workerId)) < CARE_PARTY_MIN;
+  }
+
+  /**
+   * `16` § Squads, brought in: whether the patient lies beyond a door that stands open only for him and his bearer, and the worker is
+   * behind it: no medic runs out through it, and is shut out.
+   */
+  private pastCarryDoor(job: Job, workerId: EntityId): boolean {
+    if (!this.isPatientCare(job) || job.data['assignedWorker'] === workerId || !this.readers.has('14')) return false;
+    const { entities } = this.world;
+    for (const squadId of entities.with(C.Squad)) {
+      const carryIn = entities.get(squadId, C.Squad)?.carryIn;
+      if (carryIn === undefined || carryIn.doors.length === 0) continue;
+      const buildings = this.readers.of<{ withinDoor(id: EntityId, tile: TileIndex): boolean }>('14');
+      if (carryIn.doors.some((door) => buildings.withinDoor(door, this.workerTile(workerId)) && !buildings.withinDoor(door, this.workerTile(job.target.ref)))) return true;
+    }
+    return false;
+  }
+
+  /** `16` § Squads, brought in: whether the worker is named to carry somebody in, and the job is another: he was let off duty for that alone. */
+  private bearsInstead(job: Job, workerId: EntityId): boolean {
+    const { entities } = this.world;
+    if (entities.get(workerId, C.Soldier) === undefined || job.data['assignedWorker'] === workerId) return false;
+    return entities.with(C.Squad).some((squadId) => {
+      const carryIn = entities.get(squadId, C.Squad)?.carryIn;
+      return carryIn?.bearerId === workerId && carryIn.over !== true;
+    });
   }
 
   private partyMemo = { tick: -1, moves: -1, byTile: new Map<TileIndex, number>() };

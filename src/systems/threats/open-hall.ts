@@ -97,6 +97,7 @@ export function wayTo(readers: ReaderSetLike, map: Map3D, edge: Edge, tick: numb
   const shuts = (t: TileIndex): boolean => {
     const door = doorOn(t);
     if (calm || door?.mode !== 'lock_on_alert') return false;
+    if (door.settings['carryIn'] === true) return true;
     const at = door.settings['alertAt'];
     return typeof at !== 'number' || tick - at < ALERT_LOCK_GRACE_TICKS;
   };

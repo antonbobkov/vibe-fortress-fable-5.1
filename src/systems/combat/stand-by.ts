@@ -11,6 +11,7 @@ import type { BuildingsReader } from '@systems/buildings/reader';
 import { WATCH_HOURS } from '@systems/dwarves/constants';
 import { awaitsBandage, goesHome, liesUnderFire, roofTile } from '@systems/health/wounds';
 import type { JobsReader } from '@systems/jobs';
+import { bearsIn } from './carry-in';
 import { STAND_BY_TILES } from './constants';
 import type { TargetManager } from './targets';
 
@@ -60,6 +61,11 @@ export function carriesHome(readers: ReaderSetLike, squad: Pick<Squad, 'standBy'
   const jobs = readers.of<JobsReader>('11');
   const s = squad.standBy;
   if (s?.bearerId === id && jobs.byKey(`carry_patient:${s.memberId}`)?.data['assignedWorker'] === id) return true;
+  // § Squads, brought in: one of another squad, it may be.
+  const borne = bearsIn(readers, id);
+  const carry = borne === 0 ? undefined : jobs.byKey(`carry_patient:${borne}`);
+  // He stays at his post till the doors stand open, and the carry can be taken up.
+  if (carry?.data['assignedWorker'] === id && carry.state !== 'blocked') return true;
   const job = jobs.get(readers.entities.get(id, C.Worker)?.jobId ?? 0);
   return job?.data['assignedWorker'] === id && jobs.carrierOf(job.target.ref) === id;
 }
