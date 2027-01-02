@@ -617,9 +617,9 @@ function overlayPictureRows(strings: Strings, overlays: string): HelpRow[] {
   return out;
 }
 
-/** The Keys tab's first rows: what the mouse does, with no keys' rows of its own in the keymap. In glyph mode a drag marks things, where the graphics map moves with it. */
+/** The Keys tab's first rows: what the mouse does, with no keys' rows of its own in the keymap. In glyph mode a drag marks things, where the graphics map moves with it, and the messages take no click. */
 export function helpMouseRows(strings: Strings, graphics: boolean): HelpRow[] {
-  const ids = ['click', 'right', graphics ? 'drag' : 'drag_glyphs', 'middle', 'wheel', 'tool', 'hold', 'bar', 'speed', 'log', 'more'];
+  const ids = ['click', 'right', graphics ? 'drag' : 'drag_glyphs', 'middle', 'wheel', 'tool', 'hold', 'bar', 'speed', graphics ? 'log' : 'log_glyphs', 'more'];
   return [{ category: 'mouse', text: strings.get('ui.help.mouse.heading'), heading: true }, ...ids.map((id): HelpRow => ({ category: 'mouse', text: strings.get(`ui.help.mouse.${id}`) }))];
 }
 

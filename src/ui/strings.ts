@@ -4978,6 +4978,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.help.mouse.bar': 'Bottom of the screen: the date, the dwarves, the mood, the wounded and the alert are buttons.',
   'ui.help.mouse.speed': 'Speed: a click stops the time and starts it. A right click changes the speed.',
   'ui.help.mouse.log': 'Messages: a click goes to the place. In the Log, a click on a name opens the dwarf.',
+  'ui.help.mouse.log_glyphs': 'In the Log, a click on a line goes to the place, and a click on a name opens the dwarf.',
   'ui.help.mouse.more': '[≡] more: lists every panel.',
   'ui.help.any_letter': '[letter]',
   'ui.help.panel_action': '{panel} panel',
