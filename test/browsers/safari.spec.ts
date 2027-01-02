@@ -57,6 +57,9 @@ const LOOK = `await new Promise((r) => setTimeout(r, 4000)); let n = 0; let on =
  * window with a graphics card stays unseen.
  */
 const SOFT = `<script>{ const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, given) { return real.call(this, kind, kind === '2d' ? { ...given, willReadFrequently: true } : given); }; }</script>`;
+/** The page says when the game was there, in ms from its opening (`?timed`). */
+const TIMED = `<script>Object.defineProperty(window, '__deepholm', { configurable: true, set(game) { window.there = performance.now(); Object.defineProperty(window, '__deepholm', { value: game }); } });</script>`;
+const THERE = 'for (let k = 0; k < 3000 && window.there === undefined; k += 1) await new Promise((r) => setTimeout(r, 20)); return Math.round(window.there);';
 /** Whether a canvas is read back here. */
 const READS = `const read = (o) => { const x = Object.assign(document.createElement('canvas'), { width: 16, height: 16 }).getContext('2d', o); x.fillRect(1, 1, 5, 5); try { x.getImageData(0, 0, 16, 16); return true; } catch (e) { return String(e); } };
   return { plain: read({}), willReadFrequently: read({ willReadFrequently: true }) };`;
@@ -73,6 +76,7 @@ test('Safari itself', async () => {
     void fetch(new URL(path, SITE)).then(async (own) => {
       let body = Buffer.from(await own.arrayBuffer());
       if (path.includes('soft')) body = Buffer.from(body.toString().replace('<head>', `<head>${SOFT}`));
+      if (path.includes('timed')) body = Buffer.from(body.toString().replace('<head>', `<head>${TIMED}`));
       answer.writeHead(own.status, { 'content-type': own.headers.get('content-type') ?? '' }).end(body);
     });
   });
@@ -114,6 +118,19 @@ test('Safari itself', async () => {
         console.log(`the save for two days: ${apart === -1 ? 'the same hashes' : `another from tick ${apart * 50}`}, ${one.at(-1)} and ${other.at(-1)}`);
         if (apart !== -1) wrong.push('another hash');
       }
+      // The same page opened again and again in each: Playwright's pages are new ones, with nothing kept.
+      const starts: [number[], number[]] = [[], []];
+      for (let round = 0; round < 6; round += 1) {
+        await ask('POST', `${at}/url`, { url: `${OWN}?display=${display}&timed` });
+        starts[0].push(await safari<number>(THERE));
+        await page.goto(`${OWN}?display=${display}&timed`);
+        starts[1].push(await theirs<number>(THERE));
+      }
+      console.log(`the game is there after, ${display}: Safari ${starts[0].join(', ')} ms; Chromium ${starts[1].join(', ')} ms`);
+      await ask('POST', `${at}/url`, { url: `${OWN}?display=${display}` });
+      await safari(OPEN);
+      await page.goto(`${OWN}?display=${display}`);
+      await theirs(OPEN);
       console.log(`pace, ${display}, Safari: ${JSON.stringify(await safari(`const h = window.__deepholm; ${PACE}`))}`);
       console.log(`pace, ${display}, Chromium: ${JSON.stringify(await theirs(`const h = window.__deepholm; ${PACE}`))}`);
 
@@ -136,6 +153,32 @@ test('Safari itself', async () => {
       console.log(`${display} in Safari at ${mine.width} x ${mine.height}, ${mine.ratio} px to the px: ${by.count} values differ, by ${by.most} of 255 at most`);
       if (by.most > (display === 'graphics' ? 16 : 0)) wrong.push(`${display} looks otherwise`);
       await page.close();
+    }
+    // Its own Cmd+S and Ctrl + click, from Safari's driver (T-1956), and what the Load screen says of the saves (T-1955).
+    await ask('POST', `${at}/url`, { url: `${OWN}?start=flat-test&embark=default&display=glyphs` });
+    const GAME = `for (let k = 0; k < 300 && window.__deepholm === undefined; k += 1) await new Promise((r) => setTimeout(r, 100)); const h = window.__deepholm;
+      const press = (key) => { for (const type of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true })); };`;
+    const state = (): Promise<unknown> => safari(`${GAME} await new Promise((r) => setTimeout(r, 500)); return [h.screen(), h.readers.ui.panel, window.buttons ?? null];`);
+    await safari(`${GAME} window.buttons = []; for (const type of ['mousedown', 'mouseup', 'contextmenu']) window.addEventListener(type, (e) => window.buttons.push([type, e.button, e.ctrlKey, e.defaultPrevented]));`);
+    const [CTRL, CMD, ESC] = ['\uE009', '\uE03D', '\uE00C'];
+    const keys = (...steps: [string, string][]): unknown => ({ type: 'key', id: 'keys', actions: steps.map(([type, value]) => (value === '' ? { type: 'pause' } : { type, value })) });
+    const before = await state();
+    await ask('POST', `${at}/actions`, { actions: [keys(['keyDown', CMD], ['keyDown', 's'], ['keyUp', 's'], ['keyUp', CMD])] });
+    const menu = await state();
+    await ask('POST', `${at}/actions`, { actions: [keys(['keyDown', ESC], ['keyUp', ESC])] });
+    await ask('POST', `${at}/actions`, { actions: [
+      keys(['pause', ''], ['keyDown', CTRL], ['pause', ''], ['pause', ''], ['keyUp', CTRL]),
+      { type: 'pointer', id: 'mouse', parameters: { pointerType: 'mouse' }, actions: [{ type: 'pointerMove', x: 600, y: 400 }, { type: 'pause' }, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 }, { type: 'pause' }] },
+    ] });
+    console.log(`Safari's own keys: ${JSON.stringify({ before, 'Cmd+S': menu, 'Ctrl + click': await state() })}`);
+    if ((menu as [string])[0] !== 'game_menu') wrong.push('Cmd+S');
+    await safari(`${GAME} press('Escape'); press('F5'); await new Promise((r) => setTimeout(r, 1000)); await h.settled(); return h.lastSaveId();`);
+    console.log(`the store after a save: ${await safari<boolean>('return navigator.storage.persisted();') ? 'kept' : 'not kept'}`);
+    for (const display of ['glyphs', 'graphics']) {
+      await ask('POST', `${at}/url`, { url: `${OWN}?display=${display}&soft` });
+      const shown = await safari<Picture & { text: string }>(`${GAME} await new Promise((r) => setTimeout(r, 1000)); press('l'); await new Promise((r) => setTimeout(r, 1000)); const text = h.text().join('\\n'); const seen = await (async () => { ${DRAWN} })(); return { ...seen, text };`);
+      writeFileSync(`${OUT}/safari/load-${display}.png`, Buffer.from(shown.picture.slice(shown.picture.indexOf(',') + 1), 'base64'));
+      if (!shown.text.includes('Safari deletes saves after a week without playing.')) wrong.push(`no word of the saves, ${display}`);
     }
     console.log(`the store: ${JSON.stringify(await safari('return { before: await navigator.storage.persisted(), asked: await navigator.storage.persist(), after: await navigator.storage.persisted() };'))}`);
 

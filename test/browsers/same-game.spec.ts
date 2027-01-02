@@ -7,24 +7,13 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { embarkNow, findEmbarkableRegion, screenOf, textOf } from '../e2e/helpers';
-import { call, type Engine, exportSave, hashes, importSave, inAll, NAMES, open, OTHERS, OUT, SAVES } from './engines';
+import { call, DAY, type Engine, EVERY, exportSave, hashes, importSave, inAll, NAMES, NEVER, open, OTHERS, OUT, parted, SAVES } from './engines';
 
-const DAY = 1200;
 /** These are played on for so many days; the others for one. */
 const LONG: Readonly<Record<string, number>> = { '2026-12-27-great-hall-siege': 5, '2026-12-30-deep-and-artifacts': 5, '2027-01-01-raid': 5 };
-const EVERY = 50;
 
 mkdirSync(`${OUT}/saves`, { recursive: true });
 const files = readdirSync(SAVES).filter((name) => name.endsWith('.deepholm')).sort();
-
-/** The ticks at which each of the others has another hash than Chromium; null: never. */
-const parted = (runs: Record<Engine, string[]>): Partial<Record<Engine, number[] | null>> =>
-  Object.fromEntries(OTHERS.map((name) => {
-    const at = runs[name].flatMap((hash, k) => (hash === runs.chromium[k] ? [] : [k * EVERY]));
-    return [name, at.length === 0 ? null : at];
-  }));
-
-const NEVER = Object.fromEntries(OTHERS.map((name) => [name, null]));
 
 for (const file of files) {
   const save = file.replace('.deepholm', '');

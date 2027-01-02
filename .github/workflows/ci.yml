@@ -76,7 +76,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node node_modules/@playwright/test/cli.js install --with-deps chromium firefox
+      - run: node node_modules/@playwright/test/cli.js install --with-deps chromium firefox webkit
       - name: npm run test:e2e
         run: npm run test:e2e 2>&1 | tee e2e.log; exit ${PIPESTATUS[0]}
         shell: bash

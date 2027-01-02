@@ -61,6 +61,8 @@ export function writtenText(unixMs: number): string {
 
 export interface LoadHost {
   saves(): readonly SaveListing[];
+  /** The browser is Safari, which deletes the saves of a player who stays away, and has not promised to keep these. */
+  forgets?(): boolean;
   load(id: string): void;
   /** Delete after the `c_delete_save` confirmation (the host asks). */
   remove(id: string): void;
@@ -311,7 +313,10 @@ export class LoadScreen implements Screen, ScreenPictures {
     // for them on one (a narrow grid, 24 § Graphical interface); the list ends a row higher.
     const buttons = this.buttons(current);
     const lines = buttonRows(surface, buttons);
-    const end = surface.rows - 1 - lines.length;
+    const foot = surface.rows - 1 - lines.length;
+    // Of saves that there are, and on a row of its own: a message stands above it.
+    const forgets = current !== null && this.host.forgets?.() === true;
+    const end = forgets ? foot - 1 : foot;
     // 24 § Graphical interface: the screen is a panel, its title on the top edge and its buttons on
     // the bottom edge's row; each save a row, the selected one brass. The edge cells are blank.
     surface.mark({ kind: 'panel', rect: { col: 1, row: 1, cols: Math.max(1, surface.cols - 2), rows: Math.max(1, surface.rows - 1) }, title });
@@ -365,9 +370,10 @@ export class LoadScreen implements Screen, ScreenPictures {
     if (this.message !== null) {
       label(surface, 4, end, this.message, { fg: t.alert, width: surface.cols - 5, keys: false });
     }
+    if (forgets) label(surface, 4, foot, this.strings.get('ui.load.safari'), { fg: t.text, width: surface.cols - 5, keys: false });
     lines.forEach((line, k) => {
       let c = 2;
-      for (const b of line) c += button(surface, c, end + 1 + k, b.key, b.caption, b.press, { enabled: b.enabled }) + 2;
+      for (const b of line) c += button(surface, c, foot + 1 + k, b.key, b.caption, b.press, { enabled: b.enabled }) + 2;
     });
   }
 

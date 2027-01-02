@@ -15,6 +15,7 @@
 import type { ItemsReader } from '@systems/items';
 import type { BuildingsReader } from '@systems/buildings';
 import { CanvasSurface, domCanvasFactory, type CanvasFactory, type CanvasLike } from '@platform/canvas';
+import { isMac } from '@platform/browser';
 import { InputSource, swallowedByDefault, type EventTargetLike, type KeyPress, type PointerAction, type WheelAction } from '@platform/input';
 import { prefersReducedMotion } from '@platform/motion';
 import {
@@ -112,7 +113,7 @@ import type { CombatReader } from '@systems/combat';
 import type { ThreatsReader } from '@systems/threats';
 import { DEFAULT_USER_SETTINGS, type UserSettings } from '@ui/settings';
 import type { TradeReader } from '@systems/trade';
-import { createStorage, StorageQuotaError, type StorageAdapter } from '@platform/storage';
+import { createStorage, StorageQuotaError, StoreKeeper, type StorageAdapter } from '@platform/storage';
 import type { Command } from '@core/commands';
 import { EventListeners, type EventListener, type Unsubscribe } from '@core/events';
 import type { Registry } from '@core/registry';
@@ -155,6 +156,8 @@ export interface GameOptions {
   readonly height: number;
   /** Where saves are listed from (the main menu's `Continue`); none in the unit tests. */
   readonly saves?: SaveManager;
+  /** Whether the browser may delete the saves (`persistence.md` § How long a browser keeps the saves); none in the unit tests. */
+  readonly keeper?: Pick<StoreKeeper, 'mayForget'>;
   /** A fresh random seed for the world generation screen. */
   readonly randomSeed?: () => string;
   /** The export download and import picker (`platform/files.ts`); none in the unit tests. */
@@ -322,6 +325,7 @@ export class Game {
   private screenBuffer: CellBuffer | null = null;
   private lastSurface: Surface | null = null;
   private readonly saves: SaveManager | null;
+  private readonly keeper: GameOptions['keeper'];
   private readonly siteNow: (() => Promise<Trouble>) | null;
   private readonly releases: ReleaseWatch;
   private readonly files: FileBridge | null;
@@ -406,6 +410,7 @@ export class Game {
     this.glyphs = GlyphMap.of(this.registry);
     this.theme = themeOf(this.palette);
     this.saves = options.saves ?? null;
+    this.keeper = options.keeper;
     this.siteNow = options.siteNow ?? null;
     this.releases = new ReleaseWatch(this.saves?.release ?? null, options.siteRelease ?? (() => Promise.resolve(null)));
     this.settingsStore = options.settingsStore ?? null;
@@ -1791,11 +1796,13 @@ export class Game {
   /** `Load` (main menu, 24 § Screens outside the fortress). */
   async openLoad(): Promise<void> {
     await this.refreshListing();
+    const forgets = (await this.keeper?.mayForget()) === true;
     // Asked for twice before it stood (a double click): it opens once.
     if (this.top() instanceof LoadScreen) return;
     const screen = new LoadScreen(
       {
         saves: () => this.listing,
+        forgets: () => forgets,
         load: (id) => this.loadFromList(id),
         remove: (id) => {
           const row = this.listing.find((s) => s.id === id);
@@ -3227,6 +3234,7 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     await pace.rest();
   }
   const { innerWidth: width, innerHeight: height } = window;
+  const keeper = new StoreKeeper();
   const game = new Game({
     canvas,
     seed: options.seed ?? 'deepholm',
@@ -3234,7 +3242,8 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     devicePixelRatio: dpr,
     width,
     height,
-    saves: new SaveManager(storage),
+    saves: new SaveManager(storage, undefined, undefined, () => void keeper.saved()),
+    keeper,
     legends: new LegendStore(storage),
     settingsStore: new SettingsStore(storage),
     siteNow: troubleNow,
@@ -3298,6 +3307,7 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
       // A function key or a Ctrl key the keymap binds now is the game's, not the browser's (a key
       // rebound to `F6` or `Ctrl+P`, 24 § Settings).
       swallow: (key) => swallowedByDefault(key) || ((key.ctrl || /^F\d{1,2}$/.test(key.key)) && game.keymap.binds(key)),
+      mac: isMac(),
     },
   );
   input.attach();

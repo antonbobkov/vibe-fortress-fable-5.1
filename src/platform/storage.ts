@@ -6,6 +6,8 @@
  * use. Nothing above `platform` knows which of the two it is talking to.
  */
 
+import { isChromium, isSafari } from './browser';
+
 export type StoreName = 'saves' | 'legends' | 'settings';
 
 /** The three object stores of `persistence.md` § Storage, in the order the database creates them. */
@@ -235,4 +237,44 @@ export function createStorage(name = 'deepholm'): StorageAdapter {
     return new IndexedDbStorage(name);
   }
   return new MemoryStorage();
+}
+
+/** What a browser says of how long it keeps a page's store. */
+export interface StoreBrowser {
+  /** It answers `persist` by itself. Firefox asks the player, in words the game has no part in. */
+  readonly silent: boolean;
+  /** It deletes the store of a page that the player has not touched in a week, unless it keeps it for good. */
+  readonly forgets: boolean;
+  /** `navigator.storage`; absent where there is none. */
+  readonly storage?: { persisted(): Promise<boolean>; persist(): Promise<boolean> };
+}
+
+const storeBrowser = (): StoreBrowser => ({
+  silent: isChromium() || isSafari(),
+  forgets: isSafari(),
+  ...(typeof navigator === 'undefined' || navigator.storage?.persist === undefined ? {} : { storage: navigator.storage }),
+});
+
+/** `persistence.md` § How long a browser keeps the saves: asks the browser to keep them, and says whether it may delete them. */
+export class StoreKeeper {
+  private asked = false;
+
+  constructor(private readonly browser: StoreBrowser = storeBrowser()) {}
+
+  /** A save has been written: after the first of a visit the browser is asked to keep the store, if it has not promised it. */
+  async saved(): Promise<void> {
+    const { silent, storage } = this.browser;
+    if (this.asked || !silent || storage === undefined) return;
+    this.asked = true;
+    if (!(await this.kept())) await storage.persist().catch(() => false);
+  }
+
+  /** Whether the browser deletes the saves after a week without playing. */
+  async mayForget(): Promise<boolean> {
+    return this.browser.forgets && !(await this.kept());
+  }
+
+  private async kept(): Promise<boolean> {
+    return (await this.browser.storage?.persisted().catch(() => false)) ?? false;
+  }
 }

@@ -104,3 +104,16 @@ export async function exportSave(page: Page, path: string): Promise<Buffer> {
 /** Play `ticks`, and the world's hash before and after every `every` of them. */
 export const hashes = (page: Page, ticks: number, every: number): Promise<string[]> =>
   call(page, `h.setSpeed(0); const out = [h.hash()]; for (let t = 0; t < ${ticks}; t += ${every}) { h.step(${every}); out.push(h.hash()); } return out;`);
+
+/** Ticks of a day, and how often the engines' hashes are held against each other. */
+export const DAY = 1200;
+export const EVERY = 50;
+
+/** The ticks at which each of the others has another hash than Chromium; null: never. */
+export const parted = (runs: Record<Engine, string[]>): Partial<Record<Engine, number[] | null>> =>
+  Object.fromEntries(OTHERS.map((name) => {
+    const at = runs[name].flatMap((hash, k) => (hash === runs.chromium[k] ? [] : [k * EVERY]));
+    return [name, at.length === 0 ? null : at];
+  }));
+
+export const NEVER = Object.fromEntries(OTHERS.map((name) => [name, null]));

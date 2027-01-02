@@ -346,6 +346,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.load.snapshots': 'Snapshots',
   'ui.load.finished': 'Finished',
   'ui.load.none': '(none)',
+  'ui.load.safari': 'Safari deletes saves after a week without playing. Export them to keep them.',
   'ui.load.auto_mark': '(auto)',
   'ui.load.testing_mark': '(testing)',
   'ui.load.dwarves': '{n} dwarves',
