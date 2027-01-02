@@ -25,7 +25,7 @@ import type { CombatReader } from '@systems/combat';
 import { activityLabel } from './panels/units';
 import type { ItemsReader } from '@systems/items';
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
-import { FIGHT_HELP_TICKS, FIGHT_NEAR_TILES, FIGHT_QUIET_TICKS, GUARD_TILES, TREASURE_QUIET_DAYS, PLACED_WAIT_DAYS, HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_BIG_DAYS, ROT_SURPLUS_BIG_PERCENT, ROT_SURPLUS_NOTE_DAYS, WAY_WORD_TILES, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, CUT_OFF_MEANT_DAYS, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_SAME_TICKS, LOG_ENGAGEMENT_TICKS, LOG_ANIMALS_KILLED_MIN, LOG_ANIMALS_KILLED_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
+import { FIGHT_HELP_TICKS, FIGHT_NEAR_TILES, FIGHT_QUIET_TICKS, GUARD_TILES, TREASURE_QUIET_DAYS, PLACED_WAIT_DAYS, HIVE_EMPTY_DAYS, HERD_NEWS_MIN, HERD_NEWS_SIZE, HEARTH_FOOD_DAYS, HERD_WINTER_NOTE_DAYS, HINT_FOOD_DAYS_PER_ITEM, PASTURE_BARE_WARN_DAYS, REVENANT_TIMES_TOLD, ROT_SURPLUS_BIG_DAYS, ROT_SURPLUS_BIG_PERCENT, ROT_SURPLUS_NOTE_DAYS, WAY_WORD_TILES, LOG_BLEEDING_NAMES, LOG_STARVING_NAMES, LOG_CUT_OFF_NAMES, CUT_OFF_MEANT_DAYS, LOG_SHUT_OUT_NAMES, LOG_BURIED_NAMES, LOG_DEDUP_TICKS, LOG_ENGAGEMENT_SAME_TICKS, LOG_ENGAGEMENT_TICKS, LOG_ANIMALS_KILLED_MIN, LOG_ANIMALS_KILLED_TICKS, LOG_IMMIGRANT_NAMES, LOG_MAX_LINES, LOG_MISERABLE_REASONS, LOG_SEASON_NOTES, LOG_DAILY_ALERTS, LOG_ROT_ALERTS, LOG_ROT_GAP_DAYS, LOG_STANDING_AGAIN_DAY, LOG_STANDING_ALERTS, LOG_CROWDS, LOG_FIGHT_KINDS, ROT_ALERT_DAYS, LIGHTNING_FIRE_TICKS } from './constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import { artifactFrom } from './panels/look-artifact';
 import { dayWords, deadNames, grantedWords, lingererTile, seekParams } from './panels/look-lingerer';
@@ -3590,6 +3590,10 @@ export class AnnouncementLog {
    * order's workshop. Null when no alert is due. `ui` keeps what it told last ({@link FoodTold}): it comes
    * once, and again when half of the food it told of is gone; not before the food left over has been twice
    * a season's, or a season has gone by.
+   *
+   * Under the Hearth alert nobody works at any order: with fewer than `HEARTH_FOOD_DAYS` days' eating left the alert says
+   * that instead, by the same measure of what was told ("Food is running low: 260 left, and the hall eats 539 a season.
+   * Under the Hearth alert nobody works: [m] [1] lowers it.").
    */
   foodOrderAlert(readers: ReaderSet, tick: number, ui: { foodTold: FoodTold | null } = { foodTold: null }): Announced | null {
     if (!readers.has('10') || !readers.has('12') || !readers.has('13')) return null;
@@ -3597,6 +3601,13 @@ export class AnnouncementLog {
     if (population <= 0) return null;
     const food = readers.of<ItemsReader>('13').countMatching({ edible: true });
     const need = foodFor(population, DAYS_PER_SEASON);
+    // Shut in with two weeks' food or less, whatever the orders ask: nobody works at them.
+    if (food < foodFor(population, HEARTH_FOOD_DAYS) && readers.has('16') && readers.of<CombatReader>('16').alert() === 'hearth') {
+      if (ui.foodTold !== null && 2 * food > ui.foodTold.food && tick - ui.foodTold.tick < DAYS_PER_SEASON * TICKS_PER_DAY) return null;
+      ui.foodTold = { food, tick };
+      const text = this.underHearth(readers, this.strings.get('announce.food_hearth', { food, need }));
+      return { line: this.append('alert', text, tick, undefined, undefined, 'announce.food_hearth'), severity: 'alert', focus: undefined };
+    }
     const orders = foodOrders(readers, this.registry);
     const planned = orders.reduce((sum, order) => sum + order.planned, 0);
     if (food - planned >= 2 * need) ui.foodTold = null;

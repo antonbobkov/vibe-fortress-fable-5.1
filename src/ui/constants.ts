@@ -160,6 +160,8 @@ export const PASTURE_WINTER_NOTE_DAYS = 42;
 /** `ui-screens/panels.md` § Zones: the dead a tomb's panel names, the latest first; the rest are counted. */
 export const TOMB_NAMES = 5;
 
+/** 24 § Announcements and the log, food: under the Hearth alert, food for fewer days than this is told of (unmeasured). */
+export const HEARTH_FOOD_DAYS = 14;
 /** 08 § Player-facing behavior: the days before winter that the winter-feeding note comes, for a herd on surface pastures. */
 export const HERD_WINTER_NOTE_DAYS = 20;
 

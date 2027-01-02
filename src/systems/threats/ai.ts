@@ -32,6 +32,7 @@ import {
   LOITER_DAYS_RAID,
   LOITER_DAYS_SIEGE,
   LOOT_RADIUS,
+  QUIET_END_DAYS,
   ARRIVAL_TICKS,
   RESTLESS_LEASH,
   RETREAT_LOSS_PERCENT,
@@ -113,6 +114,15 @@ export function loiterDays(purpose: string, aim?: Party['aim']): number {
 /** 18 § Party AI, Loiter: the tick at which a party that loiters goes home by itself, breaker work's hold counted. */
 export function loiterEnds(P: Party): Tick {
   return P.stateSince + loiterDays(P.purpose, P.aim) * TICKS_PER_DAY + loiterHeld(P);
+}
+
+/**
+ * 18 § Party AI, A sure end: the tick at which a party goes home whatever it is doing: `QUIET_END_DAYS` after it came or
+ * somebody last fell in its fight, breaker work's hold counted. Each state has its own clock, and a party that goes from
+ * one to another for ever had none.
+ */
+function quietEnds(P: Party): Tick {
+  return Math.max(P.arrivedTick, P.foughtSince ?? 0) + QUIET_END_DAYS * TICKS_PER_DAY + loiterHeld(P);
 }
 
 export function positionOf(id: EntityId, ctx: TickContext): TileIndex {
@@ -1235,6 +1245,12 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
     P.state = 'retreat';
     P.stateSince = ctx.tick;
     P.outcome = P.loot.length > 0 ? 'looted' : 'repelled';
+  }
+
+  if (P.state !== 'retreat' && P.purpose !== 'thief' && !mindless && ctx.tick >= quietEnds(P)) {
+    P.state = 'retreat';
+    P.stateSince = ctx.tick;
+    P.outcome = P.loot.length > 0 ? 'looted' : 'withdrew';
   }
 
   countFrost(P, alive, ctx);
