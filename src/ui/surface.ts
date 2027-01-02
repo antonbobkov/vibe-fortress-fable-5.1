@@ -124,6 +124,8 @@ export class GlyphMap {
 export interface HitRegion {
   readonly rect: Rect;
   readonly action: () => void;
+  /** A number's `[-]` or `[+]`, by a name that is the same on the next frame: held down it goes on by itself (24 § Input model). */
+  readonly repeat?: string;
 }
 
 /** A scrollbar track: pressing on it, or dragging along it, sets the list's scroll from the pointer's row. */
@@ -262,6 +264,16 @@ export class Surface {
   /** Record a clickable region. */
   hit(rect: Rect, action: () => void): void {
     this.hits.push({ rect, action });
+  }
+
+  /** Record a `[-]` or `[+]` that steps a number: a click steps it once, and held down it goes on by itself ({@link HitRegion.repeat}). */
+  step(rect: Rect, id: string, action: () => void): void {
+    this.hits.push({ rect, action, repeat: id });
+  }
+
+  /** The region of a button that is held down, as this frame drew it; null when it is gone or has reached its bound. */
+  stepOf(id: string): HitRegion | null {
+    return this.hits.find((h) => h.repeat === id) ?? null;
   }
 
   /** Record a scrollbar track (a list's last column). */

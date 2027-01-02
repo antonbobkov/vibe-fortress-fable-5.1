@@ -797,6 +797,17 @@ export const PLOT_WAIT_DAYS = 3;
 export const PLACED_WAIT_KINDS = 3;
 export const HERD_NEWS_SIZE = 20;
 
+/**
+ * 24 § Input model, A button held down: how long a `[-]` or `[+]` is held before it steps by itself, how often it steps
+ * then, and how often once it has done so for `HOLD_FAST_AFTER_MS`, ms (*unmeasured*).
+ */
+export const HOLD_DELAY_MS = 400;
+export const HOLD_STEP_MS = 100;
+export const HOLD_FAST_AFTER_MS = 1000;
+export const HOLD_FAST_MS = 30;
+/** The button may move under the pointer as its number grows a digit: this many cells beside it still hold it. */
+export const HOLD_SLACK_COLS = 3;
+
 /** The line that says who has the picks or the axes (`panels.md` § Jobs): this many jobs that need one have been open for this many days (*unmeasured*). */
 export const TOOL_LINE_JOBS = 10;
 export const TOOL_LINE_DAYS = 2;

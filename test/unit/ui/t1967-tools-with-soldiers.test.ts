@@ -80,7 +80,7 @@ describe('T-1967 the picks are with soldiers', () => {
 
   it('a hall with a free pick, with a miner who holds one, or with the squad off duty says nothing', () => {
     const { w, world, ctx, ids, jobs } = setup();
-    const waiting = [{ id: 1, state: 'open' as const, blockedReason: null, tool: 'pick', createdTick: -2 * DAY }];
+    const waiting = [{ id: 1, state: 'open' as const, blockedReason: null, tool: 'pick' as const, createdTick: -2 * DAY }];
     expect(toolsOut(ctx, waiting)).toEqual([]);
     const squad = makeSquad(w, 'The Hearthguard', [ids[0]], false, w.index(12, 10, Z));
     // Nanna digs with the other.

@@ -106,7 +106,8 @@ import { LoadoutStore } from '@app/loadout-store';
 import { Music, NO_PLACE, type MusicPlace, type MusicScene } from '@ui/music';
 import { Sounds, type SoundView } from '@ui/sounds';
 import { Ambience, placeOfView, type AmbiencePlace } from '@ui/ambience';
-import { CALM_FRAME_MS, MUSIC_DEEP_LEVELS, MUSIC_REVERB_S, MUSIC_SUSPEND_DELAY_S, TUTORIAL_CHECK_MS, TUTORIAL_WORLD_SEED } from '@ui/constants';
+import { HeldButton } from '@ui/hold';
+import { CALM_FRAME_MS, HOLD_SLACK_COLS, MUSIC_DEEP_LEVELS, MUSIC_REVERB_S, MUSIC_SUSPEND_DELAY_S, TUTORIAL_CHECK_MS, TUTORIAL_WORLD_SEED } from '@ui/constants';
 import { readTutorialFacts, Tutorial, tutorialRegion, type TutorialStep } from '@ui/tutorial';
 import { AudioGate, browserAudioContext, type MixOut, type WebAudioSynth } from '@platform/audio';
 import type { CombatReader } from '@systems/combat';
@@ -304,6 +305,8 @@ export class Game {
   /** Whether the browser's frame loop draws every frame ({@link drawOnFrames}), and whether an input owes it a frame. */
   private framesDraw = false;
   private drawOwed = false;
+  /** The `[-]` or `[+]` the left button rests on ({@link stepHeld}). */
+  private held: HeldButton | null = null;
   private drawnAt = 0;
   /**
    * What draws the cells in graphics mode: the same cells and marks as stone, iron and brass (24 §
@@ -2513,6 +2516,7 @@ export class Game {
 
   /** A frame of the loop: drawn, unless the screen on top is {@link Screen.calm} and was drawn a moment ago. */
   private drawFrame(): void {
+    this.stepHeld();
     const top = this.top();
     if (!this.drawOwed && this.busy === null && top !== FORTRESS && top.calm?.() === true && Date.now() - this.drawnAt < CALM_FRAME_MS) return;
     this.render();
@@ -2862,6 +2866,7 @@ export class Game {
   pointerLeave(): void {
     const was = this.uiPointer;
     this.uiPointer = null;
+    this.held = null;
     if (was !== null && this.uiPainter !== null && this.busy === null) this.redraw();
   }
 
@@ -2879,7 +2884,24 @@ export class Game {
     }
     // 26 § Interface sounds: a press on something drawn as clickable, not on the map.
     if (p.button === 0 && (this.lastSurface?.hitAt(p.col, p.row) ?? null) !== null) this.uiSound('click');
+    // 24 § Input model, A button held down.
+    const pressed = p.button === 0 ? this.lastSurface?.hitAt(p.col, p.row)?.repeat : undefined;
+    this.held = pressed === undefined ? null : new HeldButton(pressed, Date.now());
     this.inputScreen()?.pointerDown?.(p);
+    this.redraw();
+  }
+
+  /** A `[-]` or `[+]` under the held button steps again when its time has come; it waits while the pointer is off it, and ends with it. */
+  private stepHeld(): void {
+    const held = this.held;
+    if (held === null || this.busy !== null) return;
+    this.drawOwedFrame();
+    const hit = this.lastSurface?.stepOf(held.id) ?? null;
+    if (hit === null) { this.held = null; return; }
+    const at = this.uiPointer;
+    const over = at !== null && at.row === hit.rect.row && at.col >= hit.rect.col - HOLD_SLACK_COLS && at.col < hit.rect.col + hit.rect.cols + HOLD_SLACK_COLS;
+    if (!held.due(Date.now()) || !over) return;
+    hit.action();
     this.redraw();
   }
 
@@ -2898,6 +2920,7 @@ export class Game {
   }
 
   pointerUp(action: PointerAction): void {
+    this.held = null;
     if (this.busy !== null) return;
     this.drawOwedFrame();
     const p = this.cellPointer(action);

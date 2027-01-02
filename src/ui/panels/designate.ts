@@ -846,8 +846,8 @@ export function drawDesignatePanel(s: Surface, rect: Rect, tool: DesignateTool, 
   label(s, rect.col + 1, row, priorityText);
   cellIcon(s, rect.col, row, 'icon:overlay/priority_digits');
   for (const cell of keyCells(s, priorityText)) {
-    if (cell.key === '-') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.setPriority(tool.priority - 1));
-    if (cell.key === '+') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.setPriority(tool.priority + 1));
+    if (cell.key === '-') s.step({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, 'priority:down', () => tool.setPriority(tool.priority - 1));
+    if (cell.key === '+') s.step({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, 'priority:up', () => tool.setPriority(tool.priority + 1));
   }
   row += 1;
   // 03 § Blasting: the blast tool's charge, `◄ powder kegs ►`; its kegs or casks, `◄ n ►`, and the

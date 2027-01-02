@@ -1497,9 +1497,9 @@ function drawTombSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     ctx.submit({ type: 'SetZoneSetting', zoneId: zone.id, key: COFFINS_READY_SETTING, value: Math.max(0, Math.min(zone.tiles.length, value)) });
   };
   const minus = label(s, minusCol, row, '[-]');
-  s.hit({ col: minusCol, row, cols: minus, rows: 1 }, () => set(wanted - 1));
+  s.step({ col: minusCol, row, cols: minus, rows: 1 }, 'coffins:down', () => set(wanted - 1));
   const plus = label(s, plusCol, row, '[+]');
-  s.hit({ col: plusCol, row, cols: plus, rows: 1 }, () => set(wanted + 1));
+  s.step({ col: plusCol, row, cols: plus, rows: 1 }, 'coffins:up', () => set(wanted + 1));
   row += 1;
   // A full tomb says why its coffins stay short, in the alert colour, before the dim lines.
   for (const line of full === null ? [] : wrapText(full, rect.cols - 2, 3)) {
@@ -1679,13 +1679,13 @@ function drawHospitalSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: Panel
     label(s, rect.col + 1, row, lineText, { width: minusCol - rect.col - 1 });
     // Minus button [-]
     const minusWidth = label(s, minusCol, row, '[-]');
-    s.hit({ col: minusCol, row, cols: minusWidth, rows: 1 }, () => {
+    s.step({ col: minusCol, row, cols: minusWidth, rows: 1 }, `supply:${sup.key}:down`, () => {
       const nextWants = { ...currentWants, [sup.key]: Math.max(0, wanted - 1) };
       ctx.submit({ type: 'SetHospitalSupplies', zoneId: zone.id, wants: nextWants });
     });
     // Plus button [+]
     const plusWidth = label(s, plusCol, row, '[+]');
-    s.hit({ col: plusCol, row, cols: plusWidth, rows: 1 }, () => {
+    s.step({ col: plusCol, row, cols: plusWidth, rows: 1 }, `supply:${sup.key}:up`, () => {
       const nextWants = { ...currentWants, [sup.key]: wanted + 1 };
       ctx.submit({ type: 'SetHospitalSupplies', zoneId: zone.id, wants: nextWants });
     });
