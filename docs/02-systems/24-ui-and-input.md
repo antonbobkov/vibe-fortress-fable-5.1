@@ -384,7 +384,7 @@ A rebinding takes effect at once and is saved with the preferences in the settin
 
 ### Game menu (Esc from the fortress with no tool or panel)
 
-`Resume`, `Save`, `Load`, `Settings`, `Rename fortress`, `Retire fortress` (confirm), `Abandon fortress` (confirm), `Main menu` (confirm if unsaved changes since the last save). Loading a save from here asks first too when there are any (`c_load`, default No), a snapshot as well, in place of its own question.
+`Resume`, `Save`, `Load`, `Settings`, `Rename fortress`, `Retire fortress` (confirm), `Abandon fortress` (confirm), `Main menu` (confirm if unsaved changes since the last save). Loading a save from here asks first too when there are any (`c_load`, default No); a snapshot always asks its own question (`c_load_snapshot`).
 
 The menu pauses the fortress while it is open: nothing runs behind it, and Settings, Load's list and the menu's dialogs opened from it keep it paused. Closing it (`Resume`, `Esc`, or a panel letter, below) gives back the speed the fortress had when it opened; the pause and speed keys close it too and act from that speed, as on the fortress screen.
 

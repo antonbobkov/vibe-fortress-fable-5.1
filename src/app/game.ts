@@ -1834,18 +1834,18 @@ export class Game {
   /**
    * The Load screen's `Load`. 24 § Confirmations asks for a confirmation when the row is a snapshot
    * (`c_load_snapshot`, "The current game continues to exist as its own saves"); `{season}` is the
-   * season the snapshot was taken in.
+   * season the snapshot was taken in. Any other save asks only when unsaved play would be lost (`c_load`).
    */
   private loadFromList(id: string): void {
-    if (this.losesPlay()) {
+    const row = this.listing.find((s) => s.id === id);
+    if (row === undefined || row.kind !== 'snapshot') {
+      if (!this.losesPlay()) {
+        void this.loadSave(id);
+        return;
+      }
       this.confirm('c_load', { time: formatDate(this.savedAtTick()) }, (yes) => {
         if (yes) void this.loadSave(id);
       });
-      return;
-    }
-    const row = this.listing.find((s) => s.id === id);
-    if (row === undefined || row.kind !== 'snapshot') {
-      void this.loadSave(id);
       return;
     }
     const season = SEASON_NAMES[seasonOf(row.tick)] as string;

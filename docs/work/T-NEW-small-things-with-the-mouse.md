@@ -11,5 +11,6 @@
 7. **A new farm plot has no crop** and says so nowhere but on its page (owner: a crop by itself, or a line?).
 8. **Only a bedroom can be planned over rock.** A hearth hall drawn over rock half dug takes 11 tiles of 64, and has to be drawn again later (owner: a large matter, perhaps not wanted).
 9. **The tale of a raid** says "moment 3 of 10" one behind the line that is lit.
+10. **A snapshot's question is not quite true.** "The current game continues to exist as its own saves", it says, also when the hall has unsaved play, which is lost. Any other save now says so (`c_load`). Proposed: with unsaved play the snapshot asks the same (owner: the text).
 
-**Done when:** 1 to 6 and 9 are mended, each with a test; 7 and 8 have an answer.
+**Done when:** 1 to 6 and 9 are mended, each with a test; 7, 8 and 10 have an answer.
