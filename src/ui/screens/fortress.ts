@@ -42,6 +42,8 @@ import { momentTile } from '../great-moments';
 import { DayWatch, quietEvening } from '../quiet-days';
 import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, GUI_PANEL_SCROLL_MIN_ROWS, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, SEAL_PART_TILES, SEAL_PREVIEW_TICKS, STATUS_HINT_SECONDS, TALE_LINE_ROWS, WHEEL_LIST_MS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
+import { bleedsOutStanding } from '../bleeds-out';
+import { offeredKeys } from '../offered-keys';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
 import { type BatchReach, besideDeepWater, besideMagma, boxLevels, boxTiles, type DesignatePlan, DesignateTool, doorsAboutToOpen, drawDesignatePanel, fortressReach, letsIceIn, letsMagmaOut, letsWaterIn, priorityWithWord, rampTopped, rectTiles, stairOverAir, type TilePoint } from '../panels/designate';
@@ -407,7 +409,7 @@ export class FortressScreen implements Screen {
   /** The log panel's selected entry and scroll, in entries. */
   readonly logView = new LogView();
   /** Graphics mode: the newest alert and danger lines as cards over the map (24 § Graphical interface). */
-  readonly feed = new NotificationFeed();
+  readonly feed = new NotificationFeed(() => this.standing());
   /** Graphics mode: the alert moment, a raid's banner, the red edges and the raiders' tags (24 § Graphical interface). */
   readonly banner = new RaidBanner();
   /** Graphics mode: the minimap and the level gauge over the map's bottom right (24 § Graphical interface). */
@@ -446,6 +448,8 @@ export class FortressScreen implements Screen {
   private cursorSeen: { x: number; y: number } | null = null;
   /** A danger line shown until any key dismisses it. */
   pinned: LogLine | null = null;
+  /** The lines held on the strip or that the game has stopped for, until the next key or click: the letters they offer are the main screen's ({@link offeredBy}). */
+  private offers: LogLine[] = [];
   /** The fight the deaths belong to: its first pauses, the later ones count the fallen (24 § Announcements and the log). */
   private readonly fights = new FightWatch();
   /** The stores under their marks, looked at once a game hour (24 § Announcements and the log, Drink runs low). */
@@ -805,7 +809,7 @@ export class FortressScreen implements Screen {
         // T-1889: a fight that has stopped the game before, or that guards hold at their post, does what an alert does.
         if ((done.severity === 'alert' && done.folded !== true) || done.held === true) {
           this.flashUntil = this.host.now() + ALERT_FLASH_MS;
-          if (this.settings.autoPauseAlert) this.host.setSpeed(0);
+          if (this.settings.autoPauseAlert) this.stopFor(done.line);
         }
         // 24 § Announcements and the log: a later death of a fight that paused at its first is told, counted, without a pause.
         if (done.severity === 'danger' && event.type === 'CreatureDied' && this.laterFightDeath(event, done.line)) {
@@ -814,7 +818,8 @@ export class FortressScreen implements Screen {
         }
         if (done.severity === 'danger' && done.folded !== true && done.held !== true) {
           if (raidArrival(event as Readonly<Record<string, unknown>>)) this.banner.open(Number(event['partyId'] ?? 0), done.line);
-          this.pinned = done.line;
+          // Who bleeds to death and falls senseless keeps the line that says how long he has.
+          if (event.type !== 'CreatureUnconscious' || this.pinned?.subject !== event['id'] || !this.standing().has(this.pinned as LogLine)) this.hold(done.line);
           // 24 § Announcements and the log, Starving: the day's line paused as an alert, and does no less in red.
           if (this.settings.autoPauseDanger || (event.type === 'Starving' && this.settings.autoPauseAlert)) this.host.setSpeed(0);
           if (done.focus !== undefined) this.focusLine(done.focus);
@@ -848,11 +853,11 @@ export class FortressScreen implements Screen {
     if (stuck !== null) this.log.noWayHomeNote(readers, stuck, readers.calendar.tick);
     // The same section, Cut off: asked each game hour, of what was built, shut or dug away since.
     const cut = this.cutOff.check(events, readers, new Set([...this.shutOut.told, ...this.wayHome.told]), (tiles) => this.log.cutOffTold(tiles));
-    if (cut !== null) this.log.cutOffAlert(readers, cut, readers.calendar.tick);
+    const cutSaid = cut === null ? null : this.log.cutOffAlert(readers, cut, readers.calendar.tick);
     // 18 § Player-facing behavior, The hall lies open: asked once as the Hearth alert is raised or a raid is announced under it,
     // as the first Lock on alert door is set, and as a dig opens a hall that could be shut.
     const open = openHallNews(events, readers, this.ui);
-    if (open !== null) this.log.openHallAlert(readers, open.open, readers.calendar.tick, open.says, open.set);
+    const openSaid = open === null ? null : this.log.openHallAlert(readers, open.open, readers.calendar.tick, open.says, open.set);
     // The great moments: the hall's first bar and first forged piece flash and offer the way there, and never pause.
     if (this.log.firstMetalAlerts(events, readers, this.ui.onceTold, readers.calendar.tick).length > 0) this.flashUntil = this.host.now() + ALERT_FLASH_MS;
     // 10 § The Thane's whim: the piece the wish waits for is made, and only has to be placed.
@@ -861,12 +866,12 @@ export class FortressScreen implements Screen {
     if (this.log.farBedAlert(events, readers, this.ui.onceTold, readers.calendar.tick) !== null) this.flashUntil = this.host.now() + ALERT_FLASH_MS;
     if (line !== null || cut !== null || open !== null || (post !== null && post.folded !== true)) {
       this.flashUntil = this.host.now() + ALERT_FLASH_MS;
-      if (this.settings.autoPauseAlert) this.host.setSpeed(0);
+      if (this.settings.autoPauseAlert) this.stopFor(...[line, cutSaid, openSaid, post].flatMap((said) => (said === null ? [] : [said.line])));
     }
     // T-1732: a dwarf bleeding before a locked door is a danger line like any other; in a fight the first of an alert is, and the others go to the log (T-1889).
     if (events.some((event) => event.type === 'AlertChanged')) this.fights.alertChanged();
     if (line?.severity === 'danger' && this.fights.first('shut_out', readers, readers.calendar.tick, this.log.lastBlow)) {
-      this.pinned = line.line;
+      this.hold(line.line);
       if (this.settings.autoPauseDanger) this.host.setSpeed(0);
       if (line.focus !== undefined) this.focusLine(line.focus);
     }
@@ -899,7 +904,7 @@ export class FortressScreen implements Screen {
     if (this.settings.autoPauseDanger || this.settings.autoPauseAlert) {
       // 18 § Party AI, Shut in: a question that only the player can answer, and a life hangs on it.
       if (evening && this.host.speed() > 1) this.host.setSpeed(1);
-      this.pinned = done.line;
+      this.hold(done.line);
       this.host.setSpeed(0);
       if (evening) done.line.text += this.strings.get('announce.watch_paused');
       if (below !== 0) done.line.text += this.strings.get('announce.keep_out.stopped');
@@ -1261,6 +1266,46 @@ export class FortressScreen implements Screen {
     this.ui.mark = { x: tile % map.w, y: Math.floor(tile / map.w) % map.h, z: Math.floor(tile / (map.w * map.h)) };
   }
 
+  /** The game stops itself for these lines. */
+  private stopFor(...lines: readonly LogLine[]): void {
+    this.host.setSpeed(0);
+    this.offers.push(...lines);
+  }
+
+  /** The log's lines of those who bleed to death, with their words as they are now (17 § Player-facing behavior). */
+  private standing(): ReadonlyMap<LogLine, string> {
+    return bleedsOutStanding({ readers: this.host.readers, strings: this.strings }, this.ui.onceTold, this.log.lines);
+  }
+
+  /** A line holds the strip until the next key. */
+  private hold(line: LogLine): void {
+    this.pinned = line;
+    this.offers.push(line);
+  }
+
+  /** The line that holds the strip, or that the game has stopped for, which offers this key as the main screen's; or undefined. */
+  private offeredBy(press: KeyPress): LogLine | undefined {
+    if (press.alt || press.meta || press.ctrl || press.shift) return undefined;
+    return this.offers.find((line) => (line === this.pinned || this.host.speed() === 0) && offeredKeys(this.keymap.relabel(line.text, ['map', 'global', 'fortress_panel']), (spec) => this.panelOfKey(spec) !== null)
+      .some((spec) => spec.key.length === 1 && !spec.ctrl && !spec.shift && spec.key === press.key));
+  }
+
+  /**
+   * A letter that a line offers as the game stops for it does what it does on the main screen, whatever panel is open
+   * (24 § Announcements and the log), as a click on its key cap does ({@link pressCap}): a panel's letter opens that panel,
+   * or leaves it open; any other closes the open panel first. True when it is done; false leaves it to the main screen's keys.
+   */
+  private pressOffered(press: KeyPress, line: LogLine): boolean {
+    const id = this.panelOfKey({ key: press.key, ctrl: false, shift: false });
+    if (id !== null) {
+      if (this.ui.panel !== id || !this.ui.sidebar) this.panelHotkey(press);
+      return true;
+    }
+    if (this.ui.panel !== null) this.openPanel(null);
+    // The line of an evening offers the evening, though a tale's line still stands.
+    return this.keymap.resolve('map', press)?.id === 'told_tale' && this.taleLine(line) === 0 && this.goToMoment();
+  }
+
   /** The view goes to a log line's focus, which is marked. */
   focusLine(tile: TileIndex): void {
     this.focusOn(tile);
@@ -1467,7 +1512,10 @@ export class FortressScreen implements Screen {
     // Reduced motion: no flash; the alert line's own `!` and colour mark it (24 § Accessibility and comfort).
     const flash = this.host.now() < this.flashUntil && this.settings.reducedMotion !== true;
     this.logRect = layout.log;
-    const pinnedRows = drawLogStrip(surface, layout.log, this.log.lines, this.pinned, flash, this.strings, (line) => this.focusFeedLine(line), this.ctx);
+    // Glyph mode has no cards: the strip keeps the line of who bleeds to death first.
+    const standing = this.standing();
+    const held = this.pinned ?? (surface.mode === 'graphics' ? null : standing.keys().next().value ?? null);
+    const pinnedRows = drawLogStrip(surface, layout.log, this.log.lines, held, flash, this.strings, (line) => this.focusFeedLine(line), this.ctx, standing);
     // Under `MIN_VIEW_COLS` columns (the large-text grid) an open panel leaves the map view too narrow
     // for the boxes: the minimap, the gauge and the camera bar wait until it closes (24 › The minimap and the level gauge).
     const boxes = surface.mode === 'graphics' && !(layout.sidebar !== null && surface.cols < MIN_VIEW_COLS);
@@ -4735,7 +4783,7 @@ export class FortressScreen implements Screen {
     // The panels' own keys are written as their defaults: a rebound key reads as the default it
     // replaced, and a default key moved away reads as nothing (`null`), so it reaches only the
     // global, panel-letter and map keys below.
-    const own = this.keymap.translate(this.keyContexts(), press);
+    let own = this.keymap.translate(this.keyContexts(), press);
     if (own !== null && this.ui.panel === 'stocks' && this.ui.sidebar && this.stocks.depotSelection && (own.key === 'Space' || own.key === ' ')) {
       this.stocks.toggleDepot(this.ctx);
       return true;
@@ -4751,6 +4799,10 @@ export class FortressScreen implements Screen {
       return true;
     }
     const dismissed = this.pinned !== null;
+    // A list whose letters jump keeps its letters, as a text field does.
+    const typing = this.ui.sidebar && ((this.ui.panel === 'orders' && this.orders.picker.open) || (this.ui.panel === 'zones' && this.zones.takesLetters(this.ctx)));
+    const offer = typing ? undefined : this.offeredBy(press);
+    this.offers = [];
     if (dismissed) {
       this.pinned = null;
       if (this.pauseKey(press)) return true;
@@ -4758,6 +4810,10 @@ export class FortressScreen implements Screen {
         this.cancel(false);
         return true;
       }
+    }
+    if (offer !== undefined) {
+      if (this.pressOffered(press, offer)) return true;
+      own = this.keymap.translate(this.keyContexts(), press);
     }
     // The order picker is a text field too: letters are its type-ahead filter, digits its quantity.
     if (this.ui.panel === 'orders' && this.ui.sidebar && this.orders.picker.open && !this.orders.materialOpen && this.orders.key(this.ctx, press)) return true;
@@ -5562,6 +5618,7 @@ export class FortressScreen implements Screen {
 
   pointerDown(p: CellPointer): void {
     this.pointer = { col: p.col, row: p.row, px: p.px, py: p.py };
+    this.offers = [];
     this.pressPan = null;
     this.pressOpen = null;
     this.pressSelect = null;

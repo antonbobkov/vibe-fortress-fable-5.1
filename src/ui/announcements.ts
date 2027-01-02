@@ -108,7 +108,7 @@ import { treeName } from './bridge-landing';
 import type { CutOff } from './cut-off';
 import type { NoWayHome } from './way-home';
 import type { PostCutOff } from './post-cut-off';
-import { bleedsOutNews } from './bleeds-out';
+import { BLEEDS_OUT, bleedsOutNews } from './bleeds-out';
 import { shutBeforeHome, type ShutOut } from './shut-out';
 import { huntAmmo } from './hunt-ammo';
 import { isRisenDwarf } from './creature-name';
@@ -3884,7 +3884,7 @@ export class AnnouncementLog {
   bleedsOutAlerts(readers: ReaderSet, told: string[], tick: number): Announced[] {
     return bleedsOutNews({ readers, strings: this.strings }, told).map(({ id, text }) => {
       const focus = entityTile(readers, id);
-      const line = this.append('danger', text, tick, focus, undefined, 'announce.bleeds_out');
+      const line = this.append('danger', text, tick, focus, undefined, BLEEDS_OUT);
       line.subject = id;
       return { line, severity: 'danger', focus };
     });

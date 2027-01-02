@@ -11,11 +11,15 @@ import { BANDAGE_TICKS } from '@systems/health/constants';
 import { broughtIn } from '@systems/health/wounds';
 import type { Job, JobsReader } from '@systems/jobs';
 import { LET_GO_TICKS_PER_TILE } from '@systems/jobs/constants';
+import type { LogLine } from './announcements';
 import { careKeptTold } from './care-kept';
 import { ticksToBleedOut } from '@systems/health/wounds';
 import type { MessageEnv } from './messages';
 import { shutBeforeHome } from './shut-out';
 
+/** The key of the log's line of one who bleeds to death. */
+export const BLEEDS_OUT = 'announce.bleeds_out';
+const NONE: ReadonlyMap<LogLine, string> = new Map();
 const TOLD = 'bleeds_out:';
 const JOB = 'stop_bleeding';
 /** With nobody on the way to him, so long before he is dead it is said. */
@@ -53,9 +57,39 @@ export function bleedsOutNews(env: Pick<MessageEnv, 'readers' | 'strings'>, told
   }
   return out.sort((a, b) => b.ticks - a.ticks || a.id - b.id).map(({ id, ticks, why }) => {
     told.push(`${TOLD}${id}`);
-    const n = Math.max(1, Math.round(ticks / TICKS_PER_HOUR));
-    return { id, text: strings.get(`announce.bleeds_out.${why}`, { dwarf: entities.get(id, C.Creature)?.name ?? strings.get('announce.unknown_dwarf'), n }) };
+    return { id, text: strings.get('announce.bleeds_out.go', { text: said(env, id, ticks, why) }) };
   });
+}
+
+function last(lines: readonly LogLine[], is: (line: LogLine) => boolean): LogLine | undefined {
+  for (let k = lines.length - 1; k >= 0; k -= 1) if (is(lines[k] as LogLine)) return lines[k];
+  return undefined;
+}
+
+function said({ readers, strings }: Pick<MessageEnv, 'readers' | 'strings'>, id: EntityId, ticks: number, why: string): string {
+  const dwarf = readers.entities.get(id, C.Creature)?.name ?? strings.get('announce.unknown_dwarf');
+  return strings.get(`announce.bleeds_out.${why}`, { dwarf, n: Math.max(1, Math.round(ticks / TICKS_PER_HOUR)) });
+}
+
+/**
+ * The lines that stand: of each dwarf the log said it of who still bleeds, his newest, with the hours he has now and why; whoever has least
+ * to live first. The strip and the feed's cards show these words; the log keeps those it was told with.
+ */
+export function bleedsOutStanding(env: Pick<MessageEnv, 'readers' | 'strings'>, told: readonly string[], lines: readonly LogLine[]): ReadonlyMap<LogLine, string> {
+  const { readers, strings } = env;
+  const ids = told.flatMap((mark) => (mark.startsWith(TOLD) ? [Number(mark.slice(TOLD.length))] : []));
+  if (ids.length === 0 || !readers.has('11')) return NONE;
+  const jobs = readers.of<JobsReader>('11');
+  const newest = last(lines, (line) => line.severity === 'danger' && line.focus !== undefined);
+  return new Map(ids.flatMap((id) => {
+    const ticks = readers.entities.alive(id) ? ticksToBleedOut(readers, id) : Infinity;
+    const line = ticks === Infinity ? undefined : last(lines, (l) => l.key === BLEEDS_OUT && l.subject === id);
+    return line === undefined ? [] : [{ id, ticks, line }];
+  }).sort((a, b) => a.ticks - b.ticks || a.id - b.id).map(({ id, ticks, line }) => {
+    const text = said(env, id, ticks, tooLate(env, id, jobs.byKey(`${JOB}:${id}`), ticks) ?? 'bleeds');
+    // `End` goes to the newest danger.
+    return [line, newest?.subject === id ? strings.get('announce.bleeds_out.go', { text }) : text] as const;
+  }));
 }
 
 /** Why no help comes in time: nobody is on the way, or not soon enough; null when he is reached, or it is too early to say. */

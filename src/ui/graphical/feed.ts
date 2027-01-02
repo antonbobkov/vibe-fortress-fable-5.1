@@ -101,6 +101,8 @@ interface FeedEntry {
   readonly at: number;
 }
 
+const NONE: ReadonlyMap<LogLine, string> = new Map();
+
 /** Whether a line is the feed's: an alert or a danger line, not one of the combat notes. */
 function feedLine(line: LogLine): boolean {
   return (line.severity === 'alert' || line.severity === 'danger') && !combatOnly(line);
@@ -113,6 +115,12 @@ function feedLine(line: LogLine): boolean {
  * fortress), are taken as read.
  */
 export class NotificationFeed {
+  /**
+   * `standing`: the lines of the log whose cards stay for as long as what they say does, with their words as they are now, the
+   * most pressing first. They stand over the news, and leave it one card.
+   */
+  constructor(private readonly standing: (lines: readonly LogLine[]) => ReadonlyMap<LogLine, string> = () => NONE) {}
+
   /** Each line's count when last seen. */
   private seen = new WeakMap<LogLine, number>();
   /** The newest line seen last frame, so a replaced log is noticed. */
@@ -196,14 +204,17 @@ export class NotificationFeed {
     const cols = Math.min(map.cols - 2, Math.max(GUI_FEED_MIN_COLS, Math.ceil(map.cols / 2)));
     const textCols = cols - 3;
     let row = map.row + 1;
-    for (const line of this.shown(now)) {
+    const standing = this.standing(lines);
+    const stay = Array.from(standing).slice(0, GUI_FEED_CARDS - 1).map(([line, text]) => ({ line, now: { ...line, text } }));
+    const news = this.shown(now).filter((line) => !standing.has(line)).map((line) => ({ line, now: line }));
+    for (const { line: of, now: line } of [...stay, ...news].slice(0, GUI_FEED_CARDS)) {
       const text = lineText(line, strings);
       // Each creature the line names by name has its portrait before the name (the immigrants' newcomers).
       const drawn = portraits === undefined ? { text, ids: [] } : namePortraitText(text, line.named, portraits);
       const parts = wrapText(drawn.text, textCols, GUI_FEED_ROWS);
       const rows = parts.length;
       if (row + rows > map.row + map.rows) break;
-      out.push({ rect: { col: map.col + 1, row, cols, rows }, line, text, drawn, parts, textCols });
+      out.push({ rect: { col: map.col + 1, row, cols, rows }, line: of, text, drawn, parts, textCols });
       row += rows + 1;
     }
     return out;

@@ -93,7 +93,7 @@ describe('T-1913 what helps a squad that gives ground', () => {
   }
 
   it('the door they stand in, and going out', () => {
-    expect(said('t1913-help')).toBe('The Hearthguard had to give ground: the hill giant strikes from where nobody in the squad can strike back. Shut the door, or [i] pursue sends them out.');
+    expect(said('t1913-help')).toBe('The Hearthguard had to give ground: the hill giant strikes from where nobody in the squad can strike back. Shut the door, or [m] [i] pursue sends them out.');
   }, 60_000);
 
   it('no word of going out to one nobody can walk to', () => {
