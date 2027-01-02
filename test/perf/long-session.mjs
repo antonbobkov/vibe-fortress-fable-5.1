@@ -6,12 +6,14 @@
  *   LONG=play LONG_SAVE=test/fixtures/old-saves/2026-12-27-great-hall-siege.deepholm node test/perf/long-session.mjs
  *
  * `LONG`           play: the long session; repeat: one action over and over, the tab weighed between; hidden: a tab left in the
- *                  background, and a computer that sleeps.
+ *                  background, and a computer that sleeps; alone: the hall runs on and nothing is attached to the browser, then
+ *                  as long with the script attached: what only the second gathers is the measuring's own.
  * `LONG_SAVE`      the hall.                          `LONG_DISPLAY`   graphics (default) or glyphs.
  * `LONG_HOURS`     how long to play (5).              `LONG_LOADS`     1: every ten minutes a load or a way round by the title.
  * `LONG_TIMES`     repeat: how often (200).           `LONG_ACTIONS`   repeat: which (all).
  * `LONG_HOURLY_MIN`, `LONG_WEIGH_MIN`                 minutes between two comparisons (60) and two weighings (10).
  * `LONG_HIDDEN_MIN`, `LONG_ASLEEP_MIN`                hidden: how long (60, 10).
+ * `LONG_ALONE_MIN` alone: how long each way (60).      `LONG_SPEED`     alone: the game's speed (4; 0: it stands still).
  * `LONG_IDLE`      1: nobody plays, the hall runs on at 4x. `LONG_AUDIO`     off: without sound.
  * `LONG_SNAPSHOTS` 0: no heap snapshots.              `LONG_CHROME`    a browser of the machine instead of Playwright's.
  *
@@ -27,6 +29,7 @@ import { chromium } from '@playwright/test';
 
 const env = (name, other) => (process.env[name] === undefined || process.env[name] === '' ? other : process.env[name]);
 const MODE = env('LONG', 'play');
+const PLAIN = MODE === 'hidden' || MODE === 'alone';
 const SAVE = env('LONG_SAVE', 'test/fixtures/old-saves/2026-12-27-great-hall-siege.deepholm');
 const DISPLAY = env('LONG_DISPLAY', 'graphics');
 const HOURS = Number(env('LONG_HOURS', '5'));
@@ -99,7 +102,7 @@ class Tab {
   }
 
   static async open(browser, name) {
-    const context = MODE === 'hidden' ? browser.contexts()[0] : await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+    const context = PLAIN ? browser.contexts()[0] : await browser.newContext({ viewport: { width: 1920, height: 1080 } });
     const page = await context.newPage();
     await page.addInitScript(watchFrames);
     const cdp = await context.newCDPSession(page);
@@ -441,17 +444,18 @@ const chrome = env('LONG_CHROME', '');
  * A browser as a player has it: Playwright tells every page of its own that it is in sight, so a tab behind another would never know
  * that it is hidden.
  */
+let child = null;
 async function plain() {
-  const child = spawn(chrome === '' ? chromium.executablePath() : chrome, ['--headless=new', '--no-sandbox', '--remote-debugging-port=9337', `--user-data-dir=${mkdtempSync(`${OUT}/profile-`)}`, '--window-size=1920,1080', ...args, 'about:blank'], { stdio: 'ignore' });
+  if (child === null) child = spawn(chrome === '' ? chromium.executablePath() : chrome, ['--headless=new', '--no-sandbox', '--remote-debugging-port=9337', `--user-data-dir=${mkdtempSync(`${OUT}/profile-`)}`, '--window-size=1920,1080', ...args, 'about:blank'], { stdio: 'ignore' });
   for (let k = 0; ; k += 1) {
-    try { const one = await chromium.connectOverCDP('http://127.0.0.1:9337', { noDefaults: true }); one.on('disconnected', () => child.kill()); return one; } catch (error) { if (k > 60) { child.kill(); throw error; } }
+    try { return await chromium.connectOverCDP('http://127.0.0.1:9337', { noDefaults: true }); } catch (error) { if (k > 60) throw error; }
     await wait(500);
   }
 }
 const args = ['--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc', '--no-first-run'];
 /** The whole browser without a window, not the small one: it has tabs that can be hidden. */
-const browser = MODE === 'hidden' ? await plain() : await chromium.launch({ headless: true, args, ...(chrome === '' ? { channel: 'chromium' } : { executablePath: chrome }) });
-const root = await browser.newBrowserCDPSession();
+let browser = PLAIN ? await plain() : await chromium.launch({ headless: true, args, ...(chrome === '' ? { channel: 'chromium' } : { executablePath: chrome }) });
+let root = await browser.newBrowserCDPSession();
 const processes = async () => (await root.send('SystemInfo.getProcessInfo')).processInfo;
 const rssOf = (pid) => { try { return mb(Number(/VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${pid}/status`, 'utf8'))[1]) * 1024); } catch { return null; } };
 /** The process that draws a tab opened just now: the renderer that was not there before. */
@@ -681,12 +685,53 @@ async function hidden() {
   say({ wokenFrames: await tab.take() });
 }
 
+/** What a tab gathers that nobody looks into, and what it gathers while the script is attached. */
+async function alone() {
+  const speed = Number(env('LONG_SPEED', '4'));
+  const ms = Number(env('LONG_ALONE_MIN', '60')) * 60_000;
+  const anon = (pid) => mb(Number(/RssAnon:\s+(\d+)/.exec(readFileSync(`/proc/${pid}/status`, 'utf8'))[1]) * 1024);
+  for (const attached of [false, true]) {
+    let tab = await opened(attached ? 'attached' : 'alone');
+    await tab.bring(readFileSync(SAVE));
+    await tab.sameView();
+    await tab.hook(`window.__keep = setInterval(() => { if (h.screen() === 'fortress' && h.host.speed() !== ${speed}) h.setSpeed(${speed}); }, 1000); return true;`);
+    await wait(60_000);
+    // The one renderer at work: a tab of a plain browser may begin in a process that was there before it.
+    tab.pid = (await processes()).filter((p) => p.type === 'renderer').sort((a, b) => b.cpuTime - a.cpuTime)[0].id;
+    const weighed = async (when) => {
+      say({ [attached ? 'attached' : 'alone']: when, speed, ...(await tab.state()), ...(await tab.weigh(tab.pid)) });
+      say({ allocators: attached ? 'attached' : 'alone', when, ...(await allocators(tab.pid)) });
+    };
+    await weighed('before');
+    const { pid } = tab;
+    const end = Date.now() + ms;
+    if (!attached) await browser.close();
+    for (let next = Date.now(); Date.now() < end; await wait(1000)) {
+      if (attached) await tab.state();
+      if (Date.now() >= next) { next += ms / 6; say({ attached, rss: anon(pid) }); }
+    }
+    if (!attached) {
+      browser = await plain();
+      root = await browser.newBrowserCDPSession();
+      const page = browser.contexts()[0].pages().find((p) => p.url().startsWith(URL));
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Performance.enable');
+      tab = new Tab(page, cdp, 'alone');
+      tab.pid = pid;
+    }
+    await weighed('after');
+    await tab.page.close();
+  }
+}
+
 try {
   if (MODE === 'play') await play();
+  else if (MODE === 'alone') await alone();
   else if (MODE === 'repeat') await repeat();
   else if (MODE === 'hidden') await hidden();
   else throw new Error(`LONG=${MODE}?`);
   say({ done: true });
 } finally {
   await browser.close();
+  child?.kill();
 }
