@@ -281,9 +281,11 @@ export function drawLogPanel(
       if (line.focus !== undefined) onFocus(line, again);
     });
     if (creatures !== undefined) {
+      const col = rect.col + 1 + layout.dateCols;
       for (let k = 0; k < entry.rows; k += 1) {
         const text = k === entry.rows - 1 && !whole(entry) ? entry.parts.slice(k).join(' ') : entry.parts[k] as string;
-        nameHits(s, rect.col + 1 + layout.dateCols, row + k, layout.textCols, text, creatures);
+        nameHits(s, col, row + k, layout.textCols, text, creatures);
+        if (k + 1 < entry.rows) brokenNameHits(s, col, row + k, [entry.parts[k] as string, entry.parts[k + 1] as string], creatures);
       }
     }
     row += entry.rows;
@@ -319,6 +321,22 @@ function nameHits(s: Surface, col: number, row: number, width: number, text: str
       const from = Array.from(text.slice(0, at)).length;
       const cols = Math.min(Array.from(name).length, width - from);
       if (cols > 0) s.hit({ col: col + from, row, cols, rows: 1 }, () => creatures.open(id));
+    }
+  }
+}
+
+/** A name the wrap breaks, "Helga" at the end of a row and "Boarroot" on the next: a click on either part inspects it too. */
+function brokenNameHits(s: Surface, col: number, row: number, [above, below]: readonly [string, string], creatures: LogCreatures): void {
+  const end = above.trimEnd();
+  const start = below.trimStart();
+  for (const { id, name } of creatures.names) {
+    for (let at = name.indexOf(' '); at >= 0; at = name.indexOf(' ', at + 1)) {
+      const first = name.slice(0, at);
+      const rest = name.slice(at + 1);
+      if (!(end === first || end.endsWith(` ${first}`)) || !start.startsWith(rest)) continue;
+      const long = (text: string): number => Array.from(text).length;
+      s.hit({ col: col + long(end) - long(first), row, cols: long(first), rows: 1 }, () => creatures.open(id));
+      s.hit({ col: col + long(below) - long(start), row: row + 1, cols: long(rest), rows: 1 }, () => creatures.open(id));
     }
   }
 }

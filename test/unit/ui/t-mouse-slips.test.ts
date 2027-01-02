@@ -72,6 +72,16 @@ describe('the heads of Labors’ columns go round', () => {
     expect(new Set(column())).toEqual(new Set([true]));
   });
 
+  it('in glyph mode a labor that is off shows a dot to click, not a blank', () => {
+    m.g.changeSettings({ display: 'glyphs' });
+    m.g.render();
+    mixed();
+    m.click('[l] labors', 5);
+    head(); head();
+    const at = m.surface.tooltips.find((t) => t.text.startsWith('Brewing: click'))!.rect;
+    for (let k = 1; k <= adults().length; k += 1) expect(Array.from(m.surface.lines()[at.row + k] ?? '')[at.col]).toBe('∙');
+  });
+
   it('two quick clicks between two ticks of a running game are on and off', () => {
     const was = mixed();
     const { fortress, host } = m.g;

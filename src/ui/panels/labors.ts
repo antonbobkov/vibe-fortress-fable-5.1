@@ -182,8 +182,11 @@ export function drawLaborsPanel(s: Surface, rect: Rect, panel: LaborsPanel, ctx:
     });
     columns.forEach((l, k) => {
       const col = rect.col + 1 + NAME + k * CELL;
-      label(s, col, row, toggleGlyph(panel.enabled(ctx, d, l)), { fg: t.value, keys: false });
-      cellToggle(s, col, row, panel.enabled(ctx, d, l));
+      const on = panel.enabled(ctx, d, l);
+      // Glyph mode has no empty box: an off labor is the manager's dot, so the box to click shows.
+      if (on || graphics(s)) label(s, col, row, toggleGlyph(on), { fg: t.value, keys: false });
+      else label(s, col, row, '∙', { fg: t.dim, keys: false });
+      cellToggle(s, col, row, on);
       s.hit({ col, row, cols: HEAD, rows: 1 }, () => {
         if (ctx.shiftClick()) for (const c of panel.toggleColumn(ctx, l)) ctx.submit(c);
         else ctx.submit(panel.toggleCell(ctx, d, l));

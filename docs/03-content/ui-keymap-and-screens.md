@@ -458,7 +458,7 @@ The building panel's keys (`ui-screens/panels.md` § Building). The panel opens 
 | `Enter` | go to the entry's place: center, mark, its tile list |
 | `[v]` | the view of the creature or item the entry names |
 
-A click on an entry chooses it and centres the map on its place, marked; a click on the chosen entry goes there as `Enter` does; a click on a creature's name in it inspects that creature (24 § Inspection, § Announcements and the log).
+A click on an entry chooses it and centres the map on its place, marked; a click on the chosen entry goes there as `Enter` does; a click on a creature's name in it, on either part of a name the wrap breaks, inspects that creature (24 § Inspection, § Announcements and the log).
 
 ### Look panel
 
