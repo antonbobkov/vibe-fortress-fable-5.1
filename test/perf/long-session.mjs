@@ -23,7 +23,7 @@
  * tick is over 10% slower, and the difference grows from hour to hour.
  */
 import { execFileSync, spawn } from 'node:child_process';
-import { appendFileSync, closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeSync } from 'node:fs';
+import { appendFileSync, closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync, writeSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 
@@ -421,6 +421,26 @@ class Tab {
 
   take() { return this.page.evaluate(() => window.__watch.take()); }
 
+  /** Where the time of a stretch at 4x goes: each function's own ms a thousand ticks, by its place in the built file. */
+  async profile() {
+    await this.sameView();
+    await this.go();
+    await wait(1500);
+    await this.cdp.send('Profiler.enable');
+    await this.cdp.send('Profiler.setSamplingInterval', { interval: 250 });
+    const from = (await this.state()).tick;
+    await this.cdp.send('Profiler.start');
+    for (let k = 0; k < 20; k += 1) { await wait(1000); await this.go(); }
+    const { profile } = await this.cdp.send('Profiler.stop');
+    const ticks = (await this.state()).tick - from;
+    await this.cdp.send('Profiler.disable');
+    await this.stop();
+    const place = new Map(profile.nodes.map(({ id, callFrame: f }) => [id, `${f.functionName} ${f.url.split('/').pop()}:${f.lineNumber + 1}:${f.columnNumber}`]));
+    const own = {};
+    profile.samples.forEach((id, k) => { const at = place.get(id); own[at] = (own[at] ?? 0) + (profile.timeDeltas[k] ?? 0) / ticks; });
+    return { ticks, own: Object.fromEntries(Object.entries(own).sort((a, b) => b[1] - a[1]).slice(0, 1500).map(([k, v]) => [k, Math.round(v * 10) / 10])) };
+  }
+
   /** The compared stretch: the view still, then moving. */
   async stretch() {
     await this.sameView();
@@ -513,6 +533,7 @@ async function beside(old, hour, reload, pictures) {
     say({ allocators: name, beside: hour, ...(await allocators(tab.pid)) });
   }
   say({ beside: hour, reload, save: Math.round(bytes.length / 1024), ...out });
+  if (hour !== 0) writeFileSync(`${OUT}/profile-${NAME}-h${hour}${reload ? '-loaded' : ''}.json`, JSON.stringify({ old: await old.profile(), new: await fresh.profile() }));
   if (pictures) for (const [name, tab] of tabs) await tab.snapshot(`h${hour}${reload ? '-loaded' : ''}-${name}`);
   await fresh.page.context().close();
 }
