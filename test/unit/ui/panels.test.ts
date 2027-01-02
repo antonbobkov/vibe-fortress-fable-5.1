@@ -123,8 +123,9 @@ describe('T-M2-09 build tool', () => {
     terrain.setKind(under + 1, TileKind.Floor, ground);
     terrain.setKind(under, TileKind.Floor, ground);
     expect(map.flagsAt(under)).toBe(flags);
-    game.pointerDown(cell(game, 12, 12));
-    game.pointerUp(cell(game, 12, 12));
+    // `Shift` keeps the workshop in hand (T-1963).
+    game.pointerDown({ ...cell(game, 12, 12), shift: true });
+    game.pointerUp({ ...cell(game, 12, 12), shift: true });
     const cmd = spy.mock.calls[0]?.[0] as Command;
     expect(cmd).toMatchObject({ type: 'PlaceBuilding', buildingType: 'butcher', orientation: 0, materialChoice: 0, priority: 5 });
     expect(game.fortress.build.active).toBe(true);

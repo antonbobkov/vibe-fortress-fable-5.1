@@ -4293,8 +4293,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.debug.button.hash_world': 'hash world',
   'ui.debug.log_exported': 'The season log was written: {n} commands.',
   // Labors panel (`panels.md` § Labors).
-  'ui.labors.help1': '─ click to toggle · shift-click:',
-  'ui.labors.help2': '  whole column · [a] all on/off',
+  'ui.labors.help1': '─ click a box, or a column head',
+  'ui.labors.help2': '  for everyone · [a] all on/off',
+  'ui.labors.head_tip': '{labor}: a click turns it on or off for everyone',
+  'ui.labors.head_tip_marked': '{labor}: a click turns it on or off for {n|marked dwarf|marked dwarves}',
   'ui.status.rejected': 'Refused: {reason}',
   // `command-catalog.md` section Rejection reasons: "Each reason has a string key `reject.<reason>`
   // in the strings table; the UI shows it in the status bar for `STATUS_HINT_SECONDS`" (T-M7-12).

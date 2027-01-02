@@ -86,7 +86,7 @@ export class LaborsPanel {
     return { type: 'SetLabor', dwarfId: dwarf, labor, on: !this.enabled(ctx, dwarf, labor) };
   }
 
-  /** Shift-click: the whole column. */
+  /** A click on a column's head, or a shift-click on a cell of it: the whole column. */
   toggleColumn(ctx: PanelContext, labor: string): Command[] {
     // Children take no labors (11 § Labors): they neither hold the column open nor are asked.
     const dwarves = dwarvesOf(ctx).filter((d) => !isChild(ctx, d));
@@ -147,7 +147,7 @@ export function drawLaborsPanel(s: Surface, rect: Rect, panel: LaborsPanel, ctx:
   columns.forEach((l, k) => {
     const cell = { col: rect.col + 1 + NAME + k * CELL, row: rect.row, cols: HEAD, rows: headRows };
     if (graphics(s)) s.mark({ kind: 'icon', rect: { col: cell.col, row: cell.row, cols: PICTURE, rows: PICTURE }, sprite: `icon:labor/${l}` });
-    s.tooltip({ ...cell, cols: CELL }, labors.byId(l)?.name ?? l);
+    s.tooltip({ ...cell, cols: CELL }, strings.get('ui.labors.head_tip', { labor: labors.byId(l)?.name ?? l }));
     s.hit(cell, () => {
       for (const c of panel.toggleColumn(ctx, l)) ctx.submit(c);
     });

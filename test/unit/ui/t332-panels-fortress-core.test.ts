@@ -196,8 +196,8 @@ describe('T-332 panels: Build, Zones, Stocks, Units, Jobs and Labors', () => {
     const listed = rows.slice(1, 36).filter((row) => row !== '');
     expect(listed).toHaveLength(dwarves.length);
     for (const row of listed) expect(row).toMatch(/^\S+ \S\. +■ +■ +■ +■ +■/);
-    expect(rows[37]).toMatch(/click to toggle · shift-click:/);
-    expect(rows[38]).toMatch(/whole column · \[a\] all on\/off/);
+    expect(rows[37]).toMatch(/click a box, or a column head/);
+    expect(rows[38]).toMatch(/for everyone · \[a\] all on\/off/);
     expect(rows[39]).toBe('[Enter] labor manager: all labors');
   });
 
