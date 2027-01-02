@@ -13,7 +13,7 @@ The first twelve jobs of run 53176581270 as they were sent off, not the first to
 | Dead a hall a year | 3.25 | 3.26 | 0.01 (−0.78 to 0.99) |
 | in ambushes | 1.94 | 1.57 | −0.37 (−0.71 to −0.08) |
 | in raids and sieges | 1.03 | 1.19 | +0.17 (−0.29 to 0.79) |
-| of hunger or thirst | 0.03 | 0.23 | +0.20 (−0.02 to 0.61): 77 of the 86 in one hall |
+| of hunger or thirst | 0.03 | 0.23 | +0.20 (−0.02 to 0.61): 77 of the 94 in one hall |
 | Halls that fell | 1 of 46 | 3 of 46 | |
 | Things made a dwarf a year | 16.9 | 17.2 | +2% (−1 to 5) |
 | Mood | 63.4 | 63.9 | +0.5 (0.0 to 1.0) |
